@@ -1,25 +1,23 @@
 import React from 'react';
 import { Gauge } from 'lucide-react';
 
-/**
- * Studio switch for the low-latency preview.
- * Sits in the studio tool row and lights up green while the lighter
- * preview profile is active.
- */
-export default function LowLatencyPreviewToggle({ enabled, onToggle, network }) {
-  const reason = network?.saveData
+export default function LowLatencyPreviewToggle(props) {
+  var enabled = props.enabled;
+  var onToggle = props.onToggle;
+  var network = props.network;
+  var reason = (network && network.saveData)
     ? 'Data Saver is on'
-    : network?.mobile ? 'You are on a mobile network' : 'Turned on by hand';
+    : (network && network.mobile) ? 'You are on a mobile network' : 'Turned on by hand';
 
   return (
     <button
       type="button"
-      onClick={() => onToggle()}
+      onClick={function() { onToggle(); }}
       aria-pressed={enabled}
       aria-label={enabled ? 'Turn off low-latency preview' : 'Turn on low-latency preview'}
       title={enabled
-        ? `Low-latency preview ON — lighter video, less data (${reason})`
-        : `Low-latency preview OFF — tap for a lighter, low-data preview (${reason})`}
+        ? 'Low-latency preview ON — lighter video, less data (' + reason + ')'
+        : 'Low-latency preview OFF — tap for a lighter, low-data preview (' + reason + ')'}
       className="flex flex-col items-center gap-0.5 shrink-0 transition-all hover:opacity-80"
     >
       <div className="w-11 h-11 rounded-full flex items-center justify-center"
@@ -36,10 +34,10 @@ export default function LowLatencyPreviewToggle({ enabled, onToggle, network }) 
         }}>
         Low Latency
       </span>
-      {(network?.saveData || network?.mobile) && (
+      {((network && network.saveData) || (network && network.mobile)) && (
         <span className="text-[8px] font-black px-1 py-0.5 rounded"
           style={{ background: 'rgba(255,184,0,0.12)', color: 'rgba(255,184,0,0.6)', fontFamily: 'Barlow Condensed, sans-serif' }}>
-          {network?.saveData ? 'SAVE' : '📶'}
+          {(network && network.saveData) ? 'SAVE' : '\u{1F4F6}'}
         </span>
       )}
     </button>

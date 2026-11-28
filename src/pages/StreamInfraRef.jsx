@@ -36,74 +36,81 @@ var TABS = [
   { id: "status",   icon: "🚦", label: "Deploy Status" },
 ];
 
-var Badge = ({ type, children }) => {
-  var styles = {
-    live:     "bg-[#6DBF7E]/20 text-green-300 border border-green-500/40",
-    pending:  "bg-yellow-500/20 text-yellow-300 border border-yellow-500/40",
-    critical: "bg-[#C0392B]/20 text-red-300 border border-red-500/40",
-    info:     "bg-blue-500/20 text-blue-300 border border-blue-500/40",
-    gold:     "bg-yellow-600/20 text-yellow-200 border border-yellow-600/40",
-  };
+var BADGE_STYLES = {
+  live:     "bg-[#6DBF7E]/20 text-green-300 border border-green-500/40",
+  pending:  "bg-yellow-500/20 text-yellow-300 border border-yellow-500/40",
+  critical: "bg-[#C0392B]/20 text-red-300 border border-red-500/40",
+  info:     "bg-blue-500/20 text-blue-300 border border-blue-500/40",
+  gold:     "bg-yellow-600/20 text-yellow-200 border border-yellow-600/40",
+};
+
+function Badge({ type, children }) {
   return (
-    <span className={`text-[10px] font-mono px-2 py-0.5 rounded uppercase tracking-wider font-bold ${styles[type] || styles.info}`}>
+    <span className={'text-[10px] font-mono px-2 py-0.5 rounded uppercase tracking-wider font-bold ' + (BADGE_STYLES[type] || BADGE_STYLES.info)}>
       {children}
     </span>
   );
-};
+}
 
-var Code = ({ children, copy = true }) => {
+function Code({ children, copy }) {
+  var doCopy = copy !== false;
   var [copied, setCopied] = useState(false);
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
-  var handleCopy = () => {
-    navigator.clipboard.writeText(children).then(() => {
+  var handleCopy = function() {
+    navigator.clipboard.writeText(children).then(function() {
       setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    }).catch(() => {});
+      setTimeout(function() { setCopied(false); }, 1500);
+    }).catch(function() {});
   };
   return (
     <div className="group relative flex items-center gap-2 bg-black/40 border border-white/10 rounded px-3 py-2 font-mono text-xs text-[#6DBF7E] my-1">
       <span className="flex-1 break-all">{children}</span>
-      {copy && (
+      {doCopy && (
         <button onClick={handleCopy} className="opacity-0 group-hover:opacity-100 text-white/40 hover:text-white text-[10px] transition-all ml-2 shrink-0">
           {copied ? "✓" : "copy"}
         </button>
       )}
     </div>
   );
-};
+}
 
-var Section = ({ title, children }) => (
-  <div className="mb-6">
-    <div className="flex items-center gap-2 mb-3">
-      <div className="h-px flex-1 bg-white/10" />
-      <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-white/40">{title}</span>
-      <div className="h-px flex-1 bg-white/10" />
+function Section({ title, children }) {
+  return (
+    <div className="mb-6">
+      <div className="flex items-center gap-2 mb-3">
+        <div className="h-px flex-1 bg-white/10" />
+        <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-white/40">{title}</span>
+        <div className="h-px flex-1 bg-white/10" />
+      </div>
+      {children}
     </div>
-    {children}
-  </div>
-);
+  );
+}
 
-var Row = ({ label, value, badge, pending }) => (
-  <div className="flex items-start justify-between gap-4 py-2 border-b border-white/5">
-    <span className="text-white/50 text-xs font-mono shrink-0 w-44">{label}</span>
-    <div className="flex items-center gap-2 flex-1 flex-wrap justify-end">
-      {pending ? (
-        <Badge type="pending">⚠ pending</Badge>
-      ) : (
-        <span className="text-white/90 text-xs font-mono text-right break-all">{value}</span>
-      )}
-      {badge && <Badge type={badge.type}>{badge.label}</Badge>}
+function Row({ label, value, badge, pending }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-2 border-b border-white/5">
+      <span className="text-white/50 text-xs font-mono shrink-0 w-44">{label}</span>
+      <div className="flex items-center gap-2 flex-1 flex-wrap justify-end">
+        {pending ? (
+          <Badge type="pending">⚠ pending</Badge>
+        ) : (
+          <span className="text-white/90 text-xs font-mono text-right break-all">{value}</span>
+        )}
+        {badge && <Badge type={badge.type}>{badge.label}</Badge>}
+      </div>
     </div>
-  </div>
-);
+  );
+}
 
-var CheckItem = ({ done, children }) => (
-  <div className={`flex items-start gap-3 py-1.5 text-sm ${done ? "text-white/40 line-through" : "text-white/80"}`}>
-    <span className={`mt-0.5 text-xs shrink-0 ${done ? "text-[#6DBF7E]" : "text-white/30"}`}>{done ? "✓" : "○"}</span>
-    {children}
-  </div>
-);
+function CheckItem({ done, children }) {
+  return (
+    <div className={'flex items-start gap-3 py-1.5 text-sm ' + (done ? 'text-white/40 line-through' : 'text-white/80')}>
+      <span className={'mt-0.5 text-xs shrink-0 ' + (done ? 'text-[#6DBF7E]' : 'text-white/30')}>{done ? "✓" : "○"}</span>
+      {children}
+    </div>
+  );
+}
 
 // ── RTMP ──────────────────────────────────────────────────────────────────────
 function RTMPTab() {
@@ -150,13 +157,15 @@ function RTMPTab() {
           { name: "Kick.com",      url: "rtmp://fa723fc1b171.global-contribute.live-video.net/app/{key}", badge: "live" },
           { name: "LinkedIn Live", url: "rtmp://4.rtmp.linkedin.com/live/{key}",                        badge: "live" },
           { name: "TikTok Live",   url: "rtmp://push.tiktokv.com/live/{key}",                           badge: "live" },
-        ].map((p) => (
-          <div key={p.name} className="flex items-center gap-3 py-2 border-b border-white/5">
-            <Badge type={p.badge}>{p.badge}</Badge>
-            <span className="text-white/70 text-xs w-32 shrink-0">{p.name}</span>
-            <span className="text-[#6DBF7E]/70 text-xs font-mono break-all">{p.url}</span>
-          </div>
-        ))}
+        ].map(function(p) {
+          return (
+            <div key={p.name} className="flex items-center gap-3 py-2 border-b border-white/5">
+              <Badge type={p.badge}>{p.badge}</Badge>
+              <span className="text-white/70 text-xs w-32 shrink-0">{p.name}</span>
+              <span className="text-[#6DBF7E]/70 text-xs font-mono break-all">{p.url}</span>
+            </div>
+          );
+        })}
         <div className="mt-3 bg-[#D4AF37]/8 border border-[#D4AF37]/20 rounded p-3 text-xs text-[#C9A84C]">
           ⚠ YouTube Data API v3 key required for auto-stream-title injection — <Badge type="pending">pending</Badge>
         </div>
@@ -202,14 +211,16 @@ function WebRTCTab() {
           { role: "Guest",       perms: "publish video/audio when granted, chat" },
           { role: "Viewer",      perms: "subscribe only, chat (post-paywall)" },
           { role: "Guardian AI", perms: "read-only socket observer, moderation emit" },
-        ].map((s) => (
-          <div key={s.role} className="py-2 border-b border-white/5">
-            <div className="flex items-center gap-2 mb-0.5">
-              <span className="text-[#D4AF37] text-xs font-mono font-bold">{s.role}</span>
+        ].map(function(s) {
+          return (
+            <div key={s.role} className="py-2 border-b border-white/5">
+              <div className="flex items-center gap-2 mb-0.5">
+                <span className="text-[#D4AF37] text-xs font-mono font-bold">{s.role}</span>
+              </div>
+              <p className="text-white/50 text-xs">{s.perms}</p>
             </div>
-            <p className="text-white/50 text-xs">{s.perms}</p>
-          </div>
-        ))}
+          );
+        })}
       </Section>
 
       <Section title="7-Step User Connection Flow">
@@ -221,12 +232,14 @@ function WebRTCTab() {
           "MediaSoup SFU negotiates ICE/DTLS",
           "Viewer hits Golden Paywall at 120s (PREVIEW_SECS)",
           "Post-payment: full room subscription granted via socket event",
-        ].map((step, i) => (
-          <div key={i} className="flex gap-3 py-2 border-b border-white/5">
-            <span className="text-[#800020] font-mono text-xs font-bold shrink-0 w-5">{i + 1}</span>
-            <span className="text-white/70 text-xs">{step}</span>
-          </div>
-        ))}
+        ].map(function(step, i) {
+          return (
+            <div key={i} className="flex gap-3 py-2 border-b border-white/5">
+              <span className="text-[#800020] font-mono text-xs font-bold shrink-0 w-5">{i + 1}</span>
+              <span className="text-white/70 text-xs">{step}</span>
+            </div>
+          );
+        })}
       </Section>
     </div>
   );
@@ -250,12 +263,14 @@ function WebhooksTab() {
           "account.updated (Connect)",
           "transfer.created",
           "charge.refunded",
-        ].map((ev) => (
-          <div key={ev} className="flex items-center gap-3 py-1.5 border-b border-white/5">
-            <Badge type="live">wired</Badge>
-            <span className="text-[#6DBF7E] text-xs font-mono">{ev}</span>
-          </div>
-        ))}
+        ].map(function(ev) {
+          return (
+            <div key={ev} className="flex items-center gap-3 py-1.5 border-b border-white/5">
+              <Badge type="live">wired</Badge>
+              <span className="text-[#6DBF7E] text-xs font-mono">{ev}</span>
+            </div>
+          );
+        })}
         <div className="mt-3 bg-black/30 rounded p-3 text-xs text-white/50 font-mono">
           CREATOR_SHARE = 0.90 · PLATFORM_FEE = 0.10<br />
           Math.floor() enforced · 4-layer audit
@@ -273,12 +288,14 @@ function WebhooksTab() {
             { chain: "subscription.created → welcome email sequence",                status: "pending" },
             { chain: "stream.ended → VOD processing + clip generation",              status: "pending" },
             { chain: "tip.received → overlay trigger + leaderboard update",          status: "live" },
-          ].map((w) => (
-            <div key={w.chain} className="flex items-start gap-2 py-1.5 border-b border-white/5">
-              <Badge type={w.status}>{w.status}</Badge>
-              <span className="text-white/60 text-xs">{w.chain}</span>
-            </div>
-          ))}
+          ].map(function(w) {
+            return (
+              <div key={w.chain} className="flex items-start gap-2 py-1.5 border-b border-white/5">
+                <Badge type={w.status}>{w.status}</Badge>
+                <span className="text-white/60 text-xs">{w.chain}</span>
+              </div>
+            );
+          })}
         </div>
       </Section>
 
@@ -291,15 +308,17 @@ function WebhooksTab() {
           { event: "aura:message",      dir: "server→client", desc: "AURA AI co-host response" },
           { event: "watchparty:sync",   dir: "server→client", desc: "Sub-300ms playback sync" },
           { event: "panel:invite",      dir: "client→server", desc: "Host invites guest to panel" },
-        ].map((e) => (
-          <div key={e.event} className="py-2 border-b border-white/5">
-            <div className="flex items-center gap-2">
-              <span className="text-[#D4AF37] font-mono text-xs">{e.event}</span>
-              <Badge type="info">{e.dir}</Badge>
+        ].map(function(e) {
+          return (
+            <div key={e.event} className="py-2 border-b border-white/5">
+              <div className="flex items-center gap-2">
+                <span className="text-[#D4AF37] font-mono text-xs">{e.event}</span>
+                <Badge type="info">{e.dir}</Badge>
+              </div>
+              <p className="text-white/40 text-xs mt-0.5">{e.desc}</p>
             </div>
-            <p className="text-white/40 text-xs mt-0.5">{e.desc}</p>
-          </div>
-        ))}
+          );
+        })}
       </Section>
     </div>
   );
@@ -324,11 +343,13 @@ function ConnectTab() {
     <div>
       <Section title="Creator Go-Live Checklist">
         <div className="text-xs text-white/40 mb-3">Tap to mark complete</div>
-        {creatorSteps.map((step, i) => (
-          <div key={i} onClick={() => setCreatorDone((d) => d.map((v, j) => (j === i ? !v : v)))} className="cursor-pointer">
-            <CheckItem done={creatorDone[i]}>{step}</CheckItem>
-          </div>
-        ))}
+        {creatorSteps.map(function(step, i) {
+          return (
+            <div key={i} onClick={function() { setCreatorDone(function(d) { return d.map(function(v, j) { return j === i ? !v : v; }); }); }} className="cursor-pointer">
+              <CheckItem done={creatorDone[i]}>{step}</CheckItem>
+            </div>
+          );
+        })}
         <div className="mt-2 text-xs text-[#D4AF37] font-mono">{creatorDone.filter(Boolean).length} / 9 complete</div>
       </Section>
 
@@ -339,13 +360,15 @@ function ConnectTab() {
           { tier: "Gold",        price: "$15/mo",      perks: "4K stream, co-watch access, AURA chat priority" },
           { tier: "Tip",         price: "Any amount",  perks: "Overlay alert, leaderboard" },
           { tier: "Watch Party", price: "Per event",   perks: "Sync playback, group chat room" },
-        ].map((t) => (
-          <div key={t.tier} className="flex items-center gap-4 py-2 border-b border-white/5">
-            <span className="text-[#D4AF37] font-mono text-xs font-bold w-16">{t.tier}</span>
-            <span className="text-white font-mono text-xs w-20">{t.price}</span>
-            <span className="text-white/50 text-xs">{t.perks}</span>
-          </div>
-        ))}
+        ].map(function(t) {
+          return (
+            <div key={t.tier} className="flex items-center gap-4 py-2 border-b border-white/5">
+              <span className="text-[#D4AF37] font-mono text-xs font-bold w-16">{t.tier}</span>
+              <span className="text-white font-mono text-xs w-20">{t.price}</span>
+              <span className="text-white/50 text-xs">{t.perks}</span>
+            </div>
+          );
+        })}
       </Section>
 
       <Section title="Auth Endpoints">
@@ -418,18 +441,20 @@ function NginxTab() {
           { name: "seewhylive-backend",  script: "index.js",               port: 3000,         status: "live" },
           { name: "mediamtx",            script: "mediamtx binary",         port: "1935/8888/9997", status: "live" },
           { name: "seewhylive-frontend", script: "vite preview (or nginx)", port: 5173,         status: "live" },
-        ].map((p) => (
-          <div key={p.name} className="py-2 border-b border-white/5">
-            <div className="flex items-center gap-2 mb-1">
-              <Badge type={p.status}>{p.status}</Badge>
-              <span className="text-[#D4AF37] font-mono text-xs font-bold">{p.name}</span>
+        ].map(function(p) {
+          return (
+            <div key={p.name} className="py-2 border-b border-white/5">
+              <div className="flex items-center gap-2 mb-1">
+                <Badge type={p.status}>{p.status}</Badge>
+                <span className="text-[#D4AF37] font-mono text-xs font-bold">{p.name}</span>
+              </div>
+              <div className="flex gap-4 text-white/40 text-xs">
+                <span>script: {p.script}</span>
+                <span>port: {p.port}</span>
+              </div>
             </div>
-            <div className="flex gap-4 text-white/40 text-xs">
-              <span>script: {p.script}</span>
-              <span>port: {p.port}</span>
-            </div>
-          </div>
-        ))}
+          );
+        })}
         <div className="mt-2 space-y-1">
           <Code>pm2 status</Code>
           <Code>pm2 restart all</Code>
@@ -471,19 +496,23 @@ function SupabaseTab() {
           { table: "fee_ledger",       desc: "90/10 audit log (immutable)", cols: ["id", "transaction_id", "gross_cents", "creator_cents", "platform_cents", "stripe_transfer_id", "verified_at"] },
           { table: "guardian_events",  desc: "Moderation log",          cols: ["id", "stream_id", "user_id", "action (ban/warn/flag)", "score", "reason", "created_at"] },
           { table: "watch_parties",    desc: "Sync sessions",           cols: ["id", "stream_id", "host_id", "max_members (20)", "sync_offset_ms", "status", "created_at"] },
-        ].map((t) => (
-          <div key={t.table} className="mb-4 bg-black/30 rounded p-3 border border-white/10">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-[#D4AF37] font-mono text-xs font-bold">{t.table}</span>
-              <span className="text-white/30 text-xs">{t.desc}</span>
+        ].map(function(t) {
+          return (
+            <div key={t.table} className="mb-4 bg-black/30 rounded p-3 border border-white/10">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-[#D4AF37] font-mono text-xs font-bold">{t.table}</span>
+                <span className="text-white/30 text-xs">{t.desc}</span>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {t.cols.map(function(c) {
+                  return (
+                    <span key={c} className="text-[#6DBF7E]/70 text-[10px] font-mono bg-[#6DBF7E]/8 px-1.5 py-0.5 rounded">{c}</span>
+                  );
+                })}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-1">
-              {t.cols.map((c) => (
-                <span key={c} className="text-[#6DBF7E]/70 text-[10px] font-mono bg-[#6DBF7E]/8 px-1.5 py-0.5 rounded">{c}</span>
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </Section>
 
       <Section title="Database Triggers">
@@ -492,12 +521,14 @@ function SupabaseTab() {
           { trigger: "on_subscription_change", action: "Update user tier, emit socket event via pg_notify" },
           { trigger: "on_stream_end",          action: "Calculate final revenue, trigger VOD processing webhook" },
           { trigger: "on_guardian_ban",        action: "Soft-delete user messages, update guardian_events" },
-        ].map((t) => (
-          <div key={t.trigger} className="py-2 border-b border-white/5">
-            <span className="text-[#800020] font-mono text-xs font-bold">{t.trigger}</span>
-            <p className="text-white/50 text-xs mt-0.5">{t.action}</p>
-          </div>
-        ))}
+        ].map(function(t) {
+          return (
+            <div key={t.trigger} className="py-2 border-b border-white/5">
+              <span className="text-[#800020] font-mono text-xs font-bold">{t.trigger}</span>
+              <p className="text-white/50 text-xs mt-0.5">{t.action}</p>
+            </div>
+          );
+        })}
       </Section>
 
       <Section title="RLS Policies">
@@ -537,9 +568,9 @@ function EnvTab() {
   ];
 
   var statusCounts = {
-    live:     envVars.filter((v) => v.status === "live").length,
-    pending:  envVars.filter((v) => v.status === "pending").length,
-    critical: envVars.filter((v) => v.status === "critical").length,
+    live:     envVars.filter(function(v) { return v.status === "live"; }).length,
+    pending:  envVars.filter(function(v) { return v.status === "pending"; }).length,
+    critical: envVars.filter(function(v) { return v.status === "critical"; }).length,
   };
 
   return (
@@ -561,19 +592,22 @@ function EnvTab() {
 
       <Section title="All Environment Variables">
         <div className="text-xs text-white/30 mb-3">Files: /var/www/seewhylive/.env · ecosystem.config.js (env block)</div>
-        {envVars.map((v) => (
-          <div key={v.key} className="flex items-start justify-between gap-3 py-2 border-b border-white/5">
-            <span className={`font-mono text-xs shrink-0 ${v.status === "pending" ? "text-[#D4AF37]/80" : v.status === "critical" ? "text-red-300" : "text-[#6DBF7E]"}`}>
-              {v.key}
-            </span>
-            <div className="flex items-center gap-2 flex-wrap justify-end">
-              <span className="text-white/40 text-xs text-right">{v.val}</span>
-              <Badge type={v.status === "critical" ? "critical" : v.status === "pending" ? "pending" : "live"}>
-                {v.status}
-              </Badge>
+        {envVars.map(function(v) {
+          var keyClass = v.status === "pending" ? "font-mono text-xs shrink-0 text-[#D4AF37]/80" : v.status === "critical" ? "font-mono text-xs shrink-0 text-red-300" : "font-mono text-xs shrink-0 text-[#6DBF7E]";
+          return (
+            <div key={v.key} className="flex items-start justify-between gap-3 py-2 border-b border-white/5">
+              <span className={keyClass}>
+                {v.key}
+              </span>
+              <div className="flex items-center gap-2 flex-wrap justify-end">
+                <span className="text-white/40 text-xs text-right">{v.val}</span>
+                <Badge type={v.status === "critical" ? "critical" : v.status === "pending" ? "pending" : "live"}>
+                  {v.status}
+                </Badge>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </Section>
 
       <Section title="Injection Pattern">
@@ -602,8 +636,8 @@ function StatusTab() {
     { id: "auth",          label: "Supabase Auth Ping",                url: "https://rxlgywvfclyjdfyvfvyc.supabase.co/auth/v1/health",               method: "fetch" },
   ];
 
-  var runCheck = async (check) => {
-    setChecking((c) => ({ ...c, [check.id]: true }));
+  var runCheck = async function(check) {
+    setChecking(function(c) { return Object.assign({}, c, { [check.id]: true }); });
     var start = Date.now();
     try {
       var res = await fetch(check.url, {
@@ -612,16 +646,16 @@ function StatusTab() {
         signal: AbortSignal.timeout(5000),
       });
       var ms = Date.now() - start;
-      setResults((r) => ({ ...r, [check.id]: { ok: true, ms, status: res.status || "opaque" } }));
+      setResults(function(r) { return Object.assign({}, r, { [check.id]: { ok: true, ms: ms, status: res.status || "opaque" } }); });
     } catch (e) {
-      var ms = Date.now() - start;
-      setResults((r) => ({ ...r, [check.id]: { ok: false, ms, error: e.message } }));
+      var ms2 = Date.now() - start;
+      setResults(function(r) { return Object.assign({}, r, { [check.id]: { ok: false, ms: ms2, error: e.message } }); });
     } finally {
-      setChecking((c) => ({ ...c, [check.id]: false }));
+      setChecking(function(c) { return Object.assign({}, c, { [check.id]: false }); });
     }
   };
 
-  var runAll = () => checks.forEach(runCheck);
+  var runAll = function() { checks.forEach(runCheck); };
 
   return (
     <div>
@@ -635,7 +669,7 @@ function StatusTab() {
         >
           ▶ Check All Endpoints
         </button>
-        {checks.map((check) => {
+        {checks.map(function(check) {
           var r = results[check.id];
           var isChecking = checking[check.id];
           return (
@@ -655,7 +689,7 @@ function StatusTab() {
                   </div>
                 )}
                 {!r && !isChecking && (
-                  <button onClick={() => runCheck(check)} className="text-white/30 hover:text-white text-xs transition-colors">
+                  <button onClick={function() { runCheck(check); }} className="text-white/30 hover:text-white text-xs transition-colors">
                     check →
                   </button>
                 )}
@@ -681,9 +715,11 @@ function StatusTab() {
           { item: "YouTube Data API v3 key set",              done: false },
           { item: "Attorney review of legal docs",            done: false },
           { item: "Git repo mirrored to GitHub",              done: true },
-        ].map((item, i) => (
-          <CheckItem key={i} done={item.done}>{item.item}</CheckItem>
-        ))}
+        ].map(function(item, i) {
+          return (
+            <CheckItem key={i} done={item.done}>{item.item}</CheckItem>
+          );
+        })}
       </Section>
 
       <Section title="Git / Repo">
@@ -711,14 +747,15 @@ var TAB_CONTENT = {
 export default function StreamInfraRef() {
   var [activeTab, setActiveTab] = useState("rtmp");
   var ActiveContent = TAB_CONTENT[activeTab];
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
   return (
     <div style={{ fontFamily: "'DM Mono', 'Courier New', monospace" }}
@@ -752,20 +789,18 @@ export default function StreamInfraRef() {
       <div className="border-b border-white/10 bg-[#0E0C09] sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4">
           <div className="flex overflow-x-auto gap-0 scrollbar-hide">
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-4 py-3 text-xs font-mono whitespace-nowrap border-b-2 transition-all ${
-                  activeTab === tab.id
-                    ? "border-[#800020] text-white"
-                    : "border-transparent text-white/30 hover:text-white/60"
-                }`}
-              >
-                <span>{tab.icon}</span>
-                <span className="uppercase tracking-wider">{tab.label}</span>
-              </button>
-            ))}
+            {TABS.map(function(tab) {
+              return (
+                <button
+                  key={tab.id}
+                  onClick={function() { setActiveTab(tab.id); }}
+                  className={'flex items-center gap-1.5 px-4 py-3 text-xs font-mono whitespace-nowrap border-b-2 transition-all ' + (activeTab === tab.id ? 'border-[#800020] text-white' : 'border-transparent text-white/30 hover:text-white/60')}
+                >
+                  <span>{tab.icon}</span>
+                  <span className="uppercase tracking-wider">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -786,24 +821,25 @@ export default function StreamInfraRef() {
             { label: '🔴 Go Live',         href: 'GoLive'          },
             { label: '🎙 Broadcast Studio', href: 'BroadcastStudio' },
             { label: '🧹 Stage Cleanup',   href: 'StageCleanup'    },
-          ].map(item => (
-            <Link key={item.href} to={createPageUrl(item.href)} style={{ textDecoration: 'none' }}>
-              <span style={{ display: 'block', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '5px 12px', borderRadius: 99, background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.2)', color: '#D4AF37', cursor: 'pointer' }}>{item.label}</span>
-            </Link>
-          ))}
+          ].map(function(item) {
+            return (
+              <Link key={item.href} to={createPageUrl(item.href)} style={{ textDecoration: 'none' }}>
+                <span style={{ display: 'block', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '5px 12px', borderRadius: 99, background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.2)', color: '#D4AF37', cursor: 'pointer' }}>{item.label}</span>
+              </Link>
+            );
+          })}
         </div>
       </div>
 
       <div style={{ padding: '0 16px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <ZEGOConfigPanel roomId={activeRoomId} />
         <DestinationsManager userId={(user && user.id)} />
-        <BitratePresets onPresetSelect={() => {}} selectedPreset={null} />
+        <BitratePresets onPresetSelect={function() {}} selectedPreset={null} />
         <StreamHealthDashboard isLive={!!activeRoomId} />
         <OBSBridge roomId={activeRoomId} isHost={true} />
         <StreamMetadata room={activeRoom || null} isHost={true} />
       </div>
       <div style={{ display:'flex', flexDirection:'column', gap:12, padding:'0 16px 24px' }}>
-        {/* new components here */}
         <OnlineUsersGrid compact maxVisible={10} />
         <ContentRecommendations />
         <StreamAnalyticsDashboard roomId={activeRoomId} isHost={true} isLive={!!activeRoomId} />

@@ -6,37 +6,36 @@ import { Pencil, Eraser, Download, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function CollaborativeWhiteboard({ roomId }) {
-  const canvasRef = useRef(null);
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [tool, setTool] = useState('pencil');
-  const [color, setColor] = useState('#000000');
-  const [lineWidth, setLineWidth] = useState(2);
-  const [elements, setElements] = useState([]);
-  const queryClient = useQueryClient();
+  var canvasRef = useRef(null);
+  var [isDrawing, setIsDrawing] = useState(false);
+  var [tool, setTool] = useState('pencil');
+  var [color, setColor] = useState('#000000');
+  var [lineWidth, setLineWidth] = useState(2);
+  var [elements, setElements] = useState([]);
+  var queryClient = useQueryClient();
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
 
-  const { data: whiteboardData = [] } = useQuery({
+  var { data: whiteboardData = [] } = useQuery({
     queryKey: ['whiteboard', roomId],
-    queryFn: () => base44.entities.WhiteboardData.filter({ room_id: roomId }, 'order'),
+    queryFn: function() { return base44.entities.WhiteboardData.filter({ room_id: roomId }, 'order'); },
     enabled: !!roomId,
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if (whiteboardData.length > 0) {
-      setElements(whiteboardData.map(d => d.data));
+      setElements(whiteboardData.map(function(d) { return d.data; }));
       redrawCanvas();
     }
   }, [whiteboardData]);
 
-  // Real-time subscription
-  useEffect(() => {
+  useEffect(function() {
     if (!roomId) return;
-    
-    const unsubscribe = base44.entities.WhiteboardData.subscribe((event) => {
+
+    var unsubscribe = base44.entities.WhiteboardData.subscribe(function(event) {
       if (event.data.room_id === roomId) {
         queryClient.invalidateQueries({ queryKey: ['whiteboard', roomId] });
       }
@@ -45,9 +44,9 @@ export default function CollaborativeWhiteboard({ roomId }) {
     return unsubscribe;
   }, [roomId]);
 
-  const saveElementMutation = useMutation({
-    mutationFn: (elementData) => {
-      if (!user?.id) throw new Error('Not authenticated');
+  var saveElementMutation = useMutation({
+    mutationFn: function(elementData) {
+      if (!(user && user.id)) throw new Error('Not authenticated');
       return base44.entities.WhiteboardData.create({
         room_id: roomId,
         user_id: user.id,
@@ -56,19 +55,19 @@ export default function CollaborativeWhiteboard({ roomId }) {
         order: elements.length,
       });
     },
-    onError: () => toast.error('Failed to save drawing. Please try again.'),
-    onSuccess: () => {
+    onError: function() { toast.error('Failed to save drawing. Please try again.'); },
+    onSuccess: function() {
       queryClient.invalidateQueries({ queryKey: ['whiteboard', roomId] });
     },
   });
 
-  const clearBoardMutation = useMutation({
-    mutationFn: async () => {
-      const items = await base44.entities.WhiteboardData.filter({ room_id: roomId });
-      await Promise.all(items.map(item => base44.entities.WhiteboardData.delete(item.id)));
+  var clearBoardMutation = useMutation({
+    mutationFn: async function() {
+      var items = await base44.entities.WhiteboardData.filter({ room_id: roomId });
+      await Promise.all(items.map(function(item) { return base44.entities.WhiteboardData.delete(item.id); }));
     },
-    onError: () => toast.error('Failed to clear whiteboard. Please try again.'),
-    onSuccess: () => {
+    onError: function() { toast.error('Failed to clear whiteboard. Please try again.'); },
+    onSuccess: function() {
       setElements([]);
       clearCanvas();
       queryClient.invalidateQueries({ queryKey: ['whiteboard', roomId] });
@@ -76,16 +75,16 @@ export default function CollaborativeWhiteboard({ roomId }) {
     },
   });
 
-  const startDrawing = (e) => {
-    const canvas = canvasRef.current;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+  var startDrawing = function(e) {
+    var canvas = canvasRef.current;
+    var rect = canvas.getBoundingClientRect();
+    var x = e.clientX - rect.left;
+    var y = e.clientY - rect.top;
 
     setIsDrawing(true);
 
     if (tool === 'pencil') {
-      const ctx = canvas.getContext('2d');
+      var ctx = canvas.getContext('2d');
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.strokeStyle = color;
@@ -93,51 +92,51 @@ export default function CollaborativeWhiteboard({ roomId }) {
     }
   };
 
-  const draw = (e) => {
+  var draw = function(e) {
     if (!isDrawing) return;
 
-    const canvas = canvasRef.current;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    var canvas = canvasRef.current;
+    var rect = canvas.getBoundingClientRect();
+    var x = e.clientX - rect.left;
+    var y = e.clientY - rect.top;
 
     if (tool === 'pencil') {
-      const ctx = canvas.getContext('2d');
+      var ctx = canvas.getContext('2d');
       ctx.lineTo(x, y);
       ctx.stroke();
     }
   };
 
-  const stopDrawing = (e) => {
+  var stopDrawing = function(e) {
     if (!isDrawing) return;
     setIsDrawing(false);
 
-    const canvas = canvasRef.current;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    var canvas = canvasRef.current;
+    var rect = canvas.getBoundingClientRect();
+    var x = e.clientX - rect.left;
+    var y = e.clientY - rect.top;
 
-    // Save the element
-    const elementData = {
-      tool,
-      color,
-      lineWidth,
-      points: [{ x, y }],
+    var elementData = {
+      tool: tool,
+      color: color,
+      lineWidth: lineWidth,
+      points: [{ x: x, y: y }],
     };
 
     saveElementMutation.mutate(elementData);
   };
 
-  const redrawCanvas = () => {
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
+  var redrawCanvas = function() {
+    var canvas = canvasRef.current;
+    var ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    elements.forEach(element => {
+    elements.forEach(function(element) {
       ctx.strokeStyle = element.color;
       ctx.lineWidth = element.lineWidth;
       ctx.beginPath();
-      element.points?.forEach((point, i) => {
+      var pts = (element.points) || [];
+      pts.forEach(function(point, i) {
         if (i === 0) {
           ctx.moveTo(point.x, point.y);
         } else {
@@ -148,53 +147,54 @@ export default function CollaborativeWhiteboard({ roomId }) {
     });
   };
 
-  const clearCanvas = () => {
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
+  var clearCanvas = function() {
+    var canvas = canvasRef.current;
+    var ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
   };
 
-  const downloadCanvas = () => {
-    const canvas = canvasRef.current;
-    const url = canvas.toDataURL('image/png');
-    const link = document.createElement('a');
-    link.download = `whiteboard-${Date.now()}.png`;
+  var downloadCanvas = function() {
+    var canvas = canvasRef.current;
+    var url = canvas.toDataURL('image/png');
+    var link = document.createElement('a');
+    link.download = 'whiteboard-' + Date.now() + '.png';
     link.href = url;
     link.click();
     toast.success('Whiteboard downloaded');
   };
 
-  const colors = ['#000000', '#FF0000', '#00FF00', '#5B7FA6', '#FFFF00', '#FF00FF', '#00FFFF'];
+  var colors = ['#000000', '#FF0000', '#00FF00', '#5B7FA6', '#FFFF00', '#FF00FF', '#00FFFF'];
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 p-3 bg-muted rounded-lg">
         <Button
           variant={tool === 'pencil' ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setTool('pencil')}
+          onClick={function() { setTool('pencil'); }}
         >
           <Pencil className="w-4 h-4" />
         </Button>
         <Button
           variant={tool === 'eraser' ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setTool('eraser')}
+          onClick={function() { setTool('eraser'); }}
         >
           <Eraser className="w-4 h-4" />
         </Button>
 
         <div className="w-px h-6 bg-border mx-2" />
 
-        {colors.map(c => (
-          <button
-            key={c}
-            className={`w-8 h-8 rounded border-2 ${color === c ? 'border-primary' : 'border-transparent'}`}
-            style={{ backgroundColor: c }}
-            onClick={() => setColor(c)}
-          />
-        ))}
+        {colors.map(function(c) {
+          return (
+            <button
+              key={c}
+              className={'w-8 h-8 rounded border-2 ' + (color === c ? 'border-primary' : 'border-transparent')}
+              style={{ backgroundColor: c }}
+              onClick={function() { setColor(c); }}
+            />
+          );
+        })}
 
         <div className="w-px h-6 bg-border mx-2" />
 
@@ -203,7 +203,7 @@ export default function CollaborativeWhiteboard({ roomId }) {
           min="1"
           max="10"
           value={lineWidth}
-          onChange={(e) => setLineWidth(parseInt(e.target.value))}
+          onChange={function(e) { setLineWidth(parseInt(e.target.value)); }}
           className="w-24"
         />
 
@@ -212,12 +212,11 @@ export default function CollaborativeWhiteboard({ roomId }) {
         <Button variant="outline" size="sm" onClick={downloadCanvas}>
           <Download className="w-4 h-4" />
         </Button>
-        <Button variant="outline" size="sm" onClick={() => clearBoardMutation.mutate()}>
+        <Button variant="outline" size="sm" onClick={function() { clearBoardMutation.mutate(); }}>
           <Trash2 className="w-4 h-4" />
         </Button>
       </div>
 
-      {/* Canvas */}
       <div className="border rounded-lg bg-white overflow-hidden">
         <canvas
           ref={canvasRef}
@@ -232,7 +231,7 @@ export default function CollaborativeWhiteboard({ roomId }) {
       </div>
 
       <p className="text-xs text-muted-foreground text-center">
-        Drawing as {user?.full_name} • Changes sync in real-time
+        Drawing as {user && user.full_name} • Changes sync in real-time
       </p>
     </div>
   );

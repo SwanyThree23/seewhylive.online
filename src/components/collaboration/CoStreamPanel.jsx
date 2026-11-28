@@ -9,94 +9,94 @@ import { Video, VideoOff, Monitor, Mic, MicOff, Users, AlertCircle } from 'lucid
 import { toast } from 'sonner';
 
 export default function CoStreamPanel({ roomId }) {
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [streamType, setStreamType] = useState('camera'); // 'camera' or 'screen'
-  const [mediaStream, setMediaStream] = useState(null);
-  const [error, setError] = useState(null);
-  const [audioEnabled, setAudioEnabled] = useState(true);
-  const [videoEnabled, setVideoEnabled] = useState(true);
-  const videoRef = useRef(null);
-  const queryClient = useQueryClient();
+  var [isStreaming, setIsStreaming] = useState(false);
+  var [streamType, setStreamType] = useState('camera');
+  var [mediaStream, setMediaStream] = useState(null);
+  var [error, setError] = useState(null);
+  var [audioEnabled, setAudioEnabled] = useState(true);
+  var [videoEnabled, setVideoEnabled] = useState(true);
+  var videoRef = useRef(null);
+  var queryClient = useQueryClient();
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
 
-  const { data: activeSessions = [] } = useQuery({
+  var { data: activeSessions = [] } = useQuery({
     queryKey: ['costream-sessions', roomId],
-    queryFn: () => base44.entities.CoStreamSession.filter(
-      { room_id: roomId, status: 'active' },
-      '-started_at'
-    ),
+    queryFn: function() {
+      return base44.entities.CoStreamSession.filter(
+        { room_id: roomId, status: 'active' },
+        '-started_at'
+      );
+    },
     enabled: !!roomId,
   });
 
-  const startSessionMutation = useMutation({
-    mutationFn: (sessionData) => base44.entities.CoStreamSession.create(sessionData),
-    onSuccess: () => {
+  var startSessionMutation = useMutation({
+    mutationFn: function(sessionData) { return base44.entities.CoStreamSession.create(sessionData); },
+    onSuccess: function() {
       queryClient.invalidateQueries({ queryKey: ['costream-sessions'] });
       toast.success('Co-stream started!');
-      if (user?.id) {
+      if (user && user.id) {
         base44.entities.Activity.create({
           user_id: user.id,
           type: 'room_joined',
           title: 'Started a co-stream session',
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  const endSessionMutation = useMutation({
-    mutationFn: async (sessionId) => {
+  var endSessionMutation = useMutation({
+    mutationFn: async function(sessionId) {
       await base44.entities.CoStreamSession.update(sessionId, {
         status: 'ended',
         ended_at: new Date().toISOString(),
       });
     },
-    onSuccess: () => {
+    onSuccess: function() {
       queryClient.invalidateQueries({ queryKey: ['costream-sessions'] });
       stopMediaStream();
       toast.success('Co-stream ended');
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  // Assign srcObject once video element mounts (after isStreaming flips true)
-  useEffect(() => {
+  useEffect(function() {
     if (videoRef.current && mediaStream) videoRef.current.srcObject = mediaStream;
   }, [mediaStream, isStreaming]);
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
+  useEffect(function() {
+    return function() {
       if (mediaStream) {
-        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream.getTracks().forEach(function(track) { track.stop(); });
       }
     };
   }, [mediaStream]);
 
-  const startCameraStream = async () => {
+  var startCameraStream = async function() {
     setError(null);
 
-    // Check if browser supports getUserMedia
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setError('Your browser does not support camera access');
       return;
     }
 
-    // Use device preferences saved by RoomEntryGate if available
-    const prefCam = (() => { try { return localStorage.getItem('swl_pref_cam') || null; } catch { return null; } })();
-    const prefMic = (() => { try { return localStorage.getItem('swl_pref_mic') || null; } catch { return null; } })();
+    var prefCam = (function() { try { return localStorage.getItem('swl_pref_cam') || null; } catch(e) { return null; } })();
+    var prefMic = (function() { try { return localStorage.getItem('swl_pref_mic') || null; } catch(e) { return null; } })();
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          ...(prefCam ? { deviceId: { ideal: prefCam } } : {}),
-        },
+      var videoConstraints = {
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+      };
+      if (prefCam) videoConstraints.deviceId = { ideal: prefCam };
+
+      var stream = await navigator.mediaDevices.getUserMedia({
+        video: videoConstraints,
         audio: prefMic ? { deviceId: { ideal: prefMic } } : true,
       });
 
@@ -104,7 +104,6 @@ export default function CoStreamPanel({ roomId }) {
       setIsStreaming(true);
       setStreamType('camera');
 
-      // Create session record
       startSessionMutation.mutate({
         room_id: roomId,
         user_id: user.id,
@@ -115,7 +114,6 @@ export default function CoStreamPanel({ roomId }) {
       });
 
     } catch (err) {
-      
       if (err.name === 'NotAllowedError') {
         setError('Permission denied. Please enable camera/microphone in browser settings.');
       } else if (err.name === 'NotFoundError') {
@@ -125,25 +123,21 @@ export default function CoStreamPanel({ roomId }) {
       } else {
         setError('Could not access camera. Please check your settings.');
       }
-      
       toast.error('Failed to start camera');
     }
   };
 
-  const startScreenShare = async () => {
+  var startScreenShare = async function() {
     setError(null);
 
-    // Check if browser supports screen capture
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
       setError('Your browser does not support screen sharing');
       return;
     }
 
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: {
-          cursor: 'always',
-        },
+      var stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { cursor: 'always' },
         audio: true
       });
 
@@ -151,7 +145,6 @@ export default function CoStreamPanel({ roomId }) {
       setIsStreaming(true);
       setStreamType('screen');
 
-      // Create session record
       startSessionMutation.mutate({
         room_id: roomId,
         user_id: user.id,
@@ -161,46 +154,42 @@ export default function CoStreamPanel({ roomId }) {
         started_at: new Date().toISOString(),
       });
 
-      // Handle user stopping screen share via browser UI
-      stream.getVideoTracks()[0].addEventListener('ended', () => {
+      stream.getVideoTracks()[0].addEventListener('ended', function() {
         stopMediaStream();
       });
 
     } catch (err) {
-      
       if (err.name === 'NotAllowedError') {
         setError('Screen sharing permission denied.');
       } else {
         setError('Could not start screen sharing.');
       }
-      
       toast.error('Failed to start screen sharing');
     }
   };
 
-  const stopMediaStream = () => {
+  var stopMediaStream = function() {
     if (mediaStream) {
-      mediaStream.getTracks().forEach(track => track.stop());
+      mediaStream.getTracks().forEach(function(track) { track.stop(); });
       setMediaStream(null);
     }
-    
+
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
-    
+
     setIsStreaming(false);
     setError(null);
 
-    // Find and end session
-    const mySession = activeSessions.find(s => s.user_id === user.id);
+    var mySession = activeSessions.find(function(s) { return s.user_id === (user && user.id); });
     if (mySession) {
       endSessionMutation.mutate(mySession.id);
     }
   };
 
-  const toggleAudio = () => {
+  var toggleAudio = function() {
     if (mediaStream) {
-      const audioTrack = mediaStream.getAudioTracks()[0];
+      var audioTrack = mediaStream.getAudioTracks()[0];
       if (audioTrack) {
         audioTrack.enabled = !audioTrack.enabled;
         setAudioEnabled(audioTrack.enabled);
@@ -208,9 +197,9 @@ export default function CoStreamPanel({ roomId }) {
     }
   };
 
-  const toggleVideo = () => {
+  var toggleVideo = function() {
     if (mediaStream) {
-      const videoTrack = mediaStream.getVideoTracks()[0];
+      var videoTrack = mediaStream.getVideoTracks()[0];
       if (videoTrack) {
         videoTrack.enabled = !videoTrack.enabled;
         setVideoEnabled(videoTrack.enabled);
@@ -218,12 +207,11 @@ export default function CoStreamPanel({ roomId }) {
     }
   };
 
-  const mySession = activeSessions.find(s => s.user_id === user?.id);
-  const otherSessions = activeSessions.filter(s => s.user_id !== user?.id);
+  var mySession = activeSessions.find(function(s) { return s.user_id === (user && user.id); });
+  var otherSessions = activeSessions.filter(function(s) { return s.user_id !== (user && user.id); });
 
   return (
     <div className="space-y-4">
-      {/* My Stream */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center justify-between text-base">
@@ -283,30 +271,15 @@ export default function CoStreamPanel({ roomId }) {
               </div>
 
               <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={toggleAudio}
-                  className="flex-1"
-                >
+                <Button variant="outline" size="sm" onClick={toggleAudio} className="flex-1">
                   {audioEnabled ? <Mic className="w-4 h-4 mr-2" /> : <MicOff className="w-4 h-4 mr-2" />}
                   {audioEnabled ? 'Mute' : 'Unmute'}
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={toggleVideo}
-                  className="flex-1"
-                >
+                <Button variant="outline" size="sm" onClick={toggleVideo} className="flex-1">
                   {videoEnabled ? <Video className="w-4 h-4 mr-2" /> : <VideoOff className="w-4 h-4 mr-2" />}
                   {videoEnabled ? 'Hide' : 'Show'}
                 </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={stopMediaStream}
-                  className="flex-1"
-                >
+                <Button variant="destructive" size="sm" onClick={stopMediaStream} className="flex-1">
                   Stop
                 </Button>
               </div>
@@ -315,36 +288,37 @@ export default function CoStreamPanel({ roomId }) {
         </CardContent>
       </Card>
 
-      {/* Other Streams */}
       {otherSessions.length > 0 && (
         <div className="space-y-3">
           <h3 className="font-semibold text-sm">Active Co-Streams ({otherSessions.length})</h3>
-          {otherSessions.map((session) => (
-            <Card key={session.id}>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <Avatar>
-                    <AvatarFallback>{session.user_id.slice(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <p className="font-semibold text-sm">User {session.user_id.slice(0, 8)}</p>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      {session.stream_type === 'camera' ? (
-                        <Video className="w-3 h-3" />
-                      ) : (
-                        <Monitor className="w-3 h-3" />
-                      )}
-                      <span className="capitalize">{session.stream_type}</span>
-                      <Badge variant="secondary" className="text-xs">
-                        {session.quality}
-                      </Badge>
+          {otherSessions.map(function(session) {
+            return (
+              <Card key={session.id}>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
+                    <Avatar>
+                      <AvatarFallback>{session.user_id.slice(0, 2).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1">
+                      <p className="font-semibold text-sm">User {session.user_id.slice(0, 8)}</p>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        {session.stream_type === 'camera' ? (
+                          <Video className="w-3 h-3" />
+                        ) : (
+                          <Monitor className="w-3 h-3" />
+                        )}
+                        <span className="capitalize">{session.stream_type}</span>
+                        <Badge variant="secondary" className="text-xs">
+                          {session.quality}
+                        </Badge>
+                      </div>
                     </div>
+                    <Badge className="bg-[#C0392B]">LIVE</Badge>
                   </div>
-                  <Badge className="bg-[#C0392B]">LIVE</Badge>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 

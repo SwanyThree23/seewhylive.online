@@ -3,16 +3,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Sparkles, Gift, Flame, Star, Trophy, Heart, DollarSign, Zap, Clock, User2, Sword } from 'lucide-react';
 
-const G = '#FFB800';
+var G = '#FFB800';
 
-const TIER_STYLES = {
+var TIER_STYLES = {
   bronze:    { color: '#CD7F32', label: 'BRONZE' },
   silver:    { color: '#C0C0C0', label: 'SILVER' },
   gold:      { color: '#FFB800', label: 'GOLD' },
   legendary: { color: '#ff6ef7', label: 'LEGENDARY' },
 };
 
-const BADGE_ICONS = {
+var BADGE_ICONS = {
   super_fan:      { icon: Heart,       color: '#FF2040', emoji: '❤️',  tier: 'bronze' },
   top_supporter:  { icon: Trophy,      color: '#FFB800', emoji: '🏆',  tier: 'gold' },
   raid_master:    { icon: Flame,       color: '#FF2040', emoji: '🔥',  tier: 'silver' },
@@ -31,7 +31,7 @@ const BADGE_ICONS = {
 };
 
 export default function EngagementBadgesDisplay({ roomId, userId, creatorId, messageCount }) {
-  const [badges, setBadges] = useState([]);
+  var [badges, setBadges] = useState([]);
 
   // Auto-trigger chat_legend when messageCount crosses 50
   useEffect(() => {
@@ -40,11 +40,11 @@ export default function EngagementBadgesDisplay({ roomId, userId, creatorId, mes
     }
   }, [messageCount > 50]);
 
-  const triggerBadgeAward = useCallback(async (badgeType, milestone) => {
+  var triggerBadgeAward = useCallback(async (badgeType, milestone) => {
     if (!userId || !creatorId) return;
 
     try {
-      const badge = await base44.entities.EngagementBadge.create({
+      var badge = await base44.entities.EngagementBadge.create({
         user_id: userId,
         creator_id: creatorId,
         badge_type: badgeType,
@@ -59,10 +59,10 @@ export default function EngagementBadgesDisplay({ roomId, userId, creatorId, mes
     } catch (_) {}
   }, [userId, creatorId, roomId]);
 
-  const displayBadgePopup = (badgeData) => {
-    const id = Date.now();
-    const badgeInfo = BADGE_ICONS[badgeData.badge_type] || BADGE_ICONS.chat_legend;
-    const tier = badgeInfo.tier || 'bronze';
+  var displayBadgePopup = (badgeData) => {
+    var id = Date.now();
+    var badgeInfo = BADGE_ICONS[badgeData.badge_type] || BADGE_ICONS.chat_legend;
+    var tier = badgeInfo.tier || 'bronze';
     setBadges(prev => [...prev.slice(-2), { id, ...badgeData, ...badgeInfo, tier }]);
     setTimeout(() => {
       setBadges(prev => prev.filter(b => b.id !== id));
@@ -73,10 +73,10 @@ export default function EngagementBadgesDisplay({ roomId, userId, creatorId, mes
     <div className="fixed top-24 right-4 z-50 space-y-2 pointer-events-none">
       <AnimatePresence mode="popLayout">
         {badges.map((badge) => {
-          const Icon = badge.icon;
-          const tierStyle = TIER_STYLES[badge.tier] || TIER_STYLES.bronze;
-          const isLegendary = badge.tier === 'legendary';
-          const streak = badge.milestone_data?.streak;
+          var Icon = badge.icon;
+          var tierStyle = TIER_STYLES[badge.tier] || TIER_STYLES.bronze;
+          var isLegendary = badge.tier === 'legendary';
+          var streak = badge.milestone_data?.streak;
 
           return (
             <motion.div

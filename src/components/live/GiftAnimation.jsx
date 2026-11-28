@@ -1,21 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const GOLD = '#FFB800';
+var GOLD = '#FFB800';
 
 function randomBetween(a, b) {
   return a + Math.random() * (b - a);
 }
 
 function Particle({ color, count }) {
-  const particles = Array.from({ length: count }, (_, i) => {
-    const angle  = (i / count) * 360 + randomBetween(-15, 15);
-    const dist   = randomBetween(80, 220);
-    const rad    = (angle * Math.PI) / 180;
-    const tx     = Math.cos(rad) * dist;
-    const ty     = Math.sin(rad) * dist;
-    const size   = randomBetween(5, 14);
-    const delay  = randomBetween(0, 0.15);
+  var particles = Array.from({ length: count }, (_, i) => {
+    var angle  = (i / count) * 360 + randomBetween(-15, 15);
+    var dist   = randomBetween(80, 220);
+    var rad    = (angle * Math.PI) / 180;
+    var tx     = Math.cos(rad) * dist;
+    var ty     = Math.sin(rad) * dist;
+    var size   = randomBetween(5, 14);
+    var delay  = randomBetween(0, 0.15);
     return { tx, ty, size, delay, angle };
   });
 
@@ -44,13 +44,13 @@ function Particle({ color, count }) {
 }
 
 function StreamParticles({ color, count }) {
-  const streams = Array.from({ length: Math.min(count, 80) }, (_, i) => {
-    const startX = randomBetween(-40, 40);
-    const endX   = randomBetween(-180, 180);
-    const endY   = randomBetween(-300, -80);
-    const size   = randomBetween(8, 20);
-    const delay  = randomBetween(0, 0.6);
-    const dur    = randomBetween(0.9, 1.6);
+  var streams = Array.from({ length: Math.min(count, 80) }, (_, i) => {
+    var startX = randomBetween(-40, 40);
+    var endX   = randomBetween(-180, 180);
+    var endY   = randomBetween(-300, -80);
+    var size   = randomBetween(8, 20);
+    var delay  = randomBetween(0, 0.6);
+    var dur    = randomBetween(0.9, 1.6);
     return { startX, endX, endY, size, delay, dur };
   });
   return (
@@ -79,8 +79,8 @@ function StreamParticles({ color, count }) {
 }
 
 export default function GiftAnimation({ event, onDone }) {
-  const [visible, setVisible] = useState(true);
-  const timerRef = useRef(null);
+  var [visible, setVisible] = useState(true);
+  var timerRef = useRef(null);
 
   function dismiss() {
     clearTimeout(timerRef.current);
@@ -97,10 +97,10 @@ export default function GiftAnimation({ event, onDone }) {
 
   if (!event) return null;
 
-  const { gift, senderName, combo } = event;
-  const isLegendary = gift.price >= 49.99;
-  const isMega      = gift.price >= 99.99;
-  const comboCount  = combo || event.combo || 1;
+  var { gift, senderName, combo } = event;
+  var isLegendary = gift.price >= 49.99;
+  var isMega      = gift.price >= 99.99;
+  var comboCount  = combo || event.combo || 1;
 
   return (
     <AnimatePresence>

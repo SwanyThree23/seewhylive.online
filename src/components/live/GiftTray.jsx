@@ -5,12 +5,12 @@ import { base44 } from '@/api/base44Client';
 import { Gift, X, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
-const B = '#FF1564';
-const OB2 = '#1A1A1A';
-const CREAM = '#F5E6D3';
+var G = '#FFB800';
+var B = '#FF1564';
+var OB2 = '#1A1A1A';
+var CREAM = '#F5E6D3';
 
-const RARITY_STYLE = {
+var RARITY_STYLE = {
   common:    { color: 'rgba(255,255,255,0.4)', label: 'COMMON',    shimmer: false },
   rare:      { color: '#FFB800',              label: 'RARE',      shimmer: false },
   epic:      { color: '#FF8C00',              label: 'EPIC',      shimmer: false },
@@ -18,12 +18,12 @@ const RARITY_STYLE = {
   ultra:     { color: '#ff6ef7',              label: 'ULTRA',     shimmer: true  },
 };
 
-const CATS = ['All', 'Hearts', 'Celebration', 'Appreciation', 'Humor', 'Special'];
-const MULTIPLIERS = [1, 3, 5];
+var CATS = ['All', 'Hearts', 'Celebration', 'Appreciation', 'Humor', 'Special'];
+var MULTIPLIERS = [1, 3, 5];
 
 function GiftAnimation({ gift, senderName, combo, onDone }) {
   useEffect(() => {
-    const t = setTimeout(onDone, 4000);
+    var t = setTimeout(onDone, 4000);
     return () => clearTimeout(t);
   }, []);
 
@@ -59,50 +59,50 @@ function GiftAnimation({ gift, senderName, combo, onDone }) {
 }
 
 export default function GiftTray({ roomId, currentUser, recipientId }) {
-  const [open, setOpen] = useState(false);
-  const [cat, setCat] = useState(() => { try { return localStorage.getItem('gift_tray_cat') || 'All'; } catch { return 'All'; } });
-  const [sending, setSending] = useState(null);
-  const [multiplier, setMultiplier] = useState(() => {
+  var [open, setOpen] = useState(false);
+  var [cat, setCat] = useState(() => { try { return localStorage.getItem('gift_tray_cat') || 'All'; } catch { return 'All'; } });
+  var [sending, setSending] = useState(null);
+  var [multiplier, setMultiplier] = useState(() => {
     try { return parseInt(localStorage.getItem('gift_tray_multiplier') || '1', 10) || 1; } catch { return 1; }
   });
-  const [giftStreak, setGiftStreak] = useState(0);
-  const [showCombo, setShowCombo] = useState(false);
-  const lastGiftRef = useRef(null);
-  const lastGiftTimeRef = useRef(null);
-  const sessionTotalRef = useRef(0);
-  const [sessionTotal, setSessionTotal] = useState(0);
-  const recentSentRef = useRef([]);
-  const [recentSent, setRecentSent] = useState([]);
-  const qc = useQueryClient();
+  var [giftStreak, setGiftStreak] = useState(0);
+  var [showCombo, setShowCombo] = useState(false);
+  var lastGiftRef = useRef(null);
+  var lastGiftTimeRef = useRef(null);
+  var sessionTotalRef = useRef(0);
+  var [sessionTotal, setSessionTotal] = useState(0);
+  var recentSentRef = useRef([]);
+  var [recentSent, setRecentSent] = useState([]);
+  var qc = useQueryClient();
 
-  const { data: gifts = [] } = useQuery({
+  var { data: gifts = [] } = useQuery({
     queryKey: ['active-gifts'],
     queryFn: () => base44.entities.AnimatedGift.filter({ is_active: true }),
   });
-  const { data: topSenders = [] } = useQuery({
+  var { data: topSenders = [] } = useQuery({
     queryKey: ['gift-senders', roomId],
     queryFn: () => base44.entities.Transaction.filter({ room_id: roomId, transaction_type: 'virtual_good' }, '-created_date', 100),
     enabled: !!roomId,
     refetchInterval: 10000,
   });
 
-  const filtered = cat === 'All' ? gifts : gifts.filter(g => g.category?.toLowerCase() === cat.toLowerCase());
+  var filtered = cat === 'All' ? gifts : gifts.filter(g => g.category?.toLowerCase() === cat.toLowerCase());
 
   // Find most popular gift
-  const mostPopularId = gifts.length > 0
+  var mostPopularId = gifts.length > 0
     ? gifts.reduce((best, g) => (g.times_sent || 0) > (best.times_sent || 0) ? g : best, gifts[0])?.id
     : null;
 
   // Aggregate senders for leaderboard
-  const senderMap = {};
+  var senderMap = {};
   topSenders.forEach(t => {
     senderMap[t.sender_name || 'Anon'] = (senderMap[t.sender_name || 'Anon'] || 0) + (t.creator_payout || 0) + (t.platform_cut || 0);
   });
-  const senderRank = Object.entries(senderMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  var senderRank = Object.entries(senderMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
-  const sendGift = useMutation({
+  var sendGift = useMutation({
     mutationFn: async (gift) => {
-      const sends = Array.from({ length: multiplier }, () =>
+      var sends = Array.from({ length: multiplier }, () =>
         base44.entities.Transaction.create({
           room_id: roomId,
           type: 'virtual_good',
@@ -123,8 +123,8 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
       navigator.vibrate?.([40, 20, 60, 20, 100]);
 
       // Combo detection: same gift within 8 seconds
-      const now = Date.now();
-      const isCombo = lastGiftRef.current === gift.id && lastGiftTimeRef.current && (now - lastGiftTimeRef.current) < 8000;
+      var now = Date.now();
+      var isCombo = lastGiftRef.current === gift.id && lastGiftTimeRef.current && (now - lastGiftTimeRef.current) < 8000;
       setShowCombo(isCombo);
       lastGiftRef.current = gift.id;
       lastGiftTimeRef.current = now;
@@ -132,7 +132,7 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
       // Track session total and recent gifts
       sessionTotalRef.current += gift.price * multiplier;
       setSessionTotal(sessionTotalRef.current);
-      const updated = [gift, ...recentSentRef.current.filter(g => g.id !== gift.id)].slice(0, 3);
+      var updated = [gift, ...recentSentRef.current.filter(g => g.id !== gift.id)].slice(0, 3);
       recentSentRef.current = updated;
       setRecentSent(updated);
 
@@ -279,8 +279,8 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
                   : (
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                       {filtered.map(gift => {
-                        const rarity = RARITY_STYLE[gift.rarity] || RARITY_STYLE.common;
-                        const isHot = gift.id === mostPopularId && (gift.times_sent || 0) > 0;
+                        var rarity = RARITY_STYLE[gift.rarity] || RARITY_STYLE.common;
+                        var isHot = gift.id === mostPopularId && (gift.times_sent || 0) > 0;
                         return (
                           <button key={gift.id} onClick={() => sendGift.mutate(gift)}
                             disabled={sendGift.isPending}

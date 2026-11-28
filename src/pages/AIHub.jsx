@@ -603,9 +603,9 @@ export default function AIHub() {
 
           {/* Stats row */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: 14 }}>
-            <StatPill label={`Blocked: ${(guardianResult && guardianResult.blocked) || 0}`} />
-            <StatPill label={`Warned: ${(guardianResult && guardianResult.warned) || 0}`} />
-            <StatPill label={`Scanned: ${(guardianResult && guardianResult.scanned) || recentRoomMessages.length} msgs`} />
+            <StatPill label={'Blocked: ' + ((guardianResult && guardianResult.blocked) || 0)} />
+            <StatPill label={'Warned: ' + ((guardianResult && guardianResult.warned) || 0)} />
+            <StatPill label={'Scanned: ' + ((guardianResult && guardianResult.scanned) || recentRoomMessages.length) + ' msgs'} />
             <StatPill label="Response time: <50ms" />
           </div>
 
@@ -623,7 +623,7 @@ export default function AIHub() {
                 whileTap={{ scale: 0.97 }}
                 style={{
                   fontFamily: 'Barlow Condensed, sans-serif', padding: '11px 0', borderRadius: 12, textAlign: 'center',
-                  background: 'rgba(192,57,43,0.12)', border: `1px solid ${PINK}40`,
+                  background: 'rgba(192,57,43,0.12)', border: '1px solid ' + PINK + '40',
                   color: PINK, fontSize: 13, fontWeight: 900, letterSpacing: '0.06em',
                   textTransform: 'uppercase', cursor: 'pointer',
                 }}
@@ -680,8 +680,8 @@ export default function AIHub() {
                   onClick={suggestLayout}
                   style={{
                     fontFamily: 'Barlow Condensed, sans-serif', width: '100%', padding: '10px 0', borderRadius: 10, marginBottom: 10,
-                    background: directorLoading ? `${PURPLE}08` : `${PURPLE}18`,
-                    border: `1px solid ${PURPLE}40`,
+                    background: directorLoading ? PURPLE + '08' : PURPLE + '18',
+                    border: '1px solid ' + PURPLE + '40',
                     color: PURPLE, fontSize: 13, fontWeight: 800, letterSpacing: '0.06em',
                     textTransform: 'uppercase', cursor: directorLoading ? 'not-allowed' : 'pointer',
                     opacity: directorLoading ? 0.7 : 1,
@@ -698,7 +698,7 @@ export default function AIHub() {
                       exit={{ opacity: 0 }}
                       style={{
                         padding: '12px 14px', borderRadius: 10, marginBottom: 10,
-                        background: `${PURPLE}10`, border: `1px solid ${PURPLE}30`,
+                        background: PURPLE + '10', border: '1px solid ' + PURPLE + '30',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
@@ -710,7 +710,7 @@ export default function AIHub() {
                         {directorSuggestion.columns && (
                           <span style={{
                             fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 999,
-                            background: `${PURPLE}20`, border: `1px solid ${PURPLE}40`, color: PURPLE,
+                            background: PURPLE + '20', border: '1px solid ' + PURPLE + '40', color: PURPLE,
                           }}>
                             {directorSuggestion.columns} cols
                           </span>
@@ -731,7 +731,7 @@ export default function AIHub() {
               whileTap={{ scale: 0.97 }}
               style={{
                 fontFamily: 'Barlow Condensed, sans-serif', padding: '11px 0', borderRadius: 12, textAlign: 'center',
-                background: `${PURPLE}12`, border: `1px solid ${PURPLE}40`,
+                background: PURPLE + '12', border: '1px solid ' + PURPLE + '40',
                 color: PURPLE, fontSize: 14, fontWeight: 900, letterSpacing: '0.07em',
                 textTransform: 'uppercase', cursor: 'pointer',
               }}

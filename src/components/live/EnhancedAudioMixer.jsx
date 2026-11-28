@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { MobileSelect } from '@/components/ui/MobileSelect';
 import { Mic, MicOff, Volume2, VolumeX, ChevronDown, ChevronUp, Music, Radio, Zap, Headphones } from 'lucide-react';
 
-const BG_MUSIC = [
+var BG_MUSIC = [
   { id: 'none',      label: 'No Music' },
   { id: 'lofi',      label: '🎵 Lo-Fi Chill' },
   { id: 'upbeat',    label: '🎶 Upbeat Pop' },
@@ -19,7 +19,7 @@ const BG_MUSIC = [
   { id: 'deephouse', label: '🏠 Deep House' },
 ];
 
-const AUDIO_PRESETS = [
+var AUDIO_PRESETS = [
   { id: 'normal',      label: 'Normal',      settings: { gain: 100, noiseFilter: true,  echo: true  } },
   { id: 'music',       label: 'Music',       settings: { gain: 120, noiseFilter: false, echo: true  } },
   { id: 'podcast',     label: 'Podcast',     settings: { gain: 110, noiseFilter: true,  echo: false } },
@@ -30,22 +30,22 @@ const AUDIO_PRESETS = [
 ];
 
 export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSettingsChange, stream }) {
-  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('eam_collapsed') === 'true'; } catch { return false; } });
-  const [preset, setPreset] = useState(() => { try { return localStorage.getItem('eam_preset') || 'normal'; } catch { return 'normal'; } });
-  const [gain, setGain] = useState(() => { try { const s = localStorage.getItem('eam_gain'); return s ? [Number(s)] : [100]; } catch { return [100]; } });
-  const [noiseSuppression, setNoiseSuppression] = useState(() => { try { return localStorage.getItem('eam_noise') !== 'false'; } catch { return true; } });
-  const [echoCancellation, setEchoCancellation] = useState(() => { try { return localStorage.getItem('eam_echo') !== 'false'; } catch { return true; } });
-  const [speakerMuted,   setSpeakerMuted]   = useState(() => { try { return localStorage.getItem('eam_speaker_muted') === 'true'; } catch { return false; } });
-  const [bgMusic,        setBgMusic]        = useState(() => { try { return localStorage.getItem('eam_bg_music') || 'none'; } catch { return 'none'; } });
-  const [bgMusicVol,     setBgMusicVol]     = useState(() => { try { const s = localStorage.getItem('eam_bg_vol'); return s ? [Number(s)] : [70]; } catch { return [70]; } });
-  const [vuLevels,       setVuLevels]       = useState([0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02]);
-  const [mono,           setMono]           = useState(() => { try { return localStorage.getItem('eam_mono') === 'true'; } catch { return false; } });
-  const [reverb,         setReverb]         = useState(() => { try { return localStorage.getItem('eam_reverb') === 'true'; } catch { return false; } });
-  const [stereoEnhance,  setStereoEnhance]  = useState(() => { try { return localStorage.getItem('eam_stereo') === 'true'; } catch { return false; } });
-  const [showAdvanced,   setShowAdvanced]   = useState(() => { try { return localStorage.getItem('eam_show_adv') === 'true'; } catch { return false; } });
-  const [peakLevel,      setPeakLevel]      = useState(0);
-  const [bass,           setBass]           = useState(() => { try { const s = localStorage.getItem('eam_bass'); return s ? Number(s) : 0; } catch { return 0; } });
-  const [treble,         setTreble]         = useState(() => { try { const s = localStorage.getItem('eam_treble'); return s ? Number(s) : 0; } catch { return 0; } });
+  var [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('eam_collapsed') === 'true'; } catch { return false; } });
+  var [preset, setPreset] = useState(() => { try { return localStorage.getItem('eam_preset') || 'normal'; } catch { return 'normal'; } });
+  var [gain, setGain] = useState(() => { try { const s = localStorage.getItem('eam_gain'); return s ? [Number(s)] : [100]; } catch { return [100]; } });
+  var [noiseSuppression, setNoiseSuppression] = useState(() => { try { return localStorage.getItem('eam_noise') !== 'false'; } catch { return true; } });
+  var [echoCancellation, setEchoCancellation] = useState(() => { try { return localStorage.getItem('eam_echo') !== 'false'; } catch { return true; } });
+  var [speakerMuted,   setSpeakerMuted]   = useState(() => { try { return localStorage.getItem('eam_speaker_muted') === 'true'; } catch { return false; } });
+  var [bgMusic,        setBgMusic]        = useState(() => { try { return localStorage.getItem('eam_bg_music') || 'none'; } catch { return 'none'; } });
+  var [bgMusicVol,     setBgMusicVol]     = useState(() => { try { const s = localStorage.getItem('eam_bg_vol'); return s ? [Number(s)] : [70]; } catch { return [70]; } });
+  var [vuLevels,       setVuLevels]       = useState([0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02]);
+  var [mono,           setMono]           = useState(() => { try { return localStorage.getItem('eam_mono') === 'true'; } catch { return false; } });
+  var [reverb,         setReverb]         = useState(() => { try { return localStorage.getItem('eam_reverb') === 'true'; } catch { return false; } });
+  var [stereoEnhance,  setStereoEnhance]  = useState(() => { try { return localStorage.getItem('eam_stereo') === 'true'; } catch { return false; } });
+  var [showAdvanced,   setShowAdvanced]   = useState(() => { try { return localStorage.getItem('eam_show_adv') === 'true'; } catch { return false; } });
+  var [peakLevel,      setPeakLevel]      = useState(0);
+  var [bass,           setBass]           = useState(() => { try { const s = localStorage.getItem('eam_bass'); return s ? Number(s) : 0; } catch { return 0; } });
+  var [treble,         setTreble]         = useState(() => { try { const s = localStorage.getItem('eam_treble'); return s ? Number(s) : 0; } catch { return 0; } });
 
   // Real AudioContext VU analysis from the mic stream
   useEffect(() => {
@@ -53,20 +53,20 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
       setVuLevels(Array(8).fill(0.02));
       return;
     }
-    let ctx, raf;
+    var ctx, raf;
     try {
       ctx = new AudioContext();
-      const src = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
+      var src = ctx.createMediaStreamSource(stream);
+      var analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       src.connect(analyser);
-      const buf = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
+      var buf = new Uint8Array(analyser.frequencyBinCount);
+      var tick = () => {
         analyser.getByteFrequencyData(buf);
-        const bands = 8;
-        const size = Math.floor(buf.length / bands);
+        var bands = 8;
+        var size = Math.floor(buf.length / bands);
         setVuLevels(Array.from({ length: bands }, (_, i) => {
-          const slice = buf.slice(i * size, i * size + size);
+          var slice = buf.slice(i * size, i * size + size);
           return slice.reduce((a, b) => a + b, 0) / (size * 255);
         }));
         raf = requestAnimationFrame(tick);
@@ -76,10 +76,10 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
     return () => { cancelAnimationFrame(raf); ctx?.close().catch(() => {}); };
   }, [stream, micMuted]);
 
-  const handlePresetChange = (presetId) => {
+  var handlePresetChange = (presetId) => {
     setPreset(presetId);
     try { localStorage.setItem('eam_preset', presetId); } catch {}
-    const p = AUDIO_PRESETS.find(x => x.id === presetId);
+    var p = AUDIO_PRESETS.find(x => x.id === presetId);
     if (p) {
       setGain([p.settings.gain]);
       setNoiseSuppression(p.settings.noiseFilter);
@@ -102,9 +102,9 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
     });
   }, [gain, noiseSuppression, echoCancellation, bgMusic, bgMusicVol, mono, reverb, stereoEnhance, bass, treble]);
 
-  const avgLevel = vuLevels.reduce((a, b) => a + b) / vuLevels.length;
-  const levelColor = avgLevel > 0.8 ? '#FF2040' : avgLevel > 0.5 ? '#FFB800' : '#00FF88';
-  const isClipping = avgLevel > 0.9;
+  var avgLevel = vuLevels.reduce((a, b) => a + b) / vuLevels.length;
+  var levelColor = avgLevel > 0.8 ? '#FF2040' : avgLevel > 0.5 ? '#FFB800' : '#00FF88';
+  var isClipping = avgLevel > 0.9;
 
   // Peak hold: update peak upward immediately, decay slowly
   useEffect(() => {

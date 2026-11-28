@@ -2,39 +2,39 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Copy, Check } from 'lucide-react';
 
-const G  = '#FFB800';
-const BG = 'rgba(10,7,16,0.98)';
-const T  = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G  = '#FFB800';
+var BG = 'rgba(10,7,16,0.98)';
+var T  = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function genToken(userId) {
-  const stored = localStorage.getItem(`sw_session_token_${userId}`);
+  var stored = localStorage.getItem(`sw_session_token_${userId}`);
   if (stored) return stored;
-  const a1 = new Uint8Array(6); crypto.getRandomValues(a1);
-  const a2 = new Uint8Array(6); crypto.getRandomValues(a2);
-  const p1 = Array.from(a1).map(b => b.toString(36)).join('').slice(0, 8);
-  const p2 = Array.from(a2).map(b => b.toString(36)).join('').slice(0, 8);
-  const t = `sw_${p1}_${p2}?session=${Date.now()}`;
+  var a1 = new Uint8Array(6); crypto.getRandomValues(a1);
+  var a2 = new Uint8Array(6); crypto.getRandomValues(a2);
+  var p1 = Array.from(a1).map(b => b.toString(36)).join('').slice(0, 8);
+  var p2 = Array.from(a2).map(b => b.toString(36)).join('').slice(0, 8);
+  var t = `sw_${p1}_${p2}?session=${Date.now()}`;
   localStorage.setItem(`sw_session_token_${userId}`, t);
   return t;
 }
 
 export default function GreenRoomPreflight({ isOpen, onClose, onGoLive, party, user }) {
-  const [checks, setChecks] = useState({ mic: 'idle', camera: 'idle', network: 'idle' });
-  const [networkMs, setNetworkMs] = useState(null);
-  const [copied, setCopied]   = useState(null);
-  const rtmpKey = user?.stream_key || 'SW_XXXXXXXX_XXXXXXXX';
-  const [sessionToken]        = useState(() => (user?.id ? genToken(user.id) : ''));
+  var [checks, setChecks] = useState({ mic: 'idle', camera: 'idle', network: 'idle' });
+  var [networkMs, setNetworkMs] = useState(null);
+  var [copied, setCopied]   = useState(null);
+  var rtmpKey = user?.stream_key || 'SW_XXXXXXXX_XXXXXXXX';
+  var [sessionToken]        = useState(() => (user?.id ? genToken(user.id) : ''));
 
-  const vdoLink = party?.id ? `https://vdo.ninja/?push=${party.id}&label=${encodeURIComponent(user?.full_name || 'Guest')}` : 'https://vdo.ninja/?push=...';
-  const ingestUrl = 'rtmp://ingest.seewhylive.online:1935/live';
+  var vdoLink = party?.id ? `https://vdo.ninja/?push=${party.id}&label=${encodeURIComponent(user?.full_name || 'Guest')}` : 'https://vdo.ninja/?push=...';
+  var ingestUrl = 'rtmp://ingest.seewhylive.online:1935/live';
 
-  const runChecks = useCallback(async () => {
+  var runChecks = useCallback(async () => {
     setChecks({ mic: 'testing', camera: 'testing', network: 'testing' });
 
     // Mic test
     try {
-      const prefMic = (() => { try { return localStorage.getItem('swl_pref_mic') || null; } catch { return null; } })();
-      const s = await navigator.mediaDevices.getUserMedia({ audio: prefMic ? { deviceId: { ideal: prefMic } } : true, video: false });
+      var prefMic = (() => { try { return localStorage.getItem('swl_pref_mic') || null; } catch { return null; } })();
+      var s = await navigator.mediaDevices.getUserMedia({ audio: prefMic ? { deviceId: { ideal: prefMic } } : true, video: false });
       s.getTracks().forEach(t => t.stop());
       setChecks(c => ({ ...c, mic: 'ready' }));
     } catch {
@@ -43,8 +43,8 @@ export default function GreenRoomPreflight({ isOpen, onClose, onGoLive, party, u
 
     // Camera test
     try {
-      const prefCam = (() => { try { return localStorage.getItem('swl_pref_cam') || null; } catch { return null; } })();
-      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: prefCam ? { deviceId: { ideal: prefCam } } : true });
+      var prefCam = (() => { try { return localStorage.getItem('swl_pref_cam') || null; } catch { return null; } })();
+      var s = await navigator.mediaDevices.getUserMedia({ audio: false, video: prefCam ? { deviceId: { ideal: prefCam } } : true });
       s.getTracks().forEach(t => t.stop());
       setChecks(c => ({ ...c, camera: 'ready' }));
     } catch {
@@ -53,9 +53,9 @@ export default function GreenRoomPreflight({ isOpen, onClose, onGoLive, party, u
 
     // Network test — check fetch latency
     try {
-      const start = Date.now();
+      var start = Date.now();
       await fetch(window.location.origin + '/', { method: 'HEAD', cache: 'no-store' });
-      const ms = Date.now() - start;
+      var ms = Date.now() - start;
       setNetworkMs(ms);
       setChecks(c => ({ ...c, network: ms < 500 ? 'ready' : 'warn' }));
     } catch {
@@ -73,16 +73,16 @@ export default function GreenRoomPreflight({ isOpen, onClose, onGoLive, party, u
     setTimeout(() => setCopied(null), 2000);
   }
 
-  const allReady = checks.mic === 'ready' && checks.camera === 'ready' && (checks.network === 'ready' || checks.network === 'warn');
+  var allReady = checks.mic === 'ready' && checks.camera === 'ready' && (checks.network === 'ready' || checks.network === 'warn');
 
-  const checkLabel = (state, key) => {
+  var checkLabel = (state, key) => {
     if (state === 'idle' || state === 'testing') return { label: 'TESTING…', color: 'rgba(255,255,255,0.3)' };
     if (state === 'ready') return { label: key === 'network' && networkMs ? `✓ ${networkMs}ms` : '✓ READY', color: '#00FF88' };
     if (state === 'warn')  return { label: key === 'network' && networkMs ? `⚠ ${networkMs}ms` : '⚠ SLOW', color: '#FFB800' };
     return { label: '✗ FAIL', color: '#FF2040' };
   };
 
-  const ROWS = [
+  var ROWS = [
     { key: 'mic',     icon: '🎙', label: 'Microphone Test' },
     { key: 'camera',  icon: '📷', label: 'Camera Test' },
     { key: 'network', icon: '🌐', label: 'Network / SFU Test' },
@@ -121,7 +121,7 @@ export default function GreenRoomPreflight({ isOpen, onClose, onGoLive, party, u
 
               {/* Check rows */}
               {ROWS.map(row => {
-                const { label, color } = checkLabel(checks[row.key], row.key);
+                var { label, color } = checkLabel(checks[row.key], row.key);
                 return (
                   <div key={row.key} className="flex items-center justify-between px-4 py-3 rounded-xl"
                     style={{ background: checks[row.key] === 'ready' ? 'rgba(0,255,136,0.08)' : 'rgba(255,255,255,0.04)', border: `1px solid ${checks[row.key] === 'ready' ? 'rgba(0,255,136,0.25)' : 'rgba(255,255,255,0.07)'}` }}>

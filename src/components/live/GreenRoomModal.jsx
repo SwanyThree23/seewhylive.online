@@ -3,14 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Mic, Video, Wifi, X, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
 
 // ─── Brand tokens ──────────────────────────────────────────────────────────────
-const BG      = '#03030A';
-const GOLD    = '#FFB800';
-const CRIMSON = '#FF1564';
-const PINK    = '#FF2040';
+var BG      = '#03030A';
+var GOLD    = '#FFB800';
+var CRIMSON = '#FF1564';
+var PINK    = '#FF2040';
 
 // ─── Animated mic waveform ─────────────────────────────────────────────────────
 function WaveformBars() {
-  const heights = [40, 70, 55, 80, 45];
+  var heights = [40, 70, 55, 80, 45];
   return (
     <div className="flex items-center gap-[3px] h-10">
       {heights.map((h, i) => (
@@ -111,31 +111,31 @@ export default function GreenRoomModal({
   audioEnabled = true,
   videoEnabled = true,
 }) {
-  const [step, setStep]       = useState(0);   // 0=mic 1=cam 2=network 3=done
-  const [results, setResults] = useState({ mic: null, cam: null, net: null });
-  const timerRefs             = useRef([]);
+  var [step, setStep]       = useState(0);   // 0=mic 1=cam 2=network 3=done
+  var [results, setResults] = useState({ mic: null, cam: null, net: null });
+  var timerRefs             = useRef([]);
 
   // clear all pending timers
-  const clearTimers = () => {
+  var clearTimers = () => {
     timerRefs.current.forEach(id => clearTimeout(id));
     timerRefs.current = [];
   };
 
-  const schedule = (fn, delay) => {
-    const id = setTimeout(fn, delay);
+  var schedule = (fn, delay) => {
+    var id = setTimeout(fn, delay);
     timerRefs.current.push(id);
     return id;
   };
 
   // ── run a specific step ──────────────────────────────────────────────────────
-  const runStep = (s) => {
+  var runStep = (s) => {
     setStep(s);
 
     if (s === 0) {
       // Mic check
       setResults(r => ({ ...r, mic: null }));
       schedule(() => {
-        const pass = audioEnabled;
+        var pass = audioEnabled;
         setResults(r => ({ ...r, mic: pass }));
         if (pass) schedule(() => runStep(1), 1500);
       }, 800);
@@ -145,7 +145,7 @@ export default function GreenRoomModal({
       // Camera check
       setResults(r => ({ ...r, cam: null }));
       schedule(() => {
-        const pass = videoEnabled;
+        var pass = videoEnabled;
         setResults(r => ({ ...r, cam: pass }));
         if (pass) schedule(() => runStep(2), 1500);
       }, 800);
@@ -172,7 +172,7 @@ export default function GreenRoomModal({
   }, [isOpen]);  
 
   // ── step metadata ────────────────────────────────────────────────────────────
-  const steps = [
+  var steps = [
     {
       key:     'mic',
       label:   'Mic Check',
@@ -208,11 +208,11 @@ export default function GreenRoomModal({
     },
   ];
 
-  const currentStepData = steps[Math.min(step, 2)];
-  const allDone         = step === 3;
+  var currentStepData = steps[Math.min(step, 2)];
+  var allDone         = step === 3;
 
   // ── summary rows ─────────────────────────────────────────────────────────────
-  const summaryItems = [
+  var summaryItems = [
     { label: 'Mic',     result: results.mic },
     { label: 'Camera',  result: results.cam },
     { label: 'Network', result: results.net },

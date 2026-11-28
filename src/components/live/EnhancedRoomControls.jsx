@@ -12,10 +12,10 @@ export default function EnhancedRoomControls({
   onAudioSettingsChange,
   onBrandingChange,
 }) {
-  const [expandedSection, setExpandedSection] = useState(() => { try { return localStorage.getItem('erc_section') || 'audio'; } catch { return 'audio'; } });
+  var [expandedSection, setExpandedSection] = useState(function() { try { return localStorage.getItem('erc_section') || 'audio'; } catch(e) { return 'audio'; } });
 
-  const toggleSection = (section) => {
-    const next = expandedSection === section ? null : section;
+  var toggleSection = function(section) {
+    var next = expandedSection === section ? null : section;
     setExpandedSection(next);
     try { localStorage.setItem('erc_section', next || ''); } catch {}
   };

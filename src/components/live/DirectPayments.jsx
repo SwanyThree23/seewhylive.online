@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { isSafeUrl } from '@/lib/security';
 
-const PAYMENT_PLATFORMS = [
+var PAYMENT_PLATFORMS = [
   { id: 'paypal', name: 'PayPal', emoji: '🅿️', color: 'from-[#5B7FA6] to-blue-700', baseUrl: 'https://paypal.me/', placeholder: 'your-username' },
   { id: 'cashapp', name: 'Cash App', emoji: '💚', color: 'from-[#00FF88] to-[#00FF88]', baseUrl: 'https://cash.app/$', placeholder: 'YourCashtag' },
   { id: 'venmo', name: 'Venmo', emoji: '💙', color: 'from-[#5B7FA6] to-blue-600', baseUrl: 'https://venmo.com/', placeholder: 'your-username' },
@@ -16,16 +16,16 @@ const PAYMENT_PLATFORMS = [
 ];
 
 export default function DirectPayments({ isOpen, onClose, creatorName, creatorId, isHost }) {
-  const [links, setLinks] = useState({});
-  const [editMode, setEditMode] = useState(false);
-  const [saved, setSaved] = useState({});
-  const [copiedId, setCopiedId] = useState(null);
-  const [myProfileId, setMyProfileId] = useState(null);
+  var [links, setLinks] = useState({});
+  var [editMode, setEditMode] = useState(false);
+  var [saved, setSaved] = useState({});
+  var [copiedId, setCopiedId] = useState(null);
+  var [myProfileId, setMyProfileId] = useState(null);
 
-  const handleCopy = (platform) => {
-    const val = links[platform.id] || saved[platform.id];
+  var handleCopy = (platform) => {
+    var val = links[platform.id] || saved[platform.id];
     if (!val) return;
-    const url = (platform.baseUrl && !val.startsWith('http')) ? platform.baseUrl + val : val;
+    var url = (platform.baseUrl && !val.startsWith('http')) ? platform.baseUrl + val : val;
     navigator.clipboard.writeText(url).catch(() => {});
     setCopiedId(platform.id);
     setTimeout(() => setCopiedId(null), 1800);
@@ -51,7 +51,7 @@ export default function DirectPayments({ isOpen, onClose, creatorName, creatorId
     }
   }, [isOpen, creatorId, isHost]);
 
-  const handleSave = async () => {
+  var handleSave = async () => {
     try {
       await base44.auth.updateMe({ payment_links: links });
       if (myProfileId) {
@@ -65,10 +65,10 @@ export default function DirectPayments({ isOpen, onClose, creatorName, creatorId
     }
   };
 
-  const handleOpen = (platform) => {
-    const val = links[platform.id] || saved[platform.id];
+  var handleOpen = (platform) => {
+    var val = links[platform.id] || saved[platform.id];
     if (!val) return;
-    let url = val;
+    var url = val;
     if (platform.baseUrl && !val.startsWith('http')) {
       url = platform.baseUrl + val;
     }
@@ -80,7 +80,7 @@ export default function DirectPayments({ isOpen, onClose, creatorName, creatorId
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  const activeLinks = PAYMENT_PLATFORMS.filter(p => links[p.id] || saved[p.id]);
+  var activeLinks = PAYMENT_PLATFORMS.filter(p => links[p.id] || saved[p.id]);
 
   if (!isOpen) return null;
 

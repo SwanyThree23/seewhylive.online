@@ -4,9 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DollarSign, Star, Crown, Zap, TrendingUp } from 'lucide-react';
 
-const G = '#FFB800';
-const GIFT_EMOJIS = { rose: '🌹', diamond: '💎', fire: '🔥', crown: '👑', lightning: '⚡', heart: '❤️', star: '⭐', unicorn: '🦄' };
-const BIG_TIP_THRESHOLD = 25;
+var G = '#FFB800';
+var GIFT_EMOJIS = { rose: '🌹', diamond: '💎', fire: '🔥', crown: '👑', lightning: '⚡', heart: '❤️', star: '⭐', unicorn: '🦄' };
+var BIG_TIP_THRESHOLD = 25;
 
 function CelebrationBurst({ amount, color }) {
   return (
@@ -21,10 +21,10 @@ function CelebrationBurst({ amount, color }) {
 }
 
 function GoldenWallItem({ item }) {
-  const isGift      = item.type === 'gift';
-  const isSuperChat = item.is_super_chat;
-  const isBig       = item.amount >= BIG_TIP_THRESHOLD;
-  const accentColor = isSuperChat ? G : isGift ? '#FF2040' : '#FFB800';
+  var isGift      = item.type === 'gift';
+  var isSuperChat = item.is_super_chat;
+  var isBig       = item.amount >= BIG_TIP_THRESHOLD;
+  var accentColor = isSuperChat ? G : isGift ? '#FF2040' : '#FFB800';
 
   return (
     <motion.div
@@ -76,7 +76,7 @@ function GoldenWallItem({ item }) {
   );
 }
 
-const FILTER_TABS = [
+var FILTER_TABS = [
   { id: 'all',      label: 'All'   },
   { id: 'tips',     label: '💰 Tips'  },
   { id: 'gifts',    label: '🎁 Gifts' },
@@ -84,25 +84,25 @@ const FILTER_TABS = [
 ];
 
 export default function GoldenWall({ roomId, isExpanded = true }) {
-  const [wallItems, setWallItems]   = useState([]);
-  const [filter, setFilter]         = useState(() => {
+  var [wallItems, setWallItems]   = useState([]);
+  var [filter, setFilter]         = useState(() => {
     try { return localStorage.getItem('golden_wall_filter') || 'all'; } catch { return 'all'; }
   });
-  const [sessionTotal, setSessionTotal] = useState(0);
-  const qc = useQueryClient();
+  var [sessionTotal, setSessionTotal] = useState(0);
+  var qc = useQueryClient();
 
   useEffect(() => {
     if (!roomId) return;
-    const unsub = base44.entities.Transaction.subscribe((event) => {
+    var unsub = base44.entities.Transaction.subscribe((event) => {
       if (event.type !== 'create') return;
-      const t = event.data;
+      var t = event.data;
       if (t.room_id !== roomId) return;
       if (!['tip', 'gift', 'super_chat'].includes(t.transaction_type)) return;
-      const gross = (t.creator_payout || 0) + (t.platform_cut || 0);
+      var gross = (t.creator_payout || 0) + (t.platform_cut || 0);
       setSessionTotal(prev => +(prev + gross).toFixed(2));
       setWallItems(prev => {
-        const maxAmount = Math.max(...prev.map(i => i.amount), gross);
-        const newItem = {
+        var maxAmount = Math.max(...prev.map(i => i.amount), gross);
+        var newItem = {
           id:           event.id || Date.now(),
           user_name:    t.sender_name || 'Anonymous',
           amount:       gross,
@@ -112,7 +112,7 @@ export default function GoldenWall({ roomId, isExpanded = true }) {
           is_super_chat: t.transaction_type === 'super_chat' || gross >= 25,
           is_top:       gross === maxAmount,
         };
-        const next = [newItem, ...prev].slice(0, 20).map(i => ({
+        var next = [newItem, ...prev].slice(0, 20).map(i => ({
           ...i,
           is_top: i.amount === Math.max(...[newItem, ...prev].slice(0, 20).map(x => x.amount)),
         }));
@@ -125,11 +125,11 @@ export default function GoldenWall({ roomId, isExpanded = true }) {
   useQuery({
     queryKey: ['golden-wall', roomId],
     queryFn: async () => {
-      const txns = await base44.entities.Transaction.filter({ room_id: roomId }, '-created_date', 10);
-      const items = txns
+      var txns = await base44.entities.Transaction.filter({ room_id: roomId }, '-created_date', 10);
+      var items = txns
         .filter(t => ['tip', 'gift', 'super_chat'].includes(t.transaction_type))
         .map(t => {
-          const gross = (t.creator_payout || 0) + (t.platform_cut || 0);
+          var gross = (t.creator_payout || 0) + (t.platform_cut || 0);
           return {
             id:           t.id,
             user_name:    t.sender_name || 'Anonymous',
@@ -140,24 +140,24 @@ export default function GoldenWall({ roomId, isExpanded = true }) {
             is_super_chat: t.transaction_type === 'super_chat' || gross >= 25,
           };
         });
-      const maxAmount = items.length ? Math.max(...items.map(i => i.amount)) : 0;
-      const tagged = items.map(i => ({ ...i, is_top: i.amount === maxAmount }));
+      var maxAmount = items.length ? Math.max(...items.map(i => i.amount)) : 0;
+      var tagged = items.map(i => ({ ...i, is_top: i.amount === maxAmount }));
       setWallItems(tagged);
-      const total = items.reduce((s, i) => s + i.amount, 0);
+      var total = items.reduce((s, i) => s + i.amount, 0);
       setSessionTotal(+total.toFixed(2));
       return tagged;
     },
     enabled: !!roomId,
   });
 
-  const filteredItems = wallItems.filter(item => {
+  var filteredItems = wallItems.filter(item => {
     if (filter === 'tips')  return item.type === 'tip';
     if (filter === 'gifts') return item.type === 'gift';
     if (filter === 'super') return item.is_super_chat;
     return true;
   });
 
-  const topTipper = wallItems.length ? wallItems.reduce((best, item) => item.amount > best.amount ? item : best, wallItems[0]) : null;
+  var topTipper = wallItems.length ? wallItems.reduce((best, item) => item.amount > best.amount ? item : best, wallItems[0]) : null;
 
   if (!isExpanded) return null;
 

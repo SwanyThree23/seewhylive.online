@@ -5,11 +5,11 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-const GOLD    = '#FFB800';
-const CRIMSON = '#FF1564';
-const PINK    = '#FF2040';
-const BG      = '#03030A';
-const GREEN   = '#00FF88';
+var GOLD    = '#FFB800';
+var CRIMSON = '#FF1564';
+var PINK    = '#FF2040';
+var BG      = '#03030A';
+var GREEN   = '#00FF88';
 
 export const GIFTS = [
   { id: 'rose',     emoji: '🌹', name: 'Rose',      price: 0.99,   color: '#E8003D', particles: 12, rarity: 'common' },
@@ -26,16 +26,16 @@ export const GIFTS = [
   { id: 'phoenix',  emoji: '🔮', name: 'Phoenix',   price: 149.99, color: '#A855F7', particles: 70, rarity: 'legendary', featured: true },
 ];
 
-const BUNDLES = [
+var BUNDLES = [
   { id: 'starter',  label: '💝 Starter Pack',  gifts: ['rose','star','confetti'],   price: 4.99,  savings: '20% off' },
   { id: 'supporter',label: '🌟 Supporter Pack', gifts: ['rocket','fire','crown'],    price: 19.99, savings: '15% off' },
   { id: 'vip',      label: '💎 VIP Pack',       gifts: ['lion','diamond','unicorn'], price: 79.99, savings: '25% off' },
 ];
 
-const RARITY_COLORS = { common: 'rgba(255,255,255,0.4)', rare: GOLD, epic: '#FF8C00', legendary: '#C084FC' };
+var RARITY_COLORS = { common: 'rgba(255,255,255,0.4)', rare: GOLD, epic: '#FF8C00', legendary: '#C084FC' };
 
 function GiftCard({ gift, selected, onSelect }) {
-  const isLegendary = gift.price >= 49.99;
+  var isLegendary = gift.price >= 49.99;
   return (
     <motion.button
       whileTap={{ scale: 0.92 }}
@@ -103,19 +103,19 @@ function GiftCard({ gift, selected, onSelect }) {
 }
 
 function TopGifters({ roomId }) {
-  const { data: tips = [] } = useQuery({
+  var { data: tips = [] } = useQuery({
     queryKey: ['gift-tips', roomId],
     queryFn: () => base44.entities.TipAlert.filter({ room_id: roomId }),
     enabled: !!roomId,
     refetchInterval: 8000,
   });
 
-  const totals = {};
+  var totals = {};
   tips.forEach(t => {
-    const key = t.sender_name || t.sender_id || 'Guest';
+    var key = t.sender_name || t.sender_id || 'Guest';
     totals[key] = (totals[key] || 0) + (t.amount_usd || 0);
   });
-  const sorted = Object.entries(totals)
+  var sorted = Object.entries(totals)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
 
@@ -169,25 +169,25 @@ function TopGifters({ roomId }) {
 }
 
 export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, creatorName, onGiftSent }) {
-  const [selected,       setSelected]       = useState(null);
-  const [sending,        setSending]        = useState(false);
-  const [sendingBundle,  setSendingBundle]  = useState(null);
-  const [qty,            setQty]            = useState(1);
-  const [activeTab,  setActiveTab]  = useState(() => { try { return localStorage.getItem('gift_shop_tab') || 'gifts'; } catch { return 'gifts'; } }); // 'gifts' | 'bundles'
-  const [recentSent, setRecentSent] = useState([]);
-  const [rarityFilter, setRarityFilter] = useState(() => { try { return localStorage.getItem('gift_shop_rarity') || 'all'; } catch { return 'all'; } });
-  const [giftMessage, setGiftMessage] = useState('');
+  var [selected,       setSelected]       = useState(null);
+  var [sending,        setSending]        = useState(false);
+  var [sendingBundle,  setSendingBundle]  = useState(null);
+  var [qty,            setQty]            = useState(1);
+  var [activeTab,  setActiveTab]  = useState(() => { try { return localStorage.getItem('gift_shop_tab') || 'gifts'; } catch { return 'gifts'; } }); // 'gifts' | 'bundles'
+  var [recentSent, setRecentSent] = useState([]);
+  var [rarityFilter, setRarityFilter] = useState(() => { try { return localStorage.getItem('gift_shop_rarity') || 'all'; } catch { return 'all'; } });
+  var [giftMessage, setGiftMessage] = useState('');
 
-  const featuredGift = GIFTS.find(g => g.featured);
-  const totalPrice   = selected ? (selected.price * qty).toFixed(2) : null;
+  var featuredGift = GIFTS.find(g => g.featured);
+  var totalPrice   = selected ? (selected.price * qty).toFixed(2) : null;
 
   async function handleBundleBuy(bundle) {
     if (sendingBundle) return;
     if (!user?.id) { toast.error('Sign in to send gifts'); return; }
     setSendingBundle(bundle.id);
     try {
-      const bundleGifts = bundle.gifts.map(gid => GIFTS.find(x => x.id === gid)).filter(Boolean);
-      const emojis = bundleGifts.map(g => g.emoji).join(' ');
+      var bundleGifts = bundle.gifts.map(gid => GIFTS.find(x => x.id === gid)).filter(Boolean);
+      var emojis = bundleGifts.map(g => g.emoji).join(' ');
       await base44.entities.TipAlert.create({
         room_id:     roomId,
         sender_id:   user.id,
@@ -198,7 +198,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
       });
       toast.success(`${bundle.label} sent to ${creatorName}!`);
       onGiftSent?.(bundleGifts[0], user);
-      const entry = { ...bundleGifts[0], label: bundle.label, qty: bundleGifts.length, sentAt: Date.now() };
+      var entry = { ...bundleGifts[0], label: bundle.label, qty: bundleGifts.length, sentAt: Date.now() };
       setRecentSent(prev => [entry, ...prev].slice(0, 4));
       setTimeout(() => setRecentSent(prev => prev.filter(r => r.sentAt !== entry.sentAt)), 30000);
     } catch {
@@ -216,7 +216,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
     }
     setSending(true);
     try {
-      const gemTypeMap = { diamond: 'diamond', crown: 'gold', lightning: 'diamond', fire: 'ruby', heart: 'ruby', rose: 'gold', crystal: 'purple', skull: 'bone' };
+      var gemTypeMap = { diamond: 'diamond', crown: 'gold', lightning: 'diamond', fire: 'ruby', heart: 'ruby', rose: 'gold', crystal: 'purple', skull: 'bone' };
       await Promise.all([
         base44.entities.TipAlert.create({
           room_id:     roomId,
@@ -237,7 +237,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
       ]);
       toast.success(`${selected.emoji} ${qty > 1 ? `x${qty} ` : ''}${selected.name} sent to ${creatorName}!`);
       onGiftSent?.(selected, user);
-      const entry = { ...selected, qty, sentAt: Date.now() };
+      var entry = { ...selected, qty, sentAt: Date.now() };
       setRecentSent(prev => [entry, ...prev].slice(0, 4));
       setTimeout(() => setRecentSent(prev => prev.filter(r => r.sentAt !== entry.sentAt)), 30000);
       onClose();
@@ -407,7 +407,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
                         </div>
                         <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
                           {bundle.gifts.map(gid => {
-                            const g = GIFTS.find(x => x.id === gid);
+                            var g = GIFTS.find(x => x.id === gid);
                             return g ? <span key={gid} style={{ fontSize: 18 }}>{g.emoji}</span> : null;
                           })}
                         </div>

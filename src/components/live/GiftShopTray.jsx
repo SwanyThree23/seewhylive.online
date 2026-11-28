@@ -5,23 +5,23 @@ import { base44 } from '@/api/base44Client';
 import { Gift, X } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const BURGUNDY = '#FF1564';
-const CREAM = '#F5E6D3';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var BURGUNDY = '#FF1564';
+var CREAM = '#F5E6D3';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const RARITY = {
+var RARITY = {
   common:    { color: 'rgba(255,255,255,0.5)', label: 'COMMON',    glow: '' },
   rare:      { color: '#60A5FA',               label: 'RARE',      glow: '0 0 12px rgba(96,165,250,0.3)' },
   epic:      { color: '#8B5CF6',               label: 'EPIC',      glow: '0 0 12px rgba(123,93,166,0.3)' },
   legendary: { color: GOLD,                    label: 'LEGENDARY', glow: `0 0 20px rgba(255,184,0,0.4)` },
 };
 
-const GIFT_CATEGORIES = ['All','Hearts','Celebration','Appreciation','Humor','Special'];
+var GIFT_CATEGORIES = ['All','Hearts','Celebration','Appreciation','Humor','Special'];
 
 function FullScreenAnimation({ gift, senderName, onDone }) {
   useEffect(() => {
-    const t = setTimeout(onDone, 4000);
+    var t = setTimeout(onDone, 4000);
     return () => clearTimeout(t);
   }, []);
 
@@ -52,7 +52,7 @@ function FullScreenAnimation({ gift, senderName, onDone }) {
 }
 
 function GiftCard({ gift, onSend, sending }) {
-  const r = RARITY[gift.rarity] || RARITY.common;
+  var r = RARITY[gift.rarity] || RARITY.common;
   return (
     <motion.button whileTap={{ scale: 0.95 }} onClick={() => onSend(gift)} disabled={sending}
       className="flex flex-col items-center p-3 rounded-xl relative overflow-hidden"
@@ -74,16 +74,16 @@ function GiftCard({ gift, onSend, sending }) {
 }
 
 function GiftLeaderboard({ roomId }) {
-  const { data: txns = [] } = useQuery({
+  var { data: txns = [] } = useQuery({
     queryKey: ['gift-lb', roomId],
     queryFn: () => base44.entities.Transaction.filter({ room_id: roomId, transaction_type: 'direct_support' }, '-created_date', 50),
     enabled: !!roomId,
     refetchInterval: 10000,
   });
 
-  const senders = Object.entries(
+  var senders = Object.entries(
     txns.reduce((acc, t) => {
-      const k = t.sender_name || t.sender_id || 'Anonymous';
+      var k = t.sender_name || t.sender_id || 'Anonymous';
       acc[k] = (acc[k] || 0) + (t.creator_payout || 0) + (t.platform_cut || 0);
       return acc;
     }, {})
@@ -107,26 +107,26 @@ function GiftLeaderboard({ roomId }) {
 }
 
 export default function GiftShopTray({ roomId, currentUser }) {
-  const [open, setOpen] = useState(false);
-  const [category, setCategory] = useState(() => { try { return localStorage.getItem('gift_shop_tray_cat') || 'All'; } catch { return 'All'; } });
-  const [anim, setAnim] = useState(null);
-  const qc = useQueryClient();
+  var [open, setOpen] = useState(false);
+  var [category, setCategory] = useState(() => { try { return localStorage.getItem('gift_shop_tray_cat') || 'All'; } catch { return 'All'; } });
+  var [anim, setAnim] = useState(null);
+  var qc = useQueryClient();
 
-  const { data: room } = useQuery({
+  var { data: room } = useQuery({
     queryKey: ['room', roomId],
     queryFn: () => base44.entities.Room.get(roomId),
     enabled: !!roomId,
     staleTime: 60000,
   });
-  const recipientId = room?.host_id;
+  var recipientId = room?.host_id;
 
-  const { data: gifts = [] } = useQuery({
+  var { data: gifts = [] } = useQuery({
     queryKey: ['gifts-active'],
     queryFn: () => base44.entities.AnimatedGift.filter({ is_active: true }, 'price', 30),
     staleTime: 60000,
   });
 
-  const sendMut = useMutation({
+  var sendMut = useMutation({
     mutationFn: async (gift) => {
       await base44.entities.Transaction.create({
         room_id: roomId,
@@ -159,7 +159,7 @@ export default function GiftShopTray({ roomId, currentUser }) {
     onError: () => toast.error('Could not send gift'),
   });
 
-  const filtered = gifts.filter(g => category === 'All' || g.category === category.toLowerCase());
+  var filtered = gifts.filter(g => category === 'All' || g.category === category.toLowerCase());
 
   return (
     <>

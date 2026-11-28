@@ -2,13 +2,13 @@ import React, { useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Mic, MicOff, Video, VideoOff, Share2, Crown, Pin } from 'lucide-react';
 
-const OCT = 'polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)';
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
+var OCT = 'polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)';
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
 
-const PALETTE = ['#8B6F47','#6B7C4A','#CC7755','#4A6B7C','#7C4A6B','#FF2040','#FF8C00','#FFB800'];
+var PALETTE = ['#8B6F47','#6B7C4A','#CC7755','#4A6B7C','#7C4A6B','#FF2040','#FF8C00','#FFB800'];
 function avatarColor(name) {
-  return PALETTE[(name?.charCodeAt(0) ?? 0) % PALETTE.length];
+  return PALETTE[((name && name.charCodeAt(0)) || 0) % PALETTE.length];
 }
 
 export default function OctagonalVideoWindow({
@@ -18,9 +18,7 @@ export default function OctagonalVideoWindow({
   onMicToggle,
   onVideoToggle,
   onShareScreen,
-  // MediaStream object — preferred over legacy streamUrl
   stream,
-  // Legacy string prop — kept for compatibility but not used for live feeds
   streamUrl,
   avatarUrl,
   userName,
@@ -33,10 +31,10 @@ export default function OctagonalVideoWindow({
   onPinToggle,
   reactions = [],
 }) {
-  const videoRef = useRef(null);
+  var videoRef = useRef(null);
 
-  useEffect(() => {
-    const el = videoRef.current;
+  useEffect(function() {
+    var el = videoRef.current;
     if (!el) return;
     if (stream) {
       el.srcObject = stream;
@@ -48,8 +46,8 @@ export default function OctagonalVideoWindow({
     }
   }, [stream, streamUrl]);
 
-  const displayName = userName || title || 'Guest';
-  const hasVideo = (stream || streamUrl) && !isVideoOff;
+  var displayName = userName || title || 'Guest';
+  var hasVideo = (stream || streamUrl) && !isVideoOff;
 
   return (
     <motion.div
@@ -102,21 +100,21 @@ export default function OctagonalVideoWindow({
           />
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center"
-            style={{ background: `radial-gradient(circle, ${avatarColor(displayName)}22 0%, transparent 70%)` }}>
+            style={{ background: 'radial-gradient(circle, ' + avatarColor(displayName) + '22 0%, transparent 70%)' }}>
             {avatarUrl ? (
               <img
                 src={avatarUrl}
                 alt={displayName}
                 className="w-14 h-14 rounded-full object-cover"
-                style={{ border: `2px solid ${avatarColor(displayName)}88` }}
+                style={{ border: '2px solid ' + avatarColor(displayName) + '88' }}
               />
             ) : (
               <div
                 className="w-14 h-14 rounded-full flex items-center justify-center text-xl font-black"
                 style={{
-                  background: `linear-gradient(135deg, ${avatarColor(displayName)}, ${avatarColor(displayName)}99)`,
+                  background: 'linear-gradient(135deg, ' + avatarColor(displayName) + ', ' + avatarColor(displayName) + '99)',
                   color: '#fff',
-                  boxShadow: `0 0 20px ${avatarColor(displayName)}55, inset 0 1px 0 rgba(255,255,255,0.2)`,
+                  boxShadow: '0 0 20px ' + avatarColor(displayName) + '55, inset 0 1px 0 rgba(255,255,255,0.2)',
                   border: '2px solid rgba(255,255,255,0.15)',
                 }}
               >
@@ -135,16 +133,16 @@ export default function OctagonalVideoWindow({
         {/* Points badge */}
         {points > 0 && (
           <div className="absolute top-3 right-3 rounded-lg px-2 py-1"
-            style={{ background: `${GOLD}22`, border: `1px solid ${GOLD}` }}>
+            style={{ background: GOLD + '22', border: '1px solid ' + GOLD }}>
             <p className="text-xs font-bold" style={{ color: GOLD }}>{points}</p>
-            <p className="text-[9px]" style={{ color: `${GOLD}99` }}>PTS</p>
+            <p className="text-[9px]" style={{ color: GOLD + '99' }}>PTS</p>
           </div>
         )}
 
         {/* Host crown badge */}
       {isHost && (
         <div className="absolute top-3 left-3 w-6 h-6 rounded-full flex items-center justify-center"
-          style={{ background: `${GOLD}22`, border: `1px solid ${GOLD}` }}
+          style={{ background: GOLD + '22', border: '1px solid ' + GOLD }}
         >
           <Crown className="w-3.5 h-3.5" style={{ color: GOLD }} />
         </div>
@@ -166,11 +164,7 @@ export default function OctagonalVideoWindow({
           <motion.button
             whileHover={{ scale: 1.1 }}
             onClick={onMicToggle}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-              isMuted
-                ? 'bg-red-900/50 border border-red-600 text-[#FF2040]'
-                : 'border border-green-600 text-[#00FF88]'
-            }`}
+            className={'w-8 h-8 rounded-full flex items-center justify-center transition-all ' + (isMuted ? 'bg-red-900/50 border border-red-600 text-[#FF2040]' : 'border border-green-600 text-[#00FF88]')}
             style={isMuted ? undefined : { background: 'rgba(0,255,136,0.15)' }}
           >
             {isMuted ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
@@ -179,11 +173,7 @@ export default function OctagonalVideoWindow({
           <motion.button
             whileHover={{ scale: 1.1 }}
             onClick={onVideoToggle}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-              isVideoOff
-                ? 'bg-red-900/50 border border-red-600 text-[#FF2040]'
-                : 'bg-blue-900/50 border border-blue-600 text-blue-400'
-            }`}
+            className={'w-8 h-8 rounded-full flex items-center justify-center transition-all ' + (isVideoOff ? 'bg-red-900/50 border border-red-600 text-[#FF2040]' : 'bg-blue-900/50 border border-blue-600 text-blue-400')}
           >
             {isVideoOff ? <VideoOff className="w-3.5 h-3.5" /> : <Video className="w-3.5 h-3.5" />}
           </motion.button>
@@ -200,11 +190,7 @@ export default function OctagonalVideoWindow({
             <motion.button
               whileHover={{ scale: 1.1 }}
               onClick={onPinToggle}
-              className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                isPinned
-                  ? 'bg-[#C8F030]/50 border border-[#C8F030] text-[#C8F030]'
-                  : 'bg-white/10 border border-white/20 text-white/60'
-              }`}
+              className={'w-8 h-8 rounded-full flex items-center justify-center transition-all ' + (isPinned ? 'bg-[#C8F030]/50 border border-[#C8F030] text-[#C8F030]' : 'bg-white/10 border border-white/20 text-white/60')}
             >
               <Pin className="w-3.5 h-3.5" />
             </motion.button>

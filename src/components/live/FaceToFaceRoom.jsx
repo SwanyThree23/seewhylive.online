@@ -9,13 +9,13 @@ import {
 import { useLocalMedia } from '@/hooks/useLocalMedia';
 import { useWebRTCPeers } from '@/hooks/useWebRTCPeers';
 
-const BG    = '#03030A';
-const GOLD  = '#FFB800';
-const CRIM  = '#FF1564';
-const SCAR  = '#FF2040';
-const T     = { fontFamily: 'Barlow Condensed, sans-serif' };
+var BG    = '#03030A';
+var GOLD  = '#FFB800';
+var CRIM  = '#FF1564';
+var SCAR  = '#FF2040';
+var T     = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const GIFTS = [
+var GIFTS = [
   { emoji: '🎁', label: 'Gift',   pts: 1  },
   { emoji: '💎', label: 'Gem',    pts: 5  },
   { emoji: '🚀', label: 'Rocket', pts: 25 },
@@ -23,13 +23,13 @@ const GIFTS = [
 ];
 
 function useCountdown(startedAt, durationMinutes) {
-  const [remaining, setRemaining] = useState(null);
+  var [remaining, setRemaining] = useState(null);
   useEffect(() => {
     if (!startedAt || !durationMinutes) return;
-    const end = new Date(startedAt).getTime() + durationMinutes * 60_000;
-    const tick = () => setRemaining(Math.max(0, Math.round((end - Date.now()) / 1000)));
+    var end = new Date(startedAt).getTime() + durationMinutes * 60_000;
+    var tick = () => setRemaining(Math.max(0, Math.round((end - Date.now()) / 1000)));
     tick();
-    const id = setInterval(tick, 1000);
+    var id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [startedAt, durationMinutes]);
   return remaining;
@@ -37,13 +37,13 @@ function useCountdown(startedAt, durationMinutes) {
 
 function formatTime(seconds) {
   if (seconds === null) return '--:--';
-  const m = Math.floor(seconds / 60).toString().padStart(2, '0');
-  const s = (seconds % 60).toString().padStart(2, '0');
+  var m = Math.floor(seconds / 60).toString().padStart(2, '0');
+  var s = (seconds % 60).toString().padStart(2, '0');
   return `${m}:${s}`;
 }
 
 function VideoPane({ stream, label, mirrored, isLocal, score, side, noVideo, connState }) {
-  const ref = useRef(null);
+  var ref = useRef(null);
 
   useEffect(() => {
     if (!ref.current) return;
@@ -53,7 +53,7 @@ function VideoPane({ stream, label, mirrored, isLocal, score, side, noVideo, con
     }
   }, [stream]);
 
-  const accent = side === 'left' ? GOLD : SCAR;
+  var accent = side === 'left' ? GOLD : SCAR;
 
   return (
     <div className="relative flex-1 rounded-xl overflow-hidden flex flex-col"
@@ -114,8 +114,8 @@ function VideoPane({ stream, label, mirrored, isLocal, score, side, noVideo, con
 }
 
 function ScoreBar({ creatorScore, challengerScore, creatorName, challengerName }) {
-  const total = (creatorScore + challengerScore) || 1;
-  const creatorPct = Math.round((creatorScore / total) * 100);
+  var total = (creatorScore + challengerScore) || 1;
+  var creatorPct = Math.round((creatorScore / total) * 100);
   return (
     <div className="px-4 py-2 shrink-0">
       <div className="flex justify-between mb-1">
@@ -136,7 +136,7 @@ function ScoreBar({ creatorScore, challengerScore, creatorName, challengerName }
 }
 
 function GiftPanel({ onGift, side }) {
-  const accent = side === 'creator' ? GOLD : SCAR;
+  var accent = side === 'creator' ? GOLD : SCAR;
   return (
     <div className="flex gap-2 px-3 py-2 shrink-0 overflow-x-auto">
       {GIFTS.map(g => (
@@ -193,10 +193,10 @@ export default function FaceToFaceRoom({
   side            = 'creator',
   onLeave,
 }) {
-  const qc = useQueryClient();
+  var qc = useQueryClient();
 
   // Local media
-  const {
+  var {
     localStream,
     audioEnabled,
     videoEnabled,
@@ -206,7 +206,7 @@ export default function FaceToFaceRoom({
   } = useLocalMedia({ audio: true, video: true });
 
   // WebRTC mesh
-  const {
+  var {
     remoteStreams,
     peerStates,
     announceJoin,
@@ -216,23 +216,23 @@ export default function FaceToFaceRoom({
   });
 
   // First remote peer is the opponent
-  const opponentStream = remoteStreams.size > 0
+  var opponentStream = remoteStreams.size > 0
     ? remoteStreams.get([...remoteStreams.keys()][0])
     : null;
-  const opponentConnState = peerStates.size > 0
+  var opponentConnState = peerStates.size > 0
     ? peerStates.get([...peerStates.keys()][0])
     : null;
-  const opponentConnected = opponentConnState === 'connected';
+  var opponentConnected = opponentConnState === 'connected';
 
   // PKBattle data
-  const { data: battle } = useQuery({
+  var { data: battle } = useQuery({
     queryKey: ['battle', battleId],
     queryFn: () => base44.entities.PKBattle.get(battleId),
     enabled: !!battleId,
     refetchInterval: 3000,
   });
 
-  const remaining = useCountdown(battle?.started_at, battle?.duration_minutes);
+  var remaining = useCountdown(battle?.started_at, battle?.duration_minutes);
 
   // Announce join on mount
   useEffect(() => {
@@ -242,10 +242,10 @@ export default function FaceToFaceRoom({
   }, [roomId]);
 
   // Gift mutation — increments the relevant tips counter
-  const giftMutation = useMutation({
+  var giftMutation = useMutation({
     mutationFn: ({ targetSide, pts }) => {
       if (!battleId || !battle) return Promise.resolve();
-      const field = targetSide === 'creator' ? 'creator_tips' : 'challenger_tips';
+      var field = targetSide === 'creator' ? 'creator_tips' : 'challenger_tips';
       return base44.entities.PKBattle.update(battleId, {
         [field]: (battle[field] || 0) + pts,
       });
@@ -253,36 +253,36 @@ export default function FaceToFaceRoom({
     onSuccess: () => qc.invalidateQueries(['battle', battleId]),
   });
 
-  const sendGift = useCallback((gift, targetSide) => {
+  var sendGift = useCallback((gift, targetSide) => {
     giftMutation.mutate({ targetSide, pts: gift.pts });
   }, [giftMutation]);
 
-  const handleLeave = () => {
+  var handleLeave = () => {
     leaveRoom();
     onLeave?.();
   };
 
   // Scores
-  const creatorScore     = (battle?.creator_tips     || 0) + (battle?.creator_subs     || 0) * 10;
-  const challengerScore  = (battle?.challenger_tips  || 0) + (battle?.challenger_subs  || 0) * 10;
-  const myScore          = side === 'creator' ? creatorScore : challengerScore;
-  const opponentScore    = side === 'creator' ? challengerScore : creatorScore;
-  const myName           = battle ? (side === 'creator' ? battle.creator_name : battle.challenger_name) ?? currentUserName : currentUserName;
-  const theirName        = battle ? (side === 'creator' ? battle.challenger_name : battle.creator_name) ?? opponentName : opponentName;
-  const hasBattle        = !!battleId;
-  const isEnded          = battle?.status === 'ended';
-  const isLobby          = !opponentConnected && !isEnded;
-  const opponentSide     = side === 'creator' ? 'challenger' : 'creator';
+  var creatorScore     = (battle?.creator_tips     || 0) + (battle?.creator_subs     || 0) * 10;
+  var challengerScore  = (battle?.challenger_tips  || 0) + (battle?.challenger_subs  || 0) * 10;
+  var myScore          = side === 'creator' ? creatorScore : challengerScore;
+  var opponentScore    = side === 'creator' ? challengerScore : creatorScore;
+  var myName           = battle ? (side === 'creator' ? battle.creator_name : battle.challenger_name) ?? currentUserName : currentUserName;
+  var theirName        = battle ? (side === 'creator' ? battle.challenger_name : battle.creator_name) ?? opponentName : opponentName;
+  var hasBattle        = !!battleId;
+  var isEnded          = battle?.status === 'ended';
+  var isLobby          = !opponentConnected && !isEnded;
+  var opponentSide     = side === 'creator' ? 'challenger' : 'creator';
 
   // Winner
-  const winner = isEnded
+  var winner = isEnded
     ? (creatorScore >= challengerScore ? battle?.creator_name : battle?.challenger_name) || 'Unknown'
     : null;
 
-  const [showWinner, setShowWinner] = useState(false);
+  var [showWinner, setShowWinner] = useState(false);
   useEffect(() => { if (isEnded) setShowWinner(true); }, [isEnded]);
 
-  const peerSignal = opponentConnState === 'connected'   ? { icon: <Wifi className="w-3 h-3" style={{ color: '#00FF88' }} />, label: 'Connected' }
+  var peerSignal = opponentConnState === 'connected'   ? { icon: <Wifi className="w-3 h-3" style={{ color: '#00FF88' }} />, label: 'Connected' }
                    : opponentConnState === 'connecting'
                      || opponentConnState === 'checking' ? { icon: <Wifi className="w-3 h-3" style={{ color: GOLD }} />, label: 'Connecting…' }
                    : opponentConnState === 'failed'      ? { icon: <WifiOff className="w-3 h-3 text-red-400" />, label: 'Failed' }

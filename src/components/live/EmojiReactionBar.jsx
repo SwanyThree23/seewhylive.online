@@ -2,25 +2,25 @@ import React, { useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 
-const EMOJIS = ['🔥','❤️','😂','👏','🎉','😮','💪','🤩','🙌','😍','🤯','💯','👀','💀','🫶','⚡'];
-const COOLDOWN_MS = 600;
-const COUNT_TTL_MS = 5000;
-const STREAK_THRESHOLD = 3;  // taps within window to trigger burst
+var EMOJIS = ['🔥','❤️','😂','👏','🎉','😮','💪','🤩','🙌','😍','🤯','💯','👀','💀','🫶','⚡'];
+var COOLDOWN_MS = 600;
+var COUNT_TTL_MS = 5000;
+var STREAK_THRESHOLD = 3;  // taps within window to trigger burst
 
 export default function EmojiReactionBar({ roomId, userId, userName }) {
-  const [floaters, setFloaters] = useState([]);
-  const [recentCounts, setRecentCounts] = useState({});
-  const [cooldown, setCooldown] = useState({});
-  const [streakEmoji, setStreakEmoji] = useState(null);   // shows STREAK! badge
-  const [hotEmoji, setHotEmoji] = useState(null);          // most-tapped this session
-  const idRef = useRef(0);
-  const countTimers = useRef({});
-  const streakTimers = useRef({});
-  const streakCounts = useRef({});             // consecutive tap counter per emoji
-  const sessionTotals = useRef({});            // all-time session counts
+  var [floaters, setFloaters] = useState([]);
+  var [recentCounts, setRecentCounts] = useState({});
+  var [cooldown, setCooldown] = useState({});
+  var [streakEmoji, setStreakEmoji] = useState(null);   // shows STREAK! badge
+  var [hotEmoji, setHotEmoji] = useState(null);          // most-tapped this session
+  var idRef = useRef(0);
+  var countTimers = useRef({});
+  var streakTimers = useRef({});
+  var streakCounts = useRef({});             // consecutive tap counter per emoji
+  var sessionTotals = useRef({});            // all-time session counts
 
-  const spawnFloaters = useCallback((emoji, count = 1) => {
-    const ids = Array.from({ length: count }, () => ++idRef.current);
+  var spawnFloaters = useCallback((emoji, count = 1) => {
+    var ids = Array.from({ length: count }, () => ++idRef.current);
     setFloaters(prev => [
       ...prev,
       ...ids.map(id => ({ id, emoji, x: Math.random() * 80 - 40, scale: count > 1 ? 1.2 + Math.random() * 0.5 : 1 })),
@@ -28,7 +28,7 @@ export default function EmojiReactionBar({ roomId, userId, userName }) {
     ids.forEach(id => setTimeout(() => setFloaters(prev => prev.filter(f => f.id !== id)), 1200));
   }, []);
 
-  const send = useCallback(async (emoji) => {
+  var send = useCallback(async (emoji) => {
     if (cooldown[emoji]) return;
 
     // Set cooldown
@@ -40,8 +40,8 @@ export default function EmojiReactionBar({ roomId, userId, userName }) {
     if (streakTimers.current[emoji]) clearTimeout(streakTimers.current[emoji]);
     streakTimers.current[emoji] = setTimeout(() => { streakCounts.current[emoji] = 0; }, 1800);
 
-    const streak = streakCounts.current[emoji];
-    const isBurst = streak >= STREAK_THRESHOLD && streak % STREAK_THRESHOLD === 0;
+    var streak = streakCounts.current[emoji];
+    var isBurst = streak >= STREAK_THRESHOLD && streak % STREAK_THRESHOLD === 0;
 
     // Floater animation — burst on streak milestone
     spawnFloaters(emoji, isBurst ? 6 : 1);
@@ -52,7 +52,7 @@ export default function EmojiReactionBar({ roomId, userId, userName }) {
 
     // Session totals → update hot emoji
     sessionTotals.current[emoji] = (sessionTotals.current[emoji] || 0) + 1;
-    const top = Object.entries(sessionTotals.current).sort((a, b) => b[1] - a[1])[0];
+    var top = Object.entries(sessionTotals.current).sort((a, b) => b[1] - a[1])[0];
     setHotEmoji(top?.[0] || null);
 
     // Bump recent count, clear after TTL
@@ -75,8 +75,8 @@ export default function EmojiReactionBar({ roomId, userId, userName }) {
     }
   }, [cooldown, roomId, userId, userName]);
 
-  const rows = [EMOJIS.slice(0, 8), EMOJIS.slice(8)];
-  const totalSent = Object.values(sessionTotals.current).reduce((s, v) => s + v, 0);
+  var rows = [EMOJIS.slice(0, 8), EMOJIS.slice(8)];
+  var totalSent = Object.values(sessionTotals.current).reduce((s, v) => s + v, 0);
 
   return (
     <div className="relative px-2 py-1.5 border-t border-white/5" style={{ background: 'rgba(3,3,10,0.6)' }}>

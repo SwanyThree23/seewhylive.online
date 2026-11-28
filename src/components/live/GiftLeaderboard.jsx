@@ -4,24 +4,24 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Gift, Trophy } from 'lucide-react';
 
-const G      = '#FFB800';
-const BORDER = 'rgba(255,184,0,0.18)';
-const PANEL  = '#0D1022';
+var G      = '#FFB800';
+var BORDER = 'rgba(255,184,0,0.18)';
+var PANEL  = '#0D1022';
 
-const RANK_MEDALS = ['👑', '🥈', '🥉'];
+var RANK_MEDALS = ['👑', '🥈', '🥉'];
 
-const GIFT_EMOJIS = {
+var GIFT_EMOJIS = {
   rose: '🌹', diamond: '💎', fire: '🔥', crown: '👑',
   lightning: '⚡', heart: '❤️', star: '⭐', unicorn: '🦄',
 };
 
-const TIME_TABS = [
+var TIME_TABS = [
   { id: 'stream',  label: 'Stream' },
   { id: 'alltime', label: 'All Time' },
 ];
 
 function GiftRow({ entry, rank }) {
-  const isTop = rank === 0;
+  var isTop = rank === 0;
   return (
     <motion.div
       initial={{ opacity: 0, x: -10 }}
@@ -62,24 +62,24 @@ function GiftRow({ entry, rank }) {
 }
 
 export default function GiftLeaderboard({ roomId }) {
-  const [timeTab, setTimeTab] = useState(() => { try { return localStorage.getItem('gift_lb_tab') || 'stream'; } catch { return 'stream'; } });
+  var [timeTab, setTimeTab] = useState(() => { try { return localStorage.getItem('gift_lb_tab') || 'stream'; } catch { return 'stream'; } });
 
-  const { data: transactions = [] } = useQuery({
+  var { data: transactions = [] } = useQuery({
     queryKey: ['gift-leaderboard', roomId, timeTab],
     queryFn: async () => {
-      const txns = await base44.entities.Transaction.filter(
+      var txns = await base44.entities.Transaction.filter(
         { room_id: roomId, transaction_type: 'gift' },
         '-created_date',
         200
       );
       // Aggregate by sender
-      const map = {};
+      var map = {};
       txns.forEach(t => {
-        const id = t.sender_id || t.user_id || 'anon';
+        var id = t.sender_id || t.user_id || 'anon';
         if (!map[id]) {
           map[id] = { sender_id: id, sender_name: t.sender_name || 'Anonymous', total_value: 0, gift_count: 0, gift_types: {} };
         }
-        const gross = (t.creator_payout || 0) + (t.platform_cut || 0);
+        var gross = (t.creator_payout || 0) + (t.platform_cut || 0);
         map[id].total_value += gross;
         map[id].gift_count  += 1;
         if (t.gift_type) map[id].gift_types[t.gift_type] = (map[id].gift_types[t.gift_type] || 0) + 1;
@@ -98,8 +98,8 @@ export default function GiftLeaderboard({ roomId }) {
     refetchInterval: 20000,
   });
 
-  const totalGifted = transactions.reduce((s, e) => s + e.total_value, 0);
-  const totalGiftCount = transactions.reduce((s, e) => s + e.gift_count, 0);
+  var totalGifted = transactions.reduce((s, e) => s + e.total_value, 0);
+  var totalGiftCount = transactions.reduce((s, e) => s + e.gift_count, 0);
 
   return (
     <div className="rounded-lg overflow-hidden" style={{ background: '#03030A', border: `1px solid ${BORDER}` }}>

@@ -7,23 +7,23 @@ import { Send, AlertCircle, Shield, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import EmojiReactionBar from './EmojiReactionBar';
 
-const OFFENSIVE_WORDS = [
+var OFFENSIVE_WORDS = [
   'spam', 'scam', 'hack', 'inappropriate', 'offensive',
   'violence', 'hate', 'abuse', 'exploit', 'cheating'
 ];
 
-const SPAM_PATTERNS = [
+var SPAM_PATTERNS = [
   /(.)\1{5,}/g,                          // 5+ repeated characters (aaaaaaa)
   /(?:visit|click|buy|now|free\s+\$)[^\s]*/gi, // spam keywords with context
 ];
 
 function userHue(id = '') {
-  let h = 0;
+  var h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 0xffff;
   return h % 360;
 }
 
-const EMOTES = {
+var EMOTES = {
   ':)': '😊',
   ':(': '😢',
   ':D': '😄',
@@ -38,24 +38,24 @@ const EMOTES = {
 
 // Stable per-user color derived from userId — same user always same hue
 function userColor(uid = '') {
-  let h = 0;
+  var h = 0;
   for (let i = 0; i < uid.length; i++) h = (h * 31 + uid.charCodeAt(i)) & 0xffff;
   return `hsl(${h % 360}, 70%, 60%)`;
 }
 
-const BADGE_TYPES = {
+var BADGE_TYPES = {
   admin: { color: '#FF8C00', label: 'Admin', icon: '👑' },
   moderator: { color: '#6B5CF6', label: 'Mod', icon: '🛡️' },
   subscriber: { color: '#FFB800', label: 'Sub', icon: '⭐' },
   verified: { color: '#FFB800', label: 'VIP', icon: '✓' }
 };
 
-const filterMessage = (text) => {
-  let filtered = text;
+var filterMessage = (text) => {
+  var filtered = text;
 
   // Check for offensive words
   OFFENSIVE_WORDS.forEach(word => {
-    const regex = new RegExp(`\\b${word}\\b`, 'gi');
+    var regex = new RegExp(`\\b${word}\\b`, 'gi');
     filtered = filtered.replace(regex, '***');
   });
 
@@ -67,17 +67,17 @@ const filterMessage = (text) => {
   return filtered.trim();
 };
 
-const processEmotes = (text) => {
-  let result = text;
+var processEmotes = (text) => {
+  var result = text;
   Object.entries(EMOTES).forEach(([emote, emoji]) => {
     result = result.replace(new RegExp(`\\${emote}`, 'g'), emoji);
   });
   return result;
 };
 
-const ChatMessage = ({ message, isOwn, flagged }) => {
-  const badges = message.user_badges || [];
-  const processedText = processEmotes(message.content);
+var ChatMessage = ({ message, isOwn, flagged }) => {
+  var badges = message.user_badges || [];
+  var processedText = processEmotes(message.content);
 
   return (
     <motion.div
@@ -105,7 +105,7 @@ const ChatMessage = ({ message, isOwn, flagged }) => {
             </span>
           )}
           {badges.map(badge => {
-            const badgeInfo = BADGE_TYPES[badge];
+            var badgeInfo = BADGE_TYPES[badge];
             return badgeInfo ? (
               <div
                 key={badge}
@@ -133,7 +133,7 @@ const ChatMessage = ({ message, isOwn, flagged }) => {
   );
 };
 
-const HiddenMessage = () => (
+var HiddenMessage = () => (
   <div
     className="mx-3 my-1 px-2.5 py-1.5 rounded-lg flex items-center gap-2 text-[10px]"
     style={{ background: 'rgba(255,32,64,0.1)', border: '1px dashed rgba(255,32,64,0.35)' }}
@@ -143,7 +143,7 @@ const HiddenMessage = () => (
   </div>
 );
 
-const ModerationAlert = ({ message, onDismiss }) => (
+var ModerationAlert = ({ message, onDismiss }) => (
   <motion.div
     initial={{ opacity: 0, y: -10 }}
     animate={{ opacity: 1, y: 0 }}
@@ -163,22 +163,22 @@ const ModerationAlert = ({ message, onDismiss }) => (
 );
 
 export default function EnhancedStreamChat({ roomId, userId, userName, userRole }) {
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [modAlerts, setModAlerts] = useState([]);
-  const messagesEndRef = useRef(null);
-  const scrollBoxRef = useRef(null);
-  const [scrolledUp, setScrolledUp] = useState(false);
-  const unreadCount = useRef(0);
-  const [unreadDisplay, setUnreadDisplay] = useState(0);
-  const queryClient = useQueryClient();
+  var [messages, setMessages] = useState([]);
+  var [input, setInput] = useState('');
+  var [loading, setLoading] = useState(false);
+  var [modAlerts, setModAlerts] = useState([]);
+  var messagesEndRef = useRef(null);
+  var scrollBoxRef = useRef(null);
+  var [scrolledUp, setScrolledUp] = useState(false);
+  var unreadCount = useRef(0);
+  var [unreadDisplay, setUnreadDisplay] = useState(0);
+  var queryClient = useQueryClient();
 
   // Fetch existing messages
   useQuery({
     queryKey: ['chat-messages', roomId],
     queryFn: async () => {
-      const msgs = await base44.entities.Message.filter(
+      var msgs = await base44.entities.Message.filter(
         { room_id: roomId },
         '-created_date',
         50
@@ -191,11 +191,11 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
   });
 
   // The host's watched-word list drives live moderation for this room
-  const { data: hostWords = [] } = useQuery({
+  var { data: hostWords = [] } = useQuery({
     queryKey: ['blocked-words-room', roomId],
     queryFn: async () => {
-      const room = await base44.entities.Room.get(roomId);
-      const hostId = room?.host_id || room?.created_by_id;
+      var room = await base44.entities.Room.get(roomId);
+      var hostId = room?.host_id || room?.created_by_id;
       if (!hostId) return [];
       return base44.entities.BlockedWord.filter({ creator_id: hostId }, '-created_date', 200);
     },
@@ -205,7 +205,7 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
 
   // Subscribe to real-time messages
   useEffect(() => {
-    const unsubscribe = base44.entities.Message.subscribe((event) => {
+    var unsubscribe = base44.entities.Message.subscribe((event) => {
       if (event.data.room_id === roomId && event.type === 'create') {
         setMessages(prev => [...prev, event.data].slice(-50));
       }
@@ -225,9 +225,9 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
     }
   }, [messages, scrolledUp]);
 
-  const sendMessageMutation = useMutation({
+  var sendMessageMutation = useMutation({
     mutationFn: async (content) => {
-      const scan = scanMessage(content, hostWords);
+      var scan = scanMessage(content, hostWords);
 
       // A watched word set to "hide" — the message never reaches chat
       if (scan.shouldHide) {
@@ -238,7 +238,7 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
         return null;
       }
 
-      const filtered = filterMessage(content);
+      var filtered = filterMessage(content);
 
       // Check if moderation filtered the message significantly
       if (filtered.length < content.length * 0.5) {
@@ -266,7 +266,7 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
     }
   });
 
-  const handleSend = () => {
+  var handleSend = () => {
     if (!input.trim()) return;
     setLoading(true);
     sendMessageMutation.mutate(input, {
@@ -274,7 +274,7 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
     });
   };
 
-  const handleKeyDown = (e) => {
+  var handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
@@ -314,15 +314,15 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
         ref={scrollBoxRef}
         className="flex-1 overflow-y-auto space-y-1 px-2 py-2 min-h-0 relative"
         onScroll={() => {
-          const el = scrollBoxRef.current;
+          var el = scrollBoxRef.current;
           if (!el) return;
-          const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+          var atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
           setScrolledUp(!atBottom);
         }}
       >
         <AnimatePresence>
           {messages.map((msg, i) => {
-            const scan = scanMessage(msg.content, hostWords);
+            var scan = scanMessage(msg.content, hostWords);
             if (scan.shouldHide) return <HiddenMessage key={i} />;
             return (
               <ChatMessage

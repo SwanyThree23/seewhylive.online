@@ -5,9 +5,9 @@ import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, X, Send, Smile, Globe, ChevronDown, Minimize2 } from 'lucide-react';
 
-const EMOJIS = ['😂','❤️','🔥','👏','😮','🎉','💯','🤩','🙏','💪','✨','🎶'];
+var EMOJIS = ['😂','❤️','🔥','👏','😮','🎉','💯','🤩','🙏','💪','✨','🎶'];
 
-const LANGUAGES = [
+var LANGUAGES = [
   { code: 'en', label: 'English', flag: '🇺🇸' },
   { code: 'es', label: 'Español', flag: '🇪🇸' },
   { code: 'fr', label: 'Français', flag: '🇫🇷' },
@@ -22,29 +22,29 @@ const LANGUAGES = [
   { code: 'sw', label: 'Kiswahili', flag: '🇰🇪' },
 ];
 
-const GLOBAL_ROOM = 'global-chat';
+var GLOBAL_ROOM = 'global-chat';
 
 export default function GlobalChatWidget() {
-  const [open, setOpen] = useState(false);
-  const [minimized, setMinimized] = useState(false);
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
-  const [lang, setLang] = useState(() => { try { return localStorage.getItem('gcw_lang') || 'en'; } catch { return 'en'; } });
-  const [showLangPicker, setShowLangPicker] = useState(false);
-  const [showEmoji, setShowEmoji] = useState(false);
-  const [translating, setTranslating] = useState(false);
-  const [unread, setUnread] = useState(0);
-  const bottomRef = useRef(null);
-  const inputRef = useRef(null);
+  var [open, setOpen] = useState(false);
+  var [minimized, setMinimized] = useState(false);
+  var [messages, setMessages] = useState([]);
+  var [input, setInput] = useState('');
+  var [lang, setLang] = useState(() => { try { return localStorage.getItem('gcw_lang') || 'en'; } catch { return 'en'; } });
+  var [showLangPicker, setShowLangPicker] = useState(false);
+  var [showEmoji, setShowEmoji] = useState(false);
+  var [translating, setTranslating] = useState(false);
+  var [unread, setUnread] = useState(0);
+  var bottomRef = useRef(null);
+  var inputRef = useRef(null);
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
   // No `= []` default on rawMessages: a fresh array each render would re-trigger
   // the sync effect below on every render (React's "maximum update depth exceeded").
-  const { data: rawMessages } = useQuery({
+  var { data: rawMessages } = useQuery({
     queryKey: ['global-chat'],
     queryFn: () => base44.entities.Message.filter({ room_id: GLOBAL_ROOM }, 'created_date', 50),
     refetchInterval: open ? 8000 : false,
@@ -53,7 +53,7 @@ export default function GlobalChatWidget() {
   useEffect(() => { setMessages((rawMessages || []).slice(-100)); }, [rawMessages]);
 
   useEffect(() => {
-    const unsub = base44.entities.Message.subscribe((event) => {
+    var unsub = base44.entities.Message.subscribe((event) => {
       if (event.data?.room_id !== GLOBAL_ROOM) return;
       if (event.type === 'create') {
         setMessages(prev => [...prev.slice(-99), event.data]);
@@ -70,21 +70,21 @@ export default function GlobalChatWidget() {
     }
   }, [open, messages]);
 
-  const sendMutation = useMutation({
+  var sendMutation = useMutation({
     mutationFn: (data) => base44.entities.Message.create(data),
     onError: () => toast.error('Failed to send message.'),
   });
 
-  const sendMessage = useCallback(async () => {
-    const trimmed = input.trim();
+  var sendMessage = useCallback(async () => {
+    var trimmed = input.trim();
     if (!trimmed || !user) return;
 
-    let finalContent = trimmed;
+    var finalContent = trimmed;
     // Auto-translate non-English messages
     if (lang !== 'en') {
       setTranslating(true);
       try {
-        const res = await base44.integrations.Core.InvokeLLM({
+        var res = await base44.integrations.Core.InvokeLLM({
           prompt: `Translate the following message to English. Return ONLY the translation, nothing else.\n\nOriginal (${lang}): "${trimmed}"`,
         });
         finalContent = `${trimmed} [${res}]`;
@@ -104,12 +104,12 @@ export default function GlobalChatWidget() {
     inputRef.current?.focus();
   }, [input, user, lang]);
 
-  const translateMessage = async (msg) => {
+  var translateMessage = async (msg) => {
     if (lang === 'en') return;
     setTranslating(true);
     try {
-      const langLabel = LANGUAGES.find(l => l.code === lang)?.label || lang;
-      const res = await base44.integrations.Core.InvokeLLM({
+      var langLabel = LANGUAGES.find(l => l.code === lang)?.label || lang;
+      var res = await base44.integrations.Core.InvokeLLM({
         prompt: `Translate the following message to ${langLabel}. Return ONLY the translation, no extra text.\n\nMessage: "${msg.content}"`,
       });
       setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, translated: res } : m));
@@ -117,7 +117,7 @@ export default function GlobalChatWidget() {
     setTranslating(false);
   };
 
-  const selectedLang = LANGUAGES.find(l => l.code === lang) || LANGUAGES[0];
+  var selectedLang = LANGUAGES.find(l => l.code === lang) || LANGUAGES[0];
 
   return (
     <>
@@ -226,8 +226,8 @@ export default function GlobalChatWidget() {
                     </div>
                   )}
                   {messages.map((msg) => {
-                    const isMe = msg.user_id === user?.id;
-                    const msgLang = msg.metadata?.lang;
+                    var isMe = msg.user_id === user?.id;
+                    var msgLang = msg.metadata?.lang;
                     return (
                       <div key={msg.id} className={`flex gap-2 ${isMe ? 'flex-row-reverse' : ''}`}>
                         <div className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-black mt-1"

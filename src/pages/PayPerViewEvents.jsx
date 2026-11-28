@@ -139,12 +139,11 @@ function EventCard({ event, user, myEventIds, onPurchase, purchasing }) {
 
 function CreateEventForm({ onSuccess }) {
   var [form, setForm] = useState({ title: '', description: '', price: '', event_date: '', duration_minutes: 60, max_participants: '' });
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
 
   var createMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async function() {
       if (!form.title || !form.price || !form.event_date) throw new Error('Fill in required fields');
       return base44.entities.PayPerViewEvent.create({
         title: form.title,
@@ -160,24 +159,19 @@ function CreateEventForm({ onSuccess }) {
         access_type: 'single_event',
       });
     },
-    onSuccess: (event) => {
+    onSuccess: function(event) {
       toast.success('PPV event created!');
       if ((user && user.id)) {
         base44.entities.Activity.create({
           user_id: user.id,
           type: 'stream_scheduled',
-          title: `Created PPV event: ${(event && event.title) || 'Event'}`,
+          title: 'Created PPV event: ' + ((event && event.title) || 'Event'),
           amount: (event && event.price),
-        }).catch(() => {});
+        }).catch(function() {});
       }
       if (onSuccess) onSuccess();
     },
-    onError: (e) => toast.error(e.message),
-  });
-
-  var inp = (field) => ({
-    value: form[field],
-    onChange: (e) => setForm(f => ({ ...f, [field]: e.target.value })),
+    onError: function(e) { toast.error(e.message); },
   });
 
   var fieldStyle = {
@@ -188,7 +182,7 @@ function CreateEventForm({ onSuccess }) {
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-2xl" style={{ background: `${GOLD}08`, border: `1px solid ${GOLD}20` }}>
+      <div className="p-4 rounded-2xl" style={{ background: GOLD + '08', border: '1px solid ' + GOLD + '20' }}>
         <p className="text-[11px] font-black uppercase mb-1" style={{ color: GOLD, fontFamily: FONT }}>Creator Revenue Split</p>
         <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: FONT }}>
           You keep 90% of every ticket sold. SeeWhy LIVE takes 10%.
@@ -198,11 +192,11 @@ function CreateEventForm({ onSuccess }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="md:col-span-2">
           <label className="block text-[11px] font-black uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: FONT }}>Event Title *</label>
-          <input {...inp('title')} placeholder="e.g. State vs State Championship" style={fieldStyle} />
+          <input value={form['title']} onChange={function(e) { setForm(function(f) { return Object.assign({}, f, { title: e.target.value }); }); }} placeholder="e.g. State vs State Championship" style={fieldStyle} />
         </div>
         <div>
           <label className="block text-[11px] font-black uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: FONT }}>Ticket Price ($) *</label>
-          <input {...inp('price')} type="number" min="1" placeholder="9.99" style={fieldStyle} />
+          <input value={form['price']} onChange={function(e) { setForm(function(f) { return Object.assign({}, f, { price: e.target.value }); }); }} type="number" min="1" placeholder="9.99" style={fieldStyle} />
           {form.price && (
             <p className="text-[10px] mt-1" style={{ color: GRN, fontFamily: MONO }}>
               Your cut: ${(Math.floor(parseFloat(form.price || 0) * 100 * CREATOR_SHARE) / 100).toFixed(2)} per ticket
@@ -211,25 +205,25 @@ function CreateEventForm({ onSuccess }) {
         </div>
         <div>
           <label className="block text-[11px] font-black uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: FONT }}>Date & Time *</label>
-          <input {...inp('event_date')} type="datetime-local" style={fieldStyle} />
+          <input value={form['event_date']} onChange={function(e) { setForm(function(f) { return Object.assign({}, f, { event_date: e.target.value }); }); }} type="datetime-local" style={fieldStyle} />
         </div>
         <div>
           <label className="block text-[11px] font-black uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: FONT }}>Duration (minutes)</label>
-          <input {...inp('duration_minutes')} type="number" min="15" placeholder="60" style={fieldStyle} />
+          <input value={form['duration_minutes']} onChange={function(e) { setForm(function(f) { return Object.assign({}, f, { duration_minutes: e.target.value }); }); }} type="number" min="15" placeholder="60" style={fieldStyle} />
         </div>
         <div>
           <label className="block text-[11px] font-black uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: FONT }}>Max Attendees (optional)</label>
-          <input {...inp('max_participants')} type="number" min="1" placeholder="Unlimited" style={fieldStyle} />
+          <input value={form['max_participants']} onChange={function(e) { setForm(function(f) { return Object.assign({}, f, { max_participants: e.target.value }); }); }} type="number" min="1" placeholder="Unlimited" style={fieldStyle} />
         </div>
         <div className="md:col-span-2">
           <label className="block text-[11px] font-black uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: FONT }}>Description</label>
-          <textarea {...inp('description')} rows={3} placeholder="What's special about this event…"
-            style={{ ...fieldStyle, resize: 'vertical' }} />
+          <textarea value={form['description']} onChange={function(e) { setForm(function(f) { return Object.assign({}, f, { description: e.target.value }); }); }} rows={3} placeholder="What's special about this event…"
+            style={Object.assign({}, fieldStyle, { resize: 'vertical' })} />
         </div>
       </div>
 
       <button
-        onClick={() => createMutation.mutate()}
+        onClick={function() { createMutation.mutate(); }}
         disabled={createMutation.isPending || !form.title || !form.price || !form.event_date}
         className="w-full py-3.5 rounded-xl font-black text-base uppercase transition-all hover:brightness-110"
         style={{

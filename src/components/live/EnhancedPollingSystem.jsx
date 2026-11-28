@@ -6,24 +6,24 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, X, RotateCcw, Plus, Copy, Calendar, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 
-const COLORS = ['#FFB800', '#FF2040', '#FFB800', '#FFB800', '#00FF88'];
+var COLORS = ['#FFB800', '#FF2040', '#FFB800', '#FFB800', '#00FF88'];
 
-const POLL_TYPES = [
+var POLL_TYPES = [
   { id: 'choice',   label: 'Choice',   icon: '📊' },
   { id: 'rating',   label: '1–5 Stars', icon: '⭐' },
   { id: 'reaction', label: 'Reactions', icon: '😄' },
 ];
 
-const REACTION_OPTIONS = ['😄', '😮', '🔥', '❤️', '👑'];
+var REACTION_OPTIONS = ['😄', '😮', '🔥', '❤️', '👑'];
 
-const QUICK_TEMPLATES = [
+var QUICK_TEMPLATES = [
   { name: 'Hot or Not', question: 'What do you think of this?', type: 'choice', options: ['🔥 Hot', '❄️ Not'], timeout_seconds: 60 },
   { name: 'What Next', question: 'What should we do next?', type: 'choice', options: ['Keep streaming', 'Take a break', 'Play a game', 'Q&A time'], timeout_seconds: 90 },
   { name: 'Rate Stream', question: 'How would you rate this stream?', type: 'rating', options: ['1', '2', '3', '4', '5'], timeout_seconds: 120 },
   { name: 'Agree / Disagree', question: 'Do you agree?', type: 'choice', options: ['✅ Agree', '❌ Disagree', '🤷 Not sure'], timeout_seconds: 60 },
 ];
 
-const DEFAULT_FORM = {
+var DEFAULT_FORM = {
   question: '',
   type: 'choice',
   options: ['', ''],
@@ -33,23 +33,23 @@ const DEFAULT_FORM = {
 };
 
 export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
-  const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState(DEFAULT_FORM);
-  const [activePoll, setActivePoll] = useState(null);
-  const [userVotes, setUserVotes] = useState({});
-  const [timeRemaining, setTimeRemaining] = useState(null);
-  const [winner, setWinner] = useState(null);
-  const [sessionPollCount, setSessionPollCount] = useState(0);
-  const queryClient = useQueryClient();
+  var [showCreate, setShowCreate] = useState(false);
+  var [form, setForm] = useState(DEFAULT_FORM);
+  var [activePoll, setActivePoll] = useState(null);
+  var [userVotes, setUserVotes] = useState({});
+  var [timeRemaining, setTimeRemaining] = useState(null);
+  var [winner, setWinner] = useState(null);
+  var [sessionPollCount, setSessionPollCount] = useState(0);
+  var queryClient = useQueryClient();
 
-  const { data: polls } = useQuery({
+  var { data: polls } = useQuery({
     queryKey: ['polls', roomId],
     queryFn: () => base44.entities.Poll.filter({ room_id: roomId, status: 'active' }, '-created_at', 1),
     refetchInterval: 2000,
     enabled: !!roomId,
   });
 
-  const { data: pollVotes } = useQuery({
+  var { data: pollVotes } = useQuery({
     queryKey: ['pollVotes', activePoll?.id],
     queryFn: () => activePoll ? base44.entities.PollVote.filter({ poll_id: activePoll.id }) : Promise.resolve([]),
     refetchInterval: 1000,
@@ -63,8 +63,8 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
   // Countdown timer
   useEffect(() => {
     if (!activePoll?.expires_at) return;
-    const interval = setInterval(() => {
-      const remaining = Math.max(0, Math.floor((new Date(activePoll.expires_at) - Date.now()) / 1000));
+    var interval = setInterval(() => {
+      var remaining = Math.max(0, Math.floor((new Date(activePoll.expires_at) - Date.now()) / 1000));
       setTimeRemaining(remaining);
       if (remaining === 0) { closePoll(); clearInterval(interval); }
     }, 1000);
@@ -74,13 +74,13 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
   // Auto-dismiss winner banner after 4s
   useEffect(() => {
     if (!winner) return;
-    const t = setTimeout(() => setWinner(null), 4000);
+    var t = setTimeout(() => setWinner(null), 4000);
     return () => clearTimeout(t);
   }, [winner]);
 
-  const computeWinner = (poll, votes) => {
+  var computeWinner = (poll, votes) => {
     if (!poll?.options || !votes?.length) return null;
-    const counts = poll.options.map((opt, idx) => ({
+    var counts = poll.options.map((opt, idx) => ({
       label: opt,
       count: votes.filter(v => v.option_index === idx).length,
     }));
@@ -88,13 +88,13 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
     return counts[0]?.count > 0 ? counts[0] : null;
   };
 
-  const createPollMutation = useMutation({
+  var createPollMutation = useMutation({
     mutationFn: async (pollData) => {
-      const isScheduled = !!pollData.scheduled_at;
-      const expiresAt = pollData.timeout_seconds && !isScheduled
+      var isScheduled = !!pollData.scheduled_at;
+      var expiresAt = pollData.timeout_seconds && !isScheduled
         ? new Date(Date.now() + pollData.timeout_seconds * 1000).toISOString()
         : null;
-      const options = pollData.type === 'rating'
+      var options = pollData.type === 'rating'
         ? ['1', '2', '3', '4', '5']
         : pollData.type === 'reaction'
           ? REACTION_OPTIONS
@@ -129,10 +129,10 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
     },
   });
 
-  const voteMutation = useMutation({
+  var voteMutation = useMutation({
     mutationFn: async ({ pollId, optionIndex }) => {
-      const user = await base44.auth.me();
-      const existingVote = pollVotes?.find(v => v.poll_id === pollId && v.user_id === user.id);
+      var user = await base44.auth.me();
+      var existingVote = pollVotes?.find(v => v.poll_id === pollId && v.user_id === user.id);
       if (existingVote && !activePoll.allow_re_vote) return;
       if (existingVote) {
         await base44.entities.PollVote.update(existingVote.id, { option_index: optionIndex });
@@ -145,50 +145,50 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pollVotes', activePoll?.id] }),
   });
 
-  const closePollMutation = useMutation({
+  var closePollMutation = useMutation({
     mutationFn: (pollId) => base44.entities.Poll.update(pollId, { status: 'closed' }),
     onError: () => toast.error('Failed to close poll'),
     onSuccess: () => {
-      const w = computeWinner(activePoll, pollVotes);
+      var w = computeWinner(activePoll, pollVotes);
       if (w) setWinner(w);
       queryClient.invalidateQueries({ queryKey: ['polls', roomId] });
       setActivePoll(null);
     },
   });
 
-  const closePoll = () => { if (activePoll) closePollMutation.mutate(activePoll.id); };
+  var closePoll = () => { if (activePoll) closePollMutation.mutate(activePoll.id); };
 
-  const copyResults = () => {
+  var copyResults = () => {
     if (!activePoll || !pollVotes) return;
-    const total = pollVotes.length;
-    const lines = activePoll.options.map((opt, idx) => {
-      const count = pollVotes.filter(v => v.option_index === idx).length;
-      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+    var total = pollVotes.length;
+    var lines = activePoll.options.map((opt, idx) => {
+      var count = pollVotes.filter(v => v.option_index === idx).length;
+      var pct = total > 0 ? Math.round((count / total) * 100) : 0;
       return `${opt}: ${count} votes (${pct}%)`;
     });
-    const text = `Poll: ${activePoll.question}\n${lines.join('\n')}\nTotal: ${total} votes`;
+    var text = `Poll: ${activePoll.question}\n${lines.join('\n')}\nTotal: ${total} votes`;
     navigator.clipboard.writeText(text).then(() => toast.success('Results copied!')).catch(() => toast.error('Copy failed'));
   };
 
-  const applyTemplate = (tpl) => {
+  var applyTemplate = (tpl) => {
     setForm({ ...DEFAULT_FORM, ...tpl });
     setShowCreate(true);
   };
 
-  const voteStats = activePoll?.options.map((opt, idx) => {
-    const count = pollVotes?.filter(v => v.option_index === idx).length || 0;
-    const total = pollVotes?.length || 0;
+  var voteStats = activePoll?.options.map((opt, idx) => {
+    var count = pollVotes?.filter(v => v.option_index === idx).length || 0;
+    var total = pollVotes?.length || 0;
     return { name: opt, value: count, percentage: total > 0 ? (count / total) * 100 : 0 };
   }) || [];
 
-  const formatTime = (seconds) => {
+  var formatTime = (seconds) => {
     if (!seconds && seconds !== 0) return 'No limit';
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
+    var mins = Math.floor(seconds / 60);
+    var secs = seconds % 60;
     return mins > 0 ? `${mins}:${secs.toString().padStart(2, '0')}` : `${secs}s`;
   };
 
-  const renderVoteOptions = () => {
+  var renderVoteOptions = () => {
     if (activePoll.type === 'rating') {
       return (
         <div className="flex gap-2 justify-center py-2">
@@ -210,8 +210,8 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
       return (
         <div className="flex gap-3 justify-center py-2">
           {activePoll.options.map((emoji, idx) => {
-            const count = voteStats[idx]?.value || 0;
-            const selected = userVotes[activePoll.id] === idx;
+            var count = voteStats[idx]?.value || 0;
+            var selected = userVotes[activePoll.id] === idx;
             return (
               <button
                 key={idx}

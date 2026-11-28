@@ -2,11 +2,11 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Volume2, VolumeX, Globe } from 'lucide-react';
 
-const BG = '#03030A';
-const GOLD = '#FFB800';
+var BG = '#03030A';
+var GOLD = '#FFB800';
 
 // Built-in animated presets (inline — no external fetch needed)
-const BUILTIN_SOURCES = [
+var BUILTIN_SOURCES = [
   {
     id: 'wave-text',
     label: '🌊 Wave Text',
@@ -74,16 +74,16 @@ function SourcePresetButton({ src, active, onClick }) {
 }
 
 export default function EvmuxWebSource({ isActive, onClose }) {
-  const [isMuted, setIsMuted] = useState(false);
-  const [showPicker, setShowPicker] = useState(false);
-  const [customUrl, setCustomUrl]   = useState('');
-  const [activeSource, setActiveSource] = useState(() => {
+  var [isMuted, setIsMuted] = useState(false);
+  var [showPicker, setShowPicker] = useState(false);
+  var [customUrl, setCustomUrl]   = useState('');
+  var [activeSource, setActiveSource] = useState(() => {
     try {
-      const id = localStorage.getItem('evmux_source_id');
+      var id = localStorage.getItem('evmux_source_id');
       return BUILTIN_SOURCES.find(s => s.id === id) || BUILTIN_SOURCES[0];
     } catch { return BUILTIN_SOURCES[0]; }
   });
-  const iframeRef = useRef(null);
+  var iframeRef = useRef(null);
 
   useEffect(() => {
     if (activeSource?.id) {
@@ -113,7 +113,7 @@ export default function EvmuxWebSource({ isActive, onClose }) {
 
   if (!isActive) return null;
 
-  const iframeProps = getIframeProps();
+  var iframeProps = getIframeProps();
 
   return (
     <AnimatePresence>

@@ -187,59 +187,59 @@ export default function CreatorPublicProfile() {
 
   var { data: currentUser } = useQuery({
     queryKey: ["currentUser"],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
   var user = currentUser;
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
   var { data: profile } = useQuery({
     queryKey: ["creatorProfile", creatorId],
-    queryFn: () => base44.entities.CreatorProfile.filter({ user_id: creatorId }).then(r => r[0]),
+    queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: creatorId }).then(function(r) { return r[0]; }); },
     enabled: !!creatorId,
   });
 
   var { data: pastStreams = [] } = useQuery({
     queryKey: ["pastStreams", creatorId],
-    queryFn: () => base44.entities.Room.filter({ host_id: creatorId, status: "ended" }, "-ended_at", 6),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: creatorId, status: "ended" }, "-ended_at", 6); },
     enabled: !!creatorId,
   });
 
   var { data: scheduledStreams = [] } = useQuery({
     queryKey: ["scheduledStreams", creatorId],
-    queryFn: () => base44.entities.Room.filter({ host_id: creatorId, status: "scheduled" }, "scheduled_start", 5),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: creatorId, status: "scheduled" }, "scheduled_start", 5); },
     enabled: !!creatorId,
   });
 
   var { data: badges = [] } = useQuery({
     queryKey: ["creatorBadges", creatorId],
-    queryFn: () => base44.entities.EngagementBadge.filter({ creator_id: creatorId }, "-awarded_at", 6),
+    queryFn: function() { return base44.entities.EngagementBadge.filter({ creator_id: creatorId }, "-awarded_at", 6); },
     enabled: !!creatorId,
   });
 
   var { data: transactions = [] } = useQuery({
     queryKey: ["creatorTips", creatorId],
-    queryFn: () => base44.entities.Transaction.filter({ recipient_id: creatorId, status: "completed" }, "-created_date", 50),
+    queryFn: function() { return base44.entities.Transaction.filter({ recipient_id: creatorId, status: "completed" }, "-created_date", 50); },
     enabled: !!creatorId,
   });
 
   var { data: followers = [] } = useQuery({
     queryKey: ["creatorFollowers", creatorId],
-    queryFn: () => base44.entities.Follow.filter({ creator_id: creatorId }),
+    queryFn: function() { return base44.entities.Follow.filter({ creator_id: creatorId }); },
     enabled: !!creatorId,
   });
 
   var isOwnProfile = currentUser && currentUser.id === creatorId;
-  var totalEarned = transactions.reduce((sum, t) => sum + (t.creator_payout || 0), 0);
+  var totalEarned = transactions.reduce(function(sum, t) { return sum + (t.creator_payout || 0); }, 0);
   var totalStreams = pastStreams.length;
   var followerCount = followers.length;
   var [followToast, setFollowToast] = useState('');
   var [payOpen, setPayOpen] = useState(false);
-  var isFollowing = currentUser && followers.some(f => f.follower_id === currentUser.id);
+  var isFollowing = currentUser && followers.some(function(f) { return f.follower_id === currentUser.id; });
   var videoPosts = pastStreams.filter(function(r) { return r.type === 'video'; });
   var liveStreams = pastStreams.filter(function(r) { return r.type !== 'video'; });
 
   function handleFollow() {
-    if (!currentUser) { setFollowToast('Sign in to follow'); setTimeout(() => setFollowToast(''), 2500); return; }
+    if (!currentUser) { setFollowToast('Sign in to follow'); setTimeout(function() { setFollowToast(''); }, 2500); return; }
     if (isFollowing) {
       var existing = followers.find(function(f) { return f.follower_id === currentUser.id; });
       if (existing) base44.entities.Follow.delete(existing.id).then(function() {
@@ -264,19 +264,18 @@ export default function CreatorPublicProfile() {
   function handleShare() {
     var url = window.location.href;
     if (navigator.share) {
-      navigator.share({ title: (profile && profile.display_name) || 'SeeWhy LIVE Creator', url }).catch(() => {});
+      navigator.share({ title: (profile && profile.display_name) || 'SeeWhy LIVE Creator', url: url }).catch(function() {});
     } else {
-      navigator.clipboard.writeText(url).then(() => {
+      navigator.clipboard.writeText(url).then(function() {
         setFollowToast('Link copied!');
-        setTimeout(() => setFollowToast(''), 2500);
-      }).catch(() => {});
+        setTimeout(function() { setFollowToast(''); }, 2500);
+      }).catch(function() {});
     }
   }
 
-  // If no creatorId, show the current user's own profile
-  useEffect(() => {
+  useEffect(function() {
     if (!creatorId && currentUser) {
-      navigate(`/CreatorPublicProfile?id=${currentUser.id}`, { replace: true });
+      navigate('/CreatorPublicProfile?id=' + currentUser.id, { replace: true });
     }
   }, [creatorId, currentUser]);
 
@@ -295,7 +294,7 @@ export default function CreatorPublicProfile() {
         top: 0,
         zIndex: 50,
       }}>
-        <button onClick={() => navigate(-1)} style={{ background: "none", border: "none", color: G.gray, cursor: "pointer", padding: 4 }}>
+        <button onClick={function() { navigate(-1); }} style={{ background: "none", border: "none", color: G.gray, cursor: "pointer", padding: 4 }}>
           <ArrowLeft size={20} />
         </button>
         <span style={{ fontFamily: "Orbitron, monospace", fontSize: 13, color: G.gold, fontWeight: 700, flex: 1 }}>
@@ -327,7 +326,7 @@ export default function CreatorPublicProfile() {
       <div style={{
         height: 140,
         background: (profile && profile.banner_url)
-          ? `url(${profile.banner_url}) center/cover`
+          ? 'url(' + profile.banner_url + ') center/cover'
           : "linear-gradient(135deg, #1A0505 0%, #2d0a00 40%, #1a1200 100%)",
         position: "relative",
         borderBottom: "1px solid rgba(212,175,55,0.1)",
@@ -359,7 +358,7 @@ export default function CreatorPublicProfile() {
             {!isOwnProfile && (
               <button onClick={handleFollow} style={{
                 background: isFollowing ? "rgba(212,175,55,0.25)" : "rgba(212,175,55,0.1)",
-                border: `1px solid ${isFollowing ? G.gold : "rgba(212,175,55,0.3)"}`,
+                border: '1px solid ' + (isFollowing ? G.gold : "rgba(212,175,55,0.3)"),
                 borderRadius: 8,
                 padding: "6px 14px",
                 color: G.gold,
@@ -443,14 +442,14 @@ export default function CreatorPublicProfile() {
             🏅 TOP FAN BADGES
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {badges.map((badge) => {
-              var style = BADGE_COLORS[badge.badge_type] || { color: G.gray, bg: "rgba(255,255,255,0.05)", icon: "🎖️" };
+            {badges.map(function(badge) {
+              var badgeStyle = BADGE_COLORS[badge.badge_type] || { color: G.gray, bg: "rgba(255,255,255,0.05)", icon: "🎖️" };
               var rColor = RARITY_COLORS[badge.rarity] || G.gray;
               return (
                 <motion.div key={badge.id} whileHover={{ scale: 1.05 }}
                   style={{
-                    background: style.bg,
-                    border: `1px solid ${style.color}44`,
+                    background: badgeStyle.bg,
+                    border: '1px solid ' + badgeStyle.color + '44',
                     borderRadius: 10,
                     padding: "8px 12px",
                     display: "flex",
@@ -459,8 +458,8 @@ export default function CreatorPublicProfile() {
                     gap: 4,
                     minWidth: 72,
                   }}>
-                  <span style={{ fontSize: 22 }}>{style.icon}</span>
-                  <span style={{ fontFamily: "Barlow Condensed, sans-serif", fontSize: 11, color: style.color, fontWeight: 700, textAlign: "center", lineHeight: 1.2 }}>
+                  <span style={{ fontSize: 22 }}>{badgeStyle.icon}</span>
+                  <span style={{ fontFamily: "Barlow Condensed, sans-serif", fontSize: 11, color: badgeStyle.color, fontWeight: 700, textAlign: "center", lineHeight: 1.2 }}>
                     {badge.title}
                   </span>
                   <span style={{ fontFamily: "Share Tech Mono, monospace", fontSize: 7, color: rColor, letterSpacing: 1 }}>
@@ -480,9 +479,9 @@ export default function CreatorPublicProfile() {
             📅 UPCOMING SESSIONS
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {scheduledStreams.map((room) => (
-              <ScheduledCard key={room.id} room={room} />
-            ))}
+            {scheduledStreams.map(function(room) {
+              return <ScheduledCard key={room.id} room={room} />;
+            })}
           </div>
         </div>
       )}
@@ -524,9 +523,9 @@ export default function CreatorPublicProfile() {
         </div>
         {liveStreams.length > 0 ? (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 10 }}>
-            {liveStreams.map((room) => (
-              <PastStreamCard key={room.id} room={room} />
-            ))}
+            {liveStreams.map(function(room) {
+              return <PastStreamCard key={room.id} room={room} />;
+            })}
           </div>
         ) : (
           <div style={{
@@ -567,30 +566,32 @@ export default function CreatorPublicProfile() {
             💰 RECENT SUPPORT
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {transactions.slice(0, 5).map((t) => (
-              <div key={t.id} style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                background: "rgba(212,175,55,0.05)",
-                border: "1px solid rgba(212,175,55,0.12)",
-                borderRadius: 8,
-                padding: "8px 12px",
-              }}>
-                <span style={{ fontSize: 16 }}>💎</span>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontFamily: "Barlow Condensed, sans-serif", fontSize: 13, color: "#fff" }}>
-                    {t.transaction_type === "subscription" ? "New subscriber" : "Direct support"}
+            {transactions.slice(0, 5).map(function(t) {
+              return (
+                <div key={t.id} style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  background: "rgba(212,175,55,0.05)",
+                  border: "1px solid rgba(212,175,55,0.12)",
+                  borderRadius: 8,
+                  padding: "8px 12px",
+                }}>
+                  <span style={{ fontSize: 16 }}>💎</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontFamily: "Barlow Condensed, sans-serif", fontSize: 13, color: "#fff" }}>
+                      {t.transaction_type === "subscription" ? "New subscriber" : "Direct support"}
+                    </div>
+                    <div style={{ fontFamily: "Share Tech Mono, monospace", fontSize: 11, color: G.gray }}>
+                      {t.payment_method && t.payment_method.toUpperCase()}
+                    </div>
                   </div>
-                  <div style={{ fontFamily: "Share Tech Mono, monospace", fontSize: 11, color: G.gray }}>
-                    {t.payment_method && t.payment_method.toUpperCase()}
+                  <div style={{ fontFamily: "Barlow Condensed, sans-serif", fontSize: 16, fontWeight: 700, color: "#6DBF7E" }}>
+                    ${(t.creator_payout && t.creator_payout.toFixed(2)) || "—"}
                   </div>
                 </div>
-                <div style={{ fontFamily: "Barlow Condensed, sans-serif", fontSize: 16, fontWeight: 700, color: "#6DBF7E" }}>
-                  ${(t.creator_payout && t.creator_payout.toFixed(2)) || "—"}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -598,7 +599,7 @@ export default function CreatorPublicProfile() {
       <MilestoneAlerts userId={(user && user.id)} roomId={null} />
       {(user && user.id) && <AlertConfig creatorId={user.id} />}
       {(user && user.id) && <ShopDashboard creatorId={user.id} />}
-      <CreatorProfileSetup user={user} isOpen={showCreatorSetup} onClose={() => setShowCreatorSetup(false)} />
+      <CreatorProfileSetup user={user} isOpen={showCreatorSetup} onClose={function() { setShowCreatorSetup(false); }} />
       <SwanyBotWidget />
       <CollaborationMatcher />
       <ContentRecommendations />
