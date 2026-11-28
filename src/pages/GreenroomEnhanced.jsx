@@ -48,10 +48,10 @@ var CRIMSON = '#800020';
 var GREEN = '#6DBF7E';
 
 export default function GreenroomEnhanced() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var { data: activeRoom } = useQuery({
     queryKey: ['greenroomenhanced-active-room', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -62,9 +62,9 @@ export default function GreenroomEnhanced() {
   var [isLive, setIsLive] = useState(false);
   var [webrtcError, setWebrtcError] = useState(null);
   var [audioLevel, setAudioLevel] = useState(0);
-  var [selectedCam, setSelectedCam] = useState(() => { try { return localStorage.getItem('swl_pref_cam') || ''; } catch { return ''; } });
-  var [selectedMic, setSelectedMic] = useState(() => { try { return localStorage.getItem('swl_pref_mic') || ''; } catch { return ''; } });
-  var [camResolution, setCamResolution] = useState(() => { try { return localStorage.getItem('swl_pref_resolution') || '720p'; } catch { return '720p'; } });
+  var [selectedCam, setSelectedCam] = useState(function() { try { return localStorage.getItem('swl_pref_cam') || ''; } catch(e) { return ''; } });
+  var [selectedMic, setSelectedMic] = useState(function() { try { return localStorage.getItem('swl_pref_mic') || ''; } catch(e) { return ''; } });
+  var [camResolution, setCamResolution] = useState(function() { try { return localStorage.getItem('swl_pref_resolution') || '720p'; } catch(e) { return '720p'; } });
   var { cameras } = useCameraDevices();
   var [checklist, setChecklist] = useState([
     { id: 'cam',   label: 'Camera connected & working', done: false, auto: true },
@@ -83,14 +83,14 @@ export default function GreenroomEnhanced() {
   var countdownTimerRef = useRef(null);
   var audioCtxRef = useRef(null);
 
-  useEffect(() => () => clearInterval(countdownTimerRef.current), []);
+  useEffect(function() { return function() { clearInterval(countdownTimerRef.current); }; }, []);
 
   // Test mic level
-  useEffect(() => {
+  useEffect(function() {
     var stream;
     async function testMic() {
       try {
-        var prefMic = (() => { try { return localStorage.getItem('swl_pref_mic') || null; } catch { return null; } })();
+        var prefMic = (function() { try { return localStorage.getItem('swl_pref_mic') || null; } catch(e) { return null; } })();
         stream = await navigator.mediaDevices.getUserMedia({ audio: prefMic ? { deviceId: { ideal: prefMic } } : true, video: false });
         var ctx = new AudioContext();
         audioCtxRef.current = ctx;
@@ -102,32 +102,32 @@ export default function GreenroomEnhanced() {
         var data = new Uint8Array(analyser.frequencyBinCount);
         function tick() {
           analyser.getByteFrequencyData(data);
-          var avg = data.reduce((a, b) => a + b, 0) / data.length;
+          var avg = data.reduce(function(a, b) { return a + b; }, 0) / data.length;
           setAudioLevel(Math.min(100, avg * 2.5));
           // Auto-check mic
-          if (avg > 5) setChecklist(p => p.map(c => c.id === 'mic' ? { ...c, done: true } : c));
+          if (avg > 5) setChecklist(function(p) { return p.map(function(c) { return c.id === 'mic' ? Object.assign({}, c, { done: true }) : c; }); });
           animFrameRef.current = requestAnimationFrame(tick);
         }
         tick();
-        setChecklist(p => p.map(c => c.id === 'net' ? { ...c, done: navigator.onLine } : c));
+        setChecklist(function(p) { return p.map(function(c) { return c.id === 'net' ? Object.assign({}, c, { done: navigator.onLine }) : c; }); });
       } catch(e) {}
     }
     testMic();
-    return () => {
-      if (stream) stream.getTracks().forEach(t => t.stop());
+    return function() {
+      if (stream) stream.getTracks().forEach(function(t) { t.stop(); });
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
       if (audioCtxRef.current) audioCtxRef.current.close();
     };
   }, []);
 
   // Camera stream → video element
-  useEffect(() => {
+  useEffect(function() {
     if (videoRef.current) videoRef.current.srcObject = cameraStream || null;
-    if (cameraStream) setChecklist(p => p.map(c => c.id === 'cam' ? { ...c, done: true } : c));
+    if (cameraStream) setChecklist(function(p) { return p.map(function(c) { return c.id === 'cam' ? Object.assign({}, c, { done: true }) : c; }); });
   }, [cameraStream]);
 
   function handleCameraSource(stream, info) {
-    if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
+    if (cameraStream) cameraStream.getTracks().forEach(function(t) { t.stop(); });
     setCameraStream(stream);
   }
 
@@ -138,20 +138,20 @@ export default function GreenroomEnhanced() {
     var micId = opts.micId || selectedMic;
     var res = RES_MAP[opts.resolution || camResolution] || RES_MAP['720p'];
     try {
-      (cameraStream && cameraStream.getTracks)().forEach(t => t.stop());
+      if (cameraStream && cameraStream.getTracks) cameraStream.getTracks().forEach(function(t) { t.stop(); });
+      var videoConstraints = Object.assign({}, res, camId ? { deviceId: { ideal: camId } } : {});
       var stream = await navigator.mediaDevices.getUserMedia({
-        video: { ...res, ...(camId ? { deviceId: { ideal: camId } } : {}) },
+        video: videoConstraints,
         audio: false,
       });
       setCameraStream(stream);
-      setChecklist(p => p.map(c => c.id === 'cam' ? { ...c, done: true } : c));
+      setChecklist(function(p) { return p.map(function(c) { return c.id === 'cam' ? Object.assign({}, c, { done: true }) : c; }); });
     } catch {}
   }
 
   // Auto-start camera on mount so preview isn't stuck black
-  useEffect(() => {
+  useEffect(function() {
     acquireCamera();
-   
   }, []);
 
   function handleVideoChange(id) { setSelectedCam(id); try { if (id) localStorage.setItem('swl_pref_cam', id); } catch {} acquireCamera({ camId: id }); }
@@ -176,15 +176,15 @@ export default function GreenroomEnhanced() {
   function startCountdown(seconds = 5) {
     clearInterval(countdownTimerRef.current);
     setCountdown(seconds);
-    countdownTimerRef.current = setInterval(() => {
-      setCountdown(prev => {
+    countdownTimerRef.current = setInterval(function() {
+      setCountdown(function(prev) {
         if (prev <= 1) { clearInterval(countdownTimerRef.current); setIsLive(true); return null; }
         return prev - 1;
       });
     }, 1000);
   }
 
-  var completedCount = checklist.filter(c => c.done).length;
+  var completedCount = checklist.filter(function(c) { return c.done; }).length;
   var allReady = completedCount >= 4;
 
   return (
@@ -252,15 +252,15 @@ export default function GreenroomEnhanced() {
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm font-black" style={{ color: GOLD }}>Pre-Broadcast Checklist</span>
             <span className="text-xs px-2 py-0.5 rounded-full font-bold"
-              style={{ background: allReady ? 'rgba(109,191,126,0.1)' : 'rgba(255,255,255,0.05)', color: allReady ? GREEN : 'rgba(255,255,255,0.3)', border: `1px solid ${allReady ? 'rgba(109,191,126,0.3)' : 'rgba(255,255,255,0.08)'}` }}>
+              style={{ background: allReady ? 'rgba(109,191,126,0.1)' : 'rgba(255,255,255,0.05)', color: allReady ? GREEN : 'rgba(255,255,255,0.3)', border: '1px solid ' + (allReady ? 'rgba(109,191,126,0.3)' : 'rgba(255,255,255,0.08)') }}>
               {completedCount}/{checklist.length} ready
             </span>
           </div>
           <div className="space-y-2">
-            {checklist.map(item => (
+            {checklist.map(function(item) { return (
               <div key={item.id} className="flex items-center gap-3 p-2.5 rounded-xl cursor-pointer transition-all"
-                onClick={() => !item.auto && setChecklist(p => p.map(c => c.id === item.id ? { ...c, done: !c.done } : c))}
-                style={{ background: item.done ? 'rgba(109,191,126,0.06)' : 'rgba(255,255,255,0.03)', border: `1px solid ${item.done ? 'rgba(109,191,126,0.2)' : 'rgba(255,255,255,0.06)'}` }}>
+                onClick={function() { if (!item.auto) setChecklist(function(p) { return p.map(function(c) { return c.id === item.id ? Object.assign({}, c, { done: !c.done }) : c; }); }); }}
+                style={{ background: item.done ? 'rgba(109,191,126,0.06)' : 'rgba(255,255,255,0.03)', border: '1px solid ' + (item.done ? 'rgba(109,191,126,0.2)' : 'rgba(255,255,255,0.06)') }}>
                 <motion.div className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-black shrink-0"
                   style={{ background: item.done ? 'rgba(109,191,126,0.2)' : 'rgba(255,255,255,0.06)', color: item.done ? GREEN : 'rgba(255,255,255,0.2)' }}>
                   {item.done ? '✓' : (item.auto ? '…' : '○')}
@@ -268,7 +268,7 @@ export default function GreenroomEnhanced() {
                 <span className="text-xs font-semibold" style={{ color: item.done ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.4)' }}>{item.label}</span>
                 {!item.auto && !item.done && <span className="ml-auto text-[11px] text-white/20">tap to check</span>}
               </div>
-            ))}
+            ); })}
           </div>
         </div>
 
@@ -283,7 +283,7 @@ export default function GreenroomEnhanced() {
             <div className="space-y-2">
               <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: 'rgba(128,0,32,0.1)', border: '1px solid rgba(128,0,32,0.2)' }}>
                 <span className="text-2xl font-black tracking-widest" style={{ color: GOLD, fontFamily: 'monospace' }}>{roomPin}</span>
-                <button onClick={() => { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(roomPin).catch(() => {}); }} className="ml-auto text-[11px] px-2 py-1 rounded font-bold" style={{ background: 'rgba(212,175,55,0.1)', color: GOLD }}>Copy PIN</button>
+                <button onClick={function() { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(roomPin).catch(function() {}); }} className="ml-auto text-[11px] px-2 py-1 rounded font-bold" style={{ background: 'rgba(212,175,55,0.1)', color: GOLD }}>Copy PIN</button>
               </div>
               {encryptedPin && <p className="text-[11px] text-white/25 font-mono break-all">{encryptedPin}</p>}
               <p className="text-[11px] text-white/40">Share this PIN privately. Only guests with the PIN can join your room.</p>
@@ -298,7 +298,7 @@ export default function GreenroomEnhanced() {
         </div>
 
         {/* Device Preview */}
-        <DevicePreview user={null} onDeviceState={() => {}} />
+        <DevicePreview user={null} onDeviceState={function() {}} />
 
         {/* WebRTC Setup Banner (shows if camera/mic fails) */}
         {webrtcError && (
@@ -306,18 +306,18 @@ export default function GreenroomEnhanced() {
             error={webrtcError}
             audioEnabled={audioLevel > 0}
             videoEnabled={!!cameraStream}
-            onRetry={() => setWebrtcError(null)}
+            onRetry={function() { setWebrtcError(null); }}
           />
         )}
 
         {/* Streaming presets */}
-        <StreamingPresets onApply={() => {}} />
+        <StreamingPresets onApply={function() {}} />
 
         {/* Stream metadata editor (title/category) */}
         <StreamMetadataEditor />
 
         {/* Room branding (logo, banner colors) */}
-        <RoomBrandingEditor roomData={activeRoom || null} onBrandingChange={(b) => { if (activeRoomId) base44.entities.Room.update(activeRoomId, b).catch(() => {}); }} isHost={true} />
+        <RoomBrandingEditor roomData={activeRoom || null} onBrandingChange={function(b) { if (activeRoomId) base44.entities.Room.update(activeRoomId, b).catch(function() {}); }} isHost={true} />
 
         {/* Guest connector + queue */}
         <GuestConnector roomId={activeRoomId} roomName="SeeWhy Studio" />
@@ -336,7 +336,7 @@ export default function GreenroomEnhanced() {
         <GuestStreamMonitor guestName="Guest" isStreaming={isLive} />
 
         {/* Guest streaming permissions */}
-        <GuestStreamingPermissions participant={null} isHost={true} onPermissionChange={() => {}} />
+        <GuestStreamingPermissions participant={null} isHost={true} onPermissionChange={function() {}} />
 
         {/* Guest destinations panel */}
         <GuestDestinationsPanel participantUserId={(user && user.id) || null} guestName={(user && user.full_name) || 'Guest'} />
@@ -357,12 +357,12 @@ export default function GreenroomEnhanced() {
         )}
 
         {/* Go Live button */}
-        <div className="rounded-2xl p-4" style={{ background: allReady ? 'rgba(212,175,55,0.06)' : 'rgba(255,255,255,0.02)', border: `1px solid ${allReady ? 'rgba(212,175,55,0.25)' : 'rgba(255,255,255,0.06)'}` }}>
+        <div className="rounded-2xl p-4" style={{ background: allReady ? 'rgba(212,175,55,0.06)' : 'rgba(255,255,255,0.02)', border: '1px solid ' + (allReady ? 'rgba(212,175,55,0.25)' : 'rgba(255,255,255,0.06)') }}>
           {countdown !== null ? (
             <div className="text-center py-4">
               <motion.div className="text-6xl font-black" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}
                 animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 1, repeat: Infinity }}>{countdown}</motion.div>
-              <p className="text-sm text-white/50 mt-2">Going live in {countdown}...</p>
+              <p className="text-sm text-white/50 mt-2">{'Going live in ' + countdown + '...'}</p>
             </div>
           ) : isLive ? (
             <div className="text-center py-2">
@@ -379,7 +379,7 @@ export default function GreenroomEnhanced() {
           ) : (
             <>
               {!allReady && <p className="text-xs text-center mb-3 text-white/30">Complete at least 4 checklist items to go live</p>}
-              <button onClick={() => startCountdown(5)} disabled={!allReady}
+              <button onClick={function() { startCountdown(5); }} disabled={!allReady}
                 className="w-full py-3 rounded-xl text-sm font-black uppercase transition-all"
                 style={allReady
                   ? { background: 'linear-gradient(135deg, #6B4423, #D4AF37)', color: '#000' }

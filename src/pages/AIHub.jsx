@@ -43,7 +43,7 @@ var T      = { fontFamily: 'Barlow Condensed, sans-serif' };
 function Toggle({ value, onChange, activeColor }) {
   return (
     <button
-      onClick={() => onChange(!value)}
+      onClick={function() { onChange(!value); }}
       style={{
         width: 44, height: 24, borderRadius: 12, border: 'none', cursor: 'pointer',
         background: value ? (activeColor || GOLD) : 'rgba(255,255,255,0.12)',
@@ -73,11 +73,11 @@ function Toast({ message, visible }) {
           exit={{ opacity: 0, y: 20, scale: 0.95 }}
           style={{
             position: 'fixed', bottom: 100, left: '50%', transform: 'translateX(-50%)',
-            background: 'rgba(8,11,24,0.97)', border: `1px solid ${GOLD}55`,
+            background: 'rgba(8,11,24,0.97)', border: '1px solid ' + GOLD + '55',
             borderRadius: 12, padding: '12px 22px',
-            color: '#fff', fontSize: 14, ...T,
+            color: '#fff', fontSize: 14, fontFamily: 'Barlow Condensed, sans-serif',
             fontWeight: 700, letterSpacing: '0.04em',
-            boxShadow: `0 8px 32px rgba(0,0,0,0.5), 0 0 20px ${GOLD}18`,
+            boxShadow: '0 8px 32px rgba(0,0,0,0.5), 0 0 20px ' + GOLD + '18',
             zIndex: 9999, whiteSpace: 'nowrap',
           }}
         >
@@ -95,7 +95,7 @@ function Card({ children, accentColor }) {
       background: BG2,
       border: '1px solid rgba(212,175,55,0.12)',
       borderRadius: 16,
-      borderLeft: `3px solid ${accentColor || GOLD}`,
+      borderLeft: '3px solid ' + (accentColor || GOLD),
       padding: '20px 18px',
     }}>
       {children}
@@ -107,7 +107,7 @@ function Card({ children, accentColor }) {
 function StatPill({ label }) {
   return (
     <span style={{
-      ...T, fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
+      fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
       padding: '3px 10px', borderRadius: 999,
       background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
       color: 'rgba(255,255,255,0.5)', whiteSpace: 'nowrap',
@@ -121,9 +121,9 @@ function StatPill({ label }) {
 function GenrePill({ label }) {
   return (
     <span style={{
-      ...T, fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
+      fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
       padding: '4px 12px', borderRadius: 999, cursor: 'default',
-      background: 'rgba(212,175,55,0.1)', border: `1px solid ${GOLD}40`,
+      background: 'rgba(212,175,55,0.1)', border: '1px solid ' + GOLD + '40',
       color: GOLD,
     }}>
       {label}
@@ -136,7 +136,7 @@ function FeatureItem({ icon, label }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       <span style={{ fontSize: 13 }}>{icon}</span>
-      <span style={{ ...T, fontSize: 12, color: 'rgba(255,255,255,0.55)', fontWeight: 600 }}>{label}</span>
+      <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: 'rgba(255,255,255,0.55)', fontWeight: 600 }}>{label}</span>
     </div>
   );
 }
@@ -144,10 +144,10 @@ function FeatureItem({ icon, label }) {
 // ── Main component ────────────────────────────────────────────────────────────
 export default function AIHub() {
   var qc = useQueryClient();
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var { data: activeRoom } = useQuery({
     queryKey: ['aihub-active-room', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -155,18 +155,18 @@ export default function AIHub() {
   var subCount = useSubscriptionCount((user && user.id) || null);
   var { data: recentRoomMessages = [] } = useQuery({
     queryKey: ['aihub-recent-messages', activeRoomId],
-    queryFn: () => base44.entities.Message.filter({ room_id: activeRoomId }, '-created_date', 50),
+    queryFn: function() { return base44.entities.Message.filter({ room_id: activeRoomId }, '-created_date', 50); },
     enabled: !!activeRoomId,
     refetchInterval: 10000,
   });
   var ariaPostMut = useMutation({
-    mutationFn: (msg) => base44.entities.Message.create({
+    mutationFn: function(msg) { return base44.entities.Message.create({
       room_id: activeRoomId,
       user_id: (user && user.id),
       user_name: 'ARIA AI',
       content: msg,
       is_moderator: true,
-    }),
+    }); },
   });
   var [tipTotal, setTipTotal] = useState(0);
   var [busViewerCount, setBusViewerCount] = useState(0);
@@ -191,23 +191,23 @@ export default function AIHub() {
   var [directorLoading, setDirectorLoading]       = useState(false);
 
   // Poll DJ track from localStorage every 3s
-  useEffect(() => {
+  useEffect(function() {
     function readDjTrack() {
       try {
         var raw = localStorage.getItem('seewhy_dj_track');
         setDjTrack(raw ? JSON.parse(raw) : null);
-      } catch {
+      } catch (e) {
         setDjTrack(null);
       }
     }
     readDjTrack();
     var iv = setInterval(readDjTrack, 3000);
-    return () => clearInterval(iv);
+    return function() { clearInterval(iv); };
   }, []);
 
   function showToast(msg) {
     setToast({ visible: true, message: msg });
-    setTimeout(() => setToast({ visible: false, message: '' }), 3000);
+    setTimeout(function() { setToast({ visible: false, message: '' }); }, 3000);
   }
 
   async function generateAriaMessage() {
@@ -229,15 +229,10 @@ export default function AIHub() {
     setGuardianLoading(true);
     try {
       var msgContext = recentRoomMessages.length > 0
-        ? recentRoomMessages.map(m => `${m.user_name || 'User'}: ${m.content}`).join('\n')
+        ? recentRoomMessages.map(function(m) { return (m.user_name || 'User') + ': ' + m.content; }).join('\n')
         : '(no recent messages — stream may not be live)';
       var result = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are Guardian, an AI content moderator for SeeWhy LIVE. Analyze these ${recentRoomMessages.length} recent chat messages and return a moderation status report.
-
-Messages:
-${msgContext}
-
-Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences), blocked: number, warned: number }`,
+        prompt: 'You are Guardian, an AI content moderator for SeeWhy LIVE. Analyze these ' + recentRoomMessages.length + ' recent chat messages and return a moderation status report.\n\nMessages:\n' + msgContext + '\n\nReturn JSON: { status: \'clean\'|\'warning\'|\'alert\', message: string (1-2 sentences), blocked: number, warned: number }',
         response_json_schema: {
           type: 'object',
           properties: {
@@ -248,7 +243,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
           },
         },
       });
-      setGuardianResult({ ...result, scanned: recentRoomMessages.length });
+      setGuardianResult(Object.assign({}, result, { scanned: recentRoomMessages.length }));
     } catch {
       setGuardianResult({ status: 'clean', message: 'Stream is clean. No violations detected.', blocked: 0, warned: 0, scanned: recentRoomMessages.length });
     } finally {
@@ -289,7 +284,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
   var statusItems = [
     { dot: guardianOn ? '#6DBF7E' : 'rgba(255,255,255,0.2)', label: guardianOn ? 'Guardian Active' : 'Guardian Off' },
     { dot: ariaOn ? GOLD : 'rgba(255,255,255,0.2)',           label: ariaOn ? 'ARIA Online' : 'ARIA Offline' },
-    { dot: djTrack ? CYAN : 'rgba(255,255,255,0.2)',          label: djTrack ? `DJ: ${djTrack.title}` : 'No DJ Track' },
+    { dot: djTrack ? CYAN : 'rgba(255,255,255,0.2)',          label: djTrack ? 'DJ: ' + djTrack.title : 'No DJ Track' },
     { dot: PINK,                                              label: '0 panel members' },
   ];
 
@@ -298,10 +293,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
 
       {/* ── Header ── */}
       <div style={{ textAlign: 'center', padding: '28px 16px 16px' }}>
-        <h1 style={{ ...T, fontSize: 30, fontWeight: 900, color: GOLD, letterSpacing: '0.04em', margin: 0 }}>
+        <h1 style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 30, fontWeight: 900, color: GOLD, letterSpacing: '0.04em', margin: 0 }}>
           🤖 AI Command Center
         </h1>
-        <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.4)', marginTop: 6, lineHeight: 1.5 }}>
+        <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.4)', marginTop: 6, lineHeight: 1.5 }}>
           All your AI tools in one place — music, moderation, co-host, and analytics
         </p>
 
@@ -309,20 +304,20 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
         <div style={{
           display: 'inline-flex', alignItems: 'center', gap: 8,
           marginTop: 12, padding: '6px 16px', borderRadius: 999,
-          background: 'rgba(212,175,55,0.08)', border: `1px solid ${GOLD}30`,
+          background: 'rgba(212,175,55,0.08)', border: '1px solid ' + GOLD + '30',
           flexWrap: 'wrap', justifyContent: 'center',
         }}>
-          {statusItems.map((item, i) => (
+          {statusItems.map(function(item, i) { return (
             <React.Fragment key={item.label}>
               {i > 0 && <span style={{ color: 'rgba(255,255,255,0.2)', fontSize: 11 }}>·</span>}
               <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: item.dot, display: 'inline-block', flexShrink: 0 }} />
-                <span style={{ ...T, fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.6)', letterSpacing: '0.04em' }}>
+                <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.6)', letterSpacing: '0.04em' }}>
                   {item.label}
                 </span>
               </span>
             </React.Fragment>
-          ))}
+          ); })}
         </div>
       </div>
 
@@ -354,8 +349,8 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
 
         {/* ── Section 1: AI Music DJ ── */}
         <Card accentColor={CYAN}>
-          <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🎵 AI Music Studio</p>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🎵 AI Music Studio</p>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
             Generate background music for your streams. Choose genre, mood, tempo.
           </p>
 
@@ -364,16 +359,16 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
             <div style={{
               display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14,
               padding: '8px 14px', borderRadius: 10,
-              background: `${CYAN}10`, border: `1px solid ${CYAN}30`,
+              background: CYAN + '10', border: '1px solid ' + CYAN + '30',
             }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: CYAN, display: 'inline-block', flexShrink: 0 }} />
-              <span style={{ ...T, fontSize: 13, fontWeight: 800, color: CYAN, letterSpacing: '0.03em', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {djTrack.emoji && `${djTrack.emoji} `}{djTrack.title}
+              <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, fontWeight: 800, color: CYAN, letterSpacing: '0.03em', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {djTrack.emoji && (djTrack.emoji + ' ')}{djTrack.title}
               </span>
               {djTrack.bpm && (
                 <span style={{
-                  ...T, fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 999,
-                  background: `${GOLD}18`, border: `1px solid ${GOLD}40`, color: GOLD, whiteSpace: 'nowrap',
+                  fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 999,
+                  background: GOLD + '18', border: '1px solid ' + GOLD + '40', color: GOLD, whiteSpace: 'nowrap',
                 }}>
                   {djTrack.bpm} BPM
                 </span>
@@ -385,7 +380,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
               padding: '8px 14px', borderRadius: 10,
               background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
             }}>
-              <span style={{ ...T, fontSize: 12, color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>
+              <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: 'rgba(255,255,255,0.3)', fontWeight: 600 }}>
                 🎵 No track active
               </span>
             </div>
@@ -394,9 +389,9 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
           {/* Genre selector pills */}
           <Link to={createPageUrl('AIMusic')} style={{ textDecoration: 'none' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: 16 }}>
-              {['Lo-Fi', 'Trap', 'Gospel', 'Afrobeats', 'R&B', 'Chill'].map(g => (
+              {['Lo-Fi', 'Trap', 'Gospel', 'Afrobeats', 'R&B', 'Chill'].map(function(g) { return (
                 <GenrePill key={g} label={g} />
-              ))}
+              ); })}
             </div>
           </Link>
 
@@ -405,8 +400,8 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
             <motion.div
               whileTap={{ scale: 0.97 }}
               style={{
-                ...T, padding: '13px 0', borderRadius: 12, textAlign: 'center',
-                background: `linear-gradient(90deg, ${CRIMSON}, ${GOLD})`,
+                fontFamily: 'Barlow Condensed, sans-serif', padding: '13px 0', borderRadius: 12, textAlign: 'center',
+                background: 'linear-gradient(90deg, ' + CRIMSON + ', ' + GOLD + ')',
                 color: '#000', fontSize: 15, fontWeight: 900, letterSpacing: '0.07em',
                 textTransform: 'uppercase', cursor: 'pointer',
               }}
@@ -418,10 +413,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
           {/* Push to All Panels */}
           <motion.button
             whileTap={{ scale: 0.97 }}
-            onClick={() => showToast('Set active track in Music Studio first')}
+            onClick={function() { showToast('Set active track in Music Studio first'); }}
             style={{
-              ...T, width: '100%', padding: '10px 0', borderRadius: 12, marginBottom: 14,
-              background: 'rgba(74,138,122,0.06)', border: `1px solid ${CYAN}30`,
+              fontFamily: 'Barlow Condensed, sans-serif', width: '100%', padding: '10px 0', borderRadius: 12, marginBottom: 14,
+              background: 'rgba(74,138,122,0.06)', border: '1px solid ' + CYAN + '30',
               color: CYAN, fontSize: 13, fontWeight: 800, letterSpacing: '0.06em',
               textTransform: 'uppercase', cursor: 'pointer',
             }}
@@ -440,10 +435,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
         {/* ── Section 2: ARIA Co-host ── */}
         <Card accentColor={GOLD}>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
-            <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', margin: 0 }}>🤖 ARIA — AI Co-host</p>
+            <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', margin: 0 }}>🤖 ARIA — AI Co-host</p>
             <Toggle value={ariaOn} onChange={setAriaOn} activeColor={GOLD} />
           </div>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
             Your AI broadcasting partner. Engages chat, answers questions, keeps energy high.
           </p>
 
@@ -458,11 +453,11 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
               >
                 <div style={{
                   padding: '10px 14px', borderRadius: 10,
-                  background: 'rgba(212,175,55,0.08)', border: `1px solid ${GOLD}30`,
+                  background: 'rgba(212,175,55,0.08)', border: '1px solid ' + GOLD + '30',
                   display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10,
                 }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: GOLD, display: 'inline-block', flexShrink: 0 }} />
-                  <span style={{ ...T, fontSize: 12, color: GOLD, fontWeight: 700, letterSpacing: '0.04em' }}>
+                  <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: GOLD, fontWeight: 700, letterSpacing: '0.04em' }}>
                     ARIA is active · monitoring chat · ready to engage
                   </span>
                 </div>
@@ -473,9 +468,9 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
                   disabled={ariaLoading}
                   onClick={generateAriaMessage}
                   style={{
-                    ...T, width: '100%', padding: '10px 0', borderRadius: 10, marginBottom: 10,
+                    fontFamily: 'Barlow Condensed, sans-serif', width: '100%', padding: '10px 0', borderRadius: 10, marginBottom: 10,
                     background: ariaLoading ? 'rgba(212,175,55,0.08)' : 'rgba(212,175,55,0.15)',
-                    border: `1px solid ${GOLD}40`,
+                    border: '1px solid ' + GOLD + '40',
                     color: GOLD, fontSize: 13, fontWeight: 800, letterSpacing: '0.06em',
                     textTransform: 'uppercase', cursor: ariaLoading ? 'not-allowed' : 'pointer',
                     opacity: ariaLoading ? 0.7 : 1,
@@ -493,10 +488,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
                       exit={{ opacity: 0, y: 6 }}
                       style={{
                         padding: '12px 14px', borderRadius: 10, marginBottom: 10,
-                        background: `${GOLD}12`, border: `1px solid ${GOLD}35`,
+                        background: GOLD + '12', border: '1px solid ' + GOLD + '35',
                       }}
                     >
-                      <p style={{ ...T, fontSize: 13, color: '#fff', fontWeight: 600, lineHeight: 1.5, margin: 0 }}>
+                      <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: '#fff', fontWeight: 600, lineHeight: 1.5, margin: 0 }}>
                         💬 {ariaMessage}
                       </p>
                     </motion.div>
@@ -508,11 +503,11 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
                   <motion.button
                     whileTap={{ scale: 0.97 }}
                     disabled={ariaPostMut.isPending}
-                    onClick={() => activeRoomId ? ariaPostMut.mutate(ariaMessage) : showToast('⚠️ Go live first to send ARIA messages')}
+                    onClick={function() { activeRoomId ? ariaPostMut.mutate(ariaMessage) : showToast('⚠️ Go live first to send ARIA messages'); }}
                     style={{
-                      ...T, width: '100%', padding: '9px 0', borderRadius: 10, marginBottom: 4,
-                      background: activeRoomId ? `${GOLD}10` : 'rgba(255,255,255,0.04)',
-                      border: `1px solid ${activeRoomId ? GOLD : 'rgba(255,255,255,0.1)'}25`,
+                      fontFamily: 'Barlow Condensed, sans-serif', width: '100%', padding: '9px 0', borderRadius: 10, marginBottom: 4,
+                      background: activeRoomId ? GOLD + '10' : 'rgba(255,255,255,0.04)',
+                      border: '1px solid ' + (activeRoomId ? GOLD : 'rgba(255,255,255,0.1)') + '25',
                       color: activeRoomId ? GOLD : 'rgba(255,255,255,0.3)',
                       fontSize: 12, fontWeight: 800, letterSpacing: '0.06em',
                       textTransform: 'uppercase', cursor: 'pointer',
@@ -538,10 +533,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
         {/* ── Section 3: Guardian AI Moderation ── */}
         <Card accentColor={PINK}>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
-            <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', margin: 0 }}>🛡️ Guardian AI Moderation</p>
+            <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', margin: 0 }}>🛡️ Guardian AI Moderation</p>
             <Toggle value={guardianOn} onChange={setGuardianOn} activeColor="#6DBF7E" />
           </div>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
             Real-time chat moderation. Auto-removes hate speech, spam, and toxic content.
           </p>
 
@@ -559,9 +554,9 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
                   disabled={guardianLoading}
                   onClick={scanGuardian}
                   style={{
-                    ...T, width: '100%', padding: '10px 0', borderRadius: 10, marginBottom: 10,
+                    fontFamily: 'Barlow Condensed, sans-serif', width: '100%', padding: '10px 0', borderRadius: 10, marginBottom: 10,
                     background: guardianLoading ? 'rgba(192,57,43,0.06)' : 'rgba(192,57,43,0.12)',
-                    border: `1px solid ${PINK}40`,
+                    border: '1px solid ' + PINK + '40',
                     color: PINK, fontSize: 13, fontWeight: 800, letterSpacing: '0.06em',
                     textTransform: 'uppercase', cursor: guardianLoading ? 'not-allowed' : 'pointer',
                     opacity: guardianLoading ? 0.7 : 1,
@@ -578,25 +573,25 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
                       exit={{ opacity: 0 }}
                       style={{
                         padding: '12px 14px', borderRadius: 10, marginBottom: 10,
-                        background: `${guardianStatusColor(guardianResult.status)}10`,
-                        border: `1px solid ${guardianStatusColor(guardianResult.status)}30`,
+                        background: guardianStatusColor(guardianResult.status) + '10',
+                        border: '1px solid ' + guardianStatusColor(guardianResult.status) + '30',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                         <span style={{
-                          ...T, fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', padding: '2px 8px',
+                          fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', padding: '2px 8px',
                           borderRadius: 999, textTransform: 'uppercase',
-                          background: `${guardianStatusColor(guardianResult.status)}20`,
-                          border: `1px solid ${guardianStatusColor(guardianResult.status)}50`,
+                          background: guardianStatusColor(guardianResult.status) + '20',
+                          border: '1px solid ' + guardianStatusColor(guardianResult.status) + '50',
                           color: guardianStatusColor(guardianResult.status),
                         }}>
                           {guardianResult.status}
                         </span>
-                        <span style={{ ...T, fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>
+                        <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>
                           Blocked: {guardianResult.blocked} · Warned: {guardianResult.warned}
                         </span>
                       </div>
-                      <p style={{ ...T, fontSize: 12, color: 'rgba(255,255,255,0.7)', margin: 0, lineHeight: 1.5 }}>
+                      <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: 'rgba(255,255,255,0.7)', margin: 0, lineHeight: 1.5 }}>
                         {guardianResult.message}
                       </p>
                     </motion.div>
@@ -627,7 +622,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
               <motion.div
                 whileTap={{ scale: 0.97 }}
                 style={{
-                  ...T, padding: '11px 0', borderRadius: 12, textAlign: 'center',
+                  fontFamily: 'Barlow Condensed, sans-serif', padding: '11px 0', borderRadius: 12, textAlign: 'center',
                   background: 'rgba(192,57,43,0.12)', border: `1px solid ${PINK}40`,
                   color: PINK, fontSize: 13, fontWeight: 900, letterSpacing: '0.06em',
                   textTransform: 'uppercase', cursor: 'pointer',
@@ -640,7 +635,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
               <motion.div
                 whileTap={{ scale: 0.97 }}
                 style={{
-                  ...T, padding: '11px 0', borderRadius: 12, textAlign: 'center',
+                  fontFamily: 'Barlow Condensed, sans-serif', padding: '11px 0', borderRadius: 12, textAlign: 'center',
                   background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
                   color: 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: 900, letterSpacing: '0.06em',
                   textTransform: 'uppercase', cursor: 'pointer',
@@ -655,10 +650,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
         {/* ── Section 4: AI Stage Director ── */}
         <Card accentColor={PURPLE}>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
-            <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', margin: 0 }}>🎬 AI Stage Director</p>
+            <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', margin: 0 }}>🎬 AI Stage Director</p>
             <Toggle value={directorOn} onChange={setDirectorOn} activeColor={PURPLE} />
           </div>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
             Automatically spotlights the active speaker, manages panel layout, and directs your 20-person stage.
           </p>
 
@@ -684,7 +679,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
                   disabled={directorLoading}
                   onClick={suggestLayout}
                   style={{
-                    ...T, width: '100%', padding: '10px 0', borderRadius: 10, marginBottom: 10,
+                    fontFamily: 'Barlow Condensed, sans-serif', width: '100%', padding: '10px 0', borderRadius: 10, marginBottom: 10,
                     background: directorLoading ? `${PURPLE}08` : `${PURPLE}18`,
                     border: `1px solid ${PURPLE}40`,
                     color: PURPLE, fontSize: 13, fontWeight: 800, letterSpacing: '0.06em',
@@ -708,20 +703,20 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                         <span style={{
-                          ...T, fontSize: 14, fontWeight: 900, color: PURPLE, letterSpacing: '0.04em',
+                          fontFamily: 'Barlow Condensed, sans-serif', fontSize: 14, fontWeight: 900, color: PURPLE, letterSpacing: '0.04em',
                         }}>
                           {directorSuggestion.layout}
                         </span>
                         {directorSuggestion.columns && (
                           <span style={{
-                            ...T, fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 999,
+                            fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 999,
                             background: `${PURPLE}20`, border: `1px solid ${PURPLE}40`, color: PURPLE,
                           }}>
                             {directorSuggestion.columns} cols
                           </span>
                         )}
                       </div>
-                      <p style={{ ...T, fontSize: 12, color: 'rgba(255,255,255,0.65)', margin: 0, lineHeight: 1.5 }}>
+                      <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: 'rgba(255,255,255,0.65)', margin: 0, lineHeight: 1.5 }}>
                         {directorSuggestion.reason}
                       </p>
                     </motion.div>
@@ -735,7 +730,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
             <motion.div
               whileTap={{ scale: 0.97 }}
               style={{
-                ...T, padding: '11px 0', borderRadius: 12, textAlign: 'center',
+                fontFamily: 'Barlow Condensed, sans-serif', padding: '11px 0', borderRadius: 12, textAlign: 'center',
                 background: `${PURPLE}12`, border: `1px solid ${PURPLE}40`,
                 color: PURPLE, fontSize: 14, fontWeight: 900, letterSpacing: '0.07em',
                 textTransform: 'uppercase', cursor: 'pointer',
@@ -748,8 +743,8 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
 
         {/* ── Section 5: Creator Network ── */}
         <Card accentColor={PURPLE}>
-          <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>👥 Creator Network</p>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 16, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>👥 Creator Network</p>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 16, lineHeight: 1.5 }}>
             Tools built for simultaneous creators and live audiences.
           </p>
 
@@ -768,8 +763,8 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
                 background: 'rgba(123,93,166,0.06)', border: '1px solid rgba(123,93,166,0.15)',
               }}>
                 <div style={{ fontSize: 18, marginBottom: 4 }}>{item.icon}</div>
-                <p style={{ ...T, fontSize: 13, fontWeight: 800, color: '#fff', marginBottom: 3 }}>{item.title}</p>
-                <p style={{ ...T, fontSize: 11, color: 'rgba(255,255,255,0.4)', lineHeight: 1.4 }}>{item.desc}</p>
+                <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, fontWeight: 800, color: '#fff', marginBottom: 3 }}>{item.title}</p>
+                <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, color: 'rgba(255,255,255,0.4)', lineHeight: 1.4 }}>{item.desc}</p>
               </div>
             ))}
           </div>
@@ -777,8 +772,8 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
 
         {/* ── Section 6: AI Analytics ── */}
         <Card accentColor="#6DBF7E">
-          <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>📊 AI Insights</p>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 16, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>📊 AI Insights</p>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 16, lineHeight: 1.5 }}>
             AI-powered stream analytics and growth recommendations.
           </p>
 
@@ -794,8 +789,8 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
                 padding: '12px 14px', borderRadius: 12,
                 background: 'rgba(109,191,126,0.04)', border: '1px solid rgba(109,191,126,0.1)',
               }}>
-                <p style={{ ...T, fontSize: 10, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>{m.label}</p>
-                <p style={{ ...T, fontSize: 22, fontWeight: 900, color: m.color, letterSpacing: '0.02em' }}>{m.value}</p>
+                <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>{m.label}</p>
+                <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 22, fontWeight: 900, color: m.color, letterSpacing: '0.02em' }}>{m.value}</p>
               </div>
             ))}
           </div>
@@ -804,7 +799,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
             <motion.div
               whileTap={{ scale: 0.97 }}
               style={{
-                ...T, padding: '11px 0', borderRadius: 12, textAlign: 'center',
+                fontFamily: 'Barlow Condensed, sans-serif', padding: '11px 0', borderRadius: 12, textAlign: 'center',
                 background: 'rgba(109,191,126,0.08)', border: '1px solid rgba(109,191,126,0.25)',
                 color: '#6DBF7E', fontSize: 14, fontWeight: 900, letterSpacing: '0.07em',
                 textTransform: 'uppercase', cursor: 'pointer',
@@ -817,8 +812,8 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
 
         {/* ── Section 7: AI Podcast Studio ── */}
         <Card accentColor={CYAN}>
-          <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🎙️ AI Podcast Studio</p>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🎙️ AI Podcast Studio</p>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
             NotebookLM-style AI podcast creation — paste sources, generate a full script with host + co-host dialogue, then record live on your panel.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 16 }}>
@@ -831,7 +826,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
             <motion.div
               whileTap={{ scale: 0.97 }}
               style={{
-                ...T, padding: '12px 0', borderRadius: 12, textAlign: 'center',
+                fontFamily: 'Barlow Condensed, sans-serif', padding: '12px 0', borderRadius: 12, textAlign: 'center',
                 background: `linear-gradient(90deg, ${CRIMSON}, ${CYAN})`,
                 color: '#000', fontSize: 14, fontWeight: 900, letterSpacing: '0.07em',
                 textTransform: 'uppercase', cursor: 'pointer',
@@ -844,8 +839,8 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
 
         {/* ── Section 8: Multi-Platform Hub ── */}
         <Card accentColor={GREEN}>
-          <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🌐 Multi-Platform Hub</p>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🌐 Multi-Platform Hub</p>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
             Connect Fanbase, YouTube, Twitch, TikTok and more. Manage webhooks, virtual camera overlays, and cross-platform audience engagement.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 16 }}>
@@ -858,7 +853,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
             <motion.div
               whileTap={{ scale: 0.97 }}
               style={{
-                ...T, padding: '12px 0', borderRadius: 12, textAlign: 'center',
+                fontFamily: 'Barlow Condensed, sans-serif', padding: '12px 0', borderRadius: 12, textAlign: 'center',
                 background: `${GREEN}20`, border: `1px solid ${GREEN}55`,
                 color: GREEN, fontSize: 14, fontWeight: 900, letterSpacing: '0.07em',
                 textTransform: 'uppercase', cursor: 'pointer',
@@ -871,8 +866,8 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
 
         {/* ── Section 9: INS Forge ── */}
         <Card accentColor={AMBER}>
-          <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>⚡ INS Forge</p>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>⚡ INS Forge</p>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
             AI creative brief generator — forge branded assets for tournaments, tributes, overlays, podcast covers, and music promos.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 16 }}>
@@ -883,7 +878,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
           </div>
           <Link to={createPageUrl('INSForge')} style={{ textDecoration: 'none', display: 'block' }}>
             <motion.div whileTap={{ scale: 0.97 }} style={{
-              ...T, padding: '12px 0', borderRadius: 12, textAlign: 'center',
+              fontFamily: 'Barlow Condensed, sans-serif', padding: '12px 0', borderRadius: 12, textAlign: 'center',
               background: `linear-gradient(90deg, ${AMBER}, #CC7755)`,
               color: '#000', fontSize: 14, fontWeight: 900, letterSpacing: '0.07em',
               textTransform: 'uppercase', cursor: 'pointer',
@@ -895,8 +890,8 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
 
         {/* ── Section 10: State vs State ── */}
         <Card accentColor="#800020">
-          <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>⚔️ State vs State</p>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>⚔️ State vs State</p>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
             Hybrid domino tournament series — states compete live on SeeWhy. Track brackets, rosters, live match scores, and standings.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 16 }}>
@@ -907,7 +902,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
           </div>
           <Link to={createPageUrl('StateVsState')} style={{ textDecoration: 'none', display: 'block' }}>
             <motion.div whileTap={{ scale: 0.97 }} style={{
-              ...T, padding: '12px 0', borderRadius: 12, textAlign: 'center',
+              fontFamily: 'Barlow Condensed, sans-serif', padding: '12px 0', borderRadius: 12, textAlign: 'center',
               background: 'linear-gradient(90deg, #800020, #C62828)',
               color: '#fff', fontSize: 14, fontWeight: 900, letterSpacing: '0.07em',
               textTransform: 'uppercase', cursor: 'pointer',
@@ -919,8 +914,8 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
 
         {/* ── Section 10: Tribute Wall ── */}
         <Card accentColor="#800020">
-          <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🕊️ Tribute Wall</p>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🕊️ Tribute Wall</p>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.45)', marginBottom: 14, lineHeight: 1.5 }}>
             Honor the legends who built domino culture. Read bios, leave tributes, and register for the memorial gaming event.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 16 }}>
@@ -931,7 +926,7 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
           </div>
           <Link to={createPageUrl('TributeWall')} style={{ textDecoration: 'none', display: 'block' }}>
             <motion.div whileTap={{ scale: 0.97 }} style={{
-              ...T, padding: '12px 0', borderRadius: 12, textAlign: 'center',
+              fontFamily: 'Barlow Condensed, sans-serif', padding: '12px 0', borderRadius: 12, textAlign: 'center',
               background: 'rgba(123,94,167,0.2)', border: '1px solid rgba(123,94,167,0.5)',
               color: '#C9A84C', fontSize: 14, fontWeight: 900, letterSpacing: '0.07em',
               textTransform: 'uppercase', cursor: 'pointer',
@@ -944,10 +939,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
         {/* ── Section 12: AI Content Review ── */}
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '16px 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>📋 Content Review Queue</p>
-            <span style={{ ...T, fontSize: 11, color: '#C0392B', fontWeight: 700, letterSpacing: '0.05em' }}>ADMIN TOOL</span>
+            <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>📋 Content Review Queue</p>
+            <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, color: '#C0392B', fontWeight: 700, letterSpacing: '0.05em' }}>ADMIN TOOL</span>
           </div>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
             Review AI-flagged messages, approve or dismiss violations, and track moderation history for your streams.
           </p>
           <Link to={createPageUrl('AIModeration')} style={{ textDecoration: 'none', display: 'block' }}>
@@ -960,11 +955,11 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(192,57,43,0.15)', border: '1px solid rgba(192,57,43,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>📋</div>
                 <div>
-                  <div style={{ ...T, fontSize: 12, color: '#C0392B', fontWeight: 900 }}>OPEN REVIEW QUEUE</div>
+                  <div style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: '#C0392B', fontWeight: 900 }}>OPEN REVIEW QUEUE</div>
                   <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Space Mono, monospace' }}>AI MODERATION · ADMIN</div>
                 </div>
               </div>
-              <span style={{ ...T, fontSize: 13, color: '#C0392B', fontWeight: 900, letterSpacing: '0.07em', textTransform: 'uppercase' }}>
+              <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: '#C0392B', fontWeight: 900, letterSpacing: '0.07em', textTransform: 'uppercase' }}>
                 Review →
               </span>
             </div>
@@ -974,10 +969,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
         {/* ── Section 13: Joyce AI ── */}
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '16px 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🤖 Joyce AI Co-Host</p>
-            <span style={{ ...T, fontSize: 11, color: '#D4AF37', fontWeight: 700, letterSpacing: '0.05em' }}>LIVE ASSISTANT</span>
+            <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🤖 Joyce AI Co-Host</p>
+            <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, color: '#D4AF37', fontWeight: 700, letterSpacing: '0.05em' }}>LIVE ASSISTANT</span>
           </div>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
             Your AI broadcast co-host. Get tournament intros, tribute scripts, hype lines, and platform guidance — live, in seconds.
           </p>
           <Link to={createPageUrl('JoyceAI')} style={{ textDecoration: 'none', display: 'block' }}>
@@ -990,12 +985,12 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <div style={{ width: 32, height: 32, borderRadius: '50%', background: `linear-gradient(135deg, #D4AF37, #8A6F2E)`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>🤖</div>
                 <div>
-                  <div style={{ ...T, fontSize: 12, color: '#D4AF37', fontWeight: 900 }}>ASK JOYCE</div>
+                  <div style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: '#D4AF37', fontWeight: 900 }}>ASK JOYCE</div>
                   <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Space Mono, monospace' }}>AI ACTIVE · CLAUDE POWERED</div>
                 </div>
               </div>
               <span style={{
-                ...T, fontSize: 13,
+                fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13,
                 color: '#D4AF37', fontWeight: 900, letterSpacing: '0.07em',
                 textTransform: 'uppercase', cursor: 'pointer',
               }}>
@@ -1008,10 +1003,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
         {/* ── Section 14: OpenRouter Hub ── */}
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '16px 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🧠 OpenRouter Hub</p>
-            <span style={{ ...T, fontSize: 11, color: PURPLE, fontWeight: 700, letterSpacing: '0.05em' }}>MULTI-MODEL</span>
+            <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🧠 OpenRouter Hub</p>
+            <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, color: PURPLE, fontWeight: 700, letterSpacing: '0.05em' }}>MULTI-MODEL</span>
           </div>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
             Compare 16+ AI models side-by-side, run prompt templates, track token usage, and route to the best model for every task.
           </p>
           <Link to={createPageUrl('OpenRouterHub')} style={{ textDecoration: 'none', display: 'block' }}>
@@ -1019,11 +1014,11 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(123,93,166,0.15)', border: '1px solid rgba(123,93,166,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>🧠</div>
                 <div>
-                  <div style={{ ...T, fontSize: 12, color: PURPLE, fontWeight: 900 }}>OPEN ROUTER HUB</div>
+                  <div style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: PURPLE, fontWeight: 900 }}>OPEN ROUTER HUB</div>
                   <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Space Mono, monospace' }}>GPT-4 · CLAUDE · GEMINI · LLAMA</div>
                 </div>
               </div>
-              <span style={{ ...T, fontSize: 13, color: PURPLE, fontWeight: 900, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Compare →</span>
+              <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: PURPLE, fontWeight: 900, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Compare →</span>
             </div>
           </Link>
         </Card>
@@ -1031,10 +1026,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
         {/* ── Section 15: LLM Lingua Studio ── */}
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '16px 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>✂️ LLM Lingua Studio</p>
-            <span style={{ ...T, fontSize: 11, color: GOLD, fontWeight: 700, letterSpacing: '0.05em' }}>TOKEN SAVER</span>
+            <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>✂️ LLM Lingua Studio</p>
+            <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, color: GOLD, fontWeight: 700, letterSpacing: '0.05em' }}>TOKEN SAVER</span>
           </div>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
             Compress prompts by 20–80% without losing meaning. Cut API costs and fit more context into every model call.
           </p>
           <Link to={createPageUrl('LLMLinguaStudio')} style={{ textDecoration: 'none', display: 'block' }}>
@@ -1042,11 +1037,11 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: `${GOLD}15`, border: `1px solid ${GOLD}35`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>✂️</div>
                 <div>
-                  <div style={{ ...T, fontSize: 12, color: GOLD, fontWeight: 900 }}>COMPRESS PROMPTS</div>
+                  <div style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: GOLD, fontWeight: 900 }}>COMPRESS PROMPTS</div>
                   <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Space Mono, monospace' }}>SEMANTIC · EXTRACTIVE · KEYWORDS</div>
                 </div>
               </div>
-              <span style={{ ...T, fontSize: 13, color: GOLD, fontWeight: 900, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Launch →</span>
+              <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: GOLD, fontWeight: 900, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Launch →</span>
             </div>
           </Link>
         </Card>
@@ -1054,10 +1049,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
         {/* ── Section 16: VDO Ninja Manager ── */}
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '16px 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>📷 VDO.Ninja Manager</p>
-            <span style={{ ...T, fontSize: 11, color: CYAN, fontWeight: 700, letterSpacing: '0.05em' }}>WEBCAM GUESTS</span>
+            <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>📷 VDO.Ninja Manager</p>
+            <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, color: CYAN, fontWeight: 700, letterSpacing: '0.05em' }}>WEBCAM GUESTS</span>
           </div>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
             Invite remote guests with zero install. Generate WebRTC guest links, director controls, and HD camera feeds for your streams.
           </p>
           <Link to={createPageUrl('VDONinjaManager')} style={{ textDecoration: 'none', display: 'block' }}>
@@ -1065,11 +1060,11 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(74,138,122,0.15)', border: '1px solid rgba(74,138,122,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>📷</div>
                 <div>
-                  <div style={{ ...T, fontSize: 12, color: CYAN, fontWeight: 900 }}>MANAGE GUESTS</div>
+                  <div style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: CYAN, fontWeight: 900 }}>MANAGE GUESTS</div>
                   <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Space Mono, monospace' }}>WEBRTC · NO INSTALL · HD VIDEO</div>
                 </div>
               </div>
-              <span style={{ ...T, fontSize: 13, color: CYAN, fontWeight: 900, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Open →</span>
+              <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: CYAN, fontWeight: 900, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Open →</span>
             </div>
           </Link>
         </Card>
@@ -1077,10 +1072,10 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
         {/* ── Section 17: Voice Agent Builder ── */}
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '16px 16px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <p style={{ ...T, fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🎙️ Voice Agent Builder</p>
-            <span style={{ ...T, fontSize: 11, color: '#6DBF7E', fontWeight: 700, letterSpacing: '0.05em' }}>AI VOICE</span>
+            <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 20, fontWeight: 900, color: '#fff', marginBottom: 4 }}>🎙️ Voice Agent Builder</p>
+            <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, color: '#6DBF7E', fontWeight: 700, letterSpacing: '0.05em' }}>AI VOICE</span>
           </div>
-          <p style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
+          <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: 'rgba(255,255,255,0.5)', padding: '4px 16px 12px', lineHeight: 1.5 }}>
             Build AI voice agents for streaming, healthcare, real estate, e-commerce, and 9 more industries. Simulate dialogue, set triggers, and deploy.
           </p>
           <Link to={createPageUrl('VoiceAgentBuilder')} style={{ textDecoration: 'none', display: 'block' }}>
@@ -1088,18 +1083,18 @@ Return JSON: { status: 'clean'|'warning'|'alert', message: string (1-2 sentences
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(109,191,126,0.12)', border: '1px solid rgba(109,191,126,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>🎙️</div>
                 <div>
-                  <div style={{ ...T, fontSize: 12, color: '#6DBF7E', fontWeight: 900 }}>BUILD VOICE AGENT</div>
+                  <div style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: '#6DBF7E', fontWeight: 900 }}>BUILD VOICE AGENT</div>
                   <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Space Mono, monospace' }}>ELEVENLABS · 9 INDUSTRIES · SIMULATION</div>
                 </div>
               </div>
-              <span style={{ ...T, fontSize: 13, color: '#6DBF7E', fontWeight: 900, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Build →</span>
+              <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, color: '#6DBF7E', fontWeight: 900, letterSpacing: '0.07em', textTransform: 'uppercase' }}>Build →</span>
             </div>
           </Link>
         </Card>
 
         {/* ── Bottom info strip ── */}
         <p style={{
-          textAlign: 'center', ...T, fontSize: 12,
+          textAlign: 'center', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12,
           color: 'rgba(255,255,255,0.25)', letterSpacing: '0.05em',
           lineHeight: 1.6, padding: '0 8px',
         }}>

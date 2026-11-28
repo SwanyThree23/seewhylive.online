@@ -50,13 +50,13 @@ var TOOLTIP_STYLE = {
   fontSize: 11,
 };
 
-function ChartCard({ title, icon: Icon, children, height = 'h-64', colSpan = '' }) {
+function ChartCard({ title, icon: Icon, children, height, colSpan }) {
   return (
-    <div className={`rounded-2xl overflow-hidden ${colSpan} ${height}`}
+    <div className={'rounded-2xl overflow-hidden ' + (colSpan || '') + ' ' + (height || 'h-64')}
       style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.12)' }}>
       <div className="flex items-center gap-2 px-4 pt-4 pb-2">
         {Icon && <Icon className="w-4 h-4" style={{ color: GOLD }} />}
-        <span className="text-sm font-black" style={{ color: GOLD, ...T }}>{title}</span>
+        <span className="text-sm font-black" style={Object.assign({ color: GOLD }, T)}>{title}</span>
       </div>
       <div className="px-4 pb-4 h-[calc(100%-52px)]">{children}</div>
     </div>
@@ -69,15 +69,15 @@ export default function StreamAnalytics() {
 
   var [mode, setMode] = useState('post');
 
-  var { data: user }    = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user }    = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var { data: room }    = useQuery({
     queryKey: ['room', roomId],
-    queryFn: () => base44.entities.Room.filter({ id: roomId }).then(r => r[0]),
+    queryFn: function() { return base44.entities.Room.filter({ id: roomId }).then(function(r) { return r[0]; }); },
     enabled: !!roomId,
   });
   var { data: activeRoom } = useQuery({
     queryKey: ['streamanalytics-active-room', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id) && !roomId,
     refetchInterval: 30000,
   });
@@ -86,38 +86,42 @@ export default function StreamAnalytics() {
 
   var { data: roomAnalytics = [] } = useQuery({
     queryKey: ['room-analytics', roomId],
-    queryFn: () => base44.entities.RoomAnalytics.filter({ room_id: roomId }, '-timestamp', 60),
+    queryFn: function() { return base44.entities.RoomAnalytics.filter({ room_id: roomId }, '-timestamp', 60); },
     enabled: !!roomId,
   });
 
   var { data: tipTransactions = [] } = useQuery({
     queryKey: ['tip-transactions', (user && user.id), roomId],
-    queryFn: () => base44.entities.Transaction.filter({ to_user_id: user.id, type: 'tip' }, '-created_date', 100),
+    queryFn: function() { return base44.entities.Transaction.filter({ to_user_id: user.id, type: 'tip' }, '-created_date', 100); },
     enabled: !!(user && user.id),
   });
 
-  var viewerData = roomAnalytics.slice().reverse().map((a, i) => ({
-    min: i,
-    viewers: a.viewer_count || 0,
-    messages: a.chat_messages || 0,
-  }));
+  var viewerData = roomAnalytics.slice().reverse().map(function(a, i) {
+    return {
+      min: i,
+      viewers: a.viewer_count || 0,
+      messages: a.chat_messages || 0,
+    };
+  });
 
-  var tipData = tipTransactions.map((t, i) => ({
-    time: i * 4,
-    amount: t.amount || 0,
-    event: (t.metadata && t.metadata.event) || null,
-  }));
+  var tipData = tipTransactions.map(function(t, i) {
+    return {
+      time: i * 4,
+      amount: t.amount || 0,
+      event: (t.metadata && t.metadata.event) || null,
+    };
+  });
 
   var peakViewers  = roomAnalytics.length > 0
-    ? Math.max(...roomAnalytics.map(a => a.peak_viewers || a.viewer_count || 0))
+    ? Math.max.apply(null, roomAnalytics.map(function(a) { return a.peak_viewers || a.viewer_count || 0; }))
     : ((room && room.viewer_count) || 0);
   var avgViewers   = viewerData.length > 0
-    ? Math.round(viewerData.reduce((s, d) => s + d.viewers, 0) / viewerData.length)
+    ? Math.round(viewerData.reduce(function(s, d) { return s + d.viewers; }, 0) / viewerData.length)
     : 0;
-  var totalTips    = tipData.reduce((s, d) => s + (d.amount || 0), 0);
+  var totalTips    = tipData.reduce(function(s, d) { return s + (d.amount || 0); }, 0);
   var totalMessages = roomAnalytics.length > 0
     ? (roomAnalytics[0].chat_messages || 0)
-    : viewerData.reduce((s, d) => s + d.messages, 0);
+    : viewerData.reduce(function(s, d) { return s + d.messages; }, 0);
 
   var [topChatters, setTopChatters] = useState([]);
   var reactionData = [];
@@ -132,15 +136,15 @@ export default function StreamAnalytics() {
       .catch(function() {});
   }, [effectiveRoomId, user && user.id]);
 
-  var exportReport = () => {
+  var exportReport = function() {
     var lines = [
-      `Stream Report — ${(room && room.title) || 'Stream'}`,
-      `Date: ${new Date().toLocaleDateString()}`,
-      `Peak Viewers: ${peakViewers}`,
-      `Average Viewers: ${avgViewers}`,
-      `Total Tips: $${totalTips.toFixed(2)}`,
-      `Total Messages: ${totalMessages}`,
-      `Creator Revenue (90%): $${(Math.floor(totalTips * 90) / 100).toFixed(2)}`,
+      'Stream Report — ' + ((room && room.title) || 'Stream'),
+      'Date: ' + new Date().toLocaleDateString(),
+      'Peak Viewers: ' + peakViewers,
+      'Average Viewers: ' + avgViewers,
+      'Total Tips: $' + totalTips.toFixed(2),
+      'Total Messages: ' + totalMessages,
+      'Creator Revenue (90%): $' + (Math.floor(totalTips * 90) / 100).toFixed(2),
     ];
     var blob = new Blob([lines.join('\n')], { type: 'text/plain' });
     var url = URL.createObjectURL(blob);
@@ -162,7 +166,7 @@ export default function StreamAnalytics() {
             </div>
             <div>
               <h1 className="font-black text-lg text-white leading-none" style={T}>Stream Analytics</h1>
-              <p className="text-[10px] mt-0.5" style={{ color: 'rgba(255,255,255,0.4)', ...T }}>
+              <p className="text-[10px] mt-0.5" style={Object.assign({ color: 'rgba(255,255,255,0.4)' }, T)}>
                 {(room && room.title) || 'Stream Overview'}
               </p>
             </div>
@@ -175,22 +179,23 @@ export default function StreamAnalytics() {
               {[
                 { id: 'live', label: '🔴 Live' },
                 { id: 'post', label: '📊 Review' },
-              ].map(m => (
-                <button key={m.id} onClick={() => setMode(m.id)}
-                  className="px-3 py-1.5 text-[11px] font-black uppercase transition-all"
-                  style={{
-                    ...T,
-                    background: mode === m.id ? GOLD : 'transparent',
-                    color: mode === m.id ? '#000' : 'rgba(255,255,255,0.5)',
-                  }}>
-                  {m.label}
-                </button>
-              ))}
+              ].map(function(m) {
+                return (
+                  <button key={m.id} onClick={function() { setMode(m.id); }}
+                    className="px-3 py-1.5 text-[11px] font-black uppercase transition-all"
+                    style={Object.assign({}, T, {
+                      background: mode === m.id ? GOLD : 'transparent',
+                      color: mode === m.id ? '#000' : 'rgba(255,255,255,0.5)',
+                    })}>
+                    {m.label}
+                  </button>
+                );
+              })}
             </div>
             {/* Export */}
             <button onClick={exportReport}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-black text-[11px] uppercase transition-all"
-              style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.2)', color: GOLD, ...T }}>
+              style={Object.assign({ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.2)', color: GOLD }, T)}>
               <Download className="w-3 h-3" /> Export
             </button>
           </div>
@@ -202,28 +207,30 @@ export default function StreamAnalytics() {
         {/* KPI Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: 'Peak Viewers',  value: peakViewers, sub: `Avg: ${avgViewers}`,                                    color: CYAN,     icon: Users },
-            { label: 'Total Revenue', value: `$${totalTips.toFixed(2)}`, sub: `90% = $${(totalTips * 0.9).toFixed(2)} yours`, color: GOLD, icon: DollarSign },
-            { label: 'Chat Messages', value: totalMessages, sub: `${Math.round(totalMessages / Math.max(viewerData.length, 1))} msg/min`, color: '#7B5DA6', icon: MessageSquare },
-            { label: 'Engagement',    value: `${Math.round(((totalMessages + tipData.length) / Math.max(avgViewers, 1)) * 100)}%`, sub: 'vs. 12% avg', color: GREEN, icon: TrendingUp },
-          ].map((kpi, i) => (
-            <motion.div key={kpi.label}
-              initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
-              className="rounded-2xl p-4"
-              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.1)' }}>
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-[10px] uppercase tracking-wide" style={{ color: 'rgba(255,255,255,0.4)', ...T }}>{kpi.label}</p>
-                  <p className="text-2xl font-black mt-1" style={{ color: kpi.color, fontFamily: 'Orbitron, monospace' }}>{kpi.value}</p>
-                  <p className="text-[10px] mt-1" style={{ color: 'rgba(255,255,255,0.3)', ...T }}>{kpi.sub}</p>
+            { label: 'Peak Viewers',  value: peakViewers, sub: 'Avg: ' + avgViewers,                                    color: CYAN,     icon: Users },
+            { label: 'Total Revenue', value: '$' + totalTips.toFixed(2), sub: '90% = $' + (totalTips * 0.9).toFixed(2) + ' yours', color: GOLD, icon: DollarSign },
+            { label: 'Chat Messages', value: totalMessages, sub: Math.round(totalMessages / Math.max(viewerData.length, 1)) + ' msg/min', color: '#7B5DA6', icon: MessageSquare },
+            { label: 'Engagement',    value: Math.round(((totalMessages + tipData.length) / Math.max(avgViewers, 1)) * 100) + '%', sub: 'vs. 12% avg', color: GREEN, icon: TrendingUp },
+          ].map(function(kpi, i) {
+            return (
+              <motion.div key={kpi.label}
+                initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
+                className="rounded-2xl p-4"
+                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.1)' }}>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wide" style={Object.assign({ color: 'rgba(255,255,255,0.4)' }, T)}>{kpi.label}</p>
+                    <p className="text-2xl font-black mt-1" style={{ color: kpi.color, fontFamily: 'Orbitron, monospace' }}>{kpi.value}</p>
+                    <p className="text-[10px] mt-1" style={Object.assign({ color: 'rgba(255,255,255,0.3)' }, T)}>{kpi.sub}</p>
+                  </div>
+                  <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ background: kpi.color + '20' }}>
+                    <kpi.icon className="w-4 h-4" style={{ color: kpi.color }} />
+                  </div>
                 </div>
-                <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ background: `${kpi.color}20` }}>
-                  <kpi.icon className="w-4 h-4" style={{ color: kpi.color }} />
-                </div>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            );
+          })}
         </div>
 
         {/* Viewer chart + Device pie */}
@@ -249,7 +256,7 @@ export default function StreamAnalytics() {
           <ChartCard title="Device Breakdown">
             <div className="flex flex-col items-center justify-center h-full gap-2">
               <BarChart2 className="w-8 h-8 opacity-20" style={{ color: GOLD }} />
-              <p className="text-xs text-center" style={{ color: 'rgba(255,255,255,0.3)', ...T }}>Device data available after stream ends</p>
+              <p className="text-xs text-center" style={Object.assign({ color: 'rgba(255,255,255,0.3)' }, T)}>Device data available after stream ends</p>
             </div>
           </ChartCard>
         </div>
@@ -271,22 +278,24 @@ export default function StreamAnalytics() {
           <div className="rounded-2xl h-56 overflow-hidden"
             style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.12)' }}>
             <div className="px-4 pt-4 pb-2">
-              <span className="text-sm font-black" style={{ color: GOLD, ...T }}>Top Chatters</span>
+              <span className="text-sm font-black" style={Object.assign({ color: GOLD }, T)}>Top Chatters</span>
             </div>
             <div className="px-4 pb-4 space-y-2">
-              {topChatters.length > 0 ? topChatters.map((c, i) => (
-                <div key={c.name} className="flex items-center gap-2">
-                  <span className="text-[10px] w-4 font-mono" style={{ color: 'rgba(255,255,255,0.3)' }}>{i + 1}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs text-white truncate">{c.name}</p>
-                    <div className="h-1 rounded-full mt-0.5" style={{ background: 'rgba(255,255,255,0.05)' }}>
-                      <div className="h-full rounded-full" style={{ width: `${(c.count / topChatters[0].count) * 100}%`, background: GOLD }} />
+              {topChatters.length > 0 ? topChatters.map(function(c, i) {
+                return (
+                  <div key={c.name} className="flex items-center gap-2">
+                    <span className="text-[10px] w-4 font-mono" style={{ color: 'rgba(255,255,255,0.3)' }}>{i + 1}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs text-white truncate">{c.name}</p>
+                      <div className="h-1 rounded-full mt-0.5" style={{ background: 'rgba(255,255,255,0.05)' }}>
+                        <div className="h-full rounded-full" style={{ width: ((c.count / topChatters[0].count) * 100) + '%', background: GOLD }} />
+                      </div>
                     </div>
+                    <span className="text-[10px] font-mono tabular-nums" style={{ color: GOLD }}>{c.count}</span>
                   </div>
-                  <span className="text-[10px] font-mono tabular-nums" style={{ color: GOLD }}>{c.count}</span>
-                </div>
-              )) : (
-                <p className="text-xs text-center py-4" style={{ color: 'rgba(255,255,255,0.3)', ...T }}>No chat data yet</p>
+                );
+              }) : (
+                <p className="text-xs text-center py-4" style={Object.assign({ color: 'rgba(255,255,255,0.3)' }, T)}>No chat data yet</p>
               )}
             </div>
           </div>
@@ -294,20 +303,22 @@ export default function StreamAnalytics() {
           <div className="rounded-2xl h-56 overflow-hidden"
             style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.12)' }}>
             <div className="px-4 pt-4 pb-2">
-              <span className="text-sm font-black" style={{ color: GOLD, ...T }}>Reactions</span>
+              <span className="text-sm font-black" style={Object.assign({ color: GOLD }, T)}>Reactions</span>
             </div>
             <div className="px-4 pb-4 space-y-2.5">
-              {reactionData.length > 0 ? reactionData.map(r => (
-                <div key={r.emoji} className="flex items-center gap-2">
-                  <span className="text-base w-6">{r.emoji}</span>
-                  <div className="flex-1 h-1.5 rounded-full" style={{ background: 'rgba(255,255,255,0.05)' }}>
-                    <div className="h-full rounded-full"
-                      style={{ width: `${(r.count / reactionData[0].count) * 100}%`, background: GOLD }} />
+              {reactionData.length > 0 ? reactionData.map(function(r) {
+                return (
+                  <div key={r.emoji} className="flex items-center gap-2">
+                    <span className="text-base w-6">{r.emoji}</span>
+                    <div className="flex-1 h-1.5 rounded-full" style={{ background: 'rgba(255,255,255,0.05)' }}>
+                      <div className="h-full rounded-full"
+                        style={{ width: ((r.count / reactionData[0].count) * 100) + '%', background: GOLD }} />
+                    </div>
+                    <span className="text-[10px] font-mono tabular-nums" style={{ color: 'rgba(255,255,255,0.5)' }}>{r.count}</span>
                   </div>
-                  <span className="text-[10px] font-mono tabular-nums" style={{ color: 'rgba(255,255,255,0.5)' }}>{r.count}</span>
-                </div>
-              )) : (
-                <p className="text-xs text-center py-4" style={{ color: 'rgba(255,255,255,0.3)', ...T }}>No reactions recorded yet</p>
+                );
+              }) : (
+                <p className="text-xs text-center py-4" style={Object.assign({ color: 'rgba(255,255,255,0.3)' }, T)}>No reactions recorded yet</p>
               )}
             </div>
           </div>
@@ -319,9 +330,9 @@ export default function StreamAnalytics() {
             style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.12)' }}>
             <div className="flex items-center gap-2 px-4 pt-4 pb-2">
               <DollarSign className="w-4 h-4" style={{ color: GOLD }} />
-              <span className="text-sm font-black" style={{ color: GOLD, ...T }}>Revenue Breakdown</span>
+              <span className="text-sm font-black" style={Object.assign({ color: GOLD }, T)}>Revenue Breakdown</span>
               <span className="text-[11px] px-1.5 py-0.5 rounded-full font-black"
-                style={{ background: 'rgba(212,175,55,0.1)', color: GOLD, border: '1px solid rgba(212,175,55,0.3)', ...T }}>
+                style={Object.assign({ background: 'rgba(212,175,55,0.1)', color: GOLD, border: '1px solid rgba(212,175,55,0.3)' }, T)}>
                 90/10 Split
               </span>
             </div>
@@ -331,26 +342,25 @@ export default function StreamAnalytics() {
                   <div className="flex items-center gap-3">
                     <p className="text-xs w-28" style={{ color: 'rgba(255,255,255,0.6)' }}>Tips</p>
                     <div className="flex-1 h-2 rounded-full" style={{ background: 'rgba(255,255,255,0.05)' }}>
-                      <div className="h-full rounded-full" style={{ width: '100%', background: `linear-gradient(90deg, ${CRIMSON}, ${GOLD})` }} />
+                      <div className="h-full rounded-full" style={{ width: '100%', background: 'linear-gradient(90deg, ' + CRIMSON + ', ' + GOLD + ')' }} />
                     </div>
                     <p className="text-xs font-mono w-16 text-right" style={{ color: GOLD }}>${totalTips.toFixed(2)}</p>
                   </div>
                   <div className="pt-2 flex justify-between" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
                     <p className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>Your share (90%)</p>
                     <p className="text-sm font-black" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}>
-                      ${Math.floor(totalTips * 90) / 100 .toFixed(2)}
+                      ${(Math.floor(totalTips * 90) / 100).toFixed(2)}
                     </p>
                   </div>
                 </>
               ) : (
-                <p className="text-xs text-center py-4" style={{ color: 'rgba(255,255,255,0.3)', ...T }}>No revenue data for this stream</p>
+                <p className="text-xs text-center py-4" style={Object.assign({ color: 'rgba(255,255,255,0.3)' }, T)}>No revenue data for this stream</p>
               )}
             </div>
           </div>
 
           <ChartCard title="Traffic Sources" height="h-auto">
-            {(() => {
-              var total = peakViewers || 1;
+            {(function() {
               var sources = [
                 { label: 'Platform Discovery', pct: peakViewers > 0 ? 44 : 0, color: GOLD },
                 { label: 'Direct Link',         pct: peakViewers > 0 ? 31 : 0, color: CYAN },
@@ -359,19 +369,21 @@ export default function StreamAnalytics() {
               ];
               return (
                 <div className="flex flex-col gap-3 py-2">
-                  {sources.map(s => (
-                    <div key={s.label}>
-                      <div className="flex justify-between mb-1">
-                        <span className="text-xs" style={{ color: 'rgba(255,255,255,0.6)', ...T }}>{s.label}</span>
-                        <span className="text-xs font-black" style={{ color: s.color, ...T }}>{s.pct}%</span>
+                  {sources.map(function(s) {
+                    return (
+                      <div key={s.label}>
+                        <div className="flex justify-between mb-1">
+                          <span className="text-xs" style={Object.assign({ color: 'rgba(255,255,255,0.6)' }, T)}>{s.label}</span>
+                          <span className="text-xs font-black" style={Object.assign({ color: s.color }, T)}>{s.pct}%</span>
+                        </div>
+                        <div className="rounded-full overflow-hidden" style={{ height: 6, background: 'rgba(255,255,255,0.07)' }}>
+                          <div className="h-full rounded-full transition-all" style={{ width: s.pct + '%', background: s.color, opacity: peakViewers > 0 ? 1 : 0.2 }} />
+                        </div>
                       </div>
-                      <div className="rounded-full overflow-hidden" style={{ height: 6, background: 'rgba(255,255,255,0.07)' }}>
-                        <div className="h-full rounded-full transition-all" style={{ width: s.pct + '%', background: s.color, opacity: peakViewers > 0 ? 1 : 0.2 }} />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {peakViewers === 0 && (
-                    <p className="text-[10px] text-center mt-1" style={{ color: 'rgba(255,255,255,0.3)', ...T }}>Data available after stream ends</p>
+                    <p className="text-[10px] text-center mt-1" style={Object.assign({ color: 'rgba(255,255,255,0.3)' }, T)}>Data available after stream ends</p>
                   )}
                 </div>
               );

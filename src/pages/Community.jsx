@@ -46,12 +46,12 @@ export default function CommunityPage() {
 
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
 
   var { data: community, isLoading } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: async () => {
+    queryFn: async function() {
       if (communityIdParam) {
         var list = await base44.entities.Community.filter({ id: communityIdParam });
         return (list && list[0]) || null;
@@ -71,13 +71,13 @@ export default function CommunityPage() {
 
   var { data: membership } = useQuery({
     queryKey: ['my-membership', (community && community.id), (user && user.id)],
-    queryFn: () => base44.entities.CommunityMember.filter({ community_id: community.id, user_id: user.id }).then(r => r[0]),
+    queryFn: function() { return base44.entities.CommunityMember.filter({ community_id: community.id, user_id: user.id }).then(function(r) { return r[0]; }); },
     enabled: !!(community && community.id) && !!(user && user.id),
   });
 
   var { data: memberCount = 0 } = useQuery({
     queryKey: ['community-member-count-page', (community && community.id)],
-    queryFn: async () => {
+    queryFn: async function() {
       var members = await base44.entities.CommunityMember.filter({ community_id: community.id });
       return (members && members.length) || 0;
     },
@@ -86,15 +86,15 @@ export default function CommunityPage() {
 
   var { data: liveRooms = [] } = useQuery({
     queryKey: ['community-live-rooms', (community && community.id)],
-    queryFn: () => base44.entities.Room.filter({ community_id: community.id, status: 'live' }, '-viewer_count', 10),
+    queryFn: function() { return base44.entities.Room.filter({ community_id: community.id, status: 'live' }, '-viewer_count', 10); },
     enabled: !!(community && community.id),
     refetchInterval: 20000,
   });
 
   var joinMut = useMutation({
-    mutationFn: () => base44.entities.CommunityMember.create({ community_id: community.id, user_id: user.id, role: 'member', joined_date: new Date().toISOString() }),
+    mutationFn: function() { return base44.entities.CommunityMember.create({ community_id: community.id, user_id: user.id, role: 'member', joined_date: new Date().toISOString() }); },
     // Optimistic: flip to "member" and bump the count before the server confirms
-    onMutate: async () => {
+    onMutate: async function() {
       var membershipKey = ['my-membership', (community && community.id), (user && user.id)];
       var countKey = ['community-member-count-page', (community && community.id)];
       await qc.cancelQueries({ queryKey: membershipKey });
@@ -102,31 +102,31 @@ export default function CommunityPage() {
       var prevMembership = qc.getQueryData(membershipKey);
       var prevCount = qc.getQueryData(countKey);
       qc.setQueryData(membershipKey, { id: '__optimistic__', community_id: (community && community.id), user_id: (user && user.id), role: 'member' });
-      qc.setQueryData(countKey, (n) => (typeof n === 'number' ? n + 1 : 1));
+      qc.setQueryData(countKey, function(n) { return (typeof n === 'number' ? n + 1 : 1); });
       return { prevMembership, prevCount, membershipKey, countKey };
     },
-    onError: (_err, _vars, ctx) => {
+    onError: function(_err, _vars, ctx) {
       if ((ctx && ctx.prevMembership) !== undefined) qc.setQueryData(ctx.membershipKey, ctx.prevMembership);
       if ((ctx && ctx.prevCount) !== undefined) qc.setQueryData(ctx.countKey, ctx.prevCount);
       toast.error('Action failed.');
     },
-    onSuccess: () => {
-      toast.success(`Joined ${community.name}!`);
+    onSuccess: function() {
+      toast.success('Joined ' + community.name + '!');
       qc.invalidateQueries({ queryKey: ['my-membership'] });
       qc.invalidateQueries({ queryKey: ['community-member-count-page'] });
       base44.entities.Activity.create({
         user_id: user.id,
         type: 'community_joined',
-        title: `Joined ${community.name}`,
+        title: 'Joined ' + community.name,
         description: community.description || '',
-      }).catch(() => {});
+      }).catch(function() {});
     },
   });
 
   var leaveMut = useMutation({
-    mutationFn: () => base44.entities.CommunityMember.delete(membership.id),
-    onSuccess: () => { toast.success('Left community'); qc.invalidateQueries({ queryKey: ['my-membership'] }); qc.invalidateQueries({ queryKey: ['community-member-count-page'] }); },
-    onError: () => toast.error('Action failed.'),
+    mutationFn: function() { return base44.entities.CommunityMember.delete(membership.id); },
+    onSuccess: function() { toast.success('Left community'); qc.invalidateQueries({ queryKey: ['my-membership'] }); qc.invalidateQueries({ queryKey: ['community-member-count-page'] }); },
+    onError: function() { toast.error('Action failed.'); },
   });
 
   var isMember = !!membership;
@@ -146,14 +146,14 @@ export default function CommunityPage() {
 
   var { data: polls = [] } = useQuery({
     queryKey: ['community-polls', (community && community.id)],
-    queryFn: () => base44.entities.Poll.filter({ community_id: community.id }, '-created_date', 10),
+    queryFn: function() { return base44.entities.Poll.filter({ community_id: community.id }, '-created_date', 10); },
     enabled: !!(community && community.id),
     refetchInterval: 30000,
   });
 
   if (isLoading) return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: BG }}>
-      <div className="w-10 h-10 rounded-full animate-spin" style={{ border: `3px solid ${G}`, borderTopColor: 'transparent' }} />
+      <div className="w-10 h-10 rounded-full animate-spin" style={{ border: '3px solid ' + G, borderTopColor: 'transparent' }} />
     </div>
   );
 
@@ -166,7 +166,7 @@ export default function CommunityPage() {
       </p>
       <Link to={createPageUrl('CreateCommunity')}>
         <button className="flex items-center gap-2 px-6 py-3 rounded-xl font-black uppercase text-sm"
-          style={{ background: `linear-gradient(90deg, ${CRIMSON}, ${G})`, color: '#000', border: 'none', cursor: 'pointer', ...T }}>
+          style={{ background: 'linear-gradient(90deg, ' + CRIMSON + ', ' + G + ')', color: '#000', border: 'none', cursor: 'pointer', fontFamily: T.fontFamily }}>
           <Plus className="w-4 h-4" /> Create Community
         </button>
       </Link>
@@ -179,7 +179,7 @@ export default function CommunityPage() {
       <div className="relative overflow-hidden" style={{ height: 160 }}>
         {community.banner_url
           ? <img src={community.banner_url} className="w-full h-full object-cover absolute inset-0" alt="" />
-          : <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${CRIMSON}44 0%, #03030A 60%)` }} />
+          : <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, ' + CRIMSON + '44 0%, #03030A 60%)' }} />
         }
         <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, transparent 40%, rgba(7,7,15,0.95) 100%)' }} />
       </div>
@@ -189,7 +189,7 @@ export default function CommunityPage() {
         <div className="flex flex-col sm:flex-row items-start gap-4 mb-4">
           {/* Avatar */}
           <div className="w-20 h-20 rounded-2xl shrink-0 flex items-center justify-center font-black text-3xl"
-            style={{ background: community.avatar_url ? undefined : `linear-gradient(135deg, ${CRIMSON}, ${G})`, backgroundImage: community.avatar_url ? `url(${community.avatar_url})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center', border: '3px solid rgba(255,184,0,0.3)', boxShadow: '0 4px 20px rgba(0,0,0,0.5)', color: '#fff', ...T }}>
+            style={{ background: community.avatar_url ? undefined : 'linear-gradient(135deg, ' + CRIMSON + ', ' + G + ')', backgroundImage: community.avatar_url ? 'url(' + community.avatar_url + ')' : undefined, backgroundSize: 'cover', backgroundPosition: 'center', border: '3px solid rgba(255,184,0,0.3)', boxShadow: '0 4px 20px rgba(0,0,0,0.5)', color: '#fff', fontFamily: T.fontFamily }}>
             {!community.avatar_url && (community.name && community.name.charAt(0) || '?')}
           </div>
 
@@ -199,13 +199,13 @@ export default function CommunityPage() {
               {community.is_verified && <CheckCircle className="w-5 h-5" style={{ color: G }} />}
               {community.category && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase"
-                  style={{ ...T, background: 'rgba(255,184,0,0.1)', border: '1px solid rgba(255,184,0,0.25)', color: G }}>
+                  style={{ fontFamily: T.fontFamily, background: 'rgba(255,184,0,0.1)', border: '1px solid rgba(255,184,0,0.25)', color: G }}>
                   {community.category}
                 </span>
               )}
               {liveRooms.length > 0 && (
                 <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase animate-pulse"
-                  style={{ ...T, background: 'rgba(255,32,64,0.15)', border: '1px solid rgba(255,32,64,0.4)', color: '#FF2040' }}>
+                  style={{ fontFamily: T.fontFamily, background: 'rgba(255,32,64,0.15)', border: '1px solid rgba(255,32,64,0.4)', color: '#FF2040' }}>
                   <div className="w-1.5 h-1.5 rounded-full bg-red-500" /> LIVE
                 </span>
               )}
@@ -217,7 +217,7 @@ export default function CommunityPage() {
               </span>
               {community.tags && community.tags.slice(0, 3).map(function(tag) { return (
                 <span key={tag} className="text-[10px] px-2 py-0.5 rounded-full"
-                  style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.4)', ...T }}>{tag}</span>
+                  style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.4)', fontFamily: T.fontFamily }}>{tag}</span>
               ); })}
             </div>
           </div>
@@ -225,30 +225,30 @@ export default function CommunityPage() {
           {/* Action buttons */}
           <div className="sm:pt-10 flex gap-2 flex-wrap">
             {user && !isMember && (
-              <button onClick={() => joinMut.mutate()} disabled={joinMut.isPending}
+              <button onClick={function() { joinMut.mutate(); }} disabled={joinMut.isPending}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-black uppercase text-xs"
-                style={{ ...T, background: `linear-gradient(90deg, ${CRIMSON}, ${G})`, color: '#000', border: 'none', cursor: 'pointer' }}>
+                style={{ fontFamily: T.fontFamily, background: 'linear-gradient(90deg, ' + CRIMSON + ', ' + G + ')', color: '#000', border: 'none', cursor: 'pointer' }}>
                 <UserPlus className="w-3.5 h-3.5" /> Join
               </button>
             )}
             {isMember && !isOwner && (
-              <button onClick={() => leaveMut.mutate()} disabled={leaveMut.isPending}
+              <button onClick={function() { leaveMut.mutate(); }} disabled={leaveMut.isPending}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-black uppercase text-xs"
-                style={{ ...T, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)', cursor: 'pointer' }}>
+                style={{ fontFamily: T.fontFamily, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)', cursor: 'pointer' }}>
                 <UserCheck className="w-3.5 h-3.5" /> Joined
               </button>
             )}
             {isMember && (
-              <button onClick={() => setShowCreatePoll(true)}
+              <button onClick={function() { setShowCreatePoll(true); }}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-black uppercase text-xs"
-                style={{ ...T, background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.2)', color: G, cursor: 'pointer' }}>
+                style={{ fontFamily: T.fontFamily, background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.2)', color: G, cursor: 'pointer' }}>
                 <Plus className="w-3.5 h-3.5" /> Poll
               </button>
             )}
             {(isAdmin || isOwner) && (
-              <Link to={createPageUrl('CommunityAdmin') + `?id=${community.id}`}>
+              <Link to={createPageUrl('CommunityAdmin') + '?id=' + community.id}>
                 <button className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-black uppercase text-xs"
-                  style={{ ...T, background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.2)', color: G, cursor: 'pointer' }}>
+                  style={{ fontFamily: T.fontFamily, background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.2)', color: G, cursor: 'pointer' }}>
                   <Shield className="w-3.5 h-3.5" /> Admin
                 </button>
               </Link>
@@ -258,13 +258,13 @@ export default function CommunityPage() {
 
         {/* Tabs */}
         <div className="flex border-b mb-6 overflow-x-auto scrollbar-hide" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
-          {TABS.map(tab => {
+          {TABS.map(function(tab) {
             var Icon = tab.icon;
             var active = activeTab === tab.id;
             return (
-              <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+              <button key={tab.id} onClick={function() { setActiveTab(tab.id); }}
                 className="flex items-center gap-1.5 px-4 py-2.5 text-[10px] font-black uppercase border-b-2 transition-all shrink-0"
-                style={{ ...T, color: active ? G : 'rgba(255,255,255,0.35)', borderBottomColor: active ? G : 'transparent', background: 'transparent' }}>
+                style={{ fontFamily: T.fontFamily, color: active ? G : 'rgba(255,255,255,0.35)', borderBottomColor: active ? G : 'transparent', background: 'transparent' }}>
                 <Icon className="w-3.5 h-3.5" />
                 {tab.label}
                 {tab.id === 'rooms' && liveRooms.length > 0 && (
@@ -303,7 +303,7 @@ export default function CommunityPage() {
                   </h3>
                   {(isAdmin || isOwner) && (
                     <button
-                      onClick={() => setShowCreatePoll(true)}
+                      onClick={function() { setShowCreatePoll(true); }}
                       className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition-all"
                       style={{ background: 'rgba(255,184,0,0.12)', color: G, border: '1px solid rgba(255,184,0,0.25)' }}>
                       <Plus className="w-3 h-3" /> New Poll
@@ -316,9 +316,9 @@ export default function CommunityPage() {
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    {polls.map(poll => (
+                    {polls.map(function(poll) { return (
                       <PollCard key={poll.id} poll={poll} />
-                    ))}
+                    ); })}
                   </div>
                 )}
               </div>
@@ -330,20 +330,20 @@ export default function CommunityPage() {
               {liveRooms.length === 0 ? (
                 <div className="text-center py-16">
                   <Radio className="w-14 h-14 mx-auto mb-3" style={{ color: 'rgba(255,255,255,0.08)' }} />
-                  <p className="font-black text-sm uppercase" style={{ color: 'rgba(255,255,255,0.2)', ...T }}>No live streams right now</p>
+                  <p className="font-black text-sm uppercase" style={{ color: 'rgba(255,255,255,0.2)', fontFamily: T.fontFamily }}>No live streams right now</p>
                   <p className="text-xs mt-1" style={{ color: 'rgba(255,255,255,0.15)' }}>Check back soon</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {liveRooms.map(room => (
-                    <Link key={room.id} to={createPageUrl('Room') + `?id=${room.id}`}>
+                  {liveRooms.map(function(room) { return (
+                    <Link key={room.id} to={createPageUrl('Room') + '?id=' + room.id}>
                       <div className="p-4 rounded-2xl transition-all"
                         style={{ background: 'rgba(7,7,15,0.9)', border: '1px solid rgba(255,32,64,0.3)' }}
-                        onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(255,32,64,0.6)'}
-                        onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,32,64,0.3)'}>
+                        onMouseEnter={function(e) { e.currentTarget.style.borderColor = 'rgba(255,32,64,0.6)'; }}
+                        onMouseLeave={function(e) { e.currentTarget.style.borderColor = 'rgba(255,32,64,0.3)'; }}>
                         <div className="flex items-center gap-2 mb-2">
                           <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                          <span className="text-[10px] font-black uppercase" style={{ color: '#FF2040', ...T }}>Live</span>
+                          <span className="text-[10px] font-black uppercase" style={{ color: '#FF2040', fontFamily: T.fontFamily }}>Live</span>
                         </div>
                         <p className="font-black text-sm text-white truncate" style={T}>{room.title}</p>
                         <p className="text-xs mt-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
@@ -351,7 +351,7 @@ export default function CommunityPage() {
                         </p>
                       </div>
                     </Link>
-                  ))}
+                  ); })}
                 </div>
               )}
             </motion.div>
@@ -360,17 +360,17 @@ export default function CommunityPage() {
       </div>
 
       {(community && community.id) && (
-        <CreatePollModal isOpen={showCreatePoll} onClose={() => setShowCreatePoll(false)} communityId={community.id} />
+        <CreatePollModal isOpen={showCreatePoll} onClose={function() { setShowCreatePoll(false); }} communityId={community.id} />
       )}
 
       <div style={{ padding: '0 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {(community && community.id) && <InteractivePollingSystem communityId={community.id} userId={(user && user.id)} isHost={isOwner} />}
         {(community && community.id) && <UnifiedChat roomId={community.id} currentUser={user} isHost={isOwner} />}
-        <ShareModal isOpen={false} onClose={() => {}} url={window.location.href} title={(community && community.name) || 'Community'} />
+        <ShareModal isOpen={false} onClose={function() {}} url={window.location.href} title={(community && community.name) || 'Community'} />
         <OnlineUsersGrid compact maxVisible={10} />
         <ContentRecommendations />
         <CollaborationMatcher currentUserId={(user && user.id)} />
-        <ShareToSocial content={{ url: window.location.href, title: (community && community.name) ? `Join "${community.name}" community on SeeWhy LIVE!` : 'Join our community on SeeWhy LIVE!' }} />
+        <ShareToSocial content={{ url: window.location.href, title: (community && community.name) ? 'Join "' + community.name + '" community on SeeWhy LIVE!' : 'Join our community on SeeWhy LIVE!' }} />
       </div>
 
       {/* Creator Studios */}
@@ -419,7 +419,7 @@ export default function CommunityPage() {
 
       <CreatePollModal
         isOpen={showCreatePoll}
-        onClose={() => setShowCreatePoll(false)}
+        onClose={function() { setShowCreatePoll(false); }}
         communityId={(community && community.id)}
       />
     </div>

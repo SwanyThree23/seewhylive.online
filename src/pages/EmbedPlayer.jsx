@@ -130,26 +130,7 @@ export default function EmbedPlayer() {
       flexDirection: 'column',
       fontFamily: "'Inter', 'Segoe UI', sans-serif",
     }}>
-      <style>{`
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background: ${C.bg}; }
-        ::-webkit-scrollbar { display: none; }
-        @keyframes spin    { to { transform: rotate(360deg); } }
-        @keyframes pulse   { 0%,100%{opacity:1} 50%{opacity:0.35} }
-        @keyframes fadein  { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
-        @keyframes shimmer {
-          0%   { background-position: -400px 0; }
-          100% { background-position:  400px 0; }
-        }
-        @keyframes goldpulse {
-          0%,100% { box-shadow: 0 0 0 0 ${C.gold}60; }
-          50%     { box-shadow: 0 0 0 12px ${C.gold}00; }
-        }
-        @keyframes lockbounce {
-          0%,100%{ transform: scale(1); }
-          50%    { transform: scale(1.12); }
-        }
-      `}</style>
+      <style>{'* { box-sizing: border-box; margin: 0; padding: 0; } body { background: ' + C.bg + '; } ::-webkit-scrollbar { display: none; } @keyframes spin { to { transform: rotate(360deg); } } @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} } @keyframes fadein { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} } @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } } @keyframes goldpulse { 0%,100% { box-shadow: 0 0 0 0 ' + C.gold + '60; } 50% { box-shadow: 0 0 0 12px ' + C.gold + '00; } } @keyframes lockbounce { 0%,100%{ transform: scale(1); } 50% { transform: scale(1.12); } }'}</style>
 
       {/* ── Stream area ─────────────────────────────────────────────────── */}
       <div style={{

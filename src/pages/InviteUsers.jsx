@@ -38,7 +38,7 @@ var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 var inp = { width: '100%', padding: '10px 14px', background: 'rgba(8,11,24,0.85)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 13, outline: 'none', boxSizing: 'border-box', fontFamily: 'Barlow Condensed, sans-serif' };
 var lbl = { display: 'block', fontSize: 11, fontFamily: 'Barlow Condensed, sans-serif', color: 'rgba(255,255,255,0.4)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6, marginTop: 14 };
 
-var REFERRAL_BASE = `${window.location.origin}/Welcome`;
+var REFERRAL_BASE = window.location.origin + '/Welcome';
 
 export default function InviteUsersPage() {
   var [email, setEmail] = useState('');
@@ -51,31 +51,31 @@ export default function InviteUsersPage() {
 
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
   var isAdmin = (user && user.role) === 'admin';
-  var referralLink = `${REFERRAL_BASE}?ref=${(user && user.id)}`;
+  var referralLink = REFERRAL_BASE + '?ref=' + (user && user.id);
 
-  var handleInvite = async () => {
+  var handleInvite = async function() {
     if (!email.trim() || !email.includes('@')) { toast.error('Please enter a valid email address'); return; }
     setInviting(true);
     try {
       await base44.users.inviteUser(email.trim(), isAdmin ? role : 'user');
-      setInvitedList(prev => [...prev, { email: email.trim(), role: isAdmin ? role : 'user', sentAt: new Date() }]);
-      toast.success(`Invite sent to ${email.trim()}!`);
+      setInvitedList(function(prev) { return prev.concat([{ email: email.trim(), role: isAdmin ? role : 'user', sentAt: new Date() }]); });
+      toast.success('Invite sent to ' + email.trim() + '!');
       if ((user && user.id)) {
         base44.entities.Activity.create({
           user_id: user.id,
           type: 'follow',
-          title: `Invited ${email.trim()} to SeeWhyLIVE`,
-        }).catch(() => {});
+          title: 'Invited ' + email.trim() + ' to SeeWhyLIVE',
+        }).catch(function() {});
       }
       setEmail('');
     } catch {
@@ -84,12 +84,12 @@ export default function InviteUsersPage() {
     setInviting(false);
   };
 
-  var handleCopyLink = () => {
-    navigator.clipboard.writeText(referralLink).then(() => {
+  var handleCopyLink = function() {
+    navigator.clipboard.writeText(referralLink).then(function() {
       setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
+      setTimeout(function() { setCopiedLink(false); }, 2500);
       toast.success('Invite link copied!');
-    }).catch(() => toast.error('Copy failed.'));
+    }).catch(function() { toast.error('Copy failed.'); });
   };
 
   return (
@@ -105,7 +105,7 @@ export default function InviteUsersPage() {
           </div>
         </div>
         <span className="text-[11px] font-black px-3 py-1 rounded-full uppercase"
-          style={{ ...T, background: 'rgba(109,191,126,0.12)', border: '1px solid rgba(109,191,126,0.3)', color: '#6DBF7E' }}>
+          style={Object.assign({}, T, { background: 'rgba(109,191,126,0.12)', border: '1px solid rgba(109,191,126,0.3)', color: '#6DBF7E' })}>
           LIVE
         </span>
       </div>
@@ -117,13 +117,16 @@ export default function InviteUsersPage() {
             { label: 'Invited This Session', value: invitedList.length, color: GOLD },
             { label: 'Slots Available', value: '∞', color: '#6DBF7E' },
             { label: 'Access', value: 'Free', color: '#4A8A7A' },
-          ].map(({ label, value, color }) => (
-            <div key={label} className="rounded-2xl p-4 text-center"
-              style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.08)' }}>
-              <p className="text-2xl font-black" style={{ fontFamily: 'Orbitron, monospace', color }}>{value}</p>
-              <p className="text-[10px] font-black uppercase mt-1" style={{ ...T, color: 'rgba(255,255,255,0.35)' }}>{label}</p>
-            </div>
-          ))}
+          ].map(function(item) {
+            var label = item.label; var value = item.value; var color = item.color;
+            return (
+              <div key={label} className="rounded-2xl p-4 text-center"
+                style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.08)' }}>
+                <p className="text-2xl font-black" style={{ fontFamily: 'Orbitron, monospace', color: color }}>{value}</p>
+                <p className="text-[10px] font-black uppercase mt-1" style={Object.assign({}, T, { color: 'rgba(255,255,255,0.35)' })}>{label}</p>
+              </div>
+            );
+          })}
         </div>
 
         {/* Invite by email */}
@@ -141,23 +144,25 @@ export default function InviteUsersPage() {
               type="email"
               placeholder="friend@example.com"
               value={email}
-              onChange={e => setEmail(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleInvite()}
-              style={{ ...inp, flex: 1 }}
+              onChange={function(e) { setEmail(e.target.value); }}
+              onKeyDown={function(e) { if (e.key === 'Enter') handleInvite(); }}
+              style={Object.assign({}, inp, { flex: 1 })}
             />
             {isAdmin && (
               <div style={{ display: 'flex', gap: 4 }}>
-                {['user', 'admin'].map(r => (
-                  <button key={r} onClick={() => setRole(r)}
-                    style={{ padding: '6px 12px', borderRadius: 99, fontSize: 11, border: `1px solid ${role === r ? '#D4AF37' : 'rgba(255,255,255,0.1)'}`, background: role === r ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)', color: role === r ? '#D4AF37' : 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700, textTransform: 'capitalize' }}>
-                    {r}
-                  </button>
-                ))}
+                {['user', 'admin'].map(function(r) {
+                  return (
+                    <button key={r} onClick={function() { setRole(r); }}
+                      style={{ padding: '6px 12px', borderRadius: 99, fontSize: 11, border: '1px solid ' + (role === r ? '#D4AF37' : 'rgba(255,255,255,0.1)'), background: role === r ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)', color: role === r ? '#D4AF37' : 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700, textTransform: 'capitalize' }}>
+                      {r}
+                    </button>
+                  );
+                })}
               </div>
             )}
             <button onClick={handleInvite} disabled={inviting}
               className="px-4 py-2 rounded-lg font-black uppercase text-xs"
-              style={{ ...T, background: inviting ? 'rgba(128,0,32,0.3)' : `linear-gradient(90deg, ${CRIMSON}, ${GOLD})`, border: 'none', color: inviting ? 'rgba(255,255,255,0.3)' : '#000', cursor: inviting ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
+              style={Object.assign({}, T, { background: inviting ? 'rgba(128,0,32,0.3)' : 'linear-gradient(90deg, ' + CRIMSON + ', ' + GOLD + ')', border: 'none', color: inviting ? 'rgba(255,255,255,0.3)' : '#000', cursor: inviting ? 'default' : 'pointer', whiteSpace: 'nowrap' })}>
               {inviting ? 'Sending…' : 'Send Invite'}
             </button>
           </div>
@@ -180,11 +185,11 @@ export default function InviteUsersPage() {
             <input
               readOnly
               value={referralLink}
-              style={{ ...inp, flex: 1, fontSize: 11, color: '#4A8A7A', fontFamily: 'monospace' }}
+              style={Object.assign({}, inp, { flex: 1, fontSize: 11, color: '#4A8A7A', fontFamily: 'monospace' })}
             />
             <button onClick={handleCopyLink}
               className="flex items-center gap-1.5 px-4 py-2 rounded-lg font-black uppercase text-xs"
-              style={{ ...T, background: copiedLink ? 'rgba(109,191,126,0.12)' : 'rgba(255,255,255,0.06)', border: `1px solid ${copiedLink ? 'rgba(109,191,126,0.3)' : 'rgba(255,255,255,0.12)'}`, color: copiedLink ? '#6DBF7E' : 'rgba(255,255,255,0.5)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+              style={Object.assign({}, T, { background: copiedLink ? 'rgba(109,191,126,0.12)' : 'rgba(255,255,255,0.06)', border: '1px solid ' + (copiedLink ? 'rgba(109,191,126,0.3)' : 'rgba(255,255,255,0.12)'), color: copiedLink ? '#6DBF7E' : 'rgba(255,255,255,0.5)', cursor: 'pointer', whiteSpace: 'nowrap' })}>
               {copiedLink ? <><Check className="w-3.5 h-3.5" /> Copied!</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
             </button>
           </div>
@@ -198,24 +203,26 @@ export default function InviteUsersPage() {
               <p className="font-black text-sm text-white" style={T}>Invited This Session ({invitedList.length})</p>
             </div>
             <div className="space-y-2">
-              {invitedList.map((inv, i) => (
-                <div key={i} className="flex items-center justify-between p-3 rounded-xl"
-                  style={{ background: 'rgba(109,191,126,0.06)', border: '1px solid rgba(109,191,126,0.15)' }}>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5" style={{ color: '#6DBF7E' }} />
-                    <span className="text-sm font-black text-white" style={T}>{inv.email}</span>
+              {invitedList.map(function(inv, i) {
+                return (
+                  <div key={i} className="flex items-center justify-between p-3 rounded-xl"
+                    style={{ background: 'rgba(109,191,126,0.06)', border: '1px solid rgba(109,191,126,0.15)' }}>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-3.5 h-3.5" style={{ color: '#6DBF7E' }} />
+                      <span className="text-sm font-black text-white" style={T}>{inv.email}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-black px-2 py-0.5 rounded-full uppercase capitalize"
+                        style={Object.assign({}, T, { background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.4)' })}>
+                        {inv.role}
+                      </span>
+                      <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.25)' }}>
+                        {inv.sentAt.toLocaleTimeString()}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-black px-2 py-0.5 rounded-full uppercase capitalize"
-                      style={{ ...T, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.4)' }}>
-                      {inv.role}
-                    </span>
-                    <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.25)' }}>
-                      {inv.sentAt.toLocaleTimeString()}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

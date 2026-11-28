@@ -21,7 +21,7 @@ export default function UnifiedRoom() {
   var navigate = useNavigate();
   var urlParams = new URLSearchParams(window.location.search);
   var roomId = urlParams.get('id');
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
 
   var [isMicOn, setIsMicOn] = useState(false);
   var [isVideoOn, setIsVideoOn] = useState(false);
@@ -31,25 +31,27 @@ export default function UnifiedRoom() {
 
   var { data: room } = useQuery({
     queryKey: ['unified-room', roomId],
-    queryFn: () => base44.entities.Room.get(roomId),
+    queryFn: function() { return base44.entities.Room.get(roomId); },
     enabled: !!roomId,
   });
 
   var { data: participants = [] } = useQuery({
     queryKey: ['room-participants', roomId],
-    queryFn: async () => {
+    queryFn: async function() {
       var stages = await base44.entities.Stage.filter({ room_id: roomId });
       if (stages.length === 0) return [];
-      return stages.map(s => ({
-        id: s.id,
-        user_id: s.user_id,
-        name: s.user_name || 'Guest',
-        role: s.role || 'Member',
-        is_host: s.role === 'Host',
-        is_muted: s.is_muted || false,
-        is_speaking: false,
-        avatar_url: s.avatar_url,
-      }));
+      return stages.map(function(s) {
+        return {
+          id: s.id,
+          user_id: s.user_id,
+          name: s.user_name || 'Guest',
+          role: s.role || 'Member',
+          is_host: s.role === 'Host',
+          is_muted: s.is_muted || false,
+          is_speaking: false,
+          avatar_url: s.avatar_url,
+        };
+      });
     },
     enabled: !!roomId,
     refetchInterval: 15000,
@@ -57,7 +59,7 @@ export default function UnifiedRoom() {
 
   // speakingId is set by real WebRTC audio level detection from useWebRTCPeers
 
-  var handleToggleMic = () => {
+  var handleToggleMic = function() {
     var next = !isMicOn;
     setIsMicOn(next);
     if (!next) {
@@ -65,7 +67,7 @@ export default function UnifiedRoom() {
     }
   };
 
-  var handleAction = (key) => {
+  var handleAction = function(key) {
     var labels = {
       auction: 'Auction panel opening…',
       invite: 'Invite link copied!',
@@ -77,6 +79,8 @@ export default function UnifiedRoom() {
     toast(labels[key] || key);
   };
 
+  var speakingParticipant = participants.find(function(p) { return p.user_id === speakingId; });
+
   return (
     <div className="min-h-screen flex flex-col" style={{ background: '#0a0a0f', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       <RoomStatusHeader
@@ -84,11 +88,11 @@ export default function UnifiedRoom() {
         subtitle={(room && room.description) || 'Audiovisual Podcast'}
         viewerCount={(room && room.viewer_count) || 327}
         hereNow={participants.length}
-        speakingName={(participants.find(p => p.user_id === speakingId) && participants.find(p => p.user_id === speakingId).name)}
+        speakingName={speakingParticipant && speakingParticipant.name}
         isLive={(room && room.status) === 'live' || !room}
-        onClose={() => navigate('/')}
-        onShare={() => navigator.clipboard.writeText(window.location.href).then(() => toast.success('Share link copied!')).catch(() => {})}
-        onMenu={() => toast('Menu')}
+        onClose={function() { navigate('/'); }}
+        onShare={function() { navigator.clipboard.writeText(window.location.href).then(function() { toast.success('Share link copied!'); }).catch(function() {}); }}
+        onMenu={function() { toast('Menu'); }}
       />
 
       {/* Scrollable content */}
@@ -100,19 +104,19 @@ export default function UnifiedRoom() {
               Stream
             </span>
             <span style={{ fontSize: 14, color: GOLD }}>
-              {(participants.find(p => p.user_id === speakingId) && participants.find(p => p.user_id === speakingId).name) || 'Someone'} is sharing
+              {(speakingParticipant && speakingParticipant.name) || 'Someone'} is sharing
             </span>
           </div>
           <div className="relative w-full rounded-2xl overflow-hidden" style={{
             aspectRatio: '16/9',
             background: 'linear-gradient(135deg, #1a0a12, #0a0a0f)',
-            border: `1px solid ${GOLD}22`,
+            border: '1px solid ' + GOLD + '22',
           }}>
             <div className="absolute inset-0 flex items-center justify-center">
               <motion.div animate={{ opacity: [0.3, 0.6, 0.3] }} transition={{ duration: 2, repeat: Infinity }}
                 className="text-center">
                 <div className="w-16 h-16 rounded-full mx-auto mb-2 flex items-center justify-center"
-                  style={{ background: `${RED}22`, border: `2px solid ${RED}` }}>
+                  style={{ background: RED + '22', border: '2px solid ' + RED }}>
                   <div className="w-3 h-3 rounded-full" style={{ background: RED }} />
                 </div>
                 <p className="font-bold" style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14 }}>Waiting for stream…</p>
@@ -139,12 +143,14 @@ export default function UnifiedRoom() {
               style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.4)', fontSize: 14 }}>1</span>
           </div>
           <div className="flex items-center gap-2">
-            {participants.slice(0, 6).map(p => (
-              <div key={`other-${p.id}`} className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
-                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)' }}>
-                {(p.name && p.name.charAt(0).toUpperCase()) || '?'}
-              </div>
-            ))}
+            {participants.slice(0, 6).map(function(p) {
+              return (
+                <div key={'other-' + p.id} className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
+                  style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)' }}>
+                  {(p.name && p.name.charAt(0).toUpperCase()) || '?'}
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -159,9 +165,9 @@ export default function UnifiedRoom() {
 
       {/* Floating control bar */}
       <FloatingControlBar
-        onReact={() => setReactEmoji({ emoji: '❤️', ts: Date.now() })}
-        onChat={() => toast('Chat opening…')}
-        onToggleVideo={() => { setIsVideoOn(!isVideoOn); toast(isVideoOn ? 'Video off' : 'Video on'); }}
+        onReact={function() { setReactEmoji({ emoji: '❤️', ts: Date.now() }); }}
+        onChat={function() { toast('Chat opening…'); }}
+        onToggleVideo={function() { setIsVideoOn(!isVideoOn); toast(isVideoOn ? 'Video off' : 'Video on'); }}
         onToggleMic={handleToggleMic}
         chatBadge={6}
         isVideoOn={isVideoOn}
@@ -187,7 +193,7 @@ export default function UnifiedRoom() {
 
         {/* Leave + action icons */}
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate('/')} className="flex items-center justify-center px-3 py-2.5 rounded-xl"
+          <button onClick={function() { navigate('/'); }} className="flex items-center justify-center px-3 py-2.5 rounded-xl"
             style={{ background: 'rgba(192,57,43,0.12)', border: '1px solid rgba(192,57,43,0.25)' }}>
             <LogOut className="w-4 h-4" style={{ color: RED }} />
             <span className="font-bold ml-1.5" style={{ color: RED, fontSize: 14 }}>Leave</span>
@@ -199,7 +205,7 @@ export default function UnifiedRoom() {
               { icon: Heart, color: '#EF4444' },
               { icon: Hand, color: GOLD },
               { icon: DollarSign, color: GREEN },
-            ].map((btn, i) => {
+            ].map(function(btn, i) {
               var Icon = btn.icon;
               return (
                 <button key={i} className="relative flex items-center justify-center rounded-full active:scale-90 transition-transform"

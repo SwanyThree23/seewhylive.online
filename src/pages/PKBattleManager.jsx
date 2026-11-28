@@ -32,19 +32,21 @@ import ContentRecommendations from '../components/social/ContentRecommendations'
 import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
 import StreamEventBus from '../components/live/StreamEventBus';
 
-function Button({ children, onClick, className = '', style = {}, disabled, variant, size, ...rest }) {
+function Button(props) {
+  var children = props.children; var onClick = props.onClick; var className = props.className || ''; var style = props.style || {}; var disabled = props.disabled; var variant = props.variant; var size = props.size;
   return (
-    <button onClick={onClick} disabled={disabled} {...rest}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-xl font-black uppercase text-xs transition-all ${className}`}
-      style={{ padding: size === 'sm' ? '6px 12px' : size === 'icon' ? '6px' : '8px 16px', background: variant === 'ghost' ? 'transparent' : variant === 'outline' ? 'rgba(255,255,255,0.06)' : 'rgba(212,175,55,0.15)', border: variant === 'ghost' ? 'none' : '1px solid rgba(255,255,255,0.12)', color: '#fff', cursor: disabled ? 'default' : 'pointer', fontFamily: 'Barlow Condensed, sans-serif', opacity: disabled ? 0.4 : 1, ...style }}>
+    <button onClick={onClick} disabled={disabled}
+      className={'inline-flex items-center justify-center gap-1.5 rounded-xl font-black uppercase text-xs transition-all ' + className}
+      style={Object.assign({}, { padding: size === 'sm' ? '6px 12px' : size === 'icon' ? '6px' : '8px 16px', background: variant === 'ghost' ? 'transparent' : variant === 'outline' ? 'rgba(255,255,255,0.06)' : 'rgba(212,175,55,0.15)', border: variant === 'ghost' ? 'none' : '1px solid rgba(255,255,255,0.12)', color: '#fff', cursor: disabled ? 'default' : 'pointer', fontFamily: 'Barlow Condensed, sans-serif', opacity: disabled ? 0.4 : 1 }, style)}>
       {children}
     </button>
   );
 }
-function Badge({ children, className = '', style = {} }) {
+function Badge(props) {
+  var children = props.children; var className = props.className || ''; var style = props.style || {};
   return (
-    <span className={`inline-flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-full uppercase ${className}`}
-      style={{ fontFamily: 'Barlow Condensed, sans-serif', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.45)', ...style }}>
+    <span className={'inline-flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-full uppercase ' + className}
+      style={Object.assign({}, { fontFamily: 'Barlow Condensed, sans-serif', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.45)' }, style)}>
       {children}
     </span>
   );
@@ -521,7 +523,7 @@ function ScoreboardTab({ battle, user, onBattleUpdate }) {
         <div className="rounded-2xl overflow-hidden relative bg-black group" data-video-container style={{ aspectRatio: '16/9' }}>
           {battleVideo.type === 'youtube' && ytVidId ? (
             <iframe
-              src={`https://www.youtube.com/embed/${ytVidId}?autoplay=1&controls=${isHost || isCoHost ? 1 : 0}`}
+              src={'https://www.youtube.com/embed/' + ytVidId + '?autoplay=1&controls=' + (isHost || isCoHost ? 1 : 0)}
               className="w-full h-full"
               allow="autoplay; fullscreen"
               frameBorder="0"

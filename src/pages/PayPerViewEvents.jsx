@@ -42,7 +42,7 @@ var FONT = 'Barlow Condensed, sans-serif';
 var MONO = 'Space Mono, monospace';
 
 var STATUS_COLORS = {
-  upcoming: { bg: `${GOLD}18`, border: `${GOLD}35`, text: GOLD },
+  upcoming: { bg: GOLD + '18', border: GOLD + '35', text: GOLD },
   live:     { bg: 'rgba(239,68,68,0.15)', border: 'rgba(239,68,68,0.4)', text: '#EF4444' },
   ended:    { bg: 'rgba(255,255,255,0.05)', border: 'rgba(255,255,255,0.1)', text: 'rgba(255,255,255,0.35)' },
 };
@@ -60,7 +60,7 @@ function EventCard({ event, user, myEventIds, onPurchase, purchasing }) {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       className="rounded-2xl overflow-hidden"
-      style={{ background: BG2, border: `1px solid rgba(212,175,55,0.12)` }}
+      style={{ background: BG2, border: '1px solid rgba(212,175,55,0.12)' }}
     >
       {/* Thumbnail */}
       <div className="relative" style={{ aspectRatio: '16/9', background: 'linear-gradient(135deg, #0F1428, #080B18)' }}>
@@ -74,12 +74,12 @@ function EventCard({ event, user, myEventIds, onPurchase, purchasing }) {
           </div>
         )}
         <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-black uppercase"
-          style={{ background: statusC.bg, border: `1px solid ${statusC.border}`, color: statusC.text, fontFamily: FONT }}>
+          style={{ background: statusC.bg, border: '1px solid ' + statusC.border, color: statusC.text, fontFamily: FONT }}>
           {event.status === 'live' ? '🔴 LIVE' : event.status}
         </div>
         {hasAccess && (
           <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-black"
-            style={{ background: `${GRN}22`, border: `1px solid ${GRN}44`, color: GRN, fontFamily: FONT }}>
+            style={{ background: GRN + '22', border: '1px solid ' + GRN + '44', color: GRN, fontFamily: FONT }}>
             <CheckCircle className="w-3 h-3" /> Purchased
           </div>
         )}
@@ -108,28 +108,28 @@ function EventCard({ event, user, myEventIds, onPurchase, purchasing }) {
           )}
           <span className="flex items-center gap-1">
             <Users className="w-3 h-3" />
-            {event.current_participants || 0}{event.max_participants ? ` / ${event.max_participants}` : ''} attending
+            {event.current_participants || 0}{event.max_participants ? ' / ' + event.max_participants : ''} attending
           </span>
         </div>
 
         {hasAccess ? (
           <button className="w-full py-2.5 rounded-xl font-black text-[12px] uppercase"
-            style={{ background: `${GRN}18`, border: `1px solid ${GRN}44`, color: GRN, fontFamily: FONT }}>
+            style={{ background: GRN + '18', border: '1px solid ' + GRN + '44', color: GRN, fontFamily: FONT }}>
             ✓ Join Event
           </button>
         ) : (
           <button
-            onClick={() => onPurchase(event)}
+            onClick={function() { onPurchase(event); }}
             disabled={isSoldOut || purchasing === event.id}
             className="w-full py-2.5 rounded-xl font-black text-[12px] uppercase transition-all hover:brightness-110"
             style={{
-              background: isSoldOut ? 'rgba(255,255,255,0.05)' : `linear-gradient(135deg, ${CRIM}CC, ${CRIM}88)`,
-              border: `1px solid ${isSoldOut ? 'rgba(255,255,255,0.1)' : `${CRIM}88`}`,
+              background: isSoldOut ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, ' + CRIM + 'CC, ' + CRIM + '88)',
+              border: '1px solid ' + (isSoldOut ? 'rgba(255,255,255,0.1)' : CRIM + '88'),
               color: isSoldOut ? 'rgba(255,255,255,0.3)' : '#fff',
               cursor: isSoldOut ? 'not-allowed' : 'pointer',
               fontFamily: FONT,
             }}>
-            {purchasing === event.id ? 'Processing…' : isSoldOut ? 'Sold Out' : `Buy Access — $${event.price}`}
+            {purchasing === event.id ? 'Processing…' : isSoldOut ? 'Sold Out' : 'Buy Access — $' + event.price}
           </button>
         )}
       </div>

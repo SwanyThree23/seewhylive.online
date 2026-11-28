@@ -51,13 +51,14 @@ var CRIMSON = '#FF1564';
 var PINK    = '#FF2040';
 var GREEN   = '#00FF88';
 var T       = { fontFamily: 'Barlow Condensed, sans-serif' };
+var FF      = 'Barlow Condensed, sans-serif';
 
 function fmtDuration(seconds) {
   if (!seconds) return '—';
   var m = Math.floor(seconds / 60);
   var h = Math.floor(m / 60);
-  if (h > 0) return `${h}h ${m % 60}m`;
-  return `${m}m`;
+  if (h > 0) return h + 'h ' + (m % 60) + 'm';
+  return m + 'm';
 }
 
 export default function CreatorDashboardPage() {
@@ -71,11 +72,11 @@ export default function CreatorDashboardPage() {
 
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
   var { data: activeRoom } = useQuery({
     queryKey: ['creatordashboard-active-room', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -83,44 +84,44 @@ export default function CreatorDashboardPage() {
 
   var { data: recentRooms = [] } = useQuery({
     queryKey: ['creatorRooms', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id) }, '-created_date', 5),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id) }, '-created_date', 5); },
     enabled: !!(user && user.id),
   });
 
-  var activeCreatorRoom = recentRooms.find(r => r.status === 'live') || recentRooms[0] || null;
+  var activeCreatorRoom = recentRooms.find(function(r) { return r.status === 'live'; }) || recentRooms[0] || null;
   var activeCreatorRoomId = (activeCreatorRoom && activeCreatorRoom.id) || null;
 
   var { data: creatorCommunity } = useQuery({
     queryKey: ['creatorCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var creatorCommunityId = (creatorCommunity && creatorCommunity.id) || null;
 
   var { data: activeSubs = [] } = useQuery({
     queryKey: ['creatorActiveSubs', (user && user.id)],
-    queryFn: () => base44.entities.Subscription.filter({ creator_id: (user && user.id), status: 'active' }),
+    queryFn: function() { return base44.entities.Subscription.filter({ creator_id: (user && user.id), status: 'active' }); },
     enabled: !!(user && user.id),
   });
 
   var { data: recentTips = [] } = useQuery({
     queryKey: ['creatorTips', (user && user.id)],
-    queryFn: () => base44.entities.TipAlert.list('-created_date', 10),
+    queryFn: function() { return base44.entities.TipAlert.list('-created_date', 10); },
     enabled: !!(user && user.id),
   });
 
   var oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
   var tipsThisWeek = recentTips
-    .filter(t => t.creator_id === (user && user.id) && new Date(t.created_date).getTime() > oneWeekAgo)
-    .reduce((sum, t) => sum + (t.amount_usd || 0), 0);
+    .filter(function(t) { return t.creator_id === (user && user.id) && new Date(t.created_date).getTime() > oneWeekAgo; })
+    .reduce(function(sum, t) { return sum + (t.amount_usd || 0); }, 0);
 
   var quickActions = [
     {
       icon: Radio,
       label: 'Go Live',
       href: createPageUrl('GoLive'),
-      gradient: `linear-gradient(135deg, ${CRIMSON}40, ${CRIMSON}10)`,
-      border: `${CRIMSON}50`,
+      gradient: 'linear-gradient(135deg, ' + CRIMSON + '40, ' + CRIMSON + '10)',
+      border: CRIMSON + '50',
       iconColor: '#FF2040',
     },
     {
@@ -143,15 +144,15 @@ export default function CreatorDashboardPage() {
       icon: Scissors,
       label: 'Clips',
       href: createPageUrl('ClipsLibrary'),
-      gradient: `linear-gradient(135deg, ${G}25, ${G}06)`,
-      border: `${G}45`,
+      gradient: 'linear-gradient(135deg, ' + G + '25, ' + G + '06)',
+      border: G + '45',
       iconColor: G,
     },
     {
       icon: Bot,
       label: 'Joyce AI',
       href: createPageUrl('JoyceAI'),
-      gradient: `linear-gradient(135deg, rgba(255,184,0,0.2), rgba(255,184,0,0.05))`,
+      gradient: 'linear-gradient(135deg, rgba(255,184,0,0.2), rgba(255,184,0,0.05))',
       border: 'rgba(255,184,0,0.35)',
       iconColor: G,
     },
@@ -159,7 +160,7 @@ export default function CreatorDashboardPage() {
       icon: Zap,
       label: 'INS Forge',
       href: createPageUrl('INSForge'),
-      gradient: `linear-gradient(135deg, rgba(255,184,0,0.2), rgba(255,184,0,0.05))`,
+      gradient: 'linear-gradient(135deg, rgba(255,184,0,0.2), rgba(255,184,0,0.05))',
       border: 'rgba(255,184,0,0.35)',
       iconColor: '#FFB800',
     },
@@ -167,7 +168,7 @@ export default function CreatorDashboardPage() {
       icon: Mic2,
       label: 'Podcast',
       href: createPageUrl('PodcastStudio'),
-      gradient: `linear-gradient(135deg, rgba(0,245,255,0.15), rgba(0,245,255,0.04))`,
+      gradient: 'linear-gradient(135deg, rgba(0,245,255,0.15), rgba(0,245,255,0.04))',
       border: 'rgba(0,245,255,0.3)',
       iconColor: '#00F5FF',
     },
@@ -214,7 +215,7 @@ export default function CreatorDashboardPage() {
           <div className="flex items-center justify-between flex-wrap gap-3 mb-2">
             <div className="flex items-center gap-3">
               <BarChart3 className="w-6 h-6" style={{ color: G }} />
-              <h1 className="text-3xl font-black" style={{ color: G, ...T }}>
+              <h1 className="text-3xl font-black" style={{ color: G, fontFamily: FF }}>
                 Creator Dashboard
               </h1>
             </div>
@@ -222,32 +223,34 @@ export default function CreatorDashboardPage() {
               {(user && user.id) && (
                 <>
                   <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black"
-                    style={{ background: `${G}12`, border: `1px solid ${G}30`, color: G, ...T }}>
+                    style={{ background: G + '12', border: '1px solid ' + G + '30', color: G, fontFamily: FF }}>
                     <Users className="w-3 h-3" />
                     {activeSubs.length} Subscribers
                   </span>
                   <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black"
-                    style={{ background: `${GREEN}12`, border: `1px solid ${GREEN}30`, color: GREEN, ...T }}>
+                    style={{ background: GREEN + '12', border: '1px solid ' + GREEN + '30', color: GREEN, fontFamily: FF }}>
                     <DollarSign className="w-3 h-3" />
                     ${tipsThisWeek.toFixed(0)} Tips
                   </span>
                 </>
               )}
               <div className="flex gap-1">
-                {['7d', '30d', '365d'].map((range) => (
-                  <button
-                    key={range}
-                    onClick={() => setTimeRange(range)}
-                    className="px-3 py-1.5 rounded text-xs font-black transition-all"
-                    style={{
-                      background: timeRange === range ? `${G}20` : 'rgba(255,255,255,0.03)',
-                      color: timeRange === range ? G : 'rgba(255,255,255,0.5)',
-                      border: timeRange === range ? `1px solid ${G}40` : '1px solid rgba(255,184,0,0.12)',
-                      ...T,
-                    }}>
-                    {range === '7d' ? '7D' : range === '30d' ? '30D' : '1Y'}
-                  </button>
-                ))}
+                {['7d', '30d', '365d'].map(function(range) {
+                  return (
+                    <button
+                      key={range}
+                      onClick={function() { setTimeRange(range); }}
+                      className="px-3 py-1.5 rounded text-xs font-black transition-all"
+                      style={{
+                        background: timeRange === range ? G + '20' : 'rgba(255,255,255,0.03)',
+                        color: timeRange === range ? G : 'rgba(255,255,255,0.5)',
+                        border: timeRange === range ? '1px solid ' + G + '40' : '1px solid rgba(255,184,0,0.12)',
+                        fontFamily: FF,
+                      }}>
+                      {range === '7d' ? '7D' : range === '30d' ? '30D' : '1Y'}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -259,33 +262,41 @@ export default function CreatorDashboardPage() {
 
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
           <p className="text-[10px] uppercase tracking-widest font-black mb-3"
-            style={{ color: 'rgba(255,255,255,0.3)', ...T }}>Quick Actions</p>
+            style={{ color: 'rgba(255,255,255,0.3)', fontFamily: FF }}>Quick Actions</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {quickActions.map(({ icon: Icon, label, href, gradient, border, iconColor }) => (
-              <Link key={href} to={href}>
-                <div className="flex items-center gap-3 px-4 rounded-2xl transition-all hover:brightness-110 cursor-pointer"
-                  style={{
-                    height: 80,
-                    background: gradient,
-                    border: `1px solid ${border}`,
-                    borderLeft: `4px solid ${border}`,
-                  }}>
-                  <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ background: `${iconColor}18`, border: `1px solid ${iconColor}30` }}>
-                    <Icon className="w-5 h-5" style={{ color: iconColor }} />
+            {quickActions.map(function(item) {
+              var Icon = item.icon;
+              var label = item.label;
+              var href = item.href;
+              var gradient = item.gradient;
+              var border = item.border;
+              var iconColor = item.iconColor;
+              return (
+                <Link key={href} to={href}>
+                  <div className="flex items-center gap-3 px-4 rounded-2xl transition-all hover:brightness-110 cursor-pointer"
+                    style={{
+                      height: 80,
+                      background: gradient,
+                      border: '1px solid ' + border,
+                      borderLeft: '4px solid ' + border,
+                    }}>
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                      style={{ background: iconColor + '18', border: '1px solid ' + iconColor + '30' }}>
+                      <Icon className="w-5 h-5" style={{ color: iconColor }} />
+                    </div>
+                    <span className="font-black text-sm text-white flex-1" style={T}>{label}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" style={{ color: 'rgba(255,255,255,0.3)' }} />
                   </div>
-                  <span className="font-black text-sm text-white flex-1" style={T}>{label}</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" style={{ color: 'rgba(255,255,255,0.3)' }} />
-                </div>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         </motion.div>
 
         {/* ── Studio Launch Pad ── */}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <p className="text-[10px] uppercase tracking-widest font-black mb-3"
-            style={{ color: 'rgba(255,255,255,0.3)', ...T }}>Content Studios</p>
+            style={{ color: 'rgba(255,255,255,0.3)', fontFamily: FF }}>Content Studios</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
             {[
               { emoji: '🎵', label: 'AI Music',        sub: 'Generate & stream beats', page: 'AIMusic',          color: '#C9A84C' },
@@ -313,7 +324,7 @@ export default function CreatorDashboardPage() {
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
               <p className="text-[10px] uppercase tracking-widest font-black"
-                style={{ color: 'rgba(255,255,255,0.3)', ...T }}>Revenue & Supporters</p>
+                style={{ color: 'rgba(255,255,255,0.3)', fontFamily: FF }}>Revenue & Supporters</p>
               <CreatorRevenueChart creatorId={user.id} timeRange={timeRange} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <TopSupportersList creatorId={user.id} />
@@ -346,13 +357,13 @@ export default function CreatorDashboardPage() {
                       style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                       <div className="flex items-center gap-2">
                         <Radio className="w-4 h-4" style={{ color: PINK }} />
-                        <p className="font-black text-[11px] uppercase" style={{ color: 'rgba(255,255,255,0.4)', ...T }}>
+                        <p className="font-black text-[11px] uppercase" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: FF }}>
                           Recent Streams
                         </p>
                       </div>
                       <Link to={createPageUrl('GoLive')}>
                         <span className="text-[10px] font-black uppercase px-2 py-1 rounded-lg transition-all"
-                          style={{ background: `${CRIMSON}18`, border: `1px solid ${CRIMSON}35`, color: '#FF8C00', ...T }}>
+                          style={{ background: CRIMSON + '18', border: '1px solid ' + CRIMSON + '35', color: '#FF8C00', fontFamily: FF }}>
                           + Go Live
                         </span>
                       </Link>
@@ -361,19 +372,19 @@ export default function CreatorDashboardPage() {
                       {recentRooms.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-8 gap-2">
                           <Radio className="w-8 h-8" style={{ color: 'rgba(255,255,255,0.1)' }} />
-                          <p className="text-xs font-black uppercase" style={{ color: 'rgba(255,255,255,0.2)', ...T }}>
+                          <p className="text-xs font-black uppercase" style={{ color: 'rgba(255,255,255,0.2)', fontFamily: FF }}>
                             No streams yet
                           </p>
                           <Link to={createPageUrl('GoLive')}>
                             <span className="text-[10px] font-black uppercase px-3 py-1.5 rounded-xl cursor-pointer"
-                              style={{ background: `${G}10`, border: `1px solid ${G}30`, color: G, ...T }}>
+                              style={{ background: G + '10', border: '1px solid ' + G + '30', color: G, fontFamily: FF }}>
                               Go Live to start
                             </span>
                           </Link>
                         </div>
                       ) : (
                         <div className="space-y-1">
-                          {recentRooms.map(room => {
+                          {recentRooms.map(function(room) {
                             var isLive = room.status === 'live';
                             return (
                               <div key={room.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
@@ -385,20 +396,20 @@ export default function CreatorDashboardPage() {
                                 </span>
                                 <span className="px-1.5 py-0.5 rounded text-[11px] font-black uppercase shrink-0"
                                   style={{
-                                    background: isLive ? `${PINK}18` : 'rgba(255,255,255,0.06)',
-                                    border: `1px solid ${isLive ? `${PINK}35` : 'rgba(255,255,255,0.1)'}`,
+                                    background: isLive ? PINK + '18' : 'rgba(255,255,255,0.06)',
+                                    border: '1px solid ' + (isLive ? PINK + '35' : 'rgba(255,255,255,0.1)'),
                                     color: isLive ? PINK : 'rgba(255,255,255,0.4)',
-                                    ...T,
+                                    fontFamily: FF,
                                   }}>
                                   {isLive ? 'LIVE' : room.status || 'ended'}
                                 </span>
                                 {room.viewer_count != null && (
-                                  <span className="text-[10px] shrink-0" style={{ color: 'rgba(255,255,255,0.35)', ...T }}>
+                                  <span className="text-[10px] shrink-0" style={{ color: 'rgba(255,255,255,0.35)', fontFamily: FF }}>
                                     {room.viewer_count} viewers
                                   </span>
                                 )}
                                 {room.duration != null && (
-                                  <span className="text-[10px] shrink-0" style={{ color: 'rgba(255,255,255,0.3)', ...T }}>
+                                  <span className="text-[10px] shrink-0" style={{ color: 'rgba(255,255,255,0.3)', fontFamily: FF }}>
                                     {fmtDuration(room.duration)}
                                   </span>
                                 )}
@@ -439,8 +450,8 @@ export default function CreatorDashboardPage() {
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
-            <SwanDirectorPanel roomId={activeCreatorRoomId} hostId={(user && user.id)} onClose={() => {}} />
-            <StreamEventBus roomId={activeCreatorRoomId} isHost={true} sessionId={activeCreatorRoomId} onViewerUpdate={() => {}} onTipReceived={() => {}} onMessageReceived={() => {}} />
+            <SwanDirectorPanel roomId={activeCreatorRoomId} hostId={(user && user.id)} onClose={function() {}} />
+            <StreamEventBus roomId={activeCreatorRoomId} isHost={true} sessionId={activeCreatorRoomId} onViewerUpdate={function() {}} onTipReceived={function() {}} onMessageReceived={function() {}} />
             <StreamHighlightCapture roomId={activeCreatorRoomId} sessionId={activeCreatorRoomId} creatorId={(user && user.id)} elapsedSeconds={0} isHost={true} />
             <ContentRecommendations />
             <OnlineUsersGrid compact maxVisible={8} />
@@ -451,15 +462,15 @@ export default function CreatorDashboardPage() {
           <Link to={createPageUrl('ContentCalendar')}>
             <div className="w-full flex items-center justify-between px-6 py-5 rounded-2xl cursor-pointer transition-all hover:brightness-110"
               style={{
-                background: `${G}08`,
-                border: `1px solid ${G}35`,
-                borderLeft: `4px solid ${G}`,
+                background: G + '08',
+                border: '1px solid ' + G + '35',
+                borderLeft: '4px solid ' + G,
               }}>
               <div className="flex items-center gap-3">
                 <Calendar className="w-5 h-5" style={{ color: G }} />
                 <div>
                   <p className="font-black text-base text-white" style={T}>Plan your content</p>
-                  <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.4)', ...T }}>
+                  <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: FF }}>
                     Schedule streams, set themes, and manage your content calendar
                   </p>
                 </div>
@@ -476,10 +487,10 @@ export default function CreatorDashboardPage() {
       {(user && user.id) && <ShopDashboard creatorId={user.id} />}
       {(user && user.id) && <SubscriptionCard tier={'basic'} price={4.99} benefits={[]} communityId={null} creatorId={(user && user.id)} isSubscribed={false} />}
       {(user && user.id) && <TierSubscribeCard tier={null} currentSub={null} userId={user.id} creatorId={(user && user.id)} isHighlighted={false} />}
-      <TierEditor open={showTierEditor} onClose={() => { setShowTierEditor(false); setEditingTier(null); }} creatorId={(user && user.id)} existing={editingTier} />
+      <TierEditor open={showTierEditor} onClose={function() { setShowTierEditor(false); setEditingTier(null); }} creatorId={(user && user.id)} existing={editingTier} />
       <RewardShopEditor creatorId={(user && user.id)} />
-      <QuickActionPanel isOpen={showQuickAction} onClose={() => setShowQuickAction(false)} />
-      <OnboardingFlow isOpen={showOnboarding} onClose={() => setShowOnboarding(false)} />
+      <QuickActionPanel isOpen={showQuickAction} onClose={function() { setShowQuickAction(false); }} />
+      <OnboardingFlow isOpen={showOnboarding} onClose={function() { setShowOnboarding(false); }} />
       <SwanyBotWidget />
       <CollaborationMatcher />
       <ContentRecommendations />

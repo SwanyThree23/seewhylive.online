@@ -76,37 +76,38 @@ export default function StreamAlerts() {
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
   var [enabledOverlays, setEnabledOverlays] = useState(
-    () => new Set(OVERLAY_TYPES.map((o) => o.type))
+    function() { return new Set(OVERLAY_TYPES.map(function(o) { return o.type; })); }
   );
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
   var { data: alerts = [] } = useQuery({
     queryKey: ['soundAlerts', (user && user.id)],
-    queryFn: () =>
-      base44.entities.SoundAlert.filter({ creator_id: (user && user.id) }),
+    queryFn: function() {
+      return base44.entities.SoundAlert.filter({ creator_id: (user && user.id) });
+    },
     enabled: !!(user && user.id),
   });
 
   var totalAlerts = alerts.length;
-  var activeAlerts = alerts.filter((a) => !a.status || a.status === 'active').length;
-  var uniqueTypes = new Set(alerts.map((a) => a.trigger_type)).size;
+  var activeAlerts = alerts.filter(function(a) { return !a.status || a.status === 'active'; }).length;
+  var uniqueTypes = new Set(alerts.map(function(a) { return a.trigger_type; })).size;
 
-  var toggleOverlay = (type) => {
-    setEnabledOverlays((prev) => {
+  var toggleOverlay = function(type) {
+    setEnabledOverlays(function(prev) {
       var next = new Set(prev);
       if (next.has(type)) next.delete(type);
       else next.add(type);
@@ -122,13 +123,12 @@ export default function StreamAlerts() {
 
   return (
     <div
-      style={{
-        ...FONT,
+      style={Object.assign({}, FONT, {
         minHeight: '100vh',
         background: BG,
         color: '#fff',
         paddingBottom: 48,
-      }}
+      })}
     >
       {/* ── Sticky Header ── */}
       <div
@@ -168,28 +168,30 @@ export default function StreamAlerts() {
 
         {/* ── Stats Strip ── */}
         <div style={{ display: 'flex', gap: 12, marginBottom: 28, flexWrap: 'wrap' }}>
-          {STATS.map((s) => (
-            <div
-              key={s.label}
-              style={{
-                flex: '1 1 140px',
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(212,175,55,0.12)',
-                borderRadius: 50,
-                padding: '12px 24px',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-              }}
-            >
-              <span style={{ fontSize: 28, fontWeight: 700, color: GOLD, lineHeight: 1 }}>
-                {s.value}
-              </span>
-              <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 3, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                {s.label}
-              </span>
-            </div>
-          ))}
+          {STATS.map(function(s) {
+            return (
+              <div
+                key={s.label}
+                style={{
+                  flex: '1 1 140px',
+                  background: 'rgba(255,255,255,0.04)',
+                  border: '1px solid rgba(212,175,55,0.12)',
+                  borderRadius: 50,
+                  padding: '12px 24px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                }}
+              >
+                <span style={{ fontSize: 28, fontWeight: 700, color: GOLD, lineHeight: 1 }}>
+                  {s.value}
+                </span>
+                <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', marginTop: 3, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                  {s.label}
+                </span>
+              </div>
+            );
+          })}
         </div>
 
         {/* ── Tabs ── */}
@@ -204,13 +206,13 @@ export default function StreamAlerts() {
           {[
             { key: 'sound',   label: 'Sound Alerts' },
             { key: 'overlay', label: 'Overlay Triggers' },
-          ].map((tab) => {
+          ].map(function(tab) {
             var active = activeTab === tab.key;
             return (
               <button
                 key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                style={{
+                onClick={function() { setActiveTab(tab.key); }}
+                style={Object.assign({}, FONT, {
                   background: 'none',
                   border: 'none',
                   outline: 'none',
@@ -221,11 +223,10 @@ export default function StreamAlerts() {
                   letterSpacing: '0.04em',
                   textTransform: 'uppercase',
                   color: active ? GOLD : 'rgba(255,255,255,0.4)',
-                  borderBottom: active ? `2px solid ${GOLD}` : '2px solid transparent',
+                  borderBottom: active ? '2px solid ' + GOLD : '2px solid transparent',
                   marginBottom: -1,
                   transition: 'color 0.2s, border-color 0.2s',
-                  ...FONT,
-                }}
+                })}
               >
                 {tab.label}
               </button>
@@ -265,7 +266,7 @@ export default function StreamAlerts() {
               transition={{ duration: 0.18 }}
             >
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {OVERLAY_TYPES.map((item) => {
+                {OVERLAY_TYPES.map(function(item) {
                   var Icon = item.icon;
                   var enabled = enabledOverlays.has(item.type);
                   return (
@@ -290,8 +291,8 @@ export default function StreamAlerts() {
                           width: 44,
                           height: 44,
                           borderRadius: '50%',
-                          background: `${item.color}26`,
-                          border: `1px solid ${item.color}4D`,
+                          background: item.color + '26',
+                          border: '1px solid ' + item.color + '4D',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -331,7 +332,7 @@ export default function StreamAlerts() {
                       {/* Toggle */}
                       <ToggleSwitch
                         enabled={enabled}
-                        onToggle={() => toggleOverlay(item.type)}
+                        onToggle={function() { toggleOverlay(item.type); }}
                       />
                     </motion.div>
                   );

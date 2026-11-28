@@ -35,30 +35,30 @@ var RTMP_INGEST = 'rtmp://ingest.seewhylive.online:1935/live';
 function cryptoRandB36(len) {
   var arr = new Uint8Array(len * 2);
   crypto.getRandomValues(arr);
-  return Array.from(arr, b => (b % 36).toString(36)).join('').slice(0, len);
+  return Array.from(arr, function(b) { return (b % 36).toString(36); }).join('').slice(0, len);
 }
 
 function genToken() {
-  var rand = () => cryptoRandB36(8);
+  var rand = function() { return cryptoRandB36(8); };
   var user = localStorage.getItem('seewhy_user_id') || 'sw_' + rand();
   var session = Date.now();
-  return `${user}?session=${session}`;
+  return user + '?session=' + session;
 }
 
 function genVDOLink() {
   var push = cryptoRandB36(12);
-  return `https://vdo.ninja/?push=${push}&quality=4k`;
+  return 'https://vdo.ninja/?push=' + push + '&quality=4k';
 }
 
 function genStreamKey(userId) {
   var id = userId || 'sw_' + cryptoRandB36(16);
-  return `SW_${id.toUpperCase().replace(/[^A-Z0-9]/g, 'X').slice(0, 8)}_${cryptoRandB36(8).toUpperCase()}`;
+  return 'SW_' + id.toUpperCase().replace(/[^A-Z0-9]/g, 'X').slice(0, 8) + '_' + cryptoRandB36(8).toUpperCase();
 }
 
 function StatusBadge({ status }) {
-  if (status === 'ready')   return <span style={{ ...MONO, fontSize: 12, color: GREEN, fontWeight: 700 }}>✓ READY</span>;
-  if (status === 'testing') return <span style={{ ...MONO, fontSize: 12, color: GOLD,  fontWeight: 700 }}>TESTING…</span>;
-  if (status === 'failed')  return <span style={{ ...MONO, fontSize: 12, color: RED,   fontWeight: 700 }}>✗ FAILED</span>;
+  if (status === 'ready')   return <span style={Object.assign({}, MONO, { fontSize: 12, color: GREEN, fontWeight: 700 })}>✓ READY</span>;
+  if (status === 'testing') return <span style={Object.assign({}, MONO, { fontSize: 12, color: GOLD,  fontWeight: 700 })}>TESTING…</span>;
+  if (status === 'failed')  return <span style={Object.assign({}, MONO, { fontSize: 12, color: RED,   fontWeight: 700 })}>✗ FAILED</span>;
   return null;
 }
 
@@ -68,7 +68,7 @@ function TestRow({ icon, label, status, onTest }) {
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       padding: '14px 16px', borderRadius: 12,
       background: status === 'ready' ? 'rgba(109,191,126,0.07)' : 'rgba(255,255,255,0.03)',
-      border: `1px solid ${status === 'ready' ? 'rgba(109,191,126,0.25)' : 'rgba(255,255,255,0.07)'}`,
+      border: '1px solid ' + (status === 'ready' ? 'rgba(109,191,126,0.25)' : 'rgba(255,255,255,0.07)'),
       transition: 'all 0.3s',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -77,7 +77,7 @@ function TestRow({ icon, label, status, onTest }) {
       </div>
       {status === 'idle' || status === 'failed' ? (
         <button onClick={onTest} style={{
-          ...MONO, fontSize: 12, fontWeight: 700, padding: '6px 18px',
+          fontFamily: MONO.fontFamily, fontSize: 12, fontWeight: 700, padding: '6px 18px',
           background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.15)',
           borderRadius: 8, color: TEXT, cursor: 'pointer', letterSpacing: '0.06em',
         }}>TEST</button>
@@ -91,7 +91,7 @@ function TestRow({ icon, label, status, onTest }) {
 function CopyBtn({ value }) {
   var [copied, setCopied] = useState(false);
   return (
-    <button onClick={() => { navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+    <button onClick={function() { navigator.clipboard.writeText(value); setCopied(true); setTimeout(function() { setCopied(false); }, 1500); }}
       style={{ background: 'none', border: 'none', cursor: 'pointer', color: copied ? GREEN : TEXTM, padding: 4 }}>
       {copied ? <Check size={14} /> : <Copy size={14} />}
     </button>
@@ -99,14 +99,14 @@ function CopyBtn({ value }) {
 }
 
 export default function GreenRoomPreFlight({ asModal, onEnterStage, onClose }) {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var navigate = useNavigate();
   var [tests, setTests] = useState({ mic: 'idle', camera: 'idle', network: 'idle' });
-  var [streamKey]  = useState(() => genStreamKey());
-  var [vdoLink]    = useState(() => genVDOLink());
+  var [streamKey]  = useState(function() { return genStreamKey(); });
+  var [vdoLink]    = useState(function() { return genVDOLink(); });
   var [token, setToken] = useState('');
 
-  useEffect(() => {
+  useEffect(function() {
     setToken(genToken((user && user.id)));
   }, [(user && user.id)]);
   var activeRoomId = new URLSearchParams(window.location.search).get('room_id');
@@ -118,30 +118,30 @@ export default function GreenRoomPreFlight({ asModal, onEnterStage, onClose }) {
 
   var allReady = tests.mic === 'ready' && tests.camera === 'ready' && tests.network === 'ready';
 
-  var runTest = useCallback(async (type) => {
-    setTests(t => ({ ...t, [type]: 'testing' }));
+  var runTest = useCallback(async function(type) {
+    setTests(function(t) { var u = {}; u[type] = 'testing'; return Object.assign({}, t, u); });
     try {
       if (type === 'mic') {
         var s = await navigator.mediaDevices.getUserMedia({ audio: true });
-        s.getTracks().forEach(t => t.stop());
-        setTests(t => ({ ...t, mic: 'ready' }));
+        s.getTracks().forEach(function(t) { t.stop(); });
+        setTests(function(t) { return Object.assign({}, t, { mic: 'ready' }); });
       } else if (type === 'camera') {
         var s = await navigator.mediaDevices.getUserMedia({ video: true });
         streamRef.current = s;
-        s.getTracks().forEach(t => t.stop());
-        setTests(t => ({ ...t, camera: 'ready' }));
+        s.getTracks().forEach(function(t) { t.stop(); });
+        setTests(function(t) { return Object.assign({}, t, { camera: 'ready' }); });
       } else if (type === 'network') {
         var controller = new AbortController();
-        var timeout = setTimeout(() => controller.abort(), 5000);
+        var timeout = setTimeout(function() { controller.abort(); }, 5000);
         try {
           await fetch('https://www.google.com/generate_204', { method: 'HEAD', mode: 'no-cors', signal: controller.signal });
-          setTests(t => ({ ...t, network: 'ready' }));
+          setTests(function(t) { return Object.assign({}, t, { network: 'ready' }); });
         } finally {
           clearTimeout(timeout);
         }
       }
-    } catch {
-      setTests(t => ({ ...t, [type]: 'failed' }));
+    } catch (e) {
+      setTests(function(t) { var u = {}; u[type] = 'failed'; return Object.assign({}, t, u); });
     }
   }, []);
 
@@ -159,7 +159,7 @@ export default function GreenRoomPreFlight({ asModal, onEnterStage, onClose }) {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 14, height: 14, borderRadius: '50%', background: GREEN, boxShadow: `0 0 8px ${GREEN}` }} />
+          <div style={{ width: 14, height: 14, borderRadius: '50%', background: GREEN, boxShadow: '0 0 8px ' + GREEN }} />
           <span style={{ fontFamily: FONT, fontSize: 22, fontWeight: 900, color: GOLD, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
             Green Room — Pre-Flight
           </span>
@@ -170,15 +170,15 @@ export default function GreenRoomPreFlight({ asModal, onEnterStage, onClose }) {
           </button>
         )}
       </div>
-      <p style={{ ...MONO, fontSize: 11, color: TEXTM, margin: 0 }}>
+      <p style={Object.assign({}, MONO, { fontSize: 11, color: TEXTM, margin: 0 })}>
         Complete all checks before going live. Your JWT session token is active.
       </p>
 
       {/* Tests */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <TestRow icon="🎙️" label="Microphone Test"   status={tests.mic}     onTest={() => runTest('mic')} />
-        <TestRow icon="📷" label="Camera Test"       status={tests.camera}  onTest={() => runTest('camera')} />
-        <TestRow icon="🌐" label="Network / SFU Test" status={tests.network} onTest={() => runTest('network')} />
+        <TestRow icon="🎙️" label="Microphone Test"   status={tests.mic}     onTest={function() { runTest('mic'); }} />
+        <TestRow icon="📷" label="Camera Test"       status={tests.camera}  onTest={function() { runTest('camera'); }} />
+        <TestRow icon="🌐" label="Network / SFU Test" status={tests.network} onTest={function() { runTest('network'); }} />
       </div>
 
       {/* RTMP Stream Key */}
@@ -187,15 +187,15 @@ export default function GreenRoomPreFlight({ asModal, onEnterStage, onClose }) {
           RTMP Stream Key (OBS / vMix / StreamYard)
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '10px 14px' }}>
-          <span style={{ ...MONO, fontSize: 12, color: TEXT, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={Object.assign({}, MONO, { fontSize: 12, color: TEXT, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' })}>
             {showKey ? streamKey : streamKey.replace(/./g, '●').slice(0, 20)}
           </span>
-          <button onClick={() => setShowKey(v => !v)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: TEXTM }}>
+          <button onClick={function() { setShowKey(function(v) { return !v; }); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: TEXTM }}>
             {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
           </button>
           <CopyBtn value={streamKey} />
         </div>
-        <div style={{ ...MONO, fontSize: 10, color: GOLD, marginTop: 5 }}>
+        <div style={Object.assign({}, MONO, { fontSize: 10, color: GOLD, marginTop: 5 })}>
           Ingest: {RTMP_INGEST}
         </div>
       </div>
@@ -207,9 +207,9 @@ export default function GreenRoomPreFlight({ asModal, onEnterStage, onClose }) {
       <ZEGOStreamHealthCard roomId={activeRoomId} />
       <GuestQueue roomId={activeRoomId} isHost={true} />
       <LocalVideoTile stream={streamRef.current} audioEnabled={previewMicOn} videoEnabled={previewVideoOn} userName="You" isHost={true} />
-      <OctagonalVideoWindow title="Preview" isMuted={!previewMicOn} isVideoOff={!previewVideoOn} onMicToggle={() => setPreviewMicOn(v => !v)} onVideoToggle={() => setPreviewVideoOn(v => !v)} />
-      <WebRTCSetupBanner error={null} audioEnabled={true} videoEnabled={true} onRetry={() => {}} />
-      <DevicePreview user={user} onDeviceState={() => {}} />
+      <OctagonalVideoWindow title="Preview" isMuted={!previewMicOn} isVideoOff={!previewVideoOn} onMicToggle={function() { setPreviewMicOn(function(v) { return !v; }); }} onVideoToggle={function() { setPreviewVideoOn(function(v) { return !v; }); }} />
+      <WebRTCSetupBanner error={null} audioEnabled={true} videoEnabled={true} onRetry={function() {}} />
+      <DevicePreview user={user} onDeviceState={function() {}} />
 
       {/* Session Token */}
       <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 10, padding: '10px 14px' }}>
@@ -217,7 +217,7 @@ export default function GreenRoomPreFlight({ asModal, onEnterStage, onClose }) {
           Session Token (60m)
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ ...MONO, fontSize: 10, color: TEXTM, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={Object.assign({}, MONO, { fontSize: 10, color: TEXTM, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' })}>
             {token}
           </span>
           <CopyBtn value={token} />
@@ -239,7 +239,7 @@ export default function GreenRoomPreFlight({ asModal, onEnterStage, onClose }) {
           fontFamily: FONT, fontSize: 17, fontWeight: 900,
           letterSpacing: '0.08em', textTransform: 'uppercase',
           transition: 'all 0.3s',
-          boxShadow: allReady ? `0 4px 24px rgba(109,191,126,0.35)` : 'none',
+          boxShadow: allReady ? '0 4px 24px rgba(109,191,126,0.35)' : 'none',
         }}
       >
         {allReady ? '🚀 ENTER STAGE — GO LIVE' : 'COMPLETE ALL TESTS TO CONTINUE'}
@@ -257,7 +257,7 @@ export default function GreenRoomPreFlight({ asModal, onEnterStage, onClose }) {
 
   return (
     <div style={{ minHeight: '100vh', background: BG, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-      <div style={{ width: '100%', maxWidth: 460, background: BG2, border: `1px solid ${GOLD}33`, borderRadius: 20, padding: '24px 20px' }}>
+      <div style={{ width: '100%', maxWidth: 460, background: BG2, border: '1px solid ' + GOLD + '33', borderRadius: 20, padding: '24px 20px' }}>
         {/* Back link */}
         <div style={{ marginBottom: 20 }}>
           <Link to={createPageUrl('GoLive')} style={{ fontFamily: FONT, fontSize: 12, color: TEXTM, textDecoration: 'none', letterSpacing: '0.06em', fontWeight: 700 }}>
@@ -271,7 +271,7 @@ export default function GreenRoomPreFlight({ asModal, onEnterStage, onClose }) {
         <OnlineUsersGrid compact maxVisible={10} />
         <ContentRecommendations />
         <StreamGoals isHost={true} currentTips={goalMetrics.tipTotal} currentSubs={goalMetrics.subCount} currentViewers={0} />
-        <PreStreamCountdown room={null} currentUser={user} onGoLive={() => {}} />
+        <PreStreamCountdown room={null} currentUser={user} onGoLive={function() {}} />
       </div>
     </div>
   );

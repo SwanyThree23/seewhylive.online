@@ -47,7 +47,7 @@ function BattleListItem({ battle, isSelected, onClick }) {
   return (
     <motion.button whileHover={{ x: 3 }} onClick={onClick}
       className="w-full p-3 rounded-xl text-left transition-all"
-      style={{ background: isSelected ? 'rgba(212,175,55,0.08)' : 'rgba(255,255,255,0.02)', border: `1px solid ${isSelected ? 'rgba(212,175,55,0.3)' : 'rgba(212,175,55,0.1)'}` }}>
+      style={{ background: isSelected ? 'rgba(212,175,55,0.08)' : 'rgba(255,255,255,0.02)', border: '1px solid ' + (isSelected ? 'rgba(212,175,55,0.3)' : 'rgba(212,175,55,0.1)') }}>
       <div className="flex items-center justify-between mb-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="font-black text-xs text-white truncate" style={T}>{battle.creator_name}</span>
@@ -55,12 +55,12 @@ function BattleListItem({ battle, isSelected, onClick }) {
           <span className="font-black text-xs text-white truncate" style={T}>{battle.challenger_name}</span>
         </div>
         <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full shrink-0 ml-1"
-          style={{ ...T, background: battle.status === 'active' ? 'rgba(192,57,43,0.15)' : 'rgba(212,175,55,0.1)', border: `1px solid ${battle.status === 'active' ? 'rgba(192,57,43,0.4)' : 'rgba(212,175,55,0.2)'}`, color: battle.status === 'active' ? SCARLET : GOLD }}>
+          style={Object.assign({}, T, { background: battle.status === 'active' ? 'rgba(192,57,43,0.15)' : 'rgba(212,175,55,0.1)', border: '1px solid ' + (battle.status === 'active' ? 'rgba(192,57,43,0.4)' : 'rgba(212,175,55,0.2)'), color: battle.status === 'active' ? SCARLET : GOLD })}>
           {battle.status === 'active' ? '● LIVE' : battle.status}
         </span>
       </div>
       <div className="h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
-        <div className="h-full rounded-full transition-all" style={{ width: `${creatorPct}%`, background: `linear-gradient(90deg, ${GOLD}, ${CRIMSON})` }} />
+        <div className="h-full rounded-full transition-all" style={{ width: creatorPct + '%', background: 'linear-gradient(90deg, ' + GOLD + ', ' + CRIMSON + ')' }} />
       </div>
       <div className="flex justify-between mt-1">
         <span className="text-[10px] font-black" style={{ color: GOLD }}>{creatorScore} pts</span>
@@ -79,32 +79,33 @@ export default function PKBattlePage() {
   var [tab, setTab] = useState('active');
   var [votes, setVotes] = useState({});
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
 
   var { data: activeBattles = [] } = useQuery({
     queryKey: ['activePKBattles'],
-    queryFn: () => base44.entities.PKBattle.filter({ status: ['pending', 'accepted', 'active'] }, '-created_date', 20),
+    queryFn: function() { return base44.entities.PKBattle.filter({ status: ['pending', 'accepted', 'active'] }, '-created_date', 20); },
     refetchInterval: 5000,
   });
 
   var { data: endedBattles = [] } = useQuery({
     queryKey: ['endedPKBattles'],
-    queryFn: () => base44.entities.PKBattle.filter({ status: 'ended' }, '-ended_at', 10),
+    queryFn: function() { return base44.entities.PKBattle.filter({ status: 'ended' }, '-ended_at', 10); },
   });
 
   var { data: creators = [] } = useQuery({
     queryKey: ['allCreators'],
-    queryFn: () => base44.entities.CreatorProfile.list().then(function(p) { return (p && p.slice(0, 10)) || []; }),
+    queryFn: function() { return base44.entities.CreatorProfile.list().then(function(p) { return (p && p.slice(0, 10)) || []; }); },
   });
 
   var battles = tab === 'active' ? activeBattles : endedBattles;
   var displayBattle = selectedBattle || activeBattles[0];
   var activeBattle = displayBattle;
 
-  var totalActiveBattles = activeBattles.filter(b => b.status === 'active').length;
-  var pendingBattles = activeBattles.filter(b => b.status === 'pending').length;
-  var totalPoints = activeBattles.reduce((sum, b) =>
-    sum + (b.creator_tips || 0) + (b.creator_subs || 0) * 10 + (b.challenger_tips || 0) + (b.challenger_subs || 0) * 10, 0);
+  var totalActiveBattles = activeBattles.filter(function(b) { return b.status === 'active'; }).length;
+  var pendingBattles = activeBattles.filter(function(b) { return b.status === 'pending'; }).length;
+  var totalPoints = activeBattles.reduce(function(sum, b) {
+    return sum + (b.creator_tips || 0) + (b.creator_subs || 0) * 10 + (b.challenger_tips || 0) + (b.challenger_subs || 0) * 10;
+  }, 0);
 
   return (
     <div className="min-h-screen pb-10" style={{ background: BG }}>
@@ -119,9 +120,9 @@ export default function PKBattlePage() {
           </div>
         </div>
         {user && (
-          <button onClick={() => setShowInviteModal(true)}
+          <button onClick={function() { setShowInviteModal(true); }}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-black uppercase text-xs"
-            style={{ ...T, background: `linear-gradient(90deg, ${CRIMSON}, ${GOLD})`, border: 'none', color: '#000', cursor: 'pointer' }}>
+            style={Object.assign({}, T, { background: 'linear-gradient(90deg, ' + CRIMSON + ', ' + GOLD + ')', border: 'none', color: '#000', cursor: 'pointer' })}>
             <Plus className="w-3.5 h-3.5" /> Start Battle
           </button>
         )}
@@ -134,13 +135,16 @@ export default function PKBattlePage() {
             { label: 'Live Battles', value: totalActiveBattles, icon: Radio, color: SCARLET },
             { label: 'Pending', value: pendingBattles, icon: Clock, color: GOLD },
             { label: 'Total Points', value: totalPoints.toLocaleString(), icon: TrendingUp, color: '#6DBF7E' },
-          ].map(({ label, value, icon: Icon, color }) => (
+          ].map(function(item) {
+            var label = item.label; var value = item.value; var Icon = item.icon; var color = item.color;
+            return (
             <div key={label} className="p-3 rounded-2xl text-center" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.08)' }}>
-              <Icon className="w-4 h-4 mx-auto mb-1" style={{ color }} />
-              <p className="text-xl font-black" style={{ color, fontFamily: 'Orbitron, monospace' }}>{value}</p>
-              <p className="text-[10px] font-black uppercase" style={{ ...T, color: 'rgba(255,255,255,0.3)' }}>{label}</p>
+              <Icon className="w-4 h-4 mx-auto mb-1" style={{ color: color }} />
+              <p className="text-xl font-black" style={{ color: color, fontFamily: 'Orbitron, monospace' }}>{value}</p>
+              <p className="text-[10px] font-black uppercase" style={Object.assign({}, T, { color: 'rgba(255,255,255,0.3)' })}>{label}</p>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -168,9 +172,9 @@ export default function PKBattlePage() {
                 <p className="font-black text-lg text-white mb-1" style={T}>No Active Battles</p>
                 <p className="text-sm mb-6" style={{ color: 'rgba(255,255,255,0.35)' }}>Be the first to start a battle!</p>
                 {user && (
-                  <button onClick={() => setShowInviteModal(true)}
+                  <button onClick={function() { setShowInviteModal(true); }}
                     className="px-6 py-2.5 rounded-xl font-black uppercase text-sm"
-                    style={{ ...T, background: `linear-gradient(90deg, ${CRIMSON}, ${GOLD})`, border: 'none', color: '#000', cursor: 'pointer' }}>
+                    style={Object.assign({}, T, { background: 'linear-gradient(90deg, ' + CRIMSON + ', ' + GOLD + ')', border: 'none', color: '#000', cursor: 'pointer' })}>
                     Challenge a Creator
                   </button>
                 )}
@@ -187,9 +191,9 @@ export default function PKBattlePage() {
                   { id: 'active', label: 'Active' },
                   { id: 'recent', label: 'Recent' },
                 ].map(t => (
-                  <button key={t.id} onClick={() => { setTab(t.id); setSelectedBattle(null); }}
+                  <button key={t.id} onClick={function() { setTab(t.id); setSelectedBattle(null); }}
                     className="flex-1 py-2.5 text-[11px] font-black uppercase border-b-2 transition-all"
-                    style={{ ...T, color: tab === t.id ? GOLD : 'rgba(255,255,255,0.3)', borderBottomColor: tab === t.id ? GOLD : 'transparent', background: 'transparent' }}>
+                    style={Object.assign({}, T, { color: tab === t.id ? GOLD : 'rgba(255,255,255,0.3)', borderBottomColor: tab === t.id ? GOLD : 'transparent', background: 'transparent' })}>
                     {t.label}
                     {t.id === 'active' && activeBattles.length > 0 && (
                       <span className="ml-1 px-1.5 py-0.5 rounded-full text-[9px]"
@@ -204,14 +208,14 @@ export default function PKBattlePage() {
                     {tab === 'active' ? 'No active battles' : 'No recent battles'}
                   </p>
                 ) : (
-                  battles.map(battle => (
+                  battles.map(function(battle) { return (
                     <BattleListItem
                       key={battle.id}
                       battle={battle}
                       isSelected={displayBattle && displayBattle.id === battle.id}
-                      onClick={() => setSelectedBattle(battle)}
-                    />
-                  ))
+                      onClick={function() { setSelectedBattle(battle); }}
+                    />); }
+                  )
                 )}
               </div>
             </div>
@@ -249,14 +253,14 @@ export default function PKBattlePage() {
 
             {/* CTA for logged-in users */}
             {user && (
-              <div className="rounded-2xl p-4" style={{ background: `${CRIMSON}18`, border: `1px solid ${CRIMSON}40` }}>
+              <div className="rounded-2xl p-4" style={{ background: CRIMSON + '18', border: '1px solid ' + CRIMSON + '40' }}>
                 <h4 className="font-black text-sm mb-1" style={{ color: GOLD, ...T }}>Host a Battle</h4>
                 <p className="text-xs mb-3" style={{ color: 'rgba(255,255,255,0.5)' }}>
                   Challenge a creator. Viewers vote with tips and subs. Biggest score wins.
                 </p>
-                <button onClick={() => setShowInviteModal(true)}
+                <button onClick={function() { setShowInviteModal(true); }}
                   className="w-full py-2 rounded-xl font-black uppercase text-xs"
-                  style={{ ...T, background: `linear-gradient(90deg, ${CRIMSON}, ${GOLD})`, border: 'none', color: '#000', cursor: 'pointer' }}>
+                  style={Object.assign({}, T, { background: 'linear-gradient(90deg, ' + CRIMSON + ', ' + GOLD + ')', border: 'none', color: '#000', cursor: 'pointer' })}>
                   Challenge Now
                 </button>
               </div>
@@ -267,7 +271,7 @@ export default function PKBattlePage() {
 
       <PKInviteModal
         isOpen={showInviteModal}
-        onClose={() => setShowInviteModal(false)}
+        onClose={function() { setShowInviteModal(false); }}
         creators={creators}
       />
       <SwanAIRecommendations roomId={(activeBattle && activeBattle.id) || null} currentLayout="battle" viewerCount={(battles && battles.length) || 0} />
