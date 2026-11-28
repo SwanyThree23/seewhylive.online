@@ -408,7 +408,7 @@ function LiveCameraTile({ localStream, videoEnabled, screenStream, isSpeaking, n
       {/* Mirror toggle + PiP buttons */}
       <div className="absolute top-3 right-3 flex items-center gap-1">
         {!screenStream && localStream && videoEnabled && (
-          <button onClick={() => setMirrored(function(v) { return !v; })} title={mirrored ? 'Disable mirror' : 'Enable mirror'}
+          <button onClick={function() { setMirrored(function(v) { return !v; }); }} title={mirrored ? 'Disable mirror' : 'Enable mirror'}
             className="w-7 h-7 flex items-center justify-center rounded-lg"
             style={{ background: mirrored ? 'rgba(212,175,55,0.25)' : 'rgba(0,0,0,0.45)', border: '1px solid ' + (mirrored ? 'rgba(212,175,55,0.5)' : 'rgba(255,255,255,0.15)') }}>
             <FlipHorizontal2 className="w-3.5 h-3.5" style={{ color: mirrored ? GOLD : 'rgba(255,255,255,0.6)' }} />
@@ -619,7 +619,7 @@ export default function BroadcastStudio() {
 
   // Elapsed timer for clip timestamps
   useEffect(function() {
-    var iv = setInterval(() => setElapsed(function(s) { return s + 1; }), 1000);
+    var iv = setInterval(function() { setElapsed(function(s) { return s + 1; }); }, 1000);
     return function() { clearInterval(iv); };
   }, []);
 
@@ -809,13 +809,13 @@ export default function BroadcastStudio() {
 
   var toggleScreenShare = useCallback(async function() {
     if (screenEnabled && screenStream) {
-      screenStream.getTracks().forEach(t => t.stop());
+      screenStream.getTracks().forEach(function(t) { t.stop(); });
       setScreenStream(null);
       setScreenEnabled(false);
       var camTrack = localStreamRef2.current && localStreamRef2.current.getVideoTracks()[0];
       if (camTrack) {
-        peersRef.current.forEach(({ pc }) => {
-          var sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        peersRef.current.forEach(function(ref) { var pc = ref.pc;
+          var sender = pc.getSenders().find(function(s) { return s.track && s.track.kind === 'video'; });
           if (sender) sender.replaceTrack(camTrack).catch(function() {});
         });
       }
@@ -829,16 +829,16 @@ export default function BroadcastStudio() {
         setScreenEnabled(false);
         var camTrack = localStreamRef2.current && localStreamRef2.current.getVideoTracks()[0];
         if (camTrack) {
-          peersRef.current.forEach(({ pc }) => {
-            var s = pc.getSenders().find(s2 => s2.track && s2.track.kind === 'video');
+          peersRef.current.forEach(function(ref) { var pc = ref.pc;
+            var s = pc.getSenders().find(function(s2) { return s2.track && s2.track.kind === 'video'; });
             if (s) s.replaceTrack(camTrack).catch(function() {});
           });
         }
       };
       setScreenStream(stream);
       setScreenEnabled(true);
-      peersRef.current.forEach(({ pc }) => {
-        var sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+      peersRef.current.forEach(function(ref) { var pc = ref.pc;
+        var sender = pc.getSenders().find(function(s) { return s.track && s.track.kind === 'video'; });
         if (sender) sender.replaceTrack(screenTrack).catch(function() {});
       });
     } catch {
@@ -855,7 +855,7 @@ export default function BroadcastStudio() {
     announcedRef.current = true;
     if (announceRef.current) announceRef.current(user.id);
   }, [localStream, (user && user.id)]);
-  useEffect(() => function() { if (leaveRef.current) leaveRef.current(); }, []);
+  useEffect(function() { return function() { if (leaveRef.current) leaveRef.current(); }; }, []);
 
   var [hypeLevel, setHypeLevel] = useState(0);
 
@@ -926,7 +926,7 @@ export default function BroadcastStudio() {
   });
   useVoiceAgentRuntime({ chatMessage: chatMessages[chatMessages.length - 1] || null });
 
-  var onTimeSync = useCallback((data) => setSyncData(data), []);
+  var onTimeSync = useCallback(function(data) { setSyncData(data); }, []);
   var { pushState } = useSyncEngine({ party, isController: canManage, onTimeSync });
 
   // Auto-join as member
@@ -956,14 +956,14 @@ export default function BroadcastStudio() {
   }, [(party && party.id), (user && user.id)]);
 
   // Leave on unmount
-  useEffect(() => function() {
+  useEffect(function() { return function() {
     if (!(party && party.id) || !(user && user.id)) return;
     base44.entities.WatchPartyMember.filter({ party_id: party.id, user_id: user.id, is_active: true })
-      .then(ms => ms.forEach(m => base44.entities.WatchPartyMember.update(m.id, { is_active: false, left_at: new Date().toISOString() }).catch(function() {}))).catch(function() {});
-  }, [(party && party.id), (user && user.id)]);
+      .then(function(ms) { ms.forEach(function(m) { base44.entities.WatchPartyMember.update(m.id, { is_active: false, left_at: new Date().toISOString() }).catch(function() {}); }); }).catch(function() {});
+  }; }, [(party && party.id), (user && user.id)]);
 
   var createMut = useMutation({
-    mutationFn: async ({ title, videoUrl, mode }) => {
+    mutationFn: async function(opts) { var title = opts.title; var videoUrl = opts.videoUrl; var mode = opts.mode;
       var safeUrl = (videoUrl && isSafeUrl(videoUrl)) ? videoUrl : '';
       var type = safeUrl ? detectVideoType(safeUrl) : 'live';
       var p = await base44.entities.WatchParty.create({
@@ -979,7 +979,7 @@ export default function BroadcastStudio() {
       });
       return { party: p, mode };
     },
-    onSuccess: ({ party: p, mode }) => {
+    onSuccess: function(res) { var p = res.party; var mode = res.mode;
       setStudioMode(mode);
       if ((user && user.id)) {
         base44.entities.Activity.create({
@@ -990,11 +990,11 @@ export default function BroadcastStudio() {
       }
       window.location.href = window.location.pathname + '?id=' + p.id;
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
   var endMut = useMutation({
-    mutationFn: () => base44.entities.WatchParty.update(partyId, { status: 'ended' }),
+    mutationFn: function() { return base44.entities.WatchParty.update(partyId, { status: 'ended' }); },
     onSuccess: function() {
       toast.success('Broadcast ended');
       if ((user && user.id)) {
@@ -1006,7 +1006,7 @@ export default function BroadcastStudio() {
       }
       setSearchParams({});
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
   // ── AI Music handlers ────────────────────────────────────────────────────
@@ -1098,7 +1098,7 @@ export default function BroadcastStudio() {
       toast.success('Invite link copied!');
       setLinkCopied(true);
       setTimeout(function() { setLinkCopied(false); }, 2000);
-    }).catch(() => toast.error('Copy failed.'));
+    }).catch(function() { toast.error('Copy failed.'); });
   };
 
   var kickMember = async function(member) {
@@ -1159,7 +1159,7 @@ export default function BroadcastStudio() {
 
   // ── Create screen ────────────────────────────────────────────────────────
   if (!partyId) {
-    return <CreateScreen onSubmit={(args) => createMut.mutate(args)} isPending={createMut.isPending} />;
+    return <CreateScreen onSubmit={function(args) { createMut.mutate(args); }} isPending={createMut.isPending} />;
   }
 
   if (!party) {
@@ -1177,9 +1177,9 @@ export default function BroadcastStudio() {
       <RoomEntryGate
         role={entryRole}
         user={user}
-        onPass={() => setEntryPassed(true)}
-        onRoleDowngrade={() => setEntryPassed(true)}
-        onExit={() => window.history.back()}
+        onPass={function() { setEntryPassed(true); }}
+        onRoleDowngrade={function() { setEntryPassed(true); }}
+        onExit={function() { window.history.back(); }}
       />
     );
   }
@@ -1211,7 +1211,7 @@ export default function BroadcastStudio() {
 
         {/* Row 1: panel toggle | title + badges | right actions */}
         <div className="flex items-center gap-2 px-3 h-12">
-          <button onClick={function() { setLeftOpen(v => !v); }}
+          <button onClick={function() { setLeftOpen(function(v) { return !v; }); }}
             className="w-8 h-8 flex items-center justify-center rounded-xl shrink-0 transition-all active:scale-95"
             style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.5)' }}>
             {leftOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
@@ -1240,7 +1240,7 @@ export default function BroadcastStudio() {
             <div className="flex items-end gap-0.5 px-1.5 py-1 rounded-lg"
               style={{ background: 'rgba(0,0,0,0.35)' }}
               title={'Network: ' + netLabel + (netRtt ? (' · ' + netRtt + 'ms') : '')}>
-              {[0,1,2,3].map(i => (
+              {[0,1,2,3].map(function(i) { return (
                 <div key={i} style={{
                   width: 4, borderRadius: 2,
                   height: 4 + i * 3,
@@ -1248,14 +1248,14 @@ export default function BroadcastStudio() {
                     ? (netBars >= 3 ? '#6DBF7E' : netBars >= 2 ? '#D4AF37' : '#C0392B')
                     : 'rgba(255,255,255,0.15)',
                 }} />
-              ))}
+              ); })}
             </div>
             <button onClick={copyLink}
               className="w-8 h-8 flex items-center justify-center rounded-xl transition-all active:scale-95"
               style={{ background: 'rgba(212,175,55,0.08)', color: GOLD }} title="Copy invite link">
               <Copy className="w-3.5 h-3.5" />
             </button>
-            <button onClick={function() { setTheaterMode(v => !v); }}
+            <button onClick={function() { setTheaterMode(function(v) { return !v; }); }}
               className="w-8 h-8 flex items-center justify-center rounded-xl transition-all active:scale-95"
               style={{ background: theaterMode ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.05)', color: theaterMode ? GOLD : 'rgba(255,255,255,0.4)' }}>
               {theaterMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
@@ -1277,7 +1277,7 @@ export default function BroadcastStudio() {
                   }).then(function() {
                     qc.invalidateQueries({ queryKey: ['broadcast-party', partyId] });
                     setStudioMode('watch');
-                  }).catch(() => toast.error('Failed to update video.'));
+                  }).catch(function() { toast.error('Failed to update video.'); });
                 }}
               />
             )}
@@ -1570,16 +1570,16 @@ export default function BroadcastStudio() {
               </span>
               {slowMode && (
                 <div className="flex items-center gap-1 mr-2">
-                  {[10, 30, 60].map(s => (
+                  {[10, 30, 60].map(function(s) { return (
                     <button key={s} onClick={function() { setSlowModeCooldown(s); }}
                       className="text-[11px] px-1.5 py-0.5 rounded-full"
                       style={{ background: slowModeCooldown === s ? 'rgba(201,168,76,0.2)' : 'rgba(255,255,255,0.05)', color: slowModeCooldown === s ? '#C9A84C' : 'rgba(255,255,255,0.3)', border: slowModeCooldown === s ? '1px solid rgba(201,168,76,0.3)' : '1px solid rgba(255,255,255,0.07)', fontFamily: 'Barlow Condensed, sans-serif' }}>
                       {s}s
                     </button>
-                  ))}
+                  ); })}
                 </div>
               )}
-              <button className="tap-44" aria-label="Toggle slow mode" onClick={function() { setSlowMode(v => !v); }}
+              <button className="tap-44" aria-label="Toggle slow mode" onClick={function() { setSlowMode(function(v) { return !v; }); }}
                 style={{ position: 'relative', width: 36, height: 20, borderRadius: 10, background: slowMode ? '#C9A84C' : 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}
               >
                 <div style={{ position: 'absolute', top: 2, left: slowMode ? 18 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} />
@@ -1611,16 +1611,16 @@ export default function BroadcastStudio() {
               network={previewNetwork}
             />
             {[
-              { icon: '🎁', label: 'Gifts',    action: () => setGiftOpen(true) },
-              { icon: '👥', label: 'Invite',   action: () => setShowInviteSheet(true) },
-              { icon: '⚔️', label: 'PK',       action: () => setShowPKBattleModal(true) },
-              { icon: '🚪', label: 'Breakout', action: () => setShowBreakoutRooms(true) },
-              { icon: '📢', label: 'Share',    action: () => setShowShareModal(true) },
-              { icon: '⚡', label: 'Activity', action: () => setShowActivitySidebar(v => !v) },
+              { icon: '🎁', label: 'Gifts',    action: function() { setGiftOpen(true); } },
+              { icon: '👥', label: 'Invite',   action: function() { setShowInviteSheet(true); } },
+              { icon: '⚔️', label: 'PK',       action: function() { setShowPKBattleModal(true); } },
+              { icon: '🚪', label: 'Breakout', action: function() { setShowBreakoutRooms(true); } },
+              { icon: '📢', label: 'Share',    action: function() { setShowShareModal(true); } },
+              { icon: '⚡', label: 'Activity', action: function() { setShowActivitySidebar(function(v) { return !v; }); } },
               { icon: '📊', label: 'Poll',     action: function() { navigate(createPageUrl('PollManager')); } },
-              { icon: '🔔', label: 'Alert',    action: () => toast.info('Alert sent to audience!') },
+              { icon: '🔔', label: 'Alert',    action: function() { toast.info('Alert sent to audience!'); } },
               { icon: '🎵', label: 'Music',    action: function() { navigate(createPageUrl('AIMusic')); } },
-            ].map(item => (
+            ].map(function(item) { return (
               <button key={item.label}
                 onClick={item.action}
                 className="flex flex-col items-center gap-0.5 shrink-0 transition-all hover:opacity-80"
@@ -1631,7 +1631,7 @@ export default function BroadcastStudio() {
                 </div>
                 <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>{item.label}</span>
               </button>
-            ))}
+            ); })}
           </div>
 
           {/* Tab content */}
@@ -1745,12 +1745,12 @@ export default function BroadcastStudio() {
             color:vodRecording?'#C0392B':'rgba(255,255,255,0.4)',fontSize:14}}>
           {vodRecording?'⏹':'⏺'}</button>)}
         {vodRecording&&(<span style={{fontSize:11,fontWeight:900,color:'#C0392B',fontFamily:'Barlow Condensed,sans-serif'}}>{formatDuration(vodDuration)}</span>)}
-        {isHost&&(<button onClick={()=>triggerHighlightClip(1)}
+        {isHost&&(<button onClick={function(){triggerHighlightClip(1);}}
           title="Save clip marker now (C)"
           style={{display:'flex',alignItems:'center',justifyContent:'center',width:44,height:44,minWidth:44,minHeight:44,borderRadius:12,cursor:'pointer',
             background:'rgba(212,175,55,0.1)',border:'1px solid rgba(212,175,55,0.3)',color:GOLD,fontSize:14}}>
           🎬</button>)}
-        {!vodRecording&&vodBlobUrl&&(<button onClick={()=>downloadRecording((party && party.title)?(party.title.slice(0,40) + '.webm'):'recording.webm')}
+        {!vodRecording&&vodBlobUrl&&(<button onClick={function(){downloadRecording((party && party.title)?(party.title.slice(0,40) + '.webm'):'recording.webm');}}
           title="Download recording"
           style={{display:'flex',alignItems:'center',justifyContent:'center',width:44,height:44,minWidth:44,minHeight:44,borderRadius:12,cursor:'pointer',
             background:'rgba(109,191,126,0.15)',border:'1px solid rgba(109,191,126,0.4)',color:'#6DBF7E',fontSize:13}}>
@@ -1772,14 +1772,14 @@ export default function BroadcastStudio() {
         )}
       </div>
 
-      <PreJoinSettingsModal open={showPreflight} onClose={() => setShowPreflight(false)} stream={localStream} devices={{ cameras: [] }} onCameraChange={function(id) { replaceVideoDevice(id); try { if (id) localStorage.setItem('swl_pref_cam', id); } catch {}; }} onResolutionChange={(res) => reacquireMedia({ resolution: res })} />
+      <PreJoinSettingsModal open={showPreflight} onClose={function() { setShowPreflight(false); }} stream={localStream} devices={{ cameras: [] }} onCameraChange={function(id) { replaceVideoDevice(id); try { if (id) localStorage.setItem('swl_pref_cam', id); } catch (e) {}; }} onResolutionChange={function(res) { reacquireMedia({ resolution: res }); }} />
       <LiveCaptionOverlay stream={localStream} />
       {showCameraPicker && (
         <CameraSourcePicker
           currentStream={localStream}
           onSelect={function(stream, meta) {
             // Release picker's own acquired stream tracks
-            if (stream) stream.getVideoTracks().forEach(t => t.stop());
+            if (stream) stream.getVideoTracks().forEach(function(t) { t.stop(); });
             if ((meta && meta.deviceId)) {
               // replaceVideoDevice updates localStream state; useWebRTCPeers auto-replaces
               // sender tracks when localStream changes
@@ -1788,7 +1788,7 @@ export default function BroadcastStudio() {
             }
             setShowCameraPicker(false);
           }}
-          onClose={() => setShowCameraPicker(false)}
+          onClose={function() { setShowCameraPicker(false); }}
         />
       )}
 
@@ -1802,14 +1802,14 @@ export default function BroadcastStudio() {
           roomId={partyId}
           isHost={isHost}
           sessionId={(user && user.id)}
-          onViewerUpdate={function(n) { setLiveViewers(n); setPeakViewers(p => Math.max(p, n)); }}
-          onTipReceived={function(msg) { var amt = msg.tip_amount || 0; if (amt > 0) setTipTotal(prev => prev + amt); }}
+          onViewerUpdate={function(n) { setLiveViewers(n); setPeakViewers(function(p) { return Math.max(p, n); }); }}
+          onTipReceived={function(msg) { var amt = msg.tip_amount || 0; if (amt > 0) setTipTotal(function(prev) { return prev + amt; }); }}
         />
       )}
 
       <GiftShop
         isOpen={giftOpen}
-        onClose={() => setGiftOpen(false)}
+        onClose={function() { setGiftOpen(false); }}
         roomId={partyId}
         user={user}
         creatorId={(party && party.host_id)}
@@ -1818,13 +1818,13 @@ export default function BroadcastStudio() {
           var senderName = (sender && sender.full_name) || (sender && sender.email) || 'You';
           var amount = (gift && gift.price) || 0;
           setGiftEvent({ id: Date.now(), gift, senderName });
-          setSuperchats(prev => [...prev, { id: Date.now(), senderName, amount, emoji: (gift && gift.emoji) }]);
-          if (amount > 0) setTipTotal(prev => prev + amount);
+          setSuperchats(function(prev) { return prev.concat([{ id: Date.now(), senderName: senderName, amount: amount, emoji: (gift && gift.emoji) }]); });
+          if (amount > 0) setTipTotal(function(prev) { return prev + amount; });
           setGiftOpen(false);
         }}
       />
 
-      <GiftAnimation event={giftEvent} onDone={() => setGiftEvent(null)} />
+      <GiftAnimation event={giftEvent} onDone={function() { setGiftEvent(null); }} />
       <SwanAIRecommendations roomId={partyId} currentLayout="studio" viewerCount={members.length} />
       <MilestoneAlerts userId={(user && user.id)} roomId={partyId} />
       {(user && user.id) && <AlertConfig creatorId={user.id} />}
@@ -1834,7 +1834,7 @@ export default function BroadcastStudio() {
       {user && <ZEGOConfigPanel user={user} />}
       {partyId && <RealtimeLeaderboard roomId={partyId} creatorId={(party && party.host_id) || (user && user.id)} />}
       {partyId && <LiveTranscription isLive={true} roomId={partyId} stream={localStream} />}
-      {showViewerControls && partyId && <ViewerControlsPanel roomId={partyId} currentUser={user} onClose={() => setShowViewerControls(false)} />}
+      {showViewerControls && partyId && <ViewerControlsPanel roomId={partyId} currentUser={user} onClose={function() { setShowViewerControls(false); }} />}
       {partyId && (user && user.id) && <VirtualCurrencyTips roomId={partyId} creatorId={(party && party.host_id) || (user && user.id)} currentUser={user} isHost={isHost} />}
       {partyId && <GoldenWall roomId={partyId} />}
       {isHost && partyId && <StreamerGoalsWidget creatorId={(party && party.host_id) || (user && user.id)} roomId={partyId} isCreator={isHost} embedded={true} />}
@@ -1844,7 +1844,7 @@ export default function BroadcastStudio() {
       {partyId && <GiftLeaderboard roomId={partyId} />}
       {isHost && <SubscriptionManager creatorId={(party && party.host_id) || (user && user.id)} />}
       {partyId && <TipAlert roomId={partyId} recipientId={(party && party.host_id) || (user && user.id)} />}
-      {!isHost && partyId && <TippingModal isOpen={showTippingModal} onClose={() => setShowTippingModal(false)} recipient={{ id: (party && party.host_id) }} roomId={partyId} />}
+      {!isHost && partyId && <TippingModal isOpen={showTippingModal} onClose={function() { setShowTippingModal(false); }} recipient={{ id: (party && party.host_id) }} roomId={partyId} />}
       {partyId && <LiveAuctionWidget creatorId={(party && party.host_id) || (user && user.id)} roomId={partyId} isCreator={isHost} currentUser={user} />}
       <MerchWidget />
       <NotificationBell />
@@ -1856,7 +1856,7 @@ export default function BroadcastStudio() {
       {partyId && <RewardShop creatorId={(party && party.host_id) || (user && user.id)} roomId={partyId} currentUser={user} />}
       {!isHost && (user && user.id) && <ViewerLoyaltyCard userId={user.id} creatorId={(party && party.host_id) || (user && user.id)} compact={true} />}
       {partyId && <GreenroomQueue roomId={partyId} isHost={isHost} />}
-      {isHost && <StreamingPresets onApply={(p) => reacquireMedia({ resolution: p.resolution })} />}
+      {isHost && <StreamingPresets onApply={function(p) { reacquireMedia({ resolution: p.resolution }); }} />}
       {partyId && <EmbedPlayer roomId={partyId} creatorName={(user && user.full_name) || ''} streamTitle={(party && party.title) || 'Live Stream'} viewerCount={members.length} />}
       <LiveTranslationWidget chatMessage={(chatMessages[chatMessages.length - 1] && chatMessages[chatMessages.length - 1].content) || null} onTranslation={function() {}} />
       {isHost && (user && user.id) && <RecordingManager userId={user.id} />}
@@ -1866,7 +1866,7 @@ export default function BroadcastStudio() {
       {partyId && <InteractivePollWidget roomId={partyId} isHost={isHost} />}
       {isHost && <StreamMetadataEditor initialTitle={(party && party.title) || 'Live Stream'} initialCategory={'entertainment'} />}
       {isHost && <StreamerMonetizationCenter />}
-      {!isHost && showGiftShop && partyId && <AnimatedGiftShop recipientId={(party && party.host_id) || (user && user.id)} roomId={partyId} onClose={() => setShowGiftShop(false)} />}
+      {!isHost && showGiftShop && partyId && <AnimatedGiftShop recipientId={(party && party.host_id) || (user && user.id)} roomId={partyId} onClose={function() { setShowGiftShop(false); }} />}
       {isHost && (user && user.id) && <VirtualGoodsStore userId={user.id} />}
       {isHost && <SoundAlertsManager creatorId={(party && party.host_id) || (user && user.id)} />}
       <ShareToSocial content={{ title: (party && party.title) || 'Broadcast on SeeWhy LIVE', url: window.location.href }} />
@@ -1875,7 +1875,7 @@ export default function BroadcastStudio() {
       {isHost && partyId && <AutomatedHighlightReels streamSession={{room_id: partyId}} />}
       {partyId && <PerformanceDashboard roomId={partyId} sessionId={partyId} />}
       <StreamHealthDashboard isLive={partyId != null} />
-      {!isHost && partyId && <QuickTip recipientId={(party && party.host_id) || (user && user.id)} recipientName={''} onTipSent={(amount) => setTipTotal(t => t + Math.floor(amount || 0))} />}
+      {!isHost && partyId && <QuickTip recipientId={(party && party.host_id) || (user && user.id)} recipientName={''} onTipSent={function(amount) { setTipTotal(function(t) { return t + Math.floor(amount || 0); }); }} />}
       {isHost && <LowerThirdsBanner onBannerChange={function(b) { if (partyId) base44.entities.WatchParty.update(partyId, { lower_thirds_text: b.text, lower_thirds_enabled: b.enabled }).catch(function() {}); }} />}
       {isHost && <SceneSwitcher activeScene={activeScene} onSceneChange={function(s) { setActiveScene(s); if ((s === 'screen' || s === 'pip') && !screenEnabled) setScreenEnabled(true); else if (s === 'camera' && screenEnabled) setScreenEnabled(false); }} />}
       <NotificationHub />
@@ -1886,7 +1886,7 @@ export default function BroadcastStudio() {
       {isHost && partyId && <AIStreamSummary roomId={partyId} isHost={isHost} streamTitle={(party && party.title) || ''} viewerCount={members.length} elapsedSeconds={elapsed} />}
       {isHost && <ChatModeration collapsed={true} />}
       <BrandChyron />
-      {!isHost && showWhisperPanel && partyId && (user && user.id) && <WhisperPanel roomId={partyId} currentUser={user} recipientId={(party && party.host_id) || (user && user.id)} recipientName={''} onClose={() => setShowWhisperPanel(false)} />}
+      {!isHost && showWhisperPanel && partyId && (user && user.id) && <WhisperPanel roomId={partyId} currentUser={user} recipientId={(party && party.host_id) || (user && user.id)} recipientName={''} onClose={function() { setShowWhisperPanel(false); }} />}
       <HostAlertCenter />
       {partyId && <AICopilotSidebar roomId={partyId} isHost={isHost} viewerCount={members.length} />}
       {isHost && partyId && <EnhancedPollingSystem roomId={partyId} hostId={(party && party.host_id) || (user && user.id)} isHost={isHost} />}
@@ -1895,28 +1895,28 @@ export default function BroadcastStudio() {
       {isHost && <LocalVideoTile stream={localStream} audioEnabled={audioEnabled} videoEnabled={videoEnabled} userName={(user && user.full_name) || ''} isHost={isHost} isSpeaking={isSpeaking} />}
       {isHost && <OctagonalVideoWindow title={'My Camera'} isMuted={!audioEnabled} isVideoOff={!videoEnabled} onMicToggle={handleToggleAudio} onVideoToggle={toggleVideo} />}
       {isHost && <AudioPanel micMuted={!audioEnabled} onMicToggle={handleToggleAudio} participants={members} />}
-      {isHost && <EvmuxWebSource isActive={showEvmux} onClose={() => setShowEvmux(false)} />}
+      {isHost && <EvmuxWebSource isActive={showEvmux} onClose={function() { setShowEvmux(false); }} />}
       {partyId && <LivePollOverlay roomId={partyId} currentUser={user} isHost={isHost} position={'bottom-left'} />}
       {isHost && <StripeConnectButton creatorId={(party && party.host_id) || (user && user.id)} />}
       {!isHost && (user && user.id) && <StripeSubscribeButton creatorId={(party && party.host_id) || (user && user.id)} creatorName={''} currentUserId={user.id} />}
       {<SubscriptionTiers communityId={null} userId={(user && user.id)} />}
       {party && <WatchPartyAnalytics party={party} members={members} pollCount={0} reactionCount={0} />}
-      {partyId && (user && user.id) && <ZEGOGuestJoin roomId={partyId} userId={user.id} userName={(user && user.full_name) || ''} onJoined={() => toast.success('Joined stream successfully!')} />}
-      {partyId && <PaymentMethodSelector creatorId={(party && party.host_id) || (user && user.id)} roomId={partyId} onPaymentComplete={() => toast.success('Payment complete!')} />}
+      {partyId && (user && user.id) && <ZEGOGuestJoin roomId={partyId} userId={user.id} userName={(user && user.full_name) || ''} onJoined={function() { toast.success('Joined stream successfully!'); }} />}
+      {partyId && <PaymentMethodSelector creatorId={(party && party.host_id) || (user && user.id)} roomId={partyId} onPaymentComplete={function() { toast.success('Payment complete!'); }} />}
       {isHost && <CreatorTierManager creatorId={(party && party.host_id) || (user && user.id)} />}
       {(user && user.id) && <TierBadge tier={null} size={'sm'} showName={false} />}
       {(user && user.id) && <LoyaltyBadge userId={user.id} creatorId={(party && party.host_id) || (user && user.id)} />}
-      {partyId && <GuestGrid participants={members} isHost={isHost} onInvite={() => navigator.clipboard.writeText(window.location.href).then(() => toast.success('Invite link copied!')).catch(function() {})} hostId={(user && user.id)} speakingIds={speakingIds} />}
+      {partyId && <GuestGrid participants={members} isHost={isHost} onInvite={function() { navigator.clipboard.writeText(window.location.href).then(function() { toast.success('Invite link copied!'); }).catch(function() {}); }} hostId={(user && user.id)} speakingIds={speakingIds} />}
       {isHost && partyId && <EnhancedRoomControls isHost={isHost} roomData={party} micMuted={!audioEnabled} onMicToggle={handleToggleAudio} onAudioSettingsChange={function(s) { if (s.noiseSuppression !== undefined) setNoiseSupp(s.noiseSuppression); if (s.echoCancellation !== undefined) setEchoCan(s.echoCancellation); }} />}
       <CollabPlaylist isHost={isHost} currentUser={user} onPlayVideo={function(url) { if (isHost && partyId) base44.entities.WatchParty.update(partyId, { video_url: url, current_time: 0, playback_state: 'paused', updated_at_ms: Date.now() }).catch(function() {}); }} />
       <YouTubeDiscovery />
-      <ActivitySidebar isOpen={showActivitySidebar} onClose={() => setShowActivitySidebar(false)} />
-      {showGlobalSearch && <GlobalSearch onClose={() => setShowGlobalSearch(false)} />}
-      {partyId && <PayPerViewGate roomId={partyId} ppvPrice={4.99} onPurchase={() => toast.success('Content unlocked!')} />}
+      <ActivitySidebar isOpen={showActivitySidebar} onClose={function() { setShowActivitySidebar(false); }} />
+      {showGlobalSearch && <GlobalSearch onClose={function() { setShowGlobalSearch(false); }} />}
+      {partyId && <PayPerViewGate roomId={partyId} ppvPrice={4.99} onPurchase={function() { toast.success('Content unlocked!'); }} />}
       <PaywallGate isHost={isHost} streamTitle={(party && party.title) || ''} onUnlock={function() {}} isUnlocked={true} />
       {partyId && <SubscriptionGate creatorId={(party && party.host_id) || (user && user.id)} roomId={partyId} />}
-      {showModerationAppeal && partyId && <ModerationAppealPanel flagId={null} messageId={null} roomId={partyId} onClose={() => setShowModerationAppeal(false)} />}
-      {isHost && <GuestStreamingPermissions participant={null} isHost={isHost} onPermissionChange={() => toast.success('Permissions updated')} />}
+      {showModerationAppeal && partyId && <ModerationAppealPanel flagId={null} messageId={null} roomId={partyId} onClose={function() { setShowModerationAppeal(false); }} />}
+      {isHost && <GuestStreamingPermissions participant={null} isHost={isHost} onPermissionChange={function() { toast.success('Permissions updated'); }} />}
       {isHost && partyId && <MultiStreamConfig roomId={partyId} isHost={isHost} />}
       {partyId && <VdoNinjaGuestLink roomId={partyId} />}
       <WebRTCSetupBanner error={mediaError} audioEnabled={audioEnabled} videoEnabled={videoEnabled} onRetry={reacquireMedia} />
@@ -1927,10 +1927,10 @@ export default function BroadcastStudio() {
       {party && <PreStreamCountdown room={party} currentUser={user} onGoLive={function() { if (isHost && partyId) base44.entities.WatchParty.update(partyId, { status: 'live' }).catch(function() {}); }} />}
       <PrivatePanel isHost={isHost} currentUser={user} />
       {partyId && <StreamChatbot roomId={partyId} isHost={isHost} elapsedSeconds={elapsed} hostName={(user && user.full_name) || ''} room={party} />}
-      {partyId && <StreamEventBus roomId={partyId} isHost={isHost} sessionId={partyId} onViewerUpdate={setBusViewerCount} onTipReceived={msg => setTipTotal(t => t + Math.floor((msg && msg.tip_amount) || 0))} onMessageReceived={function(msg) { if ((msg && msg.content)) setChatMessages(prev => [...prev, msg]); }} />}
+      {partyId && <StreamEventBus roomId={partyId} isHost={isHost} sessionId={partyId} onViewerUpdate={setBusViewerCount} onTipReceived={function(msg) { setTipTotal(function(t) { return t + Math.floor((msg && msg.tip_amount) || 0); }); }} onMessageReceived={function(msg) { if ((msg && msg.content)) setChatMessages(function(prev) { return prev.concat([msg]); }); }} />}
       {partyId && <TippingOverlay roomId={partyId} creatorId={(party && party.host_id) || (user && user.id)} isVisible={true} />}
       {partyId && <UnifiedChat roomId={partyId} currentUser={user} isHost={isHost} />}
-      {isHost && partyId && <AIPersonaCustomizer roomId={partyId} sessionId={partyId} onCustomized={() => toast.success('AI persona configured!')} />}
+      {isHost && partyId && <AIPersonaCustomizer roomId={partyId} sessionId={partyId} onCustomized={function() { toast.success('AI persona configured!'); }} />}
       {isHost && <AudioMixer micMuted={!audioEnabled} onMicToggle={handleToggleAudio} />}
       {isHost && <EnhancedAudioMixer micMuted={!audioEnabled} onMicToggle={handleToggleAudio} onAudioSettingsChange={function(s) { if (s.noiseSuppression !== undefined) setNoiseSupp(s.noiseSuppression); if (s.echoCancellation !== undefined) setEchoCan(s.echoCancellation); }} stream={localStream} />}
       {isHost && <ScreenSharePanel isSharing={screenEnabled} onStartShare={toggleScreenShare} onStopShare={toggleScreenShare} />}
@@ -1941,7 +1941,7 @@ export default function BroadcastStudio() {
       {isHost && partyId && <GuestConnector roomId={partyId} roomName={''} />}
       {partyId && <InteractivePollingSystem roomId={partyId} isHost={isHost} currentUser={user} />}
       {partyId && <LeaderboardPanel roomId={partyId} />}
-      {partyId && <MobileStreamControls micMuted={!audioEnabled} onMicToggle={handleToggleAudio} onReact={(emoji) => setReactEmoji({ emoji, ts: Date.now() })} onQuickTip={() => !isHost && setShowTippingModal(true)} onWebSource={isHost ? () => setShowEvmux(true) : undefined} onClip={isHost ? () => setShowClipCreator(true) : undefined} onPoll={isHost ? () => setActiveTab('polls') : undefined} onRaid={isHost ? () => setRaidTick(t => t + 1) : undefined} onGoal={isHost ? () => setGoalTick(t => t + 1) : undefined} roomId={partyId} />}
+      {partyId && <MobileStreamControls micMuted={!audioEnabled} onMicToggle={handleToggleAudio} onReact={function(emoji) { setReactEmoji({ emoji: emoji, ts: Date.now() }); }} onQuickTip={function() { if (!isHost) setShowTippingModal(true); }} onWebSource={isHost ? function() { setShowEvmux(true); } : undefined} onClip={isHost ? function() { setShowClipCreator(true); } : undefined} onPoll={isHost ? function() { setActiveTab('polls'); } : undefined} onRaid={isHost ? function() { setRaidTick(function(t) { return t + 1; }); } : undefined} onGoal={isHost ? function() { setGoalTick(function(t) { return t + 1; }); } : undefined} roomId={partyId} />}
       {(user && user.id) && <PointsNotification userId={user.id} />}
       {partyId && (user && user.id) && <EngagementBadgesDisplay roomId={partyId} userId={user.id} creatorId={(party && party.host_id) || (user && user.id)} />}
       {partyId && <ChatOverlay roomId={partyId} isVisible={true} />}
@@ -1999,26 +1999,26 @@ export default function BroadcastStudio() {
         { key: '?',     label: 'Show keyboard shortcuts' },
       ]} />
       {!isHost && partyId && user && <TipWidget roomId={partyId} hostId={(party && party.host_id)} currentUser={user} />}
-      <InviteSheet isOpen={showInviteSheet} onClose={() => setShowInviteSheet(false)} roomId={partyId} roomTitle={(party && party.title) || ''} isHost={isHost} isCoHost={false} />
+      <InviteSheet isOpen={showInviteSheet} onClose={function() { setShowInviteSheet(false); }} roomId={partyId} roomTitle={(party && party.title) || ''} isHost={isHost} isCoHost={false} />
       {partyId && <AuraPanel roomId={partyId} isHost={isHost} streamTitle={(party && party.title) || ''} viewerCount={members.length} isLive={partyId != null} userTier="free" />}
       {isHost && <GuestControls
         participants={members}
-        onMuteGuest={(id) => base44.entities.WatchPartyMember.update(id, { is_audio_enabled: false }).catch(function() {})}
-        onRemoveGuest={function(id) { var m = members.find(mb => mb.id === id); if (m) kickMember(m); }}
+        onMuteGuest={function(id) { base44.entities.WatchPartyMember.update(id, { is_audio_enabled: false }).catch(function() {}); }}
+        onRemoveGuest={function(id) { var m = members.find(function(mb) { return mb.id === id; }); if (m) kickMember(m); }}
       />}
       {isHost && partyId && <StreamHealthMonitor isLive={true} />}
-      {isHost && partyId && <BreakoutRoomsModal isOpen={showBreakoutRooms} onClose={() => setShowBreakoutRooms(false)} roomId={partyId} roomTitle={(party && party.title) || ''} currentUser={user} />}
+      {isHost && partyId && <BreakoutRoomsModal isOpen={showBreakoutRooms} onClose={function() { setShowBreakoutRooms(false); }} roomId={partyId} roomTitle={(party && party.title) || ''} currentUser={user} />}
       {isHost && partyId && <CoStreamHub roomId={partyId} isHost={isHost} isCoHost={false} currentUser={user} compact={false} speakingIds={speakingIds} />}
-      {isHost && <GreenRoomModal isOpen={showGreenRoomModal} onClose={() => setShowGreenRoomModal(false)} onReady={function() { setShowGreenRoomModal(false); if (partyId) base44.entities.WatchParty.update(partyId, { status: 'live' }).catch(function() {}); }} localStream={localStream} audioEnabled={audioEnabled} />}
-      {isHost && party && user && <GreenRoomPreflight isOpen={showPreflight} onClose={() => setShowPreflight(false)} onGoLive={function() { if (partyId) base44.entities.WatchParty.update(partyId, { status: 'live' }).catch(function() {}); }} party={party} user={user} />}
+      {isHost && <GreenRoomModal isOpen={showGreenRoomModal} onClose={function() { setShowGreenRoomModal(false); }} onReady={function() { setShowGreenRoomModal(false); if (partyId) base44.entities.WatchParty.update(partyId, { status: 'live' }).catch(function() {}); }} localStream={localStream} audioEnabled={audioEnabled} />}
+      {isHost && party && user && <GreenRoomPreflight isOpen={showPreflight} onClose={function() { setShowPreflight(false); }} onGoLive={function() { if (partyId) base44.entities.WatchParty.update(partyId, { status: 'live' }).catch(function() {}); }} party={party} user={user} />}
       {isHost && (user && user.id) && <OverlayThemeBuilder creatorId={(party && party.host_id) || (user && user.id)} />}
-      {isHost && showClipCreator && partyId && (user && user.id) && <ClipCreatorSheet roomId={partyId} sessionId={partyId} creatorId={user.id} elapsedSeconds={elapsed} roomTitle={(party && party.title) || ''} onClose={() => setShowClipCreator(false)} />}
-      {isHost && showAuraPanelDrawer && partyId && <AuraPanelDrawer roomId={partyId} hostId={(party && party.host_id) || (user && user.id)} onClose={() => setShowAuraPanelDrawer(false)} />}
+      {isHost && showClipCreator && partyId && (user && user.id) && <ClipCreatorSheet roomId={partyId} sessionId={partyId} creatorId={user.id} elapsedSeconds={elapsed} roomTitle={(party && party.title) || ''} onClose={function() { setShowClipCreator(false); }} />}
+      {isHost && showAuraPanelDrawer && partyId && <AuraPanelDrawer roomId={partyId} hostId={(party && party.host_id) || (user && user.id)} onClose={function() { setShowAuraPanelDrawer(false); }} />}
       {partyId && <PKBattle roomId={partyId} isHost={isHost} hostName={(user && user.full_name) || ''} viewerCount={members.length} />}
-      {partyId && <PKBattleModal isOpen={showPKBattleModal} onClose={() => setShowPKBattleModal(false)} roomId={partyId} isHost={isHost} currentUser={user} hostName={(user && user.full_name) || ''} />}
+      {partyId && <PKBattleModal isOpen={showPKBattleModal} onClose={function() { setShowPKBattleModal(false); }} roomId={partyId} isHost={isHost} currentUser={user} hostName={(user && user.full_name) || ''} />}
       {!isHost && partyId && user && <LoveTap roomId={partyId} user={user} creatorId={(party && party.host_id) || (user && user.id)} creatorName={''} />}
-      <ShareModal isOpen={showShareModal} onClose={() => setShowShareModal(false)} url={window.location.origin + createPageUrl('BroadcastStudio') + '?id=' + partyId} title={(party && party.title) || ''} />
-      <WebRTCConfigModal isOpen={showWebRTCConfig} onClose={() => setShowWebRTCConfig(false)} onApply={() => setShowWebRTCConfig(false)} currentConfig={{}} />
+      <ShareModal isOpen={showShareModal} onClose={function() { setShowShareModal(false); }} url={window.location.origin + createPageUrl('BroadcastStudio') + '?id=' + partyId} title={(party && party.title) || ''} />
+      <WebRTCConfigModal isOpen={showWebRTCConfig} onClose={function() { setShowWebRTCConfig(false); }} onApply={function() { setShowWebRTCConfig(false); }} currentConfig={{}} />
     </div>
   );
 }
