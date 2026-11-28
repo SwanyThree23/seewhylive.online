@@ -757,7 +757,7 @@ export default function AIHub() {
               { icon: '🌐', title: 'Multi-Language Chat', desc: 'Real-time translation in 50+ languages' },
               { icon: '⚔️', title: 'PK Battles',      desc: 'Creator vs creator live competitions' },
               { icon: '📺', title: 'Watch Party Sync', desc: 'Synchronized video with any audience size' },
-            ].map(item => (
+            ].map(function(item) { return (
               <div key={item.title} style={{
                 padding: '12px 14px', borderRadius: 12,
                 background: 'rgba(123,93,166,0.06)', border: '1px solid rgba(123,93,166,0.15)',
@@ -766,7 +766,7 @@ export default function AIHub() {
                 <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13, fontWeight: 800, color: '#fff', marginBottom: 3 }}>{item.title}</p>
                 <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11, color: 'rgba(255,255,255,0.4)', lineHeight: 1.4 }}>{item.desc}</p>
               </div>
-            ))}
+            ); })}
           </div>
         </Card>
 
@@ -784,7 +784,7 @@ export default function AIHub() {
               { label: 'Retention',     value: '68%',          color: CYAN },
               { label: 'Peak Viewers',  value: 'calculating…', color: GOLD },
               { label: 'Best Time',     value: '7–9pm',        color: PURPLE },
-            ].map(m => (
+            ].map(function(m) { return (
               <div key={m.label} style={{
                 padding: '12px 14px', borderRadius: 12,
                 background: 'rgba(109,191,126,0.04)', border: '1px solid rgba(109,191,126,0.1)',
@@ -792,7 +792,7 @@ export default function AIHub() {
                 <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>{m.label}</p>
                 <p style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 22, fontWeight: 900, color: m.color, letterSpacing: '0.02em' }}>{m.value}</p>
               </div>
-            ))}
+            ); })}
           </div>
 
           <Link to={createPageUrl('StreamAnalytics')} style={{ textDecoration: 'none', display: 'block' }}>
@@ -827,7 +827,7 @@ export default function AIHub() {
               whileTap={{ scale: 0.97 }}
               style={{
                 fontFamily: 'Barlow Condensed, sans-serif', padding: '12px 0', borderRadius: 12, textAlign: 'center',
-                background: `linear-gradient(90deg, ${CRIMSON}, ${CYAN})`,
+                background: 'linear-gradient(90deg, ' + CRIMSON + ', ' + CYAN + ')',
                 color: '#000', fontSize: 14, fontWeight: 900, letterSpacing: '0.07em',
                 textTransform: 'uppercase', cursor: 'pointer',
               }}
@@ -854,7 +854,7 @@ export default function AIHub() {
               whileTap={{ scale: 0.97 }}
               style={{
                 fontFamily: 'Barlow Condensed, sans-serif', padding: '12px 0', borderRadius: 12, textAlign: 'center',
-                background: `${GREEN}20`, border: `1px solid ${GREEN}55`,
+                background: GREEN + '20', border: '1px solid ' + GREEN + '55',
                 color: GREEN, fontSize: 14, fontWeight: 900, letterSpacing: '0.07em',
                 textTransform: 'uppercase', cursor: 'pointer',
               }}
@@ -879,7 +879,7 @@ export default function AIHub() {
           <Link to={createPageUrl('INSForge')} style={{ textDecoration: 'none', display: 'block' }}>
             <motion.div whileTap={{ scale: 0.97 }} style={{
               fontFamily: 'Barlow Condensed, sans-serif', padding: '12px 0', borderRadius: 12, textAlign: 'center',
-              background: `linear-gradient(90deg, ${AMBER}, #CC7755)`,
+              background: 'linear-gradient(90deg, ' + AMBER + ', #CC7755)',
               color: '#000', fontSize: 14, fontWeight: 900, letterSpacing: '0.07em',
               textTransform: 'uppercase', cursor: 'pointer',
             }}>
@@ -978,12 +978,12 @@ export default function AIHub() {
           <Link to={createPageUrl('JoyceAI')} style={{ textDecoration: 'none', display: 'block' }}>
             <div style={{
               margin: '0 16px 16px',
-              background: `linear-gradient(135deg, #D4AF3722, #8A6F2E11)`,
+              background: 'linear-gradient(135deg, #D4AF3722, #8A6F2E11)',
               border: '1px solid #D4AF3744', borderRadius: 10,
               padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
             }}>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <div style={{ width: 32, height: 32, borderRadius: '50%', background: `linear-gradient(135deg, #D4AF37, #8A6F2E)`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>🤖</div>
+                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg, #D4AF37, #8A6F2E)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>🤖</div>
                 <div>
                   <div style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: '#D4AF37', fontWeight: 900 }}>ASK JOYCE</div>
                   <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Space Mono, monospace' }}>AI ACTIVE · CLAUDE POWERED</div>
@@ -1033,9 +1033,9 @@ export default function AIHub() {
             Compress prompts by 20–80% without losing meaning. Cut API costs and fit more context into every model call.
           </p>
           <Link to={createPageUrl('LLMLinguaStudio')} style={{ textDecoration: 'none', display: 'block' }}>
-            <div style={{ margin: '0 16px 16px', background: `${GOLD}09`, border: `1px solid ${GOLD}30`, borderRadius: 10, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ margin: '0 16px 16px', background: GOLD + '09', border: '1px solid ' + GOLD + '30', borderRadius: 10, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: `${GOLD}15`, border: `1px solid ${GOLD}35`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>✂️</div>
+                <div style={{ width: 32, height: 32, borderRadius: 8, background: GOLD + '15', border: '1px solid ' + GOLD + '35', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>✂️</div>
                 <div>
                   <div style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, color: GOLD, fontWeight: 900 }}>COMPRESS PROMPTS</div>
                   <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Space Mono, monospace' }}>SEMANTIC · EXTRACTIVE · KEYWORDS</div>
@@ -1151,7 +1151,7 @@ export default function AIHub() {
         </Link>
       </div>
       <BackgroundCustomizer />
-      {activeRoomId && <StreamEventBus roomId={activeRoomId} isHost={true} sessionId={activeRoomId} onViewerUpdate={setBusViewerCount} onTipReceived={msg => setTipTotal(t => t + Math.floor((msg && msg.tip_amount) || 0))} onMessageReceived={() => {}} />}
+      {activeRoomId && <StreamEventBus roomId={activeRoomId} isHost={true} sessionId={activeRoomId} onViewerUpdate={setBusViewerCount} onTipReceived={function(msg) { setTipTotal(function(t) { return t + Math.floor((msg && msg.tip_amount) || 0); }); }} onMessageReceived={function() {}} />}
     </div>
   );
 }

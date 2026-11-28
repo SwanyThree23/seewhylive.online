@@ -40,13 +40,13 @@ function useNetworkHealth(_id, streaming) {
 }
 
 function useStageTimer(joinedAt) {
-  const [secs, setSecs] = useState(0);
-  useEffect(() => {
-    const start = joinedAt ? new Date(joinedAt).getTime() : Date.now();
-    const tick = () => setSecs(Math.floor((Date.now() - start) / 1000));
+  var [secs, setSecs] = useState(0);
+  useEffect(function() {
+    var start = joinedAt ? new Date(joinedAt).getTime() : Date.now();
+    var tick = function() { setSecs(Math.floor((Date.now() - start) / 1000)); };
     tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    var id = setInterval(tick, 1000);
+    return function() { clearInterval(id); };
   }, [joinedAt]);
   const m = Math.floor(secs / 60), s = secs % 60;
   const color = secs > 600 ? '#FF2040' : secs > 300 ? '#FFB800' : 'rgba(255,255,255,0.3)';
@@ -54,45 +54,45 @@ function useStageTimer(joinedAt) {
 }
 
 function GuestCard({ participant, isHost, roomId, onSpotlight, spotlitId, raisedHands, index }) {
-  const [muted, setMuted]     = useState(participant.is_muted || false);
-  const [vidOff, setVidOff]   = useState(false);
-  const [showRTMP, setShowRTMP] = useState(false);
-  const [showTip, setShowTip] = useState(false);
-  const [tipAmount, setTipAmount] = useState(5);
-  const health     = useNetworkHealth(participant.id, participant.is_streaming);
-  const stageTimer = useStageTimer(participant.joined_at);
-  const q       = QUALITY[health.quality] || QUALITY.offline;
-  const isCoHost  = participant.role === 'co-host';
-  const isHostP   = participant.role === 'host';
-  const isSpotlit = spotlitId === participant.id;
-  const isRaised  = raisedHands.has(participant.user_id);
-  const qc = useQueryClient();
+  var [muted, setMuted]     = useState(participant.is_muted || false);
+  var [vidOff, setVidOff]   = useState(false);
+  var [showRTMP, setShowRTMP] = useState(false);
+  var [showTip, setShowTip] = useState(false);
+  var [tipAmount, setTipAmount] = useState(5);
+  var health     = useNetworkHealth(participant.id, participant.is_streaming);
+  var stageTimer = useStageTimer(participant.joined_at);
+  var q       = QUALITY[health.quality] || QUALITY.offline;
+  var isCoHost  = participant.role === 'co-host';
+  var isHostP   = participant.role === 'host';
+  var isSpotlit = spotlitId === participant.id;
+  var isRaised  = raisedHands.has(participant.user_id);
+  var qc = useQueryClient();
 
-  const platforms = useMemo(() => {
-    const all = ['YT','TW','FB','TK'];
+  var platforms = useMemo(function() {
+    var all = ['YT','TW','FB','TK'];
     return all.slice(0, Math.min(health.destinations, 3));
   }, [health.destinations]);
 
-  const viewerCountRef = useRef(0);
+  var viewerCountRef = useRef(0);
 
-  const promote = useMutation({
-    mutationFn: () => base44.entities.Participant.update(participant.id, {
+  var promote = useMutation({
+    mutationFn: function() { return base44.entities.Participant.update(participant.id, {
       role: isCoHost ? 'guest' : 'co-host',
-    }),
-    onSuccess: () => { toast.success(`${participant.user_name} role updated`); qc.invalidateQueries(['participants', roomId]); },
+    }); },
+    onSuccess: function() { toast.success(participant.user_name + ' role updated'); qc.invalidateQueries(['participants', roomId]); },
   });
 
-  const muteToggle = useMutation({
-    mutationFn: () => base44.entities.Participant.update(participant.id, { is_muted: !muted }),
-    onSuccess: () => setMuted(m => !m),
+  var muteToggle = useMutation({
+    mutationFn: function() { return base44.entities.Participant.update(participant.id, { is_muted: !muted }); },
+    onSuccess: function() { setMuted(function(m) { return !m; }); },
   });
 
-  const kick = useMutation({
-    mutationFn: () => base44.entities.Participant.update(participant.id, { status: 'removed' }),
-    onSuccess: () => { toast.info(`${participant.user_name} removed`); qc.invalidateQueries(['participants', roomId]); },
+  var kick = useMutation({
+    mutationFn: function() { return base44.entities.Participant.update(participant.id, { status: 'removed' }); },
+    onSuccess: function() { toast.info(participant.user_name + ' removed'); qc.invalidateQueries(['participants', roomId]); },
   });
 
-  const sendTip = () => {
+  var sendTip = function() {
     base44.entities.Transaction.create({
       type: 'tip',
       room_id: roomId,
@@ -208,29 +208,29 @@ function GuestCard({ participant, isHost, roomId, onSpotlight, spotlitId, raised
           <CBtn icon={vidOff ? VideoOff : Video} color={vidOff ? '#FF2040' : 'rgba(255,255,255,0.4)'}
             active={vidOff} onClick={() => setVidOff(v => !v)} />
           <CBtn icon={Pin} color={isSpotlit ? G : 'rgba(255,255,255,0.35)'} active={isSpotlit}
-            onClick={() => onSpotlight?.(isSpotlit ? null : participant.id)} />
+            onClick={function() { if (onSpotlight) onSpotlight(isSpotlit ? null : participant.id); }} />
           {!isHostP && isHost && (
             <CBtn icon={Zap} color={PINK} title="Give Floor"
-              onClick={() => {
-                onSpotlight?.(participant.id);
-                base44.entities.Participant.update(participant.id, { is_muted: false }).catch(() => {});
+              onClick={function() {
+                if (onSpotlight) onSpotlight(participant.id);
+                base44.entities.Participant.update(participant.id, { is_muted: false }).catch(function() {});
                 toast.success(`🎙️ Floor given to ${participant.user_name}`);
               }} />
           )}
           {isHost && (
             <CBtn icon={DollarSign} color={showTip ? G : 'rgba(255,255,255,0.35)'} active={showTip}
-              onClick={() => setShowTip(v => !v)} title="Tip Guest" />
+              onClick={function() { setShowTip(function(v) { return !v; }); }} title="Tip Guest" />
           )}
           {!isHostP && isHost && (
             <CBtn icon={isCoHost ? ShieldOff : Shield} color={isCoHost ? '#FFB800' : 'rgba(255,255,255,0.35)'}
-              active={isCoHost} onClick={() => promote.mutate()} />
+              active={isCoHost} onClick={function() { promote.mutate(); }} />
           )}
           {!isHostP && isHost && (
-            <CBtn icon={X} color="#FF2040" onClick={() => kick.mutate()} />
+            <CBtn icon={X} color="#FF2040" onClick={function() { kick.mutate(); }} />
           )}
           {isHost && !isHostP && (
             <CBtn icon={Tv} color={showRTMP ? G : 'rgba(255,255,255,0.35)'} active={showRTMP}
-              onClick={() => setShowRTMP(v => !v)} title="Guest Destinations" />
+              onClick={function() { setShowRTMP(function(v) { return !v; }); }} title="Guest Destinations" />
           )}
         </div>
       </div>
@@ -352,47 +352,47 @@ function StatCard({ icon: Icon, label, value, color = G }) {
 }
 
 function ScenesTab({ guests, roomId }) {
-  const [sceneSlots, setSceneSlots] = useState(() => Array(20).fill(null));
-  const [presetName, setPresetName] = useState('');
+  var [sceneSlots, setSceneSlots] = useState(function() { return Array(20).fill(null); });
+  var [presetName, setPresetName] = useState('');
 
-  const assignSlot = (slotIdx, guestId) => {
-    const guest = guests.find(g => g.id === guestId) || null;
-    setSceneSlots(prev => {
-      const next = [...prev];
+  var assignSlot = function(slotIdx, guestId) {
+    var guest = guests.find(function(g) { return g.id === guestId; }) || null;
+    setSceneSlots(function(prev) {
+      var next = prev.slice();
       next[slotIdx] = guest;
       return next;
     });
   };
 
-  const unassignSlot = (slotIdx) => {
-    setSceneSlots(prev => {
-      const next = [...prev];
+  var unassignSlot = function(slotIdx) {
+    setSceneSlots(function(prev) {
+      var next = prev.slice();
       next[slotIdx] = null;
       return next;
     });
   };
 
-  const assignedIds = new Set(sceneSlots.filter(Boolean).map(p => p.id));
-  const unassigned  = guests.filter(g => !assignedIds.has(g.id));
+  var assignedIds = new Set(sceneSlots.filter(Boolean).map(function(p) { return p.id; }));
+  var unassigned  = guests.filter(function(g) { return !assignedIds.has(g.id); });
 
-  const savePreset = () => {
+  var savePreset = function() {
     if (!presetName.trim()) { toast.error('Enter a preset name'); return; }
-    const key = `seewhy_scenes_${roomId}`;
-    const saved = JSON.parse(localStorage.getItem(key) || '{}');
-    saved[presetName.trim()] = sceneSlots.map(s => s ? s.id : null);
+    var key = 'seewhy_scenes_' + roomId;
+    var saved = JSON.parse(localStorage.getItem(key) || '{}');
+    saved[presetName.trim()] = sceneSlots.map(function(s) { return s ? s.id : null; });
     localStorage.setItem(key, JSON.stringify(saved));
-    toast.success(`Scene preset "${presetName}" saved`);
+    toast.success('Scene preset "' + presetName + '" saved');
   };
 
-  const loadPreset = () => {
-    const key = `seewhy_scenes_${roomId}`;
-    const saved = JSON.parse(localStorage.getItem(key) || '{}');
-    const names = Object.keys(saved);
+  var loadPreset = function() {
+    var key = 'seewhy_scenes_' + roomId;
+    var saved = JSON.parse(localStorage.getItem(key) || '{}');
+    var names = Object.keys(saved);
     if (!names.length) { toast.info('No saved presets'); return; }
-    const name = names[names.length - 1];
-    const ids = saved[name];
-    setSceneSlots(ids.map(id => guests.find(g => g.id === id) || null));
-    toast.success(`Loaded preset "${name}"`);
+    var name = names[names.length - 1];
+    var ids = saved[name];
+    setSceneSlots(ids.map(function(id) { return guests.find(function(g) { return g.id === id; }) || null; }));
+    toast.success('Loaded preset "' + name + '"');
   };
 
   return (
@@ -436,13 +436,13 @@ function ScenesTab({ guests, roomId }) {
                 {unassigned.length > 0 ? (
                   <NativeSelect
                     value=""
-                    onChange={val => { if (val) assignSlot(idx, val); }}
+                    onChange={function(val) { if (val) assignSlot(idx, val); }}
                     style={{
                       background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)',
                       borderRadius: 4, color: '#fff', fontSize: 8, cursor: 'pointer', outline: 'none',
                       padding: '2px 4px', maxWidth: '90%', ...T,
                     }}
-                    options={[{value:'',label:'+ Assign'},...unassigned.map(g => ({value: g.id, label: g.user_name || 'Guest'}))]}
+                    options={[{value:'',label:'+ Assign'}].concat(unassigned.map(function(g) { return {value: g.id, label: g.user_name || 'Guest'}; }))}
                   />
                 ) : (
                   <span style={{ ...T, color: 'rgba(255,255,255,0.15)', fontSize: 8 }}>+ Assign</span>
@@ -484,61 +484,61 @@ export default function GuestCoStreamDashboard({
   participants = [], roomId, isHost, onSpotlight, spotlitId,
   raisedHands = new Set(), onLockRoom,
 }) {
-  const [locked, setLocked]         = useState(false);
-  const [search, setSearch]         = useState('');
-  const [filter, setFilter]         = useState(() => { try { return localStorage.getItem('gcsd_filter') || 'all'; } catch { return 'all'; } });
-  const [sortBy, setSortBy]         = useState(() => { try { return localStorage.getItem('gcsd_sort_by') || 'role'; } catch { return 'role'; } });
-  const [showHealth, setShowHealth] = useState(true);
-  const [dashTab, setDashTab]       = useState(() => { try { return localStorage.getItem('gcsd_dash_tab') || 'guests'; } catch { return 'guests'; } });
-  const qc = useQueryClient();
+  var [locked, setLocked]         = useState(false);
+  var [search, setSearch]         = useState('');
+  var [filter, setFilter]         = useState(function() { try { return localStorage.getItem('gcsd_filter') || 'all'; } catch(e) { return 'all'; } });
+  var [sortBy, setSortBy]         = useState(function() { try { return localStorage.getItem('gcsd_sort_by') || 'role'; } catch(e) { return 'role'; } });
+  var [showHealth, setShowHealth] = useState(true);
+  var [dashTab, setDashTab]       = useState(function() { try { return localStorage.getItem('gcsd_dash_tab') || 'guests'; } catch(e) { return 'guests'; } });
+  var qc = useQueryClient();
 
-  const guests = participants.filter(p => ['host','co-host','speaker','guest'].includes(p.role));
+  var guests = participants.filter(function(p) { return ['host','co-host','speaker','guest'].indexOf(p.role) !== -1; });
 
-  const filtered = guests
-    .filter(p => {
-      const matchSearch = !search || (p.user_name || '').toLowerCase().includes(search.toLowerCase());
-      const matchFilter =
+  var filtered = guests
+    .filter(function(p) {
+      var matchSearch = !search || (p.user_name || '').toLowerCase().includes(search.toLowerCase());
+      var matchFilter =
         filter === 'all'    ? true :
         filter === 'live'   ? p.is_streaming :
         filter === 'cohost' ? (p.role === 'co-host' || p.role === 'host') :
         filter === 'hands'  ? raisedHands.has(p.user_id) : true;
       return matchSearch && matchFilter;
     })
-    .sort((a, b) => {
+    .sort(function(a, b) {
       if (sortBy === 'role') {
-        const order = { host: 0, 'co-host': 1, speaker: 2, guest: 3 };
-        return (order[a.role] ?? 9) - (order[b.role] ?? 9);
+        var order = { host: 0, 'co-host': 1, speaker: 2, guest: 3 };
+        return (order[a.role] != null ? order[a.role] : 9) - (order[b.role] != null ? order[b.role] : 9);
       }
       return (a.user_name || '').localeCompare(b.user_name || '');
     });
 
-  const liveCount   = guests.filter(p => p.is_streaming).length;
-  const coHostCount = guests.filter(p => p.role === 'co-host').length;
-  const raisedCount = raisedHands.size;
+  var liveCount   = guests.filter(function(p) { return p.is_streaming; }).length;
+  var coHostCount = guests.filter(function(p) { return p.role === 'co-host'; }).length;
+  var raisedCount = raisedHands.size;
 
-  const totalReach = liveCount * 150;
+  var totalReach = liveCount * 150;
 
-  const muteAll = () => {
-    guests.forEach(p => base44.entities.Participant.update(p.id, { is_muted: true }).catch(() => {}));
+  var muteAll = function() {
+    guests.forEach(function(p) { base44.entities.Participant.update(p.id, { is_muted: true }).catch(function() {}); });
     toast.info('All guests muted');
   };
 
-  const removeAllGuests = async () => {
-    const toRemove = guests.filter(p => p.role === 'guest');
-    await Promise.all(toRemove.map(p => base44.entities.Participant.update(p.id, { status: 'removed' })));
-    toast.info(`${toRemove.length} guests removed`);
+  var removeAllGuests = async function() {
+    var toRemove = guests.filter(function(p) { return p.role === 'guest'; });
+    await Promise.all(toRemove.map(function(p) { return base44.entities.Participant.update(p.id, { status: 'removed' }); }));
+    toast.info(toRemove.length + ' guests removed');
     qc.invalidateQueries(['participants', roomId]);
   };
 
-  const toggleLock = () => {
-    setLocked(v => !v);
-    onLockRoom?.(!locked);
+  var toggleLock = function() {
+    setLocked(function(v) { return !v; });
+    if (onLockRoom) onLockRoom(!locked);
     toast.info(locked ? 'Room unlocked — new guests can join' : 'Room locked — no new admissions');
   };
 
-  const copyGuestLink = () => {
-    const url = `${window.location.origin}/GuestJoin?room=${roomId}`;
-    navigator.clipboard.writeText(url).then(() => toast.success('Guest link copied!'));
+  var copyGuestLink = function() {
+    var url = window.location.origin + '/GuestJoin?room=' + roomId;
+    navigator.clipboard.writeText(url).then(function() { toast.success('Guest link copied!'); });
   };
 
   return (

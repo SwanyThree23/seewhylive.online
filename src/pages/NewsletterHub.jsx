@@ -55,7 +55,7 @@ function PreviewModal({ newsletter, onClose }) {
     .replace(/\*(.*?)\*/g, '<em style="color:#aaa">$1</em>')
     .replace(/\n/g, '<br/>');
   return (
-    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.85)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+    <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.85)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }} onClick={function(e){if(e.target===e.currentTarget)onClose();}}>
       <motion.div initial={{opacity:0,scale:0.95}} animate={{opacity:1,scale:1}}
         style={{ background:'#111', borderRadius:12, border:`1px solid rgba(212,175,55,0.2)`, width:'100%', maxWidth:560, maxHeight:'80vh', overflow:'auto' }}>
         <div style={{ padding:'14px 20px', borderBottom:'1px solid rgba(255,255,255,0.06)', display:'flex', justifyContent:'space-between', alignItems:'center', position:'sticky', top:0, background:'#111' }}>
@@ -87,29 +87,29 @@ export default function NewsletterHubPage() {
   var [aiGenerating, setAiGenerating] = useState(false);
   var qc = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey:['currentUser'], queryFn:() => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey:['currentUser'], queryFn:function() { return base44.auth.me(); } });
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
   var activeChallengeId = null;
   var { data: letters=[], isLoading } = useQuery({
     queryKey: ['newsletters', (user && user.id)],
-    queryFn: () => base44.entities.Newsletter.filter({ community_id: user.id }, '-created_date', 50),
+    queryFn: function() { return base44.entities.Newsletter.filter({ community_id: user.id }, '-created_date', 50); },
     enabled: !!(user && user.id),
   });
 
   var saveMut = useMutation({
-    mutationFn: (data) => base44.entities.Newsletter.create({ community_id: user.id, subscriber_count: 0, ...data }),
-    onError: () => showToast.error('Failed to save newsletter.'),
-    onSuccess: () => { qc.invalidateQueries({ queryKey:['newsletters'] }); showToast('Saved! ✓'); setForm({title:'',content:'',preview_text:'',scheduled_for:''}); setTab('drafts'); },
+    mutationFn: function(data) { return base44.entities.Newsletter.create(Object.assign({ community_id: user.id, subscriber_count: 0 }, data)); },
+    onError: function() { showToast.error('Failed to save newsletter.'); },
+    onSuccess: function() { qc.invalidateQueries({ queryKey:['newsletters'] }); showToast('Saved! ✓'); setForm({title:'',content:'',preview_text:'',scheduled_for:''}); setTab('drafts'); },
   });
   var sendMut = useMutation({
-    mutationFn: (data) => base44.entities.Newsletter.create({ community_id: user.id, ...data }),
-    onError: () => showToast.error('Failed to send newsletter.'),
-    onSuccess: (newsletter) => {
+    mutationFn: function(data) { return base44.entities.Newsletter.create(Object.assign({ community_id: user.id }, data)); },
+    onError: function() { showToast.error('Failed to send newsletter.'); },
+    onSuccess: function(newsletter) {
       qc.invalidateQueries({ queryKey:['newsletters'] });
       showToast('Sent! 🚀');
       setForm({title:'',content:'',preview_text:'',scheduled_for:''});
@@ -118,19 +118,19 @@ export default function NewsletterHubPage() {
         base44.entities.Activity.create({
           user_id: user.id,
           type: 'milestone',
-          title: `Sent newsletter: ${(newsletter && newsletter.title) || 'Newsletter'}`,
-        }).catch(() => {});
+          title: 'Sent newsletter: ' + ((newsletter && newsletter.title) || 'Newsletter'),
+        }).catch(function() {});
       }
     },
   });
   var deleteMut = useMutation({
-    mutationFn: (id) => base44.entities.Newsletter.delete(id),
-    onError: () => showToast.error('Failed to delete newsletter.'),
-    onSuccess: () => qc.invalidateQueries({ queryKey:['newsletters'] }),
+    mutationFn: function(id) { return base44.entities.Newsletter.delete(id); },
+    onError: function() { showToast.error('Failed to delete newsletter.'); },
+    onSuccess: function() { return qc.invalidateQueries({ queryKey:['newsletters'] }); },
   });
 
-  var showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2500); };
-  var applyTemplate = (key) => { setForm(f => ({...f, ...TEMPLATES[key]})); };
+  var showToast = function(msg) { setToast(msg); setTimeout(function() { setToast(''); }, 2500); };
+  var applyTemplate = function(key) { setForm(function(f) { return Object.assign({}, f, TEMPLATES[key]); }); };
 
   async function aiDraft() {
     if (!aiTopic.trim() || aiGenerating) return;
@@ -148,7 +148,7 @@ export default function NewsletterHubPage() {
           required: ['title', 'preview_text', 'content'],
         },
       });
-      setForm(f => ({ ...f, title: res.title || f.title, preview_text: res.preview_text || f.preview_text, content: res.content || f.content }));
+      setForm(function(f) { return Object.assign({}, f, { title: res.title || f.title, preview_text: res.preview_text || f.preview_text, content: res.content || f.content }); });
       showToast('AI draft generated ✓');
     } catch {
       showToast('AI draft failed — try again');
@@ -158,34 +158,34 @@ export default function NewsletterHubPage() {
 
   var drafts = letters.filter(l => l.status==='draft');
   var sent = letters.filter(l => l.status==='sent' || l.status==='scheduled');
-  var avgOpenRate = sent.length ? (sent.reduce((a,l)=>a+(l.open_rate||0),0)/sent.length).toFixed(1) : 0;
-  var best = [...sent].sort((a,b)=>(b.open_rate||0)-(a.open_rate||0))[0];
+  var avgOpenRate = sent.length ? (sent.reduce(function(a,l){return a+(l.open_rate||0);},0)/sent.length).toFixed(1) : 0;
+  var best = sent.slice().sort(function(a,b){return (b.open_rate||0)-(a.open_rate||0);})[0];
 
   var inp = { width:'100%', padding:'9px 12px', background:'#111', border:'1px solid #2a2a2a', borderRadius:6, color:C.white, fontSize:13, outline:'none', fontFamily:'inherit', boxSizing:'border-box', marginBottom:8 };
 
   return (
     <div style={{ minHeight:'100vh', background:C.obs, color:C.white }}>
       {toast && <div style={{ position:'fixed', top:20, right:20, zIndex:999, padding:'10px 18px', background:'#1a1a1a', border:`1px solid ${C.gold}`, borderRadius:8, fontFamily:'Barlow Condensed', fontSize:13, color:C.gold }}>{toast}</div>}
-      {preview && <PreviewModal newsletter={preview} onClose={()=>setPreview(null)} />}
+      {preview && <PreviewModal newsletter={preview} onClose={function(){setPreview(null);}} />}
 
       <div style={{ padding:'24px 20px', borderBottom:'1px solid rgba(212,175,55,0.12)', background:'rgba(128,0,32,0.06)' }}>
         <h1 style={{ fontFamily:'Barlow Condensed', fontSize:28, color:C.gold, letterSpacing:2 }}>📧 NEWSLETTER HUB</h1>
         {/* Stats */}
         <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8, marginTop:14, maxWidth:500 }}>
-          {[['SUBSCRIBERS', letters.reduce((a,l)=>a+(l.subscriber_count||0),0)||'—'],['AVG OPEN RATE', avgOpenRate+'%'],['BEST',(best && best.title && best.title.slice(0,12))||'—']].map(([l,v])=>(
+          {[['SUBSCRIBERS', letters.reduce(function(a,l){return a+(l.subscriber_count||0);},0)||'—'],['AVG OPEN RATE', avgOpenRate+'%'],['BEST',(best && best.title && best.title.slice(0,12))||'—']].map(function([l,v]){return (
             <div key={l} style={{ padding:'8px 10px', borderRadius:6, background:'rgba(212,175,55,0.05)', border:'1px solid rgba(212,175,55,0.12)' }}>
               <div style={{ fontFamily:'Barlow Condensed', fontSize:11, color:C.gray, letterSpacing:1 }}>{l}</div>
               <div style={{ fontFamily:'Barlow Condensed', fontSize:15, color:C.gold, marginTop:2 }}>{v}</div>
             </div>
-          ))}
+          );})}
         </div>
       </div>
 
       {/* Tabs */}
       <div style={{ display:'flex', borderBottom:'1px solid rgba(255,255,255,0.05)', padding:'0 20px' }}>
-        {['compose','sent','drafts'].map(t => (
-          <button key={t} onClick={()=>setTab(t)} style={{ padding:'10px 16px', background:'none', border:'none', borderBottom:`2px solid ${tab===t?C.gold:'transparent'}`, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:12, letterSpacing:1, color:tab===t?C.gold:C.gray }}>{t.toUpperCase()}</button>
-        ))}
+        {['compose','sent','drafts'].map(function(t) { return (
+          <button key={t} onClick={function(){setTab(t);}} style={{ padding:'10px 16px', background:'none', border:'none', borderBottom:'2px solid '+(tab===t?C.gold:'transparent'), cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:12, letterSpacing:1, color:tab===t?C.gold:C.gray }}>{t.toUpperCase()}</button>
+        ); })}
       </div>
 
       <div style={{ maxWidth:700, margin:'0 auto', padding:'20px' }}>
@@ -196,10 +196,10 @@ export default function NewsletterHubPage() {
               <div style={{ fontFamily:'Barlow Condensed', fontSize:13, color:C.gold, fontWeight:900, letterSpacing:1, marginBottom:8 }}>🤖 AI DRAFT NEWSLETTER</div>
               <div style={{ display:'flex', gap:8 }}>
                 <input
-                  value={aiTopic} onChange={e => setAiTopic(e.target.value)}
+                  value={aiTopic} onChange={function(e) { setAiTopic(e.target.value); }}
                   placeholder="Topic or theme — e.g. 'WA Classic recap + upcoming July 4 event'"
-                  style={{ ...inp, flex:1, marginBottom:0 }}
-                  onKeyDown={e => { if (e.key === 'Enter') aiDraft(); }}
+                  style={Object.assign({}, inp, { flex:1, marginBottom:0 })}
+                  onKeyDown={function(e) { if (e.key === 'Enter') aiDraft(); }}
                 />
                 <button
                   onClick={aiDraft}
@@ -214,73 +214,73 @@ export default function NewsletterHubPage() {
             <div style={{ marginBottom:14 }}>
               <div style={{ fontFamily:'Barlow Condensed', fontSize:11, color:C.gray, letterSpacing:1, marginBottom:6 }}>TEMPLATES</div>
               <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
-                {[['stream_recap','🎬 Stream Recap'],['event_announcement','🚨 Event Announcement'],['community_update','🌟 Community Update']].map(([k,l])=>(
-                  <button key={k} onClick={()=>applyTemplate(k)} style={{ padding:'5px 12px', borderRadius:20, border:`1px solid rgba(212,175,55,0.25)`, background:'rgba(212,175,55,0.06)', color:C.gold, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>{l}</button>
-                ))}
+                {[['stream_recap','🎬 Stream Recap'],['event_announcement','🚨 Event Announcement'],['community_update','🌟 Community Update']].map(function([k,l]){ return (
+                  <button key={k} onClick={function(){applyTemplate(k);}} style={{ padding:'5px 12px', borderRadius:20, border:'1px solid rgba(212,175,55,0.25)', background:'rgba(212,175,55,0.06)', color:C.gold, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>{l}</button>
+                ); })}
               </div>
             </div>
             <div style={{ fontFamily:'Barlow Condensed', fontSize:11, color:C.gray, letterSpacing:1, marginBottom:3 }}>SUBJECT</div>
-            <input style={inp} value={form.title} onChange={e=>setForm(f=>({...f,title:e.target.value}))} placeholder="Your newsletter subject…" maxLength={150} />
+            <input style={inp} value={form.title} onChange={function(e){setForm(function(f){return Object.assign({},f,{title:e.target.value});});}} placeholder="Your newsletter subject…" maxLength={150} />
             <div style={{ fontFamily:'Barlow Condensed', fontSize:11, color:C.gray, letterSpacing:1, marginBottom:3 }}>PREVIEW TEXT</div>
-            <input style={inp} value={form.preview_text} onChange={e=>setForm(f=>({...f,preview_text:e.target.value}))} placeholder="Short preview shown in inbox…" maxLength={200} />
+            <input style={inp} value={form.preview_text} onChange={function(e){setForm(function(f){return Object.assign({},f,{preview_text:e.target.value});});}} placeholder="Short preview shown in inbox…" maxLength={200} />
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:4 }}>
               <span style={{ fontFamily:'Barlow Condensed', fontSize:11, color:C.gray, letterSpacing:1 }}>CONTENT</span>
               <span style={{ fontSize:10, color:C.gray }}>**bold** *italic* ## header</span>
             </div>
-            <textarea style={{...inp, height:280, resize:'vertical', fontFamily:'Share Tech Mono, monospace', fontSize:12}}
-              value={form.content} onChange={e=>setForm(f=>({...f,content:e.target.value}))} placeholder="Write your newsletter…" maxLength={20000} />
+            <textarea style={Object.assign({},inp,{height:280, resize:'vertical', fontFamily:'Share Tech Mono, monospace', fontSize:12})}
+              value={form.content} onChange={function(e){setForm(function(f){return Object.assign({},f,{content:e.target.value});});}} placeholder="Write your newsletter…" maxLength={20000} />
             {/* Schedule toggle */}
             <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:12 }}>
-              <button onClick={()=>setScheduleMode(v=>!v)} style={{ width:36, height:20, borderRadius:10, background:scheduleMode?C.gold:'#333', border:'none', cursor:'pointer', position:'relative', transition:'background 0.2s' }}>
+              <button onClick={function(){setScheduleMode(function(v){return !v;});}} style={{ width:36, height:20, borderRadius:10, background:scheduleMode?C.gold:'#333', border:'none', cursor:'pointer', position:'relative', transition:'background 0.2s' }}>
                 <div style={{ width:14, height:14, borderRadius:'50%', background:'#fff', position:'absolute', top:3, transition:'left 0.2s', left:scheduleMode?'19px':'3px' }} />
               </button>
               <span style={{ fontFamily:'Barlow Condensed', fontSize:11, color:scheduleMode?C.gold:C.gray }}>SCHEDULE</span>
-              {scheduleMode && <input type="datetime-local" style={{...inp, marginBottom:0, flex:1, fontSize:11}} value={form.scheduled_for} onChange={e=>setForm(f=>({...f,scheduled_for:e.target.value}))} />}
+              {scheduleMode && <input type="datetime-local" style={Object.assign({},inp,{marginBottom:0, flex:1, fontSize:11})} value={form.scheduled_for} onChange={function(e){setForm(function(f){return Object.assign({},f,{scheduled_for:e.target.value});});}} />}
             </div>
             <div style={{ display:'flex', gap:8 }}>
-              <button onClick={()=>setPreview({...form})} disabled={!form.title||!form.content}
+              <button onClick={function(){setPreview(Object.assign({},form));}} disabled={!form.title||!form.content}
                 style={{ flex:1, padding:'9px', background:'rgba(255,255,255,0.04)', border:'1px solid #333', borderRadius:6, color:C.gray, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11, letterSpacing:1 }}>PREVIEW</button>
-              <button onClick={()=>saveMut.mutate({...form, status:'draft'})} disabled={!form.title}
-                style={{ flex:1, padding:'9px', background:'rgba(212,175,55,0.08)', border:`1px solid rgba(212,175,55,0.25)`, borderRadius:6, color:C.gold, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11, letterSpacing:1 }}>SAVE DRAFT</button>
-              <button onClick={()=>sendMut.mutate({...form, status: scheduleMode&&form.scheduled_for?'scheduled':'sent', sent_at:scheduleMode?null:new Date().toISOString()})} disabled={!form.title||!form.content}
-                style={{ flex:1, padding:'9px', background:`linear-gradient(90deg, ${C.burg}, ${C.gold})`, border:'none', borderRadius:6, color:'#000', cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11, fontWeight:700, letterSpacing:1 }}>{scheduleMode?'SCHEDULE':'SEND 🚀'}</button>
+              <button onClick={function(){saveMut.mutate(Object.assign({},form,{status:'draft'}));}} disabled={!form.title}
+                style={{ flex:1, padding:'9px', background:'rgba(212,175,55,0.08)', border:'1px solid rgba(212,175,55,0.25)', borderRadius:6, color:C.gold, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11, letterSpacing:1 }}>SAVE DRAFT</button>
+              <button onClick={function(){sendMut.mutate(Object.assign({},form,{status: scheduleMode&&form.scheduled_for?'scheduled':'sent', sent_at:scheduleMode?null:new Date().toISOString()}));}} disabled={!form.title||!form.content}
+                style={{ flex:1, padding:'9px', background:'linear-gradient(90deg, '+C.burg+', '+C.gold+')', border:'none', borderRadius:6, color:'#000', cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11, fontWeight:700, letterSpacing:1 }}>{scheduleMode?'SCHEDULE':'SEND 🚀'}</button>
             </div>
           </div>
         )}
         {tab==='sent' && (
           <div>
             {sent.length===0 ? <div style={{textAlign:'center',padding:40,color:C.gray,fontFamily:'Barlow Condensed',fontSize:14}}>No sent newsletters yet</div> :
-            sent.map(l => (
+            sent.map(function(l) { return (
               <div key={l.id} style={{ padding:'12px 14px', borderRadius:8, border:'1px solid rgba(255,255,255,0.06)', background:'#0d0d0d', marginBottom:8, display:'flex', alignItems:'center', gap:12 }}>
                 <div style={{ flex:1 }}>
                   <div style={{ fontFamily:'Barlow Condensed', fontSize:14, color:C.white }}>{l.title}</div>
                   <div style={{ display:'flex', gap:8, marginTop:3 }}>
-                    <span style={{ padding:'1px 6px', borderRadius:3, background:`${STATUS_COLORS[l.status]||C.gray}22`, fontFamily:'Barlow Condensed', fontSize:11, color:STATUS_COLORS[l.status]||C.gray, letterSpacing:1 }}>{(l.status||'draft').toUpperCase()}</span>
+                    <span style={{ padding:'1px 6px', borderRadius:3, background:(STATUS_COLORS[l.status]||C.gray)+'22', fontFamily:'Barlow Condensed', fontSize:11, color:STATUS_COLORS[l.status]||C.gray, letterSpacing:1 }}>{(l.status||'draft').toUpperCase()}</span>
                     {l.sent_at && <span style={{fontSize:10,color:C.gray}}>{new Date(l.sent_at).toLocaleDateString()}</span>}
                     {l.open_rate>0 && <span style={{fontSize:10,color:C.volt}}>📬 {l.open_rate}% open</span>}
                   </div>
                 </div>
-                <button onClick={()=>setPreview(l)} style={{ padding:'5px 10px', background:'rgba(212,175,55,0.08)', border:`1px solid rgba(212,175,55,0.2)`, borderRadius:5, color:C.gold, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>VIEW</button>
+                <button onClick={function(){setPreview(l);}} style={{ padding:'5px 10px', background:'rgba(212,175,55,0.08)', border:'1px solid rgba(212,175,55,0.2)', borderRadius:5, color:C.gold, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>VIEW</button>
               </div>
-            ))}
+            ); })}
           </div>
         )}
         {tab==='drafts' && (
           <div>
             {drafts.length===0 ? <div style={{textAlign:'center',padding:40,color:C.gray,fontFamily:'Barlow Condensed',fontSize:14}}>No drafts</div> :
-            drafts.map(l => (
+            drafts.map(function(l) { return (
               <div key={l.id} style={{ padding:'12px 14px', borderRadius:8, border:'1px solid rgba(255,255,255,0.06)', background:'#0d0d0d', marginBottom:8, display:'flex', alignItems:'center', gap:12 }}>
                 <div style={{ flex:1 }}>
                   <div style={{ fontFamily:'Barlow Condensed', fontSize:14, color:C.white }}>{l.title}</div>
                   <div style={{ fontSize:10, color:C.gray, marginTop:2 }}>{l.created_date ? new Date(l.created_date).toLocaleDateString() : 'Draft'}</div>
                 </div>
                 <div style={{ display:'flex', gap:6 }}>
-                  <button onClick={()=>{setForm({title:l.title,content:l.content,preview_text:l.preview_text||'',scheduled_for:''});setTab('compose');}}
-                    style={{ padding:'5px 10px', background:'rgba(212,175,55,0.08)', border:`1px solid rgba(212,175,55,0.2)`, borderRadius:5, color:C.gold, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>EDIT</button>
-                  <button onClick={()=>deleteMut.mutate(l.id)} style={{ padding:'5px 8px', background:'rgba(128,0,32,0.08)', border:`1px solid rgba(128,0,32,0.2)`, borderRadius:5, color:C.burg, cursor:'pointer', fontSize:11 }}>🗑</button>
+                  <button onClick={function(){setForm({title:l.title,content:l.content,preview_text:l.preview_text||'',scheduled_for:''});setTab('compose');}}
+                    style={{ padding:'5px 10px', background:'rgba(212,175,55,0.08)', border:'1px solid rgba(212,175,55,0.2)', borderRadius:5, color:C.gold, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>EDIT</button>
+                  <button onClick={function(){deleteMut.mutate(l.id);}} style={{ padding:'5px 8px', background:'rgba(128,0,32,0.08)', border:'1px solid rgba(128,0,32,0.2)', borderRadius:5, color:C.burg, cursor:'pointer', fontSize:11 }}>🗑</button>
                 </div>
               </div>
-            ))}
+            ); })}
           </div>
         )}
       </div>

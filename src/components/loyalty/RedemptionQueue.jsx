@@ -6,18 +6,19 @@ import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function RedemptionQueue({ creatorId, roomId }) {
-  const qc = useQueryClient();
+  var qc = useQueryClient();
 
-  const { data: redemptions = [] } = useQuery({
+  var { data: redemptions = [] } = useQuery({
     queryKey: ['redemptions', creatorId, roomId],
-    queryFn: () => base44.entities.RewardRedemption.filter({ creator_id: creatorId, status: 'pending' }),
+    queryFn: function() { return base44.entities.RewardRedemption.filter({ creator_id: creatorId, status: 'pending' }); },
     enabled: !!creatorId,
     refetchInterval: 5000,
   });
 
-  const fulfillMutation = useMutation({
-    mutationFn: ({ id, status }) => base44.entities.RewardRedemption.update(id, { status, fulfilled_at: new Date().toISOString() }),
-    onSuccess: (_, { status }) => {
+  var fulfillMutation = useMutation({
+    mutationFn: function({ id, status }) { return base44.entities.RewardRedemption.update(id, { status, fulfilled_at: new Date().toISOString() }); },
+    onSuccess: function(_, _vars) {
+      var status = _vars.status;
       toast.success('Reward updated!');
       qc.invalidateQueries(['redemptions', creatorId, roomId]);
       if (status === 'fulfilled' && creatorId) {
@@ -25,10 +26,10 @@ export default function RedemptionQueue({ creatorId, roomId }) {
           user_id: creatorId,
           type: 'milestone',
           title: 'Fulfilled a loyalty reward redemption',
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
   if (redemptions.length === 0) return null;
@@ -46,7 +47,7 @@ export default function RedemptionQueue({ creatorId, roomId }) {
       </div>
 
       <AnimatePresence>
-        {redemptions.map(r => (
+        {redemptions.map(function(r) { return (
           <motion.div key={r.id}
             initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }}
             className="rounded-xl p-3 flex items-start gap-2"
@@ -62,19 +63,19 @@ export default function RedemptionQueue({ creatorId, roomId }) {
               <p className="text-[11px] text-white/30 mt-0.5">{r.points_spent} pts spent</p>
             </div>
             <div className="flex gap-1 shrink-0">
-              <button onClick={() => fulfillMutation.mutate({ id: r.id, status: 'fulfilled' })}
+              <button onClick={function() { fulfillMutation.mutate({ id: r.id, status: 'fulfilled' }); }}
                 className="w-7 h-7 flex items-center justify-center rounded-lg transition-all active:scale-90"
                 style={{ background: 'rgba(109,191,126,0.15)', border: '1px solid rgba(109,191,126,0.3)' }}>
                 <Check className="w-3.5 h-3.5 text-[#6DBF7E]" />
               </button>
-              <button onClick={() => fulfillMutation.mutate({ id: r.id, status: 'rejected' })}
+              <button onClick={function() { fulfillMutation.mutate({ id: r.id, status: 'rejected' }); }}
                 className="w-7 h-7 flex items-center justify-center rounded-lg transition-all active:scale-90"
                 style={{ background: 'rgba(192,57,43,0.1)', border: '1px solid rgba(192,57,43,0.2)' }}>
                 <X className="w-3.5 h-3.5 text-[#C0392B]" />
               </button>
             </div>
           </motion.div>
-        ))}
+        ); })}
       </AnimatePresence>
     </div>
   );
