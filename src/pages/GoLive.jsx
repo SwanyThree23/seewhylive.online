@@ -478,14 +478,37 @@ function RtmpKeyRow({ streamKey }) {
 
   async function copy() {
     var plain = vaultPayload ? await decryptStreamKey(vaultPayload).catch(function() { return streamKey; }) : streamKey;
+    var ok = false;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(plain);
+        ok = true;
       }
-    } catch {}
-    setCopied(true);
-    setTimeout(function() { setCopied(false); }, 2000);
-    toast.success('Stream key copied');
+    } catch (err) {
+      ok = false;
+    }
+    if (!ok) {
+      try {
+        var field = document.createElement('textarea');
+        field.value = plain;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.top = '-1000px';
+        document.body.appendChild(field);
+        field.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(field);
+      } catch (err2) {
+        ok = false;
+      }
+    }
+    if (ok) {
+      setCopied(true);
+      setTimeout(function() { setCopied(false); }, 2000);
+      toast.success('Stream key copied');
+    } else {
+      toast.error('Copy blocked by the browser — tap the eye icon to reveal the key');
+    }
   }
 
   return (
@@ -515,16 +538,19 @@ function RtmpKeyRow({ streamKey }) {
           letterSpacing: '0.05em',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
+          whiteSpace: revealed ? 'normal' : 'nowrap',
+          wordBreak: revealed ? 'break-all' : 'normal',
         }}>
           {revealed ? plainDisplay : '●●●●●●●●●●●●●●●●●●●●'}
         </code>
-        <button onClick={toggleReveal} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}>
+        <button onClick={toggleReveal} aria-label={revealed ? 'Hide stream key' : 'Reveal stream key'}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           {revealed
             ? <Lock style={{ width: 14, height: 14, color: 'rgba(255,255,255,0.3)' }} />
             : <Unlock style={{ width: 14, height: 14, color: 'rgba(255,255,255,0.3)' }} />}
         </button>
-        <button onClick={copy} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}>
+        <button onClick={copy} aria-label="Copy stream key"
+          style={{ background: 'none', border: 'none', cursor: 'pointer', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           {copied
             ? <Check style={{ width: 14, height: 14, color: GREEN }} />
             : <Copy style={{ width: 14, height: 14, color: 'rgba(255,255,255,0.4)' }} />}
@@ -532,6 +558,9 @@ function RtmpKeyRow({ streamKey }) {
       </div>
       <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.2)', fontFamily: FONT, marginTop: 4 }}>
         RTMP URL: rtmp://ingest.seewhylive.online/live
+      </div>
+      <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.28)', fontFamily: FONT, marginTop: 3 }}>
+        {revealed ? 'Tap the eye to hide the key' : 'Tap the eye to reveal the full key, or the copy icon to copy it'}
       </div>
     </div>
   );

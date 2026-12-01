@@ -56,7 +56,6 @@ var ROLE_CONFIG = {
 
 function MemberRow({ member, currentUserId, onRoleChange, onRemove }) {
   var [menuOpen, setMenuOpen] = useState(false);
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
   var cfg = ROLE_CONFIG[member.role] || ROLE_CONFIG.member;
   var Icon = cfg.icon;
@@ -230,6 +229,7 @@ export default function CommunityAdminPage() {
   var communityId = searchParams.get('id');
 
   var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
   var { data: community } = useQuery({
     queryKey: ['community', communityId],
     queryFn: function() { return base44.entities.Community.filter({ id: communityId }).then(function(c) { return c[0]; }); },

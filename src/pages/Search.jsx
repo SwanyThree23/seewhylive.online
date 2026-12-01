@@ -54,7 +54,6 @@ var DRAMA_SERIES = [
 
 function useDebounce(value, delay = 300) {
   var [debounced, setDebounced] = useState(value);
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
   useEffect(() => {
     var t = setTimeout(() => setDebounced(value), delay);
@@ -163,6 +162,7 @@ export default function SearchPage() {
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (currentUser && currentUser.id)],
     queryFn: () => base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(r => r[0] || null),

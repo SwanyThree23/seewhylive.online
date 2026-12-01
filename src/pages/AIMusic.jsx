@@ -206,7 +206,6 @@ function StyleChip({ label, color, active, onClick, onRemove }) {
 // ── MiniScrubber ──────────────────────────────────────────────────────────────
 function MiniScrubber({ isPlaying, duration }) {
   var [progress, setProgress] = useState(0);
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
   var rafRef = useRef(null);
   var startRef = useRef(null);
@@ -648,6 +647,7 @@ function Toast({ message, visible }) {
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function AIMusic() {
   var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
   // Form state
   var [description, setDescription] = useState('');
   var [styleInput, setStyleInput] = useState('');

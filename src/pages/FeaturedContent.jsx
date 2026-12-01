@@ -88,7 +88,6 @@ var FEATURED_VIDEOS = [
 
 function YouTubeEmbed({ videoId, title }) {
   var [playing, setPlaying] = useState(false);
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
 
   if (!playing) {
@@ -147,6 +146,7 @@ export default function FeaturedContent() {
   });
   var activeRoom = activeRoomQuery.data || null;
   var activeRoomId = (activeRoom && activeRoom.id) || null;
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
   return (
     <div className="min-h-screen py-8 px-4" style={{ background: '#080B18' }}>
