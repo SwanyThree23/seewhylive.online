@@ -113,6 +113,7 @@ import BitratePresets from '../components/streaming/BitratePresets';
 import GuestRTMPPanel from '../components/streaming/GuestRTMPPanel';
 import GuestDestinationsDashboard from '../components/streaming/GuestDestinationsDashboard';
 import LiveStage from '../components/live/LiveStage';
+import AIHostSuite from '../components/live/AIHostSuite';
 import { useZegoToken } from '../hooks/useZegoToken';
 import GuestStreamMonitor from '../components/streaming/GuestStreamMonitor';
 import TranscriptionPanel from '../components/streaming/TranscriptionPanel';
@@ -686,6 +687,13 @@ export default function RoomPage() {
             <>
               <GreenroomWaitlistPanel roomId={roomId} currentUser={user} />
               <RaidPanelButton room={room} currentUser={user} isHost={isHost} />
+              <AIHostSuite
+                roomId={roomId}
+                hostId={(user && user.id) || ''}
+                personaName="Aura"
+                personaStyle="hype"
+                streamTitle={(room && room.title) || ''}
+              />
               <button
                 onClick={function() { if (isRecording) stopRecordingMutation.mutate(); else startRecordingMutation.mutate(); }}
                 disabled={startRecordingMutation.isPending || stopRecordingMutation.isPending}
