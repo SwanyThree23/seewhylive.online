@@ -36,11 +36,9 @@ var CollaborationMatcher         = lazy(() => import('../components/social/Colla
 var CreatorBridge                = lazy(() => import('../components/social/CreatorBridge'));
 var OnboardingFlow               = lazy(() => import('../components/onboarding/OnboardingFlow'));
 var OnlinePresence               = lazy(() => import('../components/shared/OnlinePresence'));
-var Hero3DScene                  = lazy(() => import('../components/home/Hero3DScene'));
 import PullToRefresh from '../components/shared/PullToRefresh';
 import FollowButton from '../components/shared/FollowButton';
-import Hero3DSkeleton from '../components/home/Hero3DSkeleton';
-import useHero3D from '../hooks/useHero3D';
+import HeroStage from '../components/home/HeroStage';
 
 // ── OCT clip-path constant ─────────────────────────────────────────────────
 var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
@@ -1011,8 +1009,6 @@ export default function Home() {
   var [activityOpen, setActivityOpen] = useState(false);
   var [quickActionsOpen, setQuickActionsOpen] = useState(false);
   var [showOnboarding, setShowOnboarding] = useState(false);
-  var hero3dState = useHero3D();
-  var hero3dEnabled = hero3dState[0];
   var qc = useQueryClient();
 
   var { data: liveRooms = [], isLoading: loadingLive } = useQuery({
@@ -1114,40 +1110,8 @@ export default function Home() {
         </motion.div>
       )}
 
-      {/* ── HERO STRIP ── */}
-      <div className="flex items-center justify-between px-4"
-        style={{ height: 48, background: 'rgba(7,7,15,0.98)', borderBottom: '1px solid rgba(255,184,0,0.10)' }}>
-        <div className="flex items-center gap-2">
-          {liveCount > 0 ? (
-            <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full"
-              style={{ background: 'rgba(255,21,100,0.33)', border: '1px solid #FF1564' }}>
-              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: '#FF2040' }} />
-              <span className="text-[10px] font-bold" style={{ color: '#FF2040', fontFamily: 'DM Mono, monospace' }}>
-                {liveCount} LIVE
-              </span>
-            </span>
-          ) : (
-            <span className="text-sm font-black"
-              style={{ fontFamily: 'Barlow Condensed, sans-serif', color: 'rgba(255,255,255,0.3)', letterSpacing: '0.05em' }}>
-              No streams yet
-            </span>
-          )}
-        </div>
-        <Link to={createPageUrl('GoLive')}>
-          <motion.div whileTap={{ scale: 0.93 }}
-            className="px-4 py-1.5 rounded-full text-xs font-black uppercase cursor-pointer"
-            style={{ background: 'linear-gradient(90deg, #B37F00, #FFB800)', color: '#000', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em' }}>
-            Go Live →
-          </motion.div>
-        </Link>
-      </div>
-
-      {/* ── 3D HERO SCENE ── lazy-loaded; can be switched off in Settings for low-end devices */}
-      {hero3dEnabled && (
-        <Suspense fallback={<Hero3DSkeleton />}>
-          <Hero3DScene />
-        </Suspense>
-      )}
+      {/* ── HERO STAGE ── full-bleed 3D stage with glass controls */}
+      <HeroStage liveCount={liveCount} />
 
       {/* ── FOLLOWING LIVE STRIP ── Live rooms from creators you follow */}
       {followingLive.length > 0 && (

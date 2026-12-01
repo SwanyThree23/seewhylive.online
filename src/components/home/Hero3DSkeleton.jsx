@@ -1,53 +1,45 @@
 import React from 'react';
 
 var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
 
 /**
- * Placeholder shown while the 3D hero scene chunk loads on slow connections.
- * Same footprint as Hero3DScene so nothing jumps when it swaps in.
+ * First-frame placeholder for the hero stage. Fills the stage wrapper exactly
+ * (no layout shift) and crossfades out once the canvas renders.
  */
-export default function Hero3DSkeleton() {
+export default function Hero3DSkeleton({ fading }) {
   return (
     <div style={{
-      margin: '12px 16px 4px',
-      height: 176,
-      borderRadius: 18,
-      position: 'relative',
+      position: 'absolute',
+      inset: 0,
+      background: '#07070F',
+      opacity: fading ? 0 : 1,
+      transition: 'opacity 600ms ease',
+      pointerEvents: 'none',
       overflow: 'hidden',
-      background: 'rgba(7,7,15,0.9)',
-      border: '1px solid rgba(255,184,0,0.12)',
     }}>
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{
-          width: 88,
-          height: 88,
-          borderRadius: '50%',
-          border: '1px solid rgba(255,184,0,0.18)',
-          background: 'radial-gradient(circle, rgba(255,184,0,0.10), transparent 70%)',
-        }} />
-      </div>
-
       <div style={{
         position: 'absolute',
-        inset: 0,
-        background: 'linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.055) 50%, transparent 80%)',
-        animation: 'hero3dShimmer 1.6s linear infinite',
+        left: '50%',
+        top: '46%',
+        width: '55%',
+        aspectRatio: '1 / 1',
+        transform: 'translate(-50%, -50%)',
+        borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(255,21,100,0.55) 0%, rgba(255,21,100,0) 70%)',
+        animation: 'heroStageBreath 2s ease-in-out infinite',
       }} />
-
-      <div style={{ position: 'absolute', left: 14, top: 12 }}>
-        <div style={{ width: 92, height: 8, borderRadius: 4, background: 'rgba(255,184,0,0.18)', marginBottom: 6 }} />
-        <div style={{ width: 132, height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.06)' }} />
-      </div>
-
       <div style={{
-        position: 'absolute', right: 14, bottom: 12,
-        fontFamily: 'DM Mono, monospace', fontSize: 9, letterSpacing: '0.14em',
-        color: 'rgba(255,255,255,0.22)',
-      }}>
-        LOADING 3D
-      </div>
-
-      <style>{'@keyframes hero3dShimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }'}</style>
+        position: 'absolute',
+        left: '50%',
+        top: '46%',
+        width: '55%',
+        aspectRatio: '1 / 1',
+        transform: 'translate(-50%, -50%)',
+        borderRadius: '50%',
+        border: '1px solid rgba(255,184,0,0.3)',
+      }} />
+      <style>{'@keyframes heroStageBreath { 0%,100% { opacity: 0.5; } 50% { opacity: 0.8; } }'}</style>
     </div>
   );
 }
