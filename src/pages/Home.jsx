@@ -36,8 +36,11 @@ var CollaborationMatcher         = lazy(() => import('../components/social/Colla
 var CreatorBridge                = lazy(() => import('../components/social/CreatorBridge'));
 var OnboardingFlow               = lazy(() => import('../components/onboarding/OnboardingFlow'));
 var OnlinePresence               = lazy(() => import('../components/shared/OnlinePresence'));
+var Hero3DScene                  = lazy(() => import('../components/home/Hero3DScene'));
 import PullToRefresh from '../components/shared/PullToRefresh';
 import FollowButton from '../components/shared/FollowButton';
+import Hero3DSkeleton from '../components/home/Hero3DSkeleton';
+import useHero3D from '../hooks/useHero3D';
 
 // ── OCT clip-path constant ─────────────────────────────────────────────────
 var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
@@ -1008,6 +1011,8 @@ export default function Home() {
   var [activityOpen, setActivityOpen] = useState(false);
   var [quickActionsOpen, setQuickActionsOpen] = useState(false);
   var [showOnboarding, setShowOnboarding] = useState(false);
+  var hero3dState = useHero3D();
+  var hero3dEnabled = hero3dState[0];
   var qc = useQueryClient();
 
   var { data: liveRooms = [], isLoading: loadingLive } = useQuery({
@@ -1136,6 +1141,13 @@ export default function Home() {
           </motion.div>
         </Link>
       </div>
+
+      {/* ── 3D HERO SCENE ── lazy-loaded; can be switched off in Settings for low-end devices */}
+      {hero3dEnabled && (
+        <Suspense fallback={<Hero3DSkeleton />}>
+          <Hero3DScene />
+        </Suspense>
+      )}
 
       {/* ── FOLLOWING LIVE STRIP ── Live rooms from creators you follow */}
       {followingLive.length > 0 && (
