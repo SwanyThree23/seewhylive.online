@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Pause, SkipBack, SkipForward, Volume2, Shuffle } from 'lucide-react';
+import { motion, AnimatePresence, useDragControls } from 'framer-motion';
+import { Play, Pause, SkipBack, SkipForward, Volume2, Shuffle, Music } from 'lucide-react';
 
 const BG = '#03030A';
 const GOLD = '#FFB800';
@@ -42,6 +42,8 @@ export default function PanelMusicPlayer({ className, style }) {
   const [showVolume, setShowVolume] = useState(false);
   const [shuffle, setShuffle] = useState(() => { try { return localStorage.getItem('panel_shuffle') === 'true'; } catch { return false; } });
   const [progress, setProgress] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
+  const dragControls = useDragControls();
   const progressRef = useRef(null);
 
   useEffect(() => {
@@ -71,17 +73,60 @@ export default function PanelMusicPlayer({ className, style }) {
     return () => clearInterval(iv);
   }, [isPlaying, track]);
 
+  // Swiped away: leave a small pill so the player can be brought back
+  if (dismissed) {
+    return (
+      <div className={className} style={{ display: 'flex', justifyContent: 'center', padding: '6px 0', ...style }}>
+        <motion.button
+          type="button"
+          onClick={() => setDismissed(false)}
+          whileTap={{ scale: 0.95 }}
+          aria-label="Show the AI DJ player"
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36,
+            padding: '0 14px', borderRadius: 999, cursor: 'pointer',
+            background: 'rgba(3,3,10,0.9)', border: `1px solid ${GOLD}40`, color: GOLD,
+            fontSize: 11, fontWeight: 800, ...T,
+          }}
+        >
+          <Music size={12} />
+          AI DJ{track ? ` · ${track.title}` : ''}
+        </motion.button>
+      </div>
+    );
+  }
+
   return (
-    <div
+    <motion.div
       className={className}
+      drag="y"
+      dragListener={false}
+      dragControls={dragControls}
+      dragConstraints={{ top: 0, bottom: 0 }}
+      dragElastic={{ top: 0, bottom: 0.55 }}
+      onDragEnd={(event, info) => {
+        if (info.offset.y > 60 || info.velocity.y > 420) setDismissed(true);
+      }}
       style={{
         display: 'flex',
         flexDirection: 'column',
         background: 'rgba(3,3,10,0.96)',
         borderTop: '1px solid rgba(255,184,0,0.15)',
+        touchAction: 'none',
         ...style,
       }}
     >
+      {/* Swipe-down grabber */}
+      <div
+        onPointerDown={e => dragControls.start(e)}
+        role="button"
+        tabIndex={0}
+        aria-label="Swipe down to hide the player"
+        style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 14, cursor: 'grab', flexShrink: 0 }}
+      >
+        <span style={{ width: 34, height: 3, borderRadius: 99, background: 'rgba(255,184,0,0.32)' }} />
+      </div>
+
       {/* Progress bar */}
       {track && (
         <div style={{ height: 2, background: 'rgba(255,255,255,0.06)', flexShrink: 0, position: 'relative', cursor: 'pointer' }}
@@ -168,6 +213,6 @@ export default function PanelMusicPlayer({ className, style }) {
           </AnimatePresence>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

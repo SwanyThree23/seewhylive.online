@@ -121,6 +121,7 @@ const MerchStore               = lazy(() => import('./pages/MerchStore'));
 const StreamShareHub           = lazy(() => import('./pages/StreamShareHub'));
 const SeeWhyLIVEv41            = lazy(() => import('./pages/SeeWhyLIVEv41'));
 const CreatorAnalytics         = lazy(() => import('./pages/CreatorAnalytics'));
+const ClipRevenue              = lazy(() => import('./pages/ClipRevenue'));
 const FallenLegendsPage        = lazy(() => import('./pages/FallenLegendsPage'));
 const ForgotPassword           = lazy(() => import('./pages/ForgotPassword'));
 const GreenRoomPreFlight       = lazy(() => import('./pages/GreenRoomPreFlight'));
@@ -260,6 +261,7 @@ export const PAGES = {
     "StreamShareHub": StreamShareHub,
     "SeeWhyLIVEv41": SeeWhyLIVEv41,
     "CreatorAnalytics": CreatorAnalytics,
+    "ClipRevenue": ClipRevenue,
     "FallenLegendsPage": FallenLegendsPage,
     "ForgotPassword": ForgotPassword,
     "GreenRoomPreFlight": GreenRoomPreFlight,
