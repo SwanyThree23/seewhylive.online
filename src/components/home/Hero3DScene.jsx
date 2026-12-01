@@ -27,6 +27,52 @@ var FRESNEL_FRAG = [
   '}',
 ].join('\n');
 
+var GLASS_FRAG = [
+  'uniform vec3 uWarm;',
+  'uniform vec3 uCool;',
+  'uniform float uTime;',
+  'uniform float uIntensity;',
+  'varying vec3 vNormal;',
+  'varying vec3 vView;',
+  'void main() {',
+  '  vec3 n = normalize(vNormal);',
+  '  vec3 v = normalize(vView);',
+  '  float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 1.7);',
+  '  float band = 0.5 + 0.5 * sin(n.y * 9.0 + uTime * 0.7 + n.x * 4.0);',
+  '  float spec = pow(max(dot(reflect(-v, n), normalize(vec3(0.35, 0.8, 0.5))), 0.0), 18.0);',
+  '  float a = fres * 0.5 + band * 0.12 + spec * 0.85;',
+  '  gl_FragColor = vec4((uWarm * fres + uCool * band * 0.6 + vec3(spec)) * uIntensity, a);',
+  '}',
+].join('\n');
+
+var DUST_VERT = [
+  'attribute float aSize;',
+  'attribute float aPhase;',
+  'uniform float uTime;',
+  'uniform float uPixelRatio;',
+  'varying float vAlpha;',
+  'void main() {',
+  '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+  '  gl_PointSize = aSize * uPixelRatio * (500.0 / max(-mv.z, 0.001));',
+  '  vAlpha = 0.4 + 0.6 * (0.5 + 0.5 * sin(uTime * 1.5 + aPhase));',
+  '  gl_Position = projectionMatrix * mv;',
+  '}',
+].join('\n');
+
+var DUST_FRAG = [
+  'uniform vec3 uWarm;',
+  'uniform vec3 uCool;',
+  'uniform float uOpacity;',
+  'varying float vAlpha;',
+  'void main() {',
+  '  float d = length(gl_PointCoord - vec2(0.5));',
+  '  if (d > 0.5) discard;',
+  '  float core = smoothstep(0.5, 0.0, d);',
+  '  vec3 col = mix(uCool, uWarm, core);',
+  '  gl_FragColor = vec4(col, core * core * vAlpha * uOpacity);',
+  '}',
+].join('\n');
+
 function radialTexture(inner, outer) {
   var canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -125,6 +171,24 @@ export default function Hero3DScene({ onReady, onDragStart, calm }) {
     });
     group.add(new THREE.Mesh(fresnelGeo, fresnelMat));
 
+    // Iridescent glass shell — shader refraction bands + specular sparkle
+    var shellGeo = new THREE.IcosahedronGeometry(1.54, 2);
+    var shellMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uWarm: { value: new THREE.Color(0xffe9b0) },
+        uCool: { value: new THREE.Color(0xff4d7a) },
+        uTime: { value: 0 },
+        uIntensity: { value: 1.0 },
+      },
+      vertexShader: FRESNEL_VERT,
+      fragmentShader: GLASS_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    group.add(new THREE.Mesh(shellGeo, shellMat));
+
     // Gold hairline ring
     var ringGeo = new THREE.TorusGeometry(2.25, 0.008, 6, 96);
     var ringMat = new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.4 });
@@ -156,11 +220,29 @@ export default function Hero3DScene({ onReady, onDragStart, calm }) {
       positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) - 0.4;
       speeds[i] = 0.15 + Math.random() * 0.45;
     }
+    var sizes = new Float32Array(COUNT);
+    var phases = new Float32Array(COUNT);
+    for (var s = 0; s < COUNT; s++) {
+      sizes[s] = (isMobile ? 0.03 : 0.035) + Math.random() * 0.05;
+      phases[s] = Math.random() * Math.PI * 2;
+    }
     var pointsGeo = new THREE.BufferGeometry();
     pointsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    var pointsMat = new THREE.PointsMaterial({
-      color: 0xffe3a8, size: isMobile ? 0.05 : 0.045, transparent: true,
-      opacity: 0.7, depthWrite: false, sizeAttenuation: true,
+    pointsGeo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    pointsGeo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+    var pointsMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2) },
+        uWarm: { value: new THREE.Color(0xfff1cf) },
+        uCool: { value: new THREE.Color(CRIMSON) },
+        uOpacity: { value: 0.85 },
+      },
+      vertexShader: DUST_VERT,
+      fragmentShader: DUST_FRAG,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
     var points = new THREE.Points(pointsGeo, pointsMat);
     group.add(points);
@@ -272,16 +354,31 @@ export default function Hero3DScene({ onReady, onDragStart, calm }) {
       var breathe = reduce ? 1 : 1 + Math.sin(phase * 0.45) * 0.03;
       var yaw = idleYaw * idleWeight + dragYaw + parallaxX + scrollProgress * 20 * DEG;
       var pitch = Math.max(-15 * DEG, Math.min(15 * DEG, dragPitch + parallaxY));
-      var radius = BASE_RADIUS * breathe * (1 + scrollProgress * 0.35);
+      // Cinematic dolly: two slow overlapping cycles move the camera through the scene
+      var dolly = reduce ? 0 : Math.sin(phase * 0.19) * 0.45 + Math.sin(phase * 0.071 + 1.2) * 0.8;
+      var rise = reduce ? 0 : Math.sin(phase * 0.13 + 0.6) * 0.3;
+      var radius = BASE_RADIUS * breathe * (1 + scrollProgress * 0.35) + dolly;
 
       camera.position.set(
         radius * Math.cos(pitch) * Math.sin(yaw),
-        radius * Math.sin(pitch),
+        radius * Math.sin(pitch) + rise,
         radius * Math.cos(pitch) * Math.cos(yaw)
       );
-      camera.lookAt(group.position.x * 0.5, group.position.y * 0.5, 0);
+      camera.lookAt(
+        group.position.x * 0.5 + (reduce ? 0 : Math.sin(phase * 0.11) * 0.22),
+        group.position.y * 0.5,
+        0
+      );
+
+      var wantFov = 42 + (reduce ? 0 : Math.sin(phase * 0.09) * 1.6);
+      if (Math.abs(camera.fov - wantFov) > 0.01) {
+        camera.fov = wantFov;
+        camera.updateProjectionMatrix();
+      }
 
       ring.rotation.z += reduce ? 0 : 0.0025;
+      shellMat.uniforms.uTime.value = phase;
+      pointsMat.uniforms.uTime.value = phase;
 
       // Slow dust drift
       if (!reduce) {
@@ -341,6 +438,8 @@ export default function Hero3DScene({ onReady, onDragStart, calm }) {
       gemMat.dispose();
       fresnelGeo.dispose();
       fresnelMat.dispose();
+      shellGeo.dispose();
+      shellMat.dispose();
       ringGeo.dispose();
       ringMat.dispose();
       glowTex.dispose();
