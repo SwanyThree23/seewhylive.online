@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingBag, Package, Plus, X, BarChart2, Truck, ShoppingCart } from 'lucide-react';
 import ShopDashboard from '../components/merch/ShopDashboard';
 import ShoppableReel from '../components/shoppable/ShoppableReel';
+import ShoppableVideoAnalytics from '../components/shoppable/ShoppableVideoAnalytics';
 import CartSheet from '../components/merch/CartSheet';
 import { useMerchCart } from '../hooks/useMerchCart';
 import { toast } from 'sonner';
@@ -577,7 +578,10 @@ export default function MerchStorePage() {
 
         {/* ── DASHBOARD TAB ─────────────────────────────── */}
         {activeTab === 'dashboard' && isOwnStore && targetCreatorId && (
-          <ShopDashboard creatorId={targetCreatorId} />
+          <>
+            <ShopDashboard creatorId={targetCreatorId} />
+            <ShoppableVideoAnalytics items={allItems} orders={orders} />
+          </>
         )}
 
       </div>
