@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Settings as SettingsIcon, Bell, Lock, User, LayoutDashboard, Download, AlertTriangle, Key, DollarSign, Monitor } from 'lucide-react';
+import { Settings as SettingsIcon, Bell, Lock, User, LayoutDashboard, Download, AlertTriangle, Key, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
@@ -28,7 +28,6 @@ import SwanyBotWidget from '../components/guide/ARIAWidget';
 import SubscriptionCard from '../components/monetization/SubscriptionCard';
 import TierSubscribeCard from '../components/subscriptions/TierSubscribeCard';
 import VoiceAISettings from '../components/settings/VoiceAISettings';
-import useHero3D from '../hooks/useHero3D';
 import ApiKeyManager from '../components/settings/ApiKeyManager';
 var GOLD = '#FFB800';
 var CRIMSON = '#FF1564';
@@ -98,9 +97,6 @@ function DarkInput(props) {
 
 export default function SettingsPage() {
   var queryClient = useQueryClient();
-  var hero3dState = useHero3D();
-  var hero3dEnabled = hero3dState[0];
-  var setHero3dEnabled = hero3dState[1];
   var showCreatorSetupState = useState(false);
   var showCreatorSetup = showCreatorSetupState[0];
   var setShowCreatorSetup = showCreatorSetupState[1];
@@ -314,16 +310,6 @@ export default function SettingsPage() {
             onClick={function() { savePreferencesMutation.mutate({ show_activity: showActivity, public_profile: publicProfile }); }}
             disabled={savePreferencesMutation.isPending}
             label="Save Privacy Settings"
-          />
-        </Section>
-
-        {/* Display */}
-        <Section icon={Monitor} title="Display" description="Tune the experience for your device">
-          <ToggleRow
-            label="3D Home Scene"
-            description="Interactive 3D hero on the home feed — turn off to save battery on older devices"
-            checked={hero3dEnabled}
-            onChange={setHero3dEnabled}
           />
         </Section>
 

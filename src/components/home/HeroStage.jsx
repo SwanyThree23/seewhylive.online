@@ -1,12 +1,7 @@
-import React, { useState, lazy, Suspense } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { MoveHorizontal } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { createPageUrl } from '@/utils';
-import Hero3DSkeleton from './Hero3DSkeleton';
-import useHero3D from '@/hooks/useHero3D';
-
-var Hero3DScene = lazy(function() { return import('./Hero3DScene'); });
 
 var GOLD = '#FFB800';
 var CRIMSON = '#FF1564';
@@ -27,13 +22,11 @@ var GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
 var STAGE_CSS = [
   '.hero-stage { position: relative; width: 100%; aspect-ratio: 4 / 5; background: ' + STAGE + '; overflow: hidden; }',
   '.hero-stage-badge { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 16px; z-index: 3; }',
-  '.hero-stage-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(104px + env(safe-area-inset-bottom)); z-index: 3; }',
   '.hero-stage-panel { position: absolute; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 4; }',
   '.hero-stage-cta { height: 52px; width: 100%; }',
   '@media (min-width: 640px) {',
   '  .hero-stage { aspect-ratio: 3 / 2; }',
   '  .hero-stage-badge { left: 32px; }',
-  '  .hero-stage-hint { left: auto; right: 32px; transform: none; bottom: 120px; }',
   '  .hero-stage-panel { left: 32px; right: auto; bottom: 32px; min-width: 320px; }',
   '  .hero-stage-cta { height: 48px; width: auto; padding: 0 28px; }',
   '}',
@@ -45,20 +38,9 @@ var STAGE_CSS = [
 
 /**
  * The home-feed hero: one full-bleed broadcast stage.
- * 3D scene behind frosted-glass controls, dissolving into the feed below.
+ * Gradient stage behind frosted-glass controls, dissolving into the feed below.
  */
 export default function HeroStage({ liveCount }) {
-  var pref = useHero3D();
-  var hero3dEnabled = pref[0];
-
-  var readyState = useState(false);
-  var ready = readyState[0];
-  var setReady = readyState[1];
-
-  var hintState = useState(false);
-  var hintGone = hintState[0];
-  var setHintGone = hintState[1];
-
   var count = liveCount || 0;
   var live = count > 0;
 
@@ -73,25 +55,10 @@ export default function HeroStage({ liveCount }) {
         aria-label="SeeWhy LIVE"
       >
         {/* ── Scene layer ── */}
-        <div style={{ position: 'absolute', inset: 0 }}>
-          {hero3dEnabled ? (
-            <React.Fragment>
-              <Suspense fallback={null}>
-                <Hero3DScene
-                  calm={!live}
-                  onReady={function() { setReady(true); }}
-                  onDragStart={function() { setHintGone(true); }}
-                />
-              </Suspense>
-              <Hero3DSkeleton fading={ready} />
-            </React.Fragment>
-          ) : (
-            <div style={{
-              position: 'absolute', inset: 0,
-              background: 'radial-gradient(circle at 50% 42%, rgba(255,184,0,0.16), transparent 55%), radial-gradient(circle at 70% 66%, rgba(255,21,100,0.2), transparent 58%)',
-            }} />
-          )}
-        </div>
+        <div style={{
+          position: 'absolute', inset: 0,
+          background: 'radial-gradient(circle at 50% 42%, rgba(255,184,0,0.18), transparent 55%), radial-gradient(circle at 70% 66%, rgba(255,21,100,0.22), transparent 58%), radial-gradient(circle at 20% 20%, rgba(139,92,246,0.16), transparent 60%)',
+        }} />
 
         {/* ── Film grain ── */}
         <div style={{
@@ -140,32 +107,6 @@ export default function HeroStage({ liveCount }) {
               {' LIVE'}
             </span>
           </motion.div>
-        </div>
-
-        {/* ── Drag hint ── */}
-        <div className="hero-stage-hint">
-          <AnimatePresence>
-            {!hintGone && (
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.5, delay: 0.38, ease: 'easeOut' }}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 6,
-                  padding: '6px 12px', borderRadius: 99, ...GLASS,
-                }}
-              >
-                <MoveHorizontal style={{ width: 12, height: 12, color: MUTED }} />
-                <span style={{
-                  fontSize: 11, color: MUTED, letterSpacing: '0.08em',
-                  fontFamily: 'Barlow Condensed, sans-serif',
-                }}>
-                  Drag to explore
-                </span>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
 
         {/* ── Controls ── */}

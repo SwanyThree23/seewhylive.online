@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, SmilePlus, X, Shield, User, Star, MessageSquare } from 'lucide-react';
+import { Send, SmilePlus, X, Shield, Star, MessageSquare } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
@@ -16,15 +16,17 @@ function highlightMentions(text) {
   );
 }
 
+function initialsOf(name) {
+  if (!name) return '?';
+  return name.trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+}
+
+function timeOf(ts) {
+  if (!ts) return '';
+  return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 function MessageTypeBadge({ msg }) {
-  if (msg.type === 'system') {
-    return (
-      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold"
-        style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.4)' }}>
-        SYS
-      </span>
-    );
-  }
   if (msg.is_super_chat || msg.transaction_type === 'super_chat') {
     return (
       <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-0.5"
@@ -44,56 +46,77 @@ function MessageTypeBadge({ msg }) {
   return null;
 }
 
-function ChatMessage({ msg, i }) {
-  const isSuperChat  = msg.is_super_chat || msg.transaction_type === 'super_chat';
-  const isSystem     = msg.type === 'system';
-  const hasMention   = msg.content?.includes('@');
+function ChatMessage({ msg, isOwn, grouped }) {
+  const isSuperChat = msg.is_super_chat || msg.transaction_type === 'super_chat';
+  const isSystem = msg.type === 'system';
+  const hasMention = msg.content?.includes('@');
+
+  if (isSystem) {
+    return (
+      <div className="flex justify-center px-2" style={{ marginTop: grouped ? 4 : 12 }}>
+        <span className="text-[10px] px-2 py-1 rounded-full text-center"
+          style={{ background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.45)' }}>
+          {msg.content}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <motion.div
-      key={`${msg.id}-${i}`}
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      className="text-sm rounded-lg px-2 py-1.5"
-      style={{
-        background: isSuperChat
-          ? 'linear-gradient(90deg, rgba(255,184,0,0.12), rgba(255,184,0,0.06))'
-          : isSystem
-          ? 'rgba(255,255,255,0.03)'
-          : 'transparent',
-        border: isSuperChat ? '1px solid rgba(255,184,0,0.3)' : '1px solid transparent',
-      }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      className={`flex gap-2 ${isOwn ? 'justify-end' : 'justify-start'}`}
+      style={{ marginTop: grouped ? 2 : 12 }}
     >
-      <div className="flex gap-2 items-start">
-        {/* Avatar / icon */}
-        <div className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center mt-0.5"
-          style={{ background: isSuperChat ? 'rgba(255,184,0,0.2)' : msg.is_moderator ? 'rgba(255,184,0,0.15)' : 'rgba(255,255,255,0.08)' }}>
-          {isSuperChat
-            ? <Star className="w-3 h-3" style={{ color: '#FFB800' }} />
-            : msg.is_moderator
-            ? <Shield className="w-3 h-3" style={{ color: '#FFB800' }} />
-            : <User className="w-3 h-3 text-white/40" />
-          }
-        </div>
+      {!isOwn && (grouped
+        ? <div style={{ width: 26, flexShrink: 0 }} />
+        : <div className="flex-shrink-0 rounded-full flex items-center justify-center text-[9px] font-black"
+            style={{
+              width: 26, height: 26, marginTop: 2,
+              background: isSuperChat ? 'rgba(255,184,0,0.22)' : msg.is_moderator ? 'rgba(255,184,0,0.16)' : 'rgba(255,255,255,0.1)',
+              color: isSuperChat || msg.is_moderator ? '#FFB800' : 'rgba(255,255,255,0.65)',
+            }}>
+            {msg.is_moderator ? <Shield className="w-3 h-3" /> : initialsOf(msg.user_name)}
+          </div>
+      )}
 
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1 flex-wrap">
-            <span className="text-xs font-semibold truncate"
-              style={{ color: isSuperChat ? '#FFB800' : 'white' }}>
-              {msg.user_name}
+      <div className={`flex flex-col min-w-0 ${isOwn ? 'items-end' : 'items-start'}`} style={{ maxWidth: '78%' }}>
+        {!grouped && (
+          <div className="flex items-center gap-1 mb-1 px-0.5">
+            <span className="text-[11px] font-bold truncate"
+              style={{ color: isOwn ? 'rgba(255,184,0,0.85)' : 'rgba(255,255,255,0.75)' }}>
+              {isOwn ? 'You' : msg.user_name}
             </span>
             <MessageTypeBadge msg={msg} />
-            {isSuperChat && msg.amount > 0 && (
-              <span className="text-[10px] font-black font-mono" style={{ color: '#00FF88' }}>
-                ${msg.amount?.toFixed(2)}
-              </span>
-            )}
+            <span className="text-[9px] font-mono" style={{ color: 'rgba(255,255,255,0.25)' }}>
+              {timeOf(msg.created_date)}
+            </span>
           </div>
-          <p className="text-xs break-words" style={{ color: isSuperChat ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.7)' }}>
-            {hasMention ? highlightMentions(msg.content) : msg.content}
-          </p>
+        )}
+
+        <div className="px-3 py-1.5 text-xs leading-relaxed break-words"
+          style={{
+            background: isOwn
+              ? 'linear-gradient(135deg, rgba(255,184,0,0.92), rgba(255,140,0,0.88))'
+              : isSuperChat
+              ? 'linear-gradient(90deg, rgba(255,184,0,0.16), rgba(255,184,0,0.07))'
+              : 'rgba(255,255,255,0.07)',
+            color: isOwn ? '#1A1200' : 'rgba(255,255,255,0.88)',
+            border: isSuperChat && !isOwn ? '1px solid rgba(255,184,0,0.35)' : '1px solid transparent',
+            borderRadius: 14,
+            borderBottomRightRadius: isOwn ? 4 : 14,
+            borderBottomLeftRadius: isOwn ? 14 : 4,
+            fontWeight: isOwn ? 600 : 400,
+          }}>
+          {isSuperChat && msg.amount > 0 && (
+            <span className="text-[10px] font-black font-mono mr-1" style={{ color: '#00FF88' }}>
+              ${Number(msg.amount).toFixed(2)}
+            </span>
+          )}
+          {hasMention && !isOwn ? highlightMentions(msg.content) : msg.content}
         </div>
       </div>
     </motion.div>
@@ -218,11 +241,35 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto scrollbar-hide space-y-0.5 p-2">
-        <AnimatePresence>
-          {messages.map((msg, i) => (
-            <ChatMessage key={`${msg.id}-${i}`} msg={msg} i={i} />
-          ))}
+      <div className="flex-1 overflow-y-auto scrollbar-hide p-2.5">
+        {messages.length === 0 && (
+          <div className="flex flex-col items-center justify-center h-full text-center px-6">
+            <div className="w-10 h-10 rounded-full flex items-center justify-center mb-2"
+              style={{ background: 'rgba(255,184,0,0.12)' }}>
+              <MessageSquare className="w-5 h-5" style={{ color: '#FFB800' }} />
+            </div>
+            <p className="text-xs font-bold text-white/70">Say hi to the room</p>
+            <p className="text-[11px] mt-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
+              Nobody's talking yet — kick off the conversation.
+            </p>
+          </div>
+        )}
+        <AnimatePresence initial={false}>
+          {messages.map((msg, i) => {
+            const prev = messages[i - 1];
+            const grouped = !!prev
+              && prev.user_id === msg.user_id
+              && msg.type !== 'system' && prev.type !== 'system'
+              && (new Date(msg.created_date) - new Date(prev.created_date)) < 180000;
+            return (
+              <ChatMessage
+                key={msg.id || i}
+                msg={msg}
+                grouped={grouped}
+                isOwn={!!user && msg.user_id === user.id}
+              />
+            );
+          })}
         </AnimatePresence>
         <div ref={messagesEndRef} />
       </div>
@@ -261,22 +308,22 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
       </AnimatePresence>
 
       {/* Input */}
-      <div className="border-t border-white/10 p-3 space-y-1.5">
-        <div className="flex gap-1.5">
+      <div className="border-t border-white/10 p-3">
+        <div className="flex gap-1.5 items-center">
           <div className="flex-1 relative">
             <input
               type="text"
               value={inputValue}
               onChange={handleInputChange}
               onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-              placeholder="Type a message..."
+              placeholder="Message the room…"
               maxLength={MAX_CHARS}
-              className="w-full bg-white/5 text-xs text-white placeholder:text-white/30 rounded-lg px-3 py-2 border focus:outline-none transition-colors pr-8"
+              className="w-full bg-white/5 text-xs text-white placeholder:text-white/30 rounded-full px-3.5 py-2.5 border focus:outline-none transition-colors pr-8"
               style={{ borderColor: charWarning ? 'rgba(255,32,64,0.6)' : 'rgba(255,255,255,0.1)' }}
             />
             {/* Char counter — only show when near limit */}
             {inputValue.length > MAX_CHARS * 0.75 && (
-              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-mono"
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-mono"
                 style={{ color: charsLeft < 20 ? '#FF2040' : 'rgba(255,255,255,0.3)' }}>
                 {charsLeft}
               </span>
@@ -284,14 +331,16 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
           </div>
           <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
             onClick={() => setShowEmojis(!showEmojis)}
-            className="w-8 h-8 flex items-center justify-center rounded-lg transition-all"
+            aria-label="Add a reaction"
+            className="w-9 h-9 flex items-center justify-center rounded-full transition-all"
             style={{ background: 'rgba(255,184,0,0.1)', border: '1px solid rgba(255,184,0,0.3)' }}>
             <SmilePlus className="w-4 h-4 text-[#FFB800]" />
           </motion.button>
           <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
             onClick={handleSendMessage}
             disabled={!inputValue.trim()}
-            className="w-8 h-8 flex items-center justify-center rounded-lg transition-all disabled:opacity-40"
+            aria-label="Send message"
+            className="w-9 h-9 flex items-center justify-center rounded-full transition-all disabled:opacity-40"
             style={{ background: 'rgba(255,184,0,0.2)', border: '1px solid rgba(255,184,0,0.4)' }}>
             <Send className="w-4 h-4 text-[#FFB800]" />
           </motion.button>
