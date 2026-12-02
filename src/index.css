@@ -90,6 +90,15 @@
     @apply bg-background text-foreground;
     font-family: var(--font-body);
     background-color: var(--ab);
+    /* Vibrant brand gradient — gold / accent / purple glow over deep navy */
+    background-image:
+      radial-gradient(900px 620px at 10% -8%, rgba(255,184,0,0.18), transparent 62%),
+      radial-gradient(760px 560px at 92% 4%, rgba(255,21,100,0.16), transparent 60%),
+      radial-gradient(900px 720px at 50% 108%, rgba(139,92,246,0.22), transparent 66%),
+      radial-gradient(700px 520px at 0% 78%, rgba(0,245,255,0.09), transparent 62%),
+      linear-gradient(165deg, #05050E 0%, #0A0A1C 48%, #12081C 100%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
     color: var(--tx);
     overscroll-behavior: none;
     touch-action: pan-y;

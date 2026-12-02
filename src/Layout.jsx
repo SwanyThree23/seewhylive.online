@@ -10,7 +10,7 @@ import {
   LayoutDashboard, Layers, Shield, Server,
   Trophy, Eye, X, User, ChevronRight,
   MessageSquare, ArrowLeft, DollarSign, Video, Sparkles, Lock, Globe, Mic2, Swords, Heart, Bot, Tv,
-  Users, Calendar, Bell, FileText, Settings2, Activity
+  Users, Calendar, Bell, FileText, Settings2, Activity, Clapperboard
 } from 'lucide-react';
 // DollarSign, Heart, Sparkles already imported above
 import NotificationHub from '@/components/live/NotificationHub';
@@ -89,6 +89,7 @@ var DRAWER_CREATE = [
   { name: 'Swany Bot',         icon: Bot,             href: createPageUrl('SwanyBotPage') },
   { name: 'Overlay Builder',   icon: Layers,          href: createPageUrl('OverlayBuilder') },
   { name: 'Scene Templates',   icon: Tv,              href: createPageUrl('SceneTemplates') },
+  { name: 'AI Storyboard',     icon: Clapperboard,    href: createPageUrl('AIStoryboardAssistant') },
   { name: 'Content Calendar',  icon: Calendar,        href: createPageUrl('ContentCalendar') },
   { name: 'Stream Alerts',     icon: Bell,            href: createPageUrl('StreamAlerts') },
   { name: 'Stream Analytics',  icon: LayoutDashboard, href: createPageUrl('StreamAnalytics') },
@@ -243,13 +244,13 @@ export default function Layout({ children, currentPageName }) {
           style={{ fontFamily: 'Barlow Condensed, sans-serif', color: labelColor || 'rgba(255,255,255,0.2)' }}>
           {label}
         </p>
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           {items.map(function(item) {
             var Icon = item.icon;
             var active = isActive(item.href);
             return (
               <Link key={item.name} to={item.href} onClick={function() { setShowMobileMenu(false); }}>
-                <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all"
+                <div className="flex items-center gap-3 px-3 py-3 rounded-xl transition-all"
                   style={{
                     background: active ? 'rgba(255,184,0,0.1)' : 'transparent',
                     borderLeft: active ? '2px solid #FFB800' : '2px solid transparent',
@@ -488,7 +489,7 @@ export default function Layout({ children, currentPageName }) {
       {!isFullscreen && (
         <div className="md:hidden fixed bottom-0 left-0 right-0 z-40"
           style={{ background: 'rgba(7,7,15,0.98)', borderTop: '1px solid rgba(255,184,0,0.15)', paddingBottom: 'env(safe-area-inset-bottom, 16px)' }}>
-          <nav className="flex items-end justify-around px-2 pt-2" style={{ height: 60 }}>
+          <nav className="flex items-end justify-around px-3 pt-3" style={{ height: 68 }}>
             {BOTTOM_NAV.map(function(item) {
               var Icon = item.icon;
               var active = item.isCenter ? isActive(item.href) : isTabActive(item);

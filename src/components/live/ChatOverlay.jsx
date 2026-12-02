@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, SmilePlus, X, Shield, User, Star } from 'lucide-react';
+import { Send, SmilePlus, X, Shield, User, Star, MessageSquare } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
@@ -101,6 +101,7 @@ function ChatMessage({ msg, i }) {
 }
 
 export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
+  const [open, setOpen]                 = useState(isVisible);
   const [messages, setMessages]         = useState([]);
   const [inputValue, setInputValue]     = useState('');
   const [showEmojis, setShowEmojis]     = useState(false);
@@ -171,13 +172,34 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
 
   const charsLeft = MAX_CHARS - inputValue.length;
 
+  useEffect(() => {
+    setOpen(isVisible);
+  }, [isVisible]);
+
+  const handleClose = () => {
+    setOpen(false);
+    if (typeof onClose === 'function') onClose();
+  };
+
   if (!isVisible) return null;
+
+  // Closed by the viewer — keep a small pill so chat can be reopened
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} aria-label="Open live chat"
+        className="fixed right-3 z-40 flex items-center gap-2 rounded-full active:scale-95 transition-transform"
+        style={{ bottom: 84, padding: '10px 14px', background: 'rgba(3,3,10,0.96)', border: '1px solid rgba(255,184,0,0.35)', color: '#FFB800', boxShadow: '0 6px 24px rgba(0,0,0,0.55)' }}>
+        <MessageSquare className="w-4 h-4" />
+        <span className="text-xs font-black" style={{ fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.06em' }}>Chat</span>
+      </button>
+    );
+  }
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="fixed bottom-20 right-4 w-80 h-96 rounded-2xl flex flex-col overflow-hidden z-40"
+      className="fixed bottom-20 right-3 left-3 sm:left-auto w-auto sm:w-80 h-[min(62vh,24rem)] rounded-2xl flex flex-col overflow-hidden z-40"
       style={{ background: 'rgba(3,3,10,0.95)', border: '1px solid rgba(255,184,0,0.2)' }}
     >
       {/* Header */}
@@ -190,7 +212,7 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
             </span>
           )}
         </div>
-        <button onClick={onClose || (() => {})} className="text-white/40 hover:text-white/70 transition-colors">
+        <button onClick={handleClose} aria-label="Close live chat" className="text-white/40 hover:text-white/70 transition-colors p-1">
           <X className="w-4 h-4" />
         </button>
       </div>

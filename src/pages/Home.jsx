@@ -91,7 +91,7 @@ function streamDuration(room) {
 function TopLiveStripSkeleton() {
   return (
     <div style={{ background: 'rgba(7,7,15,0.99)', borderBottom: '1px solid rgba(255,184,0,0.06)' }}>
-      <div className="flex items-center gap-2 px-4 pt-2.5 pb-1">
+      <div className="flex items-center gap-2 px-4 pt-4 pb-2">
         <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: '#FF2040' }} />
         <div className="h-2 w-16 rounded animate-pulse" style={{ background: 'rgba(255,255,255,0.06)' }} />
       </div>
@@ -120,7 +120,7 @@ function TopLiveStrip({ rooms, loading }) {
 
   return (
     <div style={{ background: 'rgba(7,7,15,0.99)', borderBottom: '1px solid rgba(255,184,0,0.06)' }}>
-      <div className="flex items-center gap-2 px-4 pt-2.5 pb-1">
+      <div className="flex items-center gap-2 px-4 pt-4 pb-2">
         <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: '#FF2040' }} />
         <span className="text-[10px] font-black uppercase tracking-widest"
           style={{ color: 'rgba(255,255,255,0.35)', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.15em' }}>
@@ -278,7 +278,7 @@ function FanbaseRoomCard({ room, rank, rising }) {
         }}>
 
         {/* Top row: LIVE + badges | Rank badge | Join */}
-        <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
+        <div className="flex items-center justify-between px-3 pt-4 pb-2">
           <div className="flex items-center gap-1.5">
             {rankStyle && (
               <span className="text-[11px] font-black px-2 py-0.5 rounded-full"
