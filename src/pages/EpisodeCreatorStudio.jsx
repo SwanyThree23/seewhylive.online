@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { createPageUrl } from '../utils';
+import { MobileSelect } from '../components/ui/MobileSelect';
 
 var GOLD  = '#C9A84C';
 var BG    = '#0E0C09';
@@ -147,10 +148,14 @@ function EpisodePlannerTab(props) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
               <span style={{ fontFamily: FONT, fontWeight: 900, fontSize: 12, color: 'rgba(255,255,255,0.4)', flexShrink: 0 }}>S{ep.season}E{ep.ep}</span>
               <input style={Object.assign({}, inp, { flex: 1, padding: '7px 10px' })} value={ep.title} onChange={function(e) { updateEpisode(ep._localId, 'title', e.target.value); }} placeholder="Episode title…" />
-              <select value={ep.status} onChange={function(e) { updateEpisode(ep._localId, 'status', e.target.value); }}
-                style={{ padding: '7px 10px', borderRadius: 8, background: statusColor + '22', border: '1px solid ' + statusColor + '55', color: statusColor, fontFamily: FONT, fontWeight: 900, fontSize: 11, cursor: 'pointer', outline: 'none', flexShrink: 0 }}>
-                {STATUSES.map(function(s) { return <option key={s} value={s}>{s}</option>; })}
-              </select>
+              <div style={{ width: 132, flexShrink: 0 }}>
+                <MobileSelect
+                  value={ep.status}
+                  onChange={function(v) { updateEpisode(ep._localId, 'status', v); }}
+                  options={STATUSES}
+                  label="Episode status"
+                />
+              </div>
               <button onClick={function() { removeEpisode(ep._localId); }}
                 style={{ padding: '6px 8px', borderRadius: 6, background: 'transparent', border: '1px solid rgba(255,26,60,0.2)', color: 'rgba(255,26,60,0.5)', cursor: 'pointer', fontSize: 12, flexShrink: 0 }}>
                 ✕
@@ -202,13 +207,17 @@ function ChecklistTab(props) {
       ) : (
         <div>
           <label style={lbl}>Select Episode</label>
-          <select value={epId || ''} onChange={function(e) { setSelectedEp(e.target.value); }}
-            style={Object.assign({}, inp, { marginBottom: 16, cursor: 'pointer' })}>
-            <option value="">— choose episode —</option>
-            {episodes.map(function(ep) {
-              return <option key={ep._localId} value={ep._localId}>S{ep.season}E{ep.ep} {ep.title || '(untitled)'}</option>;
-            })}
-          </select>
+          <div style={{ marginBottom: 16 }}>
+            <MobileSelect
+              value={epId || ''}
+              onChange={setSelectedEp}
+              placeholder="— choose episode —"
+              label="Choose episode"
+              options={episodes.map(function(ep) {
+                return { value: ep._localId, label: 'S' + ep.season + 'E' + ep.ep + ' ' + (ep.title || '(untitled)') };
+              })}
+            />
+          </div>
           {epId && (
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
@@ -263,13 +272,19 @@ function DistributionTab(props) {
       ) : (
         <div>
           <label style={lbl}>Select Episode to Distribute</label>
-          <select value={selectedEp || ''} onChange={function(e) { setSelectedEp(e.target.value); }}
-            style={Object.assign({}, inp, { marginBottom: 16, cursor: 'pointer' })}>
-            <option value="">— choose episode —</option>
-            {episodes.filter(function(ep) { return ep.status === 'Released' || ep.status === 'Scheduled'; }).map(function(ep) {
-              return <option key={ep._localId} value={ep._localId}>S{ep.season}E{ep.ep} {ep.title || '(untitled)'} [{ep.status}]</option>;
-            })}
-          </select>
+          <div style={{ marginBottom: 16 }}>
+            <MobileSelect
+              value={selectedEp || ''}
+              onChange={setSelectedEp}
+              placeholder="— choose episode —"
+              label="Choose episode to distribute"
+              options={episodes
+                .filter(function(ep) { return ep.status === 'Released' || ep.status === 'Scheduled'; })
+                .map(function(ep) {
+                  return { value: ep._localId, label: 'S' + ep.season + 'E' + ep.ep + ' ' + (ep.title || '(untitled)') + ' [' + ep.status + ']' };
+                })}
+            />
+          </div>
           {!selectedEp && episodes.filter(function(ep) { return ep.status === 'Released' || ep.status === 'Scheduled'; }).length === 0 && (
             <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', margin: '0 0 16px' }}>Mark episodes as "Scheduled" or "Released" in the Episode Planner to enable distribution.</p>
           )}

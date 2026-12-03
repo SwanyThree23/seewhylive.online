@@ -12,6 +12,8 @@ import {
 import StageView from '../components/rooms/StageView';
 import ChatPanel from '../components/rooms/ChatPanel';
 import ParticipantsList from '../components/rooms/ParticipantsList';
+import RaisedHandsPanel from '../components/rooms/RaisedHandsPanel';
+import ShareRoomLinkButton from '../components/rooms/ShareRoomLinkButton';
 import CollaborativeWhiteboard from '../components/collaboration/CollaborativeWhiteboard';
 import CoStreamPanel from '../components/collaboration/CoStreamPanel';
 import QuickTip from '../components/rooms/QuickTip';
@@ -955,6 +957,31 @@ export default function RoomPage() {
               </TabsContent>
 
               <TabsContent value="participants" className="h-full mt-4">
+                <div className="mb-3 space-y-2">
+                  <RaisedHandsPanel
+                    participants={participants}
+                    isHost={isHost}
+                    onBringOnStage={function(p) {
+                      updateParticipantMutation.mutate({
+                        id: p.id,
+                        updates: {
+                          role: 'speaker',
+                          stage_id: (stages[0] && stages[0].id),
+                          hand_raised: false,
+                          hand_raised_at: null,
+                        },
+                      });
+                      toast.success((p.user_name || 'Guest') + ' brought on stage');
+                    }}
+                    onLowerHand={function(p) {
+                      updateParticipantMutation.mutate({
+                        id: p.id,
+                        updates: { hand_raised: false, hand_raised_at: null },
+                      });
+                    }}
+                  />
+                  <ShareRoomLinkButton roomId={roomId} roomTitle={(room && room.title) || ''} />
+                </div>
                 <ParticipantsList
                   participants={participants}
                   currentUser={user}
