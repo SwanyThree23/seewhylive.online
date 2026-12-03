@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Send, SmilePlus, X, Shield, Star, MessageSquare } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
+import RoomPresenceStrip from '@/components/live/RoomPresenceStrip';
 
 const EMOJI_REACTIONS = ['👍', '❤️', '🔥', '😂', '🤔', '✨', '🎉', '💯'];
 const MAX_CHARS = 200;
@@ -137,16 +138,27 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
     queryFn: () => base44.auth.me(),
   });
 
-  const { data: roomMessages } = useQuery({
-    queryKey: ['roomMessages', roomId],
-    queryFn: () => base44.entities.Message.filter({ room_id: roomId }, '-created_date', 50),
-    refetchInterval: 3000,
-    enabled: !!roomId,
-  });
-
+  // Load the room's history once, then follow it live — every message from
+  // every device lands here the moment it is sent, no polling.
   useEffect(() => {
-    if (roomMessages) setMessages(roomMessages);
-  }, [roomMessages]);
+    if (!roomId) return;
+    let cancelled = false;
+
+    base44.entities.Message.filter({ room_id: roomId }, '-created_date', 50)
+      .then((list) => { if (!cancelled) setMessages(list); })
+      .catch(() => {});
+
+    const unsub = base44.entities.Message.subscribe((event) => {
+      const d = event?.data;
+      if (!d || d.room_id !== roomId) return;
+      setMessages((prev) => {
+        const rest = prev.filter((m) => m.id !== d.id);
+        return event.type === 'delete' ? rest : [d, ...rest].slice(0, 80);
+      });
+    });
+
+    return () => { cancelled = true; if (unsub) unsub(); };
+  }, [roomId]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -194,6 +206,7 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
   };
 
   const charsLeft = MAX_CHARS - inputValue.length;
+  const ordered = [...messages].sort((a, b) => new Date(a.created_date) - new Date(b.created_date));
 
   useEffect(() => {
     setOpen(isVisible);
@@ -235,9 +248,12 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
             </span>
           )}
         </div>
-        <button onClick={handleClose} aria-label="Close live chat" className="text-white/40 hover:text-white/70 transition-colors p-1">
+        <div className="flex items-center gap-2">
+          <RoomPresenceStrip roomId={roomId} user={user} />
+          <button onClick={handleClose} aria-label="Close live chat" className="text-white/40 hover:text-white/70 transition-colors p-1">
           <X className="w-4 h-4" />
-        </button>
+          </button>
+        </div>
       </div>
 
       {/* Messages */}
@@ -255,8 +271,8 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
           </div>
         )}
         <AnimatePresence initial={false}>
-          {messages.map((msg, i) => {
-            const prev = messages[i - 1];
+          {ordered.map((msg, i) => {
+            const prev = ordered[i - 1];
             const grouped = !!prev
               && prev.user_id === msg.user_id
               && msg.type !== 'system' && prev.type !== 'system'

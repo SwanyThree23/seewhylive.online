@@ -225,29 +225,45 @@ export default function GlobalChatWidget() {
                       </p>
                     </div>
                   )}
-                  {messages.map((msg) => {
+                  {messages.map((msg, i) => {
                     var isMe = msg.user_id === user?.id;
                     var msgLang = msg.metadata?.lang;
+                    var prevMsg = messages[i - 1];
+                    var grouped = !!prevMsg && prevMsg.user_id === msg.user_id &&
+                      (new Date(msg.created_date) - new Date(prevMsg.created_date)) < 180000;
                     return (
-                      <div key={msg.id} className={`flex gap-2 ${isMe ? 'flex-row-reverse' : ''}`}>
-                        <div className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-black mt-1"
-                          style={{ background: isMe ? 'rgba(255,184,0,0.2)' : 'rgba(255,184,0,0.15)', color: isMe ? '#FFB800' : '#FFB800' }}>
-                          {(msg.user_name || '?').charAt(0).toUpperCase()}
-                        </div>
+                      <div key={msg.id} className={`flex gap-2 ${isMe ? 'justify-end' : 'justify-start'}`}
+                        style={{ marginTop: grouped ? 2 : 10 }}>
+                        {!isMe && (grouped
+                          ? <div style={{ width: 24, flexShrink: 0 }} />
+                          : <div className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[10px] font-black"
+                              style={{ background: 'rgba(255,184,0,0.18)', color: '#FFB800' }}>
+                              {(msg.user_name || '?').charAt(0).toUpperCase()}
+                            </div>
+                        )}
                         <div className={`max-w-[75%] ${isMe ? 'items-end' : 'items-start'} flex flex-col gap-0.5`}>
-                          <div className="flex items-center gap-1.5">
-                            {msgLang && msgLang !== 'en' && (
-                              <span className="text-[11px]">{LANGUAGES.find(l => l.code === msgLang)?.flag}</span>
-                            )}
-                            <span className="text-[10px] font-bold" style={{ color: isMe ? '#FFB800' : '#FFB800' }}>
-                              {msg.user_name}
-                            </span>
-                          </div>
-                          <div className={`px-3 py-2 rounded-2xl text-xs leading-relaxed`}
+                          {!grouped && (
+                            <div className="flex items-center gap-1.5 mb-1 px-0.5">
+                              {msgLang && msgLang !== 'en' && (
+                                <span className="text-[11px]">{LANGUAGES.find(l => l.code === msgLang)?.flag}</span>
+                              )}
+                              <span className="text-[10px] font-bold"
+                                style={{ color: isMe ? 'rgba(255,184,0,0.9)' : 'rgba(255,255,255,0.7)' }}>
+                                {isMe ? 'You' : msg.user_name}
+                              </span>
+                            </div>
+                          )}
+                          <div className={`px-3 py-2 text-xs leading-relaxed break-words`}
                             style={{
-                              background: isMe ? 'rgba(255,184,0,0.1)' : 'rgba(255,255,255,0.07)',
-                              border: isMe ? '1px solid rgba(255,184,0,0.2)' : '1px solid rgba(255,255,255,0.07)',
-                              color: 'rgba(255,255,255,0.85)',
+                              background: isMe
+                                ? 'linear-gradient(135deg, rgba(255,184,0,0.92), rgba(255,140,0,0.88))'
+                                : 'rgba(255,255,255,0.07)',
+                              border: '1px solid transparent',
+                              color: isMe ? '#1A1200' : 'rgba(255,255,255,0.88)',
+                              borderRadius: 14,
+                              borderBottomRightRadius: isMe ? 4 : 14,
+                              borderBottomLeftRadius: isMe ? 14 : 4,
+                              fontWeight: isMe ? 600 : 400,
                             }}>
                             {msg.translated || msg.content}
                           </div>

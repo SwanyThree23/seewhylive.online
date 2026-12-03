@@ -83,15 +83,27 @@ export default function Messages() {
   });
   var allMessages = allMessagesQuery.data || [];
 
+  // DMs land live on every device — no waiting on the poll.
+  useEffect(function() {
+    var unsub = base44.entities.DirectMessage.subscribe(function() {
+      qc.invalidateQueries({ queryKey: ["all-dms"] });
+    });
+    return function() { if (unsub) unsub(); };
+  }, [qc]);
+
   var onlineRecordsQuery = useQuery({
     queryKey: ["presence-online"],
-    queryFn: function() { return base44.entities.OnlinePresence.filter({ is_online: true }); },
+    queryFn: function() { return base44.entities.OnlinePresence.filter({ status: "online" }); },
     enabled: !!(user && user.id),
     refetchInterval: 15000,
   });
   var onlineRecords = onlineRecordsQuery.data || [];
 
-  var onlineSet = new Set(onlineRecords.map(function(r) { return r.user_id; }));
+  // A heartbeat older than 75s means that person has left.
+  var onlineCutoff = Date.now() - 75000;
+  var onlineSet = new Set(onlineRecords
+    .filter(function(r) { return r.last_seen && new Date(r.last_seen).getTime() > onlineCutoff; })
+    .map(function(r) { return r.user_id; }));
 
   // Build threads grouped by conversation partner
   var myMessages = allMessages.filter(function(m) {
@@ -397,9 +409,14 @@ export default function Messages() {
                       <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 4, flexDirection: isMe ? "row-reverse" : "row" }}>
                         <div className="px-3 py-2 rounded-2xl text-[13px] max-w-[75%]"
                           style={{
-                            background: isMe ? "rgba(255,184,0,0.12)" : "rgba(255,255,255,0.06)",
-                            border: '1px solid ' + (isMe ? "rgba(255,184,0,0.25)" : "rgba(255,255,255,0.08)"),
-                            color: isWhisper ? GOLD : (isMe ? "#fff" : "rgba(255,255,255,0.9)"),
+                            background: isWhisper
+                              ? "rgba(255,184,0,0.1)"
+                              : isMe
+                              ? "linear-gradient(135deg, rgba(255,184,0,0.92), rgba(255,140,0,0.88))"
+                              : "rgba(255,255,255,0.07)",
+                            border: '1px solid ' + (isWhisper ? "rgba(255,184,0,0.3)" : isMe ? "transparent" : "rgba(255,255,255,0.08)"),
+                            color: isWhisper ? GOLD : (isMe ? "#1A1200" : "rgba(255,255,255,0.9)"),
+                            fontWeight: isMe && !isWhisper ? 600 : 400,
                             fontStyle: isWhisper ? "italic" : "normal",
                             position: "relative",
                             fontFamily: "Barlow Condensed, sans-serif",
