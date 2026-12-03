@@ -10,6 +10,10 @@
       "type": "string",
       "description": "Stage ID if on stage"
     },
+    "stage_order": {
+      "type": "number",
+      "description": "Host-arranged tile order on stage \u2014 lowest is the main spotlight"
+    },
     "user_id": {
       "type": "string",
       "description": "User ID"

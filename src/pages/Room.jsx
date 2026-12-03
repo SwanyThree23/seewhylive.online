@@ -13,6 +13,7 @@ import StageView from '../components/rooms/StageView';
 import ChatPanel from '../components/rooms/ChatPanel';
 import ParticipantsList from '../components/rooms/ParticipantsList';
 import RaisedHandsPanel from '../components/rooms/RaisedHandsPanel';
+import StageOrderPanel from '../components/rooms/StageOrderPanel';
 import ShareRoomLinkButton from '../components/rooms/ShareRoomLinkButton';
 import CollaborativeWhiteboard from '../components/collaboration/CollaborativeWhiteboard';
 import CoStreamPanel from '../components/collaboration/CoStreamPanel';
@@ -981,6 +982,17 @@ export default function RoomPage() {
                     }}
                   />
                   <ShareRoomLinkButton roomId={roomId} roomTitle={(room && room.title) || ''} />
+                  {isHost && (
+                    <StageOrderPanel
+                      participants={participants}
+                      onReorder={function(ordered) {
+                        ordered.forEach(function(p, idx) {
+                          updateParticipantMutation.mutate({ id: p.id, updates: { stage_order: idx } });
+                        });
+                        toast.success('Stage order updated');
+                      }}
+                    />
+                  )}
                 </div>
                 <ParticipantsList
                   participants={participants}

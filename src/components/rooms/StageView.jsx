@@ -9,7 +9,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 const OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
 
 export default function StageView({ stage, participants, currentUserId, onUpdateParticipant, localStream, localAudioEnabled, localVideoEnabled, onToggleAudio, onToggleVideo, remoteStreams, peerUserIds }) {
-  const stageParticipants = participants.filter(p => p.stage_id === stage.id);
+  const stageParticipants = participants
+    .filter(p => p.stage_id === stage.id)
+    .sort((a, b) => (a.stage_order ?? 999) - (b.stage_order ?? 999));
   const currentParticipant = participants.find(p => p.user_id === currentUserId);
   const isCurrentUserSpeaker = currentParticipant && ['host', 'co-host', 'speaker', 'guest'].includes(currentParticipant.role);
 
