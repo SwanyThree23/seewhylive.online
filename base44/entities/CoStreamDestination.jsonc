@@ -1,0 +1,111 @@
+{
+  "name": "CoStreamDestination",
+  "type": "object",
+  "properties": {
+    "room_id": {
+      "type": "string",
+      "description": "Room this co-stream destination is feeding"
+    },
+    "owner_id": {
+      "type": "string",
+      "description": "Co-streamer who owns this destination"
+    },
+    "owner_name": {
+      "type": "string"
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "youtube",
+        "twitch",
+        "facebook",
+        "tiktok",
+        "kick",
+        "custom"
+      ],
+      "enumColors": [
+        "red",
+        "purple",
+        "blue",
+        "pink",
+        "green",
+        "gray"
+      ],
+      "default": "custom"
+    },
+    "label": {
+      "type": "string",
+      "description": "Destination label shown on the preview tile"
+    },
+    "server_url": {
+      "type": "string",
+      "description": "Public RTMP ingest URL (never the stream key)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "offline",
+        "ready",
+        "live",
+        "error"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "offline"
+    },
+    "viewer_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Audience watching this destination right now"
+    },
+    "brought_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Viewers this co-streamer brought into the room"
+    },
+    "went_live_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "room_id",
+    "owner_id",
+    "platform",
+    "label"
+  ],
+  "rls": {
+    "create": {
+      "data.owner_id": "{{user.id}}"
+    },
+    "read": {},
+    "update": {
+      "$or": [
+        {
+          "data.owner_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.owner_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
