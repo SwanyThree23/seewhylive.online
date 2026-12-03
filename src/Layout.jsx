@@ -272,7 +272,14 @@ export default function Layout({ children, currentPageName }) {
   }
 
   return (
-    <div className="min-h-screen" style={backgrounds[backgroundStyle] || backgrounds.default}>
+    <div className="min-h-screen"
+      style={{
+        ...(backgrounds[backgroundStyle] || backgrounds.default),
+        // Landscape notch / rounded-corner clearance. env() is 0px on desktop,
+        // so desktop layout is unaffected.
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
+      }}>
       <AnimatePresence>
         {showSearch && (
           <Suspense fallback={null}>
@@ -488,7 +495,13 @@ export default function Layout({ children, currentPageName }) {
       {/* ── MOBILE BOTTOM NAV (5 tabs) ── */}
       {!isFullscreen && (
         <div className="md:hidden fixed bottom-0 left-0 right-0 z-40"
-          style={{ background: 'rgba(7,7,15,0.98)', borderTop: '1px solid rgba(255,184,0,0.15)', paddingBottom: 'env(safe-area-inset-bottom, 16px)' }}>
+          style={{
+            background: 'rgba(7,7,15,0.98)',
+            borderTop: '1px solid rgba(255,184,0,0.15)',
+            paddingBottom: 'env(safe-area-inset-bottom, 16px)',
+            paddingLeft: 'env(safe-area-inset-left, 0px)',
+            paddingRight: 'env(safe-area-inset-right, 0px)',
+          }}>
           <nav className="flex items-end justify-around px-3 pt-3" style={{ height: 68 }}>
             {BOTTOM_NAV.map(function(item) {
               var Icon = item.icon;

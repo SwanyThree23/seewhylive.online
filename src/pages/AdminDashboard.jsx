@@ -153,7 +153,7 @@ export default function AdminDashboard() {
 
   var messagesQuery = useQuery({
     queryKey: ['adminMessages'],
-    queryFn: function() { return base44.entities.Message.list('-created_date', 500); },
+    queryFn: function() { return base44.entities.Message.list('-created_date', 200); },
     enabled: !!isAdminOrOwner
   });
   var messages = messagesQuery.data || [];

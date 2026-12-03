@@ -423,3 +423,28 @@ body.a11y-cursor-xlarge * { cursor: zoom-out !important; }
   white-space: nowrap;
   border-width: 0;
 }
+
+/* ============================================================
+   iOS / Android WebView readiness — additive, mobile-only.
+   Everything below is scoped under the md breakpoint so desktop
+   rendering is byte-identical.
+   ============================================================ */
+@media (max-width: 767px) {
+  /* Dynamic viewport height — iOS Safari / Android WebView toolbars make
+     100vh taller than the visible area, cutting off the bottom controls. */
+  @supports (height: 100dvh) {
+    .h-screen { height: 100dvh; }
+    .min-h-screen { min-height: 100dvh; }
+    .h-\[calc\(100vh-70px\)\]  { height: calc(100dvh - 70px); }
+    .h-\[calc\(100vh-120px\)\] { height: calc(100dvh - 120px); }
+    .h-\[calc\(100vh-200px\)\] { height: calc(100dvh - 200px); }
+  }
+
+  /* Wide admin tables / tournament brackets scroll sideways instead of
+     squeezing their columns. */
+  .sw-scroll-x {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+}
