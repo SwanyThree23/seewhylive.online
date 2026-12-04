@@ -45,31 +45,32 @@ var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function PublicProfile() {
   var [showCreatorSetup, setShowCreatorSetup] = useState(false);
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var urlParams = new URLSearchParams(window.location.search);
   var userId = urlParams.get('id');
 
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
+
   var { data: profile, isLoading } = useQuery({
     queryKey: ['public-profile', userId],
-    queryFn: () => base44.entities.CreatorProfile.filter({ user_id: userId }).then(r => r[0]),
+    queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: userId }).then(function(r) { return r[0]; }); },
     enabled: !!userId,
   });
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['public-rooms', userId],
-    queryFn: () => base44.entities.Room.filter({ host_id: userId, is_public: true }, '-created_date', 6),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: userId, is_public: true }, '-created_date', 6); },
     enabled: !!userId,
   });
 
   var { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (currentUser && currentUser.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(currentUser && currentUser.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -95,7 +96,7 @@ export default function PublicProfile() {
     </div>
   );
 
-  var liveRoom = rooms.find(r => r.status === 'live');
+  var liveRoom = rooms.find(function(r) { return r.status === 'live'; });
 
   return (
     <div className="min-h-screen" style={{ background: BG }}>
@@ -197,16 +198,16 @@ export default function PublicProfile() {
               <Video className="w-4 h-4" /> Recent Streams
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {rooms.slice(0, 6).map(r => (
-                <Link key={r.id} to={createPageUrl('Room') + `?id=${r.id}`}>
+              {rooms.slice(0, 6).map(function(r) { return (
+                <Link key={r.id} to={createPageUrl('Room') + '?id=' + r.id}>
                   <div className="rounded-xl p-3 transition-all" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
-                    onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(212,175,55,0.2)'}
-                    onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'}>
+                    onMouseEnter={function(e) { e.currentTarget.style.borderColor = 'rgba(212,175,55,0.2)'; }}
+                    onMouseLeave={function(e) { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}>
                     <p className="text-xs font-black truncate" style={{ color: '#fff', ...T }}>{r.title}</p>
                     <p className="text-[10px] mt-1" style={{ color: 'rgba(255,255,255,0.3)' }}>{r.viewer_count || 0} viewers</p>
                   </div>
                 </Link>
-              ))}
+              ); })}
             </div>
           </div>
         )}
@@ -246,7 +247,7 @@ export default function PublicProfile() {
       <MilestoneAlerts userId={(user && user.id)} roomId={null} />
       {(user && user.id) && <AlertConfig creatorId={user.id} />}
       {(user && user.id) && <ShopDashboard creatorId={user.id} />}
-      <CreatorProfileSetup user={user} isOpen={showCreatorSetup} onClose={() => setShowCreatorSetup(false)} />
+      <CreatorProfileSetup user={user} isOpen={showCreatorSetup} onClose={function() { setShowCreatorSetup(false); }} />
       <SwanyBotWidget />
       <CollaborationMatcher />
       <ContentRecommendations />
