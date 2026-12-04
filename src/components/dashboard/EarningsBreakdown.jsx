@@ -11,12 +11,13 @@ var BORDER = 'rgba(255,184,0,0.18)';
 export default function EarningsBreakdown({ creatorId }) {
   var { data: transactions } = useQuery({
     queryKey: ['creatorTransactions', creatorId],
-    queryFn: () =>
-      base44.entities.Transaction.filter(
+    queryFn: function() {
+      return base44.entities.Transaction.filter(
         { creator_id: creatorId },
         '-created_date',
         100
-      ),
+      );
+    },
     enabled: !!creatorId,
   });
 

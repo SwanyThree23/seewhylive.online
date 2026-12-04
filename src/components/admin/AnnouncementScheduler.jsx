@@ -102,9 +102,9 @@ export default function AnnouncementScheduler({ communityId, userId }) {
     });
   };
 
-  var draftAnnouncements = announcements.filter(a => a.status === 'draft');
-  var scheduledAnnouncements = announcements.filter(a => a.status === 'scheduled');
-  var sentAnnouncements = announcements.filter(a => a.status === 'sent');
+  var draftAnnouncements = announcements.filter(function(a) { return a.status === 'draft'; });
+  var scheduledAnnouncements = announcements.filter(function(a) { return a.status === 'scheduled'; });
+  var sentAnnouncements = announcements.filter(function(a) { return a.status === 'sent'; });
 
   return (
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:24 }}>
@@ -125,7 +125,7 @@ export default function AnnouncementScheduler({ communityId, userId }) {
                 <input
                   style={INPUT_STYLE}
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={function(e) { setTitle(e.target.value); }}
                   placeholder="Announcement title"
                 />
               </div>
@@ -135,7 +135,7 @@ export default function AnnouncementScheduler({ communityId, userId }) {
                 <textarea
                   style={{ ...TEXTAREA_STYLE, minHeight:100 }}
                   value={content}
-                  onChange={(e) => setContent(e.target.value)}
+                  onChange={function(e) { setContent(e.target.value); }}
                   placeholder="What do you want to announce?"
                   rows={5}
                 />
@@ -144,7 +144,7 @@ export default function AnnouncementScheduler({ communityId, userId }) {
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
                 <div>
                   <label style={LABEL_STYLE}>Priority</label>
-                  <select style={SELECT_STYLE} value={priority} onChange={e => setPriority(e.target.value)}>
+                  <select style={SELECT_STYLE} value={priority} onChange={function(e) { setPriority(e.target.value); }}>
                     <option value="low">Low</option>
                     <option value="normal">Normal</option>
                     <option value="high">High</option>
@@ -154,7 +154,7 @@ export default function AnnouncementScheduler({ communityId, userId }) {
 
                 <div>
                   <label style={LABEL_STYLE}>Target Audience</label>
-                  <select style={SELECT_STYLE} value={targetAudience} onChange={e => setTargetAudience(e.target.value)}>
+                  <select style={SELECT_STYLE} value={targetAudience} onChange={function(e) { setTargetAudience(e.target.value); }}>
                     <option value="all">All Members</option>
                     <option value="admins">Admins</option>
                     <option value="moderators">Moderators</option>
@@ -166,7 +166,7 @@ export default function AnnouncementScheduler({ communityId, userId }) {
 
               <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px', background:'rgba(255,255,255,0.03)', borderRadius:8 }}>
                 <label style={{ fontSize:13, fontWeight:600, color:'rgba(255,255,255,0.8)' }}>Pin to Top</label>
-                <div onClick={() => setIsPinned(v => !v)} style={{ width:40, height:22, borderRadius:99, background: isPinned ? '#800020' : 'rgba(255,255,255,0.1)', position:'relative', cursor:'pointer', transition:'background 0.2s', flexShrink:0 }}>
+                <div onClick={function() { setIsPinned(function(v) { return !v; }); }} style={{ width:40, height:22, borderRadius:99, background: isPinned ? '#800020' : 'rgba(255,255,255,0.1)', position:'relative', cursor:'pointer', transition:'background 0.2s', flexShrink:0 }}>
                   <div style={{ position:'absolute', top:3, left: isPinned ? 21 : 3, width:16, height:16, borderRadius:'50%', background:'#fff', transition:'left 0.2s' }} />
                 </div>
               </div>
@@ -178,27 +178,27 @@ export default function AnnouncementScheduler({ communityId, userId }) {
                     type="date"
                     style={INPUT_STYLE}
                     value={scheduleDate}
-                    onChange={(e) => setScheduleDate(e.target.value)}
+                    onChange={function(e) { setScheduleDate(e.target.value); }}
                   />
                   <input
                     type="time"
                     style={INPUT_STYLE}
                     value={scheduleTime}
-                    onChange={(e) => setScheduleTime(e.target.value)}
+                    onChange={function(e) { setScheduleTime(e.target.value); }}
                   />
                 </div>
               </div>
 
               <div style={{ display:'flex', gap:8, paddingTop:8 }}>
                 <button
-                  onClick={() => handleSubmit(true)}
+                  onClick={function() { handleSubmit(true); }}
                   style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:8, padding:'10px', background:'#D4AF37', color:'#000', border:'none', borderRadius:8, fontWeight:700, cursor:'pointer', fontSize:13, fontFamily:'Barlow Condensed, sans-serif' }}
                 >
                   <Send style={{ width:16, height:16 }} />
                   Send Now
                 </button>
                 <button
-                  onClick={() => handleSubmit(false)}
+                  onClick={function() { handleSubmit(false); }}
                   style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:8, padding:'10px', background:'transparent', color:'rgba(255,255,255,0.7)', border:'1px solid rgba(255,255,255,0.2)', borderRadius:8, fontWeight:700, cursor:'pointer', fontSize:13, fontFamily:'Barlow Condensed, sans-serif' }}
                 >
                   <Clock style={{ width:16, height:16 }} />

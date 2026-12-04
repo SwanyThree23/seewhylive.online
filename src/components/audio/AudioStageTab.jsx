@@ -28,7 +28,7 @@ function OctTile({ member, size, isHost, isMuted, stream, showControls, onRemove
     clearTimeout(pressTimer.current);
   }
   function handleClick() {
-    if (showControls) setPopover(v => !v);
+    if (showControls) setPopover(function(v) { return !v; });
   }
 
   return (
@@ -153,7 +153,7 @@ function OctTile({ member, size, isHost, isMuted, stream, showControls, onRemove
               Remove from Stage
             </button>
             <button
-              onClick={() => setPopover(false)}
+              onClick={function() { setPopover(false); }}
               style={{
                 display: 'block',
                 width: '100%',
@@ -251,8 +251,8 @@ export default function AudioStageTab({
     if (hostId) setSpeakers(function(prev) { var next = new Set(prev); next.add(hostId); return next; });
   }, [hostId]);
 
-  var speakerMembers  = members.filter(m => speakers.has(m.user_id));
-  var listenerMembers = members.filter(m => !speakers.has(m.user_id));
+  var speakerMembers  = members.filter(function(m) { return speakers.has(m.user_id); });
+  var listenerMembers = members.filter(function(m) { return !speakers.has(m.user_id); });
   var stageCount      = speakers.size;
   var handCount       = raisedHands.size;
   var isSelf          = function(uid) { return user && user.id === uid; };
@@ -297,7 +297,7 @@ export default function AudioStageTab({
     return null;
   }
 
-  var raisedHandQueue = members.filter(m => raisedHands.has(m.user_id) && !speakers.has(m.user_id));
+  var raisedHandQueue = members.filter(function(m) { return raisedHands.has(m.user_id) && !speakers.has(m.user_id); });
 
   var sectionLabel = {
     fontSize: 11,
@@ -409,7 +409,7 @@ export default function AudioStageTab({
           <div style={sectionLabel}>Speakers on Stage</div>
           {speakerMembers.length > 0 ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px 8px' }}>
-              {speakerMembers.map(m => (
+              {speakerMembers.map(function(m) { return (
                 <div key={m.user_id} style={{ display: 'flex', justifyContent: 'center' }}>
                   <OctTile
                     member={m}

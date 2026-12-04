@@ -1,6 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Mic, MicOff, Video, VideoOff, PictureInPicture2 } from 'lucide-react';
-
 var GOLD = '#FFB800';
 
 /**
@@ -20,33 +19,35 @@ export default function LocalVideoTile({
   videoEnabled,
   userName,
   isHost,
-  isSpeaking = false,
+  isSpeaking = false
 }) {
   var videoRef = useRef(null);
   var [isPip, setIsPip] = useState(false);
   var [hovered, setHovered] = useState(false);
-
-  useEffect(() => {
+  useEffect(function () {
     var el = videoRef.current;
     if (!el) return;
     el.srcObject = stream || null;
   }, [stream]);
 
   // Track PiP state to keep button label in sync
-  useEffect(() => {
+  useEffect(function () {
     var el = videoRef.current;
     if (!el) return;
-    var onEnter = () => setIsPip(true);
-    var onLeave = () => setIsPip(false);
+    var onEnter = function () {
+      return setIsPip(true);
+    };
+    var onLeave = function () {
+      return setIsPip(false);
+    };
     el.addEventListener('enterpictureinpicture', onEnter);
     el.addEventListener('leavepictureinpicture', onLeave);
-    return () => {
+    return function () {
       el.removeEventListener('enterpictureinpicture', onEnter);
       el.removeEventListener('leavepictureinpicture', onLeave);
     };
   }, []);
-
-  var togglePip = useCallback(async () => {
+  var togglePip = useCallback(async function () {
     try {
       if (document.pictureInPictureElement) {
         await document.exitPictureInPicture();
@@ -55,92 +56,69 @@ export default function LocalVideoTile({
       }
     } catch {}
   }, []);
-
-  var speakingRing = isSpeaking
-    ? `0 0 0 3px ${GOLD}, 0 0 18px ${GOLD}88`
-    : undefined;
-
-  return (
-    <div
-      className="relative w-full h-full overflow-hidden bg-[#0d0618]"
-      style={{
-        clipPath: 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)',
-        border: `3px solid ${GOLD}`,
-        boxShadow: speakingRing || '0 0 30px rgba(255,184,0,0.6), inset 0 0 20px rgba(255,184,0,0.3)',
-        transition: 'box-shadow 0.2s ease',
-      }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      {stream && videoEnabled ? (
-        <video
-          ref={videoRef}
-          autoPlay
-          muted
-          playsInline
-          className="w-full h-full object-cover scale-x-[-1]"
-        />
-      ) : (
-        <div className="w-full h-full flex items-center justify-center">
+  var speakingRing = isSpeaking ? `0 0 0 3px ${GOLD}, 0 0 18px ${GOLD}88` : undefined;
+  return <div className="relative w-full h-full overflow-hidden bg-[#0d0618]" style={{
+    clipPath: 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)',
+    border: `3px solid ${GOLD}`,
+    boxShadow: speakingRing || '0 0 30px rgba(255,184,0,0.6), inset 0 0 20px rgba(255,184,0,0.3)',
+    transition: 'box-shadow 0.2s ease'
+  }} onMouseEnter={function () {
+    return setHovered(true);
+  }} onMouseLeave={function () {
+    return setHovered(false);
+  }}>
+      {stream && videoEnabled ? <video ref={videoRef} autoPlay muted playsInline className="w-full h-full object-cover scale-x-[-1]" /> : <div className="w-full h-full flex items-center justify-center">
           <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#FF1564] to-[#FFB800] flex items-center justify-center text-3xl font-bold text-white">
-            {userName && userName.charAt(0)?.toUpperCase()}
+            {userName && (userName.charAt(0) && userName.charAt(0).toUpperCase)()}
           </div>
-        </div>
-      )}
+        </div>}
 
       {/* Bottom overlay */}
       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-3 py-2 flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          {isHost && (
-            <span style={{
-              fontSize: 11, fontWeight: 900, background: GOLD, color: '#000',
-              padding: '1px 6px', borderRadius: 99,
-              textShadow: '0 0 8px rgba(255,184,0,0.5)',
-              fontFamily: 'Barlow Condensed, sans-serif',
-            }}>HOST</span>
-          )}
-          <span className="text-xs text-white font-semibold truncate max-w-[120px]"
-            style={{ textShadow: '0 0 10px rgba(255,184,0,0.5)' }}>
+          {isHost && <span style={{
+          fontSize: 11,
+          fontWeight: 900,
+          background: GOLD,
+          color: '#000',
+          padding: '1px 6px',
+          borderRadius: 99,
+          textShadow: '0 0 8px rgba(255,184,0,0.5)',
+          fontFamily: 'Barlow Condensed, sans-serif'
+        }}>HOST</span>}
+          <span className="text-xs text-white font-semibold truncate max-w-[120px]" style={{
+          textShadow: '0 0 10px rgba(255,184,0,0.5)'
+        }}>
             {userName}
           </span>
         </div>
         <div className="flex items-center gap-1">
-          {audioEnabled
-            ? <Mic className="w-3 h-3 text-[#00FF88]" />
-            : <MicOff className="w-3 h-3 text-[#FF2040]" />}
-          {videoEnabled
-            ? <Video className="w-3 h-3 text-blue-400" />
-            : <VideoOff className="w-3 h-3 text-[#FF2040]" />}
+          {audioEnabled ? <Mic className="w-3 h-3 text-[#00FF88]" /> : <MicOff className="w-3 h-3 text-[#FF2040]" />}
+          {videoEnabled ? <Video className="w-3 h-3 text-blue-400" /> : <VideoOff className="w-3 h-3 text-[#FF2040]" />}
         </div>
       </div>
 
       {/* Picture-in-Picture button — shown on hover or when PiP is active */}
-      {(hovered || isPip) && stream && videoEnabled && document.pictureInPictureEnabled && (
-        <button
-          onClick={togglePip}
-          title={isPip ? 'Exit Picture-in-Picture' : 'Pop out to Picture-in-Picture'}
-          className="absolute top-2 right-2 flex items-center justify-center w-7 h-7 rounded-full transition-all"
-          style={{
-            background: isPip ? `${GOLD}30` : 'rgba(0,0,0,0.55)',
-            border: `1px solid ${isPip ? GOLD : 'rgba(255,255,255,0.15)'}`,
-            color: isPip ? GOLD : 'rgba(255,255,255,0.7)',
-          }}
-        >
+      {(hovered || isPip) && stream && videoEnabled && document.pictureInPictureEnabled && <button onClick={togglePip} title={isPip ? 'Exit Picture-in-Picture' : 'Pop out to Picture-in-Picture'} className="absolute top-2 right-2 flex items-center justify-center w-7 h-7 rounded-full transition-all" style={{
+      background: isPip ? `${GOLD}30` : 'rgba(0,0,0,0.55)',
+      border: `1px solid ${isPip ? GOLD : 'rgba(255,255,255,0.15)'}`,
+      color: isPip ? GOLD : 'rgba(255,255,255,0.7)'
+    }}>
           <PictureInPicture2 className="w-3.5 h-3.5" />
-        </button>
-      )}
+        </button>}
 
       {/* No stream indicator */}
-      {!stream && (
-        <div className="absolute top-2 right-2">
+      {!stream && <div className="absolute top-2 right-2">
           <span style={{
-            fontSize: 11, fontWeight: 900,
-            background: 'rgba(127,29,29,0.6)', color: '#fca5a5',
-            border: '1px solid #b91c1c', padding: '1px 6px', borderRadius: 99,
-            fontFamily: 'Barlow Condensed, sans-serif',
-          }}>No Camera</span>
-        </div>
-      )}
-    </div>
-  );
+        fontSize: 11,
+        fontWeight: 900,
+        background: 'rgba(127,29,29,0.6)',
+        color: '#fca5a5',
+        border: '1px solid #b91c1c',
+        padding: '1px 6px',
+        borderRadius: 99,
+        fontFamily: 'Barlow Condensed, sans-serif'
+      }}>No Camera</span>
+        </div>}
+    </div>;
 }

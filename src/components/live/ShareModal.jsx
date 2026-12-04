@@ -1,111 +1,159 @@
 import React, { useState, useEffect } from 'react';
 import { Copy, Check, ExternalLink, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
-
-var PLATFORMS = [
-  {
-    name: 'Instagram',
-    color: 'from-[#FF1564] to-[#FF8C00]',
-    emoji: '📸',
-    action: (url, title) => `https://www.instagram.com/`,
-    note: 'Copy link → paste in your Story or Bio',
+var PLATFORMS = [{
+  name: 'Instagram',
+  color: 'from-[#FF1564] to-[#FF8C00]',
+  emoji: '📸',
+  action: function (url, title) {
+    return `https://www.instagram.com/`;
   },
-  {
-    name: 'Facebook',
-    color: 'from-[#5B7FA6] to-blue-700',
-    emoji: '👥',
-    action: (url, title) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(title)}`,
-    note: 'Opens Facebook share dialog',
+  note: 'Copy link → paste in your Story or Bio'
+}, {
+  name: 'Facebook',
+  color: 'from-[#5B7FA6] to-blue-700',
+  emoji: '👥',
+  action: function (url, title) {
+    return `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(title)}`;
   },
-  {
-    name: 'TikTok',
-    color: 'from-black to-gray-800',
-    emoji: '🎵',
-    action: (url) => `https://www.tiktok.com/`,
-    note: 'Copy link → paste in TikTok bio or DM',
+  note: 'Opens Facebook share dialog'
+}, {
+  name: 'TikTok',
+  color: 'from-black to-gray-800',
+  emoji: '🎵',
+  action: function (url) {
+    return `https://www.tiktok.com/`;
   },
-  {
-    name: 'Snapchat',
-    color: 'from-[#FFB800] to-[#FFB800]',
-    emoji: '👻',
-    action: (url, title) => `https://www.snapchat.com/scan?attachmentUrl=${encodeURIComponent(url)}`,
-    note: 'Share via Snapchat link',
+  note: 'Copy link → paste in TikTok bio or DM'
+}, {
+  name: 'Snapchat',
+  color: 'from-[#FFB800] to-[#FFB800]',
+  emoji: '👻',
+  action: function (url, title) {
+    return `https://www.snapchat.com/scan?attachmentUrl=${encodeURIComponent(url)}`;
   },
-  {
-    name: 'Twitter/X',
-    color: 'from-[#03030A] to-[#0D1022]',
-    emoji: '🐦',
-    action: (url, title) => `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent('🔴 I\'m LIVE on SeeWhy! Join me: ' + title)}`,
-    note: 'Tweet your live link',
+  note: 'Share via Snapchat link'
+}, {
+  name: 'Twitter/X',
+  color: 'from-[#03030A] to-[#0D1022]',
+  emoji: '🐦',
+  action: function (url, title) {
+    return `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent('🔴 I\'m LIVE on SeeWhy! Join me: ' + title)}`;
   },
-  {
-    name: 'WhatsApp',
-    color: 'from-[#4A9B5E] to-[#00FF88]',
-    emoji: '💬',
-    action: (url, title) => `https://wa.me/?text=${encodeURIComponent('🔴 Join me LIVE on SeeWhy! ' + title + ' → ' + url)}`,
-    note: 'Share via WhatsApp',
+  note: 'Tweet your live link'
+}, {
+  name: 'WhatsApp',
+  color: 'from-[#4A9B5E] to-[#00FF88]',
+  emoji: '💬',
+  action: function (url, title) {
+    return `https://wa.me/?text=${encodeURIComponent('🔴 Join me LIVE on SeeWhy! ' + title + ' → ' + url)}`;
   },
-  {
-    name: 'YouTube',
-    color: 'from-red-600 to-red-700',
-    emoji: '▶️',
-    action: (url) => `https://www.youtube.com/`,
-    note: 'Share as a community post',
+  note: 'Share via WhatsApp'
+}, {
+  name: 'YouTube',
+  color: 'from-red-600 to-red-700',
+  emoji: '▶️',
+  action: function (url) {
+    return `https://www.youtube.com/`;
   },
-  {
-    name: 'Telegram',
-    color: 'from-[#0D1022] to-[#0B0B18]',
-    emoji: '✈️',
-    action: (url, title) => `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent('🔴 LIVE on SeeWhy: ' + title)}`,
-    note: 'Share via Telegram',
+  note: 'Share as a community post'
+}, {
+  name: 'Telegram',
+  color: 'from-[#0D1022] to-[#0B0B18]',
+  emoji: '✈️',
+  action: function (url, title) {
+    return `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent('🔴 LIVE on SeeWhy: ' + title)}`;
   },
-];
-
-export default function ShareModal({ isOpen, onClose, url, title }) {
+  note: 'Share via Telegram'
+}];
+export default function ShareModal({
+  isOpen,
+  onClose,
+  url,
+  title
+}) {
   var [copied, setCopied] = useState(false);
   var [copyCount, setCopyCount] = useState(0);
   var shareUrl = url || window.location.href;
   var shareTitle = title || 'Join me LIVE on SeeWhy!';
   var canNativeShare = typeof navigator !== 'undefined' && !!navigator.share;
-
-  useEffect(function() {
+  useEffect(function () {
     if (!isOpen) return;
-    var handler = function(e) { if (e.key === 'Escape') onClose(); };
+    var handler = function (e) {
+      if (e.key === 'Escape') onClose();
+    };
     document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
+    return function () {
+      return document.removeEventListener('keydown', handler);
+    };
   }, [isOpen, onClose]);
-
-  var handleCopy = function() {
-    navigator.clipboard.writeText(shareUrl).then(function() {
+  var handleCopy = function () {
+    navigator.clipboard.writeText(shareUrl).then(function () {
       setCopied(true);
-      setCopyCount(c => c + 1);
+      setCopyCount(function (c) {
+        return c + 1;
+      });
       toast.success(copyCount > 0 ? 'Copied again!' : 'Link copied!');
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(() => toast.error('Copy failed.'));
+      setTimeout(function () {
+        return setCopied(false);
+      }, 2000);
+    }).catch(function () {
+      return toast.error('Copy failed.');
+    });
   };
-
-  var handleNativeShare = function() {
-    navigator.share({ url: shareUrl, title: shareTitle }).catch(function() {});
+  var handleNativeShare = function () {
+    navigator.share({
+      url: shareUrl,
+      title: shareTitle
+    }).catch(function () {});
   };
-
-  var handleShare = function(platform) {
+  var handleShare = function (platform) {
     var shareLink = platform.action(shareUrl, shareTitle);
     if (platform.name === 'Instagram' || platform.name === 'TikTok' || platform.name === 'YouTube') {
-      navigator.clipboard.writeText(shareUrl).then(() => toast.success(`Link copied — paste it in ${platform.name}!`)).catch(() => toast.error('Copy failed.'));
+      navigator.clipboard.writeText(shareUrl).then(function () {
+        return toast.success(`Link copied — paste it in ${platform.name}!`);
+      }).catch(function () {
+        return toast.error('Copy failed.');
+      });
     } else {
       window.open(shareLink, '_blank', 'width=600,height=400,noopener,noreferrer');
     }
   };
-
   if (!isOpen) return null;
-
-  return (
-    <div style={{ position:'fixed', inset:0, zIndex:50, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(0,0,0,0.7)', padding:16 }}
-      onClick={e => e.target === e.currentTarget && onClose()}>
-      <div style={{ background:'#03030A', border:'1px solid rgba(255,184,0,0.2)', borderRadius:16, padding:24, width:'100%', maxWidth:448, color:'#fff' }}
-        onClick={e => e.stopPropagation()}>
-        <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:16 }}>
-          <span style={{ color:'#FFB800', fontWeight:700, fontSize:18 }}>🔴 Share Your Live</span>
+  return <div style={{
+    position: 'fixed',
+    inset: 0,
+    zIndex: 50,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: 'rgba(0,0,0,0.7)',
+    padding: 16
+  }} onClick={function (e) {
+    return e.target === e.currentTarget && onClose();
+  }}>
+      <div style={{
+      background: '#03030A',
+      border: '1px solid rgba(255,184,0,0.2)',
+      borderRadius: 16,
+      padding: 24,
+      width: '100%',
+      maxWidth: 448,
+      color: '#fff'
+    }} onClick={function (e) {
+      return e.stopPropagation();
+    }}>
+        <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        marginBottom: 16
+      }}>
+          <span style={{
+          color: '#FFB800',
+          fontWeight: 700,
+          fontSize: 18
+        }}>🔴 Share Your Live</span>
         </div>
 
         <div className="space-y-4">
@@ -114,46 +162,68 @@ export default function ShareModal({ isOpen, onClose, url, title }) {
           </p>
 
           {/* Native share (mobile) */}
-          {canNativeShare && (
-            <button
-              onClick={handleNativeShare}
-              style={{ width: '100%', padding: '10px', borderRadius: 8, border: 'none', background: '#FF1564', color: '#FFB800', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'Barlow Condensed, sans-serif' }}
-            >
+          {canNativeShare && <button onClick={handleNativeShare} style={{
+          width: '100%',
+          padding: '10px',
+          borderRadius: 8,
+          border: 'none',
+          background: '#FF1564',
+          color: '#FFB800',
+          fontWeight: 700,
+          fontSize: 13,
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+          fontFamily: 'Barlow Condensed, sans-serif'
+        }}>
               <Share2 size={15} /> Share via Phone
-            </button>
-          )}
+            </button>}
 
           {/* Copy link */}
           <div className="flex gap-2">
-            <input
-              value={shareUrl}
-              readOnly
-              style={{ width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'rgba(255,255,255,0.7)', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' }}
-            />
-            <button
-              onClick={handleCopy}
-              style={{ flexShrink:0, padding:'8px 12px', borderRadius:8, border:'none', background: copied ? '#4A9B5E' : '#FFB800', color: copied ? '#fff' : '#000', cursor:'pointer', display:'flex', alignItems:'center' }}
-            >
+            <input value={shareUrl} readOnly style={{
+            width: '100%',
+            padding: '10px 14px',
+            background: 'rgba(3,3,10,0.85)',
+            border: '1px solid rgba(255,255,255,0.1)',
+            borderRadius: 8,
+            color: 'rgba(255,255,255,0.7)',
+            fontSize: 13,
+            outline: 'none',
+            boxSizing: 'border-box',
+            fontFamily: 'Barlow Condensed, sans-serif'
+          }} />
+            <button onClick={handleCopy} style={{
+            flexShrink: 0,
+            padding: '8px 12px',
+            borderRadius: 8,
+            border: 'none',
+            background: copied ? '#4A9B5E' : '#FFB800',
+            color: copied ? '#fff' : '#000',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center'
+          }}>
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             </button>
           </div>
 
           {/* Platforms */}
           <div className="grid grid-cols-2 gap-2">
-            {PLATFORMS.map((platform) => (
-              <button
-                key={platform.name}
-                onClick={() => handleShare(platform)}
-                className={`flex items-center gap-2 p-2.5 rounded-lg bg-gradient-to-r ${platform.color} hover:opacity-90 transition-all text-left`}
-              >
+            {PLATFORMS.map(function (platform) {
+            return <button key={platform.name} onClick={function () {
+              return handleShare(platform);
+            }} className={`flex items-center gap-2 p-2.5 rounded-lg bg-gradient-to-r ${platform.color} hover:opacity-90 transition-all text-left`}>
                 <span className="text-lg">{platform.emoji}</span>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-white">{platform.name}</p>
                   <p className="text-[11px] text-white/70 truncate">{platform.note}</p>
                 </div>
                 <ExternalLink className="w-3 h-3 text-white/50 ml-auto shrink-0" />
-              </button>
-            ))}
+              </button>;
+          })}
           </div>
 
           <div className="border-t border-white/5 pt-3">
@@ -163,6 +233,5 @@ export default function ShareModal({ isOpen, onClose, url, title }) {
           </div>
         </div>
       </div>
-    </div>
-  );
+    </div>;
 }

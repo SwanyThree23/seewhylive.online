@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
+import { notifySignedIn, notifySignedOut } from '@/utils/webview.js';
 
 var AuthContext = createContext();
 
@@ -97,6 +98,7 @@ export const AuthProvider = ({ children }) => {
       setUser(currentUser);
       setIsAuthenticated(true);
       setIsLoadingAuth(false);
+      notifySignedIn((currentUser && currentUser.id) || '', (currentUser && currentUser.role) || '');
     } catch (error) {
       console.error('User auth check failed:', error);
       setIsLoadingAuth(false);
@@ -112,7 +114,9 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  var logout = (shouldRedirect = true) => {
+  var logout = function(shouldRedirect) {
+    if (shouldRedirect === undefined) shouldRedirect = true;
+    notifySignedOut();
     setUser(null);
     setIsAuthenticated(false);
     

@@ -20,9 +20,9 @@ var TYPE_ICON = {
 
 export default function ActivityHistory({ user }) {
   var { data: items = [], isLoading } = useQuery({
-    queryKey: ['my-activity', user?.id],
+    queryKey: ['my-activity', user && user.id],
     queryFn: function() { return base44.entities.Activity.filter({ user_id: user.id }, '-created_date', 25); },
-    enabled: !!user?.id,
+    enabled: !!(user && user.id),
   });
 
   return (

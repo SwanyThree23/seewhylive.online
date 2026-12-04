@@ -61,28 +61,29 @@ function buildBuckets(timeRange, txRows, giftRows) {
   txRows.forEach(function(t) {
     add(t.processed_at || t.created_date, TYPE_MAP[t.transaction_type] || null, (t.creator_payout || t.amount || 0));
   });
-  giftRows.forEach(g => add(g.created_date, 'gifts', g.creator_cut || g.usd_value || 0));
+  giftRows.forEach(function(g) { add(g.created_date, 'gifts', g.creator_cut || g.usd_value || 0); });
 
-  return buckets.map(b => ({
-    ...b,
+  return buckets.map(function(b) { return ({
     tips: Math.round(b.tips * 100) / 100,
     subs: Math.round(b.subs * 100) / 100,
     paywalls: Math.round(b.paywalls * 100) / 100,
     gifts: Math.round(b.gifts * 100) / 100,
-  }));
+    key: b.key,
+    label: b.label,
+  }); });
 }
 
 function ChartTip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
+  if (!active || !payload || !payload.length) return null;
   var total = payload.reduce(function(s, p) { return s + (p.value || 0); }, 0);
   return (
     <div className="px-2.5 py-2 rounded-lg" style={{ background: 'var(--cd)', border: '1px solid var(--bd)' }}>
       <p style={{ ...MONO, fontSize: 11, color: 'var(--mu)' }}>{label}</p>
-      {payload.filter(p => p.value > 0).map(p => (
+      {payload.filter(function(p) { return p.value > 0; }).map(function(p) { return (
         <p key={p.dataKey} style={{ ...COND, fontSize: 12, color: p.fill, fontWeight: 700 }}>
           {p.name}: ${p.value.toFixed(2)}
         </p>
-      ))}
+      ); })}
       <p style={{ ...COND, fontSize: 12, color: 'var(--tx)', fontWeight: 900 }}>Total: ${total.toFixed(2)}</p>
     </div>
   );
@@ -161,23 +162,23 @@ export default function CreatorRevenueChart({ creatorId, timeRange = '30d' }) {
               <XAxis dataKey="label" tick={{ fill: '#5A5A7A', fontSize: 9 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
               <YAxis tick={{ fill: '#5A5A7A', fontSize: 9 }} axisLine={false} tickLine={false} />
               <Tooltip content={<ChartTip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
-              {SERIES.map(s => (
+              {SERIES.map(function(s) { return (
                 <Bar key={s.key} dataKey={s.key} name={s.label} stackId="rev" fill={s.color} radius={[2, 2, 0, 0]} />
-              ))}
+              ); })}
             </BarChart>
           </ResponsiveContainer>
         )}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3" style={{ borderTop: '1px solid var(--bd)' }}>
-        {SERIES.map(s => (
+        {SERIES.map(function(s) { return (
           <div key={s.key} className="flex items-center gap-1.5">
             <span className="rounded-full" style={{ width: 7, height: 7, background: s.color }} />
             <span style={{ ...COND, fontSize: 11, color: 'var(--mu)' }}>
               {s.label} <span style={{ color: 'var(--tx)', fontWeight: 700 }}>${totals[s.key].toFixed(2)}</span>
             </span>
           </div>
-        ))}
+        ); })}
       </div>
     </div>
   );

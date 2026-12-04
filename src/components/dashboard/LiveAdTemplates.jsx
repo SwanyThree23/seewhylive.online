@@ -36,9 +36,9 @@ export default function LiveAdTemplates({ user }) {
   var [busy, setBusy] = useState(false);
 
   var { data: parties = [] } = useQuery({
-    queryKey: ['ad-live-parties', user?.id],
+    queryKey: ['ad-live-parties', user && user.id],
     queryFn: function() { return base44.entities.WatchParty.filter({ host_id: user.id }, '-created_date', 5); },
-    enabled: !!user?.id,
+    enabled: !!(user && user.id),
     refetchInterval: 20000,
   });
 

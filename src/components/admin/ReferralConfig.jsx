@@ -37,8 +37,8 @@ export default function ReferralConfig({ communityId }) {
   });
 
   var totalReferrals = referrals.length;
-  var completedReferrals = referrals.filter(r => r.status === 'completed').length;
-  var pendingReferrals = referrals.filter(r => r.status === 'pending').length;
+  var completedReferrals = referrals.filter(function(r) { return r.status === 'completed'; }).length;
+  var pendingReferrals = referrals.filter(function(r) { return r.status === 'pending'; }).length;
   var conversionRate = totalReferrals > 0 ? ((completedReferrals / totalReferrals) * 100).toFixed(1) : 0;
 
   var topReferrers = referrals.reduce(function(acc, ref) {
@@ -78,7 +78,7 @@ export default function ReferralConfig({ communityId }) {
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
               <div>
                 <label style={LABEL_STYLE}>Reward Type</label>
-                <select style={SELECT_STYLE} value={rewardType} onChange={e => setRewardType(e.target.value)}>
+                <select style={SELECT_STYLE} value={rewardType} onChange={function(e) { setRewardType(e.target.value); }}>
                   <option value="points">Points</option>
                   <option value="badge">Badge</option>
                   <option value="subscription">Subscription</option>
@@ -92,7 +92,7 @@ export default function ReferralConfig({ communityId }) {
                   type="number"
                   style={INPUT_STYLE}
                   value={rewardValue}
-                  onChange={(e) => setRewardValue(e.target.value)}
+                  onChange={function(e) { setRewardValue(e.target.value); }}
                   placeholder="100"
                 />
               </div>

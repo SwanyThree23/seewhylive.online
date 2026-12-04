@@ -112,7 +112,7 @@ export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,184,0,0.1)" />
             <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.3)' }} stroke="rgba(255,255,255,0.1)" />
             <YAxis tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.3)' }} stroke="rgba(255,255,255,0.1)" />
-            <Tooltip contentStyle={{ background: '#03030A', border: `1px solid ${BORDER}`, borderRadius: 8 }} formatter={(v) => [v.toLocaleString(), 'Viewers']} />
+            <Tooltip contentStyle={{ background: '#03030A', border: `1px solid ${BORDER}`, borderRadius: 8 }} formatter={function(v) { return [v.toLocaleString(), 'Viewers']; }} />
             <Line type="monotone" dataKey="viewers" stroke={G} strokeWidth={2} dot={{ fill: G, r: 3 }} />
           </LineChart>
         </ResponsiveContainer>
@@ -138,8 +138,8 @@ export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
             <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.3)' }} stroke="rgba(255,255,255,0.1)" />
-            <YAxis tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.3)' }} stroke="rgba(255,255,255,0.1)" tickFormatter={v => `$${v}`} />
-            <Tooltip contentStyle={{ background: '#03030A', border: `1px solid ${BORDER}`, borderRadius: 8 }} formatter={(v, name) => [`$${v}`, name === 'tips' ? 'Tips' : 'Subscriptions']} />
+            <YAxis tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.3)' }} stroke="rgba(255,255,255,0.1)" tickFormatter={function(v) { return '$' + v; }} />
+            <Tooltip contentStyle={{ background: '#03030A', border: `1px solid ${BORDER}`, borderRadius: 8 }} formatter={function(v, name) { return ['$' + v, name === 'tips' ? 'Tips' : 'Subscriptions']; }} />
             <Area type="monotone" dataKey="tips" stroke={G} fill="url(#gradTips)" strokeWidth={2} />
             <Area type="monotone" dataKey="subs" stroke="#00FF88" fill="url(#gradSubs)" strokeWidth={2} />
           </AreaChart>
@@ -165,7 +165,7 @@ export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
             <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.3)' }} stroke="rgba(255,255,255,0.1)" />
             <YAxis tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.3)' }} stroke="rgba(255,255,255,0.1)" />
-            <Tooltip contentStyle={{ background: '#03030A', border: `1px solid ${BORDER}`, borderRadius: 8 }} formatter={(v) => [v, 'Subscribers']} />
+            <Tooltip contentStyle={{ background: '#03030A', border: `1px solid ${BORDER}`, borderRadius: 8 }} formatter={function(v) { return [v, 'Subscribers']; }} />
             <Bar dataKey="subscribers" fill="rgba(255,184,0,0.7)" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
