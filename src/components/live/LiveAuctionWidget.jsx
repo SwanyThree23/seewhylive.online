@@ -6,10 +6,10 @@ import { Gavel, Clock, Crown, ChevronUp, X, Plus, ChevronDown } from 'lucide-rea
 import { toast } from 'sonner';
 import NativeSelect from '../shared/NativeSelect';
 
-const GOLD = '#FFB800';
-const BURGUNDY = '#FF1564';
+var GOLD = '#FFB800';
+var BURGUNDY = '#FF1564';
 
-const TYPE_COLORS = {
+var TYPE_COLORS = {
   item:       { color: GOLD,     label: 'ITEM' },
   one_on_one: { color: '#FFB800', label: '1:1' },
   shoutout:   { color: '#FFB800', label: 'SHOUTOUT' },
@@ -19,24 +19,24 @@ const TYPE_COLORS = {
 };
 
 function Countdown({ endsAt, onExpired }) {
-  const [remaining, setRemaining] = useState(0);
+  var [remaining, setRemaining] = useState(0);
 
   useEffect(() => {
-    const tick = () => {
-      const diff = Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000));
+    var tick = () => {
+      var diff = Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000));
       setRemaining(diff);
       if (diff === 0 && onExpired) onExpired();
     };
     tick();
-    const iv = setInterval(tick, 1000);
+    var iv = setInterval(tick, 1000);
     return () => clearInterval(iv);
   }, [endsAt, onExpired]);
 
-  const h = Math.floor(remaining / 3600);
-  const m = Math.floor((remaining % 3600) / 60);
-  const s = remaining % 60;
-  const isUrgent = remaining < 60 && remaining > 0;
-  const fmt = h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${m}:${String(s).padStart(2,'0')}`;
+  var h = Math.floor(remaining / 3600);
+  var m = Math.floor((remaining % 3600) / 60);
+  var s = remaining % 60;
+  var isUrgent = remaining < 60 && remaining > 0;
+  var fmt = h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${m}:${String(s).padStart(2,'0')}`;
 
   return (
     <span className="font-mono text-[11px] font-black" style={{ color: isUrgent ? '#FF4444' : GOLD }}>
@@ -46,7 +46,7 @@ function Countdown({ endsAt, onExpired }) {
 }
 
 function BidHistoryDrawer({ auctionId, open, onClose }) {
-  const { data: bids = [] } = useQuery({
+  var { data: bids = [] } = useQuery({
     queryKey: ['auction-bids', auctionId],
     queryFn: () => base44.entities.AuctionBid.filter({ auction_id: auctionId }, '-created_date', 30),
     enabled: open && !!auctionId,
@@ -89,14 +89,14 @@ function BidHistoryDrawer({ auctionId, open, onClose }) {
 }
 
 function AuctionCard({ auction, currentUser, isHost, onEnd }) {
-  const [bidAmount, setBidAmount] = useState('');
-  const [showBids, setShowBids] = useState(false);
-  const qc = useQueryClient();
-  const minBid = (auction.current_bid || auction.starting_bid || 0) + (auction.bid_increment || 1);
-  const typeCfg = TYPE_COLORS[auction.auction_type] || { color: GOLD, label: auction.auction_type?.toUpperCase() };
-  const isEndingSoon = auction.status === 'ending_soon';
+  var [bidAmount, setBidAmount] = useState('');
+  var [showBids, setShowBids] = useState(false);
+  var qc = useQueryClient();
+  var minBid = (auction.current_bid || auction.starting_bid || 0) + (auction.bid_increment || 1);
+  var typeCfg = TYPE_COLORS[auction.auction_type] || { color: GOLD, label: auction.auction_type?.toUpperCase() };
+  var isEndingSoon = auction.status === 'ending_soon';
 
-  const bidMut = useMutation({
+  var bidMut = useMutation({
     mutationFn: async (amount) => {
       await base44.entities.AuctionBid.create({
         auction_id: auction.id,
@@ -105,8 +105,8 @@ function AuctionCard({ auction, currentUser, isHost, onEnd }) {
         amount,
         is_buyout: false,
       });
-      const secsLeft = Math.max(0, Math.floor((new Date(auction.ends_at).getTime() - Date.now()) / 1000));
-      const updates = {
+      var secsLeft = Math.max(0, Math.floor((new Date(auction.ends_at).getTime() - Date.now()) / 1000));
+      var updates = {
         current_bid: amount,
         current_winner_id: currentUser.id,
         current_winner_name: currentUser.full_name || currentUser.email,
@@ -121,7 +121,7 @@ function AuctionCard({ auction, currentUser, isHost, onEnd }) {
     onError: () => toast.error('Could not place bid'),
   });
 
-  const buyoutMut = useMutation({
+  var buyoutMut = useMutation({
     mutationFn: async () => {
       await base44.entities.AuctionBid.create({
         auction_id: auction.id,
@@ -224,7 +224,7 @@ function AuctionCard({ auction, currentUser, isHost, onEnd }) {
               />
               <button
                 onClick={() => {
-                  const amt = parseFloat(bidAmount);
+                  var amt = parseFloat(bidAmount);
                   if (isNaN(amt) || amt < minBid) { toast.error(`Minimum bid is $${minBid}`); return; }
                   bidMut.mutate(amt);
                 }}
@@ -248,7 +248,7 @@ function AuctionCard({ auction, currentUser, isHost, onEnd }) {
           <div className="flex gap-1.5">
             <button onClick={async () => {
               try {
-                const newEnd = new Date(new Date(auction.ends_at).getTime() + 5 * 60 * 1000);
+                var newEnd = new Date(new Date(auction.ends_at).getTime() + 5 * 60 * 1000);
                 await base44.entities.LiveAuction.update(auction.id, { ends_at: newEnd.toISOString() });
                 qc.invalidateQueries({ queryKey: ['auctions', auction.room_id] });
                 toast.success('+5 min added');
@@ -272,11 +272,11 @@ function AuctionCard({ auction, currentUser, isHost, onEnd }) {
 }
 
 function CreateAuctionForm({ roomId, creatorId, onClose }) {
-  const [form, setForm] = useState({ title: '', description: '', auction_type: 'item', starting_bid: '', bid_increment: '1', buyout_price: '', duration_mins: '10' });
-  const qc = useQueryClient();
-  const mut = useMutation({
+  var [form, setForm] = useState({ title: '', description: '', auction_type: 'item', starting_bid: '', bid_increment: '1', buyout_price: '', duration_mins: '10' });
+  var qc = useQueryClient();
+  var mut = useMutation({
     mutationFn: async () => {
-      const endsAt = new Date(Date.now() + parseInt(form.duration_mins) * 60 * 1000);
+      var endsAt = new Date(Date.now() + parseInt(form.duration_mins) * 60 * 1000);
       await base44.entities.LiveAuction.create({
         room_id: roomId,
         creator_id: creatorId,
@@ -296,7 +296,7 @@ function CreateAuctionForm({ roomId, creatorId, onClose }) {
     onError: () => toast.error('Failed to launch auction.'),
   });
 
-  const types = ['item','one_on_one','shoutout','custom_art','coaching','experience'];
+  var types = ['item','one_on_one','shoutout','custom_art','coaching','experience'];
 
   return (
     <div className="space-y-3 p-4 rounded-xl" style={{ background: '#1A1A1A', border: `1px solid rgba(255,184,0,0.2)` }}>
@@ -335,7 +335,7 @@ function CreateAuctionForm({ roomId, creatorId, onClose }) {
 // Winner banner
 function AuctionWinnerBanner({ auction, onDismiss }) {
   useEffect(() => {
-    const t = setTimeout(onDismiss, 8000);
+    var t = setTimeout(onDismiss, 8000);
     return () => clearTimeout(t);
   }, [onDismiss]);
 
@@ -356,12 +356,12 @@ function AuctionWinnerBanner({ auction, onDismiss }) {
 }
 
 export default function LiveAuctionWidget({ roomId, currentUser, isHost }) {
-  const [showCreate, setShowCreate] = useState(false);
-  const [winner, setWinner] = useState(null);
-  const [expanded, setExpanded] = useState(() => { try { return localStorage.getItem('auction_expanded') !== 'false'; } catch { return true; } });
-  const qc = useQueryClient();
+  var [showCreate, setShowCreate] = useState(false);
+  var [winner, setWinner] = useState(null);
+  var [expanded, setExpanded] = useState(() => { try { return localStorage.getItem('auction_expanded') !== 'false'; } catch { return true; } });
+  var qc = useQueryClient();
 
-  const { data: auctions = [] } = useQuery({
+  var { data: auctions = [] } = useQuery({
     queryKey: ['auctions', roomId],
     queryFn: () => base44.entities.LiveAuction.filter({ room_id: roomId }),
     enabled: !!roomId,
@@ -370,12 +370,12 @@ export default function LiveAuctionWidget({ roomId, currentUser, isHost }) {
 
   // Detect newly ended auctions
   useEffect(() => {
-    const ended = auctions.find(a => a.status === 'ended' && a.winner_name && !winner);
+    var ended = auctions.find(a => a.status === 'ended' && a.winner_name && !winner);
     if (ended) setWinner(ended);
   }, [auctions]);
 
-  const active = auctions.filter(a => ['active', 'ending_soon'].includes(a.status));
-  const endAuction = async (auction) => {
+  var active = auctions.filter(a => ['active', 'ending_soon'].includes(a.status));
+  var endAuction = async (auction) => {
     try {
       await base44.entities.LiveAuction.update(auction.id, { status: 'ended', final_amount: auction.current_bid || 0, winner_id: auction.current_winner_id, winner_name: auction.current_winner_name });
       qc.invalidateQueries({ queryKey: ['auctions', roomId] });
@@ -392,7 +392,7 @@ export default function LiveAuctionWidget({ roomId, currentUser, isHost }) {
 
       <div className="rounded-xl overflow-hidden" style={{ background: '#161616', border: `1px solid rgba(255,184,0,0.15)` }}>
         <button className="w-full flex items-center justify-between px-4 py-3"
-          onClick={() => setExpanded(e => { const n = !e; try { localStorage.setItem('auction_expanded', String(n)); } catch {} return n; })}>
+          onClick={() => setExpanded(e => { var n = !e; try { localStorage.setItem('auction_expanded', String(n)); } catch {} return n; })}>
           <div className="flex items-center gap-2">
             <Gavel className="w-4 h-4" style={{ color: GOLD }} />
             <span className="font-black uppercase text-[11px]" style={{ color: GOLD, fontFamily: 'Barlow Condensed, sans-serif' }}>

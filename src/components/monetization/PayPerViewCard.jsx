@@ -9,36 +9,36 @@ import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import moment from 'moment';
 
-const GOLD    = '#FFB800';
-const CRIMSON = '#FF1564';
-const GREEN   = '#00FF88';
-const PANEL   = 'rgba(13,6,24,0.95)';
-const T       = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD    = '#FFB800';
+var CRIMSON = '#FF1564';
+var GREEN   = '#00FF88';
+var PANEL   = 'rgba(13,6,24,0.95)';
+var T       = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const ACCESS_LABELS = {
+var ACCESS_LABELS = {
   single_event:      'Single Event',
   early_access:      'Early Access',
   exclusive_content: 'Exclusive',
 };
 
-const STATUS_CONFIG = {
+var STATUS_CONFIG = {
   upcoming: { bg: 'rgba(255,184,0,0.12)',  border: 'rgba(255,184,0,0.3)',   color: GOLD,    label: 'Upcoming'  },
   live:     { bg: 'rgba(255,32,64,0.12)',  border: 'rgba(255,32,64,0.4)',   color: '#FF2040', label: '🔴 LIVE' },
   ended:    { bg: 'rgba(255,255,255,0.06)', border: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.35)', label: 'Ended' },
 };
 
 export default function PayPerViewCard({ event }) {
-  const queryClient = useQueryClient();
+  var queryClient = useQueryClient();
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
-  const { data: hasAccess } = useQuery({
+  var { data: hasAccess } = useQuery({
     queryKey: ['ppv-access', event.id, user?.id],
     queryFn: async () => {
-      const access = await base44.entities.PayPerViewAccess.filter({
+      var access = await base44.entities.PayPerViewAccess.filter({
         event_id: event.id,
         user_id: user.id,
       });
@@ -47,10 +47,10 @@ export default function PayPerViewCard({ event }) {
     enabled: !!user,
   });
 
-  const purchaseAccessMutation = useMutation({
+  var purchaseAccessMutation = useMutation({
     mutationFn: async () => {
       // Create transaction
-      const transaction = await base44.entities.Transaction.create({
+      var transaction = await base44.entities.Transaction.create({
         transaction_type: 'ppv',
         creator_payout: Math.floor(event.price * 90) / 100,
         platform_cut: event.price - Math.floor(event.price * 90) / 100,
@@ -89,19 +89,19 @@ export default function PayPerViewCard({ event }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const statusColors = {
+  var statusColors = {
     upcoming: 'bg-[#FFB800]/12 text-[#FF1564]',
     live: 'bg-red-100 text-red-800 animate-pulse',
     ended: 'bg-gray-100 text-gray-800',
   };
 
-  const accessTypeLabels = {
+  var accessTypeLabels = {
     single_event: 'Single Event',
     early_access: 'Early Access',
     exclusive_content: 'Exclusive Content',
   };
 
-  const isSoldOut = event.max_participants && event.current_participants >= event.max_participants;
+  var isSoldOut = event.max_participants && event.current_participants >= event.max_participants;
 
   return (
     <motion.div

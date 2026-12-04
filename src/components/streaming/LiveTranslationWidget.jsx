@@ -4,16 +4,16 @@ import { base44 } from '@/api/base44Client';
 import { Globe, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const QUICK_LANGUAGES = ['Spanish', 'French', 'German', 'Japanese', 'Chinese'];
+var QUICK_LANGUAGES = ['Spanish', 'French', 'German', 'Japanese', 'Chinese'];
 
 export default function LiveTranslationWidget({ chatMessage, onTranslation }) {
-  const [translating, setTranslating] = useState(false);
-  const [showLanguages, setShowLanguages] = useState(false);
+  var [translating, setTranslating] = useState(false);
+  var [showLanguages, setShowLanguages] = useState(false);
 
-  const handleTranslate = async (language) => {
+  var handleTranslate = async (language) => {
     setTranslating(true);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
+      var res = await base44.integrations.Core.InvokeLLM({
         prompt: `Translate the following text to ${language}. Return only the translated text, no explanation:\n\n${chatMessage}`,
       });
       onTranslation(res || chatMessage);

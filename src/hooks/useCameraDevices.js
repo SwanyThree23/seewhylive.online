@@ -5,23 +5,23 @@ import { useState, useEffect } from 'react';
  * Provides camera enumeration with front/back detection for mobile.
  */
 export function useCameraDevices() {
-  const [cameras, setCameras]     = useState([]);
-  const [mics, setMics]           = useState([]);
-  const [speakers, setSpeakers]   = useState([]);
-  const [permitted, setPermitted] = useState(false);
+  var [cameras, setCameras]     = useState([]);
+  var [mics, setMics]           = useState([]);
+  var [speakers, setSpeakers]   = useState([]);
+  var [permitted, setPermitted] = useState(false);
 
   async function enumerate() {
     try {
-      const devices = await navigator.mediaDevices.enumerateDevices();
-      const vids = devices.filter(d => d.kind === 'videoinput');
-      const auds = devices.filter(d => d.kind === 'audioinput');
-      const outs = devices.filter(d => d.kind === 'audiooutput');
+      var devices = await navigator.mediaDevices.enumerateDevices();
+      var vids = devices.filter(d => d.kind === 'videoinput');
+      var auds = devices.filter(d => d.kind === 'audioinput');
+      var outs = devices.filter(d => d.kind === 'audiooutput');
 
       // Label cameras with front/back detection for mobile
-      const labelledCams = vids.map((d, i) => {
-        const label = d.label || `Camera ${i + 1}`;
-        const lc = label.toLowerCase();
-        const facing = lc.includes('front') || lc.includes('user')
+      var labelledCams = vids.map((d, i) => {
+        var label = d.label || `Camera ${i + 1}`;
+        var lc = label.toLowerCase();
+        var facing = lc.includes('front') || lc.includes('user')
           ? 'front'
           : lc.includes('back') || lc.includes('environment')
             ? 'back'
@@ -38,7 +38,7 @@ export function useCameraDevices() {
 
   useEffect(() => {
     enumerate();
-    const handler = () => enumerate();
+    var handler = () => enumerate();
     navigator.mediaDevices?.addEventListener('devicechange', handler);
     return () => navigator.mediaDevices?.removeEventListener('devicechange', handler);
   }, []);

@@ -5,10 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Sparkles, Award, Crown, Gem } from 'lucide-react';
 
 export default function LoyaltyBadge({ userId, creatorId }) {
-  const { data: loyalty } = useQuery({
+  var { data: loyalty } = useQuery({
     queryKey: ['loyalty', userId, creatorId],
     queryFn: async () => {
-      const records = await base44.entities.ViewerLoyalty.filter({
+      var records = await base44.entities.ViewerLoyalty.filter({
         user_id: userId,
         creator_id: creatorId,
       });
@@ -19,7 +19,7 @@ export default function LoyaltyBadge({ userId, creatorId }) {
 
   if (!loyalty || loyalty.loyalty_points < 10) return null;
 
-  const getTierConfig = (tier) => {
+  var getTierConfig = (tier) => {
     switch (tier) {
       case 'diamond':
         return { icon: Gem, color: 'bg-[#D4AF37]', label: 'Diamond' };
@@ -34,8 +34,8 @@ export default function LoyaltyBadge({ userId, creatorId }) {
     }
   };
 
-  const config = getTierConfig(loyalty.loyalty_tier);
-  const Icon = config.icon;
+  var config = getTierConfig(loyalty.loyalty_tier);
+  var Icon = config.icon;
 
   return (
     <Badge className={`${config.color} text-white text-xs`}>

@@ -3,24 +3,24 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Users, Mic, MicOff, Volume2, Trash2, Shield } from 'lucide-react';
 
 export default function GuestControls({ participants = [], onMuteGuest, onRemoveGuest, speakingIds = [] }) {
-  const [expanded, setExpanded] = useState(() => { try { return localStorage.getItem('guest_controls_expanded') !== 'false'; } catch { return true; } });
-  const [mutedGuests, setMutedGuests] = useState({});
-  const [volumes, setVolumes] = useState({});
-  const [openVolume, setOpenVolume] = useState(null);
+  var [expanded, setExpanded] = useState(() => { try { return localStorage.getItem('guest_controls_expanded') !== 'false'; } catch { return true; } });
+  var [mutedGuests, setMutedGuests] = useState({});
+  var [volumes, setVolumes] = useState({});
+  var [openVolume, setOpenVolume] = useState(null);
 
-  const handleMute = (guestId) => {
+  var handleMute = (guestId) => {
     setMutedGuests(prev => ({ ...prev, [guestId]: !prev[guestId] }));
     onMuteGuest?.(guestId);
   };
 
-  const handleMuteAll = () => {
-    const allMuted = {};
+  var handleMuteAll = () => {
+    var allMuted = {};
     participants.forEach(g => { allMuted[g.id] = true; });
     setMutedGuests(allMuted);
     participants.forEach(g => onMuteGuest?.(g.id));
   };
 
-  const handleRemove = (guestId) => {
+  var handleRemove = (guestId) => {
     onRemoveGuest?.(guestId);
   };
 
@@ -28,7 +28,7 @@ export default function GuestControls({ participants = [], onMuteGuest, onRemove
     <div className="bg-[rgba(3,3,10,0.9)] border border-[rgba(255,184,0,0.15)] rounded-xl overflow-hidden">
       {/* Header */}
       <button
-        onClick={() => { const n = !expanded; setExpanded(n); try { localStorage.setItem('guest_controls_expanded', String(n)); } catch {} }}
+        onClick={() => { var n = !expanded; setExpanded(n); try { localStorage.setItem('guest_controls_expanded', String(n)); } catch {} }}
         className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-white/5 transition-all"
       >
         <div className="flex items-center gap-2">
@@ -85,7 +85,7 @@ export default function GuestControls({ participants = [], onMuteGuest, onRemove
                         </div>
                         <p className="text-[11px] text-white/40 capitalize">{guest.role}</p>
                         {openVolume === guest.id && (
-                          <input type="range" min={0} max={100} value={volumes[guest.id] ?? 100}
+                          <input type="range" min={0} max={100} value={volumes[guest.id] != null ? volumes[guest.id] : 100}
                             onChange={e => setVolumes(prev => ({ ...prev, [guest.id]: Number(e.target.value) }))}
                             className="w-full mt-1 h-1 accent-[#FFB800]" />
                         )}

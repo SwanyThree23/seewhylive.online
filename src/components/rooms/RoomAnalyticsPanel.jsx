@@ -7,7 +7,7 @@ import { Users, Clock, MessageSquare, TrendingUp, Eye, DollarSign } from 'lucide
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 export default function RoomAnalyticsPanel({ roomId }) {
-  const { data: analytics = [] } = useQuery({
+  var { data: analytics = [] } = useQuery({
     queryKey: ['room-analytics', roomId],
     queryFn: () => base44.entities.RoomAnalytics.filter(
       { room_id: roomId },
@@ -17,19 +17,19 @@ export default function RoomAnalyticsPanel({ roomId }) {
     enabled: !!roomId,
   });
 
-  const { data: room } = useQuery({
+  var { data: room } = useQuery({
     queryKey: ['room', roomId],
     queryFn: async () => {
-      const rooms = await base44.entities.Room.filter({ id: roomId });
+      var rooms = await base44.entities.Room.filter({ id: roomId });
       return rooms[0];
     },
     enabled: !!roomId,
   });
 
-  const latest = analytics[0] || {};
-  const chartData = analytics.slice(0, 10).reverse();
+  var latest = analytics[0] || {};
+  var chartData = analytics.slice(0, 10).reverse();
 
-  const stats = [
+  var stats = [
     {
       label: 'Current Viewers',
       value: room?.viewer_count || 0,
@@ -72,7 +72,7 @@ export default function RoomAnalyticsPanel({ roomId }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         {stats.map((stat) => {
-          const Icon = stat.icon;
+          var Icon = stat.icon;
           return (
             <Card key={stat.label}>
               <CardContent className="pt-4">

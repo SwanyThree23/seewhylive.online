@@ -5,11 +5,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Radio, Zap, ZapOff, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const PLATFORM_META = {
+var PLATFORM_META = {
   youtube:   { icon: '▶', color: '#FF0000', label: 'YouTube Live' },
   twitch:    { icon: '◉', color: '#9146FF', label: 'Twitch' },
   facebook:  { icon: 'f', color: '#1877F2', label: 'Facebook Live' },
@@ -22,7 +22,7 @@ const PLATFORM_META = {
 };
 
 function PlatformRow({ dest, isLive, onToggle, isPending }) {
-  const meta = PLATFORM_META[dest.platform] || PLATFORM_META.custom;
+  var meta = PLATFORM_META[dest.platform] || PLATFORM_META.custom;
   return (
     <motion.div
       layout
@@ -54,26 +54,26 @@ function PlatformRow({ dest, isLive, onToggle, isPending }) {
 }
 
 export default function RTMPFanoutPanel({ userId, streamId, isStreaming }) {
-  const qc = useQueryClient();
-  const [expanded, setExpanded] = useState(true);
-  const [liveSet, setLiveSet] = useState(new Set());
-  const [pending, setPending] = useState(new Set());
+  var qc = useQueryClient();
+  var [expanded, setExpanded] = useState(true);
+  var [liveSet, setLiveSet] = useState(new Set());
+  var [pending, setPending] = useState(new Set());
 
-  const { data: destinations = [] } = useQuery({
+  var { data: destinations = [] } = useQuery({
     queryKey: ['rtmp-destinations', userId],
     queryFn: () => userId ? base44.entities.RTMPDestination.filter({ creator_id: userId }) : [],
     enabled: !!userId,
     refetchInterval: 15000,
   });
 
-  const enabledDests = destinations.filter(d => d.is_enabled !== false);
+  var enabledDests = destinations.filter(d => d.is_enabled !== false);
 
-  const toggleDest = async (destId, goLive) => {
+  var toggleDest = async (destId, goLive) => {
     setPending(p => new Set([...p, destId]));
     try {
       await base44.entities.RTMPDestination.update(destId, { is_live: goLive });
       setLiveSet(prev => {
-        const next = new Set(prev);
+        var next = new Set(prev);
         goLive ? next.add(destId) : next.delete(destId);
         return next;
       });
@@ -94,16 +94,16 @@ export default function RTMPFanoutPanel({ userId, streamId, isStreaming }) {
     }
   };
 
-  const goLiveAll = async () => {
+  var goLiveAll = async () => {
     if (!enabledDests.length) { toast.error('No destinations configured'); return; }
     for (const d of enabledDests) await toggleDest(d.id, true);
   };
 
-  const stopAll = async () => {
+  var stopAll = async () => {
     for (const d of enabledDests) await toggleDest(d.id, false);
   };
 
-  const liveCount = enabledDests.filter(d => liveSet.has(d.id) || d.is_live).length;
+  var liveCount = enabledDests.filter(d => liveSet.has(d.id) || d.is_live).length;
 
   return (
     <div className="rounded-xl border" style={{ background: 'rgba(3,3,10,0.95)', borderColor: liveCount > 0 ? 'rgba(0,255,136,0.3)' : 'rgba(255,184,0,0.15)' }}>

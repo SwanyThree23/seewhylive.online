@@ -1,10 +1,10 @@
 import React from 'react';
 import { Camera, Sun, Film, Aperture, Gauge, Palette } from 'lucide-react';
 
-const PURPLE = '#8B5CF6';
+var PURPLE = '#8B5CF6';
 
 // ── Effect option tables (each entry's suffix layers into the video prompt) ──
-const COLOR_GRADES = [
+var COLOR_GRADES = [
   { id: 'none',        name: 'Natural',     suffix: '' },
   { id: 'warm',        name: 'Warm',        suffix: 'warm color grade, golden amber tones, soft highlights' },
   { id: 'cool',        name: 'Cool',        suffix: 'cool color grade, blue-cyan tones, crisp highlights' },
@@ -14,7 +14,7 @@ const COLOR_GRADES = [
   { id: 'neon',        name: 'Neon',        suffix: 'neon-drenched color grade, magenta and cyan glow, synthwave mood' },
 ];
 
-const CAMERA_MOVES = [
+var CAMERA_MOVES = [
   { id: 'static',  name: 'Static',    suffix: 'locked-off static camera' },
   { id: 'push-in', name: 'Push In',   suffix: 'slow cinematic push-in camera move' },
   { id: 'orbit',   name: 'Orbit',     suffix: 'smooth orbiting camera move around the product' },
@@ -23,7 +23,7 @@ const CAMERA_MOVES = [
   { id: 'dolly',   name: 'Dolly',     suffix: 'dolly tracking shot moving through the scene' },
 ];
 
-const LIGHTING = [
+var LIGHTING = [
   { id: 'studio',   name: 'Studio',    suffix: 'soft diffused studio lighting' },
   { id: 'natural',  name: 'Natural',   suffix: 'natural daylight from a large window' },
   { id: 'dramatic', name: 'Dramatic',  suffix: 'dramatic chiaroscuro lighting, deep shadows, single key light' },
@@ -32,14 +32,14 @@ const LIGHTING = [
   { id: 'highkey',  name: 'High Key',  suffix: 'high-key bright even lighting, minimal shadows' },
 ];
 
-const SPEED = [
+var SPEED = [
   { id: 'normal',     name: 'Normal',     suffix: 'normal speed motion' },
   { id: 'slowmo',     name: 'Slow-Mo',     suffix: 'slow-motion 120fps feel, dreamy fluid motion' },
   { id: 'ramp',       name: 'Speed Ramp',  suffix: 'dynamic speed ramp from slow to fast' },
   { id: 'hyperlapse', name: 'Hyperlapse',  suffix: 'hyperlapse time compression' },
 ];
 
-const FILM_GRAIN = [
+var FILM_GRAIN = [
   { id: 'none',  name: 'Off',   suffix: '' },
   { id: 'light', name: 'Light', suffix: 'subtle 35mm film grain' },
   { id: 'heavy', name: 'Heavy', suffix: 'heavy vintage film grain, textured emulsion' },
@@ -48,7 +48,7 @@ const FILM_GRAIN = [
 // ── Compose the effects object into a prompt suffix string ──
 export function effectsToPromptSuffix(effects) {
   if (!effects) return '';
-  const parts = [
+  var parts = [
     COLOR_GRADES.find((c) => c.id === effects.colorGrade)?.suffix,
     LIGHTING.find((l) => l.id === effects.lighting)?.suffix,
     CAMERA_MOVES.find((c) => c.id === effects.camera)?.suffix,
@@ -75,7 +75,7 @@ function ChipRow({ label, icon: Icon, options, value, onChange }) {
       </p>
       <div className="flex flex-wrap gap-1.5">
         {options.map((opt) => {
-          const active = value === opt.id;
+          var active = value === opt.id;
           return (
             <button key={opt.id} onClick={() => onChange(opt.id)}
               className="px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wide transition-all active:scale-95"
@@ -118,8 +118,8 @@ function Toggle({ label, icon: Icon, checked, onChange }) {
 }
 
 export default function CinematicEffectsPanel({ value, onChange }) {
-  const v = value || DEFAULT_EFFECTS;
-  const set = (k, val) => onChange({ ...v, [k]: val });
+  var v = value || DEFAULT_EFFECTS;
+  var set = (k, val) => onChange({ ...v, [k]: val });
 
   return (
     <div>

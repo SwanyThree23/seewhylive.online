@@ -5,13 +5,13 @@ import {
   Upload, Music, Play, Pause, Loader2, X, Waves, Check, Clock,
 } from 'lucide-react';
 
-const G = '#FFB800';
-const ORANGE = '#FF8C00';
-const BORDER = 'rgba(255,184,0,0.18)';
-const PANEL = '#0D1022';
+var G = '#FFB800';
+var ORANGE = '#FF8C00';
+var BORDER = 'rgba(255,184,0,0.18)';
+var PANEL = '#0D1022';
 
 // Genre → default tempo (BPM) for beat-matched cut estimation when no real BPM is computed
-const GENRE_BPM = {
+var GENRE_BPM = {
   'Hip-Hop': 88, 'Afrobeats': 104, 'Pop': 120, 'R&B': 72,
   'Country': 100, 'EDM': 128, 'Lo-Fi': 75,
 };
@@ -20,49 +20,49 @@ const GENRE_BPM = {
 function analyzeAudio(file) {
   return new Promise((resolve) => {
     try {
-      const reader = new FileReader();
+      var reader = new FileReader();
       reader.onload = async () => {
         try {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          const ctx = new Ctx();
-          const buf = await ctx.decodeAudioData(reader.result);
-          const ch = buf.getChannelData(0);
-          const sampleRate = buf.sampleRate;
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          var ctx = new Ctx();
+          var buf = await ctx.decodeAudioData(reader.result);
+          var ch = buf.getChannelData(0);
+          var sampleRate = buf.sampleRate;
           // Downsample to 96 buckets for waveform display
-          const BUCKETS = 96;
-          const block = Math.floor(ch.length / BUCKETS);
-          const peaks = [];
-          let max = 0.0001;
+          var BUCKETS = 96;
+          var block = Math.floor(ch.length / BUCKETS);
+          var peaks = [];
+          var max = 0.0001;
           for (let i = 0; i < BUCKETS; i++) {
-            let peak = 0;
-            const start = i * block;
+            var peak = 0;
+            var start = i * block;
             for (let j = 0; j < block; j += 64) {
-              const v = Math.abs(ch[start + j] || 0);
+              var v = Math.abs(ch[start + j] || 0);
               if (v > peak) peak = v;
             }
             peaks.push(peak);
             if (peak > max) max = peak;
           }
           // Crude BPM estimate via autocorrelation on low-rate envelope
-          let bpm = 0;
+          var bpm = 0;
           try {
             // build a low-rate amplitude envelope (~100 Hz)
-            const envRate = 100;
-            const envLen = Math.floor((ch.length / sampleRate) * envRate);
-            const env = new Float32Array(envLen);
-            const win = Math.floor(sampleRate / envRate);
+            var envRate = 100;
+            var envLen = Math.floor((ch.length / sampleRate) * envRate);
+            var env = new Float32Array(envLen);
+            var win = Math.floor(sampleRate / envRate);
             for (let i = 0; i < envLen; i++) {
-              let s = 0;
-              const st = i * win;
+              var s = 0;
+              var st = i * win;
               for (let j = 0; j < win; j += 40) s += Math.abs(ch[st + j] || 0);
               env[i] = s / (win / 40);
             }
             // autocorrelate between 60 and 180 BPM
-            const minLag = Math.floor(envRate * 60 / 180);
-            const maxLag = Math.floor(envRate * 60 / 60);
-            let bestLag = 0, bestCorr = 0;
+            var minLag = Math.floor(envRate * 60 / 180);
+            var maxLag = Math.floor(envRate * 60 / 60);
+            var bestLag = 0, bestCorr = 0;
             for (let lag = minLag; lag <= maxLag; lag++) {
-              let c = 0;
+              var c = 0;
               for (let i = 0; i < envLen - lag; i++) c += env[i] * env[i + lag];
               if (c > bestCorr) { bestCorr = c; bestLag = lag; }
             }
@@ -88,20 +88,20 @@ function analyzeAudio(file) {
 }
 
 function Waveform({ peaks, progress = 0, accent = ORANGE }) {
-  const canvasRef = useRef(null);
+  var canvasRef = useRef(null);
   useEffect(() => {
-    const c = canvasRef.current;
+    var c = canvasRef.current;
     if (!c || !peaks) return;
-    const ctx = c.getContext('2d');
-    const W = c.width = c.clientWidth * 2;
-    const H = c.height = 40 * 2;
+    var ctx = c.getContext('2d');
+    var W = c.width = c.clientWidth * 2;
+    var H = c.height = 40 * 2;
     ctx.clearRect(0, 0, W, H);
-    const n = peaks.length;
-    const barW = W / n;
-    const playedX = W * progress;
+    var n = peaks.length;
+    var barW = W / n;
+    var playedX = W * progress;
     for (let i = 0; i < n; i++) {
-      const h = Math.max(2, peaks[i] * H * 0.9);
-      const x = i * barW;
+      var h = Math.max(2, peaks[i] * H * 0.9);
+      var x = i * barW;
       ctx.fillStyle = x <= playedX ? accent : 'rgba(255,255,255,0.18)';
       ctx.fillRect(x + 1, (H - h) / 2, barW - 2, h);
     }
@@ -111,61 +111,61 @@ function Waveform({ peaks, progress = 0, accent = ORANGE }) {
 }
 
 export default function TrackUploader({ trackUrl, trackMeta, onTrack, onClear, accent = ORANGE, genre }) {
-  const [dragOver, setDragOver] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [analyze, setAnalyze] = useState(null);
-  const inputRef = useRef(null);
-  const audioRef = useRef(null);
+  var [dragOver, setDragOver] = useState(false);
+  var [playing, setPlaying] = useState(false);
+  var [progress, setProgress] = useState(0);
+  var [analyze, setAnalyze] = useState(null);
+  var inputRef = useRef(null);
+  var audioRef = useRef(null);
 
-  const uploadMut = useMutation({
+  var uploadMut = useMutation({
     mutationFn: async (file) => {
-      const res = await base44.integrations.Core.UploadFile({ file });
+      var res = await base44.integrations.Core.UploadFile({ file });
       return res.file_url;
     },
   });
 
-  const onFile = useCallback(async (file) => {
+  var onFile = useCallback(async (file) => {
     if (!file) return;
     // analyze locally first (waveform + duration + bpm)
-    const a = await analyzeAudio(file);
+    var a = await analyzeAudio(file);
     setAnalyze(a);
     // upload to platform storage
-    const url = await uploadMut.mutateAsync(file);
-    const bpm = a.bpm || (genre ? GENRE_BPM[genre] : 0) || 0;
+    var url = await uploadMut.mutateAsync(file);
+    var bpm = a.bpm || (genre ? GENRE_BPM[genre] : 0) || 0;
     onTrack(url, { name: file.name, duration: a.duration || 0, bpm, peaks: a.peaks });
   }, [genre, onTrack]);
 
-  const handleDrop = (e) => {
+  var handleDrop = (e) => {
     e.preventDefault(); setDragOver(false);
-    const f = e.dataTransfer.files?.[0];
+    var f = e.dataTransfer.files?.[0];
     if (f) onFile(f);
   };
 
-  const togglePlay = () => {
-    const a = audioRef.current;
+  var togglePlay = () => {
+    var a = audioRef.current;
     if (!a) return;
     if (a.paused) { a.play(); setPlaying(true); } else { a.pause(); setPlaying(false); }
   };
 
   useEffect(() => {
-    const a = audioRef.current;
+    var a = audioRef.current;
     if (!a) return;
-    const onTime = () => setProgress(a.duration ? a.currentTime / a.duration : 0);
-    const onEnd = () => { setPlaying(false); setProgress(0); };
+    var onTime = () => setProgress(a.duration ? a.currentTime / a.duration : 0);
+    var onEnd = () => { setPlaying(false); setProgress(0); };
     a.addEventListener('timeupdate', onTime);
     a.addEventListener('ended', onEnd);
     return () => { a.removeEventListener('timeupdate', onTime); a.removeEventListener('ended', onEnd); };
   }, [trackUrl]);
 
-  const fmt = (s) => {
+  var fmt = (s) => {
     if (!s || !isFinite(s)) return '0:00';
-    const m = Math.floor(s / 60); const r = Math.round(s % 60);
+    var m = Math.floor(s / 60); const r = Math.round(s % 60);
     return `${m}:${r < 10 ? '0' : ''}${r}`;
   };
 
-  const peaks = trackMeta?.peaks || analyze?.peaks;
-  const bpm = trackMeta?.bpm || 0;
+  var peaks = trackMeta?.peaks || analyze?.peaks;
+  var bpm = trackMeta?.bpm || 0;
 
   return (
     <div>

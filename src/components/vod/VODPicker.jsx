@@ -5,7 +5,7 @@ export default function VODPicker({ vods = [], selected, onSelect, placeholder =
     <select
       value={selected?.id || ''}
       onChange={e => {
-        const vod = vods.find(v => v.id === e.target.value) || null;
+        var vod = vods.find(v => v.id === e.target.value) || null;
         onSelect(vod);
       }}
       style={{

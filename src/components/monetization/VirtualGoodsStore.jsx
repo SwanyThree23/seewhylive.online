@@ -4,35 +4,35 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ShoppingBag, Sparkles } from 'lucide-react';
 
-const rarityStyles = {
+var rarityStyles = {
   common:    { background: 'rgba(107,114,128,0.15)', color: '#9ca3af', border: '1px solid rgba(107,114,128,0.3)' },
   rare:      { background: 'rgba(59,130,246,0.15)',  color: '#60a5fa', border: '1px solid rgba(59,130,246,0.3)' },
   epic:      { background: 'rgba(255,184,0,0.15)',  color: '#8B5CF6', border: '1px solid rgba(255,184,0,0.3)' },
   legendary: { background: 'rgba(245,158,11,0.15)',  color: '#fbbf24', border: '1px solid rgba(245,158,11,0.3)' },
 };
 
-const TABS = ['all', 'badge', 'emoji', 'theme', 'effect', 'frame'];
+var TABS = ['all', 'badge', 'emoji', 'theme', 'effect', 'frame'];
 
 export default function VirtualGoodsStore({ userId }) {
-  const [selectedType, setSelectedType] = useState('all');
-  const queryClient = useQueryClient();
+  var [selectedType, setSelectedType] = useState('all');
+  var queryClient = useQueryClient();
 
-  const { data: goods = [], isLoading } = useQuery({
+  var { data: goods = [], isLoading } = useQuery({
     queryKey: ['virtualGoods', selectedType],
     queryFn: async () => {
-      const allGoods = await base44.entities.VirtualGood.list();
+      var allGoods = await base44.entities.VirtualGood.list();
       return selectedType === 'all'
         ? allGoods.filter(g => g.is_active)
         : allGoods.filter(g => g.is_active && g.type === selectedType);
     },
   });
 
-  const { data: inventory = [] } = useQuery({
+  var { data: inventory = [] } = useQuery({
     queryKey: ['userInventory', userId],
     queryFn: () => base44.entities.UserInventory.filter({ user_id: userId }),
   });
 
-  const purchaseMutation = useMutation({
+  var purchaseMutation = useMutation({
     mutationFn: async ({ good }) => {
       await base44.entities.Transaction.create({
         transaction_type: 'direct_support',
@@ -71,7 +71,7 @@ export default function VirtualGoodsStore({ userId }) {
     },
   });
 
-  const isOwned = (goodId) => inventory.some(item => item.virtual_good_id === goodId);
+  var isOwned = (goodId) => inventory.some(item => item.virtual_good_id === goodId);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, fontFamily: 'Barlow Condensed, sans-serif' }}>

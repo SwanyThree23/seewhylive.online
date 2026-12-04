@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Loader2, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 
-const LANGUAGES = [
+var LANGUAGES = [
   { code: 'en', name: 'English' },
   { code: 'es', name: 'Spanish' },
   { code: 'fr', name: 'French' },
@@ -18,13 +18,13 @@ const LANGUAGES = [
 ];
 
 export default function TranscriptionPanel({ recordingUrl, roomTitle }) {
-  const [transcription, setTranscription] = useState('');
-  const [translatedText, setTranslatedText] = useState('');
-  const [targetLanguage, setTargetLanguage] = useState('es');
-  const [loading, setLoading] = useState(false);
-  const [copied, setCopied] = useState(false);
+  var [transcription, setTranscription] = useState('');
+  var [translatedText, setTranslatedText] = useState('');
+  var [targetLanguage, setTargetLanguage] = useState('es');
+  var [loading, setLoading] = useState(false);
+  var [copied, setCopied] = useState(false);
 
-  const handleTranscribe = async () => {
+  var handleTranscribe = async () => {
     if (!recordingUrl) {
       toast.error('No recording URL provided');
       return;
@@ -32,7 +32,7 @@ export default function TranscriptionPanel({ recordingUrl, roomTitle }) {
 
     setLoading(true);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
+      var res = await base44.integrations.Core.InvokeLLM({
         prompt: `A recording is available at: ${recordingUrl}\nPlease provide a transcription summary or placeholder text for this audio recording. Note: direct audio transcription requires Whisper API integration.`,
       });
       setTranscription(typeof res === 'string' ? res : 'Transcription service requires Whisper API integration.');
@@ -44,7 +44,7 @@ export default function TranscriptionPanel({ recordingUrl, roomTitle }) {
     }
   };
 
-  const handleTranslate = async () => {
+  var handleTranslate = async () => {
     if (!transcription) {
       toast.error('Transcribe first');
       return;
@@ -52,8 +52,8 @@ export default function TranscriptionPanel({ recordingUrl, roomTitle }) {
 
     setLoading(true);
     try {
-      const langName = LANGUAGES.find(l => l.code === targetLanguage)?.name || targetLanguage;
-      const result = await base44.integrations.Core.InvokeLLM({
+      var langName = LANGUAGES.find(l => l.code === targetLanguage)?.name || targetLanguage;
+      var result = await base44.integrations.Core.InvokeLLM({
         prompt: `Translate the following text to ${langName}. Return only the translated text, no explanation:\n\n${transcription}`,
       });
       setTranslatedText(result || '');
@@ -65,7 +65,7 @@ export default function TranscriptionPanel({ recordingUrl, roomTitle }) {
     }
   };
 
-  const handleCopy = (text) => {
+  var handleCopy = (text) => {
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);

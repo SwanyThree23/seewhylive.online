@@ -5,29 +5,29 @@ import {
   Loader2, Wand2, Copy, Check, FileText, Sparkles, Download, Clapperboard, Image as ImageIcon,
 } from 'lucide-react';
 
-const G = '#FFB800';
-const RED = '#FF2040';
-const PURPLE = '#8B5CF6';
-const EMERALD = '#00FF88';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var RED = '#FF2040';
+var PURPLE = '#8B5CF6';
+var EMERALD = '#00FF88';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
-const TARGET_MODELS = [
+var TARGET_MODELS = [
   { id: 'sora_2',      name: 'Sora 2',        icon: Clapperboard, blurb: 'OpenAI · long-form narrative, synced audio, multi-shot story', promptHint: 'cinematic story with consistent characters, camera work, and synced audio' },
   { id: 'veo_3_1',     name: 'Veo 3.1',       icon: Clapperboard, blurb: 'Google · 1080p commercial ads, native audio, 8s clips', promptHint: 'polished commercial ad with product hero, lighting, and audio design' },
   { id: 'runway_gen2', name: 'Runway Gen-2',  icon: ImageIcon,    blurb: 'image-to-video pipeline, motion brush, camera control', promptHint: 'image+video motion pipeline with motion direction and camera move' },
   { id: 'nano_banana', name: 'Nano Banana',  icon: ImageIcon,    blurb: 'Google Gemini · driving-image prompt for consistent character frames', promptHint: 'driving image with character consistency, pose, and scene' },
 ];
 
-const ASPECTS = [
+var ASPECTS = [
   { id: '16:9', label: '16:9 Landscape' },
   { id: '9:16', label: '9:16 Vertical' },
   { id: '1:1',  label: '1:1 Square' },
 ];
 
-const DURATIONS = [4, 6, 8, 12];
+var DURATIONS = [4, 6, 8, 12];
 
-const MOODS = ['Cinematic', 'Hype', 'Dreamy', 'Gritty', 'Luxury', 'Playful', 'Tense', 'Uplifting'];
+var MOODS = ['Cinematic', 'Hype', 'Dreamy', 'Gritty', 'Luxury', 'Playful', 'Tense', 'Uplifting'];
 
 function Section({ title, children, right, accent = G }) {
   return (
@@ -42,18 +42,18 @@ function Section({ title, children, right, accent = G }) {
 }
 
 export default function PromptForge() {
-  const [idea, setIdea] = useState('');
-  const [model, setModel] = useState(TARGET_MODELS[0]);
-  const [aspect, setAspect] = useState(ASPECTS[0]);
-  const [duration, setDuration] = useState(8);
-  const [mood, setMood] = useState(MOODS[0]);
-  const [result, setResult] = useState(null);
-  const [copied, setCopied] = useState(false);
-  const [savedId, setSavedId] = useState(null);
+  var [idea, setIdea] = useState('');
+  var [model, setModel] = useState(TARGET_MODELS[0]);
+  var [aspect, setAspect] = useState(ASPECTS[0]);
+  var [duration, setDuration] = useState(8);
+  var [mood, setMood] = useState(MOODS[0]);
+  var [result, setResult] = useState(null);
+  var [copied, setCopied] = useState(false);
+  var [savedId, setSavedId] = useState(null);
 
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
-  const forgeMut = useMutation({
+  var forgeMut = useMutation({
     mutationFn: async () => {
       return base44.integrations.Core.InvokeLLM({
         prompt:
@@ -87,10 +87,10 @@ export default function PromptForge() {
   });
 
   // Save the forge result to SeeWhy LIVE ContentLibrary as a reusable creative prompt
-  const saveMut = useMutation({
+  var saveMut = useMutation({
     mutationFn: async () => {
       if (!result || !user) return;
-      const rec = await base44.entities.ContentLibrary.create({
+      var rec = await base44.entities.ContentLibrary.create({
         creator_id: user.id,
         content_type: 'highlight_script',
         platform: 'all',
@@ -104,7 +104,7 @@ export default function PromptForge() {
     onSuccess: setSavedId,
   });
 
-  const copyJson = async () => {
+  var copyJson = async () => {
     if (!result) return;
     try {
       await navigator.clipboard.writeText(JSON.stringify(result, null, 2));
@@ -113,9 +113,9 @@ export default function PromptForge() {
     } catch {}
   };
 
-  const downloadPack = () => {
+  var downloadPack = () => {
     if (!result) return;
-    const pack = [
+    var pack = [
       '═══ SeeWhy LIVE · PROMPT FORGE — EXPORT PACK ═══',
       `Idea:       ${idea}`,
       `Model:      ${model.name}`,
@@ -133,16 +133,16 @@ export default function PromptForge() {
       savedId ? '' : '', savedId ? `Saved to Content Library: ${savedId}` : '',
       '═══════════════════════════════════════════════════════',
     ].join('\n');
-    const blob = new Blob([pack], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    var blob = new Blob([pack], { type: 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
     a.href = url;
     a.download = `prompt-forge-${model.id}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const canForge = idea.trim().length > 3;
+  var canForge = idea.trim().length > 3;
 
   return (
     <div className="space-y-4">
@@ -173,8 +173,8 @@ export default function PromptForge() {
       <Section title="2 · Target Model" accent={RED}>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           {TARGET_MODELS.map((m) => {
-            const Icon = m.icon;
-            const active = m.id === model.id;
+            var Icon = m.icon;
+            var active = m.id === model.id;
             return (
               <button key={m.id} onClick={() => setModel(m)}
                 className="rounded-xl p-2.5 text-left transition-all"
@@ -195,7 +195,7 @@ export default function PromptForge() {
         <Section title="3 · Aspect" accent={PURPLE}>
           <div className="flex flex-wrap gap-1.5">
             {ASPECTS.map((a) => {
-              const active = aspect.id === a.id;
+              var active = aspect.id === a.id;
               return (
                 <button key={a.id} onClick={() => setAspect(a)}
                   className="px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wide"
@@ -210,7 +210,7 @@ export default function PromptForge() {
         <Section title="4 · Duration" accent={PURPLE}>
           <div className="flex flex-wrap gap-1.5">
             {DURATIONS.map((d) => {
-              const active = duration === d;
+              var active = duration === d;
               return (
                 <button key={d} onClick={() => setDuration(d)}
                   className="px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wide"
@@ -225,7 +225,7 @@ export default function PromptForge() {
         <Section title="5 · Mood" accent={PURPLE}>
           <div className="flex flex-wrap gap-1.5">
             {MOODS.map((m) => {
-              const active = mood === m;
+              var active = mood === m;
               return (
                 <button key={m} onClick={() => setMood(m)}
                   className="px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wide"

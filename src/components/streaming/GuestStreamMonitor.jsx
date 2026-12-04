@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Activity, AlertTriangle, Zap, Wifi, WifiOff } from 'lucide-react';
 
 export default function GuestStreamMonitor({ guestName, isStreaming }) {
-  const [stats, setStats] = useState({
+  var [stats, setStats] = useState({
     bitrate: 4200,
     latency: 45,
     frames: 60,
@@ -13,14 +13,14 @@ export default function GuestStreamMonitor({ guestName, isStreaming }) {
 
   // Stats updated via real WebRTC getStats() callbacks from parent when available
 
-  const healthColor = {
+  var healthColor = {
     excellent: '#00FF88',
     good: '#ffb800',
     warning: '#FFB800',
     critical: '#FF2040'
   };
 
-  const healthLabel = {
+  var healthLabel = {
     excellent: 'Excellent',
     good: 'Good',
     warning: 'Warning',

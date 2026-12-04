@@ -5,7 +5,7 @@ import * as ResizablePrimitive from "react-resizable-panels"
 
 import { cn } from "@/lib/utils"
 
-const ResizablePanelGroup = ({
+var ResizablePanelGroup = ({
   className,
   ...props
 }) => (
@@ -17,9 +17,9 @@ const ResizablePanelGroup = ({
     {...props} />
 )
 
-const ResizablePanel = ResizablePrimitive.Panel
+var ResizablePanel = ResizablePrimitive.Panel
 
-const ResizableHandle = ({
+var ResizableHandle = ({
   withHandle,
   className,
   ...props

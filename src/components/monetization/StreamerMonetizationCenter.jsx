@@ -3,10 +3,10 @@ import { motion } from 'framer-motion';
 import { Zap, Heart, Gift, Users, TrendingUp, DollarSign } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 
-const GOLD = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const RevenueCard = ({ icon: IconComponent, label, amount, growth, color }) => (
+var RevenueCard = ({ icon: IconComponent, label, amount, growth, color }) => (
   <motion.div
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
@@ -23,14 +23,14 @@ const RevenueCard = ({ icon: IconComponent, label, amount, growth, color }) => (
   </motion.div>
 );
 
-const TABS = ['subscriptions', 'supporters', 'analytics'];
-const TAB_LABELS = { subscriptions: 'Subs', supporters: 'Top Fans', analytics: 'Analytics' };
+var TABS = ['subscriptions', 'supporters', 'analytics'];
+var TAB_LABELS = { subscriptions: 'Subs', supporters: 'Top Fans', analytics: 'Analytics' };
 
-const StreamerMonetizationCenter = ({ userId }) => {
-  const [selectedPeriod, setSelectedPeriod] = useState('month');
-  const [activeTab, setActiveTab] = useState('subscriptions');
-  const [analytics, setAnalytics] = useState(null);
-  const [subscriptionTiers, setSubscriptionTiers] = useState([]);
+var StreamerMonetizationCenter = ({ userId }) => {
+  var [selectedPeriod, setSelectedPeriod] = useState('month');
+  var [activeTab, setActiveTab] = useState('subscriptions');
+  var [analytics, setAnalytics] = useState(null);
+  var [subscriptionTiers, setSubscriptionTiers] = useState([]);
 
   useEffect(function() {
     fetch('/api/creator/analytics?period=' + selectedPeriod, { credentials: 'include' })

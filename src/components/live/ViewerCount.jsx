@@ -8,7 +8,7 @@ import confetti from 'canvas-confetti';
 var MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 5000];
 
 function getNextMilestone(count) {
-  return MILESTONES.find(function(m) { return m > count; }) ?? null;
+  return MILESTONES.find(function(m) { return m > count; }) || null;
 }
 
 function getPerMinuteDelta(history) {

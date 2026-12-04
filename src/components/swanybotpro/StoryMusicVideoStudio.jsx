@@ -7,22 +7,22 @@ import {
 } from 'lucide-react';
 import TrackUploader from '@/components/swanybotpro/TrackUploader';
 
-const G = '#FFB800';
-const ORANGE = '#FF8C00';
-const EMERALD = '#00FF88';
-const PURPLE = '#8B5CF6';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var ORANGE = '#FF8C00';
+var EMERALD = '#00FF88';
+var PURPLE = '#8B5CF6';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
-const GENRES = ['Hip-Hop', 'Afrobeats', 'Pop', 'R&B', 'Country', 'EDM', 'Lo-Fi'];
-const STRUCTURES = [
+var GENRES = ['Hip-Hop', 'Afrobeats', 'Pop', 'R&B', 'Country', 'EDM', 'Lo-Fi'];
+var STRUCTURES = [
   { id: 'verse-chorus', label: 'Verse · Chorus · Verse', hint: 'Standard song structure' },
   { id: 'narrative',    label: 'Narrative One-Take',      hint: 'Story-driven continuous flow' },
   { id: 'explainer',    label: 'Explainer',               hint: 'Teach a concept with rhythm' },
   { id: 'vlog',         label: 'Vlog Mode',               hint: 'Casual day-in-the-life verses' },
 ];
 
-const VOICES = [
+var VOICES = [
   { id: 'river',  label: 'River' },
   { id: 'honey',  label: 'Honey' },
   { id: 'sunny',  label: 'Sunny' },
@@ -31,7 +31,7 @@ const VOICES = [
 ];
 
 // Expanded visual styles — each carries cut-rate + mood + B-roll for synced generation
-const VIDEO_STYLES = [
+var VIDEO_STYLES = [
   { id: 'concert',   name: 'Concert',     cutRate: 'beat',  mood: 'high-energy', prompt: 'live concert performance, stage lights, crowd silhouette, cinematic music video aesthetic, dynamic camera moves' },
   { id: 'rooftop',   name: 'Rooftop',     cutRate: 'bar',   mood: 'golden-hour',  prompt: 'rooftop music video at golden hour, city skyline, cinematic wide shots, slow push-ins' },
   { id: 'studio',    name: 'Studio',      cutRate: 'phrase',mood: 'moody',        prompt: 'recording studio music video, booth performance, moody lighting, intimate close-ups' },
@@ -71,45 +71,45 @@ function Chip({ active, onClick, children, accent }) {
 
 function fmt(s) {
   if (!s || !isFinite(s)) return '0:00';
-  const m = Math.floor(s / 60); const r = Math.round(s % 60);
+  var m = Math.floor(s / 60); const r = Math.round(s % 60);
   return `${m}:${r < 10 ? '0' : ''}${r}`;
 }
 
 export default function StoryMusicVideoStudio() {
   // Source mode: 'upload' = bring your own track, 'generate' = LLM + TTS
-  const [mode, setMode] = useState('upload');
-  const [genre, setGenre] = useState(GENRES[0]);
-  const [structure, setStructure] = useState(STRUCTURES[0]);
-  const [voice, setVoice] = useState(VOICES[0]);
-  const [videoStyle, setVideoStyle] = useState(VIDEO_STYLES[0]);
-  const [topic, setTopic] = useState('');
-  const [lyrics, setLyrics] = useState('');
+  var [mode, setMode] = useState('upload');
+  var [genre, setGenre] = useState(GENRES[0]);
+  var [structure, setStructure] = useState(STRUCTURES[0]);
+  var [voice, setVoice] = useState(VOICES[0]);
+  var [videoStyle, setVideoStyle] = useState(VIDEO_STYLES[0]);
+  var [topic, setTopic] = useState('');
+  var [lyrics, setLyrics] = useState('');
 
   // Upload-track state
-  const [trackUrl, setTrackUrl] = useState(null);
-  const [trackMeta, setTrackMeta] = useState(null);
+  var [trackUrl, setTrackUrl] = useState(null);
+  var [trackMeta, setTrackMeta] = useState(null);
 
   // Generate-track state
-  const [vocalUrl, setVocalUrl] = useState(null);
+  var [vocalUrl, setVocalUrl] = useState(null);
 
   // Output
-  const [videoUrl, setVideoUrl] = useState(null);
-  const [copied, setCopied] = useState(false);
+  var [videoUrl, setVideoUrl] = useState(null);
+  var [copied, setCopied] = useState(false);
 
   // Synced preview
-  const [syncing, setSyncing] = useState(false);
-  const [syncProgress, setSyncProgress] = useState(0);
-  const trackAudioRef = useRef(null);
-  const videoRef = useRef(null);
+  var [syncing, setSyncing] = useState(false);
+  var [syncProgress, setSyncProgress] = useState(0);
+  var trackAudioRef = useRef(null);
+  var videoRef = useRef(null);
 
   // SeeWhy LIVE integration state
-  const [vodId, setVodId] = useState(null);
-  const [savedLib, setSavedLib] = useState(false);
+  var [vodId, setVodId] = useState(null);
+  var [savedLib, setSavedLib] = useState(false);
 
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
   // ── Mutations ────────────────────────────────────────────────────────────
-  const lyricsMut = useMutation({
+  var lyricsMut = useMutation({
     mutationFn: async ({ topic, genre, structure }) => {
       return base44.integrations.Core.InvokeLLM({
         prompt: `Write lyrics for a ${genre} song in "${structure.label}" structure about: "${topic}". Keep it performable (under ~40 lines), vivid, rhythmic, radio-friendly. Return JSON { title, lyrics } where lyrics uses [Verse]/[Chorus] markers.`,
@@ -119,21 +119,21 @@ export default function StoryMusicVideoStudio() {
     onSuccess: (res) => setLyrics(res.lyrics || ''),
   });
 
-  const vocalMut = useMutation({
+  var vocalMut = useMutation({
     mutationFn: async ({ text, voiceId }) => {
-      const res = await base44.integrations.Core.GenerateSpeech({ text: text.slice(0, 5000), voice: voiceId });
+      var res = await base44.integrations.Core.GenerateSpeech({ text: text.slice(0, 5000), voice: voiceId });
       return res.url;
     },
     onSuccess: setVocalUrl,
   });
 
   // Synced visual generation — uses track metadata (BPM, duration, mood) + style
-  const videoMut = useMutation({
+  var videoMut = useMutation({
     mutationFn: async ({ bpm, duration, sourcePrompt }) => {
-      const beats = bpm ? `, beat-matched cuts at ${bpm} BPM, ${videoStyle.cutRate} switching` : `, ${videoStyle.cutRate} cuts`;
-      const dur = duration ? ` ~${Math.round(duration)}s feel` : '';
-      const prompt = `A ${genre} music video — ${videoStyle.prompt}.${beats}. Mood: ${videoStyle.mood}.${dur} ${sourcePrompt} Cinematic, high quality.`;
-      const res = await base44.integrations.Core.GenerateVideo({
+      var beats = bpm ? `, beat-matched cuts at ${bpm} BPM, ${videoStyle.cutRate} switching` : `, ${videoStyle.cutRate} cuts`;
+      var dur = duration ? ` ~${Math.round(duration)}s feel` : '';
+      var prompt = `A ${genre} music video — ${videoStyle.prompt}.${beats}. Mood: ${videoStyle.mood}.${dur} ${sourcePrompt} Cinematic, high quality.`;
+      var res = await base44.integrations.Core.GenerateVideo({
         prompt,
         duration: 8,
         aspect_ratio: '16:9',
@@ -145,11 +145,11 @@ export default function StoryMusicVideoStudio() {
   });
 
   // Save the finished music video into SeeWhy LIVE's VOD Library
-  const saveVodMut = useMutation({
+  var saveVodMut = useMutation({
     mutationFn: async () => {
       if (!videoUrl || !user) return;
-      const title = topic || trackMeta?.name || `${genre} Music Video`;
-      const rec = await base44.entities.VODVideo.create({
+      var title = topic || trackMeta?.name || `${genre} Music Video`;
+      var rec = await base44.entities.VODVideo.create({
         creator_id: user.id,
         title,
         description: `SwanyBot Pro · ${videoStyle.name} style · ${genre}${trackMeta?.bpm ? ` · ${trackMeta.bpm} BPM` : ''}. ${lyrics ? '\n\n' + lyrics : ''}`.slice(0, 2000),
@@ -166,7 +166,7 @@ export default function StoryMusicVideoStudio() {
   });
 
   // Save the lyrics/brief into the Content Library
-  const saveLibMut = useMutation({
+  var saveLibMut = useMutation({
     mutationFn: async () => {
       if (!lyrics || !user) return;
       return base44.entities.ContentLibrary.create({
@@ -183,8 +183,8 @@ export default function StoryMusicVideoStudio() {
   });
 
   // Schedule a premiere into SeeWhy LIVE's content calendar
-  const [premiereAt, setPremiereAt] = useState('');
-  const schedMut = useMutation({
+  var [premiereAt, setPremiereAt] = useState('');
+  var schedMut = useMutation({
     mutationFn: async () => {
       if (!premiereAt || !user || !vodId) return;
       return base44.entities.ScheduledContent.create({
@@ -199,18 +199,18 @@ export default function StoryMusicVideoStudio() {
     },
   });
 
-  const activeAudioUrl = mode === 'upload' ? trackUrl : vocalUrl;
+  var activeAudioUrl = mode === 'upload' ? trackUrl : vocalUrl;
 
-  const handleProduceGenerate = async () => {
+  var handleProduceGenerate = async () => {
     if (!topic.trim()) return;
-    const res = await lyricsMut.mutateAsync({ topic, genre, structure });
-    const lyricText = res.lyrics || '';
+    var res = await lyricsMut.mutateAsync({ topic, genre, structure });
+    var lyricText = res.lyrics || '';
     setLyrics(lyricText);
     vocalMut.mutate({ text: lyricText, voiceId: voice.id });
     videoMut.mutate({ bpm: 0, duration: 0, sourcePrompt: `Song topic: ${topic}.` });
   };
 
-  const handleProduceUpload = () => {
+  var handleProduceUpload = () => {
     if (!trackUrl) return;
     videoMut.mutate({
       bpm: trackMeta?.bpm || 0,
@@ -220,33 +220,33 @@ export default function StoryMusicVideoStudio() {
   };
 
   // Synced preview — start the track and the generated video together
-  const startSynced = () => {
-    const a = trackAudioRef.current; const v = videoRef.current;
+  var startSynced = () => {
+    var a = trackAudioRef.current; const v = videoRef.current;
     if (!a || !v) return;
     setSyncing(true);
     a.currentTime = 0; v.currentTime = 0;
     a.play(); v.play();
   };
-  const stopSynced = () => {
-    const a = trackAudioRef.current; const v = videoRef.current;
+  var stopSynced = () => {
+    var a = trackAudioRef.current; const v = videoRef.current;
     if (a) a.pause(); if (v) v.pause();
     setSyncing(false);
   };
   useEffect(() => {
-    const a = trackAudioRef.current;
+    var a = trackAudioRef.current;
     if (!a) return;
-    const onTime = () => setSyncProgress(a.duration ? a.currentTime / a.duration : 0);
-    const onEnd = () => { setSyncing(false); setSyncProgress(0); };
+    var onTime = () => setSyncProgress(a.duration ? a.currentTime / a.duration : 0);
+    var onEnd = () => { setSyncing(false); setSyncProgress(0); };
     a.addEventListener('timeupdate', onTime);
     a.addEventListener('ended', onEnd);
     return () => { a.removeEventListener('timeupdate', onTime); a.removeEventListener('ended', onEnd); };
   }, [trackUrl, vocalUrl]);
 
-  const busy = lyricsMut.isPending || vocalMut.isPending || videoMut.isPending;
-  const hasVideo = !!videoUrl;
+  var busy = lyricsMut.isPending || vocalMut.isPending || videoMut.isPending;
+  var hasVideo = !!videoUrl;
 
-  const buildExportPack = () => {
-    const lines = [
+  var buildExportPack = () => {
+    var lines = [
       '═══ SeeWhy LIVE · MUSIC VIDEO PIPELINE — EXPORT PACK ═══',
       `Source:    ${mode === 'upload' ? 'Uploaded track' : 'Generated (LLM + TTS)'}`,
       `Genre:     ${genre}`,
@@ -271,7 +271,7 @@ export default function StoryMusicVideoStudio() {
     return lines.join('\n');
   };
 
-  const copyExport = async () => {
+  var copyExport = async () => {
     try { await navigator.clipboard.writeText(buildExportPack()); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
   };
 
@@ -319,7 +319,7 @@ export default function StoryMusicVideoStudio() {
             <p className="text-[10px] font-bold uppercase tracking-widest mb-1.5" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>TTS Voice</p>
             <div className="grid grid-cols-5 gap-1.5 mb-3">
               {VOICES.map((v) => {
-                const active = voice.id === v.id;
+                var active = voice.id === v.id;
                 return (
                   <button key={v.id} onClick={() => setVoice(v)}
                     className="flex flex-col items-center gap-0.5 py-1.5 rounded-lg transition-all"
@@ -358,7 +358,7 @@ export default function StoryMusicVideoStudio() {
         <Section title="3 · Visual Style" accent={G}>
           <div className="grid grid-cols-2 gap-1.5">
             {VIDEO_STYLES.map((s) => {
-              const active = videoStyle.id === s.id;
+              var active = videoStyle.id === s.id;
               return (
                 <button key={s.id} onClick={() => setVideoStyle(s)}
                   className="flex flex-col gap-1 px-2.5 py-2 rounded-lg text-left transition-all"

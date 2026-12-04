@@ -1,12 +1,12 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 
-const GOLD = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function PKLiveScoreboard({ battle }) {
   if (!battle) return null;
-  const lead = battle.score_a > battle.score_b ? 'a' : battle.score_b > battle.score_a ? 'b' : null;
+  var lead = battle.score_a > battle.score_b ? 'a' : battle.score_b > battle.score_a ? 'b' : null;
   return (
     <motion.div
       initial={{ y: -24, opacity: 0 }}

@@ -4,20 +4,20 @@ import { Users, Radio } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
-const OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const BG = '#03030A';
-const BG2 = '#0d0618';
+var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var BG = '#03030A';
+var BG2 = '#0d0618';
 
-const PALETTE = ['#B37F00','#00FF88','#FF8C00','#4A6B7C','#7C4A6B','#FF2040','#FF8C00','#FFB800'];
+var PALETTE = ['#B37F00','#00FF88','#FF8C00','#4A6B7C','#7C4A6B','#FF2040','#FF8C00','#FFB800'];
 function avatarColor(name) {
   return PALETTE[(name?.charCodeAt(0) ?? 0) % PALETTE.length];
 }
 
 // Single octagonal user tile with real video or avatar fallback
 function UserOctTile({ user, stream, size = 72, isLive = false, isSpeaking = false }) {
-  const videoRef = useRef(null);
+  var videoRef = useRef(null);
 
   useEffect(() => {
     if (videoRef.current && stream) {
@@ -25,9 +25,9 @@ function UserOctTile({ user, stream, size = 72, isLive = false, isSpeaking = fal
     }
   }, [stream]);
 
-  const name = user?.full_name || user?.user_name || user?.name || 'Guest';
-  const color = avatarColor(name);
-  const border = isSpeaking ? GOLD : isLive ? `${GOLD}66` : 'rgba(255,255,255,0.1)';
+  var name = user?.full_name || user?.user_name || user?.name || 'Guest';
+  var color = avatarColor(name);
+  var border = isSpeaking ? GOLD : isLive ? `${GOLD}66` : 'rgba(255,255,255,0.1)';
 
   return (
     <div className="flex flex-col items-center gap-1.5" style={{ width: size + 16 }}>
@@ -132,11 +132,11 @@ export default function OnlineUsersGrid({
   compact = false,
   maxVisible = 20,
 }) {
-  const [onlineUsers, setOnlineUsers] = useState([]);
-  const [liveUserIds, setLiveUserIds] = useState(new Set());
+  var [onlineUsers, setOnlineUsers] = useState([]);
+  var [liveUserIds, setLiveUserIds] = useState(new Set());
 
   // Query current room participants (fast path when in a room)
-  const { data: roomMembers = [] } = useQuery({
+  var { data: roomMembers = [] } = useQuery({
     queryKey: ['room-members-presence', roomId],
     queryFn: () => base44.entities.WatchPartyMember.filter({ party_id: roomId, is_active: true }),
     enabled: !!roomId,
@@ -144,10 +144,10 @@ export default function OnlineUsersGrid({
   });
 
   // Query platform-wide online presence
-  const { data: presenceRecords = [] } = useQuery({
+  var { data: presenceRecords = [] } = useQuery({
     queryKey: ['online-presence-all'],
     queryFn: async () => {
-      const cutoff = new Date(Date.now() - 3 * 60 * 1000).toISOString(); // 3 min window
+      var cutoff = new Date(Date.now() - 3 * 60 * 1000).toISOString(); // 3 min window
       return base44.entities.OnlinePresence.filter({ status: 'online' });
     },
     refetchInterval: 20000,
@@ -155,12 +155,12 @@ export default function OnlineUsersGrid({
 
   // Subscribe to real-time presence changes
   useEffect(() => {
-    const unsub = base44.entities.OnlinePresence.subscribe((event) => {
+    var unsub = base44.entities.OnlinePresence.subscribe((event) => {
       if (event.type === 'create' || event.type === 'update') {
         setOnlineUsers(prev => {
-          const idx = prev.findIndex(u => u.id === event.data?.id);
+          var idx = prev.findIndex(u => u.id === event.data?.id);
           if (idx >= 0) {
-            const next = [...prev];
+            var next = [...prev];
             next[idx] = event.data;
             return next;
           }
@@ -175,8 +175,8 @@ export default function OnlineUsersGrid({
 
   // Merge room members + platform presence into one list
   useEffect(() => {
-    const roomSet = new Set();
-    const merged = [];
+    var roomSet = new Set();
+    var merged = [];
 
     if (currentUser) {
       merged.push({
@@ -242,9 +242,9 @@ export default function OnlineUsersGrid({
     return null;
   }
 
-  const visible = onlineUsers.slice(0, maxVisible);
-  const overflow = onlineUsers.length - maxVisible;
-  const tileSize = compact ? 56 : 72;
+  var visible = onlineUsers.slice(0, maxVisible);
+  var overflow = onlineUsers.length - maxVisible;
+  var tileSize = compact ? 56 : 72;
 
   if (onlineUsers.length === 0) return null;
 
@@ -291,7 +291,7 @@ export default function OnlineUsersGrid({
       <div className="flex gap-2 overflow-x-auto pb-2" style={{ scrollbarWidth: 'none' }}>
         <AnimatePresence>
           {visible.map((u, idx) => {
-            const s = streamForUser(u.user_id);
+            var s = streamForUser(u.user_id);
             return (
               <motion.div
                 key={u.user_id || idx}

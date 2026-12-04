@@ -2,18 +2,18 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Edit2, Check, X } from 'lucide-react';
 
-const inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
+var inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
 
 export default function StreamMetadataEditor({ initialTitle = 'Live Stream', initialCategory = 'gaming' }) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [title, setTitle] = useState(initialTitle);
-  const [category, setCategory] = useState(initialCategory);
-  const [tags, setTags] = useState('');
-  const [tagList, setTagList] = useState([]);
+  var [isEditing, setIsEditing] = useState(false);
+  var [title, setTitle] = useState(initialTitle);
+  var [category, setCategory] = useState(initialCategory);
+  var [tags, setTags] = useState('');
+  var [tagList, setTagList] = useState([]);
 
-  const CATEGORIES = ['gaming', 'music', 'talk', 'creative', 'educational', 'fitness', 'cooking', 'other'];
+  var CATEGORIES = ['gaming', 'music', 'talk', 'creative', 'educational', 'fitness', 'cooking', 'other'];
 
-  const addTag = (e) => {
+  var addTag = (e) => {
     if ((e.key === 'Enter' || e.key === ',') && tags.trim()) {
       e.preventDefault();
       if (!tagList.includes(tags.trim())) {
@@ -23,11 +23,11 @@ export default function StreamMetadataEditor({ initialTitle = 'Live Stream', ini
     }
   };
 
-  const removeTag = (tag) => {
+  var removeTag = (tag) => {
     setTagList(tagList.filter(t => t !== tag));
   };
 
-  const handleSave = () => {
+  var handleSave = () => {
     setIsEditing(false);
   };
 

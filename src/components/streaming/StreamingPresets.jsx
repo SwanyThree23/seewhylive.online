@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Zap, Save } from 'lucide-react';
 
-const PRESETS = [
+var PRESETS = [
   {
     name: 'Creator Starter',
     bitrate: 3000,
@@ -34,9 +34,9 @@ const PRESETS = [
 ];
 
 export default function StreamingPresets({ onApply }) {
-  const [selected, setSelected] = useState(null);
+  var [selected, setSelected] = useState(null);
 
-  const handleApply = (preset) => {
+  var handleApply = (preset) => {
     setSelected(preset.name);
     onApply?.(preset);
   };

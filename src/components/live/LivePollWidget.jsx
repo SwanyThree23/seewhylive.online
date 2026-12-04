@@ -5,27 +5,27 @@ import { base44 } from '@/api/base44Client';
 import { BarChart2, Clock, X, Trophy, ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const BURGUNDY = '#FF1564';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var BURGUNDY = '#FF1564';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function PollCountdown({ endsAt }) {
-  const [rem, setRem] = useState(0);
+  var [rem, setRem] = useState(0);
   useEffect(() => {
-    const tick = () => setRem(Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000)));
+    var tick = () => setRem(Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000)));
     tick();
-    const iv = setInterval(tick, 1000);
+    var iv = setInterval(tick, 1000);
     return () => clearInterval(iv);
   }, [endsAt]);
   if (rem === 0) return <span style={{ color: '#FF4444' }}>Poll Ended</span>;
-  const m = Math.floor(rem / 60), s = rem % 60;
+  var m = Math.floor(rem / 60), s = rem % 60;
   return <span style={{ color: rem < 30 ? '#FF4444' : GOLD }}>{m}:{String(s).padStart(2,'0')}</span>;
 }
 
 function CreatePollModal({ roomId, communityId, userId, onClose, onCreated }) {
-  const [form, setForm] = useState({ question: '', options: ['',''], ends_at: '', allow_multiple: false });
-  const qc = useQueryClient();
-  const mut = useMutation({
+  var [form, setForm] = useState({ question: '', options: ['',''], ends_at: '', allow_multiple: false });
+  var qc = useQueryClient();
+  var mut = useMutation({
     mutationFn: () => base44.entities.Poll.create({
       room_id: roomId,
       community_id: communityId,
@@ -53,7 +53,7 @@ function CreatePollModal({ roomId, communityId, userId, onClose, onCreated }) {
     onError: () => toast.error('Failed to create poll.'),
   });
 
-  const addOpt = () => setForm(f => ({ ...f, options: [...f.options, ''] }));
+  var addOpt = () => setForm(f => ({ ...f, options: [...f.options, ''] }));
 
   return (
     <>
@@ -88,26 +88,26 @@ function CreatePollModal({ roomId, communityId, userId, onClose, onCreated }) {
 }
 
 export default function LivePollWidget({ roomId, currentUser, isHost }) {
-  const [expanded, setExpanded] = useState(() => { try { return localStorage.getItem('poll_widget_expanded') !== 'false'; } catch { return true; } });
-  const [showCreate, setShowCreate] = useState(false);
-  const [voteFlash, setVoteFlash] = useState(null);
-  const prevTotalRef = useRef(0);
-  const qc = useQueryClient();
+  var [expanded, setExpanded] = useState(() => { try { return localStorage.getItem('poll_widget_expanded') !== 'false'; } catch { return true; } });
+  var [showCreate, setShowCreate] = useState(false);
+  var [voteFlash, setVoteFlash] = useState(null);
+  var prevTotalRef = useRef(0);
+  var qc = useQueryClient();
 
-  const { data: polls = [] } = useQuery({
+  var { data: polls = [] } = useQuery({
     queryKey: ['livepoll', roomId],
     queryFn: () => base44.entities.Poll.filter({ room_id: roomId, status: 'active' }),
     enabled: !!roomId,
     refetchInterval: 5000,
   });
-  const { data: myVotes = [] } = useQuery({
+  var { data: myVotes = [] } = useQuery({
     queryKey: ['myvotes', roomId, currentUser?.id],
     queryFn: () => base44.entities.PollVote.filter({ room_id: roomId, user_id: currentUser?.id }),
     enabled: !!roomId && !!currentUser?.id,
     refetchInterval: 5000,
   });
 
-  const voteMut = useMutation({
+  var voteMut = useMutation({
     mutationFn: async ({ poll, optionIndex }) => {
       await base44.entities.PollVote.create({
         poll_id: poll.id,
@@ -115,7 +115,7 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
         user_id: currentUser?.id,
         option_index: optionIndex,
       });
-      const opts = Array.isArray(poll.options) ? [...poll.options] : [];
+      var opts = Array.isArray(poll.options) ? [...poll.options] : [];
       if (opts[optionIndex]) {
         if (typeof opts[optionIndex] === 'object') {
           opts[optionIndex] = { ...opts[optionIndex], votes: (opts[optionIndex].votes || 0) + 1 };
@@ -130,18 +130,18 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
     onError: () => toast.error('Failed to record vote.'),
   });
 
-  const endPollMut = useMutation({
+  var endPollMut = useMutation({
     mutationFn: (id) => base44.entities.Poll.update(id, { status: 'ended' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['livepoll', roomId] }),
     onError: () => toast.error('Failed to end poll.'),
   });
 
-  const pinResultsMut = useMutation({
+  var pinResultsMut = useMutation({
     mutationFn: async (poll) => {
-      const opts = Array.isArray(poll.options) ? poll.options : [];
-      const results = opts.map((o, i) => {
-        const label = typeof o === 'object' ? o.text : o;
-        const votes = typeof o === 'object' ? (o.votes || 0) : 0;
+      var opts = Array.isArray(poll.options) ? poll.options : [];
+      var results = opts.map((o, i) => {
+        var label = typeof o === 'object' ? o.text : o;
+        var votes = typeof o === 'object' ? (o.votes || 0) : 0;
         return `${label}: ${votes}`;
       }).join(' | ');
       await base44.entities.Message.create({
@@ -156,12 +156,12 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
     onError: () => toast.error('Failed to pin results.'),
   });
 
-  const activePoll = polls[0];
-  const currentTotal = activePoll?.total_votes || 0;
+  var activePoll = polls[0];
+  var currentTotal = activePoll?.total_votes || 0;
   useEffect(() => {
     if (currentTotal > prevTotalRef.current) {
       setVoteFlash(currentTotal);
-      const t = setTimeout(() => setVoteFlash(null), 1200);
+      var t = setTimeout(() => setVoteFlash(null), 1200);
       prevTotalRef.current = currentTotal;
       return () => clearTimeout(t);
     }
@@ -169,12 +169,12 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
 
   if (!activePoll && !isHost) return null;
 
-  const opts = Array.isArray(activePoll?.options) ? activePoll.options : [];
-  const total = activePoll?.total_votes || 1;
-  const myVoteForPoll = myVotes.find(v => v.poll_id === activePoll?.id);
-  const winnerIdx = opts.reduce((max, o, i) => {
-    const v = typeof o === 'object' ? (o.votes || 0) : 0;
-    const mv = typeof opts[max] === 'object' ? (opts[max]?.votes || 0) : 0;
+  var opts = Array.isArray(activePoll?.options) ? activePoll.options : [];
+  var total = activePoll?.total_votes || 1;
+  var myVoteForPoll = myVotes.find(v => v.poll_id === activePoll?.id);
+  var winnerIdx = opts.reduce((max, o, i) => {
+    var v = typeof o === 'object' ? (o.votes || 0) : 0;
+    var mv = typeof opts[max] === 'object' ? (opts[max]?.votes || 0) : 0;
     return v > mv ? i : max;
   }, 0);
 
@@ -192,7 +192,7 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
 
       <div className="rounded-xl overflow-hidden" style={{ background: '#161616', border: `1px solid rgba(255,184,0,0.15)` }}>
         <button className="w-full flex items-center justify-between px-4 py-3"
-          onClick={() => setExpanded(e => { const n = !e; try { localStorage.setItem('poll_widget_expanded', String(n)); } catch {} return n; })}>
+          onClick={() => setExpanded(e => { var n = !e; try { localStorage.setItem('poll_widget_expanded', String(n)); } catch {} return n; })}>
           <div className="flex items-center gap-2">
             <BarChart2 className="w-4 h-4" style={{ color: GOLD }} />
             <span className="font-black uppercase text-[11px]" style={{ color: GOLD, ...T }}>
@@ -235,11 +235,11 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
 
                     <div className="space-y-1.5">
                       {opts.map((opt, i) => {
-                        const label = typeof opt === 'object' ? opt.text : opt;
-                        const votes = typeof opt === 'object' ? (opt.votes || 0) : 0;
-                        const pct = Math.round((votes / total) * 100);
-                        const isWinner = i === winnerIdx && votes > 0;
-                        const hasVoted = myVoteForPoll?.option_index === i;
+                        var label = typeof opt === 'object' ? opt.text : opt;
+                        var votes = typeof opt === 'object' ? (opt.votes || 0) : 0;
+                        var pct = Math.round((votes / total) * 100);
+                        var isWinner = i === winnerIdx && votes > 0;
+                        var hasVoted = myVoteForPoll?.option_index === i;
 
                         return (
                           <button key={i}

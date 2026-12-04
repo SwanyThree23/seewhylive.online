@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Settings, Users, MessageSquare, Mic, Video, Volume2, ChevronDown, ChevronUp } from 'lucide-react';
 
 export default function HostControls({ isHost, party, onUpdate }) {
-  const [open, setOpen] = useState(false);
-  const [settings, setSettings] = useState({
+  var [open, setOpen] = useState(false);
+  var [settings, setSettings] = useState({
     chatEnabled: true,
     reactionsEnabled: true,
     guestMicEnabled: true,
@@ -17,15 +17,15 @@ export default function HostControls({ isHost, party, onUpdate }) {
 
   if (!isHost) return null;
 
-  const toggle = (key) => {
+  var toggle = (key) => {
     setSettings(prev => {
-      const updated = { ...prev, [key]: !prev[key] };
+      var updated = { ...prev, [key]: !prev[key] };
       onUpdate && onUpdate(updated);
       return updated;
     });
   };
 
-  const TOGGLES = [
+  var TOGGLES = [
     { key: 'chatEnabled',       label: 'Party Chat',        icon: MessageSquare },
     { key: 'reactionsEnabled',  label: 'Reactions',         icon: Volume2 },
     { key: 'guestMicEnabled',   label: 'Guest Mics',        icon: Mic },
@@ -34,7 +34,7 @@ export default function HostControls({ isHost, party, onUpdate }) {
     { key: 'battlesEnabled',    label: 'Battle Tiers',      icon: Settings },
   ];
 
-  const THEMES = [
+  var THEMES = [
     { id: 'dark',     label: 'Dark',    color: '#0B0B18' },
     { id: 'cinema',   label: 'Cinema',  color: '#1A0F0A' },
     { id: 'neon',     label: 'Neon',    color: '#080B18' },

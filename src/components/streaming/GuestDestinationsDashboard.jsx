@@ -21,12 +21,12 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
-const G    = '#FFB800';
-const BURG = '#FF1564';
-const T    = { fontFamily: 'Barlow Condensed, sans-serif' };
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+var G    = '#FFB800';
+var BURG = '#FF1564';
+var T    = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const PLATFORM_PRESETS = [
+var PLATFORM_PRESETS = [
   { id: 'youtube',   label: 'YouTube',    color: '#ff0000', server: 'rtmp://a.rtmp.youtube.com/live2' },
   { id: 'twitch',    label: 'Twitch',     color: '#9146ff', server: 'rtmp://live.twitch.tv/live' },
   { id: 'tiktok',    label: 'TikTok',     color: '#69c9d0', server: 'rtmp://push.tiktokv.com/rtmp' },
@@ -46,11 +46,11 @@ function platformServer(id) {
 
 // ── Reach Multiplier Banner ───────────────────────────────────────────────────
 function ReachMultiplierBanner({ participants, destsByUser }) {
-  const totalStreams = Object.values(destsByUser).reduce((sum, dests) => sum + dests.filter(d => d.is_enabled).length, 0);
-  const guestCount  = participants.length;
+  var totalStreams = Object.values(destsByUser).reduce((sum, dests) => sum + dests.filter(d => d.is_enabled).length, 0);
+  var guestCount  = participants.length;
   // Estimate: 10K followers per guest (shown as 10k avg)
-  const estimatedReach = totalStreams * 10000;
-  const multiplier = guestCount || 1;
+  var estimatedReach = totalStreams * 10000;
+  var multiplier = guestCount || 1;
 
   return (
     <div style={{
@@ -87,29 +87,29 @@ function StatChip({ icon: Icon, label, value, color }) {
 
 // ── Per-destination row ──────────────────────────────────────────────────────
 function DestRow({ dest, userId, streamStatus, onUpdate, onDelete }) {
-  const [showKey, setShowKey]    = useState(false);
-  const [localKey, setLocalKey]  = useState('');
-  const [localUrl, setLocalUrl]  = useState(dest.server_url || platformServer(dest.platform));
-  const [saving, setSaving]      = useState(false);
-  const [vaultOk, setVaultOk]    = useState(dest.stream_key_encrypted === '***vault***');
+  var [showKey, setShowKey]    = useState(false);
+  var [localKey, setLocalKey]  = useState('');
+  var [localUrl, setLocalUrl]  = useState(dest.server_url || platformServer(dest.platform));
+  var [saving, setSaving]      = useState(false);
+  var [vaultOk, setVaultOk]    = useState(dest.stream_key_encrypted === '***vault***');
 
-  const color = platformColor(dest.platform);
-  const label = (PLATFORM_PRESETS.find(p => p.id === dest.platform) || {}).label || dest.label || 'Custom';
+  var color = platformColor(dest.platform);
+  var label = (PLATFORM_PRESETS.find(p => p.id === dest.platform) || {}).label || dest.label || 'Custom';
 
   // Derive live status from fanout status
-  const isLive = streamStatus === 'live';
-  const isConnecting = streamStatus === 'connecting';
+  var isLive = streamStatus === 'live';
+  var isConnecting = streamStatus === 'connecting';
 
-  const saveKey = async () => {
+  var saveKey = async () => {
     if (!localKey.trim()) { toast.error('Enter a stream key first'); return; }
     setSaving(true);
     try {
       // Save to server Vault Pro
-      const r = await fetch(`${API_BASE}/vault/save-key`, {
+      var r = await fetch(`${API_BASE}/vault/save-key`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ guest_id: userId, dest_id: dest.id, plain_key: localKey.trim() }),
       });
-      const vaultOkResult = r.ok;
+      var vaultOkResult = r.ok;
       // Update DB record (store sentinel, not plaintext)
       await base44.entities.RTMPDestination.update(dest.id, {
         stream_key_encrypted: '***vault***',
@@ -124,7 +124,7 @@ function DestRow({ dest, userId, streamStatus, onUpdate, onDelete }) {
     setSaving(false);
   };
 
-  const toggleEnabled = async () => {
+  var toggleEnabled = async () => {
     await base44.entities.RTMPDestination.update(dest.id, { is_enabled: !dest.is_enabled });
     onUpdate();
   };
@@ -229,14 +229,14 @@ function DestRow({ dest, userId, streamStatus, onUpdate, onDelete }) {
 
 // ── Add Destination Form ─────────────────────────────────────────────────────
 function AddDestinationForm({ userId, onAdded }) {
-  const [preset, setPreset] = useState('youtube');
-  const [label, setLabel]   = useState('');
-  const [adding, setAdding] = useState(false);
+  var [preset, setPreset] = useState('youtube');
+  var [label, setLabel]   = useState('');
+  var [adding, setAdding] = useState(false);
 
-  const add = async () => {
+  var add = async () => {
     if (!label.trim()) { toast.error('Enter a label'); return; }
     setAdding(true);
-    const p = PLATFORM_PRESETS.find(x => x.id === preset);
+    var p = PLATFORM_PRESETS.find(x => x.id === preset);
     await base44.entities.RTMPDestination.create({
       creator_id: userId,
       platform: preset,
@@ -283,22 +283,22 @@ function AddDestinationForm({ userId, onAdded }) {
 
 // ── Fanout Control Bar ────────────────────────────────────────────────────────
 function FanoutControls({ userId, roomId, destinations, fanoutStatus, onStatusChange }) {
-  const [launching, setLaunching] = useState(false);
-  const [stopping, setStopping]   = useState(false);
+  var [launching, setLaunching] = useState(false);
+  var [stopping, setStopping]   = useState(false);
 
-  const enabledDests = destinations.filter(d => d.is_enabled);
-  const isLive = fanoutStatus?.active === true;
+  var enabledDests = destinations.filter(d => d.is_enabled);
+  var isLive = fanoutStatus?.active === true;
 
-  const goLive = async () => {
+  var goLive = async () => {
     if (enabledDests.length === 0) { toast.error('Enable at least one destination first'); return; }
-    const unkeyed = enabledDests.filter(d => !d.stream_key_encrypted || d.stream_key_encrypted === '');
+    var unkeyed = enabledDests.filter(d => !d.stream_key_encrypted || d.stream_key_encrypted === '');
     if (unkeyed.length > 0) {
       toast.error(`${unkeyed.length} destination(s) need a stream key saved first`);
       return;
     }
     setLaunching(true);
     try {
-      const r = await fetch(`${API_BASE}/fanout-start`, {
+      var r = await fetch(`${API_BASE}/fanout-start`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           stream_id: `${userId}_${roomId}`,
@@ -312,7 +312,7 @@ function FanoutControls({ userId, roomId, destinations, fanoutStatus, onStatusCh
           })),
         }),
       });
-      const data = await r.json();
+      var data = await r.json();
       if (data.ok) {
         toast.success(`Fanout started — broadcasting to ${data.destinations} platform${data.destinations !== 1 ? 's' : ''}`);
         onStatusChange();
@@ -323,7 +323,7 @@ function FanoutControls({ userId, roomId, destinations, fanoutStatus, onStatusCh
     setLaunching(false);
   };
 
-  const stopAll = async () => {
+  var stopAll = async () => {
     setStopping(true);
     try {
       await fetch(`${API_BASE}/fanout-stop`, {
@@ -388,11 +388,11 @@ function FanoutControls({ userId, roomId, destinations, fanoutStatus, onStatusCh
 
 // ── Main Export ───────────────────────────────────────────────────────────────
 export default function GuestDestinationsDashboard({ userId, roomId, isHost, participants = [] }) {
-  const qc = useQueryClient();
-  const [showAdd, setShowAdd]         = useState(false);
-  const [fanoutStatus, setFanoutStatus] = useState(null);
+  var qc = useQueryClient();
+  var [showAdd, setShowAdd]         = useState(false);
+  var [fanoutStatus, setFanoutStatus] = useState(null);
 
-  const { data: destinations = [], refetch: refetchDests } = useQuery({
+  var { data: destinations = [], refetch: refetchDests } = useQuery({
     queryKey: ['guest-dests', userId],
     queryFn: () => base44.entities.RTMPDestination.filter({ creator_id: userId }),
     enabled: !!userId,
@@ -400,29 +400,29 @@ export default function GuestDestinationsDashboard({ userId, roomId, isHost, par
   });
 
   // Poll fanout status while potentially live
-  const pollFanoutStatus = useCallback(async () => {
+  var pollFanoutStatus = useCallback(async () => {
     if (!userId || !roomId) return;
     try {
-      const r = await fetch(`${API_BASE}/fanout-status?stream_id=${encodeURIComponent(userId + '_' + roomId)}`);
+      var r = await fetch(`${API_BASE}/fanout-status?stream_id=${encodeURIComponent(userId + '_' + roomId)}`);
       if (r.ok) setFanoutStatus(await r.json());
     } catch { /* server may not be available in dev */ }
   }, [userId, roomId]);
 
   useEffect(() => {
     pollFanoutStatus();
-    const id = setInterval(pollFanoutStatus, 8000);
+    var id = setInterval(pollFanoutStatus, 8000);
     return () => clearInterval(id);
   }, [pollFanoutStatus]);
 
   // Build per-user destinations map for the multiplier banner (host view uses all participants)
-  const destsByUser = { [userId]: destinations };
+  var destsByUser = { [userId]: destinations };
 
-  const onUpdate = () => {
+  var onUpdate = () => {
     refetchDests();
     pollFanoutStatus();
   };
 
-  const onDelete = async (destId) => {
+  var onDelete = async (destId) => {
     try {
       await fetch(`${API_BASE}/vault/delete-key`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },

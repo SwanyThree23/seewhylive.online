@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { BarChart2, Plus, X, ChevronRight, Check, Trash2, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 
-const POLL_TEMPLATES = [
+var POLL_TEMPLATES = [
   { q: 'Which topic next?',     opts: ['Deep dive', 'Quick tips', 'Q&A'] },
   { q: "How's the stream?",     opts: ['Loving it!', "It's okay", 'Lost me...'] },
   { q: 'Pick the vibe!',        opts: ['Chill', 'Hype', 'Educational'] },
@@ -13,8 +13,8 @@ const POLL_TEMPLATES = [
 ];
 
 function PollResults({ poll, votes, currentUser, onVote, onEnd }) {
-  const totalVotes = Object.values(votes).reduce((a, b) => a + b, 0);
-  const userVote = poll.options?.findIndex((_, i) => votes[`user_${currentUser?.id}_${i}`]);
+  var totalVotes = Object.values(votes).reduce((a, b) => a + b, 0);
+  var userVote = poll.options?.findIndex((_, i) => votes[`user_${currentUser?.id}_${i}`]);
 
   return (
     <div className="space-y-2">
@@ -27,9 +27,9 @@ function PollResults({ poll, votes, currentUser, onVote, onEnd }) {
         )}
       </div>
       {poll.options?.map((option, i) => {
-        const count = votes[i] || 0;
-        const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
-        const isWinner = totalVotes > 0 && count === Math.max(...poll.options.map((_, j) => votes[j] || 0));
+        var count = votes[i] || 0;
+        var pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+        var isWinner = totalVotes > 0 && count === Math.max(...poll.options.map((_, j) => votes[j] || 0));
         return (
           <button
             key={i}
@@ -58,17 +58,17 @@ function PollResults({ poll, votes, currentUser, onVote, onEnd }) {
 }
 
 export default function LivePoll({ roomId, isHost }) {
-  const { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
-  const qc = useQueryClient();
-  const [creating, setCreating] = useState(false);
-  const [question, setQuestion] = useState('');
-  const [options, setOptions] = useState(['', '']);
-  const [votes, setVotes] = useState({});
-  const [userVotedOption, setUserVotedOption] = useState(null);
-  const [pollDuration, setPollDuration] = useState(() => { try { const s = localStorage.getItem('poll_duration'); return s !== null ? Number(s) : 0; } catch { return 0; } });
-  const [pollSecondsLeft, setPollSecondsLeft] = useState(null);
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var qc = useQueryClient();
+  var [creating, setCreating] = useState(false);
+  var [question, setQuestion] = useState('');
+  var [options, setOptions] = useState(['', '']);
+  var [votes, setVotes] = useState({});
+  var [userVotedOption, setUserVotedOption] = useState(null);
+  var [pollDuration, setPollDuration] = useState(() => { try { var s = localStorage.getItem('poll_duration'); return s !== null ? Number(s) : 0; } catch { return 0; } });
+  var [pollSecondsLeft, setPollSecondsLeft] = useState(null);
 
-  const { data: activePoll } = useQuery({
+  var { data: activePoll } = useQuery({
     queryKey: ['livepoll', roomId],
     queryFn: () => base44.entities.Poll.filter({ room_id: roomId, status: 'active' }).then(r => r[0]),
     enabled: !!roomId,
@@ -79,7 +79,7 @@ export default function LivePoll({ roomId, isHost }) {
   useEffect(() => {
     if (!activePoll?.id) return;
     try {
-      const saved = localStorage.getItem(`poll_voted_${activePoll.id}`);
+      var saved = localStorage.getItem(`poll_voted_${activePoll.id}`);
       if (saved !== null) setUserVotedOption(Number(saved));
     } catch {}
   }, [activePoll?.id]);
@@ -87,14 +87,14 @@ export default function LivePoll({ roomId, isHost }) {
   // Subscribe to poll vote updates in real-time
   useEffect(() => {
     if (!activePoll?.id) return;
-    const unsub = base44.entities.PollVote.subscribe((event) => {
+    var unsub = base44.entities.PollVote.subscribe((event) => {
       if (event.data?.poll_id !== activePoll.id) return;
       qc.invalidateQueries({ queryKey: ['pollvotes', activePoll.id] });
     });
     return unsub;
   }, [activePoll?.id, qc]);
 
-  const { data: pollVotes = [] } = useQuery({
+  var { data: pollVotes = [] } = useQuery({
     queryKey: ['pollvotes', activePoll?.id],
     queryFn: () => base44.entities.PollVote.filter({ poll_id: activePoll.id }),
     enabled: !!activePoll?.id,
@@ -102,7 +102,7 @@ export default function LivePoll({ roomId, isHost }) {
   });
 
   // Tally votes by option index
-  const voteTally = pollVotes.reduce((acc, v) => {
+  var voteTally = pollVotes.reduce((acc, v) => {
     acc[v.option_index] = (acc[v.option_index] || 0) + 1;
     return acc;
   }, {});
@@ -111,15 +111,15 @@ export default function LivePoll({ roomId, isHost }) {
   useEffect(() => {
     if (!activePoll) { setPollSecondsLeft(null); return; }
     if (!activePoll.duration_seconds) return;
-    const elapsed = Math.floor((Date.now() - new Date(activePoll.created_at).getTime()) / 1000);
-    const left = activePoll.duration_seconds - elapsed;
+    var elapsed = Math.floor((Date.now() - new Date(activePoll.created_at).getTime()) / 1000);
+    var left = activePoll.duration_seconds - elapsed;
     if (left <= 0) { setPollSecondsLeft(0); return; }
     setPollSecondsLeft(left);
-    const tick = setInterval(() => setPollSecondsLeft(s => (s !== null && s > 0 ? s - 1 : 0)), 1000);
+    var tick = setInterval(() => setPollSecondsLeft(s => (s !== null && s > 0 ? s - 1 : 0)), 1000);
     return () => clearInterval(tick);
   }, [activePoll?.id]);
 
-  const createPollMutation = useMutation({
+  var createPollMutation = useMutation({
     mutationFn: () => base44.entities.Poll.create({
       room_id: roomId,
       question: question.trim(),
@@ -139,12 +139,12 @@ export default function LivePoll({ roomId, isHost }) {
     onError: () => toast.error('Failed to launch poll.'),
   });
 
-  const endPollMutation = useMutation({
+  var endPollMutation = useMutation({
     mutationFn: () => base44.entities.Poll.update(activePoll.id, { status: 'ended' }),
     onSuccess: async () => {
       qc.invalidateQueries({ queryKey: ['livepoll', roomId] });
       // Post summary to activity feed
-      const winner = activePoll.options?.[
+      var winner = activePoll.options?.[
         Object.entries(voteTally).sort((a, b) => b[1] - a[1])[0]?.[0]
       ];
       if (winner) {
@@ -161,9 +161,9 @@ export default function LivePoll({ roomId, isHost }) {
     onError: () => toast.error('Failed to end poll.'),
   });
 
-  const voteMutation = useMutation({
+  var voteMutation = useMutation({
     mutationFn: async (optionIndex) => {
-      const { data: me } = await base44.auth.me().catch(() => ({ data: null }));
+      var { data: me } = await base44.auth.me().catch(() => ({ data: null }));
       return base44.entities.PollVote.create({
         poll_id: activePoll.id,
         option_index: optionIndex,
@@ -172,7 +172,7 @@ export default function LivePoll({ roomId, isHost }) {
     },
     onMutate: async (optionIndex) => {
       await qc.cancelQueries({ queryKey: ['pollvotes', activePoll?.id] });
-      const prevVotes = qc.getQueryData(['pollvotes', activePoll?.id]);
+      var prevVotes = qc.getQueryData(['pollvotes', activePoll?.id]);
       // Optimistically add a vote
       qc.setQueryData(['pollvotes', activePoll?.id], (old) =>
         (old || []).concat({ poll_id: activePoll.id, option_index: optionIndex, user_id: 'optimistic' })
@@ -192,15 +192,15 @@ export default function LivePoll({ roomId, isHost }) {
     },
   });
 
-  const handleVote = (i) => {
+  var handleVote = (i) => {
     if (userVotedOption !== null) return;
     voteMutation.mutate(i);
   };
 
   if (!activePoll && !isHost) return null;
 
-  const inputStyle = { width: '100%', padding: '10px 14px', background: 'rgba(3,3,10,0.85)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 13, outline: 'none', boxSizing: 'border-box', fontFamily: 'Barlow Condensed, sans-serif' };
-  const inputSmStyle = { ...inputStyle, height: 28, padding: '0 10px', fontSize: 12 };
+  var inputStyle = { width: '100%', padding: '10px 14px', background: 'rgba(3,3,10,0.85)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 13, outline: 'none', boxSizing: 'border-box', fontFamily: 'Barlow Condensed, sans-serif' };
+  var inputSmStyle = { ...inputStyle, height: 28, padding: '0 10px', fontSize: 12 };
 
   return (
     <div className="bg-white/5 border border-[rgba(255,184,0,0.15)] rounded-xl p-3">
@@ -289,7 +289,7 @@ export default function LivePoll({ roomId, isHost }) {
             )}
             <div className="flex items-center gap-2">
               <Clock className="w-3 h-3 shrink-0" style={{ color: 'rgba(255,255,255,0.3)' }} />
-              <select value={pollDuration} onChange={e => { const v = Number(e.target.value); setPollDuration(v); try { localStorage.setItem('poll_duration', String(v)); } catch {} }}
+              <select value={pollDuration} onChange={e => { var v = Number(e.target.value); setPollDuration(v); try { localStorage.setItem('poll_duration', String(v)); } catch {} }}
                 style={{ flex: 1, padding: '2px 6px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, color: 'rgba(255,255,255,0.7)', fontSize: 11, fontFamily: 'Barlow Condensed, sans-serif' }}>
                 <option value={0}>No timer</option>
                 <option value={30}>30s</option>

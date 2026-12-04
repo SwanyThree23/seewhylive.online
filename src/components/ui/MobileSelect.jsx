@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Drawer } from 'vaul';
 import { Check, ChevronDown } from 'lucide-react';
 
-const GOLD = '#D4AF37';
+var GOLD = '#D4AF37';
 
 /**
  * MobileSelect — drop-in replacement for <select> on mobile.
@@ -19,18 +19,18 @@ const GOLD = '#D4AF37';
  *   disabled    boolean
  */
 export function MobileSelect({ value, onChange, options = [], placeholder = 'Select…', label, disabled = false }) {
-  const [open, setOpen] = useState(false);
+  var [open, setOpen] = useState(false);
 
-  const normalize = (o) => typeof o === 'string' || typeof o === 'number'
+  var normalize = (o) => typeof o === 'string' || typeof o === 'number'
     ? { value: o, label: String(o) }
     : { value: o.value, label: o.label ?? String(o.value) };
 
-  const normalized = options.map(normalize);
-  const selected   = normalized.find((o) => o.value === value);
-  const display    = selected?.label ?? placeholder;
+  var normalized = options.map(normalize);
+  var selected   = normalized.find((o) => o.value === value);
+  var display    = selected?.label ?? placeholder;
 
   // ── Trigger button (shared appearance) ────────────────────────────────────
-  const triggerStyle = {
+  var triggerStyle = {
     display:        'flex',
     alignItems:     'center',
     justifyContent: 'space-between',
@@ -104,7 +104,7 @@ export function MobileSelect({ value, onChange, options = [], placeholder = 'Sel
               {/* Options list */}
               <div style={{ overflowY: 'auto', padding: '8px 12px', paddingBottom: 'calc(20px + env(safe-area-inset-bottom, 0px))' }}>
                 {normalized.map((o) => {
-                  const active = o.value === value;
+                  var active = o.value === value;
                   return (
                     <button
                       key={o.value}

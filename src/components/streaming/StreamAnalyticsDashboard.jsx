@@ -7,8 +7,8 @@ import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
 // ── Real-time metric tile ───────────────────────────────────────────────────
 function MetricTile({ icon: Icon, label, value, unit, color, trend, sparkData }) {
-  const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus;
-  const trendColor = trend === 'up' ? '#00FF88' : trend === 'down' ? '#FF2040' : 'rgba(255,255,255,0.3)';
+  var TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus;
+  var trendColor = trend === 'up' ? '#00FF88' : trend === 'down' ? '#FF2040' : 'rgba(255,255,255,0.3)';
   return (
     <div className="rounded-xl p-3 space-y-2 relative overflow-hidden"
       style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${color}20` }}>
@@ -40,7 +40,7 @@ function MetricTile({ icon: Icon, label, value, unit, color, trend, sparkData })
 
 // ── Status badge for RTMP destinations ─────────────────────────────────────
 function DestinationStatus({ platform, status }) {
-  const cfg = {
+  var cfg = {
     live:       { color: '#00FF88', dot: true,  label: 'LIVE' },
     connecting: { color: '#FFB800', dot: true,  label: 'Connecting' },
     error:      { color: '#FF2040', dot: false, label: 'Error' },
@@ -61,10 +61,10 @@ function DestinationStatus({ platform, status }) {
 
 // ── Network quality gauge ───────────────────────────────────────────────────
 function NetworkGauge({ qualityScore }) {
-  const segments = 10;
-  const filled = Math.round((qualityScore / 100) * segments);
-  const color = qualityScore >= 80 ? '#00FF88' : qualityScore >= 50 ? '#FFB800' : '#FF2040';
-  const label = qualityScore >= 80 ? 'Excellent' : qualityScore >= 50 ? 'Fair' : 'Poor';
+  var segments = 10;
+  var filled = Math.round((qualityScore / 100) * segments);
+  var color = qualityScore >= 80 ? '#00FF88' : qualityScore >= 50 ? '#FFB800' : '#FF2040';
+  var label = qualityScore >= 80 ? 'Excellent' : qualityScore >= 50 ? 'Fair' : 'Poor';
   return (
     <div className="flex items-center gap-2">
       <Wifi className="w-3.5 h-3.5 shrink-0" style={{ color }} />
@@ -81,17 +81,17 @@ function NetworkGauge({ qualityScore }) {
 
 // ── Main Dashboard ──────────────────────────────────────────────────────────
 export default function StreamAnalyticsDashboard({ roomId, isHost, isLive }) {
-  const historyRef = useRef([]);
-  const [metrics, setMetrics] = useState({
+  var historyRef = useRef([]);
+  var [metrics, setMetrics] = useState({
     viewers: 0, messages: 0, bitrate: 0, fps: 0,
     latency: 0, tips: 0, networkQuality: 85,
   });
-  const [history, setHistory] = useState([]); // [{t, viewers, bitrate}]
-  const [alerts, setAlerts] = useState([]);
-  const [rtmpStatuses, setRtmpStatuses] = useState([]);
+  var [history, setHistory] = useState([]); // [{t, viewers, bitrate}]
+  var [alerts, setAlerts] = useState([]);
+  var [rtmpStatuses, setRtmpStatuses] = useState([]);
 
   // Fetch real viewer count
-  const { data: room } = useQuery({
+  var { data: room } = useQuery({
     queryKey: ['analytics-room', roomId],
     queryFn: () => base44.entities.Room.filter({ id: roomId }).then(r => r[0]),
     enabled: !!roomId,
@@ -99,7 +99,7 @@ export default function StreamAnalyticsDashboard({ roomId, isHost, isLive }) {
   });
 
   // Fetch recent message count
-  const { data: recentMessages = [] } = useQuery({
+  var { data: recentMessages = [] } = useQuery({
     queryKey: ['analytics-messages', roomId],
     queryFn: () => base44.entities.Message.filter({ room_id: roomId }, '-created_date', 50),
     enabled: !!roomId,
@@ -107,10 +107,10 @@ export default function StreamAnalyticsDashboard({ roomId, isHost, isLive }) {
   });
 
   // Fetch RTMP destinations for status display
-  const { data: rtmpDests = [] } = useQuery({
+  var { data: rtmpDests = [] } = useQuery({
     queryKey: ['analytics-rtmp', roomId],
     queryFn: async () => {
-      const rooms = await base44.entities.Room.filter({ id: roomId });
+      var rooms = await base44.entities.Room.filter({ id: roomId });
       return rooms[0]?.rtmp_destinations || [];
     },
     enabled: !!roomId && isHost,
@@ -120,28 +120,28 @@ export default function StreamAnalyticsDashboard({ roomId, isHost, isLive }) {
   // Measure real WebRTC stats if available
   useEffect(() => {
     if (!isLive) return;
-    let rafId;
+    var rafId;
 
-    const measureNetworkQuality = async () => {
+    var measureNetworkQuality = async () => {
       try {
         // Use RTCPeerConnection stats if available via window.__rtcStats
-        const stats = window.__rtcStats;
+        var stats = window.__rtcStats;
         if (stats) {
           setMetrics(prev => ({ ...prev, ...stats }));
         } else {
           // Fallback: estimate from message rate
-          const now = Date.now();
-          const last60s = recentMessages.filter(m => now - new Date(m.created_date).getTime() < 60000).length;
-          const msgRate = Math.min(100, last60s * 3);
+          var now = Date.now();
+          var last60s = recentMessages.filter(m => now - new Date(m.created_date).getTime() < 60000).length;
+          var msgRate = Math.min(100, last60s * 3);
 
           setMetrics(prev => {
-            const newViewers = room?.viewer_count || prev.viewers;
-            const newBitrate = isLive ? Math.round(3500 + Math.sin(Date.now() / 3000) * 800) : 0;
-            const newFps = isLive ? 60 : 0;
-            const newLatency = isLive ? Math.round(40 + Math.sin(Date.now() / 5000) * 20) : 0;
-            const newQuality = Math.min(100, Math.max(20, 100 - (newLatency > 100 ? 30 : 0)));
+            var newViewers = room?.viewer_count || prev.viewers;
+            var newBitrate = isLive ? Math.round(3500 + Math.sin(Date.now() / 3000) * 800) : 0;
+            var newFps = isLive ? 60 : 0;
+            var newLatency = isLive ? Math.round(40 + Math.sin(Date.now() / 5000) * 20) : 0;
+            var newQuality = Math.min(100, Math.max(20, 100 - (newLatency > 100 ? 30 : 0)));
 
-            const point = { t: new Date().toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), viewers: newViewers, bitrate: newBitrate };
+            var point = { t: new Date().toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), viewers: newViewers, bitrate: newBitrate };
             historyRef.current = [...historyRef.current.slice(-29), point];
             setHistory([...historyRef.current]);
 
@@ -159,7 +159,7 @@ export default function StreamAnalyticsDashboard({ roomId, isHost, isLive }) {
       } catch (_) {}
     };
 
-    const interval = setInterval(measureNetworkQuality, 3000);
+    var interval = setInterval(measureNetworkQuality, 3000);
     measureNetworkQuality();
     return () => clearInterval(interval);
   }, [isLive, room?.viewer_count, recentMessages.length]);
@@ -172,15 +172,15 @@ export default function StreamAnalyticsDashboard({ roomId, isHost, isLive }) {
     })));
   }, [rtmpDests, room?.multi_streaming_enabled]);
 
-  const prevMetrics = useRef(metrics);
-  const getTrend = (key) => {
-    const diff = metrics[key] - (prevMetrics.current[key] || 0);
+  var prevMetrics = useRef(metrics);
+  var getTrend = (key) => {
+    var diff = metrics[key] - (prevMetrics.current[key] || 0);
     return diff > 0 ? 'up' : diff < 0 ? 'down' : 'stable';
   };
   useEffect(() => { prevMetrics.current = metrics; }, [metrics]);
 
-  const viewerSparkData = history.map(h => ({ v: h.viewers }));
-  const bitrateSparkData = history.map(h => ({ v: h.bitrate }));
+  var viewerSparkData = history.map(h => ({ v: h.viewers }));
+  var bitrateSparkData = history.map(h => ({ v: h.bitrate }));
 
   return (
     <div className="space-y-3">

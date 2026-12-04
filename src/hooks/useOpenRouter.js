@@ -7,8 +7,8 @@
 import { useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const DEFAULT_MODEL  = 'anthropic/claude-haiku-4-5';
+var OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+var DEFAULT_MODEL  = 'anthropic/claude-haiku-4-5';
 
 function getKey() {
   try { return localStorage.getItem('swl_apikey_openrouter') || ''; } catch { return ''; }
@@ -21,27 +21,27 @@ function getKey() {
  *   → Promise<string>  — the assistant's text response
  */
 export function useOpenRouter() {
-  const hasKey = !!getKey();
+  var hasKey = !!getKey();
 
-  const invoke = useCallback(async ({
+  var invoke = useCallback(async ({
     prompt,
     model = DEFAULT_MODEL,
     systemPrompt = 'You are a helpful creative assistant for SeeWhy LIVE.',
     maxTokens = 1024,
     jsonMode = false,
   }) => {
-    const key = getKey();
+    var key = getKey();
 
     if (!key) {
       // Fallback to platform LLM
-      const res = await base44.integrations.Core.InvokeLLM({
+      var res = await base44.integrations.Core.InvokeLLM({
         prompt,
         add_context_from_internet: false,
       });
       return typeof res === 'string' ? res : (res?.text || res?.choices?.[0]?.message?.content || JSON.stringify(res));
     }
 
-    const body = {
+    var body = {
       model,
       max_tokens: maxTokens,
       messages: [
@@ -53,7 +53,7 @@ export function useOpenRouter() {
       body.response_format = { type: 'json_object' };
     }
 
-    const res = await fetch(OPENROUTER_URL, {
+    var res = await fetch(OPENROUTER_URL, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${key}`,
@@ -65,11 +65,11 @@ export function useOpenRouter() {
     });
 
     if (!res.ok) {
-      const err = await res.text().catch(() => res.statusText);
+      var err = await res.text().catch(() => res.statusText);
       throw new Error(`OpenRouter ${res.status}: ${err}`);
     }
 
-    const data = await res.json();
+    var data = await res.json();
     return data?.choices?.[0]?.message?.content || '';
   }, []);
 

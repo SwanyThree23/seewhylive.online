@@ -4,7 +4,7 @@ import { ListVideo, Plus, X, Play, Youtube, Video, ChevronUp, ChevronDown } from
 import { toast } from 'sonner';
 
 function getYouTubeId(url) {
-  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?/]+)/);
+  var m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?/]+)/);
   return m ? m[1] : null;
 }
 
@@ -13,8 +13,8 @@ function detectType(url) {
 }
 
 function QueueItem({ item, index, total, isHost, isCurrent, onRemove, onMoveUp, onMoveDown, onPlay }) {
-  const ytId = item.type === 'youtube' ? getYouTubeId(item.url) : null;
-  const thumb = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : null;
+  var ytId = item.type === 'youtube' ? getYouTubeId(item.url) : null;
+  var thumb = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : null;
 
   return (
     <motion.div
@@ -87,16 +87,16 @@ function QueueItem({ item, index, total, isHost, isCurrent, onRemove, onMoveUp, 
 }
 
 export default function VideoQueue({ isHost, currentUser, currentVideoUrl, onPlayVideo }) {
-  const [queue, setQueue] = useState([]);
-  const [urlInput, setUrlInput] = useState('');
-  const [titleInput, setTitleInput] = useState('');
-  const [showAdd, setShowAdd] = useState(false);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  var [queue, setQueue] = useState([]);
+  var [urlInput, setUrlInput] = useState('');
+  var [titleInput, setTitleInput] = useState('');
+  var [showAdd, setShowAdd] = useState(false);
+  var [currentIndex, setCurrentIndex] = useState(0);
 
-  const addToQueue = () => {
-    const url = urlInput.trim();
+  var addToQueue = () => {
+    var url = urlInput.trim();
     if (!url) return;
-    const item = {
+    var item = {
       id: `q_${Date.now()}`,
       url,
       title: titleInput.trim() || url,
@@ -110,37 +110,37 @@ export default function VideoQueue({ isHost, currentUser, currentVideoUrl, onPla
     toast.success('Added to queue');
   };
 
-  const removeItem = (idx) => {
+  var removeItem = (idx) => {
     setQueue(prev => prev.filter((_, i) => i !== idx));
     if (currentIndex >= idx) setCurrentIndex(prev => Math.max(0, prev - 1));
   };
 
-  const moveUp = (idx) => {
+  var moveUp = (idx) => {
     if (idx === 0) return;
     setQueue(prev => {
-      const next = [...prev];
+      var next = [...prev];
       [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
       return next;
     });
   };
 
-  const moveDown = (idx) => {
+  var moveDown = (idx) => {
     setQueue(prev => {
       if (idx >= prev.length - 1) return prev;
-      const next = [...prev];
+      var next = [...prev];
       [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
       return next;
     });
   };
 
-  const playItem = (item) => {
-    const idx = queue.findIndex(q => q.id === item.id);
+  var playItem = (item) => {
+    var idx = queue.findIndex(q => q.id === item.id);
     setCurrentIndex(idx);
     onPlayVideo?.(item.url);
   };
 
-  const playNext = () => {
-    const next = queue[currentIndex + 1];
+  var playNext = () => {
+    var next = queue[currentIndex + 1];
     if (next) {
       setCurrentIndex(i => i + 1);
       onPlayVideo?.(next.url);

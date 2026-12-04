@@ -6,24 +6,24 @@ import { Mic, MicOff, Video, VideoOff, Users } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { motion, AnimatePresence } from 'framer-motion';
 
-const OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
 
 export default function StageView({ stage, participants, currentUserId, onUpdateParticipant, localStream, localAudioEnabled, localVideoEnabled, onToggleAudio, onToggleVideo, remoteStreams, peerUserIds }) {
-  const stageParticipants = participants
+  var stageParticipants = participants
     .filter(p => p.stage_id === stage.id)
     .sort((a, b) => (a.stage_order ?? 999) - (b.stage_order ?? 999));
-  const currentParticipant = participants.find(p => p.user_id === currentUserId);
-  const isCurrentUserSpeaker = currentParticipant && ['host', 'co-host', 'speaker', 'guest'].includes(currentParticipant.role);
+  var currentParticipant = participants.find(p => p.user_id === currentUserId);
+  var isCurrentUserSpeaker = currentParticipant && ['host', 'co-host', 'speaker', 'guest'].includes(currentParticipant.role);
 
   // Speakers on stage (excluding current user to avoid duplicate — we'll inject them specially)
-  const otherSpeakers = stageParticipants.filter(p =>
+  var otherSpeakers = stageParticipants.filter(p =>
     ['host', 'co-host', 'speaker', 'guest'].includes(p.role) && p.user_id !== currentUserId
   );
-  const speakers = stageParticipants.filter(p =>
+  var speakers = stageParticipants.filter(p =>
     ['host', 'co-host', 'speaker', 'guest'].includes(p.role)
   );
 
-  const getLayoutClass = () => {
+  var getLayoutClass = () => {
     switch(stage.layout) {
       case 'spotlight':
         return 'grid-cols-1';
@@ -31,7 +31,7 @@ export default function StageView({ stage, participants, currentUserId, onUpdate
         return 'grid-cols-3';
       default: {
         // total visible tiles = other speakers + (1 if current user is on stage)
-        const count = otherSpeakers.length + (isCurrentUserSpeaker ? 1 : 0);
+        var count = otherSpeakers.length + (isCurrentUserSpeaker ? 1 : 0);
         if (count <= 1) return 'grid-cols-1';
         if (count <= 4) return 'grid-cols-2';
         if (count <= 6) return 'grid-cols-3';
@@ -98,15 +98,15 @@ export default function StageView({ stage, participants, currentUserId, onUpdate
 
 // Local camera tile — renders the current user's actual webcam feed inside the grid
 function LocalCameraTile({ participant, localStream, audioEnabled, videoEnabled, onUpdateParticipant, onToggleAudio, onToggleVideo }) {
-  const videoRef = useRef(null);
+  var videoRef = useRef(null);
 
   useEffect(() => {
-    const el = videoRef.current;
+    var el = videoRef.current;
     if (!el) return;
     el.srcObject = localStream || null;
   }, [localStream]);
 
-  const getRoleColor = (role) => {
+  var getRoleColor = (role) => {
     switch(role) {
       case 'host': return '#d4af37';
       case 'co-host': return '#60a5fa';
@@ -185,12 +185,12 @@ function LocalCameraTile({ participant, localStream, audioEnabled, videoEnabled,
 }
 
 function ParticipantTile({ participant, isCurrentUser, onUpdateParticipant, remoteStreams, peerUserIds }) {
-  const videoRef = useRef(null);
-  const peerId = Array.from((peerUserIds || new Map()).entries()).find(([, uid]) => uid === participant.user_id)?.[0];
-  const remoteStream = peerId ? remoteStreams?.get(peerId) : undefined;
-  const hasVideo = participant.is_video_enabled && !!remoteStream;
+  var videoRef = useRef(null);
+  var peerId = Array.from((peerUserIds || new Map()).entries()).find(([, uid]) => uid === participant.user_id)?.[0];
+  var remoteStream = peerId ? remoteStreams?.get(peerId) : undefined;
+  var hasVideo = participant.is_video_enabled && !!remoteStream;
 
-  const roleColor = participant.role === 'host' ? '#D4AF37'
+  var roleColor = participant.role === 'host' ? '#D4AF37'
     : participant.role === 'co-host' ? '#D4AF37'
     : participant.role === 'speaker' ? '#6DBF7E'
     : 'rgba(255,255,255,0.2)';
@@ -199,7 +199,7 @@ function ParticipantTile({ participant, isCurrentUser, onUpdateParticipant, remo
     if (videoRef.current && remoteStream) videoRef.current.srcObject = remoteStream;
   }, [remoteStream]);
 
-  const getRoleColor = (role) => {
+  var getRoleColor = (role) => {
     switch(role) {
       case 'host': return 'bg-[#7B5DA6]';
       case 'co-host': return 'bg-blue-500';

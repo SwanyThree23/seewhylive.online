@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
+var SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
 // Fallback poll interval when socket is not available
-const FALLBACK_MS = 30000;
+var FALLBACK_MS = 30000;
 
 /**
  * Subscribes to the server's livehome:trending socket push.
@@ -13,12 +13,12 @@ const FALLBACK_MS = 30000;
  * Falls back to the passed-in `fallbackRooms` when the socket hasn't delivered a payload yet.
  */
 export function useLiveHomeRanking({ fallbackRooms = [] } = {}) {
-  const [trending, setTrending] = useState(null); // null = not yet received
-  const [connectedViaSocket, setConnectedViaSocket] = useState(false);
-  const socketRef = useRef(null);
+  var [trending, setTrending] = useState(null); // null = not yet received
+  var [connectedViaSocket, setConnectedViaSocket] = useState(false);
+  var socketRef = useRef(null);
 
   useEffect(() => {
-    const socket = io(SOCKET_URL, {
+    var socket = io(SOCKET_URL, {
       transports: ['websocket', 'polling'],
       reconnectionAttempts: 5,
       reconnectionDelay: 2000,
@@ -42,12 +42,12 @@ export function useLiveHomeRanking({ fallbackRooms = [] } = {}) {
   }, []);
 
   // Client-side rank applied to fallbackRooms when socket hasn't delivered yet
-  const clientRanked = fallbackRooms
+  var clientRanked = fallbackRooms
     .slice()
     .sort((a, b) => (b.viewer_count || b.participant_count || 0) - (a.viewer_count || a.participant_count || 0));
 
   // If socket hasn't delivered, return client-side ranked fallback rooms
-  const result = trending !== null
+  var result = trending !== null
     ? trending.map(t => ({
         ...t,
         // Attempt to merge DB room data when available
@@ -55,7 +55,7 @@ export function useLiveHomeRanking({ fallbackRooms = [] } = {}) {
       }))
     : clientRanked.map(r => ({ roomId: r.id, viewers: r.viewer_count || 0, guests: 0, score: r.viewer_count || 0, hostId: r.host_id || null, dbRoom: r }));
 
-  const requestManualSync = useCallback(() => {
+  var requestManualSync = useCallback(() => {
     // Force the server to push a fresh trending snapshot
     socketRef.current?.emit('livehome:sync-request');
   }, []);

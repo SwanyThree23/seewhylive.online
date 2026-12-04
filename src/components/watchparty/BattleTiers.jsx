@@ -4,7 +4,7 @@ import { Swords } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 
-const TIERS = [
+var TIERS = [
   { id: 'bronze',   label: 'Bronze',   emoji: '🥉', color: '#cd7f32', pts: 10,  bg: 'rgba(205,127,50,0.12)',  border: 'rgba(205,127,50,0.3)' },
   { id: 'silver',   label: 'Silver',   emoji: '🥈', color: '#c0c0c0', pts: 25,  bg: 'rgba(192,192,192,0.10)', border: 'rgba(192,192,192,0.25)' },
   { id: 'gold',     label: 'Gold',     emoji: '🥇', color: '#d4af37', pts: 50,  bg: 'rgba(212,175,55,0.12)',  border: 'rgba(212,175,55,0.3)' },
@@ -27,13 +27,13 @@ function FloatingBurst({ tier, onDone }) {
 }
 
 export default function BattleTiers({ partyId, currentUser, members = [], hostId }) {
-  const qc = useQueryClient();
-  const [bursts, setBursts] = useState([]);
-  const burstId = useRef(0);
-  const [optimisticPts, setOptimisticPts] = useState({});
+  var qc = useQueryClient();
+  var [bursts, setBursts] = useState([]);
+  var burstId = useRef(0);
+  var [optimisticPts, setOptimisticPts] = useState({});
 
   // Fetch all tier events from the DB (Message entity, type battle_tier)
-  const { data: tierMessages = [] } = useQuery({
+  var { data: tierMessages = [] } = useQuery({
     queryKey: ['battle-tiers', partyId],
     queryFn: () => base44.entities.Message.filter({ room_id: partyId, message_type: 'battle_tier' }),
     enabled: !!partyId,
@@ -42,7 +42,7 @@ export default function BattleTiers({ partyId, currentUser, members = [], hostId
   // Real-time subscription so every client sees new awards instantly
   useEffect(() => {
     if (!partyId) return;
-    const unsub = base44.entities.Message.subscribe((event) => {
+    var unsub = base44.entities.Message.subscribe((event) => {
       if (event.data?.room_id !== partyId || event.data?.message_type !== 'battle_tier') return;
       qc.invalidateQueries({ queryKey: ['battle-tiers', partyId] });
     });
@@ -50,11 +50,11 @@ export default function BattleTiers({ partyId, currentUser, members = [], hostId
   }, [partyId, qc]);
 
   // Derive scores from messages
-  const scores = useMemo(() => {
-    const map = {};
+  var scores = useMemo(() => {
+    var map = {};
     tierMessages.forEach(msg => {
       try {
-        const { userId, pts } = JSON.parse(msg.content);
+        var { userId, pts } = JSON.parse(msg.content);
         map[userId] = (map[userId] || 0) + pts;
       } catch {}
     });
@@ -62,20 +62,20 @@ export default function BattleTiers({ partyId, currentUser, members = [], hostId
   }, [tierMessages]);
 
   // Merge optimistic points on top of DB scores
-  const mergedScores = useMemo(() => {
-    const merged = { ...scores };
+  var mergedScores = useMemo(() => {
+    var merged = { ...scores };
     Object.entries(optimisticPts).forEach(([uid, pts]) => {
       merged[uid] = (merged[uid] || 0) + pts;
     });
     return merged;
   }, [scores, optimisticPts]);
 
-  const myPts = currentUser ? (mergedScores[currentUser.id] || 0) : 0;
+  var myPts = currentUser ? (mergedScores[currentUser.id] || 0) : 0;
 
-  const sendTier = async (tier) => {
+  var sendTier = async (tier) => {
     if (!currentUser || !partyId) return;
     // Optimistic burst animation + instant score update
-    const id = ++burstId.current;
+    var id = ++burstId.current;
     setBursts(p => [...p, { id, tier }]);
     setTimeout(() => setBursts(p => p.filter(b => b.id !== id)), 1300);
     setOptimisticPts(prev => ({ ...prev, [currentUser.id]: (prev[currentUser.id] || 0) + tier.pts }));
@@ -97,7 +97,7 @@ export default function BattleTiers({ partyId, currentUser, members = [], hostId
   };
 
   // Sorted leaderboard derived from merged scores
-  const board = members
+  var board = members
     .map(m => ({ name: m.user_name, uid: m.user_id, pts: mergedScores[m.user_id] || 0 }))
     .sort((a, b) => b.pts - a.pts)
     .slice(0, 5);

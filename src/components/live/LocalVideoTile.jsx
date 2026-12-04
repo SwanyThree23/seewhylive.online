@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Mic, MicOff, Video, VideoOff, PictureInPicture2 } from 'lucide-react';
 
-const GOLD = '#FFB800';
+var GOLD = '#FFB800';
 
 /**
  * Renders the local user's camera feed.
@@ -22,22 +22,22 @@ export default function LocalVideoTile({
   isHost,
   isSpeaking = false,
 }) {
-  const videoRef = useRef(null);
-  const [isPip, setIsPip] = useState(false);
-  const [hovered, setHovered] = useState(false);
+  var videoRef = useRef(null);
+  var [isPip, setIsPip] = useState(false);
+  var [hovered, setHovered] = useState(false);
 
   useEffect(() => {
-    const el = videoRef.current;
+    var el = videoRef.current;
     if (!el) return;
     el.srcObject = stream || null;
   }, [stream]);
 
   // Track PiP state to keep button label in sync
   useEffect(() => {
-    const el = videoRef.current;
+    var el = videoRef.current;
     if (!el) return;
-    const onEnter = () => setIsPip(true);
-    const onLeave = () => setIsPip(false);
+    var onEnter = () => setIsPip(true);
+    var onLeave = () => setIsPip(false);
     el.addEventListener('enterpictureinpicture', onEnter);
     el.addEventListener('leavepictureinpicture', onLeave);
     return () => {
@@ -46,7 +46,7 @@ export default function LocalVideoTile({
     };
   }, []);
 
-  const togglePip = useCallback(async () => {
+  var togglePip = useCallback(async () => {
     try {
       if (document.pictureInPictureElement) {
         await document.exitPictureInPicture();
@@ -56,7 +56,7 @@ export default function LocalVideoTile({
     } catch {}
   }, []);
 
-  const speakingRing = isSpeaking
+  var speakingRing = isSpeaking
     ? `0 0 0 3px ${GOLD}, 0 0 18px ${GOLD}88`
     : undefined;
 
@@ -66,7 +66,7 @@ export default function LocalVideoTile({
       style={{
         clipPath: 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)',
         border: `3px solid ${GOLD}`,
-        boxShadow: speakingRing ?? `0 0 30px rgba(255,184,0,0.6), inset 0 0 20px rgba(255,184,0,0.3)`,
+        boxShadow: speakingRing || '0 0 30px rgba(255,184,0,0.6), inset 0 0 20px rgba(255,184,0,0.3)',
         transition: 'box-shadow 0.2s ease',
       }}
       onMouseEnter={() => setHovered(true)}

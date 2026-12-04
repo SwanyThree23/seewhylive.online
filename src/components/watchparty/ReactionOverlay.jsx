@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { LIMITS } from '@/lib/security';
 
-const REACTIONS = ['😂', '❤️', '🔥', '👏', '😮', '🎉', '💯', '🤩', '😍'];
+var REACTIONS = ['😂', '❤️', '🔥', '👏', '😮', '🎉', '💯', '🤩', '😍'];
 
 function FloatingReaction({ emoji, x }) {
   return (
@@ -20,34 +20,34 @@ function FloatingReaction({ emoji, x }) {
 }
 
 export default function ReactionOverlay({ partyId, currentUser }) {
-  const [reactions, setReactions] = useState([]);
-  const [cooldown, setCooldown] = useState(false);
-  const idRef = useRef(0);
+  var [reactions, setReactions] = useState([]);
+  var [cooldown, setCooldown] = useState(false);
+  var idRef = useRef(0);
 
   // Subscribe to reaction messages in this party
   useEffect(() => {
     if (!partyId) return;
-    const unsub = base44.entities.Message.subscribe((event) => {
+    var unsub = base44.entities.Message.subscribe((event) => {
       if (event.type !== 'create') return;
       if (event.data?.room_id !== partyId) return;
       if (event.data?.message_type !== 'poll') return; // reuse poll type for reactions
-      const emoji = event.data?.content;
+      var emoji = event.data?.content;
       if (!REACTIONS.includes(emoji)) return;
-      const id = ++idRef.current;
-      const x = Math.random() * 200 - 100;
+      var id = ++idRef.current;
+      var x = Math.random() * 200 - 100;
       setReactions(p => [...p.slice(-(LIMITS.REACTION_BUFFER - 1)), { id, emoji, x }]);
       setTimeout(() => setReactions(p => p.filter(r => r.id !== id)), 2400);
     });
     return unsub;
   }, [partyId]);
 
-  const sendReaction = async (emoji) => {
+  var sendReaction = async (emoji) => {
     if (cooldown || !currentUser || !partyId) return;
     setCooldown(true);
     setTimeout(() => setCooldown(false), 800);
     // Optimistic local reaction
-    const id = ++idRef.current;
-    const x = Math.random() * 200 - 100;
+    var id = ++idRef.current;
+    var x = Math.random() * 200 - 100;
     setReactions(p => [...p.slice(-(LIMITS.REACTION_BUFFER - 1)), { id, emoji, x }]);
     setTimeout(() => setReactions(p => p.filter(r => r.id !== id)), 2400);
     // Broadcast to all party members

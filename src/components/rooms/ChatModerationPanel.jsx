@@ -9,11 +9,11 @@ import { Shield, Ban, VolumeX, AlertTriangle, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function ChatModerationPanel({ roomId }) {
-  const [bannedWords, setBannedWords] = useState([]);
-  const [newWord, setNewWord] = useState('');
-  const queryClient = useQueryClient();
+  var [bannedWords, setBannedWords] = useState([]);
+  var [newWord, setNewWord] = useState('');
+  var queryClient = useQueryClient();
 
-  const { data: moderations = [] } = useQuery({
+  var { data: moderations = [] } = useQuery({
     queryKey: ['chat-moderation', roomId],
     queryFn: () => base44.entities.ChatModeration.filter(
       { room_id: roomId },
@@ -23,9 +23,9 @@ export default function ChatModerationPanel({ roomId }) {
     enabled: !!roomId,
   });
 
-  const moderateUserMutation = useMutation({
+  var moderateUserMutation = useMutation({
     mutationFn: async ({ action, userId, reason, duration }) => {
-      const user = await base44.auth.me();
+      var user = await base44.auth.me();
       return await base44.entities.ChatModeration.create({
         room_id: roomId,
         moderator_id: user.id,
@@ -43,7 +43,7 @@ export default function ChatModerationPanel({ roomId }) {
     },
   });
 
-  const addBannedWord = () => {
+  var addBannedWord = () => {
     if (newWord && !bannedWords.includes(newWord.toLowerCase())) {
       setBannedWords([...bannedWords, newWord.toLowerCase()]);
       setNewWord('');
@@ -51,12 +51,12 @@ export default function ChatModerationPanel({ roomId }) {
     }
   };
 
-  const removeBannedWord = (word) => {
+  var removeBannedWord = (word) => {
     setBannedWords(bannedWords.filter(w => w !== word));
     toast.success(`Removed "${word}" from banned words`);
   };
 
-  const recentActions = moderations.slice(0, 10);
+  var recentActions = moderations.slice(0, 10);
 
   return (
     <div className="space-y-4">

@@ -7,7 +7,7 @@ import { Calendar, RefreshCw } from 'lucide-react';
 import LoadingSpinner from '@/components/shared/LoadingSpinner';
 import EmptyState from '@/components/shared/EmptyState';
 
-const statusColors = {
+var statusColors = {
   active:    { background: 'rgba(0,255,136,0.15)',  color: '#00FF88',           border: '1px solid rgba(0,255,136,0.3)' },
   cancelled: { background: 'rgba(255,32,64,0.15)',  color: '#FF2040',           border: '1px solid rgba(255,32,64,0.3)' },
   expired:   { background: 'rgba(107,114,128,0.15)',color: '#9ca3af',           border: '1px solid rgba(107,114,128,0.3)' },
@@ -15,15 +15,15 @@ const statusColors = {
 };
 
 export default function MySubscriptions({ userId }) {
-  const qc = useQueryClient();
+  var qc = useQueryClient();
 
-  const { data: subs = [], isLoading } = useQuery({
+  var { data: subs = [], isLoading } = useQuery({
     queryKey: ['allUserSubs', userId],
     queryFn: () => base44.entities.Subscription.filter({ user_id: userId }, '-created_date', 50),
     enabled: !!userId,
   });
 
-  const cancelMutation = useMutation({
+  var cancelMutation = useMutation({
     mutationFn: (id) => base44.entities.Subscription.update(id, { status: 'cancelled', auto_renew: false }),
     onSuccess: () => {
       toast.info('Subscription cancelled');
@@ -32,7 +32,7 @@ export default function MySubscriptions({ userId }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const toggleRenewMutation = useMutation({
+  var toggleRenewMutation = useMutation({
     mutationFn: ({ id, auto_renew }) => base44.entities.Subscription.update(id, { auto_renew }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['allUserSubs', userId] }),
     onError: () => toast.error('Action failed.'),

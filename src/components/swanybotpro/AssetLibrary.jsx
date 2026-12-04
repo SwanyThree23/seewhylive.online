@@ -3,12 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Upload, Loader2, Trash2, Search, Film, Check, FolderOpen } from 'lucide-react';
 
-const G = '#FFB800';
-const ORANGE = '#FF8C00';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var ORANGE = '#FF8C00';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
-const CATEGORY_SUGGESTIONS = ['general', 'product', 'b-roll', 'logo', 'thumbnail', 'music video', 'promo', 'other'];
+var CATEGORY_SUGGESTIONS = ['general', 'product', 'b-roll', 'logo', 'thumbnail', 'music video', 'promo', 'other'];
 
 /**
  * AssetLibrary — creator's uploaded images + videos.
@@ -16,26 +16,26 @@ const CATEGORY_SUGGESTIONS = ['general', 'product', 'b-roll', 'logo', 'thumbnail
  * selectMode: renders a "Use" action per card and calls onSelect(asset).
  */
 export default function AssetLibrary({ selectMode = false, filterMediaType = null, onSelect }) {
-  const queryClient = useQueryClient();
-  const fileRef = useRef(null);
-  const [category, setCategory] = useState('all');
-  const [search, setSearch] = useState('');
-  const [dragOver, setDragOver] = useState(false);
+  var queryClient = useQueryClient();
+  var fileRef = useRef(null);
+  var [category, setCategory] = useState('all');
+  var [search, setSearch] = useState('');
+  var [dragOver, setDragOver] = useState(false);
 
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
-  const { data: assets = [], isLoading } = useQuery({
+  var { data: assets = [], isLoading } = useQuery({
     queryKey: ['creative-assets'],
     queryFn: () => base44.entities.CreativeAsset.list('-created_date', 200),
     enabled: !!user,
   });
 
-  const uploadMut = useMutation({
+  var uploadMut = useMutation({
     mutationFn: async (files) => {
-      const created = [];
+      var created = [];
       for (const file of files) {
-        const res = await base44.integrations.Core.UploadFile({ file });
-        const rec = await base44.entities.CreativeAsset.create({
+        var res = await base44.integrations.Core.UploadFile({ file });
+        var rec = await base44.entities.CreativeAsset.create({
           name: file.name,
           file_url: res.file_url,
           media_type: file.type?.startsWith('video/') ? 'video' : 'image',
@@ -49,29 +49,29 @@ export default function AssetLibrary({ selectMode = false, filterMediaType = nul
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['creative-assets'] }),
   });
 
-  const updateMut = useMutation({
+  var updateMut = useMutation({
     mutationFn: ({ id, ...patch }) => base44.entities.CreativeAsset.update(id, patch),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['creative-assets'] }),
   });
 
-  const deleteMut = useMutation({
+  var deleteMut = useMutation({
     mutationFn: (id) => base44.entities.CreativeAsset.delete(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['creative-assets'] }),
   });
 
-  const categories = useMemo(() => {
-    const set = new Set();
+  var categories = useMemo(() => {
+    var set = new Set();
     assets.forEach((a) => set.add((a.category || 'general').toLowerCase()));
     CATEGORY_SUGGESTIONS.forEach((c) => set.add(c));
     return Array.from(set);
   }, [assets]);
 
-  const filtered = useMemo(() => {
-    let list = assets;
+  var filtered = useMemo(() => {
+    var list = assets;
     if (filterMediaType) list = list.filter((a) => a.media_type === filterMediaType);
     if (category !== 'all') list = list.filter((a) => (a.category || 'general').toLowerCase() === category);
     if (search.trim()) {
-      const q = search.trim().toLowerCase();
+      var q = search.trim().toLowerCase();
       list = list.filter((a) =>
         (a.name || '').toLowerCase().includes(q) ||
         (a.tags || []).some((t) => t.toLowerCase().includes(q)) ||
@@ -81,18 +81,18 @@ export default function AssetLibrary({ selectMode = false, filterMediaType = nul
     return list;
   }, [assets, category, search, filterMediaType]);
 
-  const handleDrop = (e) => {
+  var handleDrop = (e) => {
     e.preventDefault();
     e.stopPropagation();
     setDragOver(false);
-    const files = Array.from(e.dataTransfer.files || []);
+    var files = Array.from(e.dataTransfer.files || []);
     if (files.length && user) uploadMut.mutate(files);
   };
 
-  const pickFiles = () => fileRef.current?.click();
+  var pickFiles = () => fileRef.current?.click();
 
-  const allCategoryOptions = useMemo(() => {
-    const set = new Set(categories);
+  var allCategoryOptions = useMemo(() => {
+    var set = new Set(categories);
     assets.forEach((a) => set.add((a.category || 'general').toLowerCase()));
     return Array.from(set);
   }, [categories, assets]);
@@ -117,7 +117,7 @@ export default function AssetLibrary({ selectMode = false, filterMediaType = nul
           multiple
           className="hidden"
           onChange={(e) => {
-            const files = Array.from(e.target.files || []);
+            var files = Array.from(e.target.files || []);
             if (files.length && user) uploadMut.mutate(files);
             e.target.value = '';
           }}
@@ -139,7 +139,7 @@ export default function AssetLibrary({ selectMode = false, filterMediaType = nul
       <div className="flex flex-col gap-2">
         <div className="flex gap-1.5 overflow-x-auto scrollbar-hide pb-1">
           {['all', ...categories].map((c) => {
-            const active = category === c;
+            var active = category === c;
             return (
               <button key={c} onClick={() => setCategory(c)}
                 className="shrink-0 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wide transition-all"

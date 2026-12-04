@@ -2,21 +2,21 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Monitor, Smartphone, Play, Pause } from 'lucide-react';
 
-const G = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 // Canvas dimensions
-const LS_W = 1280, LS_H = 720;   // 16:9 landscape
-const PT_W = 405,  PT_H = 720;   // 9:16 portrait
+var LS_W = 1280, LS_H = 720;   // 16:9 landscape
+var PT_W = 405,  PT_H = 720;   // 9:16 portrait
 
 function useAnimationFrame(callback, active) {
-  const rafRef = useRef(null);
-  const cbRef = useRef(callback);
+  var rafRef = useRef(null);
+  var cbRef = useRef(callback);
   cbRef.current = callback;
 
   useEffect(() => {
     if (!active) { if (rafRef.current) cancelAnimationFrame(rafRef.current); return; }
-    const loop = () => { cbRef.current(); rafRef.current = requestAnimationFrame(loop); };
+    var loop = () => { cbRef.current(); rafRef.current = requestAnimationFrame(loop); };
     rafRef.current = requestAnimationFrame(loop);
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
   }, [active]);
@@ -32,20 +32,20 @@ function useAnimationFrame(callback, active) {
  *   onStreamsReady     {fn({ landscape: MediaStream, portrait: MediaStream })}
  */
 export default function DualStreamManager({ localStream, isActive = false, onStreamsReady }) {
-  const [running, setRunning] = useState(false);
-  const [frameCount, setFrameCount] = useState(0);
+  var [running, setRunning] = useState(false);
+  var [frameCount, setFrameCount] = useState(0);
 
-  const videoRef    = useRef(null);
-  const lsCanvasRef = useRef(null);  // 16:9
-  const ptCanvasRef = useRef(null);  // 9:16
-  const lsPreviewRef = useRef(null); // small preview canvas 16:9
-  const ptPreviewRef = useRef(null); // small preview canvas 9:16
-  const streamsRef  = useRef({ landscape: null, portrait: null });
-  const tickRef     = useRef(0);
+  var videoRef    = useRef(null);
+  var lsCanvasRef = useRef(null);  // 16:9
+  var ptCanvasRef = useRef(null);  // 9:16
+  var lsPreviewRef = useRef(null); // small preview canvas 16:9
+  var ptPreviewRef = useRef(null); // small preview canvas 9:16
+  var streamsRef  = useRef({ landscape: null, portrait: null });
+  var tickRef     = useRef(0);
 
   // Wire localStream → hidden video element
   useEffect(() => {
-    const v = videoRef.current;
+    var v = videoRef.current;
     if (!v) return;
     if (localStream) {
       v.srcObject = localStream;
@@ -56,20 +56,20 @@ export default function DualStreamManager({ localStream, isActive = false, onStr
   }, [localStream]);
 
   // Start canvas capture
-  const startCapture = useCallback(() => {
-    const lsCanvas = lsCanvasRef.current;
-    const ptCanvas = ptCanvasRef.current;
+  var startCapture = useCallback(() => {
+    var lsCanvas = lsCanvasRef.current;
+    var ptCanvas = ptCanvasRef.current;
     if (!lsCanvas || !ptCanvas) return;
 
-    const lsStream = lsCanvas.captureStream(30);
-    const ptStream = ptCanvas.captureStream(30);
+    var lsStream = lsCanvas.captureStream(30);
+    var ptStream = ptCanvas.captureStream(30);
     streamsRef.current = { landscape: lsStream, portrait: ptStream };
     setRunning(true);
     onStreamsReady?.({ landscape: lsStream, portrait: ptStream });
   }, [onStreamsReady]);
 
-  const stopCapture = useCallback(() => {
-    const { landscape, portrait } = streamsRef.current;
+  var stopCapture = useCallback(() => {
+    var { landscape, portrait } = streamsRef.current;
     landscape?.getTracks().forEach(t => t.stop());
     portrait?.getTracks().forEach(t => t.stop());
     streamsRef.current = { landscape: null, portrait: null };
@@ -77,31 +77,31 @@ export default function DualStreamManager({ localStream, isActive = false, onStr
     onStreamsReady?.(null);
   }, [onStreamsReady]);
 
-  const toggle = () => { running ? stopCapture() : startCapture(); };
+  var toggle = () => { running ? stopCapture() : startCapture(); };
 
   // Draw loop: copies video frames to both canvases
   useAnimationFrame(() => {
-    const v = videoRef.current;
+    var v = videoRef.current;
     if (!v || v.readyState < 2) return;
 
-    const vw = v.videoWidth  || LS_W;
-    const vh = v.videoHeight || LS_H;
+    var vw = v.videoWidth  || LS_W;
+    var vh = v.videoHeight || LS_H;
 
     // ── Landscape 16:9: scale-to-fill ──
-    const lsCtx = lsCanvasRef.current?.getContext('2d');
+    var lsCtx = lsCanvasRef.current?.getContext('2d');
     if (lsCtx) lsCtx.drawImage(v, 0, 0, LS_W, LS_H);
 
     // ── Portrait 9:16: center-crop from source ──
-    const cropW  = Math.round(vh * (9 / 16));
-    const cropX  = Math.round((vw - cropW) / 2);
-    const ptCtx  = ptCanvasRef.current?.getContext('2d');
+    var cropW  = Math.round(vh * (9 / 16));
+    var cropX  = Math.round((vw - cropW) / 2);
+    var ptCtx  = ptCanvasRef.current?.getContext('2d');
     if (ptCtx) ptCtx.drawImage(v, cropX, 0, cropW, vh, 0, 0, PT_W, PT_H);
 
     // ── Small previews ──
-    const lsPrvCtx = lsPreviewRef.current?.getContext('2d');
+    var lsPrvCtx = lsPreviewRef.current?.getContext('2d');
     if (lsPrvCtx) lsPrvCtx.drawImage(lsCanvasRef.current, 0, 0, lsPreviewRef.current.width, lsPreviewRef.current.height);
 
-    const ptPrvCtx = ptPreviewRef.current?.getContext('2d');
+    var ptPrvCtx = ptPreviewRef.current?.getContext('2d');
     if (ptPrvCtx) ptPrvCtx.drawImage(ptCanvasRef.current, 0, 0, ptPreviewRef.current.width, ptPreviewRef.current.height);
 
     tickRef.current++;
@@ -114,7 +114,7 @@ export default function DualStreamManager({ localStream, isActive = false, onStr
     if (!isActive && running) stopCapture();
   }, [isActive, localStream]);
 
-  const hasStream = !!localStream;
+  var hasStream = !!localStream;
 
   return (
     <div className="space-y-3">

@@ -3,9 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Target, Check, Edit2 } from 'lucide-react';
 import { MobileSelect } from '@/components/ui/MobileSelect';
 
-const F = { fontFamily: 'Barlow Condensed, sans-serif' };
+var F = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const PRESETS = [
+var PRESETS = [
   { label: '50 viewers',  type: 'viewers', target: 50 },
   { label: '100 viewers', type: 'viewers', target: 100 },
   { label: '$25 in tips', type: 'tips',    target: 25 },
@@ -14,27 +14,27 @@ const PRESETS = [
 ];
 
 export default function LiveGoalWidget({ memberCount = 0, tipTotal = 0, subCount = 0, triggerEdit }) {
-  const [goal, setGoal] = useState(() => { try { const s = localStorage.getItem('stream_goal'); return s ? JSON.parse(s) : null; } catch { return null; } });
-  const [editing, setEditing] = useState(false);
-  const prevTriggerEdit = React.useRef(triggerEdit);
+  var [goal, setGoal] = useState(() => { try { var s = localStorage.getItem('stream_goal'); return s ? JSON.parse(s) : null; } catch { return null; } });
+  var [editing, setEditing] = useState(false);
+  var prevTriggerEdit = React.useRef(triggerEdit);
   useEffect(() => {
     if (triggerEdit !== prevTriggerEdit.current) { setEditing(true); prevTriggerEdit.current = triggerEdit; }
   }, [triggerEdit]);
-  const [customLabel, setCustomLabel] = useState('');
-  const [customTarget, setCustomTarget] = useState('');
-  const [customType, setCustomType] = useState('viewers');
-  const [celebrated, setCelebrated] = useState(false);
+  var [customLabel, setCustomLabel] = useState('');
+  var [customTarget, setCustomTarget] = useState('');
+  var [customType, setCustomType] = useState('viewers');
+  var [celebrated, setCelebrated] = useState(false);
 
-  const current = goal
+  var current = goal
     ? goal.type === 'viewers' ? memberCount
     : goal.type === 'tips'    ? tipTotal
     : subCount
     : 0;
 
-  const pct = goal ? Math.min(100, (current / goal.target) * 100) : 0;
-  const done = goal && current >= goal.target;
-  const [milestone, setMilestone] = useState(null);
-  const prevPct = useRef(0);
+  var pct = goal ? Math.min(100, (current / goal.target) * 100) : 0;
+  var done = goal && current >= goal.target;
+  var [milestone, setMilestone] = useState(null);
+  var prevPct = useRef(0);
 
   useEffect(() => {
     if (done && !celebrated) setCelebrated(true);
@@ -42,8 +42,8 @@ export default function LiveGoalWidget({ memberCount = 0, tipTotal = 0, subCount
 
   useEffect(() => {
     if (!goal) return;
-    const milestones = [25, 50, 75];
-    const crossed = milestones.find(m => prevPct.current < m && pct >= m && !done);
+    var milestones = [25, 50, 75];
+    var crossed = milestones.find(m => prevPct.current < m && pct >= m && !done);
     if (crossed) {
       setMilestone(crossed);
       setTimeout(() => setMilestone(null), 2000);
@@ -51,17 +51,17 @@ export default function LiveGoalWidget({ memberCount = 0, tipTotal = 0, subCount
     prevPct.current = pct;
   }, [pct, goal, done]);
 
-  const setPreset = (p) => {
+  var setPreset = (p) => {
     setGoal({ ...p });
     try { localStorage.setItem('stream_goal', JSON.stringify(p)); } catch {}
     setEditing(false);
     setCelebrated(false);
   };
 
-  const setCustom = () => {
-    const t = parseInt(customTarget);
+  var setCustom = () => {
+    var t = parseInt(customTarget);
     if (!customLabel.trim() || isNaN(t) || t <= 0) return;
-    const g = { label: customLabel.trim(), type: customType, target: t };
+    var g = { label: customLabel.trim(), type: customType, target: t };
     setGoal(g);
     try { localStorage.setItem('stream_goal', JSON.stringify(g)); } catch {}
     setEditing(false);

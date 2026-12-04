@@ -4,10 +4,10 @@ import { base44 } from '@/api/base44Client';
 import { useMutation } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const QUICK_REACTIONS = ['🔥', '😂', '💯', '❤️', '👏', '😮', '🏆', '⚡', '💰', '🎉'];
+var QUICK_REACTIONS = ['🔥', '😂', '💯', '❤️', '👏', '😮', '🏆', '⚡', '💰', '🎉'];
 
 function FloatingEmoji({ emoji, id, onDone }) {
-  const x = Math.random() * 60 - 30;
+  var x = Math.random() * 60 - 30;
   return (
     <motion.div
       key={id}
@@ -22,25 +22,25 @@ function FloatingEmoji({ emoji, id, onDone }) {
 }
 
 export default function LiveEmoticonStorm({ partyId, currentUser, triggerReact }) {
-  const [floating, setFloating] = useState([]);
-  const [cooldown, setCooldown] = useState(false);
-  const prevTrigger = useRef(triggerReact);
+  var [floating, setFloating] = useState([]);
+  var [cooldown, setCooldown] = useState(false);
+  var prevTrigger = useRef(triggerReact);
 
   // Subscribe to party reactions in real-time
   useEffect(() => {
     if (!partyId) return;
-    const unsub = base44.entities.PartyReaction.subscribe((event) => {
+    var unsub = base44.entities.PartyReaction.subscribe((event) => {
       if (event.data?.party_id !== partyId) return;
       if (event.type === 'create' && event.data?.user_id !== currentUser?.id) {
         // Show other users' reactions floating
-        const id = `incoming-${Date.now()}-${Math.random()}`;
+        var id = `incoming-${Date.now()}-${Math.random()}`;
         setFloating(prev => [...prev, { id, emoji: event.data.emoji }]);
       }
     });
     return unsub;
   }, [partyId, currentUser?.id]);
 
-  const sendMutation = useMutation({
+  var sendMutation = useMutation({
     mutationFn: (emoji) => base44.entities.PartyReaction.create({
       party_id: partyId,
       user_id: currentUser?.id,
@@ -51,12 +51,12 @@ export default function LiveEmoticonStorm({ partyId, currentUser, triggerReact }
     onError: () => toast.error('Action failed.'),
   });
 
-  const fireReaction = useCallback((emoji) => {
+  var fireReaction = useCallback((emoji) => {
     if (cooldown) return;
     setCooldown(true);
     setTimeout(() => setCooldown(false), 500);
 
-    const id = `local-${Date.now()}`;
+    var id = `local-${Date.now()}`;
     setFloating(prev => [...prev.slice(-12), { id, emoji }]);
     sendMutation.mutate(emoji);
   }, [cooldown, sendMutation]);
@@ -64,13 +64,13 @@ export default function LiveEmoticonStorm({ partyId, currentUser, triggerReact }
   useEffect(() => {
     if (triggerReact !== prevTrigger.current && triggerReact?.emoji) {
       prevTrigger.current = triggerReact;
-      const id = `ext-${Date.now()}`;
+      var id = `ext-${Date.now()}`;
       setFloating(prev => [...prev.slice(-12), { id, emoji: triggerReact.emoji }]);
       sendMutation.mutate(triggerReact.emoji);
     }
   }, [triggerReact, sendMutation]);
 
-  const removeFloat = useCallback((id) => {
+  var removeFloat = useCallback((id) => {
     setFloating(prev => prev.filter(f => f.id !== id));
   }, []);
 

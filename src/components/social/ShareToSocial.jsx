@@ -3,12 +3,12 @@ import { motion } from 'framer-motion';
 import { Share2, Youtube, CheckCircle2, Link as LinkIcon } from 'lucide-react';
 
 export default function ShareToSocial({ content }) {
-  const [copied, setCopied] = useState(false);
+  var [copied, setCopied] = useState(false);
 
-  const shareUrl = content?.url || window.location.href;
-  const shareText = content?.title || 'Check this out on SeeWhy LIVE!';
+  var shareUrl = content?.url || window.location.href;
+  var shareText = content?.title || 'Check this out on SeeWhy LIVE!';
 
-  const platforms = [
+  var platforms = [
     {
       name: 'YouTube',
       icon: Youtube,
@@ -27,7 +27,7 @@ export default function ShareToSocial({ content }) {
     },
   ];
 
-  const handleCopyLink = () => {
+  var handleCopyLink = () => {
     navigator.clipboard.writeText(shareUrl).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -48,7 +48,7 @@ export default function ShareToSocial({ content }) {
 
       <div className="grid grid-cols-2 gap-2">
         {platforms.map(platform => {
-          const Icon = platform.icon;
+          var Icon = platform.icon;
           return (
             <motion.button
               key={platform.name}

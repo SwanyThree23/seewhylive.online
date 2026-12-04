@@ -4,7 +4,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { DollarSign, Heart, Star, Award } from 'lucide-react';
 
-const inputStyle = {
+var inputStyle = {
   width: '100%',
   padding: '10px 14px',
   background: 'rgba(3,3,10,0.85)',
@@ -18,26 +18,26 @@ const inputStyle = {
 };
 
 export default function TippingModal({ isOpen, onClose, recipient, roomId, communityId }) {
-  const [amount, setAmount] = useState('');
-  const [message, setMessage] = useState('');
-  const [selectedAmount, setSelectedAmount] = useState(null);
-  const queryClient = useQueryClient();
+  var [amount, setAmount] = useState('');
+  var [message, setMessage] = useState('');
+  var [selectedAmount, setSelectedAmount] = useState(null);
+  var queryClient = useQueryClient();
 
-  const quickAmounts = [
+  var quickAmounts = [
     { value: 5, icon: Heart, label: '$5' },
     { value: 10, icon: Star, label: '$10' },
     { value: 25, icon: Award, label: '$25' },
   ];
 
-  const { data: currentUser } = useQuery({
+  var { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
-  const sendTipMutation = useMutation({
+  var sendTipMutation = useMutation({
     mutationFn: async (tipData) => {
-      const tx = await base44.entities.Transaction.create(tipData);
-      const recipientId = recipient.user_id || recipient.id;
+      var tx = await base44.entities.Transaction.create(tipData);
+      var recipientId = recipient.user_id || recipient.id;
       await Promise.allSettled([
         base44.entities.Activity.create({
           user_id: currentUser?.id,
@@ -69,8 +69,8 @@ export default function TippingModal({ isOpen, onClose, recipient, roomId, commu
     },
   });
 
-  const handleSendTip = () => {
-    const tipAmount = selectedAmount || parseFloat(amount);
+  var handleSendTip = () => {
+    var tipAmount = selectedAmount || parseFloat(amount);
 
     if (!tipAmount || tipAmount <= 0) {
       toast.error('Please enter a valid amount');
@@ -107,7 +107,7 @@ export default function TippingModal({ isOpen, onClose, recipient, roomId, commu
         <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
             {quickAmounts.map((quick) => {
-              const Icon = quick.icon;
+              var Icon = quick.icon;
               return (
                 <button
                   key={quick.value}

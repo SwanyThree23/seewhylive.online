@@ -6,7 +6,7 @@ import { base44 } from '@/api/base44Client';
  * Polls every 30 s so it stays fresh during a stream without hammering the API.
  */
 export function useSubscriptionCount(creatorId) {
-  const { data: count = 0 } = useQuery({
+  var { data: count = 0 } = useQuery({
     queryKey: ['sub-count', creatorId],
     queryFn: () =>
       base44.entities.Subscription

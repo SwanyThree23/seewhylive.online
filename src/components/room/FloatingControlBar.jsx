@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Smile, MessageSquare, Video, Mic, MicOff, VideoOff } from 'lucide-react';
 
-const RED = '#EF4444';
+var RED = '#EF4444';
 
 export default function FloatingControlBar({
   onReact,
@@ -13,7 +13,7 @@ export default function FloatingControlBar({
   isVideoOn = false,
   isMicOn = false,
 }) {
-  const buttons = [
+  var buttons = [
     { icon: Smile, label: 'React', onClick: onReact, color: '#FFD700' },
     { icon: MessageSquare, label: 'Chat', onClick: onChat, color: '#00FFFF', badge: chatBadge },
     { icon: isVideoOn ? Video : VideoOff, label: 'Video', onClick: onToggleVideo, color: isVideoOn ? '#6DBF7E' : 'rgba(255,255,255,0.4)' },
@@ -35,7 +35,7 @@ export default function FloatingControlBar({
         }}
       >
         {buttons.map((btn) => {
-          const Icon = btn.icon;
+          var Icon = btn.icon;
           return (
             <motion.button
               key={btn.label}

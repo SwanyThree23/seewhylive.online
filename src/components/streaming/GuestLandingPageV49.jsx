@@ -2,22 +2,22 @@ import React, { useRef, useEffect } from 'react';
 import { useLocalMedia } from '../../hooks/useLocalMedia';
 import { Mic, MicOff, Video, VideoOff, CheckCircle, XCircle, ArrowRight, ArrowLeft } from 'lucide-react';
 
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const BG = '#03030A';
-const FONT = 'Barlow Condensed, sans-serif';
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var BG = '#03030A';
+var FONT = 'Barlow Condensed, sans-serif';
 
 export default function GuestLandingPageV49({ guestName, roomId, onProceed, onBack }) {
-  const { localStream, audioEnabled, videoEnabled, toggleAudio, toggleVideo, error } = useLocalMedia({ audio: true, video: true });
-  const videoRef = useRef(null);
+  var { localStream, audioEnabled, videoEnabled, toggleAudio, toggleVideo, error } = useLocalMedia({ audio: true, video: true });
+  var videoRef = useRef(null);
 
   useEffect(() => {
     if (videoRef.current) videoRef.current.srcObject = localStream || null;
   }, [localStream]);
 
-  const hasVideo = localStream && localStream.getVideoTracks().length > 0;
-  const hasAudio = localStream && localStream.getAudioTracks().length > 0;
-  const readyToProceed = hasVideo || hasAudio;
+  var hasVideo = localStream && localStream.getVideoTracks().length > 0;
+  var hasAudio = localStream && localStream.getAudioTracks().length > 0;
+  var readyToProceed = hasVideo || hasAudio;
 
   return (
     <div style={{ minHeight: '100vh', background: BG, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20 }}>

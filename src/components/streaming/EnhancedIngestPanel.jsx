@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Radio, Copy, Eye, EyeOff, Lock, CheckCircle2, AlertCircle } from 'lucide-react';
 
-const inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
+var inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
 import { toast } from 'sonner';
 import BitratePresets from './BitratePresets';
 import GuestStreamMonitor from './GuestStreamMonitor';
 
-const PLATFORM_PRESETS = [
+var PLATFORM_PRESETS = [
   { id: 'youtube',   label: 'YouTube',   color: '#ff0000', server: 'rtmp://a.rtmp.youtube.com/live2' },
   { id: 'twitch',    label: 'Twitch',    color: '#9146ff', server: 'rtmp://live.twitch.tv/live' },
   { id: 'facebook',  label: 'Facebook',  color: '#1877f2', server: 'rtmps://live-api-s.facebook.com:443/rtmp' },
@@ -19,16 +19,16 @@ const PLATFORM_PRESETS = [
 ];
 
 export default function EnhancedIngestPanel({ roomId, isHost }) {
-  const [activeTab, setActiveTab] = useState('rtmp');
-  const [rtmpUrl, setRtmpUrl] = useState('rtmp://ingest.seewhy.live/live');
-  const [rtmpKey, setRtmpKey] = useState(() => roomId ? `sk-${roomId.slice(0, 8)}-${roomId.slice(-8)}` : 'sk-live-XXXXXXXXXXXX');
-  const [whipUrl, setWhipUrl] = useState('https://ingest.seewhy.live/whip');
-  const [whipAuth, setWhipAuth] = useState(() => roomId ? `Bearer swl_${roomId.replace(/-/g, '').slice(0, 20)}` : 'Bearer swl_XXXXXXXXXXXX');
-  const [bitrate, setBitrate] = useState(3000);
-  const [showKey, setShowKey] = useState(false);
-  const [copied, setCopied] = useState(null);
+  var [activeTab, setActiveTab] = useState('rtmp');
+  var [rtmpUrl, setRtmpUrl] = useState('rtmp://ingest.seewhy.live/live');
+  var [rtmpKey, setRtmpKey] = useState(() => roomId ? `sk-${roomId.slice(0, 8)}-${roomId.slice(-8)}` : 'sk-live-XXXXXXXXXXXX');
+  var [whipUrl, setWhipUrl] = useState('https://ingest.seewhy.live/whip');
+  var [whipAuth, setWhipAuth] = useState(() => roomId ? `Bearer swl_${roomId.replace(/-/g, '').slice(0, 20)}` : 'Bearer swl_XXXXXXXXXXXX');
+  var [bitrate, setBitrate] = useState(3000);
+  var [showKey, setShowKey] = useState(false);
+  var [copied, setCopied] = useState(null);
 
-  const copyToClipboard = (text, label) => {
+  var copyToClipboard = (text, label) => {
     navigator.clipboard.writeText(text).then(() => {
       setCopied(label);
       toast.success(`Copied ${label}`);

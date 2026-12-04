@@ -6,20 +6,20 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Link2, Copy, X, Plus, QrCode, CheckCircle, Users, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function genToken() {
   return crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 }
 
 function InviteCard({ invite, onRevoke }) {
-  const [copied, setCopied] = useState(false);
-  const [showQR, setShowQR] = useState(false);
-  const isExpired = invite.expires_at && new Date(invite.expires_at) < new Date();
+  var [copied, setCopied] = useState(false);
+  var [showQR, setShowQR] = useState(false);
+  var isExpired = invite.expires_at && new Date(invite.expires_at) < new Date();
 
-  const copy = () => {
+  var copy = () => {
     navigator.clipboard.writeText(invite.invite_url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -81,14 +81,14 @@ function InviteCard({ invite, onRevoke }) {
 }
 
 export default function GuestInviteGenerator({ userId, roomId, streamId }) {
-  const qc = useQueryClient();
-  const [creating, setCreating] = useState(false);
-  const [label, setLabel] = useState('');
-  const [expireHours, setExpireHours] = useState(24);
+  var qc = useQueryClient();
+  var [creating, setCreating] = useState(false);
+  var [label, setLabel] = useState('');
+  var [expireHours, setExpireHours] = useState(24);
 
-  const baseUrl = typeof window !== 'undefined' ? `${window.location.origin}/guest-join` : '';
+  var baseUrl = typeof window !== 'undefined' ? `${window.location.origin}/guest-join` : '';
 
-  const { data: invites = [] } = useQuery({
+  var { data: invites = [] } = useQuery({
     queryKey: ['guest-invites', roomId || streamId],
     queryFn: () => base44.entities.Activity.filter({ user_id: userId, type: 'guest_invite' }),
     enabled: !!userId,
@@ -100,13 +100,13 @@ export default function GuestInviteGenerator({ userId, roomId, streamId }) {
       .filter(Boolean),
   });
 
-  const createMutation = useMutation({
+  var createMutation = useMutation({
     mutationFn: async () => {
-      const token = genToken();
-      const expiresAt = new Date(Date.now() + expireHours * 3600 * 1000).toISOString();
-      const params = new URLSearchParams({ token, room: roomId || '', stream: streamId || '' });
-      const inviteUrl = `${baseUrl}?${params}`;
-      const payload = { token, label: label || 'Guest', invite_url: inviteUrl, expires_at: expiresAt, room_id: roomId, stream_id: streamId };
+      var token = genToken();
+      var expiresAt = new Date(Date.now() + expireHours * 3600 * 1000).toISOString();
+      var params = new URLSearchParams({ token, room: roomId || '', stream: streamId || '' });
+      var inviteUrl = `${baseUrl}?${params}`;
+      var payload = { token, label: label || 'Guest', invite_url: inviteUrl, expires_at: expiresAt, room_id: roomId, stream_id: streamId };
 
       await base44.entities.Activity.create({
         user_id: userId,
@@ -124,7 +124,7 @@ export default function GuestInviteGenerator({ userId, roomId, streamId }) {
     },
   });
 
-  const revokeMutation = useMutation({
+  var revokeMutation = useMutation({
     mutationFn: (inviteId) => base44.entities.Activity.delete(inviteId),
     onSuccess: () => {
       qc.invalidateQueries(['guest-invites', roomId || streamId]);
@@ -132,8 +132,8 @@ export default function GuestInviteGenerator({ userId, roomId, streamId }) {
     },
   });
 
-  const activeInvites = invites.filter(i => !i.expires_at || new Date(i.expires_at) > new Date());
-  const expiredInvites = invites.filter(i => i.expires_at && new Date(i.expires_at) <= new Date());
+  var activeInvites = invites.filter(i => !i.expires_at || new Date(i.expires_at) > new Date());
+  var expiredInvites = invites.filter(i => i.expires_at && new Date(i.expires_at) <= new Date());
 
   return (
     <div className="rounded-xl border" style={{ background: 'rgba(3,3,10,0.95)', borderColor: 'rgba(255,184,0,0.15)' }}>

@@ -4,26 +4,26 @@ import { useQuery } from '@tanstack/react-query';
 import { Video, VideoOff, Mic, MicOff, CheckCircle, AlertCircle, Radio, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function AudioMeter({ stream }) {
-  const [level, setLevel] = useState(0);
-  const animRef = useRef(null);
+  var [level, setLevel] = useState(0);
+  var animRef = useRef(null);
 
   useEffect(() => {
     if (!stream) return;
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = ctx.createMediaStreamSource(stream);
-    const analyser = ctx.createAnalyser();
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var src = ctx.createMediaStreamSource(stream);
+    var analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
     src.connect(analyser);
-    const data = new Uint8Array(analyser.frequencyBinCount);
-    const tick = () => {
+    var data = new Uint8Array(analyser.frequencyBinCount);
+    var tick = () => {
       analyser.getByteFrequencyData(data);
-      const avg = data.reduce((s, v) => s + v, 0) / data.length;
+      var avg = data.reduce((s, v) => s + v, 0) / data.length;
       setLevel(Math.min(100, avg * 2));
       animRef.current = requestAnimationFrame(tick);
     };
@@ -42,17 +42,17 @@ function AudioMeter({ stream }) {
 }
 
 export default function GuestLandingPanel({ token, roomId, onJoin }) {
-  const [name, setName] = useState('');
-  const [localStream, setLocalStream] = useState(null);
-  const [audioEnabled, setAudioEnabled] = useState(true);
-  const [videoEnabled, setVideoEnabled] = useState(true);
-  const [devicesReady, setDevicesReady] = useState(false);
-  const [joining, setJoining] = useState(false);
-  const [tokenValid, setTokenValid] = useState(null); // null=checking, true=ok, false=invalid
-  const videoRef = useRef(null);
+  var [name, setName] = useState('');
+  var [localStream, setLocalStream] = useState(null);
+  var [audioEnabled, setAudioEnabled] = useState(true);
+  var [videoEnabled, setVideoEnabled] = useState(true);
+  var [devicesReady, setDevicesReady] = useState(false);
+  var [joining, setJoining] = useState(false);
+  var [tokenValid, setTokenValid] = useState(null); // null=checking, true=ok, false=invalid
+  var videoRef = useRef(null);
 
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me().catch(() => null) });
-  const { data: room } = useQuery({
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me().catch(() => null) });
+  var { data: room } = useQuery({
     queryKey: ['guestRoom', roomId],
     queryFn: () => base44.entities.Room.filter({ id: roomId }).then(r => r[0]),
     enabled: !!roomId,
@@ -64,7 +64,7 @@ export default function GuestLandingPanel({ token, roomId, onJoin }) {
     if (!roomId) { setTokenValid(true); return; } // open room
     base44.entities.Activity.filter({ type: 'guest_invite' })
       .then(rows => {
-        const found = rows.some(r => {
+        var found = rows.some(r => {
           try { return JSON.parse(r.description || '{}').token === token; } catch { return false; }
         });
         setTokenValid(found);
@@ -98,7 +98,7 @@ export default function GuestLandingPanel({ token, roomId, onJoin }) {
     localStream.getVideoTracks().forEach(t => { t.enabled = videoEnabled; });
   }, [localStream, audioEnabled, videoEnabled]);
 
-  const handleJoin = async () => {
+  var handleJoin = async () => {
     if (!name.trim()) { toast.error('Enter your name'); return; }
     setJoining(true);
     try {

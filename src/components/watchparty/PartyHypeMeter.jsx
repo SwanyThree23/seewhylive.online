@@ -5,11 +5,11 @@ import { motion } from 'framer-motion';
 import { Flame } from 'lucide-react';
 
 export default function PartyHypeMeter({ partyId, memberCount, onHypeChange }) {
-  const [hypeLevel, setHypeLevel] = useState(0);
-  const [prevReactions, setPrevReactions] = useState(0);
-  const rateRef = useRef([]);
+  var [hypeLevel, setHypeLevel] = useState(0);
+  var [prevReactions, setPrevReactions] = useState(0);
+  var rateRef = useRef([]);
 
-  const { data: reactions = [] } = useQuery({
+  var { data: reactions = [] } = useQuery({
     queryKey: ['party-reactions-hype', partyId],
     queryFn: () => base44.entities.PartyReaction.filter({ party_id: partyId }, '-created_date', 50),
     enabled: !!partyId,
@@ -17,23 +17,23 @@ export default function PartyHypeMeter({ partyId, memberCount, onHypeChange }) {
   });
 
   useEffect(() => {
-    const now = Date.now();
-    const recentCount = reactions.filter(r => {
-      const t = new Date(r.created_date).getTime();
+    var now = Date.now();
+    var recentCount = reactions.filter(r => {
+      var t = new Date(r.created_date).getTime();
       return now - t < 30000; // last 30 seconds
     }).length;
     rateRef.current.push({ time: now, count: recentCount });
     rateRef.current = rateRef.current.filter(r => now - r.time < 10000);
 
     // Hype = reactions per 30s normalized, with member count factor
-    const normalized = Math.min(100, (recentCount / Math.max(1, memberCount)) * 200);
-    const rounded = Math.round(normalized);
+    var normalized = Math.min(100, (recentCount / Math.max(1, memberCount)) * 200);
+    var rounded = Math.round(normalized);
     setHypeLevel(rounded);
     onHypeChange?.(rounded);
   }, [reactions.length, memberCount]);
 
-  const hypeColor = hypeLevel >= 80 ? '#C0392B' : hypeLevel >= 50 ? '#D4854A' : hypeLevel >= 25 ? '#d4af37' : '#D4AF37';
-  const hypeLabel = hypeLevel >= 80 ? '🔥 ON FIRE' : hypeLevel >= 50 ? '⚡ HYPED' : hypeLevel >= 25 ? '📈 Building' : '😴 Chill';
+  var hypeColor = hypeLevel >= 80 ? '#C0392B' : hypeLevel >= 50 ? '#D4854A' : hypeLevel >= 25 ? '#d4af37' : '#D4AF37';
+  var hypeLabel = hypeLevel >= 80 ? '🔥 ON FIRE' : hypeLevel >= 50 ? '⚡ HYPED' : hypeLevel >= 25 ? '📈 Building' : '😴 Chill';
 
   return (
     <div className="rounded-xl px-3 py-2 flex items-center gap-3"

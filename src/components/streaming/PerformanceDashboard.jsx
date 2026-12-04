@@ -5,17 +5,17 @@ import { Activity, Users, TrendingUp, Zap, Eye } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import SafeResponsiveContainer from '@/components/shared/SafeChart';
 
-const G = '#ffb800';
+var G = '#ffb800';
 
 export default function PerformanceDashboard({ roomId, sessionId }) {
-  const [metrics, setMetrics] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [loading, setLoading] = useState(true);
+  var [metrics, setMetrics] = useState(null);
+  var [history, setHistory] = useState([]);
+  var [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchMetrics = async () => {
+    var fetchMetrics = async () => {
       try {
-        const result = await base44.functions.invoke('analyzeStreamPerformance', {
+        var result = await base44.functions.invoke('analyzeStreamPerformance', {
           room_id: roomId,
           session_id: sessionId,
         });
@@ -36,11 +36,11 @@ export default function PerformanceDashboard({ roomId, sessionId }) {
     };
 
     fetchMetrics();
-    const interval = setInterval(fetchMetrics, 10000);
+    var interval = setInterval(fetchMetrics, 10000);
     return () => clearInterval(interval);
   }, [roomId, sessionId]);
 
-  const stats = [
+  var stats = [
     { label: 'Bitrate', value: metrics?.bitrate ? `${metrics.bitrate} Mbps` : '--', icon: Zap, color: '#FF8C00' },
     { label: 'FPS', value: metrics?.fps || '--', icon: Activity, color: '#FFB800' },
     { label: 'Viewers', value: metrics?.viewer_count || 0, icon: Users, color: '#00FF88' },
@@ -58,7 +58,7 @@ export default function PerformanceDashboard({ roomId, sessionId }) {
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         {stats.map((stat) => {
-          const Icon = stat.icon;
+          var Icon = stat.icon;
           return (
             <motion.div
               key={stat.label}

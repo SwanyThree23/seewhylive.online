@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { Radio, Copy, Check, Play, Square } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const BG = '#03030A';
-const FONT = 'Barlow Condensed, sans-serif';
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var BG = '#03030A';
+var FONT = 'Barlow Condensed, sans-serif';
 
-const PLATFORMS = [
+var PLATFORMS = [
   { id: 'youtube',   label: 'YouTube',   emoji: '▶️',  color: '#FF0000', rtmpBase: 'rtmp://a.rtmp.youtube.com/live2/' },
   { id: 'twitch',    label: 'Twitch',    emoji: '💜',  color: '#9146FF', rtmpBase: 'rtmp://live.twitch.tv/app/' },
   { id: 'facebook',  label: 'Facebook',  emoji: '👍',  color: '#1877F2', rtmpBase: 'rtmps://live-api-s.facebook.com:443/rtmp/' },
@@ -23,12 +23,12 @@ const PLATFORMS = [
 ];
 
 export default function RTMPFanoutPanelV49({ roomId, isHost }) {
-  const [enabled, setEnabled] = useState({});
-  const [keys, setKeys] = useState({});
-  const [active, setActive] = useState(false);
-  const [copied, setCopied] = useState('');
+  var [enabled, setEnabled] = useState({});
+  var [keys, setKeys] = useState({});
+  var [active, setActive] = useState(false);
+  var [copied, setCopied] = useState('');
 
-  const activePlatforms = PLATFORMS.filter(p => enabled[p.id] && keys[p.id]);
+  var activePlatforms = PLATFORMS.filter(p => enabled[p.id] && keys[p.id]);
 
   function togglePlatform(id) {
     setEnabled(prev => ({ ...prev, [id]: !prev[id] }));
@@ -39,7 +39,7 @@ export default function RTMPFanoutPanelV49({ roomId, isHost }) {
   }
 
   function copyRTMP(platform) {
-    const url = platform.rtmpBase + (keys[platform.id] || '');
+    var url = platform.rtmpBase + (keys[platform.id] || '');
     navigator.clipboard.writeText(url).catch(() => {});
     setCopied(platform.id);
     setTimeout(() => setCopied(''), 2000);

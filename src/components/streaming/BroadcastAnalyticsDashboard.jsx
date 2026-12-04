@@ -9,7 +9,7 @@ import { Users, Eye, MessageSquare, Heart } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
-const StatCard = ({ icon: Icon, label, value, trend, color }) => (
+var StatCard = ({ icon: Icon, label, value, trend, color }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.9 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -32,8 +32,8 @@ const StatCard = ({ icon: Icon, label, value, trend, color }) => (
   </motion.div>
 );
 
-const SAMPLE_INTERVAL_MS = 30_000; // add a data point every 30 s
-const MAX_HISTORY = 20;            // keep last 10 minutes of samples
+var SAMPLE_INTERVAL_MS = 30_000; // add a data point every 30 s
+var MAX_HISTORY = 20;            // keep last 10 minutes of samples
 
 function fmt(d) {
   return new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -54,30 +54,30 @@ function pctChange(current, previous) {
  */
 export default function BroadcastAnalyticsDashboard({ roomId, streamSession, isLive }) {
   // Viewer history: [{time, viewers, timestamp}]
-  const [viewerHistory, setViewerHistory] = useState([]);
-  const historyRef = useRef([]);
-  const lastSampleRef = useRef(0);
+  var [viewerHistory, setViewerHistory] = useState([]);
+  var historyRef = useRef([]);
+  var lastSampleRef = useRef(0);
 
   // Live participant count from DB
-  const { data: participants = [] } = useQuery({
+  var { data: participants = [] } = useQuery({
     queryKey: ['participants-live', roomId],
     queryFn: () => base44.entities.Participant.filter({ room_id: roomId }),
     enabled: !!roomId && isLive,
     refetchInterval: 10_000,
   });
 
-  const liveViewers = participants.filter(
+  var liveViewers = participants.filter(
     p => ['host', 'co-host', 'speaker', 'guest', 'viewer'].includes(p.role)
   ).length;
 
   // Append a sample to the viewer history every SAMPLE_INTERVAL_MS
   useEffect(() => {
     if (!isLive) return;
-    const now = Date.now();
+    var now = Date.now();
     if (now - lastSampleRef.current < SAMPLE_INTERVAL_MS) return;
     lastSampleRef.current = now;
 
-    const point = { time: fmt(now), viewers: liveViewers, ts: now };
+    var point = { time: fmt(now), viewers: liveViewers, ts: now };
     historyRef.current = [...historyRef.current.slice(-(MAX_HISTORY - 1)), point];
     setViewerHistory([...historyRef.current]);
   }, [liveViewers, isLive]);
@@ -85,29 +85,29 @@ export default function BroadcastAnalyticsDashboard({ roomId, streamSession, isL
   // Also seed an initial point when stream goes live
   useEffect(() => {
     if (isLive && historyRef.current.length === 0) {
-      const point = { time: fmt(Date.now()), viewers: liveViewers, ts: Date.now() };
+      var point = { time: fmt(Date.now()), viewers: liveViewers, ts: Date.now() };
       historyRef.current = [point];
       setViewerHistory([point]);
       lastSampleRef.current = Date.now();
     }
   }, [isLive]);
 
-  const currentViewers = liveViewers;
-  const peakViewers    = viewerHistory.length ? Math.max(...viewerHistory.map(d => d.viewers)) : 0;
-  const prevPoint      = viewerHistory.length > 1 ? viewerHistory[viewerHistory.length - 2] : null;
-  const viewerTrend    = pctChange(currentViewers, prevPoint?.viewers ?? null);
+  var currentViewers = liveViewers;
+  var peakViewers    = viewerHistory.length ? Math.max(...viewerHistory.map(d => d.viewers)) : 0;
+  var prevPoint      = viewerHistory.length > 1 ? viewerHistory[viewerHistory.length - 2] : null;
+  var viewerTrend    = pctChange(currentViewers, prevPoint?.viewers ?? null);
 
-  const engagementData = [
+  var engagementData = [
     { label: 'Likes',    value: streamSession?.likes      || 0, color: '#FF2040' },
     { label: 'Comments', value: streamSession?.comments   || 0, color: '#FFB800' },
     { label: 'Shares',   value: streamSession?.shares     || 0, color: '#ffb800' },
     { label: 'Tips',     value: streamSession?.tips_count || 0, color: '#00FF88' },
   ];
 
-  const totalEngagement = engagementData.reduce((s, e) => s + e.value, 0);
-  const messages        = streamSession?.comments || 0;
-  const prevEngagement  = streamSession?._prev_engagement ?? null;
-  const engagementTrend = pctChange(totalEngagement, prevEngagement);
+  var totalEngagement = engagementData.reduce((s, e) => s + e.value, 0);
+  var messages        = streamSession?.comments || 0;
+  var prevEngagement  = streamSession?._prev_engagement ?? null;
+  var engagementTrend = pctChange(totalEngagement, prevEngagement);
 
   return (
     <motion.div

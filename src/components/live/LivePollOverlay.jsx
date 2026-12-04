@@ -5,23 +5,23 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BarChart2, Trophy, Clock, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function PollCountdown({ endsAt, onExpire }) {
-  const [rem, setRem] = useState(0);
+  var [rem, setRem] = useState(0);
   useEffect(() => {
-    const tick = () => {
-      const r = Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000));
+    var tick = () => {
+      var r = Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000));
       setRem(r);
       if (r === 0) onExpire?.();
     };
     tick();
-    const iv = setInterval(tick, 1000);
+    var iv = setInterval(tick, 1000);
     return () => clearInterval(iv);
   }, [endsAt, onExpire]);
-  const m = Math.floor(rem / 60), s = rem % 60;
-  const urgent = rem <= 10 && rem > 0;
+  var m = Math.floor(rem / 60), s = rem % 60;
+  var urgent = rem <= 10 && rem > 0;
   return (
     <motion.span
       animate={urgent ? { scale: [1, 1.15, 1] } : {}}
@@ -53,16 +53,16 @@ function PollBar({ pct, isWinner, hasVoted, color }) {
 }
 
 export default function LivePollOverlay({ roomId, currentUser, isHost, position = 'bottom-left' }) {
-  const [activePoll, setActivePoll] = useState(null);
-  const [myVote, setMyVote] = useState(null);
-  const [isVisible, setIsVisible] = useState(false);
-  const [prevVotes, setPrevVotes] = useState({});
-  const qc = useQueryClient();
+  var [activePoll, setActivePoll] = useState(null);
+  var [myVote, setMyVote] = useState(null);
+  var [isVisible, setIsVisible] = useState(false);
+  var [prevVotes, setPrevVotes] = useState({});
+  var qc = useQueryClient();
 
   // Real-time subscription to Poll changes
   useEffect(() => {
     if (!roomId) return;
-    const unsub = base44.entities.Poll.subscribe((event) => {
+    var unsub = base44.entities.Poll.subscribe((event) => {
       if (event.data?.room_id !== roomId) return;
       if (event.type === 'create' && event.data?.status === 'active') {
         setActivePoll(event.data);
@@ -77,10 +77,10 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
           setActivePoll(prev => {
             // Track which options just got new votes for flash effect
             if (prev) {
-              const flashes = {};
+              var flashes = {};
               (event.data.options || []).forEach((opt, i) => {
-                const newVotes = typeof opt === 'object' ? (opt.votes || 0) : 0;
-                const oldVotes = typeof prev.options?.[i] === 'object' ? (prev.options[i].votes || 0) : 0;
+                var newVotes = typeof opt === 'object' ? (opt.votes || 0) : 0;
+                var oldVotes = typeof prev.options?.[i] === 'object' ? (prev.options[i].votes || 0) : 0;
                 if (newVotes > oldVotes) flashes[i] = true;
               });
               if (Object.keys(flashes).length) setPrevVotes(flashes);
@@ -106,7 +106,7 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
     if (currentUser?.id) {
       base44.entities.PollVote.filter({ room_id: roomId, user_id: currentUser.id }, '-created_date', 20).then(votes => {
         if (votes.length > 0 && activePoll) {
-          const v = votes.find(v => v.poll_id === activePoll.id);
+          var v = votes.find(v => v.poll_id === activePoll.id);
           if (v) setMyVote(v.option_index);
         }
       }).catch(() => {});
@@ -124,7 +124,7 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
     }).catch(() => {});
   }, [activePoll?.id, currentUser?.id]);
 
-  const voteMut = useMutation({
+  var voteMut = useMutation({
     mutationFn: async (optionIndex) => {
       if (myVote !== null || !activePoll) return;
       await base44.entities.PollVote.create({
@@ -133,7 +133,7 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
         user_id: currentUser?.id,
         option_index: optionIndex,
       });
-      const opts = [...(activePoll.options || [])];
+      var opts = [...(activePoll.options || [])];
       if (typeof opts[optionIndex] === 'object') {
         opts[optionIndex] = { ...opts[optionIndex], votes: (opts[optionIndex].votes || 0) + 1 };
       }
@@ -146,7 +146,7 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
     onError: () => toast.error('Failed to submit vote.'),
   });
 
-  const positionClass = {
+  var positionClass = {
     'bottom-left': 'bottom-4 left-4',
     'bottom-right': 'bottom-4 right-4',
     'top-left': 'top-4 left-4',
@@ -155,13 +155,13 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
 
   if (!isVisible || !activePoll) return null;
 
-  const opts = Array.isArray(activePoll.options) ? activePoll.options : [];
-  const total = Math.max(activePoll.total_votes || 1, 1);
-  const ended = activePoll.status !== 'active';
+  var opts = Array.isArray(activePoll.options) ? activePoll.options : [];
+  var total = Math.max(activePoll.total_votes || 1, 1);
+  var ended = activePoll.status !== 'active';
 
-  const winnerIdx = opts.reduce((max, o, i) => {
-    const v = typeof o === 'object' ? (o.votes || 0) : 0;
-    const mv = typeof opts[max] === 'object' ? (opts[max]?.votes || 0) : 0;
+  var winnerIdx = opts.reduce((max, o, i) => {
+    var v = typeof o === 'object' ? (o.votes || 0) : 0;
+    var mv = typeof opts[max] === 'object' ? (opts[max]?.votes || 0) : 0;
     return v > mv ? i : max;
   }, 0);
 
@@ -217,13 +217,13 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
         {/* Options */}
         <div className="px-3 pb-2.5 space-y-1.5">
           {opts.map((opt, i) => {
-            const label = typeof opt === 'object' ? opt.text : opt;
-            const votes = typeof opt === 'object' ? (opt.votes || 0) : 0;
-            const pct = Math.round((votes / total) * 100);
-            const isWinner = i === winnerIdx && votes > 0;
-            const hasVoted = myVote === i;
-            const justVoted = prevVotes[i];
-            const canVote = myVote === null && !ended && !isHost;
+            var label = typeof opt === 'object' ? opt.text : opt;
+            var votes = typeof opt === 'object' ? (opt.votes || 0) : 0;
+            var pct = Math.round((votes / total) * 100);
+            var isWinner = i === winnerIdx && votes > 0;
+            var hasVoted = myVote === i;
+            var justVoted = prevVotes[i];
+            var canVote = myVote === null && !ended && !isHost;
 
             return (
               <motion.button

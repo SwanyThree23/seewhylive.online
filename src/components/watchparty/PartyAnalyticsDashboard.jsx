@@ -4,25 +4,25 @@ import { base44 } from '@/api/base44Client';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Users, TrendingUp, Zap, DollarSign, Clock, UserPlus, ListVideo, Play, SkipForward } from 'lucide-react';
 
-const GOLD = '#D4AF37';
-const BURGUNDY = '#800020';
+var GOLD = '#D4AF37';
+var BURGUNDY = '#800020';
 
 function fmt(seconds) {
   if (!seconds) return '0:00';
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
+  var m = Math.floor(seconds / 60);
+  var s = Math.floor(seconds % 60);
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 function fmtTime(ts) {
   if (!ts) return '';
   try {
-    const d = new Date(ts);
+    var d = new Date(ts);
     return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   } catch { return ''; }
 }
 
-const REACTION_COLORS = {
+var REACTION_COLORS = {
   domino:   GOLD,
   love:     '#CC2244',
   superchat: '#D4AF37',
@@ -34,7 +34,7 @@ const REACTION_COLORS = {
 };
 
 function StatCard({ icon: IconComp, label, value, color = GOLD }) {
-  const Icon = IconComp;
+  var Icon = IconComp;
   return (
     <div className="rounded-lg p-3 flex items-center gap-2.5"
       style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
@@ -59,7 +59,7 @@ function SkeletonCard() {
   );
 }
 
-const CustomTooltip = ({ active, payload, label }) => {
+var CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
     <div className="px-2 py-1.5 rounded text-[10px]"
@@ -73,7 +73,7 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 export default function PartyAnalyticsDashboard({ partyId, isHost }) {
-  const { data: analytics, isLoading } = useQuery({
+  var { data: analytics, isLoading } = useQuery({
     queryKey: ['wpa', partyId],
     queryFn: () => base44.entities.WatchPartyAnalytics.filter({ party_id: partyId }).then(r => r[0] || null),
     enabled: !!partyId && isHost,
@@ -106,19 +106,19 @@ export default function PartyAnalyticsDashboard({ partyId, isHost }) {
     );
   }
 
-  const tipsUSD = analytics.tips_collected_cents ? `$${(analytics.tips_collected_cents / 100).toFixed(2)}` : '$0.00';
+  var tipsUSD = analytics.tips_collected_cents ? `$${(analytics.tips_collected_cents / 100).toFixed(2)}` : '$0.00';
 
-  const reactionBars = Object.entries(analytics.reaction_breakdown || {})
+  var reactionBars = Object.entries(analytics.reaction_breakdown || {})
     .filter(([, v]) => v > 0)
     .map(([cat, count]) => ({ name: cat, count, color: REACTION_COLORS[cat] || 'gray' }))
     .sort((a, b) => b.count - a.count);
 
-  const viewerTimeline = (analytics.viewer_timeline || []).map(pt => ({
+  var viewerTimeline = (analytics.viewer_timeline || []).map(pt => ({
     time: fmtTime(pt.timestamp),
     viewers: pt.viewer_count || 0,
   }));
 
-  const mostReacted = analytics.most_reacted_timestamp != null
+  var mostReacted = analytics.most_reacted_timestamp != null
     ? fmt(analytics.most_reacted_timestamp)
     : null;
 
@@ -149,7 +149,7 @@ export default function PartyAnalyticsDashboard({ partyId, isHost }) {
             { icon: Play,        label: 'Played', value: analytics.total_queue_items_played || 0,  color: '#6DBF7E' },
             { icon: SkipForward, label: 'Skipped', value: analytics.videos_skipped || 0,           color: '#C0392B' },
           ].map(({ icon: IconComp, label, value, color }) => {
-            const Icon = IconComp;
+            var Icon = IconComp;
             return (
               <div key={label} className="flex-1 rounded-lg px-2 py-1.5 text-center"
                 style={{ background: `${color}12`, border: `1px solid ${color}25` }}>
@@ -187,9 +187,9 @@ export default function PartyAnalyticsDashboard({ partyId, isHost }) {
           </div>
           <div className="space-y-1.5">
             {reactionBars.map(({ name, count, color }) => {
-              const max = reactionBars[0]?.count || 1;
-              const pct = Math.round((count / max) * 100);
-              const emoji = REACTIONS_EMOJI[name] || '⭐';
+              var max = reactionBars[0]?.count || 1;
+              var pct = Math.round((count / max) * 100);
+              var emoji = REACTIONS_EMOJI[name] || '⭐';
               return (
                 <div key={name} className="flex items-center gap-2">
                   <span className="text-sm w-6 text-center">{emoji}</span>
@@ -225,7 +225,7 @@ export default function PartyAnalyticsDashboard({ partyId, isHost }) {
   );
 }
 
-const REACTIONS_EMOJI = {
+var REACTIONS_EMOJI = {
   domino: '🎲', hype: '🔥', love: '❤️', lol: '😂',
   wow: '😮', rage: '😡', standard: '⭐', superchat: '💎',
 };

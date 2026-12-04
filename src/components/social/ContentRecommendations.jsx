@@ -4,18 +4,18 @@ import { Brain, ThumbsUp, Play } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
-const SMART_RECOMMENDATIONS = [];
+var SMART_RECOMMENDATIONS = [];
 
 export default function ContentRecommendations() {
-  const [liked, setLiked] = useState(new Set());
+  var [liked, setLiked] = useState(new Set());
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
-  const toggleLike = (id) => {
-    const newLiked = new Set(liked);
+  var toggleLike = (id) => {
+    var newLiked = new Set(liked);
     if (newLiked.has(id)) {
       newLiked.delete(id);
     } else {

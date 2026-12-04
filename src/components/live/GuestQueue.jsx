@@ -12,30 +12,30 @@ import {
   MicOff,
 } from 'lucide-react';
 
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const PINK = '#FF2040';
-const TEAL = '#FFB800';
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var PINK = '#FF2040';
+var TEAL = '#FFB800';
 
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function timeAgo(dateStr) {
-  const ms = Date.now() - new Date(dateStr).getTime();
-  const seconds = Math.floor(ms / 1000);
+  var ms = Date.now() - new Date(dateStr).getTime();
+  var seconds = Math.floor(ms / 1000);
   if (seconds < 60) return `${seconds}s ago`;
-  const minutes = Math.floor(seconds / 60);
+  var minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
+  var hours = Math.floor(minutes / 60);
   return `${hours}h ago`;
 }
 
 export default function GuestQueue({ roomId, isHost }) {
-  const qc = useQueryClient();
-  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('guest_queue_collapsed') === 'true'; } catch { return false; } });
+  var qc = useQueryClient();
+  var [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('guest_queue_collapsed') === 'true'; } catch { return false; } });
 
-  const { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
-  const { data: waitingGuests = [] } = useQuery({
+  var { data: waitingGuests = [] } = useQuery({
     queryKey: ['guest-queue', roomId],
     queryFn: () =>
       base44.entities.Participant.filter(
@@ -47,7 +47,7 @@ export default function GuestQueue({ roomId, isHost }) {
     enabled: !!roomId,
   });
 
-  const { data: admittedGuests = [] } = useQuery({
+  var { data: admittedGuests = [] } = useQuery({
     queryKey: ['admitted-guests', roomId],
     queryFn: () =>
       base44.entities.Participant.filter(
@@ -61,7 +61,7 @@ export default function GuestQueue({ roomId, isHost }) {
 
   useEffect(() => {
     if (!roomId) return;
-    const unsub = base44.entities.Participant.subscribe((event) => {
+    var unsub = base44.entities.Participant.subscribe((event) => {
       if (event.data?.room_id === roomId) {
         qc.invalidateQueries({ queryKey: ['guest-queue', roomId] });
         qc.invalidateQueries({ queryKey: ['admitted-guests', roomId] });
@@ -72,7 +72,7 @@ export default function GuestQueue({ roomId, isHost }) {
     };
   }, [roomId, qc]);
 
-  const admitMutation = useMutation({
+  var admitMutation = useMutation({
     mutationFn: ({ id }) =>
       base44.entities.Participant.update(id, {
         status: 'admitted',
@@ -93,7 +93,7 @@ export default function GuestQueue({ roomId, isHost }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const rejectMutation = useMutation({
+  var rejectMutation = useMutation({
     mutationFn: ({ id }) =>
       base44.entities.Participant.update(id, { status: 'rejected' }),
     onSuccess: (_, { name }) => {
@@ -104,7 +104,7 @@ export default function GuestQueue({ roomId, isHost }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const removeMutation = useMutation({
+  var removeMutation = useMutation({
     mutationFn: ({ id }) =>
       base44.entities.Participant.update(id, { status: 'removed' }),
     onSuccess: (_, { name }) => {
@@ -115,7 +115,7 @@ export default function GuestQueue({ roomId, isHost }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const isEmpty = waitingGuests.length === 0 && admittedGuests.length === 0;
+  var isEmpty = waitingGuests.length === 0 && admittedGuests.length === 0;
 
   return (
     <div
@@ -152,12 +152,12 @@ export default function GuestQueue({ roomId, isHost }) {
             flex: 1,
             cursor: 'pointer',
           }}
-          onClick={() => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem('guest_queue_collapsed', String(n)); } catch {} }}
+          onClick={() => { var n = !collapsed; setCollapsed(n); try { localStorage.setItem('guest_queue_collapsed', String(n)); } catch {} }}
         >
           Guest Queue
         </span>
         <span style={{ ...T, color: 'rgba(255,255,255,0.3)', fontSize: 10, cursor: 'pointer' }}
-          onClick={() => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem('guest_queue_collapsed', String(n)); } catch {} }}>
+          onClick={() => { var n = !collapsed; setCollapsed(n); try { localStorage.setItem('guest_queue_collapsed', String(n)); } catch {} }}>
           {collapsed ? '▼' : '▲'}
         </span>
         {waitingGuests.length > 0 && (

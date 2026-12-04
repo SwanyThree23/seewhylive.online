@@ -14,20 +14,20 @@ import { motion } from 'framer-motion';
  *   syncStatus   — 'synced' | 'syncing' | null
  */
 export default function VideoPlayerControls({ playerRef, playerType = 'direct', isHost, isCoHost, onPlay, onPause, onSeek, onSkipForward, onSkipBack, syncStatus }) {
-  const [playing, setPlaying] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const [fullscreen, setFullscreen] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const containerRef = useRef(null);
+  var [playing, setPlaying] = useState(false);
+  var [muted, setMuted] = useState(false);
+  var [fullscreen, setFullscreen] = useState(false);
+  var [progress, setProgress] = useState(0);
+  var [duration, setDuration] = useState(0);
+  var containerRef = useRef(null);
 
-  const canControl = isHost || isCoHost;
+  var canControl = isHost || isCoHost;
 
   // Poll progress for direct video
   useEffect(() => {
     if (playerType !== 'direct') return;
-    const interval = setInterval(() => {
-      const vid = playerRef?.current;
+    var interval = setInterval(() => {
+      var vid = playerRef?.current;
       if (!vid) return;
       setPlaying(!vid.paused);
       setMuted(vid.muted);
@@ -39,8 +39,8 @@ export default function VideoPlayerControls({ playerRef, playerType = 'direct', 
 
   function fmt(s) {
     if (!s || isNaN(s)) return '0:00';
-    const m = Math.floor(s / 60);
-    const sec = Math.floor(s % 60);
+    var m = Math.floor(s / 60);
+    var sec = Math.floor(s % 60);
     return `${m}:${String(sec).padStart(2, '0')}`;
   }
 
@@ -57,7 +57,7 @@ export default function VideoPlayerControls({ playerRef, playerType = 'direct', 
   }
 
   function handleMuteToggle() {
-    const vid = playerRef?.current;
+    var vid = playerRef?.current;
     if (playerType === 'direct' && vid) {
       vid.muted = !vid.muted;
       setMuted(vid.muted);
@@ -66,9 +66,9 @@ export default function VideoPlayerControls({ playerRef, playerType = 'direct', 
 
   function handleSeek(e) {
     if (!canControl || !duration) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = (e.clientX - rect.left) / rect.width;
-    const time = ratio * duration;
+    var rect = e.currentTarget.getBoundingClientRect();
+    var ratio = (e.clientX - rect.left) / rect.width;
+    var time = ratio * duration;
     if (playerType === 'direct' && playerRef?.current) {
       playerRef.current.currentTime = time;
     }
@@ -76,19 +76,19 @@ export default function VideoPlayerControls({ playerRef, playerType = 'direct', 
   }
 
   function handleSkipBack() {
-    const vid = playerRef?.current;
+    var vid = playerRef?.current;
     if (playerType === 'direct' && vid) vid.currentTime = Math.max(0, vid.currentTime - 10);
     onSkipBack?.();
   }
 
   function handleSkipForward() {
-    const vid = playerRef?.current;
+    var vid = playerRef?.current;
     if (playerType === 'direct' && vid) vid.currentTime = Math.min(duration, vid.currentTime + 10);
     onSkipForward?.();
   }
 
   function handleFullscreen() {
-    const el = containerRef.current?.closest('[data-video-container]') || document.documentElement;
+    var el = containerRef.current?.closest('[data-video-container]') || document.documentElement;
     if (!document.fullscreenElement) {
       el.requestFullscreen?.();
       setFullscreen(true);

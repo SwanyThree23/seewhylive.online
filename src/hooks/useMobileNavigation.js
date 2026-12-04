@@ -11,15 +11,15 @@ import { useLocation, useNavigate } from 'react-router-dom';
  * popstate events are handled correctly.
  */
 export function useMobileNavigation() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const stackRef = useRef([location.pathname]);
+  var location = useLocation();
+  var navigate = useNavigate();
+  var stackRef = useRef([location.pathname]);
 
   // Track navigation: push new paths on forward nav, pop on back nav
   useEffect(() => {
-    const stack = stackRef.current;
-    const currentPath = location.pathname;
-    const lastEntry = stack[stack.length - 1];
+    var stack = stackRef.current;
+    var currentPath = location.pathname;
+    var lastEntry = stack[stack.length - 1];
 
     if (currentPath === lastEntry) return;
 
@@ -32,7 +32,7 @@ export function useMobileNavigation() {
     }
   }, [location.pathname]);
 
-  const goBack = useCallback(() => {
+  var goBack = useCallback(() => {
     if (stackRef.current.length > 1) {
       navigate(-1);
       return true;

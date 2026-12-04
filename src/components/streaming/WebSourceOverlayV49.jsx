@@ -4,29 +4,29 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Eye, EyeOff, Globe, Monitor, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const FONT = 'Barlow Condensed, sans-serif';
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var FONT = 'Barlow Condensed, sans-serif';
 
-const SOURCE_TYPES = [
+var SOURCE_TYPES = [
   { id: 'url',        label: 'Web URL',      icon: Globe,   placeholder: 'https://example.com' },
   { id: 'rtmp',       label: 'RTMP Stream',  icon: Monitor, placeholder: 'rtmp://server/key' },
   { id: 'screenshot', label: 'Screenshot',   icon: Camera,  placeholder: 'https://screenshot-url.com/image.png' },
 ];
 
 export default function WebSourceOverlayV49({ roomId, isHost }) {
-  const qc = useQueryClient();
-  const [form, setForm] = useState({ type: 'url', url: '', label: '', x: 0, y: 0, width: 320, height: 180 });
-  const [showAdd, setShowAdd] = useState(false);
+  var qc = useQueryClient();
+  var [form, setForm] = useState({ type: 'url', url: '', label: '', x: 0, y: 0, width: 320, height: 180 });
+  var [showAdd, setShowAdd] = useState(false);
 
-  const { data: overlays = [] } = useQuery({
+  var { data: overlays = [] } = useQuery({
     queryKey: ['overlays', roomId],
     queryFn: () => base44.entities.Overlay ? base44.entities.Overlay.filter({ room_id: roomId }) : Promise.resolve([]),
     enabled: !!roomId,
     refetchInterval: 10000,
   });
 
-  const addMutation = useMutation({
+  var addMutation = useMutation({
     mutationFn: () => base44.entities.Overlay ? base44.entities.Overlay.create({
       room_id: roomId,
       source_type: form.type,
@@ -45,12 +45,12 @@ export default function WebSourceOverlayV49({ roomId, isHost }) {
     onError: () => toast.error('Could not add overlay'),
   });
 
-  const removeMutation = useMutation({
+  var removeMutation = useMutation({
     mutationFn: (id) => base44.entities.Overlay ? base44.entities.Overlay.delete(id) : Promise.reject(new Error('Overlay entity not available')),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['overlays', roomId] }); toast.success('Overlay removed'); },
   });
 
-  const toggleMutation = useMutation({
+  var toggleMutation = useMutation({
     mutationFn: ({ id, visible }) => base44.entities.Overlay ? base44.entities.Overlay.update(id, { visible: !visible }) : Promise.reject(new Error('Overlay entity not available')),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['overlays', roomId] }),
   });

@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, Star, Zap, Crown } from 'lucide-react';
 import { toast } from 'sonner';
 
-const tierConfig = {
+var tierConfig = {
   basic: {
     icon: Star,
     gradient: 'linear-gradient(135deg, #FF1564, #FF8C00)',
@@ -23,14 +23,14 @@ const tierConfig = {
 };
 
 export default function SubscriptionTiers({ communityId, userId }) {
-  const queryClient = useQueryClient();
+  var queryClient = useQueryClient();
 
-  const { data: tiers = [] } = useQuery({
+  var { data: tiers = [] } = useQuery({
     queryKey: ['subscriptionTiers', communityId],
     queryFn: () => base44.entities.SubscriptionTier.filter({ community_id: communityId, is_active: true }),
   });
 
-  const { data: currentSubscription } = useQuery({
+  var { data: currentSubscription } = useQuery({
     queryKey: ['userSubscription', userId, communityId],
     queryFn: () => base44.entities.Subscription.filter({
       user_id: userId,
@@ -40,7 +40,7 @@ export default function SubscriptionTiers({ communityId, userId }) {
     enabled: !!userId,
   });
 
-  const subscribeMutation = useMutation({
+  var subscribeMutation = useMutation({
     mutationFn: async ({ tierId, price }) => {
       return await base44.entities.Subscription.create({
         user_id: userId,
@@ -78,9 +78,9 @@ export default function SubscriptionTiers({ communityId, userId }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 24 }}>
         {tiers.map((tier) => {
-          const config = tierConfig[tier.name.toLowerCase()] || tierConfig.basic;
-          const Icon = config.icon;
-          const isCurrentTier = currentSubscription?.tier === tier.name.toLowerCase();
+          var config = tierConfig[tier.name.toLowerCase()] || tierConfig.basic;
+          var Icon = config.icon;
+          var isCurrentTier = currentSubscription?.tier === tier.name.toLowerCase();
 
           return (
             <div key={tier.id} style={{ border: isCurrentTier ? '2px solid #FFB800' : '1px solid rgba(255,255,255,0.1)', borderRadius: 12, background: 'rgba(3,3,10,0.95)', overflow: 'hidden' }}>

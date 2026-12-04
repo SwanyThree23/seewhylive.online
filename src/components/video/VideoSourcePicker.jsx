@@ -4,21 +4,21 @@ import { Youtube, Upload, List, Radio, Link as LinkIcon, X, ChevronDown, Plus, T
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
-const YT_API_KEY = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_YOUTUBE_API_KEY : undefined;
+var YT_API_KEY = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_YOUTUBE_API_KEY : undefined;
 
 function YoutubeSearchPanel({ onPick }) {
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const debounceRef = useRef(null);
+  var [query, setQuery] = useState('');
+  var [results, setResults] = useState([]);
+  var [loading, setLoading] = useState(false);
+  var debounceRef = useRef(null);
 
-  const runSearch = useCallback(async (q) => {
+  var runSearch = useCallback(async (q) => {
     if (!q.trim() || !YT_API_KEY) return;
     setLoading(true);
     try {
-      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(q)}&maxResults=9&type=video&key=${YT_API_KEY}`;
-      const res = await fetch(url);
-      const data = await res.json();
+      var url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(q)}&maxResults=9&type=video&key=${YT_API_KEY}`;
+      var res = await fetch(url);
+      var data = await res.json();
       setResults((data.items || []).map(item => ({
         id: item.id.videoId,
         title: item.snippet.title,
@@ -81,7 +81,7 @@ function YoutubeSearchPanel({ onPick }) {
   );
 }
 
-const TABS = [
+var TABS = [
   { id: 'youtube', label: 'YouTube', icon: Youtube, color: '#FF0000' },
   { id: 'device',  label: 'Device',  icon: Upload,   color: '#d4af37' },
   { id: 'url',     label: 'URL',     icon: LinkIcon,  color: '#4A8A7A' },
@@ -90,7 +90,7 @@ const TABS = [
 ];
 
 export function getYouTubeId(url) {
-  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([^&?/]+)/);
+  var m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([^&?/]+)/);
   return m ? m[1] : null;
 }
 
@@ -110,25 +110,25 @@ export function detectVideoType(url) {
  *   isHost / isCoHost — whether controls are shown
  */
 export default function VideoSourcePicker({ onSelect, playlist = [], onPlaylistChange, compact = false, isHost = false, isCoHost = false }) {
-  const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState('youtube');
-  const [ytUrl, setYtUrl] = useState('');
-  const [directUrl, setDirectUrl] = useState('');
-  const [streamUrl, setStreamUrl] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const [newPlaylistUrl, setNewPlaylistUrl] = useState('');
-  const [newPlaylistTitle, setNewPlaylistTitle] = useState('');
-  const fileRef = useRef(null);
+  var [open, setOpen] = useState(false);
+  var [tab, setTab] = useState('youtube');
+  var [ytUrl, setYtUrl] = useState('');
+  var [directUrl, setDirectUrl] = useState('');
+  var [streamUrl, setStreamUrl] = useState('');
+  var [uploading, setUploading] = useState(false);
+  var [newPlaylistUrl, setNewPlaylistUrl] = useState('');
+  var [newPlaylistTitle, setNewPlaylistTitle] = useState('');
+  var fileRef = useRef(null);
 
-  const canControl = isHost || isCoHost;
+  var canControl = isHost || isCoHost;
   if (!canControl) return null;
 
   async function handleDeviceUpload(e) {
-    const file = e.target.files?.[0];
+    var file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      var { file_url } = await base44.integrations.Core.UploadFile({ file });
       onSelect({ type: 'direct', url: file_url, title: file.name });
       setOpen(false);
       toast.success('Video uploaded!');
@@ -140,7 +140,7 @@ export default function VideoSourcePicker({ onSelect, playlist = [], onPlaylistC
   }
 
   function submitYouTube() {
-    const id = getYouTubeId(ytUrl);
+    var id = getYouTubeId(ytUrl);
     if (!id) { toast.error('Invalid YouTube URL'); return; }
     onSelect({ type: 'youtube', url: `https://www.youtube.com/watch?v=${id}`, title: `YouTube: ${id}`, ytId: id });
     setYtUrl('');
@@ -168,7 +168,7 @@ export default function VideoSourcePicker({ onSelect, playlist = [], onPlaylistC
 
   function addToPlaylist() {
     if (!newPlaylistUrl.trim()) return;
-    const updated = [...playlist, { url: newPlaylistUrl.trim(), title: newPlaylistTitle.trim() || newPlaylistUrl.trim() }];
+    var updated = [...playlist, { url: newPlaylistUrl.trim(), title: newPlaylistTitle.trim() || newPlaylistUrl.trim() }];
     onPlaylistChange?.(updated);
     setNewPlaylistUrl('');
     setNewPlaylistTitle('');
@@ -176,13 +176,13 @@ export default function VideoSourcePicker({ onSelect, playlist = [], onPlaylistC
   }
 
   function removeFromPlaylist(i) {
-    const updated = playlist.filter((_, idx) => idx !== i);
+    var updated = playlist.filter((_, idx) => idx !== i);
     onPlaylistChange?.(updated);
   }
 
   function playFromPlaylist(item) {
-    const type = detectVideoType(item.url);
-    const ytId = type === 'youtube' ? getYouTubeId(item.url) : null;
+    var type = detectVideoType(item.url);
+    var ytId = type === 'youtube' ? getYouTubeId(item.url) : null;
     onSelect({ type, url: item.url, title: item.title, ytId });
     setOpen(false);
   }
@@ -227,8 +227,8 @@ export default function VideoSourcePicker({ onSelect, playlist = [], onPlaylistC
             {/* Tab bar */}
             <div className="flex" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
               {TABS.map(t => {
-                const Icon = t.icon;
-                const active = tab === t.id;
+                var Icon = t.icon;
+                var active = tab === t.id;
                 return (
                   <button key={t.id} onClick={() => setTab(t.id)}
                     className="flex-1 flex flex-col items-center gap-0.5 py-2 text-[11px] font-black uppercase transition-all"

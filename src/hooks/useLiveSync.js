@@ -15,12 +15,12 @@ import { base44 } from '@/api/base44Client';
  * @param {object} options  { roomId } broadcast scope (omit for account-wide), { user } current user
  */
 export function useLiveSync(syncKey, { roomId = '', user = null } = {}) {
-  const [value, setValue] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const recordIdRef = useRef(null);
-  const scope = roomId || '';
+  var [value, setValue] = useState(null);
+  var [loading, setLoading] = useState(true);
+  var recordIdRef = useRef(null);
+  var scope = roomId || '';
 
-  const decode = (raw) => {
+  var decode = (raw) => {
     if (raw === null || raw === undefined || raw === '') return null;
     try { return JSON.parse(raw); } catch { return raw; }
   };
@@ -28,12 +28,12 @@ export function useLiveSync(syncKey, { roomId = '', user = null } = {}) {
   // Pull the current value, then stay in step with every other device.
   useEffect(() => {
     if (!syncKey) return;
-    let cancelled = false;
+    var cancelled = false;
     setLoading(true);
 
     (async () => {
       try {
-        const rows = await base44.entities.LiveSyncSetting.filter(
+        var rows = await base44.entities.LiveSyncSetting.filter(
           { sync_key: syncKey, room_id: scope }, '-updated_date', 1
         );
         if (cancelled || !rows.length) return;
@@ -46,8 +46,8 @@ export function useLiveSync(syncKey, { roomId = '', user = null } = {}) {
       }
     })();
 
-    const unsub = base44.entities.LiveSyncSetting.subscribe((event) => {
-      const d = event?.data;
+    var unsub = base44.entities.LiveSyncSetting.subscribe((event) => {
+      var d = event?.data;
       if (!d || d.sync_key !== syncKey || (d.room_id || '') !== scope) return;
       if (event.type === 'delete') { recordIdRef.current = null; setValue(null); return; }
       recordIdRef.current = d.id;
@@ -57,9 +57,9 @@ export function useLiveSync(syncKey, { roomId = '', user = null } = {}) {
     return () => { cancelled = true; if (unsub) unsub(); };
   }, [syncKey, scope]);
 
-  const push = useCallback(async (next) => {
+  var push = useCallback(async (next) => {
     setValue(next); // this device updates instantly; others follow over the subscription
-    const payload = {
+    var payload = {
       sync_key: syncKey,
       room_id: scope,
       value: JSON.stringify(next ?? null),
@@ -70,7 +70,7 @@ export function useLiveSync(syncKey, { roomId = '', user = null } = {}) {
     if (recordIdRef.current) {
       await base44.entities.LiveSyncSetting.update(recordIdRef.current, payload);
     } else {
-      const rec = await base44.entities.LiveSyncSetting.create(payload);
+      var rec = await base44.entities.LiveSyncSetting.create(payload);
       recordIdRef.current = rec.id;
     }
   }, [syncKey, scope, user?.id, user?.full_name, user?.email]);

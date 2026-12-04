@@ -5,17 +5,17 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Crown, Edit2, Trash2 } from 'lucide-react';
 
-const G = '#FFB800';
-const TIERS = ['Bronze', 'Silver', 'Gold', 'Diamond'];
-const TIER_ICONS = ['bronze', 'silver', 'gold', 'diamond'];
-const TIER_COLORS = ['#cd7f32', '#c0c0c0', '#FFB800', '#FF8C00'];
+var G = '#FFB800';
+var TIERS = ['Bronze', 'Silver', 'Gold', 'Diamond'];
+var TIER_ICONS = ['bronze', 'silver', 'gold', 'diamond'];
+var TIER_COLORS = ['#cd7f32', '#c0c0c0', '#FFB800', '#FF8C00'];
 
 export default function SubscriptionManager({ creatorId }) {
-  const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({ name: '', price: 4.99, benefits: [] });
-  const queryClient = useQueryClient();
+  var [showForm, setShowForm] = useState(false);
+  var [formData, setFormData] = useState({ name: '', price: 4.99, benefits: [] });
+  var queryClient = useQueryClient();
 
-  const { data: tiers } = useQuery({
+  var { data: tiers } = useQuery({
     queryKey: ['subscriptionTiers', creatorId],
     queryFn: () =>
       base44.entities.SubscriptionTier.filter(
@@ -26,7 +26,7 @@ export default function SubscriptionManager({ creatorId }) {
     enabled: !!creatorId,
   });
 
-  const createTierMutation = useMutation({
+  var createTierMutation = useMutation({
     mutationFn: async (data) => {
       return base44.entities.SubscriptionTier.create({
         ...data,

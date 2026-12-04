@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const OBS_EVENTS = {
+var OBS_EVENTS = {
   GET_SCENES: { 'request-type': 'GetSceneList', 'message-id': 'get-scenes' },
   GET_STATUS: { 'request-type': 'GetStreamingStatus', 'message-id': 'get-status' },
   GET_STATS: { 'request-type': 'GetStats', 'message-id': 'get-stats' },
@@ -19,29 +19,29 @@ function makeSceneSwitch(sceneName) {
   return { 'request-type': 'SetCurrentScene', 'message-id': 'scene-switch', 'scene-name': sceneName };
 }
 
-const INPUT_STYLE = { width:'100%', padding:'6px 12px', background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:14, outline:'none', boxSizing:'border-box', marginTop:4 };
+var INPUT_STYLE = { width:'100%', padding:'6px 12px', background:'rgba(255,255,255,0.05)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:14, outline:'none', boxSizing:'border-box', marginTop:4 };
 
 export default function OBSBridge() {
-  const ws = useRef(null);
-  const [connected, setConnected] = useState(false);
-  const [connecting, setConnecting] = useState(false);
-  const [host, setHost] = useState('localhost');
-  const [port, setPort] = useState('4455');
-  const [password, setPassword] = useState('');
-  const [scenes, setScenes] = useState([]);
-  const [currentScene, setCurrentScene] = useState('');
-  const [streaming, setStreaming] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [stats, setStats] = useState(null);
-  const statsInterval = useRef(null);
+  var ws = useRef(null);
+  var [connected, setConnected] = useState(false);
+  var [connecting, setConnecting] = useState(false);
+  var [host, setHost] = useState('localhost');
+  var [port, setPort] = useState('4455');
+  var [password, setPassword] = useState('');
+  var [scenes, setScenes] = useState([]);
+  var [currentScene, setCurrentScene] = useState('');
+  var [streaming, setStreaming] = useState(false);
+  var [recording, setRecording] = useState(false);
+  var [stats, setStats] = useState(null);
+  var statsInterval = useRef(null);
 
-  const send = useCallback((payload) => {
+  var send = useCallback((payload) => {
     if (ws.current?.readyState === WebSocket.OPEN) {
       ws.current.send(JSON.stringify(payload));
     }
   }, []);
 
-  const disconnect = useCallback(() => {
+  var disconnect = useCallback(() => {
     clearInterval(statsInterval.current);
     ws.current?.close();
     ws.current = null;
@@ -50,9 +50,9 @@ export default function OBSBridge() {
     setStats(null);
   }, []);
 
-  const connect = useCallback(() => {
+  var connect = useCallback(() => {
     setConnecting(true);
-    const socket = new WebSocket(`ws://${host}:${port}`);
+    var socket = new WebSocket(`ws://${host}:${port}`);
     ws.current = socket;
 
     socket.onopen = () => {
@@ -62,13 +62,13 @@ export default function OBSBridge() {
     };
 
     socket.onmessage = (evt) => {
-      let msg;
+      var msg;
       try { msg = JSON.parse(evt.data); } catch { return; }
 
       // OBS WS v5 protocol
       if (msg.op === 0) {
         // Hello - identify
-        const auth = { op: 1, d: { rpcVersion: 1, eventSubscriptions: 33 } };
+        var auth = { op: 1, d: { rpcVersion: 1, eventSubscriptions: 33 } };
         if (password) auth.d.authentication = password;
         socket.send(JSON.stringify(auth));
       } else if (msg.op === 2) {
@@ -83,7 +83,7 @@ export default function OBSBridge() {
         }, 3000);
       } else if (msg.op === 7) {
         // RequestResponse
-        const { requestId, responseData } = msg.d;
+        var { requestId, responseData } = msg.d;
         if (requestId === 'get-scenes' && responseData?.scenes) {
           setScenes([...responseData.scenes].reverse());
           setCurrentScene(responseData.currentProgramSceneName);
@@ -94,7 +94,7 @@ export default function OBSBridge() {
         if (requestId === 'scene-switch') setCurrentScene(responseData?.currentProgramSceneName || currentScene);
       } else if (msg.op === 5) {
         // Event
-        const { eventType, eventData } = msg.d;
+        var { eventType, eventData } = msg.d;
         if (eventType === 'StreamStateChanged') setStreaming(eventData.outputActive);
         if (eventType === 'RecordStateChanged') setRecording(eventData.outputActive);
         if (eventType === 'CurrentProgramSceneChanged') setCurrentScene(eventData.sceneName);
@@ -115,12 +115,12 @@ export default function OBSBridge() {
 
   useEffect(() => () => disconnect(), [disconnect]);
 
-  const switchScene = (name) => {
+  var switchScene = (name) => {
     send({ op: 6, d: { requestType: 'SetCurrentProgramScene', requestId: 'scene-switch', requestData: { sceneName: name } } });
     setCurrentScene(name);
   };
 
-  const toggleStream = () => {
+  var toggleStream = () => {
     if (streaming) {
       send({ op: 6, d: { requestType: 'StopStream', requestId: 'stop-stream' } });
     } else {
@@ -128,7 +128,7 @@ export default function OBSBridge() {
     }
   };
 
-  const toggleRecord = () => {
+  var toggleRecord = () => {
     if (recording) {
       send({ op: 6, d: { requestType: 'StopRecord', requestId: 'stop-record' } });
     } else {
@@ -136,7 +136,7 @@ export default function OBSBridge() {
     }
   };
 
-  const refreshScenes = () => {
+  var refreshScenes = () => {
     send({ op: 6, d: { requestType: 'GetSceneList', requestId: 'get-scenes' } });
   };
 
@@ -236,7 +236,7 @@ export default function OBSBridge() {
               <div style={{ display:'flex', flexDirection:'column', gap:6, maxHeight:160, overflowY:'auto', paddingRight:4 }}>
                 {scenes.length === 0 && <p style={{ fontSize:12, color:'rgba(255,255,255,0.2)', textAlign:'center', padding:'8px 0' }}>No scenes found</p>}
                 {scenes.map(scene => {
-                  const active = currentScene === scene.sceneName;
+                  var active = currentScene === scene.sceneName;
                   return (
                     <button
                       key={scene.sceneName}

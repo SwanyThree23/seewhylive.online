@@ -2,25 +2,25 @@ import { useEffect, useRef, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { fireAlert } from '@/components/live/HostAlertCenter';
 
-const TOXIC_RE = /\b(nigger|nigga|faggot|kys|kill yourself|rape\b|nazi\b|cunt\b)\b/i;
-const SPAM_RE  = /(.)\1{8,}|https?:\/\/\S+\s*https?:\/\/\S+/i;
+var TOXIC_RE = /\b(nigger|nigga|faggot|kys|kill yourself|rape\b|nazi\b|cunt\b)\b/i;
+var SPAM_RE  = /(.)\1{8,}|https?:\/\/\S+\s*https?:\/\/\S+/i;
 
-const DEFAULT_THRESHOLDS = { flagT: 0.50, muteT: 0.75, banT: 0.95 };
+var DEFAULT_THRESHOLDS = { flagT: 0.50, muteT: 0.75, banT: 0.95 };
 
 export function useGuardianEnforcement({ roomId, moderatorId, thresholds = DEFAULT_THRESHOLDS, enabled = true }) {
-  const checkedRef = useRef(new Set());
+  var checkedRef = useRef(new Set());
 
-  const enforce = useCallback(async (msg) => {
+  var enforce = useCallback(async (msg) => {
     if (!enabled || !roomId) return;
     if (checkedRef.current.has(msg.id)) return;
     checkedRef.current.add(msg.id);
 
-    const text = (msg.content || '').trim();
+    var text = (msg.content || '').trim();
     if (!text) return;
 
-    let violationType = 'safe';
-    let confidence = 0;
-    let explanation = null;
+    var violationType = 'safe';
+    var confidence = 0;
+    var explanation = null;
 
     // Tier 1 — instant heuristic (no LLM cost)
     if (TOXIC_RE.test(text)) {
@@ -36,7 +36,7 @@ export function useGuardianEnforcement({ roomId, moderatorId, thresholds = DEFAU
     } else {
       // Tier 2 — LLM (only for messages that pass heuristic)
       try {
-        const result = await base44.integrations.Core.InvokeLLM({
+        var result = await base44.integrations.Core.InvokeLLM({
           prompt: `You are a real-time chat moderator for a live streaming platform. Classify this message strictly — only flag genuine toxicity, harassment, or explicit content. Mild language, slang, and hype are fine.\n\nMessage: "${text.slice(0, 300)}"\n\nReturn JSON only.`,
           response_json_schema: {
             type: 'object',
@@ -58,10 +58,10 @@ export function useGuardianEnforcement({ roomId, moderatorId, thresholds = DEFAU
       }
     }
 
-    const { flagT, muteT, banT } = thresholds;
+    var { flagT, muteT, banT } = thresholds;
     if (violationType === 'safe' || confidence < flagT) return;
 
-    const action = confidence >= banT  ? 'banned'
+    var action = confidence >= banT  ? 'banned'
                  : confidence >= muteT ? 'muted'
                  : 'flagged';
 
@@ -119,7 +119,7 @@ export function useGuardianEnforcement({ roomId, moderatorId, thresholds = DEFAU
     if (!roomId || !enabled) return;
     // Clear checked set when room changes so we don't skip new messages
     checkedRef.current.clear();
-    const unsub = base44.entities.Message.subscribe((event) => {
+    var unsub = base44.entities.Message.subscribe((event) => {
       if (event.type === 'create' && event.data?.room_id === roomId) {
         enforce(event.data);
       }

@@ -5,14 +5,14 @@ import {
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 
-const GOLD = '#ffb800';
-const CRIM = '#FF2040';
+var GOLD = '#ffb800';
+var CRIM = '#FF2040';
 
 function useHLSVideo(videoRef, streamUrl) {
-  const hlsRef = useRef(null);
+  var hlsRef = useRef(null);
 
   useEffect(() => {
-    const video = videoRef.current;
+    var video = videoRef.current;
     if (!video || !streamUrl) return;
 
     // Native HLS (Safari / older Edge) or direct video URL
@@ -28,7 +28,7 @@ function useHLSVideo(videoRef, streamUrl) {
         video.src = streamUrl;
         return;
       }
-      const hls = new Hls({ maxBufferLength: 10, liveSyncDurationCount: 2 });
+      var hls = new Hls({ maxBufferLength: 10, liveSyncDurationCount: 2 });
       hls.loadSource(streamUrl);
       hls.attachMedia(video);
       hlsRef.current = hls;
@@ -81,28 +81,28 @@ export default function EmbedPlayer({
   isUnlocked         = false,
   onPurchase,
 }) {
-  const videoRef         = useRef(null);
-  const wrapperRef       = useRef(null);
-  const ctrlTimerRef     = useRef(null);
+  var videoRef         = useRef(null);
+  var wrapperRef       = useRef(null);
+  var ctrlTimerRef     = useRef(null);
 
-  const [timeLeft,         setTimeLeft]         = useState(previewDuration);
-  const [locked,           setLocked]           = useState(false);
-  const [playing,          setPlaying]          = useState(true);
-  const [muted,            setMuted]            = useState(false);
-  const [volume,           setVolume]           = useState(80);
-  const [quality,          setQuality]          = useState('Auto');
-  const [showControls,     setShowControls]     = useState(false);
-  const [showEmbed,        setShowEmbed]        = useState(false);
-  const [previewExtended,  setPreviewExtended]  = useState(false);
-  const [blurAmount,       setBlurAmount]       = useState(0);
-  const [videoError,       setVideoError]       = useState(false);
+  var [timeLeft,         setTimeLeft]         = useState(previewDuration);
+  var [locked,           setLocked]           = useState(false);
+  var [playing,          setPlaying]          = useState(true);
+  var [muted,            setMuted]            = useState(false);
+  var [volume,           setVolume]           = useState(80);
+  var [quality,          setQuality]          = useState('Auto');
+  var [showControls,     setShowControls]     = useState(false);
+  var [showEmbed,        setShowEmbed]        = useState(false);
+  var [previewExtended,  setPreviewExtended]  = useState(false);
+  var [blurAmount,       setBlurAmount]       = useState(0);
+  var [videoError,       setVideoError]       = useState(false);
 
   // Wire HLS
   useHLSVideo(videoRef, streamUrl);
 
   // Wire WebRTC MediaStream
   useEffect(() => {
-    const video = videoRef.current;
+    var video = videoRef.current;
     if (!video || !streamObject) return;
     video.srcObject = streamObject;
     video.play?.().catch(() => {});
@@ -111,14 +111,14 @@ export default function EmbedPlayer({
 
   // Sync play/pause
   useEffect(() => {
-    const video = videoRef.current;
+    var video = videoRef.current;
     if (!video) return;
     playing ? video.play?.().catch(() => {}) : video.pause?.();
   }, [playing]);
 
   // Sync volume
   useEffect(() => {
-    const video = videoRef.current;
+    var video = videoRef.current;
     if (!video) return;
     video.volume = volume / 100;
     video.muted  = muted;
@@ -127,7 +127,7 @@ export default function EmbedPlayer({
   // Preview countdown (skip when already unlocked or no paywall)
   useEffect(() => {
     if (locked || isUnlocked) return;
-    const t = setInterval(() => {
+    var t = setInterval(() => {
       setTimeLeft(prev => {
         if (prev <= 1) { setLocked(true); return 0; }
         return prev - 1;
@@ -143,18 +143,18 @@ export default function EmbedPlayer({
     else setBlurAmount(0);
   }, [timeLeft, isUnlocked]);
 
-  const showControlsTemporarily = useCallback(() => {
+  var showControlsTemporarily = useCallback(() => {
     setShowControls(true);
     clearTimeout(ctrlTimerRef.current);
     ctrlTimerRef.current = setTimeout(() => setShowControls(false), 3000);
   }, []);
 
-  const toggleFullscreen = () => {
+  var toggleFullscreen = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     else wrapperRef.current?.requestFullscreen?.().catch(() => {});
   };
 
-  const handlePurchase = (type, method) => {
+  var handlePurchase = (type, method) => {
     onPurchase?.(type, method);
     // Create an intent record in DB for the payment flow to pick up
     base44.entities.Transaction?.create?.({
@@ -166,10 +166,10 @@ export default function EmbedPlayer({
     }).catch(() => {});
   };
 
-  const embedCode = `<iframe\n  src="${window.location.origin}/embed?room=${roomId}"\n  width="560" height="315"\n  frameborder="0"\n  allow="autoplay; fullscreen"\n  allowfullscreen>\n</iframe>`;
+  var embedCode = `<iframe\n  src="${window.location.origin}/embed?room=${roomId}"\n  width="560" height="315"\n  frameborder="0"\n  allow="autoplay; fullscreen"\n  allowfullscreen>\n</iframe>`;
 
-  const progress    = ((previewDuration - timeLeft) / previewDuration) * 100;
-  const hasRealVideo = !!(streamUrl || streamObject);
+  var progress    = ((previewDuration - timeLeft) / previewDuration) * 100;
+  var hasRealVideo = !!(streamUrl || streamObject);
 
   return (
     <div
@@ -281,7 +281,7 @@ export default function EmbedPlayer({
               <span
                 onClick={e => {
                   e.stopPropagation();
-                  const cycle = ['Auto', '1080p', '720p', '480p', '360p'];
+                  var cycle = ['Auto', '1080p', '720p', '480p', '360p'];
                   setQuality(q => cycle[(cycle.indexOf(q) + 1) % cycle.length]);
                 }}
                 style={{ fontSize:11, fontWeight:900, padding:'2px 8px', borderRadius:99, background:'rgba(0,0,0,0.6)', color: GOLD, border:`1px solid ${GOLD}44`, cursor:'pointer' }}

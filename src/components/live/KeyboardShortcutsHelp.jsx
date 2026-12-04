@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 
-const GOLD = '#FFB800';
-const BG   = '#03030A';
+var GOLD = '#FFB800';
+var BG   = '#03030A';
 
 /**
  * KeyboardShortcutsHelp
@@ -15,16 +15,16 @@ const BG   = '#03030A';
  *   extraShortcuts — extra array appended after shortcuts (optional)
  */
 export default function KeyboardShortcutsHelp({ shortcuts = [], extraShortcuts = [] }) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const all = [...shortcuts, ...extraShortcuts];
-  const filtered = search.trim()
+  var [open, setOpen] = useState(false);
+  var [search, setSearch] = useState('');
+  var all = [...shortcuts, ...extraShortcuts];
+  var filtered = search.trim()
     ? all.filter(s => s.label.toLowerCase().includes(search.toLowerCase()) || s.key.toLowerCase().includes(search.toLowerCase()))
     : all;
 
   useEffect(() => {
-    const onKey = (e) => {
-      const tag = document.activeElement?.tagName;
+    var onKey = (e) => {
+      var tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
       if (e.key === '?') { e.preventDefault(); setOpen(v => !v); }
       if (e.key === 'Escape') setOpen(false);

@@ -3,24 +3,24 @@ import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { TrendingUp, DollarSign, Zap } from 'lucide-react';
 
-const G = '#ffb800';
+var G = '#ffb800';
 
 export default function MonetizationDashboard({ roomId }) {
-  const [analytics, setAnalytics] = useState(null);
-  const [loading, setLoading] = useState(true);
+  var [analytics, setAnalytics] = useState(null);
+  var [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchAnalytics = async () => {
+    var fetchAnalytics = async () => {
       try {
-        const [transactions, tips] = await Promise.all([
+        var [transactions, tips] = await Promise.all([
           base44.entities.Transaction.filter({ room_id: roomId }, '-created_date', 200).catch(() => []),
           base44.entities.TipAlert.filter({ room_id: roomId }, '-created_date', 200).catch(() => []),
         ]);
-        const txnGross = transactions.reduce((s, t) => s + (t.creator_payout || 0) + (t.platform_cut || 0), 0);
-        const tipGross = tips.reduce((s, t) => s + (t.amount_usd || 0), 0);
-        const gross = txnGross + tipGross;
-        const creatorEarnings = Math.floor(gross * 90) / 100;
-        const platformCut = gross - creatorEarnings;
+        var txnGross = transactions.reduce((s, t) => s + (t.creator_payout || 0) + (t.platform_cut || 0), 0);
+        var tipGross = tips.reduce((s, t) => s + (t.amount_usd || 0), 0);
+        var gross = txnGross + tipGross;
+        var creatorEarnings = Math.floor(gross * 90) / 100;
+        var platformCut = gross - creatorEarnings;
         setAnalytics({
           total_revenue: gross,
           platform_cut: platformCut,
@@ -37,14 +37,14 @@ export default function MonetizationDashboard({ roomId }) {
     };
 
     fetchAnalytics();
-    const interval = setInterval(fetchAnalytics, 30000);
+    var interval = setInterval(fetchAnalytics, 30000);
     return () => clearInterval(interval);
   }, [roomId]);
 
   if (loading) return <div className="text-xs text-white/50">Loading analytics...</div>;
   if (!analytics) return null;
 
-  const metrics = [
+  var metrics = [
     { label: 'Total Revenue', value: `$${analytics.total_revenue.toFixed(2)}`, icon: DollarSign, color: '#00FF88' },
     { label: 'Platform Cut (10%)', value: `$${analytics.platform_cut.toFixed(2)}`, icon: Zap, color: '#FF8C00' },
     { label: 'Your Earnings', value: `$${analytics.creator_earnings.toFixed(2)}`, icon: TrendingUp, color: G },
@@ -61,7 +61,7 @@ export default function MonetizationDashboard({ roomId }) {
 
       <div className="grid grid-cols-3 gap-2">
         {metrics.map((metric, idx) => {
-          const Icon = metric.icon;
+          var Icon = metric.icon;
           return (
             <motion.div
               key={idx}

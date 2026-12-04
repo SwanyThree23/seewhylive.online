@@ -4,12 +4,12 @@
  * for the SeeWhy LIVE panel / stage system.
  */
 
-const BASE = '/api/panel';
+var BASE = '/api/panel';
 
 // ── REST helpers ──────────────────────────────────────────────────────────────
 
 async function apiFetch(path, options = {}) {
-  const res = await fetch(`${BASE}${path}`, {
+  var res = await fetch(`${BASE}${path}`, {
     headers: { 'Content-Type': 'application/json', ...options.headers },
     ...options,
   });
@@ -24,11 +24,11 @@ var _handlers = {};
 
 function connect(roomId) {
   if (_ws && _ws.readyState < 2) return;
-  const url = `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/ws/panel/${roomId}`;
+  var url = `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/ws/panel/${roomId}`;
   _ws = new WebSocket(url);
   _ws.onmessage = (e) => {
     try {
-      const msg = JSON.parse(e.data);
+      var msg = JSON.parse(e.data);
       (_handlers[msg.type] || []).forEach(fn => fn(msg.payload));
     } catch {}
   };

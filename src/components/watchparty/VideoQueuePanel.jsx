@@ -5,23 +5,23 @@ import { base44 } from '@/api/base44Client';
 import { Plus, ThumbsUp, ThumbsDown, SkipForward, Trash2, CheckCircle, Video, ListVideo } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#D4AF37';
-const BURGUNDY = '#800020';
+var GOLD = '#D4AF37';
+var BURGUNDY = '#800020';
 
 function formatDuration(secs) {
   if (!secs) return '--:--';
-  const m = Math.floor(secs / 60);
-  const s = secs % 60;
+  var m = Math.floor(secs / 60);
+  var s = secs % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 function getYtThumb(url) {
-  const m = url?.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?/]+)/);
+  var m = url?.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?/]+)/);
   return m ? `https://img.youtube.com/vi/${m[1]}/mqdefault.jpg` : null;
 }
 
 function StatusBadge({ status }) {
-  const cfg = {
+  var cfg = {
     queued:   { label: 'Queued',   bg: `rgba(212,175,55,0.15)`,  color: GOLD,     border: `rgba(212,175,55,0.3)` },
     playing:  { label: 'Playing',  bg: `rgba(109,191,126,0.12)`,   color: '#6DBF7E', border: `rgba(109,191,126,0.3)`, pulse: true },
     played:   { label: 'Played',   bg: `rgba(255,255,255,0.05)`, color: 'rgba(255,255,255,0.3)', border: 'rgba(255,255,255,0.1)' },
@@ -40,12 +40,12 @@ function StatusBadge({ status }) {
 }
 
 function AddVideoModal({ partyId, currentUser, nextPosition, requireApproval, onClose, onAdded }) {
-  const [url, setUrl] = useState('');
-  const [title, setTitle] = useState('');
-  const [notes, setNotes] = useState('');
-  const qc = useQueryClient();
+  var [url, setUrl] = useState('');
+  var [title, setTitle] = useState('');
+  var [notes, setNotes] = useState('');
+  var qc = useQueryClient();
 
-  const mut = useMutation({
+  var mut = useMutation({
     mutationFn: () => base44.entities.VideoQueue.create({
       party_id: partyId,
       added_by_id: currentUser.id,
@@ -120,12 +120,12 @@ function AddVideoModal({ partyId, currentUser, nextPosition, requireApproval, on
 }
 
 function QueueItem({ item, isHost, currentUser, onPlayVideo }) {
-  const qc = useQueryClient();
-  const alreadyVoted = item.voter_ids?.includes(currentUser?.id);
-  const isPlaying = item.status === 'playing';
-  const isPending = item.require_host_approval && !item.host_approved;
+  var qc = useQueryClient();
+  var alreadyVoted = item.voter_ids?.includes(currentUser?.id);
+  var isPlaying = item.status === 'playing';
+  var isPending = item.require_host_approval && !item.host_approved;
 
-  const voteMut = useMutation({
+  var voteMut = useMutation({
     mutationFn: ({ dir }) => base44.entities.VideoQueue.update(item.id, {
       [dir === 'up' ? 'votes_up' : 'votes_down']: (item[dir === 'up' ? 'votes_up' : 'votes_down'] || 0) + 1,
       voter_ids: [...(item.voter_ids || []), currentUser.id],
@@ -134,13 +134,13 @@ function QueueItem({ item, isHost, currentUser, onPlayVideo }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const actionMut = useMutation({
+  var actionMut = useMutation({
     mutationFn: (data) => base44.entities.VideoQueue.update(item.id, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['vq', item.party_id] }),
     onError: () => toast.error('Action failed.'),
   });
 
-  const thumb = item.thumbnail_url || getYtThumb(item.video_url);
+  var thumb = item.thumbnail_url || getYtThumb(item.video_url);
 
   return (
     <motion.div layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
@@ -225,22 +225,22 @@ function QueueItem({ item, isHost, currentUser, onPlayVideo }) {
 }
 
 export default function VideoQueuePanel({ partyId, party, isHost, currentUser, onPlayVideo }) {
-  const [showModal, setShowModal] = useState(false);
-  const qc = useQueryClient();
+  var [showModal, setShowModal] = useState(false);
+  var qc = useQueryClient();
 
-  const { data: items = [] } = useQuery({
+  var { data: items = [] } = useQuery({
     queryKey: ['vq', partyId],
     queryFn: () => base44.entities.VideoQueue.filter({ party_id: partyId }, 'position', 50),
     enabled: !!partyId,
     refetchInterval: 5000,
   });
 
-  const requireApproval = party?.require_host_approval || false;
-  const visible = items.filter(i => i.status !== 'removed');
-  const playing = visible.find(i => i.status === 'playing');
-  const queued = visible.filter(i => i.status === 'queued').sort((a, b) => (b.votes_up || 0) - (b.votes_down || 0) - ((a.votes_up || 0) - (a.votes_down || 0)));
-  const rest = visible.filter(i => ['played', 'skipped'].includes(i.status));
-  const nextPosition = visible.length;
+  var requireApproval = party?.require_host_approval || false;
+  var visible = items.filter(i => i.status !== 'removed');
+  var playing = visible.find(i => i.status === 'playing');
+  var queued = visible.filter(i => i.status === 'queued').sort((a, b) => (b.votes_up || 0) - (b.votes_down || 0) - ((a.votes_up || 0) - (a.votes_down || 0)));
+  var rest = visible.filter(i => ['played', 'skipped'].includes(i.status));
+  var nextPosition = visible.length;
 
   return (
     <div className="space-y-2">

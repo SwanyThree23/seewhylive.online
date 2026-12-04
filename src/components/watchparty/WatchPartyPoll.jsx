@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 
 // ── Compact result bar ──────────────────────────────────────────────────────
 function ResultBar({ option, totalVotes, hasVoted, isMyVote }) {
-  const pct = totalVotes > 0 ? Math.round((option.votes / totalVotes) * 100) : 0;
+  var pct = totalVotes > 0 ? Math.round((option.votes / totalVotes) * 100) : 0;
   return (
     <div className="relative overflow-hidden rounded-lg"
       style={{ background: isMyVote ? 'rgba(212,175,55,0.12)' : 'rgba(255,255,255,0.04)', border: isMyVote ? '1px solid rgba(212,175,55,0.35)' : '1px solid rgba(255,255,255,0.08)' }}>
@@ -34,12 +34,12 @@ function ResultBar({ option, totalVotes, hasVoted, isMyVote }) {
 
 // ── Active poll viewer (for all members) ────────────────────────────────────
 function ActivePoll({ poll, currentUser, onVote }) {
-  const [chosen, setChosen] = useState(null);
-  const myVoteId = poll.my_votes?.[currentUser?.id];
-  const hasVoted = !!myVoteId;
-  const totalVotes = (poll.options || []).reduce((s, o) => s + (o.votes || 0), 0);
+  var [chosen, setChosen] = useState(null);
+  var myVoteId = poll.my_votes?.[currentUser?.id];
+  var hasVoted = !!myVoteId;
+  var totalVotes = (poll.options || []).reduce((s, o) => s + (o.votes || 0), 0);
 
-  const submit = () => {
+  var submit = () => {
     if (!chosen) return;
     onVote(poll.id, chosen);
     setChosen(null);
@@ -94,21 +94,21 @@ function ActivePoll({ poll, currentUser, onVote }) {
 
 // ── Host creator form ────────────────────────────────────────────────────────
 function PollCreator({ partyId, roomId, currentUser, onPollCreated }) {
-  const [open, setOpen] = useState(false);
-  const [question, setQuestion] = useState('');
-  const [options, setOptions] = useState(['', '']);
+  var [open, setOpen] = useState(false);
+  var [question, setQuestion] = useState('');
+  var [options, setOptions] = useState(['', '']);
 
-  const addOption = () => options.length < 6 && setOptions(p => [...p, '']);
-  const removeOption = (i) => options.length > 2 && setOptions(p => p.filter((_, idx) => idx !== i));
-  const updateOption = (i, v) => setOptions(p => p.map((x, idx) => idx === i ? v : x));
+  var addOption = () => options.length < 6 && setOptions(p => [...p, '']);
+  var removeOption = (i) => options.length > 2 && setOptions(p => p.filter((_, idx) => idx !== i));
+  var updateOption = (i, v) => setOptions(p => p.map((x, idx) => idx === i ? v : x));
 
-  const launch = async () => {
-    const validOpts = options.filter(o => o.trim());
+  var launch = async () => {
+    var validOpts = options.filter(o => o.trim());
     if (!question.trim() || validOpts.length < 2) {
       toast.error('Need a question and at least 2 options');
       return;
     }
-    const poll = {
+    var poll = {
       id: `poll_${Date.now()}`,
       question: question.trim(),
       options: validOpts.map((text, i) => ({ id: `o${i}`, text, votes: 0 })),
@@ -197,19 +197,19 @@ function PollCreator({ partyId, roomId, currentUser, onPollCreated }) {
 
 // ── Main widget ─────────────────────────────────────────────────────────────
 export default function WatchPartyPoll({ partyId, roomId, currentUser, isHost }) {
-  const [polls, setPolls] = useState([]);     // live polls from messages
-  const [closedIds, setClosedIds] = useState(new Set());
+  var [polls, setPolls] = useState([]);     // live polls from messages
+  var [closedIds, setClosedIds] = useState(new Set());
 
   // Subscribe to Message entity for new polls broadcast by host
   useEffect(() => {
     if (!partyId) return;
-    const unsub = base44.entities.Message.subscribe((event) => {
+    var unsub = base44.entities.Message.subscribe((event) => {
       if (event.type !== 'create') return;
-      const msg = event.data;
+      var msg = event.data;
       if (msg?.room_id !== (roomId || partyId)) return;
       if (msg?.message_type !== 'announcement') return;
       try {
-        const poll = JSON.parse(msg.content);
+        var poll = JSON.parse(msg.content);
         if (!poll?.question || !poll?.options) return;
         setPolls(prev => {
           if (prev.find(p => p.id === poll.id)) return prev;
@@ -220,7 +220,7 @@ export default function WatchPartyPoll({ partyId, roomId, currentUser, isHost })
     return unsub;
   }, [partyId, roomId]);
 
-  const handleVote = (pollId, optionId) => {
+  var handleVote = (pollId, optionId) => {
     if (!currentUser) return;
     setPolls(prev => prev.map(p => {
       if (p.id !== pollId) return p;
@@ -232,11 +232,11 @@ export default function WatchPartyPoll({ partyId, roomId, currentUser, isHost })
     }));
   };
 
-  const closeHostPoll = (pollId) => {
+  var closeHostPoll = (pollId) => {
     setClosedIds(prev => new Set([...prev, pollId]));
   };
 
-  const activePolls = polls.filter(p => !closedIds.has(p.id));
+  var activePolls = polls.filter(p => !closedIds.has(p.id));
 
   return (
     <div className="space-y-2">

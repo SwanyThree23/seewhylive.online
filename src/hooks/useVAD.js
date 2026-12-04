@@ -12,39 +12,39 @@ import { useState, useEffect, useRef } from 'react';
  *   // Pass `speaking` as speakingIds={speaking} to <GuestGrid>.
  */
 
-const POLL_MS  = 100;     // detection polling interval
-const FFT_SIZE = 256;     // AnalyserNode FFT resolution
-const DEFAULT_THRESHOLD = 14; // RMS out of 255 that counts as speaking
+var POLL_MS  = 100;     // detection polling interval
+var FFT_SIZE = 256;     // AnalyserNode FFT resolution
+var DEFAULT_THRESHOLD = 14; // RMS out of 255 that counts as speaking
 
 function rms(analyser) {
-  const buf = new Uint8Array(analyser.frequencyBinCount);
+  var buf = new Uint8Array(analyser.frequencyBinCount);
   analyser.getByteFrequencyData(buf);
-  let sum = 0;
+  var sum = 0;
   for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
   return Math.sqrt(sum / buf.length);
 }
 
 export function useVAD({ streams = {}, threshold = DEFAULT_THRESHOLD } = {}) {
-  const [speaking, setSpeaking] = useState({});
-  const nodesRef = useRef({}); // { userId: { ctx, analyser, source } }
-  const streamKeysRef = useRef('');
+  var [speaking, setSpeaking] = useState({});
+  var nodesRef = useRef({}); // { userId: { ctx, analyser, source } }
+  var streamKeysRef = useRef('');
 
   // Rebuild AudioContext nodes whenever the stream map changes
   useEffect(() => {
     // Key includes stream.id so reconnects (same user, new MediaStream) are detected
-    const nextKey = Object.entries(streams)
+    var nextKey = Object.entries(streams)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([uid, s]) => `${uid}:${s?.id ?? ''}`)
       .join(',');
     if (nextKey === streamKeysRef.current) return;
     streamKeysRef.current = nextKey;
 
-    const currentIds = new Set(Object.keys(streams));
-    const existingIds = new Set(Object.keys(nodesRef.current));
+    var currentIds = new Set(Object.keys(streams));
+    var existingIds = new Set(Object.keys(nodesRef.current));
 
     // Tear down nodes for removed streams or replaced streams (different stream.id)
     existingIds.forEach(id => {
-      const streamChanged = nodesRef.current[id]?.streamId !== streams[id]?.id;
+      var streamChanged = nodesRef.current[id]?.streamId !== streams[id]?.id;
       if (!currentIds.has(id) || streamChanged) {
         try {
           nodesRef.current[id].source.disconnect();
@@ -57,16 +57,16 @@ export function useVAD({ streams = {}, threshold = DEFAULT_THRESHOLD } = {}) {
     // Create nodes for new streams or replaced streams
     currentIds.forEach(id => {
       if (nodesRef.current[id]) return;
-      const stream = streams[id];
+      var stream = streams[id];
       if (!stream || !(stream instanceof MediaStream)) return;
       if (!stream.getAudioTracks().some(t => t.enabled && t.readyState !== 'ended')) return;
 
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const analyser = ctx.createAnalyser();
+        var ctx = new (window.AudioContext || window.webkitAudioContext)();
+        var analyser = ctx.createAnalyser();
         analyser.fftSize = FFT_SIZE;
         analyser.smoothingTimeConstant = 0.5;
-        const source = ctx.createMediaStreamSource(stream);
+        var source = ctx.createMediaStreamSource(stream);
         source.connect(analyser);
         nodesRef.current[id] = { ctx, analyser, source, streamId: stream.id };
       } catch {
@@ -77,14 +77,14 @@ export function useVAD({ streams = {}, threshold = DEFAULT_THRESHOLD } = {}) {
 
   // Polling loop — runs continuously, updates state only on change
   useEffect(() => {
-    const id = setInterval(() => {
-      const next = {};
+    var id = setInterval(() => {
+      var next = {};
       Object.entries(nodesRef.current).forEach(([uid, { analyser }]) => {
         try { next[uid] = rms(analyser) > threshold; } catch { next[uid] = false; }
       });
 
       setSpeaking(prev => {
-        const allSame = Object.keys(next).every(k => next[k] === prev[k])
+        var allSame = Object.keys(next).every(k => next[k] === prev[k])
           && Object.keys(prev).every(k => k in next);
         return allSame ? prev : next;
       });

@@ -4,22 +4,22 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Shield } from 'lucide-react';
 
-const OVERLAY = { position:'fixed', inset:0, zIndex:1000, background:'rgba(0,0,0,0.7)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 };
-const MODAL = { background:'#080B18', border:'1px solid rgba(255,255,255,0.1)', borderRadius:16, padding:24, width:'100%', maxWidth:480, boxShadow:'0 24px 64px rgba(0,0,0,0.8)' };
-const INPUT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
-const TEXTAREA_STYLE = { ...INPUT_STYLE, resize:'none', minHeight:80 };
-const SELECT_STYLE = { ...INPUT_STYLE };
-const LABEL_STYLE = { fontSize:13, fontWeight:600, display:'block', marginBottom:6, color:'rgba(255,255,255,0.8)' };
+var OVERLAY = { position:'fixed', inset:0, zIndex:1000, background:'rgba(0,0,0,0.7)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 };
+var MODAL = { background:'#080B18', border:'1px solid rgba(255,255,255,0.1)', borderRadius:16, padding:24, width:'100%', maxWidth:480, boxShadow:'0 24px 64px rgba(0,0,0,0.8)' };
+var INPUT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
+var TEXTAREA_STYLE = { ...INPUT_STYLE, resize:'none', minHeight:80 };
+var SELECT_STYLE = { ...INPUT_STYLE };
+var LABEL_STYLE = { fontSize:13, fontWeight:600, display:'block', marginBottom:6, color:'rgba(255,255,255,0.8)' };
 
 export default function ModerationActionModal({ isOpen, onClose, targetUser, roomId, communityId, moderatorId }) {
-  const [actionType, setActionType] = useState('');
-  const [reason, setReason] = useState('');
-  const [duration, setDuration] = useState('');
-  const [isPermanent, setIsPermanent] = useState(false);
-  const [notes, setNotes] = useState('');
-  const queryClient = useQueryClient();
+  var [actionType, setActionType] = useState('');
+  var [reason, setReason] = useState('');
+  var [duration, setDuration] = useState('');
+  var [isPermanent, setIsPermanent] = useState(false);
+  var [notes, setNotes] = useState('');
+  var queryClient = useQueryClient();
 
-  const actionMutation = useMutation({
+  var actionMutation = useMutation({
     mutationFn: async (actionData) => {
       return await base44.entities.ModerationAction.create(actionData);
     },
@@ -35,7 +35,7 @@ export default function ModerationActionModal({ isOpen, onClose, targetUser, roo
     },
   });
 
-  const resetForm = () => {
+  var resetForm = () => {
     setActionType('');
     setReason('');
     setDuration('');
@@ -43,13 +43,13 @@ export default function ModerationActionModal({ isOpen, onClose, targetUser, roo
     setNotes('');
   };
 
-  const handleSubmit = () => {
+  var handleSubmit = () => {
     if (!actionType || !reason.trim()) {
       toast.error('Please fill in required fields');
       return;
     }
 
-    const expiresAt = isPermanent || !duration
+    var expiresAt = isPermanent || !duration
       ? null
       : new Date(Date.now() + parseInt(duration) * 60000).toISOString();
 

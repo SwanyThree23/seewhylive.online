@@ -6,8 +6,8 @@ import { createPageUrl } from '../../utils';
 import { motion } from 'framer-motion';
 
 export default function RoomCard({ room, onJoin }) {
-  const isLive = room.status === 'live';
-  const isScheduled = room.status === 'scheduled';
+  var isLive = room.status === 'live';
+  var isScheduled = room.status === 'scheduled';
 
   return (
     <Link

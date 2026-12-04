@@ -1,8 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { Upload, Loader2, X } from 'lucide-react';
 
-const G = '#FFB800';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var BORDER = 'rgba(255,184,0,0.18)';
 
 /**
  * AssetDropZone — drag-and-drop image upload with preview + replace/clear.
@@ -16,18 +16,18 @@ export default function AssetDropZone({
   label = 'Drop product image',
   hint = 'Drag & drop or tap · background-free PNG works best',
 }) {
-  const [isDragging, setIsDragging] = useState(false);
-  const fileRef = useRef(null);
+  var [isDragging, setIsDragging] = useState(false);
+  var fileRef = useRef(null);
 
-  const handleDrop = (e) => {
+  var handleDrop = (e) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
+    var file = e.dataTransfer.files?.[0];
     if (file && file.type.startsWith('image/')) onUpload(file);
   };
 
-  const pickFile = () => fileRef.current?.click();
+  var pickFile = () => fileRef.current?.click();
 
   // ── Preview state ──
   if (imageUrl) {

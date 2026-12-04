@@ -9,10 +9,10 @@
 // //evil.com when assigned to location.href — an open redirect. So require the
 // resolved path to be exactly one leading slash (no "//" prefix, no backslash).
 export function safeReturnTo() {
-  const raw = new URLSearchParams(window.location.search).get("returnTo");
+  var raw = new URLSearchParams(window.location.search).get("returnTo");
   if (!raw) return "/";
   try {
-    const url = new URL(raw, window.location.origin);
+    var url = new URL(raw, window.location.origin);
     if (url.origin !== window.location.origin) return "/";
     // Strip app-bootstrap params: app-params.js persists these from the URL into
     // localStorage before the SDK initializes, so a crafted returnTo could
@@ -24,7 +24,7 @@ export function safeReturnTo() {
     for (const p of ["access_token", "clear_access_token", "app_id", "app_base_url", "functions_version", "from_url"]) {
       url.searchParams.delete(p);
     }
-    const path = url.pathname + url.search;
+    var path = url.pathname + url.search;
     if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\")) return "/";
     return path;
   } catch {

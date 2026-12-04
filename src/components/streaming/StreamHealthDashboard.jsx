@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown, AlertCircle } from 'lucide-react';
 
-const HealthMetric = ({ label, value, unit, status, trend }) => {
-  const statusColor = {
+var HealthMetric = ({ label, value, unit, status, trend }) => {
+  var statusColor = {
     excellent: '#00FF88',
     good: '#ffb800',
     warning: '#FFB800',
@@ -67,7 +67,7 @@ function lossStatus(pct) {
 }
 
 
-const EMPTY = {
+var EMPTY = {
   bitrate:   { value: null, unit: 'kbps', status: 'offline', trend: null, label: 'Bitrate' },
   fps:       { value: null, unit: 'fps',  status: 'offline', trend: null, label: 'FPS' },
   latency:   { value: null, unit: 'ms',   status: 'offline', trend: null, label: 'RTT' },
@@ -85,8 +85,8 @@ const EMPTY = {
  *   viewerCount    {number|null}            — live viewer count from DB (optional)
  */
 export default function StreamHealthDashboard({ isLive, peerConnection, viewerCount }) {
-  const [metrics, setMetrics] = useState(EMPTY);
-  const prevRef = useRef(null);
+  var [metrics, setMetrics] = useState(EMPTY);
+  var prevRef = useRef(null);
 
   useEffect(() => {
     if (!isLive || !peerConnection) {
@@ -94,22 +94,22 @@ export default function StreamHealthDashboard({ isLive, peerConnection, viewerCo
       return;
     }
 
-    let cancelled = false;
+    var cancelled = false;
 
-    const poll = async () => {
+    var poll = async () => {
       if (cancelled) return;
       try {
-        const report = await peerConnection.getStats();
+        var report = await peerConnection.getStats();
         if (cancelled) return;
 
-        let outboundBitrateKbps = 0;
-        let fps = 0;
-        let rttMs = 0;
-        let packetsLost = 0;
-        let packetsTotal = 0;
-        let frameWidth = 0, frameHeight = 0;
+        var outboundBitrateKbps = 0;
+        var fps = 0;
+        var rttMs = 0;
+        var packetsLost = 0;
+        var packetsTotal = 0;
+        var frameWidth = 0, frameHeight = 0;
 
-        const prev = prevRef.current;
+        var prev = prevRef.current;
 
         report.forEach(s => {
           if (s.type === 'outbound-rtp' && s.kind === 'video') {
@@ -118,10 +118,10 @@ export default function StreamHealthDashboard({ isLive, peerConnection, viewerCo
             frameHeight = s.frameHeight || frameHeight;
 
             if (prev) {
-              const p = prev.get(s.id);
+              var p = prev.get(s.id);
               if (p && s.timestamp !== p.timestamp) {
-                const bytesDiff = (s.bytesSent || 0) - (p.bytesSent || 0);
-                const secDiff   = (s.timestamp - p.timestamp) / 1000;
+                var bytesDiff = (s.bytesSent || 0) - (p.bytesSent || 0);
+                var secDiff   = (s.timestamp - p.timestamp) / 1000;
                 if (secDiff > 0) outboundBitrateKbps = Math.round((bytesDiff * 8) / secDiff / 1000);
               }
             }
@@ -139,10 +139,10 @@ export default function StreamHealthDashboard({ isLive, peerConnection, viewerCo
 
         prevRef.current = new Map(Array.from(report.entries()));
 
-        const lossPercent = packetsTotal > 0
+        var lossPercent = packetsTotal > 0
           ? +((packetsLost / packetsTotal) * 100).toFixed(1)
           : 0;
-        const resolution = frameWidth && frameHeight
+        var resolution = frameWidth && frameHeight
           ? `${frameWidth}×${frameHeight}`
           : null;
 
@@ -160,7 +160,7 @@ export default function StreamHealthDashboard({ isLive, peerConnection, viewerCo
     };
 
     poll();
-    const id = setInterval(poll, 2000);
+    var id = setInterval(poll, 2000);
     return () => { cancelled = true; clearInterval(id); };
   }, [isLive, peerConnection, viewerCount]);
 

@@ -4,10 +4,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Plus, X } from 'lucide-react';
 
-const ICON_OPTIONS = ['star', 'crown', 'flame', 'heart', 'zap', 'bronze', 'silver', 'gold', 'diamond'];
-const PRESET_COLORS = ['#cd7f32', '#aaa9ad', '#ffb800', '#FF8C00', '#FFB800', '#FF2040', '#00FF88', '#FFB800'];
+var ICON_OPTIONS = ['star', 'crown', 'flame', 'heart', 'zap', 'bronze', 'silver', 'gold', 'diamond'];
+var PRESET_COLORS = ['#cd7f32', '#aaa9ad', '#ffb800', '#FF8C00', '#FFB800', '#FF2040', '#00FF88', '#FFB800'];
 
-const TOGGLE_BENEFITS = [
+var TOGGLE_BENEFITS = [
   { key: 'has_early_access', label: 'Early Access to Streams' },
   { key: 'has_exclusive_rooms', label: 'Exclusive Room Entry' },
   { key: 'has_custom_badge', label: 'Custom Tier Badge in Chat' },
@@ -16,7 +16,7 @@ const TOGGLE_BENEFITS = [
   { key: 'priority_support', label: 'Priority Support' },
 ];
 
-const defaultForm = {
+var defaultForm = {
   name: '',
   description: '',
   price: '',
@@ -34,7 +34,7 @@ const defaultForm = {
   is_active: true,
 };
 
-const inputStyle = {
+var inputStyle = {
   width: '100%',
   padding: '10px 14px',
   background: 'rgba(3,3,10,0.85)',
@@ -48,9 +48,9 @@ const inputStyle = {
 };
 
 export default function TierEditor({ open, onClose, creatorId, existing }) {
-  const qc = useQueryClient();
-  const [form, setForm] = useState(defaultForm);
-  const [newBenefit, setNewBenefit] = useState('');
+  var qc = useQueryClient();
+  var [form, setForm] = useState(defaultForm);
+  var [newBenefit, setNewBenefit] = useState('');
 
   useEffect(() => {
     if (open) {
@@ -65,11 +65,11 @@ export default function TierEditor({ open, onClose, creatorId, existing }) {
     }
   }, [open, existing]);
 
-  const set = (key, val) => setForm(f => ({ ...f, [key]: val }));
+  var set = (key, val) => setForm(f => ({ ...f, [key]: val }));
 
-  const saveMutation = useMutation({
+  var saveMutation = useMutation({
     mutationFn: async () => {
-      const payload = {
+      var payload = {
         ...form,
         creator_id: creatorId,
         price: parseFloat(form.price) || 0,
@@ -96,13 +96,13 @@ export default function TierEditor({ open, onClose, creatorId, existing }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const addBenefit = () => {
+  var addBenefit = () => {
     if (!newBenefit.trim()) return;
     set('benefits', [...form.benefits, newBenefit.trim()]);
     setNewBenefit('');
   };
 
-  const removeBenefit = (i) => set('benefits', form.benefits.filter((_, idx) => idx !== i));
+  var removeBenefit = (i) => set('benefits', form.benefits.filter((_, idx) => idx !== i));
 
   if (!open) return null;
 

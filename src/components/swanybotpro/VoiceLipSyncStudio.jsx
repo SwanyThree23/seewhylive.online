@@ -6,13 +6,13 @@ import {
   AudioLines, Volume2, FileAudio, User,
 } from 'lucide-react';
 
-const G = '#FFB800';
-const TEAL = '#00F5FF';
-const BG = '#03030A';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var TEAL = '#00F5FF';
+var BG = '#03030A';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
-const EMOTIONS = [
+var EMOTIONS = [
   { id: 'neutral',  label: 'Neutral',  emoji: '😐' },
   { id: 'angry',    label: 'Angry',    emoji: '😠' },
   { id: 'surprised',label: 'Surprised',emoji: '😮' },
@@ -21,7 +21,7 @@ const EMOTIONS = [
   { id: 'whisper',  label: 'Whisper',  emoji: '🤫' },
 ];
 
-const AVATAR_PRESETS = [
+var AVATAR_PRESETS = [
   { id: 'cyber-host',    name: 'Cyber Host',     prompt: 'futuristic cyberpunk news anchor avatar, neon rim light, holographic studio, photorealistic cinematic portrait, head-and-shoulders framing' },
   { id: 'anime-idol',    name: 'Anime Idol',     prompt: 'stylized anime idol avatar, vibrant cel-shaded portrait, stage lighting, head-and-shoulders framing, expressive face' },
   { id: 'noir-detective',name: 'Noir Detective', prompt: 'film noir detective avatar, moody black-and-white cinematic portrait, venetian blind shadows, head-and-shoulders framing' },
@@ -41,45 +41,45 @@ function Section({ title, children, right, accent = G }) {
 }
 
 export default function VoiceLipSyncStudio() {
-  const [refAudio, setRefAudio] = useState(null);
-  const [transcript, setTranscript] = useState('');
-  const [emotion, setEmotion] = useState('neutral');
-  const [intensity, setIntensity] = useState(50);
-  const [avatarPreset, setAvatarPreset] = useState(AVATAR_PRESETS[0]);
-  const [avatarUrl, setAvatarUrl] = useState(null);
-  const [lipClipUrl, setLipClipUrl] = useState(null);
-  const [copied, setCopied] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  var [refAudio, setRefAudio] = useState(null);
+  var [transcript, setTranscript] = useState('');
+  var [emotion, setEmotion] = useState('neutral');
+  var [intensity, setIntensity] = useState(50);
+  var [avatarPreset, setAvatarPreset] = useState(AVATAR_PRESETS[0]);
+  var [avatarUrl, setAvatarUrl] = useState(null);
+  var [lipClipUrl, setLipClipUrl] = useState(null);
+  var [copied, setCopied] = useState(false);
+  var [recording, setRecording] = useState(false);
+  var [playing, setPlaying] = useState(false);
 
-  const fileRef = useRef(null);
-  const mediaRecRef = useRef(null);
-  const audioChunksRef = useRef([]);
-  const audioRef = useRef(null);
+  var fileRef = useRef(null);
+  var mediaRecRef = useRef(null);
+  var audioChunksRef = useRef([]);
+  var audioRef = useRef(null);
 
   // Upload reference voice
-  const uploadMutation = useMutation({
+  var uploadMutation = useMutation({
     mutationFn: async (file) => {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      var { file_url } = await base44.integrations.Core.UploadFile({ file });
       return file_url;
     },
     onSuccess: setRefAudio,
   });
 
-  const onUpload = useCallback((e) => {
-    const file = e.target.files?.[0];
+  var onUpload = useCallback((e) => {
+    var file = e.target.files?.[0];
     if (file) uploadMutation.mutate(file);
   }, [uploadMutation]);
 
   // Record reference voice in-browser
-  const startRecording = useCallback(async () => {
+  var startRecording = useCallback(async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream);
+      var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      var mr = new MediaRecorder(stream);
       audioChunksRef.current = [];
       mr.ondataavailable = (e) => { if (e.data.size) audioChunksRef.current.push(e.data); };
       mr.onstop = async () => {
-        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        var blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         stream.getTracks().forEach((t) => t.stop());
         uploadMutation.mutate(blob);
       };
@@ -91,7 +91,7 @@ export default function VoiceLipSyncStudio() {
     }
   }, [uploadMutation]);
 
-  const stopRecording = useCallback(() => {
+  var stopRecording = useCallback(() => {
     if (mediaRecRef.current && mediaRecRef.current.state !== 'inactive') {
       mediaRecRef.current.stop();
     }
@@ -99,18 +99,18 @@ export default function VoiceLipSyncStudio() {
   }, []);
 
   // Transcribe the reference audio to build a driving script
-  const transcribeMutation = useMutation({
+  var transcribeMutation = useMutation({
     mutationFn: async ({ audioUrl }) => {
-      const text = await base44.integrations.Core.TranscribeAudio({ audio_url: audioUrl });
+      var text = await base44.integrations.Core.TranscribeAudio({ audio_url: audioUrl });
       return text;
     },
     onSuccess: (text) => setTranscript(text || ''),
   });
 
   // LLM: rewrite the transcript with the chosen emotion
-  const emotionMutation = useMutation({
+  var emotionMutation = useMutation({
     mutationFn: async ({ text, emo, intensity }) => {
-      const res = await base44.integrations.Core.InvokeLLM({
+      var res = await base44.integrations.Core.InvokeLLM({
         prompt:
           `Rewrite the following spoken line so it reads as ${emo} (intensity ${intensity}/100). ` +
           `Keep meaning intact; only change tone, word choice, and pacing. ` +
@@ -128,22 +128,22 @@ export default function VoiceLipSyncStudio() {
   });
 
   // Generate the speaking avatar still
-  const avatarMutation = useMutation({
+  var avatarMutation = useMutation({
     mutationFn: async ({ prompt }) => {
-      const res = await base44.integrations.Core.GenerateImage({ prompt });
+      var res = await base44.integrations.Core.GenerateImage({ prompt });
       return res.url;
     },
     onSuccess: setAvatarUrl,
   });
 
   // Generate a short lip-synced clip from the avatar + emotional line
-  const lipClipMutation = useMutation({
+  var lipClipMutation = useMutation({
     mutationFn: async ({ avatarRef, line }) => {
-      const prompt =
+      var prompt =
         `A portrait shot of this character speaking the line with natural lip movement: "${line}". ` +
         `Emotion: ${emotion}, intensity ${intensity}/100. ` +
         `Subtle head motion, blink, expressive eyes, cinematic lighting, 4 seconds.`;
-      const res = await base44.integrations.Core.GenerateVideo({
+      var res = await base44.integrations.Core.GenerateVideo({
         prompt,
         duration: 4,
         aspect_ratio: '9:16',
@@ -154,10 +154,10 @@ export default function VoiceLipSyncStudio() {
     onSuccess: setLipClipUrl,
   });
 
-  const handleGenerateAll = async () => {
-    let line = transcript.trim();
+  var handleGenerateAll = async () => {
+    var line = transcript.trim();
     if (emotion !== 'neutral' && transcript.trim()) {
-      const res = await emotionMutation.mutateAsync({ text: transcript, emo: emotion, intensity });
+      var res = await emotionMutation.mutateAsync({ text: transcript, emo: emotion, intensity });
       line = res.line || line;
       setTranscript(line);
     }
@@ -165,14 +165,14 @@ export default function VoiceLipSyncStudio() {
     lipClipMutation.mutate({ avatarRef: avatarUrl, line: line || avatarPreset.name });
   };
 
-  const togglePlay = () => {
-    const a = audioRef.current;
+  var togglePlay = () => {
+    var a = audioRef.current;
     if (!a) return;
     if (a.paused) { a.play(); setPlaying(true); } else { a.pause(); setPlaying(false); }
   };
 
-  const buildExportPack = () => {
-    const lines = [
+  var buildExportPack = () => {
+    var lines = [
       '═══ ELEVENLABS / DECART LIPSYNC LIVE — EXPORT PACK ═══',
       'Pipeline:   Reference voice clone → emotional line → avatar still → lip-sync clip',
       `Voice ref:  ${refAudio || '(upload reference audio first)'}`,
@@ -197,7 +197,7 @@ export default function VoiceLipSyncStudio() {
     return lines.join('\n');
   };
 
-  const copyExport = async () => {
+  var copyExport = async () => {
     try {
       await navigator.clipboard.writeText(buildExportPack());
       setCopied(true);
@@ -205,9 +205,9 @@ export default function VoiceLipSyncStudio() {
     } catch {}
   };
 
-  const busy = uploadMutation.isPending || transcribeMutation.isPending ||
+  var busy = uploadMutation.isPending || transcribeMutation.isPending ||
     emotionMutation.isPending || avatarMutation.isPending || lipClipMutation.isPending;
-  const ready = !!refAudio;
+  var ready = !!refAudio;
 
   return (
     <div className="space-y-4">
@@ -270,7 +270,7 @@ export default function VoiceLipSyncStudio() {
           <p className="text-[10px] font-bold uppercase tracking-widest mt-3 mb-1.5" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>Emotion</p>
           <div className="grid grid-cols-6 gap-1.5">
             {EMOTIONS.map((e) => {
-              const active = emotion === e.id;
+              var active = emotion === e.id;
               return (
                 <button key={e.id} onClick={() => setEmotion(e.id)}
                   className="flex flex-col items-center gap-1 py-1.5 rounded-lg transition-all"
@@ -292,7 +292,7 @@ export default function VoiceLipSyncStudio() {
           <button
             onClick={async () => {
               if (!transcript.trim()) return;
-              const res = await emotionMutation.mutateAsync({ text: transcript, emo: emotion, intensity });
+              var res = await emotionMutation.mutateAsync({ text: transcript, emo: emotion, intensity });
               if (res.line) setTranscript(res.line);
             }}
             disabled={!transcript.trim() || emotionMutation.isPending}
@@ -314,7 +314,7 @@ export default function VoiceLipSyncStudio() {
         <p className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>Character avatar preset</p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
           {AVATAR_PRESETS.map((a) => {
-            const active = avatarPreset.id === a.id;
+            var active = avatarPreset.id === a.id;
             return (
               <button key={a.id} onClick={() => setAvatarPreset(a)}
                 className="flex flex-col items-start gap-1 p-2.5 rounded-xl text-left transition-all"

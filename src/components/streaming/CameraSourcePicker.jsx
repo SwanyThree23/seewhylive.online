@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const GOLD = '#FFB800';
-const BG2 = 'rgba(3,3,10,0.9)';
+var GOLD = '#FFB800';
+var BG2 = 'rgba(3,3,10,0.9)';
 
 /**
  * CameraSourcePicker
@@ -12,14 +12,14 @@ const BG2 = 'rgba(3,3,10,0.9)';
  */
 export default function CameraSourcePicker({ onSourceSelected, onSelect, onClose, currentDeviceId, currentStream }) {
   // In modal mode (onClose provided) start open immediately
-  const [devices, setDevices] = useState([]);
-  const [open, setOpen] = useState(!!onClose);
-  const [preview, setPreview] = useState(null);
-  const [selectedId, setSelectedId] = useState(currentDeviceId || '');
-  const [quality, setQuality] = useState('720p');
-  const videoRef = useRef(null);
+  var [devices, setDevices] = useState([]);
+  var [open, setOpen] = useState(!!onClose);
+  var [preview, setPreview] = useState(null);
+  var [selectedId, setSelectedId] = useState(currentDeviceId || '');
+  var [quality, setQuality] = useState('720p');
+  var videoRef = useRef(null);
 
-  const QUALITY_PRESETS = {
+  var QUALITY_PRESETS = {
     '480p':  { width: 854,  height: 480,  frameRate: 30, label: '480p SD' },
     '720p':  { width: 1280, height: 720,  frameRate: 30, label: '720p HD' },
     '1080p': { width: 1920, height: 1080, frameRate: 30, label: '1080p FHD' },
@@ -31,8 +31,8 @@ export default function CameraSourcePicker({ onSourceSelected, onSelect, onClose
       try {
         // Request permission first so labels are visible
         await navigator.mediaDevices.getUserMedia({ video: true, audio: false }).then(s => s.getTracks().forEach(t => t.stop()));
-        const all = await navigator.mediaDevices.enumerateDevices();
-        const videoDevices = all
+        var all = await navigator.mediaDevices.enumerateDevices();
+        var videoDevices = all
           .filter(d => d.kind === 'videoinput')
           .map(d => ({
             deviceId: d.deviceId,
@@ -45,7 +45,7 @@ export default function CameraSourcePicker({ onSourceSelected, onSelect, onClose
         setDevices(videoDevices);
         // Auto-select OBS if available and nothing selected
         if (!selectedId) {
-          const obs = videoDevices.find(d => d.isOBS);
+          var obs = videoDevices.find(d => d.isOBS);
           if (obs) setSelectedId(obs.deviceId);
           else if (videoDevices[0]) setSelectedId(videoDevices[0].deviceId);
         }
@@ -60,8 +60,8 @@ export default function CameraSourcePicker({ onSourceSelected, onSelect, onClose
   async function previewDevice(deviceId) {
     if (preview) { preview.getTracks().forEach(t => t.stop()); }
     try {
-      const preset = QUALITY_PRESETS[quality];
-      const stream = await navigator.mediaDevices.getUserMedia({
+      var preset = QUALITY_PRESETS[quality];
+      var stream = await navigator.mediaDevices.getUserMedia({
         video: { deviceId: { exact: deviceId }, width: { ideal: preset.width }, height: { ideal: preset.height }, frameRate: { ideal: preset.frameRate } },
         audio: false,
       });
@@ -78,14 +78,14 @@ export default function CameraSourcePicker({ onSourceSelected, onSelect, onClose
 
   async function confirmSelection() {
     if (!selectedId) return;
-    const preset = QUALITY_PRESETS[quality];
+    var preset = QUALITY_PRESETS[quality];
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      var stream = await navigator.mediaDevices.getUserMedia({
         video: { deviceId: { exact: selectedId }, width: { ideal: preset.width }, height: { ideal: preset.height }, frameRate: { ideal: preset.frameRate } },
         audio: false,
       });
       if (preview) preview.getTracks().forEach(t => t.stop());
-      const meta = { deviceId: selectedId, quality, label: devices.find(d => d.deviceId === selectedId)?.label };
+      var meta = { deviceId: selectedId, quality, label: devices.find(d => d.deviceId === selectedId)?.label };
       if (onSourceSelected) onSourceSelected(stream, meta);
       if (onSelect) onSelect(stream, meta);
       setOpen(false);
@@ -98,7 +98,7 @@ export default function CameraSourcePicker({ onSourceSelected, onSelect, onClose
     return () => { if (preview) preview.getTracks().forEach(t => t.stop()); };
   }, [preview]);
 
-  const selectedDevice = devices.find(d => d.deviceId === selectedId);
+  var selectedDevice = devices.find(d => d.deviceId === selectedId);
 
   return (
     <>

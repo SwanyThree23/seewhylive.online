@@ -1,13 +1,13 @@
 import React from 'react';
 import { Camera, MessageCircle } from 'lucide-react';
 
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const GOLD = '#FFB800';
-const PURPLE = '#8B5CF6';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var PURPLE = '#8B5CF6';
 
 export default function StoryboardFrame({ scene, index, aspect = '9:16' }) {
-  const n = scene.frame || index + 1;
-  const box = aspect === '16:9' ? { aspectRatio: '16 / 9' } : { aspectRatio: '9 / 16', maxWidth: 200 };
+  var n = scene.frame || index + 1;
+  var box = aspect === '16:9' ? { aspectRatio: '16 / 9' } : { aspectRatio: '9 / 16', maxWidth: 200 };
 
   return (
     <div className="rounded-2xl overflow-hidden"

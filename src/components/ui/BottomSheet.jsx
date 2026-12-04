@@ -2,8 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 
-const FONT = 'Barlow Condensed, sans-serif';
-const GOLD = '#D4AF37';
+var FONT = 'Barlow Condensed, sans-serif';
+var GOLD = '#D4AF37';
 
 /**
  * BottomSheet — mobile-native slide-up sheet.
@@ -20,7 +20,7 @@ export default function BottomSheet({ isOpen, onClose, title, children, maxHeigh
   // Lock body scroll while sheet is open
   useEffect(() => {
     if (isOpen) {
-      const prev = document.body.style.overflow;
+      var prev = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       return () => { document.body.style.overflow = prev; };
     }

@@ -4,34 +4,34 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, CheckCircle, ExternalLink, Loader2, DollarSign, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
+var GOLD = '#FFB800';
 
 export default function StripeConnectButton({ creatorId }) {
-  const qc = useQueryClient();
-  const [connecting, setConnecting] = useState(false);
+  var qc = useQueryClient();
+  var [connecting, setConnecting] = useState(false);
 
-  const { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
-  const { data: payout } = useQuery({
+  var { data: payout } = useQuery({
     queryKey: ['creator-payout', creatorId],
     queryFn: () => base44.entities.CreatorPayout.filter({ creator_id: creatorId }).then(r => r[0]),
     enabled: !!creatorId,
   });
 
-  const connectMutation = useMutation({
+  var connectMutation = useMutation({
     mutationFn: async () => {
       setConnecting(true);
       if (!currentUser?.email) throw new Error('User email required');
-      const res = await fetch('/api/connect/onboard', {
+      var res = await fetch('/api/connect/onboard', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: currentUser.email }),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
+        var err = await res.json().catch(() => ({}));
         throw new Error(err.error || 'Failed to connect Stripe');
       }
-      const result = await res.json();
+      var result = await res.json();
 
       if (payout?.id) {
         await base44.entities.CreatorPayout.update(payout.id, {
@@ -67,7 +67,7 @@ export default function StripeConnectButton({ creatorId }) {
     onError: () => { setConnecting(false); toast.error('Failed to connect Stripe. Please try again.'); },
   });
 
-  const disconnectMutation = useMutation({
+  var disconnectMutation = useMutation({
     mutationFn: async () => {
       if (payout?.id) {
         await base44.entities.CreatorPayout.update(payout.id, {
@@ -83,9 +83,9 @@ export default function StripeConnectButton({ creatorId }) {
     onError: () => toast.error('Failed to disconnect Stripe.'),
   });
 
-  const isConnected = payout?.stripe_connected;
+  var isConnected = payout?.stripe_connected;
 
-  const cardStyle = {
+  var cardStyle = {
     border: `2px solid ${isConnected ? '#00FF88' : 'rgba(255,184,0,0.25)'}`,
     borderRadius: 12,
     background: 'rgba(3,3,10,0.95)',

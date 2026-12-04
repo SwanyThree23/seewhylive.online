@@ -5,14 +5,14 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Lock, Users, DollarSign, Calendar, Trash2 } from 'lucide-react';
 
-const G = '#FFB800';
-const BG = '#03030A';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var BG = '#03030A';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
 export default function PayPerViewManager({ roomId }) {
-  const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({
+  var [showForm, setShowForm] = useState(false);
+  var [formData, setFormData] = useState({
     title: '',
     description: '',
     price: 9.99,
@@ -20,9 +20,9 @@ export default function PayPerViewManager({ roomId }) {
     duration_minutes: 60,
     max_participants: null,
   });
-  const queryClient = useQueryClient();
+  var queryClient = useQueryClient();
 
-  const { data: ppvEvents } = useQuery({
+  var { data: ppvEvents } = useQuery({
     queryKey: ['ppvEvents', roomId],
     queryFn: () =>
       base44.entities.PayPerViewEvent.filter(
@@ -33,10 +33,10 @@ export default function PayPerViewManager({ roomId }) {
     enabled: !!roomId,
   });
 
-  const createPPVMutation = useMutation({
+  var createPPVMutation = useMutation({
     mutationFn: async (data) => {
-      const user = await base44.auth.me();
-      const event = await base44.entities.PayPerViewEvent.create({
+      var user = await base44.auth.me();
+      var event = await base44.entities.PayPerViewEvent.create({
         ...data,
         room_id: roomId,
         status: 'upcoming',

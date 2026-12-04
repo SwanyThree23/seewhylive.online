@@ -5,20 +5,20 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Heart, Share2, Eye, TrendingUp, Users, Play, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD   = '#FFB800';
-const BURG   = '#2A2A48';
-const OBS    = '#07050A';
-const DIM    = 'rgba(255,255,255,0.4)';
+var GOLD   = '#FFB800';
+var BURG   = '#2A2A48';
+var OBS    = '#07050A';
+var DIM    = 'rgba(255,255,255,0.4)';
 
 function engagementScore(clip) {
   return (clip.view_count || 0) + (clip.share_count || 0) * 5 + (clip.like_count || 0) * 3;
 }
 
 function MomentCard({ clip, currentUserId, onLike }) {
-  const dur = clip.duration_seconds || 30;
-  const minutes = Math.floor(dur / 60);
-  const seconds = String(dur % 60).padStart(2, '0');
-  const liked = clip.liked_by?.includes?.(currentUserId);
+  var dur = clip.duration_seconds || 30;
+  var minutes = Math.floor(dur / 60);
+  var seconds = String(dur % 60).padStart(2, '0');
+  var liked = clip.liked_by?.includes?.(currentUserId);
 
   return (
     <motion.div
@@ -121,7 +121,7 @@ function MomentCard({ clip, currentUserId, onLike }) {
           </button>
           <button
             onClick={() => {
-              const url = `${window.location.origin}/moments/${clip.id}`;
+              var url = `${window.location.origin}/moments/${clip.id}`;
               if (navigator.share) {
                 navigator.share({ title: clip.title || 'Moment', url }).catch(() => {});
               } else {
@@ -149,23 +149,23 @@ function MomentCard({ clip, currentUserId, onLike }) {
  * Props: { currentUserId, followingIds }
  */
 export default function MomentsFeed({ currentUserId, followingIds = [] }) {
-  const [mode, setMode] = useState(() => { try { return localStorage.getItem('moments_tab') || 'trending'; } catch { return 'trending'; } });
-  const qc = useQueryClient();
+  var [mode, setMode] = useState(() => { try { return localStorage.getItem('moments_tab') || 'trending'; } catch { return 'trending'; } });
+  var qc = useQueryClient();
 
-  const { data: allClips = [], isLoading } = useQuery({
+  var { data: allClips = [], isLoading } = useQuery({
     queryKey: ['moments-all'],
     queryFn: () => base44.entities.StreamClip.list('-created_date', 80),
     refetchInterval: 30000,
   });
 
   // Atomic like via optimistic update + RPC
-  const likeMutation = useMutation({
+  var likeMutation = useMutation({
     mutationFn: async (clip) => {
-      const alreadyLiked = clip.liked_by?.includes?.(currentUserId);
-      const newLikedBy = alreadyLiked
+      var alreadyLiked = clip.liked_by?.includes?.(currentUserId);
+      var newLikedBy = alreadyLiked
         ? (clip.liked_by || []).filter(id => id !== currentUserId)
         : [...(clip.liked_by || []), currentUserId];
-      const delta = alreadyLiked ? -1 : 1;
+      var delta = alreadyLiked ? -1 : 1;
       return base44.entities.StreamClip.update(clip.id, {
         liked_by: newLikedBy,
         like_count: Math.max(0, (clip.like_count || 0) + delta),
@@ -173,8 +173,8 @@ export default function MomentsFeed({ currentUserId, followingIds = [] }) {
     },
     onMutate: async (clip) => {
       await qc.cancelQueries({ queryKey: ['moments-all'] });
-      const prev = qc.getQueryData(['moments-all']);
-      const alreadyLiked = clip.liked_by?.includes?.(currentUserId);
+      var prev = qc.getQueryData(['moments-all']);
+      var alreadyLiked = clip.liked_by?.includes?.(currentUserId);
       qc.setQueryData(['moments-all'], (old) =>
         (old || []).map(c => c.id !== clip.id ? c : {
           ...c,
@@ -190,7 +190,7 @@ export default function MomentsFeed({ currentUserId, followingIds = [] }) {
     onSettled: () => qc.invalidateQueries({ queryKey: ['moments-all'] }),
   });
 
-  const sorted = useCallback(() => {
+  var sorted = useCallback(() => {
     if (mode === 'following') {
       return allClips
         .filter(c => followingIds.includes(c.creator_id))
@@ -202,7 +202,7 @@ export default function MomentsFeed({ currentUserId, followingIds = [] }) {
       .sort((a, b) => engagementScore(b) - engagementScore(a));
   }, [allClips, mode, followingIds]);
 
-  const clips = sorted();
+  var clips = sorted();
 
   return (
     <div style={{ padding: '0 0 24px' }}>

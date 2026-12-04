@@ -1,31 +1,31 @@
 // Inspired by react-hot-toast library
 import { useState, useEffect } from "react";
 
-const TOAST_LIMIT = 20;
-const TOAST_REMOVE_DELAY = 1000000;
+var TOAST_LIMIT = 20;
+var TOAST_REMOVE_DELAY = 1000000;
 
-const actionTypes = {
+var actionTypes = {
   ADD_TOAST: "ADD_TOAST",
   UPDATE_TOAST: "UPDATE_TOAST",
   DISMISS_TOAST: "DISMISS_TOAST",
   REMOVE_TOAST: "REMOVE_TOAST",
 };
 
-let count = 0;
+var count = 0;
 
 function genId() {
   count = (count + 1) % Number.MAX_VALUE;
   return count.toString();
 }
 
-const toastTimeouts = new Map();
+var toastTimeouts = new Map();
 
-const addToRemoveQueue = (toastId) => {
+var addToRemoveQueue = (toastId) => {
   if (toastTimeouts.has(toastId)) {
     return;
   }
 
-  const timeout = setTimeout(() => {
+  var timeout = setTimeout(() => {
     toastTimeouts.delete(toastId);
     dispatch({
       type: actionTypes.REMOVE_TOAST,
@@ -36,8 +36,8 @@ const addToRemoveQueue = (toastId) => {
   toastTimeouts.set(toastId, timeout);
 };
 
-const _clearFromRemoveQueue = (toastId) => {
-  const timeout = toastTimeouts.get(toastId);
+var _clearFromRemoveQueue = (toastId) => {
+  var timeout = toastTimeouts.get(toastId);
   if (timeout) {
     clearTimeout(timeout);
     toastTimeouts.delete(toastId);
@@ -61,7 +61,7 @@ export const reducer = (state, action) => {
       };
 
     case actionTypes.DISMISS_TOAST: {
-      const { toastId } = action;
+      var { toastId } = action;
 
       // ! Side effects ! - This could be extracted into a dismissToast() action,
       // but I'll keep it here for simplicity
@@ -99,9 +99,9 @@ export const reducer = (state, action) => {
   }
 };
 
-const listeners = [];
+var listeners = [];
 
-let memoryState = { toasts: [] };
+var memoryState = { toasts: [] };
 
 function dispatch(action) {
   memoryState = reducer(memoryState, action);
@@ -111,15 +111,15 @@ function dispatch(action) {
 }
 
 function toast({ ...props }) {
-  const id = genId();
+  var id = genId();
 
-  const update = (props) =>
+  var update = (props) =>
     dispatch({
       type: actionTypes.UPDATE_TOAST,
       toast: { ...props, id },
     });
 
-  const dismiss = () =>
+  var dismiss = () =>
     dispatch({ type: actionTypes.DISMISS_TOAST, toastId: id });
 
   dispatch({
@@ -142,12 +142,12 @@ function toast({ ...props }) {
 }
 
 function useToast() {
-  const [state, setState] = useState(memoryState);
+  var [state, setState] = useState(memoryState);
 
   useEffect(() => {
     listeners.push(setState);
     return () => {
-      const index = listeners.indexOf(setState);
+      var index = listeners.indexOf(setState);
       if (index > -1) {
         listeners.splice(index, 1);
       }

@@ -46,11 +46,11 @@ function InviteCard({ invite, onRevoke, origin }) {
   var isExpired = expires && expires < new Date();
 
   var downloadQR = function() {
-    const svg = document.getElementById(`qr-${invite.id}`);
+    var svg = document.getElementById(`qr-${invite.id}`);
     if (!svg) return;
-    const xml = new XMLSerializer().serializeToString(svg);
-    const blob = new Blob([xml], { type: 'image/svg+xml' });
-    const a = document.createElement('a');
+    var xml = new XMLSerializer().serializeToString(svg);
+    var blob = new Blob([xml], { type: 'image/svg+xml' });
+    var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `seewhy-invite-${invite.token.slice(0, 6)}.svg`;
     a.click();
@@ -149,8 +149,8 @@ function InviteCard({ invite, onRevoke, origin }) {
   );
 }
 
-const ROLES = ['guest', 'co-host', 'speaker'];
-const EXPIRY_OPTIONS = [
+var ROLES = ['guest', 'co-host', 'speaker'];
+var EXPIRY_OPTIONS = [
   { label: '1 hour', ms: 60 * 60 * 1000 },
   { label: '24 hours', ms: 24 * 60 * 60 * 1000 },
   { label: '7 days', ms: 7 * 24 * 60 * 60 * 1000 },
