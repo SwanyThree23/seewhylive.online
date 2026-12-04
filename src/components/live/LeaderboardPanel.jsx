@@ -176,14 +176,14 @@ export default function LeaderboardPanel({ roomId, currentUserId }) {
       }
 
       case 'badges':
-        return badges?.length ? (
+        return badges && badges.length ? (
           <div className="grid grid-cols-4 gap-2">
             {badges.map((badge, idx) => (
               <motion.div key={badge.id} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: idx * 0.05 }}
                 className="flex flex-col items-center p-2 rounded-lg text-center"
                 style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${BORDER}` }}>
                 <div className="text-xl mb-1">{BADGE_ICONS[badge.badge_type] || '🏅'}</div>
-                <p className="text-[10px] font-bold text-white truncate leading-tight">{badge.title || badge.badge_type?.replace(/_/g, ' ')}</p>
+                <p className="text-[10px] font-bold text-white truncate leading-tight">{badge.title || (badge.badge_type && badge.badge_type.replace(/_/g, ' '))}</p>
               </motion.div>
             ))}
           </div>

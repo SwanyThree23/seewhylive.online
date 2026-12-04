@@ -28,7 +28,7 @@ export default function PKInviteModal({ isOpen, onClose, creators }) {
   var [title, setTitle] = useState('');
   var [loading, setLoading] = useState(false);
 
-  var handleInvite = async () => {
+  var handleInvite = async function() {
     if (!selectedChallenger || !title) {
       toast.error('Fill in all fields');
       return;
@@ -56,6 +56,8 @@ export default function PKInviteModal({ isOpen, onClose, creators }) {
 
   if (!isOpen) return null;
 
+  var creatorsList = creators || [];
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -70,7 +72,7 @@ export default function PKInviteModal({ isOpen, onClose, creators }) {
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        style={{ borderRadius: 12, padding: 24, maxWidth: 448, width: '100%', background: PANEL, border: `1px solid ${BORDER}` }}
+        style={{ borderRadius: 12, padding: 24, maxWidth: 448, width: '100%', background: PANEL, border: '1px solid ' + BORDER }}
       >
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
@@ -96,7 +98,7 @@ export default function PKInviteModal({ isOpen, onClose, creators }) {
             <input
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={function(e) { setTitle(e.target.value); }}
               placeholder="e.g., Ultimate Showdown"
               style={inputStyle}
             />
@@ -106,14 +108,14 @@ export default function PKInviteModal({ isOpen, onClose, creators }) {
           <div>
             <label className="text-xs font-bold text-white/60 block mb-2">Challenge</label>
             <div className="space-y-1 max-h-32 overflow-y-auto">
-              {creators?.map((creator) => (
+              {creatorsList.map(function(creator) { return (
                 <motion.button
                   key={creator.id}
-                  onClick={() => setSelectedChallenger(creator.id)}
+                  onClick={function() { setSelectedChallenger(creator.id); }}
                   className="w-full p-2 rounded text-left text-xs transition-all flex items-center gap-3"
                   style={{
-                    background: selectedChallenger === creator.id ? `${G}20` : 'rgba(255,255,255,0.03)',
-                    border: selectedChallenger === creator.id ? `1px solid ${G}` : `1px solid ${BORDER}`,
+                    background: selectedChallenger === creator.id ? G + '20' : 'rgba(255,255,255,0.03)',
+                    border: selectedChallenger === creator.id ? '1px solid ' + G : '1px solid ' + BORDER,
                     color: selectedChallenger === creator.id ? G : '#fff',
                   }}
                 >
@@ -131,7 +133,7 @@ export default function PKInviteModal({ isOpen, onClose, creators }) {
                     <p className="text-[10px] opacity-50">{creator.follower_count || 0} followers</p>
                   </div>
                 </motion.button>
-              ))}
+              ); })}
             </div>
           </div>
 
@@ -140,7 +142,7 @@ export default function PKInviteModal({ isOpen, onClose, creators }) {
             <label className="text-xs font-bold text-white/60 block mb-1">Duration</label>
             <select
               value={duration}
-              onChange={(e) => setDuration(e.target.value)}
+              onChange={function(e) { setDuration(e.target.value); }}
               style={selectStyle}
             >
               <option value="60">1 minute</option>

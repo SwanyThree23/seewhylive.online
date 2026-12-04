@@ -49,7 +49,7 @@ function VideoPane({ stream, label, mirrored, isLocal, score, side, noVideo, con
     if (!ref.current) return;
     if (ref.current.srcObject !== ((stream != null ? stream : null))) {
       ref.current.srcObject = (stream != null ? stream : null);
-      if (stream) ref.current.play?.().catch(function() {});
+      if (stream && ref.current.play) ref.current.play().catch(function() {});
     }
   }, [stream]);
 
@@ -259,7 +259,7 @@ export default function FaceToFaceRoom({
 
   var handleLeave = function() {
     leaveRoom();
-    onLeave?.();
+    if (onLeave) onLeave();
   };
 
   // Scores

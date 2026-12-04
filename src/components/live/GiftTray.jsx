@@ -90,7 +90,7 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
 
   // Find most popular gift
   var mostPopularId = gifts.length > 0
-    ? gifts.reduce((best, g) => (g.times_sent || 0) > (best.times_sent || 0) ? g : best, gifts[0])?.id
+    ? (function() { var _best = gifts.reduce(function(best, g) { return (g.times_sent || 0) > (best.times_sent || 0) ? g : best; }, gifts[0]); return _best && _best.id; })()
     : null;
 
   // Aggregate senders for leaderboard
@@ -120,7 +120,7 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
       await base44.entities.AnimatedGift.update(gift.id, { times_sent: (gift.times_sent || 0) + multiplier }).catch(function() {});
     },
     onSuccess: function(_, gift) {
-      navigator.vibrate?.([40, 20, 60, 20, 100]);
+      if (navigator.vibrate) navigator.vibrate([40, 20, 60, 20, 100]);
 
       // Combo detection: same gift within 8 seconds
       var now = Date.now();

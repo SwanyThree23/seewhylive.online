@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 var POLL_COLORS = ['#FF2040', '#FFB800', '#FF8C00', '#CC7755', '#FFB800'];
 
 var PollResultsChart = ({ poll, votes }) => {
-  if (!poll?.options) return null;
+  if (!poll || !poll.options) return null;
 
   var data = poll.options.map((option, i) => ({
     name: option,
@@ -119,7 +119,7 @@ var PollCard = ({ poll, votes, isHost, isPinned, onPin, onClose, hasVoted, onVot
       {/* Voting options (only if active and not voted) */}
       {isActive && !hasVoted && (
         <div className="space-y-1">
-          {poll.options?.map((option, i) => (
+          {poll.options && poll.options.map(function(option, i) { return (
             <button
               key={i}
               onClick={() => setSelectedOption(i)}
@@ -131,7 +131,7 @@ var PollCard = ({ poll, votes, isHost, isPinned, onPin, onClose, hasVoted, onVot
             >
               {option}
             </button>
-          ))}
+          ); })}
           {selectedOption !== null && (
             <button
               onClick={handleVote}
@@ -189,7 +189,7 @@ export default function InteractivePollingSystem({ roomId, isHost, currentUser }
   // Subscribe to real-time polls
   useEffect(() => {
     var unsubscribe = base44.entities.Poll.subscribe((event) => {
-      if (event.data?.room_id !== roomId) return;
+      if (!event.data || event.data.room_id !== roomId) return;
       if (event.type === 'create') {
         setPolls(prev => [event.data, ...prev]);
         // Announce new poll
@@ -217,7 +217,7 @@ export default function InteractivePollingSystem({ roomId, isHost, currentUser }
       }
       return base44.entities.Poll.create({
         room_id: roomId,
-        host_id: currentUser?.id,
+        host_id: currentUser && currentUser.id,
         question: newQuestion,
         options: newOptions.filter(o => o.trim()),
         status: 'active',
@@ -243,14 +243,14 @@ export default function InteractivePollingSystem({ roomId, isHost, currentUser }
 
   var voteMutation = useMutation({
     mutationFn: async (pollId, optionIndex) => {
-      var existingVote = allVotes.find(v => v.poll_id === pollId && v.user_id === currentUser?.id);
+      var existingVote = allVotes.find(function(v) { return v.poll_id === pollId && v.user_id === (currentUser && currentUser.id); });
       if (existingVote) {
         throw new Error('You already voted on this poll');
       }
       return base44.entities.PollVote.create({
         room_id: roomId,
         poll_id: pollId,
-        user_id: currentUser?.id,
+        user_id: currentUser && currentUser.id,
         option_index: optionIndex,
       });
     },

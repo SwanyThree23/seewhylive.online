@@ -23,7 +23,7 @@ export default function RoomBrandingEditor({ roomData, onBrandingChange, isHost 
   };
 
   var handleSave = function() {
-    onBrandingChange?.(branding);
+    onBrandingChange && onBrandingChange(branding);
     setOpen(false);
   };
 

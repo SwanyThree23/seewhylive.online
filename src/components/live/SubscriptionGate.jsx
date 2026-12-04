@@ -25,7 +25,7 @@ export default function SubscriptionGate({ creatorId, roomId }) {
             viewer_id: user.id,
             creator_id: creatorId,
           });
-          setUserSubscription(sub?.[0]);
+          setUserSubscription(sub && sub[0]);
         }
       } catch (error) {
       }
@@ -50,7 +50,7 @@ export default function SubscriptionGate({ creatorId, roomId }) {
         viewer_id: user.id,
         creator_id: creatorId,
       });
-      setUserSubscription(sub?.[0]);
+      setUserSubscription(sub && sub[0]);
     } catch (error) {
     }
   };

@@ -30,7 +30,7 @@ export default function ZEGOSettingsDrawer({ roomId, streamKey, onClose }) {
   var audienceUrl = window.location.origin + "/SeeWhyLIVEv17?roomID=" + roomId + "&role=audience";
 
   function copy(text, label) {
-    navigator.clipboard?.writeText(text).then(function() {
+    navigator.clipboard && navigator.clipboard.writeText(text).then(function() {
       setCopied(label);
       setTimeout(() => setCopied(""), 2000);
     });

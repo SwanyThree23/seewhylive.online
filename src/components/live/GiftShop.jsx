@@ -197,7 +197,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
         message:     `${bundle.label} ${emojis}`,
       });
       toast.success(`${bundle.label} sent to ${creatorName}!`);
-      onGiftSent?.(bundleGifts[0], user);
+      if (onGiftSent) onGiftSent(bundleGifts[0], user);
       var entry = { ...bundleGifts[0], label: bundle.label, qty: bundleGifts.length, sentAt: Date.now() };
       setRecentSent(prev => [entry, ...prev].slice(0, 4));
       setTimeout(() => setRecentSent(prev => prev.filter(r => r.sentAt !== entry.sentAt)), 30000);
@@ -236,7 +236,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
         }).catch(function() {}),
       ]);
       toast.success(`${selected.emoji} ${qty > 1 ? `x${qty} ` : ''}${selected.name} sent to ${creatorName}!`);
-      onGiftSent?.(selected, user);
+      if (onGiftSent) onGiftSent(selected, user);
       var entry = { ...selected, qty, sentAt: Date.now() };
       setRecentSent(prev => [entry, ...prev].slice(0, 4));
       setTimeout(() => setRecentSent(prev => prev.filter(r => r.sentAt !== entry.sentAt)), 30000);

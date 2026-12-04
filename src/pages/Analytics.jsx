@@ -80,35 +80,33 @@ var TABS = ['revenue', 'rooms', 'engagement', 'platform'];
 
 export default function AnalyticsPage() {
   var [activeTab, setActiveTab] = useState('revenue');
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, roomId);
-
-
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var [searchParams] = useSearchParams();
   var roomId = searchParams.get('room_id');
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, roomId);
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['analyticsRooms', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id) }),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id) }); },
     enabled: !!user,
   });
   var { data: transactions = [] } = useQuery({
     queryKey: ['analyticsTransactions', (user && user.id)],
-    queryFn: () => base44.entities.Transaction.filter({ recipient_id: (user && user.id) }, '-created_date', 100),
+    queryFn: function() { return base44.entities.Transaction.filter({ recipient_id: (user && user.id) }, '-created_date', 100); },
     enabled: !!user,
   });
   var { data: subscriptions = [] } = useQuery({
     queryKey: ['analyticsSubscriptions', (user && user.id)],
-    queryFn: () => base44.entities.Subscription.filter({ creator_id: (user && user.id) }),
+    queryFn: function() { return base44.entities.Subscription.filter({ creator_id: (user && user.id) }); },
     enabled: !!user,
   });
   var { data: messages = [] } = useQuery({
     queryKey: ['analyticsMessages'],
-    queryFn: () => base44.entities.Message.list('-created_date', 200),
+    queryFn: function() { return base44.entities.Message.list('-created_date', 200); },
   });
   var { data: allUsers = [] } = useQuery({
     queryKey: ['analyticsAllUsers'],
-    queryFn: () => base44.entities.User.list('-created_date', 200),
+    queryFn: function() { return base44.entities.User.list('-created_date', 200); },
     enabled: (user && user.role) === 'admin',
   });
 

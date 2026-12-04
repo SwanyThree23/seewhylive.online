@@ -40,13 +40,13 @@ function CreatePollModal({ roomId, communityId, userId, onClose, onCreated }) {
     onSuccess: (poll) => {
       qc.invalidateQueries({ queryKey: ['livepoll', roomId] });
       toast.success('Poll created!');
-      onCreated?.();
+      onCreated && onCreated();
       onClose();
       if (userId) {
         base44.entities.Activity.create({
           user_id: userId,
           type: 'milestone',
-          title: `Created live poll: ${poll?.question || form.question || 'Poll'}`,
+          title: `Created live poll: ${poll && poll.question || form.question || 'Poll'}`,
         }).catch(() => {});
       }
     },
@@ -101,9 +101,9 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
     refetchInterval: 5000,
   });
   var { data: myVotes = [] } = useQuery({
-    queryKey: ['myvotes', roomId, currentUser?.id],
-    queryFn: () => base44.entities.PollVote.filter({ room_id: roomId, user_id: currentUser?.id }),
-    enabled: !!roomId && !!currentUser?.id,
+    queryKey: ['myvotes', roomId, currentUser && currentUser.id],
+    queryFn: () => base44.entities.PollVote.filter({ room_id: roomId, user_id: currentUser && currentUser.id }),
+    enabled: !!roomId && !!currentUser && currentUser.id,
     refetchInterval: 5000,
   });
 
@@ -112,7 +112,7 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
       await base44.entities.PollVote.create({
         poll_id: poll.id,
         room_id: roomId,
-        user_id: currentUser?.id,
+        user_id: currentUser && currentUser.id,
         option_index: optionIndex,
       });
       var opts = Array.isArray(poll.options) ? [...poll.options] : [];
@@ -146,7 +146,7 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
       }).join(' | ');
       await base44.entities.Message.create({
         room_id: roomId,
-        user_id: currentUser?.id,
+        user_id: currentUser && currentUser.id,
         user_name: 'System',
         content: `📊 Poll Results — "${poll.question}": ${results}`,
         type: 'system',
@@ -157,7 +157,7 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
   });
 
   var activePoll = polls[0];
-  var currentTotal = activePoll?.total_votes || 0;
+  var currentTotal = activePoll && activePoll.total_votes || 0;
   useEffect(() => {
     if (currentTotal > prevTotalRef.current) {
       setVoteFlash(currentTotal);
@@ -169,12 +169,12 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
 
   if (!activePoll && !isHost) return null;
 
-  var opts = Array.isArray(activePoll?.options) ? activePoll.options : [];
-  var total = activePoll?.total_votes || 1;
-  var myVoteForPoll = myVotes.find(v => v.poll_id === activePoll?.id);
+  var opts = Array.isArray(activePoll && activePoll.options) ? activePoll.options : [];
+  var total = activePoll && activePoll.total_votes || 1;
+  var myVoteForPoll = myVotes.find(v => v.poll_id === activePoll && activePoll.id);
   var winnerIdx = opts.reduce((max, o, i) => {
     var v = typeof o === 'object' ? (o.votes || 0) : 0;
-    var mv = typeof opts[max] === 'object' ? (opts[max]?.votes || 0) : 0;
+    var mv = typeof opts[max] === 'object' ? ((opts[max] && opts[max].votes) || 0) : 0;
     return v > mv ? i : max;
   }, 0);
 
@@ -184,7 +184,7 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
         {showCreate && (
           <CreatePollModal
             roomId={roomId}
-            userId={currentUser?.id}
+            userId={currentUser && currentUser.id}
             onClose={() => setShowCreate(false)}
           />
         )}
@@ -239,7 +239,7 @@ export default function LivePollWidget({ roomId, currentUser, isHost }) {
                         var votes = typeof opt === 'object' ? (opt.votes || 0) : 0;
                         var pct = Math.round((votes / total) * 100);
                         var isWinner = i === winnerIdx && votes > 0;
-                        var hasVoted = myVoteForPoll?.option_index === i;
+                        var hasVoted = myVoteForPoll && myVoteForPoll.option_index === i;
 
                         return (
                           <button key={i}

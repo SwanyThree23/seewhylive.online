@@ -65,7 +65,7 @@ export default function LoveTap({ roomId, user, creatorId, creatorName }) {
     spawnParticles();
     showPopup();
     setLocalTotal(prev => prev + 0.01);
-    if (roomId && user?.id) {
+    if (roomId && user && user.id) {
       base44.entities.TipAlert.create({
         room_id:    roomId,
         sender_id:  user.id,
@@ -83,7 +83,7 @@ export default function LoveTap({ roomId, user, creatorId, creatorName }) {
   }, []);
 
   var handlePointerDown = useCallback(() => {
-    if (!user?.id) return;
+    if (!user && user.id) return;
     holdTimer.current = setTimeout(() => {
       setRapidMode(true);
       fireTap();
@@ -92,7 +92,7 @@ export default function LoveTap({ roomId, user, creatorId, creatorName }) {
   }, [user, fireTap]);
 
   var handlePointerUp = useCallback(() => {
-    if (!user?.id) {
+    if (!user && user.id) {
       setShowTooltip(true);
       setTimeout(() => setShowTooltip(false), 2000);
       return;
@@ -110,7 +110,7 @@ export default function LoveTap({ roomId, user, creatorId, creatorName }) {
 
   useEffect(() => () => { clearTimeout(holdTimer.current); clearInterval(rapidTimer.current); }, []);
 
-  var disabled = !user?.id;
+  var disabled = !user && user.id;
 
   return (
     <div style={{ position: 'fixed', bottom: 100, left: 16, zIndex: 40, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>

@@ -11,23 +11,23 @@ var RED = '#EF4444';
 function Waveform({ color }) {
   return (
     <div className="flex items-end justify-center gap-[2px] h-4">
-      {[0, 1, 2, 3, 4].map(i => (
+      {[0, 1, 2, 3, 4].map(function(i) { return (
         <motion.div
           key={i}
           animate={{ height: [3, 12, 6, 10, 3] }}
           transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.08, ease: 'easeInOut' }}
           style={{ width: 2, background: color, borderRadius: 2 }}
         />
-      ))}
+      ); })}
     </div>
   );
 }
 
 function HexTile({ participant, isHost, isSpeaking }) {
-  var name = participant?.name || participant?.full_name || 'Guest';
-  var avatarUrl = participant?.avatar_url || participant?.thumbnail_url;
-  var isMuted = participant?.is_muted || false;
-  var role = participant?.role || (isHost ? 'Host' : 'Member');
+  var name = (participant && participant.name) || (participant && participant.full_name) || 'Guest';
+  var avatarUrl = (participant && participant.avatar_url) || (participant && participant.thumbnail_url);
+  var isMuted = (participant && participant.is_muted) || false;
+  var role = (participant && participant.role) || (isHost ? 'Host' : 'Member');
   var borderColor = isHost ? GOLD : isSpeaking ? CYAN : MAROON;
   var initial = name.charAt(0).toUpperCase();
 
@@ -41,7 +41,7 @@ function HexTile({ participant, isHost, isSpeaking }) {
             <img src={avatarUrl} alt={name} className="absolute inset-0 w-full h-full object-cover" />
           ) : (
             <div className="flex items-center justify-center"
-              style={{ width: '100%', height: '100%', background: `radial-gradient(circle, ${borderColor}22, transparent 70%)` }}>
+              style={{ width: '100%', height: '100%', background: 'radial-gradient(circle, ' + borderColor + '22, transparent 70%)' }}>
               <span className="text-xl font-black text-white/80">{initial}</span>
             </div>
           )}
@@ -49,7 +49,7 @@ function HexTile({ participant, isHost, isSpeaking }) {
 
         {isSpeaking && !isMuted && (
           <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full"
-            style={{ background: 'rgba(0,0,0,0.85)', border: `1px solid ${CYAN}` }}>
+            style={{ background: 'rgba(0,0,0,0.85)', border: '1px solid ' + CYAN }}>
             <Waveform color={CYAN} />
           </div>
         )}
@@ -74,7 +74,11 @@ function HexTile({ participant, isHost, isSpeaking }) {
   );
 }
 
-export default function HexagonalStageGrid({ participants = [], speakingId = null, hostId = null, maxParticipants = 20 }) {
+export default function HexagonalStageGrid({ participants, speakingId, hostId, maxParticipants }) {
+  if (participants === undefined) participants = [];
+  if (speakingId === undefined) speakingId = null;
+  if (hostId === undefined) hostId = null;
+  if (maxParticipants === undefined) maxParticipants = 20;
   var stageCount = participants.length;
 
   return (
@@ -92,14 +96,14 @@ export default function HexagonalStageGrid({ participants = [], speakingId = nul
       </div>
 
       <div className="grid grid-cols-3 gap-x-2 gap-y-4 px-2">
-        {participants.map((p, i) => (
+        {participants.map(function(p, i) { return (
           <HexTile
-            key={p.id || p.user_id || i}
+            key={(p.id || p.user_id || i)}
             participant={p}
             isHost={p.user_id === hostId || p.is_host}
             isSpeaking={p.user_id === speakingId || p.id === speakingId || p.is_speaking}
           />
-        ))}
+        ); })}
       </div>
     </div>
   );

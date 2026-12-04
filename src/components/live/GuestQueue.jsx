@@ -62,7 +62,7 @@ export default function GuestQueue({ roomId, isHost }) {
   useEffect(() => {
     if (!roomId) return;
     var unsub = base44.entities.Participant.subscribe((event) => {
-      if (event.data?.room_id === roomId) {
+      if (event.data && event.data.room_id === roomId) {
         qc.invalidateQueries({ queryKey: ['guest-queue', roomId] });
         qc.invalidateQueries({ queryKey: ['admitted-guests', roomId] });
       }
@@ -82,7 +82,7 @@ export default function GuestQueue({ roomId, isHost }) {
       toast.success(`${name} admitted to stage!`);
       qc.invalidateQueries(['guest-queue', roomId]);
       qc.invalidateQueries(['admitted-guests', roomId]);
-      if (currentUser?.id) {
+      if (currentUser && currentUser.id) {
         base44.entities.Activity.create({
           user_id: currentUser.id,
           type: 'room_joined',

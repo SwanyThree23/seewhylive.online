@@ -113,7 +113,7 @@ export default function NotificationHub() {
   // Mark all read
   var markAllMutation = useMutation({
     mutationFn: async function() {
-      var unread = notifications?.filter(function(n) { return !n.is_read; }) || [];
+      var unread = notifications && notifications.filter(function(n) { return !n.is_read; }) || [];
       await Promise.all(unread.map(n => base44.entities.Notification.update(n.id, { is_read: true })));
     },
     onMutate: async function() {
@@ -131,7 +131,7 @@ export default function NotificationHub() {
     },
   });
 
-  var unreadCount = notifications?.filter(function(n) { return !n.is_read; }).length || 0;
+  var unreadCount = notifications && notifications.filter(function(n) { return !n.is_read; }).length || 0;
 
   // Bell shake on new notifications
   useEffect(function() {
@@ -142,7 +142,7 @@ export default function NotificationHub() {
     prevUnread.current = unreadCount || 0;
   }, [unreadCount, open]);
 
-  var filtered = notifications?.filter(function(n) {
+  var filtered = notifications && notifications.filter(function(n) {
     if (category === 'all') return true;
     var types = CATEGORY_TYPES[category] || [];
     return types.includes(n.type);

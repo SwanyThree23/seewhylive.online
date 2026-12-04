@@ -50,7 +50,7 @@ export default function VirtualCurrencyTips({ roomId, creatorId, currentUser, is
     queryFn: async function() {
       if (!(currentUser && currentUser.id)) return null;
       var pts = await base44.entities.ViewerPoints.filter({ user_id: currentUser.id });
-      return pts?.[0] || null;
+      return pts && pts[0] || null;
     },
     enabled: !!(currentUser && currentUser.id),
   });

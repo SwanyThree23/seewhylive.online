@@ -471,7 +471,7 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
               {activePoll.type && activePoll.type !== 'choice' && (
                 <span className="text-[10px] font-bold uppercase tracking-wider mr-2"
                   style={{ color: '#FFB800' }}>
-                  {POLL_TYPES.find(p => p.id === activePoll.type)?.icon} {activePoll.type}
+                  {(function() { var _pt = POLL_TYPES.find(function(p) { return p.id === activePoll.type; }); return _pt && _pt.icon; })()} {activePoll.type}
                 </span>
               )}
               <h3 className="font-bold text-white">{activePoll.question}</h3>

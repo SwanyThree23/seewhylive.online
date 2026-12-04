@@ -20,12 +20,13 @@ export default function DiscussionFeed({ communityId }) {
 
   var { data: discussions } = useQuery({
     queryKey: ['communityDiscussions', communityId],
-    queryFn: () =>
-      base44.entities.Discussion.filter(
+    queryFn: function() {
+      return base44.entities.Discussion.filter(
         { community_id: communityId, parent_id: null },
         '-created_date',
         50
-      ),
+      );
+    },
     enabled: !!communityId,
   });
 
@@ -40,7 +41,7 @@ export default function DiscussionFeed({ communityId }) {
       });
     },
     onError: function() { toast.error('Failed to post. Please try again.'); },
-    onSuccess: function(post) {
+    onSuccess: function() {
       queryClient.invalidateQueries({ queryKey: ['communityDiscussions', communityId] });
       setNewPost('');
       if (user && user.id) {
@@ -61,14 +62,14 @@ export default function DiscussionFeed({ communityId }) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="p-4 rounded-lg"
-          style={{ background: PANEL, border: `1px solid ${BORDER}` }}
+          style={{ background: PANEL, border: '1px solid ' + BORDER }}
         >
           <div className="flex gap-3 mb-3">
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#FF1564] to-[#FF8C00]" />
             <textarea
               placeholder="Share your thoughts with the community..."
               value={newPost}
-              onChange={(e) => setNewPost(e.target.value)}
+              onChange={function(e) { setNewPost(e.target.value); }}
               className="flex-1 bg-transparent text-sm outline-none resize-none text-white placeholder-white/40"
               rows="3"
             />
@@ -76,7 +77,7 @@ export default function DiscussionFeed({ communityId }) {
           <div className="flex justify-end gap-2">
             <motion.button
               whileHover={{ scale: 1.02 }}
-              onClick={() => setNewPost('')}
+              onClick={function() { setNewPost(''); }}
               className="px-4 py-1.5 rounded text-xs font-bold"
               style={{ background: 'rgba(255,255,255,0.03)' }}
             >
@@ -84,7 +85,7 @@ export default function DiscussionFeed({ communityId }) {
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.02 }}
-              onClick={() => createPostMutation.mutate(newPost)}
+              onClick={function() { createPostMutation.mutate(newPost); }}
               disabled={!newPost.trim()}
               className="px-4 py-1.5 rounded text-xs font-bold transition-all disabled:opacity-50"
               style={{ background: G, color: '#000' }}
@@ -104,7 +105,7 @@ export default function DiscussionFeed({ communityId }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: idx * 0.05 }}
             className="p-4 rounded-lg"
-            style={{ background: PANEL, border: `1px solid ${BORDER}` }}
+            style={{ background: PANEL, border: '1px solid ' + BORDER }}
           >
             {/* Header */}
             <div className="flex items-center justify-between mb-3">

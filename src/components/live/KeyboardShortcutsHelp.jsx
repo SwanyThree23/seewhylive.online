@@ -24,8 +24,8 @@ export default function KeyboardShortcutsHelp({ shortcuts = [], extraShortcuts =
 
   useEffect(() => {
     var onKey = (e) => {
-      var tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+      var tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable)) return;
       if (e.key === '?') { e.preventDefault(); setOpen(v => !v); }
       if (e.key === 'Escape') setOpen(false);
     };

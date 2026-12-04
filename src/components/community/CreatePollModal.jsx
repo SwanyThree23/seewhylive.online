@@ -57,7 +57,7 @@ export default function CreatePollModal({ isOpen, onClose, communityId }) {
 
   var addOption = function() {
     if (options.length < 10) {
-      setOptions([...options, '']);
+      setOptions(options.concat(['']));
     }
   };
 
@@ -68,14 +68,14 @@ export default function CreatePollModal({ isOpen, onClose, communityId }) {
   };
 
   var updateOption = function(index, value) {
-    var newOptions = [...options];
+    var newOptions = options.slice();
     newOptions[index] = value;
     setOptions(newOptions);
   };
 
   var handleSubmit = function() {
-    var validOptions = options.filter(opt => opt.trim());
-    
+    var validOptions = options.filter(function(opt) { return opt.trim(); });
+
     if (!question.trim() || validOptions.length < 2) {
       toast.error('Please enter a question and at least 2 options');
       return;
@@ -90,7 +90,7 @@ export default function CreatePollModal({ isOpen, onClose, communityId }) {
       creator_name: user && user.full_name,
       question: question.trim(),
       options: validOptions.map(function(text, index) { return ({
-        id: `opt_${Date.now()}_${index}`,
+        id: 'opt_' + Date.now() + '_' + index,
         text: text.trim(),
         votes: 0,
       }); }),
@@ -115,7 +115,7 @@ export default function CreatePollModal({ isOpen, onClose, communityId }) {
             <Input
               placeholder="What would you like to know?"
               value={question}
-              onChange={(e) => setQuestion(e.target.value)}
+              onChange={function(e) { setQuestion(e.target.value); }}
               className="mt-1"
             />
           </div>
@@ -126,15 +126,15 @@ export default function CreatePollModal({ isOpen, onClose, communityId }) {
               {options.map(function(option, index) { return (
                 <div key={index} className="flex gap-2">
                   <Input
-                    placeholder={`Option ${index + 1}`}
+                    placeholder={'Option ' + (index + 1)}
                     value={option}
-                    onChange={(e) => updateOption(index, e.target.value)}
+                    onChange={function(e) { updateOption(index, e.target.value); }}
                   />
                   {options.length > 2 && (
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => removeOption(index)}
+                      onClick={function() { removeOption(index); }}
                     >
                       <X className="w-4 h-4" />
                     </Button>
@@ -170,7 +170,7 @@ export default function CreatePollModal({ isOpen, onClose, communityId }) {
               min="1"
               max="168"
               value={duration}
-              onChange={(e) => setDuration(parseInt(e.target.value))}
+              onChange={function(e) { setDuration(parseInt(e.target.value)); }}
               className="mt-1"
             />
           </div>

@@ -184,7 +184,7 @@ export default function GreenRoomPreflight({ isOpen, onClose, onGoLive, party, u
 
               {/* Go Live button */}
               <button
-                onClick={function() { onClose(); onGoLive?.(); }}
+                onClick={function() { onClose(); if (onGoLive) onGoLive(); }}
                 disabled={!allReady}
                 className="w-full py-4 rounded-2xl font-black uppercase text-base transition-all disabled:opacity-40"
                 style={{ background: allReady ? 'linear-gradient(135deg, #FF1564, #A0003A)' : 'rgba(255,255,255,0.08)', color: allReady ? G : 'rgba(255,255,255,0.3)', letterSpacing: 2, border: allReady ? '1px solid rgba(255,184,0,0.35)' : '1px solid transparent', ...T }}>

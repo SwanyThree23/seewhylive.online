@@ -85,7 +85,7 @@ export default function SuperChatBar({ roomId, currentUser, recipientId, recipie
 
       if (data.type === 'gift' && data.giftType) {
         var gemTypeMap = { diamond: 'diamond', crown: 'gold', lightning: 'diamond', fire: 'ruby', heart: 'ruby', rose: 'gold' };
-        base44.entities.GemTransaction?.create({
+        base44.entities.GemTransaction && entities.GemTransaction.create({
           sender_id: (currentUser && currentUser.id),
           recipient_id: recipientId,
           stream_id: roomId,

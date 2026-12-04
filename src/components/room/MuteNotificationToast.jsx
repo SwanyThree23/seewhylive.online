@@ -5,11 +5,11 @@ import { MicOff } from 'lucide-react';
 export default function MuteNotificationToast({ notification }) {
   var [visible, setVisible] = useState(false);
 
-  useEffect(() => {
+  useEffect(function() {
     if (notification) {
       setVisible(true);
-      var timer = setTimeout(() => setVisible(false), 3500);
-      return () => clearTimeout(timer);
+      var timer = setTimeout(function() { setVisible(false); }, 3500);
+      return function() { clearTimeout(timer); };
     }
   }, [notification]);
 

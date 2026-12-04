@@ -14,7 +14,7 @@ var POLL_TEMPLATES = [
 
 function PollResults({ poll, votes, currentUser, onVote, onEnd }) {
   var totalVotes = Object.values(votes).reduce((a, b) => a + b, 0);
-  var userVote = poll.options?.findIndex((_, i) => votes[`user_${currentUser?.id}_${i}`]);
+  var userVote = poll.options ? poll.options.findIndex(function(_, i) { return votes['user_' + (currentUser && currentUser.id) + '_' + i]; }) : -1;
 
   return (
     <div className="space-y-2">
@@ -26,7 +26,7 @@ function PollResults({ poll, votes, currentUser, onVote, onEnd }) {
           </button>
         )}
       </div>
-      {poll.options?.map((option, i) => {
+      {poll.options && poll.options.map(function(option, i) {
         var count = votes[i] || 0;
         var pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
         var isWinner = totalVotes > 0 && count === Math.max(...poll.options.map((_, j) => votes[j] || 0));
@@ -77,27 +77,27 @@ export default function LivePoll({ roomId, isHost }) {
 
   // Restore voted option from localStorage when active poll loads
   useEffect(() => {
-    if (!activePoll?.id) return;
+    if (!activePoll && activePoll.id) return;
     try {
       var saved = localStorage.getItem(`poll_voted_${activePoll.id}`);
       if (saved !== null) setUserVotedOption(Number(saved));
     } catch {}
-  }, [activePoll?.id]);
+  }, [activePoll && activePoll.id]);
 
   // Subscribe to poll vote updates in real-time
   useEffect(() => {
-    if (!activePoll?.id) return;
+    if (!activePoll && activePoll.id) return;
     var unsub = base44.entities.PollVote.subscribe((event) => {
-      if (event.data?.poll_id !== activePoll.id) return;
+      if (!event.data || event.data.poll_id !== activePoll.id) return;
       qc.invalidateQueries({ queryKey: ['pollvotes', activePoll.id] });
     });
     return unsub;
-  }, [activePoll?.id, qc]);
+  }, [activePoll && activePoll.id, qc]);
 
   var { data: pollVotes = [] } = useQuery({
-    queryKey: ['pollvotes', activePoll?.id],
+    queryKey: ['pollvotes', activePoll && activePoll.id],
     queryFn: () => base44.entities.PollVote.filter({ poll_id: activePoll.id }),
-    enabled: !!activePoll?.id,
+    enabled: !!activePoll && activePoll.id,
     refetchInterval: 3000,
   });
 
@@ -117,7 +117,7 @@ export default function LivePoll({ roomId, isHost }) {
     setPollSecondsLeft(left);
     var tick = setInterval(() => setPollSecondsLeft(s => (s !== null && s > 0 ? s - 1 : 0)), 1000);
     return () => clearInterval(tick);
-  }, [activePoll?.id]);
+  }, [activePoll && activePoll.id]);
 
   var createPollMutation = useMutation({
     mutationFn: () => base44.entities.Poll.create({
@@ -144,9 +144,9 @@ export default function LivePoll({ roomId, isHost }) {
     onSuccess: async () => {
       qc.invalidateQueries({ queryKey: ['livepoll', roomId] });
       // Post summary to activity feed
-      var winner = activePoll.options?.[
-        Object.entries(voteTally).sort((a, b) => b[1] - a[1])[0]?.[0]
-      ];
+      var _sorted = Object.entries(voteTally).sort(function(a, b) { return b[1] - a[1]; });
+      var _winIdx = (_sorted[0] && _sorted[0][0]) || null;
+      var winner = activePoll.options && _winIdx !== null ? activePoll.options[_winIdx] : null;
       if (winner) {
         base44.entities.Activity.create({
           user_id: roomId,
@@ -167,28 +167,28 @@ export default function LivePoll({ roomId, isHost }) {
       return base44.entities.PollVote.create({
         poll_id: activePoll.id,
         option_index: optionIndex,
-        user_id: me?.id || 'anonymous',
+        user_id: me && me.id || 'anonymous',
       });
     },
     onMutate: async (optionIndex) => {
-      await qc.cancelQueries({ queryKey: ['pollvotes', activePoll?.id] });
-      var prevVotes = qc.getQueryData(['pollvotes', activePoll?.id]);
+      await qc.cancelQueries({ queryKey: ['pollvotes', activePoll && activePoll.id] });
+      var prevVotes = qc.getQueryData(['pollvotes', activePoll && activePoll.id]);
       // Optimistically add a vote
-      qc.setQueryData(['pollvotes', activePoll?.id], (old) =>
+      qc.setQueryData(['pollvotes', activePoll && activePoll.id], (old) =>
         (old || []).concat({ poll_id: activePoll.id, option_index: optionIndex, user_id: 'optimistic' })
       );
       setUserVotedOption(optionIndex);
-      try { if (activePoll?.id) localStorage.setItem(`poll_voted_${activePoll.id}`, String(optionIndex)); } catch {}
+      try { if (activePoll && activePoll.id) localStorage.setItem(`poll_voted_${activePoll.id}`, String(optionIndex)); } catch {}
       return { prevVotes };
     },
     onError: (_err, _optionIndex, context) => {
-      if (context) qc.setQueryData(['pollvotes', activePoll?.id], context.prevVotes);
+      if (context) qc.setQueryData(['pollvotes', activePoll && activePoll.id], context.prevVotes);
       setUserVotedOption(null);
-      try { if (activePoll?.id) localStorage.removeItem(`poll_voted_${activePoll.id}`); } catch {}
+      try { if (activePoll && activePoll.id) localStorage.removeItem(`poll_voted_${activePoll.id}`); } catch {}
       toast.error('Could not record vote');
     },
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: ['pollvotes', activePoll?.id] });
+      qc.invalidateQueries({ queryKey: ['pollvotes', activePoll && activePoll.id] });
     },
   });
 
