@@ -44,11 +44,13 @@ export default function ClipApprovalPanel({ creatorId }) {
   });
 
   var moderate = useMutation({
-    mutationFn: ({ id, status }) =>
-      base44.entities.StreamClip.update(id, {
+    mutationFn: function(vars) {
+      var id = vars.id; var status = vars.status;
+      return base44.entities.StreamClip.update(id, {
         approval_status: status,
         reviewed_at: new Date().toISOString(),
-      }),
+      });
+    },
     onSuccess: function(_, vars) {
       qc.invalidateQueries({ queryKey: ['clip-approvals', creatorId] });
       qc.invalidateQueries({ queryKey: ['clips'] });
@@ -81,7 +83,7 @@ export default function ClipApprovalPanel({ creatorId }) {
               </span>
             )}
           </div>
-          <button onClick={() => setAdding(v => !v)}
+          <button onClick={function() { setAdding(function(v) { return !v; }); }}
             className="tap-44 flex items-center gap-1.5 rounded-lg px-2.5"
             style={{ height: 32, ...COND, fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', color: GOLD, background: 'rgba(255,184,0,0.1)', border: '1px solid rgba(255,184,0,0.3)' }}>
             <Plus className="w-3.5 h-3.5" /> Add
@@ -92,7 +94,7 @@ export default function ClipApprovalPanel({ creatorId }) {
           {TABS.map(function(t) {
             var active = tab === t.id;
             return (
-              <button key={t.id} onClick={() => setTab(t.id)}
+              <button key={t.id} onClick={function() { setTab(t.id); }}
                 className="flex-1 py-2.5 tap-44"
                 style={{
                   ...COND, fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase',
@@ -148,21 +150,21 @@ export default function ClipApprovalPanel({ creatorId }) {
 
                   <div className="flex items-center gap-2 mt-2">
                     {statusOf(clip) !== 'approved' && (
-                      <button onClick={() => moderate.mutate({ id: clip.id, status: 'approved' })} disabled={busy}
+                      <button onClick={function() { moderate.mutate({ id: clip.id, status: 'approved' }); }} disabled={busy}
                         className="tap-44 flex items-center gap-1.5 rounded-lg px-3 disabled:opacity-40"
                         style={{ height: 32, ...COND, fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', color: '#000', background: GREEN }}>
                         <Check className="w-3.5 h-3.5" /> Approve
                       </button>
                     )}
                     {statusOf(clip) !== 'removed' && (
-                      <button onClick={() => moderate.mutate({ id: clip.id, status: 'removed' })} disabled={busy}
+                      <button onClick={function() { moderate.mutate({ id: clip.id, status: 'removed' }); }} disabled={busy}
                         className="tap-44 flex items-center gap-1.5 rounded-lg px-3 disabled:opacity-40"
                         style={{ height: 32, ...COND, fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', color: RED, background: 'rgba(255,32,64,0.1)', border: '1px solid rgba(255,32,64,0.35)' }}>
                         <Trash2 className="w-3.5 h-3.5" /> Remove
                       </button>
                     )}
                     {statusOf(clip) === 'removed' && (
-                      <button onClick={() => moderate.mutate({ id: clip.id, status: 'approved' })} disabled={busy}
+                      <button onClick={function() { moderate.mutate({ id: clip.id, status: 'approved' }); }} disabled={busy}
                         className="tap-44 flex items-center gap-1.5 rounded-lg px-3 disabled:opacity-40"
                         style={{ height: 32, ...COND, fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', color: GOLD, background: 'rgba(255,184,0,0.1)', border: '1px solid rgba(255,184,0,0.3)' }}>
                         <RotateCcw className="w-3.5 h-3.5" /> Restore
@@ -176,7 +178,7 @@ export default function ClipApprovalPanel({ creatorId }) {
         )}
       </div>
 
-      {adding && <AddFromMyClips creatorId={creatorId} onClose={() => setAdding(false)} />}
+      {adding && <AddFromMyClips creatorId={creatorId} onClose={function() { setAdding(false); }} />}
     </div>
   );
 }
