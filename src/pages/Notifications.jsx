@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bell, Check, Trash2, Gift, Users, Radio, Trophy, Megaphone, Clapperboard } from 'lucide-react';
+import { Bell, Check, Trash2, Gift, Users, Radio, Trophy, Megaphone, Clapperboard, BellOff } from 'lucide-react';
+import { isPushSupported, getPermissionState, isSubscribed, subscribeToPush, unsubscribeFromPush } from '@/utils/pushNotifications.js';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useNavigate, Link } from 'react-router-dom';
@@ -102,6 +103,53 @@ export default function NotificationsPage() {
 
   var unreadCount = notifications.filter(function(n) { return !n.is_read; }).length;
 
+  var pushSupportedState = useState(false);
+  var pushSupported = pushSupportedState[0];
+  var setPushSupported = pushSupportedState[1];
+  var pushSubState = useState(false);
+  var pushSubscribed = pushSubState[0];
+  var setPushSubscribed = pushSubState[1];
+  var pushPermState = useState('default');
+  var pushPerm = pushPermState[0];
+  var setPushPerm = pushPermState[1];
+  var pushLoadingState = useState(false);
+  var pushLoading = pushLoadingState[0];
+  var setPushLoading = pushLoadingState[1];
+
+  useEffect(function() {
+    if (!isPushSupported()) return;
+    setPushSupported(true);
+    setPushPerm(getPermissionState());
+    isSubscribed().then(function(sub) { setPushSubscribed(!!sub); });
+  }, []);
+
+  function handleEnablePush() {
+    if (pushLoading) return;
+    setPushLoading(true);
+    subscribeToPush().then(function() {
+      setPushSubscribed(true);
+      setPushPerm('granted');
+      toast.success('Push notifications enabled');
+    }).catch(function(err) {
+      toast.error(err && err.message ? err.message : 'Could not enable push notifications');
+    }).finally(function() {
+      setPushLoading(false);
+    });
+  }
+
+  function handleDisablePush() {
+    if (pushLoading) return;
+    setPushLoading(true);
+    unsubscribeFromPush().then(function() {
+      setPushSubscribed(false);
+      toast.success('Push notifications disabled');
+    }).catch(function() {
+      toast.error('Could not disable push notifications');
+    }).finally(function() {
+      setPushLoading(false);
+    });
+  }
+
   var handleNotifClick = function(notif) {
     if (!notif.is_read) markReadMutation.mutate(notif.id);
     if (notif.link) navigate(notif.link);
@@ -134,6 +182,24 @@ export default function NotificationsPage() {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 pt-4">
+
+        {/* ── push opt-in banner ── */}
+        {pushSupported && pushPerm !== 'denied' && (
+          <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 12, background: pushSubscribed ? 'rgba(0,255,136,0.05)' : 'rgba(255,184,0,0.07)', border: '1px solid ' + (pushSubscribed ? 'rgba(0,255,136,0.2)' : 'rgba(255,184,0,0.2)'), display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ width: 36, height: 36, borderRadius: '50%', background: pushSubscribed ? 'rgba(0,255,136,0.12)' : 'rgba(255,184,0,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              {pushSubscribed ? <Bell style={{ width: 16, height: 16, color: '#00FF88' }} /> : <BellOff style={{ width: 16, height: 16, color: GOLD }} />}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 900, color: pushSubscribed ? '#00FF88' : GOLD, ...T, letterSpacing: '0.05em' }}>{pushSubscribed ? 'Push Notifications On' : 'Enable Push Notifications'}</div>
+              <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', ...T }}>{pushSubscribed ? 'You\'ll get alerts when creators go live.' : 'Get notified when your favorite creators go live.'}</div>
+            </div>
+            <button
+              onClick={pushSubscribed ? handleDisablePush : handleEnablePush}
+              disabled={pushLoading}
+              style={{ padding: '7px 14px', borderRadius: 8, border: '1px solid ' + (pushSubscribed ? 'rgba(0,255,136,0.3)' : 'rgba(255,184,0,0.3)'), background: 'transparent', color: pushSubscribed ? '#00FF88' : GOLD, fontSize: 12, fontWeight: 700, cursor: pushLoading ? 'default' : 'pointer', ...T, letterSpacing: '0.05em', opacity: pushLoading ? 0.5 : 1, whiteSpace: 'nowrap' }}
+            >{pushLoading ? '…' : pushSubscribed ? 'Turn Off' : 'Enable'}</button>
+          </div>
+        )}
 
         {/* ── empty state ── */}
         {notifications.length === 0 ? (

@@ -23,6 +23,42 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Push notification received from server
+self.addEventListener('push', (event) => {
+  var data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (_) {}
+  var title   = data.title   || 'SeeWhy LIVE';
+  var body    = data.body    || '';
+  var icon    = data.icon    || '/icon-192.png';
+  var badge   = data.badge   || '/icon-72.png';
+  var url     = data.url     || '/';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body:  body,
+      icon:  icon,
+      badge: badge,
+      data:  { url: url },
+      vibrate: [100, 50, 100],
+    })
+  );
+});
+
+// User clicked a notification
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  var target = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (var i = 0; i < windowClients.length; i++) {
+        if (windowClients[i].url === target && 'focus' in windowClients[i]) {
+          return windowClients[i].focus();
+        }
+      }
+      if (clients.openWindow) return clients.openWindow(target);
+    })
+  );
+});
+
 // Fetch: network-first for API/auth, cache-first for static assets
 self.addEventListener('fetch', (event) => {
   const { request } = event;

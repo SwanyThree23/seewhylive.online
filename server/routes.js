@@ -1003,6 +1003,27 @@ router.post('/push/subscribe', requireAuth, pushSubscribeRateLimit, function(req
   }
 });
 
+// Return VAPID public key so the browser can subscribe
+router.get('/push/key', function(req, res) {
+  var key = process.env.VAPID_PUBLIC_KEY || '';
+  if (!key) return res.status(503).json({ error: 'Push notifications not configured' });
+  return res.json({ publicKey: key });
+});
+
+// Remove a push subscription
+router.delete('/push/subscription', requireAuth, function(req, res) {
+  var userId = req.user.id;
+  delete _pushSubscriptions[userId];
+  if (notifications) {
+    try {
+      var db2 = require('better-sqlite3')(process.env.DB_PATH || '/opt/seewhy/data/seewhy.db');
+      db2.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').run(String(userId));
+      db2.close();
+    } catch (_) {}
+  }
+  return res.json({ success: true });
+});
+
 // ─── METRICS / LEADERBOARD routes ────────────────────────────────────────────
 
 router.get('/metrics', requireAuth, function(req, res) {
