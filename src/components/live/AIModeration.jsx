@@ -63,7 +63,7 @@ export default function AIModeration({ roomId, isHost = false, moderatorId, thre
           },
         });
 
-        if ((result && result.flags)?.length) {
+        if (result && result.flags && result.flags.length) {
           result.flags.forEach(function(flag) {
             var msg = recentMessages.find(m => m.id === flag.message_id);
             if (!msg) return;

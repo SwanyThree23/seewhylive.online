@@ -88,7 +88,7 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
   };
 
   useEffect(function() {
-    onAudioSettingsChange?.({
+    if (onAudioSettingsChange) onAudioSettingsChange({
       gain: gain[0],
       noiseSuppression,
       echoCancellation,

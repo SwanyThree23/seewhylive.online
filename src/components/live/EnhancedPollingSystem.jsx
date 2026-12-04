@@ -85,7 +85,7 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
       count: votes.filter(v => v.option_index === idx).length,
     }));
     counts.sort((a, b) => b.count - a.count);
-    return counts[0]?.count > 0 ? counts[0] : null;
+    return (counts[0] && counts[0].count > 0) ? counts[0] : null;
   };
 
   var createPollMutation = useMutation({
@@ -210,7 +210,7 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
       return (
         <div className="flex gap-3 justify-center py-2">
           {activePoll.options.map(function(emoji, idx) {
-            var count = voteStats[idx]?.value || 0;
+            var count = (voteStats[idx] && voteStats[idx].value) || 0;
             var selected = userVotes[activePoll.id] === idx;
             return (
               <button
@@ -243,13 +243,13 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">{option}</span>
               <span className="text-xs text-white/50">
-                {voteStats[idx]?.percentage.toFixed(0)}% ({voteStats[idx]?.value})
+                {(voteStats[idx] && voteStats[idx].percentage) ? voteStats[idx].percentage.toFixed(0) : '0'}% ({(voteStats[idx] && voteStats[idx].value) || 0})
               </span>
             </div>
             <div className="h-1 bg-white/10 rounded-full mt-1 overflow-hidden">
               <motion.div
                 initial={{ width: 0 }}
-                animate={{ width: `${voteStats[idx]?.percentage}%` }}
+                animate={{ width: ((voteStats[idx] && voteStats[idx].percentage) || 0) + '%' }}
                 className="h-full"
                 style={{ background: COLORS[idx % COLORS.length] }}
               />

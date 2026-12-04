@@ -76,7 +76,9 @@ export default function ClipCreator({ roomId, creatorId, streamTitle, elapsedSec
   }, [startPct, endPct]);
 
   var handleSave = function() {
-    var clipTitle = title.trim() || `${streamTitle} — ${selectedTag ? CLIP_TAGS.find(t => t.id === selectedTag)?.label.split(' ')[1] : 'Clip'}`;
+    var _tagObj = selectedTag ? CLIP_TAGS.find(function(t) { return t.id === selectedTag; }) : null;
+    var _tagWord = (_tagObj && _tagObj.label && _tagObj.label.split(' ')[1]) || 'Clip';
+    var clipTitle = title.trim() || (streamTitle + ' — ' + (selectedTag ? _tagWord : 'Clip'));
     createClipMutation.mutate({
       room_id:                  roomId,
       creator_id:               creatorId,

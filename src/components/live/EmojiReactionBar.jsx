@@ -53,7 +53,7 @@ export default function EmojiReactionBar({ roomId, userId, userName }) {
     // Session totals → update hot emoji
     sessionTotals.current[emoji] = (sessionTotals.current[emoji] || 0) + 1;
     var top = Object.entries(sessionTotals.current).sort((a, b) => b[1] - a[1])[0];
-    setHotEmoji(top?.[0] || null);
+    setHotEmoji((top && top[0]) || null);
 
     // Bump recent count, clear after TTL
     setRecentCounts(prev => ({ ...prev, [emoji]: (prev[emoji] || 0) + 1 }));

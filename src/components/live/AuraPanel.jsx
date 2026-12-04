@@ -57,7 +57,7 @@ export default function AuraPanel({ roomId, isHost, streamTitle, viewerCount, is
         await base44.entities.Message.create({
           room_id: roomId,
           user_id: 'aura-bot',
-          user_name: `AURA (${MODES.find(m => m.id === mode)?.emoji})`,
+          user_name: 'AURA (' + ((function() { var _m = MODES.find(function(m) { return m.id === mode; }); return _m && _m.emoji; })() || '') + ')',
           content: trimmed,
           message_type: 'aura',
         });
