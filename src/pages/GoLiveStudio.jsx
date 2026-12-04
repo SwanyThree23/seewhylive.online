@@ -516,14 +516,15 @@ export default function GoLiveStudio() {
                 <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 16 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                     <div style={{ fontSize: 14, fontWeight: 900, color: '#d4af37', fontFamily: 'Barlow Condensed, sans-serif' }}>Stream Key & Destinations</div>
-                    <span style={{ fontSize: 10, fontWeight: 900, color: '#6DBF7E', background: 'rgba(109,191,126,0.12)', border: '1px solid rgba(109,191,126,0.3)', borderRadius: 6, padding: '3px 8px', letterSpacing: '0.1em', fontFamily: 'Barlow Condensed, sans-serif' }}>KEY HIDDEN</span>
+                    <IngressPill streamKey={streamKey} />
                   </div>
-                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 12, fontFamily: 'Barlow Condensed, sans-serif' }}>Paste your stream key into OBS, then choose where to broadcast.</div>
+                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 12, fontFamily: 'Barlow Condensed, sans-serif' }}>Copy your stream key into OBS or click "Send to OBS" to auto-configure.</div>
                   <div style={{ marginBottom: 12 }}>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4, fontFamily: 'Barlow Condensed, sans-serif' }}>RTMP SERVER URL</div>
-                    <div style={{ fontSize: 12, color: '#d4af37', background: 'rgba(0,0,0,0.3)', borderRadius: 6, padding: '6px 10px', marginBottom: 8, wordBreak: 'break-all', fontFamily: 'Share Tech Mono, monospace' }}>{RTMP_URL}</div>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4, fontFamily: 'Barlow Condensed, sans-serif' }}>STREAM KEY</div>
-                    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', background: 'rgba(0,0,0,0.3)', borderRadius: 6, padding: '6px 10px', fontFamily: 'Share Tech Mono, monospace', letterSpacing: '0.05em' }}>••••••••••••••</div>
+                    <CopyField label="RTMP SERVER URL" value={RTMP_URL} />
+                    <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} />
+                    <button onClick={sendToOBS} style={{ marginTop: 6, width: '100%', padding: '8px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                      <Download size={13} /> SEND TO OBS
+                    </button>
                   </div>
                   <CheckRow label="🔑 Stream Key Set in OBS" checked={state.checklist.streamKey} onCheck={function() { dispatch({ type: 'CHECK_ITEM', payload: 'streamKey' }); }} onUncheck={function() { dispatch({ type: 'UNCHECK_ITEM', payload: 'streamKey' }); }} />
                   <CheckRow label="📡 RTMP Connection Tested" checked={state.checklist.rtmp} onCheck={function() { dispatch({ type: 'CHECK_ITEM', payload: 'rtmp' }); }} onUncheck={function() { dispatch({ type: 'UNCHECK_ITEM', payload: 'rtmp' }); }} />
@@ -607,11 +608,15 @@ export default function GoLiveStudio() {
           {state.phase !== 'preflight' && (
             <>
               <div style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.2)', borderRadius: 12, padding: 14 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: '#d4af37', letterSpacing: '0.12em', marginBottom: 10, fontFamily: 'Barlow Condensed, sans-serif' }}>RTMP INGEST</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4, fontFamily: 'Barlow Condensed, sans-serif' }}>SERVER</div>
-                <div style={{ fontSize: 12, color: '#d4af37', background: 'rgba(0,0,0,0.3)', borderRadius: 6, padding: '6px 10px', marginBottom: 8, wordBreak: 'break-all', fontFamily: 'Share Tech Mono, monospace' }}>{RTMP_URL}</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 4, fontFamily: 'Barlow Condensed, sans-serif' }}>STREAM KEY</div>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', background: 'rgba(0,0,0,0.3)', borderRadius: 6, padding: '6px 10px', fontFamily: 'Share Tech Mono, monospace', letterSpacing: '0.05em' }}>••••••••••••••</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#d4af37', letterSpacing: '0.12em', fontFamily: 'Barlow Condensed, sans-serif' }}>RTMP INGEST</div>
+                  <IngressPill streamKey={streamKey} />
+                </div>
+                <CopyField label="SERVER" value={RTMP_URL} />
+                <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} />
+                <button onClick={sendToOBS} style={{ marginTop: 6, width: '100%', padding: '7px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                  <Download size={12} /> SEND TO OBS
+                </button>
               </div>
 
               <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 14 }}>
