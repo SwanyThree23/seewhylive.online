@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Radio, Copy, Eye, EyeOff, Lock, CheckCircle2, AlertCircle } from 'lucide-react';
 
 var inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
@@ -20,20 +20,32 @@ var PLATFORM_PRESETS = [
 
 export default function EnhancedIngestPanel({ roomId, isHost }) {
   var [activeTab, setActiveTab] = useState('rtmp');
-  var [rtmpUrl, setRtmpUrl] = useState('rtmp://ingest.seewhy.live/live');
-  var [rtmpKey, setRtmpKey] = useState(() => roomId ? `sk-${roomId.slice(0, 8)}-${roomId.slice(-8)}` : 'sk-live-XXXXXXXXXXXX');
-  var [whipUrl, setWhipUrl] = useState('https://ingest.seewhy.live/whip');
-  var [whipAuth, setWhipAuth] = useState(() => roomId ? `Bearer swl_${roomId.replace(/-/g, '').slice(0, 20)}` : 'Bearer swl_XXXXXXXXXXXX');
+  var [rtmpUrl, setRtmpUrl] = useState('rtmp://ingest.seewhylive.online:1935/live');
+  var [rtmpKey, setRtmpKey] = useState('Loading…');
+  var [whipUrl, setWhipUrl] = useState('https://ingest.seewhylive.online/whip');
+  var [whipAuth, setWhipAuth] = useState('Loading…');
+
+  useEffect(function() {
+    fetch('/api/ingest-credentials', { credentials: 'include' })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (d && d.key) {
+          setRtmpKey(d.key);
+          setWhipAuth('Bearer ' + d.key);
+        }
+      })
+      .catch(function() {});
+  }, []);
   var [bitrate, setBitrate] = useState(3000);
   var [showKey, setShowKey] = useState(false);
   var [copied, setCopied] = useState(null);
 
-  var copyToClipboard = (text, label) => {
-    navigator.clipboard.writeText(text).then(() => {
+  var copyToClipboard = function(text, label) {
+    navigator.clipboard.writeText(text).then(function() {
       setCopied(label);
-      toast.success(`Copied ${label}`);
-      setTimeout(() => setCopied(null), 2000);
-    }).catch(() => toast.error('Copy failed.'));
+      toast.success('Copied ' + label);
+      setTimeout(function() { setCopied(null); }, 2000);
+    }).catch(function() { toast.error('Copy failed.'); });
   };
 
   if (!isHost) return null;
@@ -54,15 +66,17 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
             { id:'rtmp', label: <><Radio style={{width:12,height:12,marginRight:6,display:'inline'}}/>RTMP Ingest</> },
             { id:'whip', label: 'WHIP Ingest' },
             { id:'guests', label: 'Guest Destinations' },
-          ].map(t => (
-            <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id)}
-              style={{ padding:'10px 16px', fontSize:12, fontWeight:600, background:'transparent', border:'none', borderBottom: activeTab===t.id ? '2px solid #FFB800' : '2px solid transparent', color: activeTab===t.id ? '#FFB800' : 'rgba(255,255,255,0.5)', cursor:'pointer', display:'flex', alignItems:'center', fontFamily:'Barlow Condensed, sans-serif' }}
-            >
-              {t.label}
-            </button>
-          ))}
+          ].map(function(t) {
+            return (
+              <button
+                key={t.id}
+                onClick={function() { setActiveTab(t.id); }}
+                style={{ padding:'10px 16px', fontSize:12, fontWeight:600, background:'transparent', border:'none', borderBottom: activeTab===t.id ? '2px solid #FFB800' : '2px solid transparent', color: activeTab===t.id ? '#FFB800' : 'rgba(255,255,255,0.5)', cursor:'pointer', display:'flex', alignItems:'center', fontFamily:'Barlow Condensed, sans-serif' }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
         </div>
 
         <div style={{ padding:16 }} className="space-y-4">
@@ -85,7 +99,7 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
                       style={{ ...inputStyle, fontFamily:'monospace', fontSize:12, height:32, flex:1 }}
                     />
                     <button
-                      onClick={() => copyToClipboard(rtmpUrl, 'RTMP URL')}
+                      onClick={function() { copyToClipboard(rtmpUrl, 'RTMP URL'); }}
                       className="w-8 h-8 rounded border border-[#ffb800]/30 flex items-center justify-center hover:bg-[#ffb800]/10"
                     >
                       {copied === 'RTMP URL' ? <CheckCircle2 className="w-4 h-4 text-[#00FF88]" /> : <Copy className="w-4 h-4 text-[#ffb800]" />}
@@ -105,13 +119,13 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
                       />
                     </div>
                     <button
-                      onClick={() => setShowKey(!showKey)}
+                      onClick={function() { setShowKey(!showKey); }}
                       className="w-8 h-8 rounded border border-white/10 flex items-center justify-center text-white/30 hover:text-white"
                     >
                       {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                     <button
-                      onClick={() => copyToClipboard(rtmpKey, 'Stream Key')}
+                      onClick={function() { copyToClipboard(rtmpKey, 'Stream Key'); }}
                       className="w-8 h-8 rounded border border-[#ffb800]/30 flex items-center justify-center hover:bg-[#ffb800]/10"
                     >
                       {copied === 'Stream Key' ? <CheckCircle2 className="w-4 h-4 text-[#00FF88]" /> : <Copy className="w-4 h-4 text-[#ffb800]" />}
@@ -150,7 +164,7 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
                       style={{ ...inputStyle, fontFamily:'monospace', fontSize:12, height:32, flex:1 }}
                     />
                     <button
-                      onClick={() => copyToClipboard(whipUrl, 'WHIP URL')}
+                      onClick={function() { copyToClipboard(whipUrl, 'WHIP URL'); }}
                       className="w-8 h-8 rounded border border-[#ffb800]/30 flex items-center justify-center hover:bg-[#ffb800]/10"
                     >
                       {copied === 'WHIP URL' ? <CheckCircle2 className="w-4 h-4 text-[#00FF88]" /> : <Copy className="w-4 h-4 text-[#ffb800]" />}
@@ -168,13 +182,13 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
                       style={{ ...inputStyle, fontFamily:'monospace', fontSize:12, height:32, flex:1 }}
                     />
                     <button
-                      onClick={() => setShowKey(!showKey)}
+                      onClick={function() { setShowKey(!showKey); }}
                       className="w-8 h-8 rounded border border-white/10 flex items-center justify-center text-white/30 hover:text-white"
                     >
                       {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                     <button
-                      onClick={() => copyToClipboard(whipAuth, 'WHIP Auth')}
+                      onClick={function() { copyToClipboard(whipAuth, 'WHIP Auth'); }}
                       className="w-8 h-8 rounded border border-[#ffb800]/30 flex items-center justify-center hover:bg-[#ffb800]/10"
                     >
                       {copied === 'WHIP Auth' ? <CheckCircle2 className="w-4 h-4 text-[#00FF88]" /> : <Copy className="w-4 h-4 text-[#ffb800]" />}

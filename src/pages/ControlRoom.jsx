@@ -365,6 +365,11 @@ export default function ControlRoomPage() {
   var handleCamChange = function(id) { setActiveCamId(id); try { localStorage.setItem('swl_pref_cam', id); } catch {} reacquireMedia({ videoDeviceId: id }); };
   var handleMicChange = function(id) { setActiveMicId(id); try { localStorage.setItem('swl_pref_mic', id); } catch {} reacquireMedia({ audioDeviceId: id }); };
   var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: ingestCred } = useQuery({
+    queryKey: ['ingestCred', (user && user.id)],
+    queryFn: function() { return fetch('/api/ingest-credentials', { credentials: 'include' }).then(function(r) { return r.json(); }).catch(function() { return {}; }); },
+    enabled: !!(user && user.id),
+  });
   var { isSpeaking } = useAutoSpeakGate({ stream: localStream, enabled: !!localStream });
   var { extractClipBlobUrl } = useVODRecording({ streamId: roomId || '', creatorId: (user && user.id) || '', title: '', stream: localStream });
   var [crChatMessages, setCrChatMessages] = useState([]);
@@ -507,7 +512,7 @@ export default function ControlRoomPage() {
   var hasDegraded = destinations.some(function(d) { return d.status !== 'live' && d.is_enabled; });
   var overallHealth = hasError ? 'CRITICAL' : hasDegraded ? 'DEGRADED' : 'ALL HEALTHY';
   var healthColor = overallHealth === 'ALL HEALTHY' ? '#6DBF7E' : overallHealth === 'DEGRADED' ? GOLD : '#C0392B';
-  var streamKey = (session && session.stream_key) || 'sk-live-XXXXXXXXXXXX';
+  var streamKey = (ingestCred && ingestCred.key) || (session && session.stream_key) || '';
   var isLive = (room && room.status) === 'live';
 
   return (
