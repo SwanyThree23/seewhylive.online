@@ -2,13 +2,13 @@ import React from 'react';
 import { Loader2, Wand2 } from 'lucide-react';
 import DiscussionPicker from '@/components/storyboard/DiscussionPicker';
 
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const GOLD = '#FFB800';
-const TONES = ['Cinematic', 'High energy', 'Documentary', 'Comedy', 'Dramatic', 'Tutorial'];
-const ASPECTS = [{ id: '9:16', label: '9:16' }, { id: '16:9', label: '16:9' }];
-const FRAMES = [4, 6, 8, 10];
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var TONES = ['Cinematic', 'High energy', 'Documentary', 'Comedy', 'Dramatic', 'Tutorial'];
+var ASPECTS = [{ id: '9:16', label: '9:16' }, { id: '16:9', label: '16:9' }];
+var FRAMES = [4, 6, 8, 10];
 
-const label = { ...T, fontSize: 11, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)' };
+var label = { ...T, fontSize: 11, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)' };
 
 function Pill({ active, children, onClick }) {
   return (

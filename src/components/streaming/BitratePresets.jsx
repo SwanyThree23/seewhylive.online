@@ -1,6 +1,6 @@
 import React from 'react';
 
-const PRESETS = [
+var PRESETS = [
   { label: '480p', bitrate: 1500, recommended: false, desc: 'Mobile' },
   { label: '720p', bitrate: 3000, recommended: true, desc: 'Recommended' },
   { label: '1080p', bitrate: 5000, recommended: false, desc: 'High Quality' },

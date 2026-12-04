@@ -10,8 +10,8 @@ import { useEffect, useRef } from 'react';
  *   feedback loops where re-asserting the same state fights the player.
  */
 
-const DRIFT_THRESHOLD    = 0.3;  // seconds (300ms)
-const HEARTBEAT_INTERVAL = 5000; // ms
+var DRIFT_THRESHOLD    = 0.3;  // seconds (300ms)
+var HEARTBEAT_INTERVAL = 5000; // ms
 
 export function useWatchPartySync({
   isHost,
@@ -21,18 +21,18 @@ export function useWatchPartySync({
   onPause,
   getCurrentTime,
 }) {
-  const syncDataRef = useRef(syncData);
+  var syncDataRef = useRef(syncData);
   syncDataRef.current = syncData;
-  const lastStateRef = useRef(null); // 'playing' | 'paused' | null
+  var lastStateRef = useRef(null); // 'playing' | 'paused' | null
 
   // Apply sync correction whenever syncData changes
   useEffect(() => {
     if (isHost || !syncData || typeof getCurrentTime !== 'function') return;
 
-    const desiredState = syncData.playback_state === 'playing' ? 'playing' : 'paused';
-    const lagMs      = Date.now() - (syncData.updated_at_ms || Date.now());
-    const serverTime = (syncData.current_time || 0) + lagMs / 1000;
-    const current    = getCurrentTime();
+    var desiredState = syncData.playback_state === 'playing' ? 'playing' : 'paused';
+    var lagMs      = Date.now() - (syncData.updated_at_ms || Date.now());
+    var serverTime = (syncData.current_time || 0) + lagMs / 1000;
+    var current    = getCurrentTime();
 
     if (Math.abs(current - serverTime) > DRIFT_THRESHOLD) {
       onSeek?.(serverTime);
@@ -50,12 +50,12 @@ export function useWatchPartySync({
   useEffect(() => {
     if (isHost || typeof getCurrentTime !== 'function') return;
 
-    const iv = setInterval(() => {
-      const sd = syncDataRef.current;
+    var iv = setInterval(() => {
+      var sd = syncDataRef.current;
       if (!sd) return;
-      const lagMs      = Date.now() - (sd.updated_at_ms || Date.now());
-      const serverTime = (sd.current_time || 0) + lagMs / 1000;
-      const current    = getCurrentTime();
+      var lagMs      = Date.now() - (sd.updated_at_ms || Date.now());
+      var serverTime = (sd.current_time || 0) + lagMs / 1000;
+      var current    = getCurrentTime();
       if (Math.abs(current - serverTime) > DRIFT_THRESHOLD) {
         onSeek?.(serverTime);
       }

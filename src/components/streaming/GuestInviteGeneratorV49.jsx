@@ -4,26 +4,26 @@ import { useMutation } from '@tanstack/react-query';
 import { UserPlus, Copy, Check, Link2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const FONT = 'Barlow Condensed, sans-serif';
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var FONT = 'Barlow Condensed, sans-serif';
 
-const ROLES = [
+var ROLES = [
   { id: 'guest', label: 'Guest Speaker' },
   { id: 'cohost', label: 'Co-Host' },
   { id: 'viewer', label: 'Viewer Only' },
 ];
 
 export default function GuestInviteGeneratorV49({ roomId, isHost }) {
-  const [guestName, setGuestName] = useState('');
-  const [role, setRole] = useState('guest');
-  const [generatedLink, setGeneratedLink] = useState('');
-  const [copied, setCopied] = useState(false);
+  var [guestName, setGuestName] = useState('');
+  var [role, setRole] = useState('guest');
+  var [generatedLink, setGeneratedLink] = useState('');
+  var [copied, setCopied] = useState(false);
 
-  const inviteMutation = useMutation({
+  var inviteMutation = useMutation({
     mutationFn: async () => {
-      const bytes = crypto.getRandomValues(new Uint8Array(8));
-      const token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') + Date.now().toString(36);
+      var bytes = crypto.getRandomValues(new Uint8Array(8));
+      var token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') + Date.now().toString(36);
       await base44.entities.GuestInvite.create({
         room_id: roomId,
         guest_name: guestName.trim() || 'Guest',
@@ -35,7 +35,7 @@ export default function GuestInviteGeneratorV49({ roomId, isHost }) {
       return token;
     },
     onSuccess: (token) => {
-      const link = window.location.origin + '/guest-join?room=' + roomId + '&token=' + token + '&name=' + encodeURIComponent(guestName.trim() || 'Guest') + '&role=' + role;
+      var link = window.location.origin + '/guest-join?room=' + roomId + '&token=' + token + '&name=' + encodeURIComponent(guestName.trim() || 'Guest') + '&role=' + role;
       setGeneratedLink(link);
       toast.success('Invite link generated!');
     },

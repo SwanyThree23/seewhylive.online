@@ -37,25 +37,25 @@ import { base44 } from '@/api/base44Client';
 import PinnedChatOverlay from '@/components/live/PinnedChatOverlay';
 
 // ─── Design tokens ─────────────────────────────────────────────────────────
-const GOLD  = '#FFB800';
-const BURG  = '#FF1564';
-const GREEN = '#00FF88';
-const RED   = '#FF2040';
-const BG    = '#03030A';
-const FONT  = 'Barlow Condensed, sans-serif';
+var GOLD  = '#FFB800';
+var BURG  = '#FF1564';
+var GREEN = '#00FF88';
+var RED   = '#FF2040';
+var BG    = '#03030A';
+var FONT  = 'Barlow Condensed, sans-serif';
 
 // ─── Emoji reaction palette ────────────────────────────────────────────────
-const REACTION_EMOJIS = ['👏', '🔥', '❤️', '😂', '🎉'];
+var REACTION_EMOJIS = ['👏', '🔥', '❤️', '😂', '🎉'];
 
 // ─── ZEGO engine singleton ─────────────────────────────────────────────────
 // Lazy-loaded so the SDK only bundles when the stage actually mounts.
-let _zegoEngine = null;
+var _zegoEngine = null;
 
 async function getZegoEngine() {
   if (_zegoEngine) return _zegoEngine;
-  const { ZegoExpressEngine } = await import('zego-express-engine-webrtc');
-  const appId  = Number(import.meta.env.VITE_ZEGO_APP_ID || 0);
-  const server = import.meta.env.VITE_ZEGO_SERVER || '';
+  var { ZegoExpressEngine } = await import('zego-express-engine-webrtc');
+  var appId  = Number(import.meta.env.VITE_ZEGO_APP_ID || 0);
+  var server = import.meta.env.VITE_ZEGO_SERVER || '';
   if (!appId || !server) {
     console.warn('[LiveStage] VITE_ZEGO_APP_ID / VITE_ZEGO_SERVER not configured — stage disabled');
     return null;
@@ -82,29 +82,29 @@ function makeStreamId(roomId, userId, type) {
  *   - sendChat() / sendReaction(): outgoing data channel messages
  */
 export function useLiveStage({ roomId, userId, userName, role, token }) {
-  const [localStream,   setLocalStream]   = useState(null);
-  const [remoteStreams, setRemoteStreams]  = useState([]); // [{ streamId, userId, userName, stream, type }]
-  const [screenShare,   setScreenShare]   = useState(null);
-  const [micOn,         setMicOn]         = useState(true);
-  const [camOn,         setCamOn]         = useState(true);
-  const [quality,       setQuality]       = useState('good');
-  const [viewerCount,   setViewerCount]   = useState(0);
-  const [viewers,       setViewers]       = useState([]); // [{ userID, userName }] — from roomUserUpdate
-  const [chatMessages,  setChatMessages]  = useState([]);
-  const [lastReaction,  setLastReaction]  = useState(null); // { id, emoji, fromUser }
-  const [isPublishing,  setIsPublishing]  = useState(role === 'panelist');
-  const [activeSpeakerId, setActiveSpeakerId] = useState(null); // userId of loudest speaker
+  var [localStream,   setLocalStream]   = useState(null);
+  var [remoteStreams, setRemoteStreams]  = useState([]); // [{ streamId, userId, userName, stream, type }]
+  var [screenShare,   setScreenShare]   = useState(null);
+  var [micOn,         setMicOn]         = useState(true);
+  var [camOn,         setCamOn]         = useState(true);
+  var [quality,       setQuality]       = useState('good');
+  var [viewerCount,   setViewerCount]   = useState(0);
+  var [viewers,       setViewers]       = useState([]); // [{ userID, userName }] — from roomUserUpdate
+  var [chatMessages,  setChatMessages]  = useState([]);
+  var [lastReaction,  setLastReaction]  = useState(null); // { id, emoji, fromUser }
+  var [isPublishing,  setIsPublishing]  = useState(role === 'panelist');
+  var [activeSpeakerId, setActiveSpeakerId] = useState(null); // userId of loudest speaker
 
-  const engineRef    = useRef(null);
-  const publishedRef = useRef(false);
-  const reactionSeq  = useRef(0);
+  var engineRef    = useRef(null);
+  var publishedRef = useRef(false);
+  var reactionSeq  = useRef(0);
 
   useEffect(() => {
     if (!roomId || !userId || !token) return;
-    let mounted = true;
+    var mounted = true;
 
     (async () => {
-      const engine = await getZegoEngine();
+      var engine = await getZegoEngine();
       if (!engine || !mounted) return;
       engineRef.current = engine;
 
@@ -116,17 +116,17 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
         if (rId !== roomId || !mounted) return;
 
         if (updateType === 'ADD') {
-          for (const s of streamList) {
-            const parts     = s.streamID.split('_');
-            const pubUserId = parts[1];
-            const type      = parts[2] || 'camera';
+          for (var s of streamList) {
+            var parts     = s.streamID.split('_');
+            var pubUserId = parts[1];
+            var type      = parts[2] || 'camera';
             if (pubUserId === userId) continue; // skip own stream echo
 
-            const mediaStream = await engine.startPlayingStream(s.streamID);
+            var mediaStream = await engine.startPlayingStream(s.streamID);
             if (!mounted) { engine.stopPlayingStream(s.streamID); return; }
 
             setRemoteStreams(prev => {
-              const deduped = prev.filter(r => r.streamId !== s.streamID);
+              var deduped = prev.filter(r => r.streamId !== s.streamID);
               return [...deduped, {
                 streamId: s.streamID,
                 userId:   pubUserId,
@@ -144,7 +144,7 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
         }
 
         if (updateType === 'DELETE') {
-          for (const s of streamList) {
+          for (var s of streamList) {
             engine.stopPlayingStream(s.streamID);
             setRemoteStreams(prev => prev.filter(r => r.streamId !== s.streamID));
             setScreenShare(prev => prev?.streamId === s.streamID ? null : prev);
@@ -156,7 +156,7 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
       // ZEGO scores 0–5; we map to three labels and notify on poor quality.
       engine.on('networkQuality', (uid, _up, down) => {
         if (uid !== userId) return;
-        const q = down >= 4 ? 'good' : down >= 2 ? 'warning' : 'poor';
+        var q = down >= 4 ? 'good' : down >= 2 ? 'warning' : 'poor';
         setQuality(prev => {
           if (prev !== 'poor' && q === 'poor') {
             toast.warning('Weak connection — video quality auto-reduced by SFU.');
@@ -172,13 +172,13 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
         if (rId !== roomId) return;
         if (updateType === 'ADD') {
           setViewers(prev => {
-            const ids = new Set(prev.map(u => u.userID));
-            const fresh = userList.filter(u => !ids.has(u.userID));
+            var ids = new Set(prev.map(u => u.userID));
+            var fresh = userList.filter(u => !ids.has(u.userID));
             return [...prev, ...fresh];
           });
           setViewerCount(prev => prev + userList.length);
         } else {
-          const leaveIds = new Set(userList.map(u => u.userID));
+          var leaveIds = new Set(userList.map(u => u.userID));
           setViewers(prev => prev.filter(u => !leaveIds.has(u.userID)));
           setViewerCount(prev => Math.max(0, prev - userList.length));
         }
@@ -205,7 +205,7 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
       engine.on('IMRecvCustomCommand', (rId, fromUser, command) => {
         if (rId !== roomId || !mounted) return;
         try {
-          const payload = JSON.parse(command);
+          var payload = JSON.parse(command);
           if (payload.type === 'reaction') {
             setLastReaction({ id: ++reactionSeq.current, emoji: payload.emoji, fromUser: fromUser.userName });
           }
@@ -220,11 +220,11 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
       engine.startSoundLevelMonitor(500);
       engine.on('soundLevelUpdate', (soundLevelList) => {
         if (!mounted) return;
-        const loudest = [...(soundLevelList || [])]
+        var loudest = [...(soundLevelList || [])]
           .filter(s => s.soundLevel > 15)
           .sort((a, b) => b.soundLevel - a.soundLevel)[0];
         if (loudest) {
-          const parts = loudest.streamID.split('_');
+          var parts = loudest.streamID.split('_');
           if (parts.length >= 3) setActiveSpeakerId(parts[1]);
         }
       });
@@ -233,7 +233,7 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
       // Viewers never reach this block — zero getUserMedia for viewers.
       if (role === 'panelist') {
         try {
-          const local = await engine.createZegoStream({ camera: { video: true, audio: true } });
+          var local = await engine.createZegoStream({ camera: { video: true, audio: true } });
           if (!mounted) { engine.destroyStream(local); return; }
           setLocalStream(local);
           engine.startPublishingStream(makeStreamId(roomId, userId, 'camera'), local, { extraInfo: userName });
@@ -248,7 +248,7 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
     return () => {
       mounted = false;
       (async () => {
-        const engine = engineRef.current;
+        var engine = engineRef.current;
         if (!engine) return;
         if (publishedRef.current) {
           engine.stopPublishingStream(makeStreamId(roomId, userId, 'camera'));
@@ -269,27 +269,27 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
   }, [roomId, userId, token]);
 
   // ── Mic / camera toggles ───────────────────────────────────────────
-  const toggleMic = useCallback(() => {
+  var toggleMic = useCallback(() => {
     if (!localStream || !engineRef.current) return;
-    const next = !micOn;
+    var next = !micOn;
     engineRef.current.muteMicrophone(!next);
     setMicOn(next);
   }, [localStream, micOn]);
 
-  const toggleCam = useCallback(() => {
+  var toggleCam = useCallback(() => {
     if (!localStream || !engineRef.current) return;
-    const next = !camOn;
+    var next = !camOn;
     engineRef.current.mutePublishStreamVideo(!next);
     setCamOn(next);
   }, [localStream, camOn]);
 
   // ── Screen share ───────────────────────────────────────────────────
-  const startScreenShare = useCallback(async () => {
-    const engine = engineRef.current;
+  var startScreenShare = useCallback(async () => {
+    var engine = engineRef.current;
     if (!engine || !isPublishing) return;
     try {
-      const ss  = await engine.createZegoStream({ screen: { audio: false } });
-      const ssId = makeStreamId(roomId, userId, 'screen');
+      var ss  = await engine.createZegoStream({ screen: { audio: false } });
+      var ssId = makeStreamId(roomId, userId, 'screen');
       engine.startPublishingStream(ssId, ss, { extraInfo: `${userName}_screen` });
       setScreenShare({ streamId: ssId, stream: ss, userId, local: true });
     } catch {
@@ -297,19 +297,19 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
     }
   }, [roomId, userId, userName, isPublishing]);
 
-  const stopScreenShare = useCallback(() => {
-    const engine = engineRef.current;
+  var stopScreenShare = useCallback(() => {
+    var engine = engineRef.current;
     if (!engine) return;
     engine.stopPublishingStream(makeStreamId(roomId, userId, 'screen'));
     setScreenShare(null);
   }, [roomId, userId]);
 
   // ── Instant co-hosting: viewer → panelist without reload ───────────
-  const upgradeToParticipant = useCallback(async () => {
-    const engine = engineRef.current;
+  var upgradeToParticipant = useCallback(async () => {
+    var engine = engineRef.current;
     if (!engine || isPublishing) return;
     try {
-      const local = await engine.createZegoStream({ camera: { video: true, audio: true } });
+      var local = await engine.createZegoStream({ camera: { video: true, audio: true } });
       setLocalStream(local);
       engine.startPublishingStream(makeStreamId(roomId, userId, 'camera'), local, { extraInfo: userName });
       publishedRef.current = true;
@@ -321,8 +321,8 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
   }, [roomId, userId, userName, isPublishing]);
 
   // ── Data channel: send chat message ───────────────────────────────
-  const sendChat = useCallback(async (text) => {
-    const engine = engineRef.current;
+  var sendChat = useCallback(async (text) => {
+    var engine = engineRef.current;
     if (!engine || !text.trim()) return;
     await engine.sendBroadcastMessage(roomId, text.trim());
     // Optimistically show own message locally
@@ -337,10 +337,10 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
   }, [roomId, userId, userName]);
 
   // ── Data channel: send emoji reaction ─────────────────────────────
-  const sendReaction = useCallback(async (emoji) => {
-    const engine = engineRef.current;
+  var sendReaction = useCallback(async (emoji) => {
+    var engine = engineRef.current;
     if (!engine) return;
-    const payload = JSON.stringify({ type: 'reaction', emoji });
+    var payload = JSON.stringify({ type: 'reaction', emoji });
     // Empty list broadcasts to all room participants
     await engine.sendCustomCommand(roomId, payload, []);
     // Show own reaction locally immediately
@@ -366,10 +366,10 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
  * is the critical bridge from network transport to DOM rendering.
  */
 function VideoTile({ stream, label, isMuted, isCamOff, isPinned, onPin, isLocal, quality, giftTotal }) {
-  const videoRef = useRef(null);
+  var videoRef = useRef(null);
 
   useEffect(() => {
-    const el = videoRef.current;
+    var el = videoRef.current;
     if (!el) return;
     // Attach SFU track bundle to video element
     el.srcObject = stream || null;
@@ -377,7 +377,7 @@ function VideoTile({ stream, label, isMuted, isCamOff, isPinned, onPin, isLocal,
     return () => { el.srcObject = null; };
   }, [stream]);
 
-  const qualityColor = quality === 'good' ? GREEN : quality === 'warning' ? GOLD : RED;
+  var qualityColor = quality === 'good' ? GREEN : quality === 'warning' ? GOLD : RED;
 
   return (
     <div className="relative w-full h-full rounded-xl overflow-hidden group" style={{ background: BG, border: '1px solid rgba(255,255,255,0.06)' }}>
@@ -464,7 +464,7 @@ function gridClass(count) {
 // Animated emoji that floats upward and fades — triggered by data channel events.
 function FloatingReaction({ reaction, onDone }) {
   // Deterministically vary horizontal position using reaction ID
-  const leftPct = 10 + (reaction.id % 9) * 9;
+  var leftPct = 10 + (reaction.id % 9) * 9;
   return (
     <motion.div
       className="absolute pointer-events-none select-none text-2xl z-10"
@@ -482,8 +482,8 @@ function FloatingReaction({ reaction, onDone }) {
 // ─── ChatPanel ─────────────────────────────────────────────────────────────
 // Data-channel backed live chat. Slides in from the right of the stage.
 function ChatPanel({ messages, onSend, onClose, onPin, pinnedIds = [] }) {
-  const [input,   setInput]  = useState('');
-  const bottomRef            = useRef(null);
+  var [input,   setInput]  = useState('');
+  var bottomRef            = useRef(null);
 
   // Auto-scroll to latest message
   useEffect(() => {
@@ -525,7 +525,7 @@ function ChatPanel({ messages, onSend, onClose, onPin, pinnedIds = [] }) {
           </p>
         )}
         {messages.map(msg => {
-          const pinned = pinnedIds.includes(msg.id);
+          var pinned = pinnedIds.includes(msg.id);
           return (
             <div key={msg.id} className={`flex flex-col ${msg.local ? 'items-end' : 'items-start'}`}>
               <div className="flex items-center gap-1 mb-0.5">
@@ -585,7 +585,7 @@ function ChatPanel({ messages, onSend, onClose, onPin, pinnedIds = [] }) {
 
 // ─── LiveStage (main export) ───────────────────────────────────────────────
 export default function LiveStage({ roomId, userId, userName, role = 'viewer', token, onLeave, minHeight }) {
-  const {
+  var {
     localStream, remoteStreams, screenShare,
     micOn, camOn, quality, viewerCount, viewers,
     chatMessages, lastReaction,
@@ -596,36 +596,36 @@ export default function LiveStage({ roomId, userId, userName, role = 'viewer', t
     sendChat, sendReaction,
   } = useLiveStage({ roomId, userId, userName, role, token });
 
-  const [pinnedId,          setPinnedId]          = useState(null);
-  const [showChat,          setShowChat]          = useState(() => { try { return localStorage.getItem('stage_chat_open') === 'true'; } catch { return false; } });
+  var [pinnedId,          setPinnedId]          = useState(null);
+  var [showChat,          setShowChat]          = useState(() => { try { return localStorage.getItem('stage_chat_open') === 'true'; } catch { return false; } });
 
   // ── Pinned chat on the video feed ─────────────────────────────────────────
   // Hosts pin any chat message (audience questions, top supporters) and it is
   // rendered over the top of the video feed. Pins persist for the session.
-  const [pinnedMsgs,        setPinnedMsgs]        = useState([]);
-  const [showPinned,        setShowPinned]        = useState(true);
+  var [pinnedMsgs,        setPinnedMsgs]        = useState([]);
+  var [showPinned,        setShowPinned]        = useState(true);
 
-  const togglePinnedMessage = useCallback((msg) => {
+  var togglePinnedMessage = useCallback((msg) => {
     if (!msg?.id) return;
     setPinnedMsgs(prev => prev.some(m => m.id === msg.id)
       ? prev.filter(m => m.id !== msg.id)
       : [...prev, msg].slice(-3));
   }, []);
 
-  const unpinMessage = useCallback((id) => {
+  var unpinMessage = useCallback((id) => {
     setPinnedMsgs(prev => prev.filter(m => m.id !== id));
   }, []);
-  const [floatingReactions, setFloatingReactions] = useState([]);
+  var [floatingReactions, setFloatingReactions] = useState([]);
 
   // Per-seat gift totals keyed by userId — polled every 15s
-  const { data: giftRows = [] } = useQuery({
+  var { data: giftRows = [] } = useQuery({
     queryKey: ['stage-gifts', roomId],
     queryFn:  () => base44.entities.Transaction.filter({ room_id: roomId }),
     enabled:  !!roomId,
     refetchInterval: 15000,
     staleTime: 10000,
   });
-  const giftTotals = useMemo(() =>
+  var giftTotals = useMemo(() =>
     giftRows.reduce((acc, row) => {
       if (row.user_id) acc[row.user_id] = (acc[row.user_id] || 0) + (row.amount || 0);
       return acc;
@@ -642,17 +642,17 @@ export default function LiveStage({ roomId, userId, userName, role = 'viewer', t
     setFloatingReactions(prev => prev.filter(r => r.id !== id));
   }
 
-  const togglePin = useCallback((id) => {
+  var togglePin = useCallback((id) => {
     setPinnedId(prev => prev === id ? null : id);
   }, []);
 
   // All camera tiles: local panelist first, then remotes
-  const cameraTiles = useMemo(() => {
-    const tiles = [];
+  var cameraTiles = useMemo(() => {
+    var tiles = [];
     if (isPublishing && localStream) {
       tiles.push({ id: `local_${userId}`, userId, stream: localStream, label: userName, isLocal: true, isMuted: !micOn, isCamOff: !camOn });
     }
-    for (const r of remoteStreams) {
+    for (var r of remoteStreams) {
       if (r.type !== 'camera') continue;
       tiles.push({ id: r.streamId, userId: r.userId, stream: r.stream, label: r.userName, isLocal: false, isMuted: false, isCamOff: false });
     }
@@ -661,14 +661,14 @@ export default function LiveStage({ roomId, userId, userName, role = 'viewer', t
 
   // Resolve display name of active speaker for the header indicator
   // Must be after cameraTiles to avoid TDZ reference errors
-  const activeSpeakerLabel = useMemo(() => {
+  var activeSpeakerLabel = useMemo(() => {
     if (!activeSpeakerId) return null;
-    const tile = cameraTiles.find(t => t.userId === activeSpeakerId);
+    var tile = cameraTiles.find(t => t.userId === activeSpeakerId);
     return tile ? tile.label : null;
   }, [activeSpeakerId, cameraTiles]);
 
   // ── Screen share: 70/30 split layout ──────────────────────────────
-  const stageContent = (() => {
+  var stageContent = (() => {
     if (screenShare) {
       return (
         <div className="flex-1 flex gap-2 min-h-0">
@@ -693,9 +693,9 @@ export default function LiveStage({ roomId, userId, userName, role = 'viewer', t
     }
 
     // Pinned tile: one dominant, rest in sidebar
-    const pinnedTile = pinnedId ? cameraTiles.find(t => t.id === pinnedId) : null;
+    var pinnedTile = pinnedId ? cameraTiles.find(t => t.id === pinnedId) : null;
     if (pinnedTile && cameraTiles.length > 1) {
-      const rest = cameraTiles.filter(t => t.id !== pinnedId);
+      var rest = cameraTiles.filter(t => t.id !== pinnedId);
       return (
         <div className="flex-1 flex gap-2 min-h-0">
           <div className="flex-[7] min-w-0 min-h-0">
@@ -716,8 +716,8 @@ export default function LiveStage({ roomId, userId, userName, role = 'viewer', t
     // Auto-spotlights the loudest speaker (soundLevelUpdate); others collapse to
     // a compact horizontal strip. Click any strip tile to pin them to spotlight.
     if (cameraTiles.length >= 5) {
-      const spotlightTile = cameraTiles.find(t => t.userId === activeSpeakerId) || cameraTiles[0];
-      const otherTiles    = cameraTiles.filter(t => t !== spotlightTile);
+      var spotlightTile = cameraTiles.find(t => t.userId === activeSpeakerId) || cameraTiles[0];
+      var otherTiles    = cameraTiles.filter(t => t !== spotlightTile);
       return (
         <div className="flex-1 flex flex-col gap-2 min-h-0">
           <div className="flex-1 min-h-0">
@@ -762,8 +762,8 @@ export default function LiveStage({ roomId, userId, userName, role = 'viewer', t
     }
 
     // Standard dynamic grid (≤4 tiles)
-    const showRequestSlot = !isPublishing && cameraTiles.length > 0 && cameraTiles.length < 9;
-    const totalSlots = cameraTiles.length + (showRequestSlot ? 1 : 0);
+    var showRequestSlot = !isPublishing && cameraTiles.length > 0 && cameraTiles.length < 9;
+    var totalSlots = cameraTiles.length + (showRequestSlot ? 1 : 0);
     return (
       <div className={`flex-1 grid gap-2 min-h-0 ${gridClass(totalSlots)}`}>
         <AnimatePresence>
@@ -893,7 +893,7 @@ export default function LiveStage({ roomId, userId, userName, role = 'viewer', t
 
           {/* Chat toggle */}
           <button
-            onClick={() => setShowChat(v => { const n = !v; try { localStorage.setItem('stage_chat_open', String(n)); } catch {} return n; })}
+            onClick={() => setShowChat(v => { var n = !v; try { localStorage.setItem('stage_chat_open', String(n)); } catch {} return n; })}
             aria-label={showChat ? 'Hide live chat' : 'Show live chat'}
             aria-pressed={showChat}
             className="flex items-center gap-1.5 px-2.5 rounded-lg transition-all"
@@ -1037,7 +1037,7 @@ export default function LiveStage({ roomId, userId, userName, role = 'viewer', t
 
 // ─── StageBtn ──────────────────────────────────────────────────────────────
 function StageBtn({ icon, label, onClick, active = true, danger = false }) {
-  const icons = {
+  var icons = {
     'mic': (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4">
         <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
@@ -1077,7 +1077,7 @@ function StageBtn({ icon, label, onClick, active = true, danger = false }) {
         color:      danger ? RED : 'rgba(255,255,255,0.6)',
       }}
     >
-      {icons[icon] ?? null}
+      {icons[icon] || null}
       {label}
     </button>
   );

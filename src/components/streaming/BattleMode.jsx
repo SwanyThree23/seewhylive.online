@@ -10,15 +10,15 @@ import { toast } from 'sonner';
  * Uses the PKBattle entity to store state; subscribes to real-time tip transactions.
  */
 export default function BattleMode({ roomId, isHost, hostName, participants = [] }) {
-  const [showSetup, setShowSetup] = useState(false);
-  const [durationMin, setDurationMin] = useState(5);
-  const [elapsed, setElapsed] = useState(0);
-  const timerRef = useRef(null);
-  const qc = useQueryClient();
+  var [showSetup, setShowSetup] = useState(false);
+  var [durationMin, setDurationMin] = useState(5);
+  var [elapsed, setElapsed] = useState(0);
+  var timerRef = useRef(null);
+  var qc = useQueryClient();
 
-  const guests = participants.filter(p => ['host', 'co-host', 'speaker', 'guest'].includes(p.role));
+  var guests = participants.filter(p => ['host', 'co-host', 'speaker', 'guest'].includes(p.role));
 
-  const { data: battles = [] } = useQuery({
+  var { data: battles = [] } = useQuery({
     queryKey: ['pk_battles', roomId],
     queryFn: () => base44.entities.PKBattle
       ? base44.entities.PKBattle.filter({ room_id: roomId, status: 'active' })
@@ -27,13 +27,13 @@ export default function BattleMode({ roomId, isHost, hostName, participants = []
     enabled: !!roomId,
   });
 
-  const activeBattle = battles[0] || null;
+  var activeBattle = battles[0] || null;
 
   // Real-time subscription
   useEffect(() => {
     if (!roomId) return;
     if (!base44.entities.PKBattle) return;
-    const unsub = base44.entities.PKBattle.subscribe((event) => {
+    var unsub = base44.entities.PKBattle.subscribe((event) => {
       if (event.data?.room_id === roomId) {
         qc.invalidateQueries({ queryKey: ['pk_battles', roomId] });
       }
@@ -44,7 +44,7 @@ export default function BattleMode({ roomId, isHost, hostName, participants = []
   // Elapsed timer
   useEffect(() => {
     if (activeBattle) {
-      const start = new Date(activeBattle.started_at).getTime();
+      var start = new Date(activeBattle.started_at).getTime();
       timerRef.current = setInterval(() => {
         setElapsed(Math.floor((Date.now() - start) / 1000));
       }, 1000);
@@ -62,7 +62,7 @@ export default function BattleMode({ roomId, isHost, hostName, participants = []
     }
   }, [elapsed]);
 
-  const startBattleMutation = useMutation({
+  var startBattleMutation = useMutation({
     mutationFn: async ({ creator1, creator2 }) => {
       if (!base44.entities.PKBattle) throw new Error('PKBattle entity not available');
       return base44.entities.PKBattle.create({
@@ -86,12 +86,12 @@ export default function BattleMode({ roomId, isHost, hostName, participants = []
     onError: () => toast.error('Could not start battle'),
   });
 
-  const voteMutation = useMutation({
+  var voteMutation = useMutation({
     mutationFn: async ({ battleId, side }) => {
       if (!base44.entities.PKBattle) return;
-      const battle = battles.find(b => b.id === battleId);
+      var battle = battles.find(b => b.id === battleId);
       if (!battle) return;
-      const update = side === 'host'
+      var update = side === 'host'
         ? { host_score: (battle.host_score || 0) + 1 }
         : { challenger_score: (battle.challenger_score || 0) + 1 };
       return base44.entities.PKBattle.update(battleId, update);
@@ -100,10 +100,10 @@ export default function BattleMode({ roomId, isHost, hostName, participants = []
     onSuccess: () => qc.invalidateQueries({ queryKey: ['pk_battles', roomId] }),
   });
 
-  const endBattleMutation = useMutation({
+  var endBattleMutation = useMutation({
     mutationFn: async (battle) => {
       if (!base44.entities.PKBattle) return;
-      const winner = (battle.host_score || 0) >= (battle.challenger_score || 0)
+      var winner = (battle.host_score || 0) >= (battle.challenger_score || 0)
         ? battle.host_name : battle.challenger_name;
       return base44.entities.PKBattle.update(battle.id, {
         status: 'ended',
@@ -118,16 +118,16 @@ export default function BattleMode({ roomId, isHost, hostName, participants = []
     },
   });
 
-  const formatTime = (s) => {
-    const m = Math.floor(s / 60);
-    const sec = s % 60;
+  var formatTime = (s) => {
+    var m = Math.floor(s / 60);
+    var sec = s % 60;
     return `${m}:${String(sec).padStart(2, '0')}`;
   };
 
-  const totalScore = (activeBattle?.host_score || 0) + (activeBattle?.challenger_score || 0);
-  const hostPct = totalScore === 0 ? 50 : Math.round(((activeBattle?.host_score || 0) / totalScore) * 100);
-  const challengerPct = 100 - hostPct;
-  const timeLeft = activeBattle
+  var totalScore = (activeBattle?.host_score || 0) + (activeBattle?.challenger_score || 0);
+  var hostPct = totalScore === 0 ? 50 : Math.round(((activeBattle?.host_score || 0) / totalScore) * 100);
+  var challengerPct = 100 - hostPct;
+  var timeLeft = activeBattle
     ? Math.max(0, (activeBattle.duration_seconds || 300) - elapsed)
     : 0;
 
@@ -268,19 +268,19 @@ function CreatorBattleCard({ name, score, pct, side, isLeading, onVote }) {
 }
 
 function BattleSetupForm({ guests, durationMin, setDurationMin, onStart, isLoading }) {
-  const [creator1, setCreator1] = useState('');
-  const [creator2, setCreator2] = useState('');
+  var [creator1, setCreator1] = useState('');
+  var [creator2, setCreator2] = useState('');
 
-  const c1 = guests.find(g => g.id === creator1);
-  const c2 = guests.find(g => g.id === creator2);
+  var c1 = guests.find(g => g.id === creator1);
+  var c2 = guests.find(g => g.id === creator2);
 
   return (
     <div className="p-3 space-y-3 border-b border-[#ffb800]/10">
       <p className="text-[10px] text-white/50 uppercase tracking-wider">Select 2 creators</p>
       <div className="grid grid-cols-2 gap-2">
         {['Creator 1', 'Creator 2'].map((label, idx) => {
-          const val = idx === 0 ? creator1 : creator2;
-          const setVal = idx === 0 ? setCreator1 : setCreator2;
+          var val = idx === 0 ? creator1 : creator2;
+          var setVal = idx === 0 ? setCreator1 : setCreator2;
           return (
             <div key={label} className="space-y-1">
               <p className="text-[11px] text-white/40">{label}</p>
@@ -327,7 +327,7 @@ function BattleSetupForm({ guests, durationMin, setDurationMin, onStart, isLoadi
 }
 
 function LastBattleResult({ battles }) {
-  const last = [...battles].filter(b => b.status === 'ended').sort((a, b) =>
+  var last = [...battles].filter(b => b.status === 'ended').sort((a, b) =>
     new Date(b.ended_at) - new Date(a.ended_at)
   )[0];
   if (!last) return null;

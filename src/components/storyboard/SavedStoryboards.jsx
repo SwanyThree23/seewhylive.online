@@ -1,8 +1,8 @@
 import React from 'react';
 import { Clapperboard, Trash2 } from 'lucide-react';
 
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const GOLD = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
 
 export default function SavedStoryboards({ items = [], onOpen, onDelete }) {
   if (items.length === 0) {

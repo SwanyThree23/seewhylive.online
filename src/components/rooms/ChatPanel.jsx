@@ -12,15 +12,15 @@ import LoyaltyBadge from './LoyaltyBadge';
 import { toast } from 'sonner';
 
 export default function ChatPanel({ roomId, currentUser, isHost, bannedWords = [] }) {
-  const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState([]);
-  const messagesEndRef = useRef(null);
-  const queryClient = useQueryClient();
+  var [message, setMessage] = useState('');
+  var [messages, setMessages] = useState([]);
+  var messagesEndRef = useRef(null);
+  var queryClient = useQueryClient();
 
-  const { data: mutedUsers = [] } = useQuery({
+  var { data: mutedUsers = [] } = useQuery({
     queryKey: ['muted-users', roomId],
     queryFn: async () => {
-      const moderations = await base44.entities.ChatModeration.filter({
+      var moderations = await base44.entities.ChatModeration.filter({
         room_id: roomId,
         action_type: 'mute',
       });
@@ -33,10 +33,10 @@ export default function ChatPanel({ roomId, currentUser, isHost, bannedWords = [
   });
 
   // Fetch messages
-  const { data: fetchedMessages = [] } = useQuery({
+  var { data: fetchedMessages = [] } = useQuery({
     queryKey: ['messages', roomId],
     queryFn: async () => {
-      const results = await base44.entities.Message.filter(
+      var results = await base44.entities.Message.filter(
         { room_id: roomId },
         '-created_date',
         100
@@ -54,7 +54,7 @@ export default function ChatPanel({ roomId, currentUser, isHost, bannedWords = [
   useEffect(() => {
     if (!roomId) return;
 
-    const unsubscribe = base44.entities.Message.subscribe((event) => {
+    var unsubscribe = base44.entities.Message.subscribe((event) => {
       if (event.data.room_id === roomId) {
         if (event.type === 'create') {
           setMessages(prev => [...prev, event.data]);
@@ -74,7 +74,7 @@ export default function ChatPanel({ roomId, currentUser, isHost, bannedWords = [
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const deleteMessageMutation = useMutation({
+  var deleteMessageMutation = useMutation({
     mutationFn: (messageId) => base44.entities.Message.delete(messageId),
     onError: () => toast.error('Failed to delete message.'),
     onSuccess: () => {
@@ -82,7 +82,7 @@ export default function ChatPanel({ roomId, currentUser, isHost, bannedWords = [
     },
   });
 
-  const moderateUserMutation = useMutation({
+  var moderateUserMutation = useMutation({
     mutationFn: async ({ action, userId }) => {
       if (!currentUser?.id) throw new Error('Not authenticated');
       return await base44.entities.ChatModeration.create({
@@ -109,7 +109,7 @@ export default function ChatPanel({ roomId, currentUser, isHost, bannedWords = [
     },
   });
 
-  const sendMessageMutation = useMutation({
+  var sendMessageMutation = useMutation({
     mutationFn: async (content) => {
       // Check if user is muted
       if (mutedUsers.includes(currentUser.id)) {
@@ -117,8 +117,8 @@ export default function ChatPanel({ roomId, currentUser, isHost, bannedWords = [
       }
 
       // Check banned words
-      const lowerContent = content.toLowerCase();
-      const hasBannedWord = bannedWords.some(word => lowerContent.includes(word));
+      var lowerContent = content.toLowerCase();
+      var hasBannedWord = bannedWords.some(word => lowerContent.includes(word));
       
       if (hasBannedWord) {
         // Auto-moderate
@@ -135,12 +135,12 @@ export default function ChatPanel({ roomId, currentUser, isHost, bannedWords = [
       }
 
       // Update loyalty
-      const loyaltyRecords = await base44.entities.ViewerLoyalty.filter({
+      var loyaltyRecords = await base44.entities.ViewerLoyalty.filter({
         user_id: currentUser.id,
       });
       
       if (loyaltyRecords.length > 0) {
-        const loyalty = loyaltyRecords[0];
+        var loyalty = loyaltyRecords[0];
         await base44.entities.ViewerLoyalty.update(loyalty.id, {
           messages_sent: (loyalty.messages_sent || 0) + 1,
           loyalty_points: (loyalty.loyalty_points || 0) + 1,
@@ -164,7 +164,7 @@ export default function ChatPanel({ roomId, currentUser, isHost, bannedWords = [
     },
   });
 
-  const handleSendMessage = (e) => {
+  var handleSendMessage = (e) => {
     e.preventDefault();
     if (message.trim()) {
       sendMessageMutation.mutate(message.trim());
@@ -219,7 +219,7 @@ export default function ChatPanel({ roomId, currentUser, isHost, bannedWords = [
 }
 
 function MessageBubble({ message, isOwn, isHost, roomId, onDelete, onModerate }) {
-  const [showActions, setShowActions] = useState(false);
+  var [showActions, setShowActions] = useState(false);
 
   return (
     <motion.div

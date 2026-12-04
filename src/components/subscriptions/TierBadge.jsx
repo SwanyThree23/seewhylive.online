@@ -1,7 +1,7 @@
 import React from 'react';
 import { Flame, Star, Crown, Zap, Heart } from 'lucide-react';
 
-const ICON_MAP = {
+var ICON_MAP = {
   bronze: ({ className }) => <span className={className}>🥉</span>,
   silver: ({ className }) => <span className={className}>🥈</span>,
   gold: ({ className }) => <span className={className}>🥇</span>,
@@ -13,7 +13,7 @@ const ICON_MAP = {
   zap: Zap,
 };
 
-const DEFAULT_COLORS = {
+var DEFAULT_COLORS = {
   bronze: '#cd7f32',
   silver: '#aaa9ad',
   gold: '#ffb800',
@@ -22,11 +22,11 @@ const DEFAULT_COLORS = {
 
 export default function TierBadge({ tier, size = 'sm', showName = false }) {
   if (!tier) return null;
-  const iconKey = tier.icon || 'star';
-  const Icon = ICON_MAP[iconKey] || Star;
-  const color = tier.color || DEFAULT_COLORS[tier.name?.toLowerCase()] || '#ffb800';
+  var iconKey = tier.icon || 'star';
+  var Icon = ICON_MAP[iconKey] || Star;
+  var color = tier.color || DEFAULT_COLORS[tier.name?.toLowerCase()] || '#ffb800';
 
-  const sizeClasses = {
+  var sizeClasses = {
     xs: 'w-4 h-4 text-xs',
     sm: 'w-5 h-5 text-xs',
     md: 'w-7 h-7 text-sm',

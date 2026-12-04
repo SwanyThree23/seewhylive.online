@@ -4,9 +4,9 @@ import { Copy, Check, Users, Share2, X, ExternalLink, Video, Mic, Monitor, Crown
 import { toast } from 'sonner';
 import { safeSrc } from '@/lib/security';
 
-const G = '#FFB800';
-const BG = 'rgba(3,3,10,0.95)';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var BG = 'rgba(3,3,10,0.95)';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function CopyBtn({ value, label }) {
   var [copied, setCopied] = useState(false);
@@ -35,13 +35,13 @@ export default function GuestConnector({ roomId, roomName = 'SeeWhy Studio' }) {
   var [tab, setTab] = useState(function() { try { return localStorage.getItem('connector_tab') || 'invite'; } catch(e) { return 'invite'; } });
 
   var rSlug = (roomId ? roomId.slice(0, 8) : null) || 'DEMO';
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online';
+  var origin = typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online';
 
   // Native SeeWhy guest join URL (the primary invite link guests click)
-  const guestJoinUrl = `${origin}/GuestJoin?room=${roomId || 'demo'}`;
+  var guestJoinUrl = `${origin}/GuestJoin?room=${roomId || 'demo'}`;
 
   // VDO.ninja links — push (send to guest) + view (host receives in OBS/SeeWhy)
-  const vdoLinks = [
+  var vdoLinks = [
     {
       name: 'Main Stage (Video+Audio)',
       pushUrl: `https://vdo.ninja/?push=sw-${rSlug}-main&room=SW-${rSlug}&label=${encodeURIComponent(roomName)}`,
@@ -76,7 +76,7 @@ export default function GuestConnector({ roomId, roomName = 'SeeWhy Studio' }) {
     },
   ];
 
-  const guestLinks = [
+  var guestLinks = [
     { name: 'Guest Invite', url: guestJoinUrl },
     ...vdoLinks.map(v => ({ name: v.name, url: v.pushUrl })),
   ];
@@ -146,7 +146,7 @@ export default function GuestConnector({ roomId, roomName = 'SeeWhy Studio' }) {
                 </a>
                 <button
                   onClick={() => {
-                    const allLinks = guestLinks.map(l => `${l.name}: ${l.url}`).join('\n\n');
+                    var allLinks = guestLinks.map(l => `${l.name}: ${l.url}`).join('\n\n');
                     navigator.clipboard.writeText(allLinks);
                     toast.success('All links copied!');
                   }}

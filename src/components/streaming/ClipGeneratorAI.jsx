@@ -4,17 +4,17 @@ import { base44 } from '@/api/base44Client';
 import { Sparkles, Download, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#ffb800';
+var G = '#ffb800';
 
 export default function ClipGeneratorAI({ sessionId, roomId, creatorId }) {
-  const [generating, setGenerating] = useState(false);
-  const [clips, setClips] = useState([]);
-  const [showPanel, setShowPanel] = useState(false);
+  var [generating, setGenerating] = useState(false);
+  var [clips, setClips] = useState([]);
+  var [showPanel, setShowPanel] = useState(false);
 
-  const generateClips = async () => {
+  var generateClips = async () => {
     setGenerating(true);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
+      var result = await base44.integrations.Core.InvokeLLM({
         prompt: `Generate 3 highlight clip suggestions for a live stream. Each clip should represent an exciting moment. Return JSON: { "clips": [{ "title": string, "duration": number (15-90 seconds), "views": 0 }] }`,
         response_json_schema: {
           type: 'object',
@@ -34,7 +34,7 @@ export default function ClipGeneratorAI({ sessionId, roomId, creatorId }) {
         },
       });
       if (result?.clips?.length) {
-        const persisted = await Promise.all(
+        var persisted = await Promise.all(
           result.clips.map(c =>
             base44.entities.StreamClip.create({
               stream_session_id: sessionId || null,

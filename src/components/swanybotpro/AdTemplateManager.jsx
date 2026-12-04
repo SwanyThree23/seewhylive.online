@@ -6,40 +6,40 @@ import {
   ChevronDown, ChevronUp,
 } from 'lucide-react';
 
-const G = '#FFB800';
-const EM = '#00FF88';
-const OR = '#FF8C00';
-const BORDER = 'rgba(255,184,0,0.18)';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var EM = '#00FF88';
+var OR = '#FF8C00';
+var BORDER = 'rgba(255,184,0,0.18)';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function fmtOffset(sec) {
-  const m = Math.floor((sec || 0) / 60);
-  const s = Math.floor((sec || 0) % 60);
+  var m = Math.floor((sec || 0) / 60);
+  var s = Math.floor((sec || 0) % 60);
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 function parseOffset(str) {
-  const parts = String(str || '').split(':').map(Number);
+  var parts = String(str || '').split(':').map(Number);
   return (parts[0] || 0) * 60 + (parts[1] || 0);
 }
 
 export default function AdTemplateManager({ currentSetup, onLoad, roomId }) {
-  const qc = useQueryClient();
-  const [name, setName] = useState('');
-  const [offset, setOffset] = useState('0:00');
-  const [room, setRoom] = useState(roomId || '');
-  const [expanded, setExpanded] = useState(null);
-  const [editingId, setEditingId] = useState(null);
-  const [editOffset, setEditOffset] = useState('');
-  const [editRoom, setEditRoom] = useState('');
+  var qc = useQueryClient();
+  var [name, setName] = useState('');
+  var [offset, setOffset] = useState('0:00');
+  var [room, setRoom] = useState(roomId || '');
+  var [expanded, setExpanded] = useState(null);
+  var [editingId, setEditingId] = useState(null);
+  var [editOffset, setEditOffset] = useState('');
+  var [editRoom, setEditRoom] = useState('');
 
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
-  const { data: templates = [] } = useQuery({
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: templates = [] } = useQuery({
     queryKey: ['adTemplates', user?.id],
     queryFn: () => base44.entities.AdTemplate.filter({ creator_id: user.id }, '-created_date', 100),
     enabled: !!user,
   });
 
-  const saveMut = useMutation({
+  var saveMut = useMutation({
     mutationFn: async () => {
       return base44.entities.AdTemplate.create({
         creator_id: user.id,
@@ -52,16 +52,16 @@ export default function AdTemplateManager({ currentSetup, onLoad, roomId }) {
     },
     onSuccess: () => { setName(''); setOffset('0:00'); qc.invalidateQueries({ queryKey: ['adTemplates'] }); },
   });
-  const updateMut = useMutation({
+  var updateMut = useMutation({
     mutationFn: async ({ id, data }) => base44.entities.AdTemplate.update(id, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['adTemplates'] }),
   });
-  const delMut = useMutation({
+  var delMut = useMutation({
     mutationFn: async (id) => base44.entities.AdTemplate.delete(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['adTemplates'] }),
   });
 
-  const canSave = !!user && !!(currentSetup?.style_id || currentSetup?.product_name) && !saveMut.isPending;
+  var canSave = !!user && !!(currentSetup?.style_id || currentSetup?.product_name) && !saveMut.isPending;
 
   return (
     <div className="space-y-3">
@@ -96,9 +96,9 @@ export default function AdTemplateManager({ currentSetup, onLoad, roomId }) {
       ) : (
         <div className="space-y-1.5">
           {templates.map((t) => {
-            const open = expanded === t.id;
-            const editing = editingId === t.id;
-            const statusColor = t.status === 'fired' ? 'rgba(255,255,255,0.3)' : t.status === 'active' ? EM : 'rgba(255,255,255,0.4)';
+            var open = expanded === t.id;
+            var editing = editingId === t.id;
+            var statusColor = t.status === 'fired' ? 'rgba(255,255,255,0.3)' : t.status === 'active' ? EM : 'rgba(255,255,255,0.4)';
             return (
               <div key={t.id} className="rounded-xl overflow-hidden" style={{ background: 'rgba(255,255,255,0.02)', border: `1px solid ${BORDER}` }}>
                 <div className="flex items-center gap-2 px-3 py-2">

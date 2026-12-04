@@ -5,13 +5,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, Wifi, Lock, KeyRound, Trash2, Plus, RefreshCw, CheckCircle, XCircle, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
-const API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 
-const inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
+var inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
 
 async function saveKeyToVault(guestId, destId, plainKey) {
   try {
-    const r = await fetch(`${API_BASE}/vault/save-key`, {
+    var r = await fetch(`${API_BASE}/vault/save-key`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ guest_id: guestId, dest_id: destId, plain_key: plainKey }),
@@ -30,7 +30,7 @@ async function deleteKeyFromVault(guestId, destId) {
   } catch { /* non-critical */ }
 }
 
-const PLATFORM_PRESETS = [
+var PLATFORM_PRESETS = [
   { id: 'youtube',   label: 'YouTube Live',   color: '#ff0000', server: 'rtmp://a.rtmp.youtube.com/live2' },
   { id: 'twitch',    label: 'Twitch',          color: '#9146ff', server: 'rtmp://live.twitch.tv/live' },
   { id: 'facebook',  label: 'Facebook Live',   color: '#1877f2', server: 'rtmps://live-api-s.facebook.com:443/rtmp' },
@@ -41,7 +41,7 @@ const PLATFORM_PRESETS = [
   { id: 'custom',    label: 'Custom RTMP',     color: '#ffb800', server: '' },
 ];
 
-const STATUS_CONFIG = {
+var STATUS_CONFIG = {
   live:       { dot: 'bg-[#00FF88] animate-pulse',  text: 'LIVE',       textColor: 'text-[#00FF88]'  },
   connecting: { dot: 'bg-yellow-400 animate-pulse', text: 'Connecting', textColor: 'text-yellow-400' },
   error:      { dot: 'bg-[#FF2040]',                  text: 'Error',      textColor: 'text-[#FF2040]'    },
@@ -49,7 +49,7 @@ const STATUS_CONFIG = {
 };
 
 function StatusPill({ status, validationState }) {
-  const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.offline;
+  var cfg = STATUS_CONFIG[status] || STATUS_CONFIG.offline;
   if (validationState === 'ok')    return <span style={{ fontSize:10, fontWeight:900, padding:'2px 8px', borderRadius:99, background:'rgba(0,255,136,0.2)', color:'#00FF88', border:'1px solid rgba(0,255,136,0.3)', display:'inline-flex', alignItems:'center', gap:4 }}><CheckCircle className="w-2.5 h-2.5" /> Ready</span>;
   if (validationState === 'err')   return <span style={{ fontSize:10, fontWeight:900, padding:'2px 8px', borderRadius:99, background:'rgba(255,32,64,0.2)', color:'#FF4444', border:'1px solid rgba(255,32,64,0.3)', display:'inline-flex', alignItems:'center', gap:4 }}><XCircle className="w-2.5 h-2.5" /> Error</span>;
   return (
@@ -61,27 +61,27 @@ function StatusPill({ status, validationState }) {
 }
 
 function DestinationRow({ dest, userId, onRemove }) {
-  const qc = useQueryClient();
-  const [showKey, setShowKey]           = useState(false);
-  const [localKey, setLocalKey]         = useState('');
-  const [localUrl, setLocalUrl]         = useState(dest.server_url || '');
-  const [validating, setValidating]     = useState(false);
-  const [validationState, setValidation] = useState(null); // null | 'ok' | 'err'
-  const [vaultStored, setVaultStored]   = useState(false);
+  var qc = useQueryClient();
+  var [showKey, setShowKey]           = useState(false);
+  var [localKey, setLocalKey]         = useState('');
+  var [localUrl, setLocalUrl]         = useState(dest.server_url || '');
+  var [validating, setValidating]     = useState(false);
+  var [validationState, setValidation] = useState(null); // null | 'ok' | 'err'
+  var [vaultStored, setVaultStored]   = useState(false);
 
-  const platform = PLATFORM_PRESETS.find(p => p.id === dest.platform) || PLATFORM_PRESETS[PLATFORM_PRESETS.length - 1];
+  var platform = PLATFORM_PRESETS.find(p => p.id === dest.platform) || PLATFORM_PRESETS[PLATFORM_PRESETS.length - 1];
 
-  const updateMutation = useMutation({
+  var updateMutation = useMutation({
     mutationFn: ({ data }) => base44.entities.RTMPDestination.update(dest.id, data),
     onError: () => toast.error('Failed to save destination.'),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['guest-rtmp', userId] }),
   });
 
-  const save = async () => {
+  var save = async () => {
     if (!localKey.trim()) { toast.error('Enter a stream key first'); return; }
     // Save encrypted to DB (masked reference only) + plaintext to server Vault Pro
     updateMutation.mutate({ data: { stream_key_encrypted: '***vault***', server_url: localUrl, status: 'ready' } });
-    const ok = await saveKeyToVault(userId, dest.id, localKey.trim());
+    var ok = await saveKeyToVault(userId, dest.id, localKey.trim());
     setVaultStored(ok);
     if (ok) {
       toast.success('Key saved — AES-256-GCM encrypted in Vault Pro');
@@ -91,7 +91,7 @@ function DestinationRow({ dest, userId, onRemove }) {
     setLocalKey('');
   };
 
-  const validate = async () => {
+  var validate = async () => {
     if (!localKey.trim()) { toast.error('Enter a stream key first'); return; }
     setValidating(true);
     setValidation(null);
@@ -101,7 +101,7 @@ function DestinationRow({ dest, userId, onRemove }) {
     setValidating(false);
   };
 
-  const toggleEnabled = () => updateMutation.mutate({ data: { is_enabled: !dest.is_enabled } });
+  var toggleEnabled = () => updateMutation.mutate({ data: { is_enabled: !dest.is_enabled } });
 
   return (
     <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
@@ -188,18 +188,18 @@ function DestinationRow({ dest, userId, onRemove }) {
 }
 
 export default function GuestRTMPPanel({ participantId, userId }) {
-  const qc = useQueryClient();
-  const [showAdd, setShowAdd]           = useState(false);
-  const [selectedPreset, setSelectedPreset] = useState('youtube');
-  const [label, setLabel]               = useState('');
+  var qc = useQueryClient();
+  var [showAdd, setShowAdd]           = useState(false);
+  var [selectedPreset, setSelectedPreset] = useState('youtube');
+  var [label, setLabel]               = useState('');
 
-  const { data: destinations = [], isLoading } = useQuery({
+  var { data: destinations = [], isLoading } = useQuery({
     queryKey: ['guest-rtmp', userId],
     queryFn: () => base44.entities.RTMPDestination.filter({ creator_id: userId }),
     enabled: !!userId,
   });
 
-  const createMutation = useMutation({
+  var createMutation = useMutation({
     mutationFn: (data) => base44.entities.RTMPDestination.create(data),
     onError: () => toast.error('Failed to add destination.'),
     onSuccess: () => {
@@ -210,7 +210,7 @@ export default function GuestRTMPPanel({ participantId, userId }) {
     },
   });
 
-  const deleteMutation = useMutation({
+  var deleteMutation = useMutation({
     mutationFn: async (id) => {
       await deleteKeyFromVault(userId, id);
       return base44.entities.RTMPDestination.delete(id);
@@ -219,9 +219,9 @@ export default function GuestRTMPPanel({ participantId, userId }) {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['guest-rtmp', userId] }); toast.success('Destination removed'); },
   });
 
-  const addDestination = () => {
+  var addDestination = () => {
     if (!label.trim()) return;
-    const preset = PLATFORM_PRESETS.find(p => p.id === selectedPreset);
+    var preset = PLATFORM_PRESETS.find(p => p.id === selectedPreset);
     createMutation.mutate({
       creator_id: userId,
       platform: selectedPreset,
@@ -234,7 +234,7 @@ export default function GuestRTMPPanel({ participantId, userId }) {
     });
   };
 
-  const enabledCount = destinations.filter(d => d.is_enabled).length;
+  var enabledCount = destinations.filter(d => d.is_enabled).length;
 
   return (
     <div className="bg-[#1a1020] border border-[#ffb800]/15 rounded-xl overflow-hidden">

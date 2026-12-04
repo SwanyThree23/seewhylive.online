@@ -10,13 +10,13 @@ import { toast } from 'sonner';
  * Guests who arrive via /GuestJoin appear here instantly via base44 real-time subscription.
  */
 export default function GreenroomQueue({ roomId, isHost }) {
-  const [guestSearch, setGuestSearch] = useState('');
-  const qc = useQueryClient();
+  var [guestSearch, setGuestSearch] = useState('');
+  var qc = useQueryClient();
 
-  const { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
   // Fetch all stage participants for this room
-  const { data: participants = [], isLoading } = useQuery({
+  var { data: participants = [], isLoading } = useQuery({
     queryKey: ['greenroom', roomId],
     queryFn: () => base44.entities.Participant.filter({ room_id: roomId }),
     enabled: !!roomId,
@@ -25,7 +25,7 @@ export default function GreenroomQueue({ roomId, isHost }) {
   // Real-time subscription: update instantly on any participant change
   useEffect(() => {
     if (!roomId) return;
-    const unsub = base44.entities.Participant.subscribe((event) => {
+    var unsub = base44.entities.Participant.subscribe((event) => {
       if (event.data?.room_id !== roomId) return;
       qc.setQueryData(['greenroom', roomId], (prev = []) => {
         if (event.type === 'create') {
@@ -33,8 +33,8 @@ export default function GreenroomQueue({ roomId, isHost }) {
           return [...prev.filter(p => p.id !== event.data.id), event.data];
         }
         if (event.type === 'update') {
-          const updated = prev.map(p => p.id === event.id ? event.data : p);
-          const changed = prev.find(p => p.id === event.id);
+          var updated = prev.map(p => p.id === event.id ? event.data : p);
+          var changed = prev.find(p => p.id === event.id);
           if (changed && changed.status !== event.data.status) {
             toast.info(`${event.data.user_name} is now ${event.data.status}`);
           }
@@ -49,7 +49,7 @@ export default function GreenroomQueue({ roomId, isHost }) {
     return unsub;
   }, [roomId, qc]);
 
-  const admitMutation = useMutation({
+  var admitMutation = useMutation({
     mutationFn: (participant) => base44.entities.Participant.update(participant.id, {
       status: 'admitted',
       role: participant.role === 'viewer' ? 'guest' : participant.role,
@@ -67,21 +67,21 @@ export default function GreenroomQueue({ roomId, isHost }) {
     },
   });
 
-  const rejectMutation = useMutation({
+  var rejectMutation = useMutation({
     mutationFn: (participant) => base44.entities.Participant.update(participant.id, { status: 'rejected' }),
     onError: () => toast.error('Failed to remove guest.'),
     onSuccess: (_, p) => toast.error(`${p.user_name} removed from queue`),
   });
 
-  const waitingGuests = participants.filter(p =>
+  var waitingGuests = participants.filter(p =>
     (p.status === 'waiting' || p.status === 'ready') &&
     (!guestSearch || p.user_name?.toLowerCase().includes(guestSearch.toLowerCase()))
   );
 
-  const liveGuests = participants.filter(p => p.status === 'admitted');
+  var liveGuests = participants.filter(p => p.status === 'admitted');
 
-  const copyJoinLink = () => {
-    const link = `${window.location.origin}/GuestJoin?room=${roomId}`;
+  var copyJoinLink = () => {
+    var link = `${window.location.origin}/GuestJoin?room=${roomId}`;
     navigator.clipboard.writeText(link).then(() => toast.success('Guest join link copied!')).catch(() => toast.error('Copy failed.'));
   };
 
@@ -204,7 +204,7 @@ function GuestRow({ participant, status }) {
 }
 
 function StatusDot({ status }) {
-  const colors = {
+  var colors = {
     waiting: 'bg-yellow-400',
     ready: 'bg-[#00FF88] animate-pulse',
     admitted: 'bg-blue-400',

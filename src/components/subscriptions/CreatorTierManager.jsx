@@ -7,33 +7,33 @@ import { motion, AnimatePresence } from 'framer-motion';
 import TierEditor from './TierEditor';
 import TierBadge from './TierBadge';
 
-const GOLD = '#FFB800';
-const BG = '#03030A';
+var GOLD = '#FFB800';
+var BG = '#03030A';
 
 export default function CreatorTierManager({ creatorId }) {
-  const qc = useQueryClient();
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
+  var qc = useQueryClient();
+  var [editorOpen, setEditorOpen] = useState(false);
+  var [editing, setEditing] = useState(null);
 
-  const { data: tiers = [], isLoading } = useQuery({
+  var { data: tiers = [], isLoading } = useQuery({
     queryKey: ['creatorTiers', creatorId],
     queryFn: () => base44.entities.SubscriptionTier.filter({ creator_id: creatorId }, 'sort_order', 50),
     enabled: !!creatorId,
   });
 
-  const { data: subscriptions = [] } = useQuery({
+  var { data: subscriptions = [] } = useQuery({
     queryKey: ['creatorSubscriptions', creatorId],
     queryFn: () => base44.entities.Subscription.filter({ creator_id: creatorId, status: 'active' }),
     enabled: !!creatorId,
   });
 
-  const toggleMutation = useMutation({
+  var toggleMutation = useMutation({
     mutationFn: ({ id, is_active }) => base44.entities.SubscriptionTier.update(id, { is_active }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['creatorTiers', creatorId] }),
     onError: () => toast.error('Action failed.'),
   });
 
-  const deleteMutation = useMutation({
+  var deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.SubscriptionTier.delete(id),
     onSuccess: () => {
       toast.success('Tier deleted');
@@ -42,9 +42,9 @@ export default function CreatorTierManager({ creatorId }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const monthlyRevenue = subscriptions.reduce((sum, s) => sum + (s.price || 0), 0);
+  var monthlyRevenue = subscriptions.reduce((sum, s) => sum + (s.price || 0), 0);
 
-  const getSubCount = (tierId) => subscriptions.filter(s => s.tier_id === tierId).length;
+  var getSubCount = (tierId) => subscriptions.filter(s => s.tier_id === tierId).length;
 
   return (
     <div className="space-y-6">

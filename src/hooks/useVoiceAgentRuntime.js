@@ -1,7 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 
-const STORAGE_KEY = 'swl_voice_agents';
-const COOLDOWN_MS = 5000; // 5s per-agent cooldown
+var STORAGE_KEY = 'swl_voice_agents';
+var COOLDOWN_MS = 5000; // 5s per-agent cooldown
 
 function loadAgents() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
@@ -12,10 +12,10 @@ function getElKey() {
 }
 
 async function speakText(text, voiceId) {
-  const key = getElKey();
+  var key = getElKey();
   if (!key || !text) return;
   try {
-    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+    var res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
       method: 'POST',
       headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
       body: JSON.stringify({
@@ -25,9 +25,9 @@ async function speakText(text, voiceId) {
       }),
     });
     if (!res.ok) return;
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const audio = new Audio(url);
+    var blob = await res.blob();
+    var url = URL.createObjectURL(blob);
+    var audio = new Audio(url);
     audio.play();
     audio.onended = () => URL.revokeObjectURL(url);
   } catch {}
@@ -41,36 +41,36 @@ function renderTemplate(template, vars) {
 // chatMessage: latest { content, user_name, message_type, tip_amount } object
 // eventType: optional override — 'sub_event' | 'tip_event' | 'join_event'
 export function useVoiceAgentRuntime({ chatMessage, eventType } = {}) {
-  const lastFiredRef = useRef({}); // agentId → timestamp
+  var lastFiredRef = useRef({}); // agentId → timestamp
 
-  const canFire = useCallback((agentId) => {
-    const last = lastFiredRef.current[agentId] || 0;
+  var canFire = useCallback((agentId) => {
+    var last = lastFiredRef.current[agentId] || 0;
     return Date.now() - last > COOLDOWN_MS;
   }, []);
 
-  const markFired = useCallback((agentId) => {
+  var markFired = useCallback((agentId) => {
     lastFiredRef.current[agentId] = Date.now();
   }, []);
 
   // React to incoming chat messages
   useEffect(() => {
     if (!chatMessage) return;
-    const agents = loadAgents().filter(a => a.active);
+    var agents = loadAgents().filter(a => a.active);
     if (!agents.length) return;
 
-    const content = (chatMessage.content || '').trim();
-    const userName = chatMessage.user_name || 'Viewer';
-    const msgType = chatMessage.message_type;
+    var content = (chatMessage.content || '').trim();
+    var userName = chatMessage.user_name || 'Viewer';
+    var msgType = chatMessage.message_type;
 
     for (const agent of agents) {
       if (!canFire(agent.id)) continue;
 
       for (const trigger of (agent.triggers || [])) {
-        let matched = false;
-        let vars = { user: userName, content };
+        var matched = false;
+        var vars = { user: userName, content };
 
         if (trigger.type === 'chat_command') {
-          const cmd = (trigger.value || '').trim().toLowerCase();
+          var cmd = (trigger.value || '').trim().toLowerCase();
           if (cmd && content.toLowerCase().startsWith(cmd)) {
             matched = true;
             vars.args = content.slice(cmd.length).trim();
@@ -85,7 +85,7 @@ export function useVoiceAgentRuntime({ chatMessage, eventType } = {}) {
         }
 
         if (matched) {
-          const speech = renderTemplate(trigger.responseTemplate || '', vars) || agent.personality?.slice(0, 200);
+          var speech = renderTemplate(trigger.responseTemplate || '', vars) || agent.personality?.slice(0, 200);
           if (speech) {
             markFired(agent.id);
             speakText(speech, agent.voiceId || 'rachel');

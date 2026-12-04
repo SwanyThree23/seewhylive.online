@@ -5,10 +5,10 @@ import { ArrowLeft, ArrowRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
-const CarouselContext = React.createContext(null)
+var CarouselContext = React.createContext(null)
 
 function useCarousel() {
-  const context = React.useContext(CarouselContext)
+  var context = React.useContext(CarouselContext)
 
   if (!context) {
     throw new Error("useCarousel must be used within a <Carousel />")
@@ -17,7 +17,7 @@ function useCarousel() {
   return context
 }
 
-const Carousel = React.forwardRef((
+var Carousel = React.forwardRef((
   {
     orientation = "horizontal",
     opts,
@@ -29,14 +29,14 @@ const Carousel = React.forwardRef((
   },
   ref
 ) => {
-  const [carouselRef, api] = useEmblaCarousel({
+  var [carouselRef, api] = useEmblaCarousel({
     ...opts,
     axis: orientation === "horizontal" ? "x" : "y",
   }, plugins)
-  const [canScrollPrev, setCanScrollPrev] = React.useState(false)
-  const [canScrollNext, setCanScrollNext] = React.useState(false)
+  var [canScrollPrev, setCanScrollPrev] = React.useState(false)
+  var [canScrollNext, setCanScrollNext] = React.useState(false)
 
-  const onSelect = React.useCallback((api) => {
+  var onSelect = React.useCallback((api) => {
     if (!api) {
       return
     }
@@ -45,15 +45,15 @@ const Carousel = React.forwardRef((
     setCanScrollNext(api.canScrollNext())
   }, [])
 
-  const scrollPrev = React.useCallback(() => {
+  var scrollPrev = React.useCallback(() => {
     api?.scrollPrev()
   }, [api])
 
-  const scrollNext = React.useCallback(() => {
+  var scrollNext = React.useCallback(() => {
     api?.scrollNext()
   }, [api])
 
-  const handleKeyDown = React.useCallback((event) => {
+  var handleKeyDown = React.useCallback((event) => {
     if (event.key === "ArrowLeft") {
       event.preventDefault()
       scrollPrev()
@@ -112,8 +112,8 @@ const Carousel = React.forwardRef((
 })
 Carousel.displayName = "Carousel"
 
-const CarouselContent = React.forwardRef(({ className, ...props }, ref) => {
-  const { carouselRef, orientation } = useCarousel()
+var CarouselContent = React.forwardRef(({ className, ...props }, ref) => {
+  var { carouselRef, orientation } = useCarousel()
 
   return (
     (<div ref={carouselRef} className="overflow-hidden">
@@ -130,8 +130,8 @@ const CarouselContent = React.forwardRef(({ className, ...props }, ref) => {
 })
 CarouselContent.displayName = "CarouselContent"
 
-const CarouselItem = React.forwardRef(({ className, ...props }, ref) => {
-  const { orientation } = useCarousel()
+var CarouselItem = React.forwardRef(({ className, ...props }, ref) => {
+  var { orientation } = useCarousel()
 
   return (
     (<div
@@ -148,8 +148,8 @@ const CarouselItem = React.forwardRef(({ className, ...props }, ref) => {
 })
 CarouselItem.displayName = "CarouselItem"
 
-const CarouselPrevious = React.forwardRef(({ className, variant = "outline", size = "icon", ...props }, ref) => {
-  const { orientation, scrollPrev, canScrollPrev } = useCarousel()
+var CarouselPrevious = React.forwardRef(({ className, variant = "outline", size = "icon", ...props }, ref) => {
+  var { orientation, scrollPrev, canScrollPrev } = useCarousel()
 
   return (
     (<Button
@@ -169,8 +169,8 @@ const CarouselPrevious = React.forwardRef(({ className, variant = "outline", siz
 })
 CarouselPrevious.displayName = "CarouselPrevious"
 
-const CarouselNext = React.forwardRef(({ className, variant = "outline", size = "icon", ...props }, ref) => {
-  const { orientation, scrollNext, canScrollNext } = useCarousel()
+var CarouselNext = React.forwardRef(({ className, variant = "outline", size = "icon", ...props }, ref) => {
+  var { orientation, scrollNext, canScrollNext } = useCarousel()
 
   return (
     (<Button

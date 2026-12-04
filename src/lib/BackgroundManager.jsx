@@ -2,25 +2,25 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
-const BackgroundContext = createContext();
+var BackgroundContext = createContext();
 
 export function BackgroundProvider({ children }) {
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
-  const { data: bgPreference } = useQuery({
+  var { data: bgPreference } = useQuery({
     queryKey: ['backgroundPreference', user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
-      const prefs = await base44.entities.UserPreference.filter({ user_id: user.id });
+      var prefs = await base44.entities.UserPreference.filter({ user_id: user.id });
       return prefs?.[0]?.background_style || 'default';
     },
     enabled: !!user?.id,
   });
 
-  const [backgroundStyle, setBackgroundStyle] = useState(bgPreference || 'default');
+  var [backgroundStyle, setBackgroundStyle] = useState(bgPreference || 'default');
 
   useEffect(() => {
     if (bgPreference) {
@@ -28,7 +28,7 @@ export function BackgroundProvider({ children }) {
     }
   }, [bgPreference]);
 
-  const backgrounds = {
+  var backgrounds = {
     default: {
       backgroundColor: '#05050E',
       backgroundImage: `radial-gradient(900px 620px at 10% -8%, rgba(255,184,0,0.20), transparent 62%),
@@ -69,7 +69,7 @@ export function BackgroundProvider({ children }) {
     },
   };
 
-  const updateBackground = async (style) => {
+  var updateBackground = async (style) => {
     setBackgroundStyle(style);
     if (user?.id) {
       try {
@@ -87,7 +87,7 @@ export function BackgroundProvider({ children }) {
 }
 
 export function useBackground() {
-  const context = useContext(BackgroundContext);
+  var context = useContext(BackgroundContext);
   if (!context) {
     throw new Error('useBackground must be used within BackgroundProvider');
   }

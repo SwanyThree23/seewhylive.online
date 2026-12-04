@@ -2,10 +2,10 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Trophy, Megaphone, Bot, DollarSign, Swords, Shield } from 'lucide-react';
 
-const GOLD = '#d4af37';
-const BG = 'rgba(20,20,28,0.9)';
+var GOLD = '#d4af37';
+var BG = 'rgba(20,20,28,0.9)';
 
-const ACTIONS = [
+var ACTIONS = [
   { key: 'auction', label: 'Auction', icon: Trophy, color: GOLD },
   { key: 'invite', label: 'Invite', icon: Megaphone, color: '#6DBF7E' },
   { key: 'ai', label: 'AI Trip', icon: Bot, color: '#7B5DA6' },
@@ -21,7 +21,7 @@ export default function RoomActionBar({ onAction, visible = true }) {
     <div className="px-4 py-3">
       <div className="grid grid-cols-6 gap-2">
         {ACTIONS.map((action, i) => {
-          const Icon = action.icon;
+          var Icon = action.icon;
           return (
             <motion.button
               key={action.key}

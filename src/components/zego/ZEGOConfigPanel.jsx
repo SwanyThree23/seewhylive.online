@@ -5,15 +5,15 @@ import { Eye, EyeOff, Copy, Save, Download, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import NativeSelect from '@/components/shared/NativeSelect';
 
-const GOLD = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function ZEGOConfigPanel({ user }) {
-  const qc = useQueryClient();
-  const [showSign, setShowSign] = useState(false);
-  const [form, setForm] = useState({ app_id: '', app_sign: '', latency_mode: 'ultra_low', kit_type: 'live_streaming' });
+  var qc = useQueryClient();
+  var [showSign, setShowSign] = useState(false);
+  var [form, setForm] = useState({ app_id: '', app_sign: '', latency_mode: 'ultra_low', kit_type: 'live_streaming' });
 
-  const { data: zegoStream } = useQuery({
+  var { data: zegoStream } = useQuery({
     queryKey: ['zego-config', user?.id],
     queryFn: () => base44.entities.ZEGOStream.filter({ host_id: user?.id, status: 'config' }).then(r => r[0]),
     enabled: !!user?.id,
@@ -31,9 +31,9 @@ export default function ZEGOConfigPanel({ user }) {
     }
   }, [zegoStream]);
 
-  const saveMut = useMutation({
+  var saveMut = useMutation({
     mutationFn: () => {
-      const data = {
+      var data = {
         host_id: user?.id,
         app_id: Number(form.app_id),
         app_sign: form.app_sign,
@@ -60,8 +60,8 @@ export default function ZEGOConfigPanel({ user }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const isConfigured = zegoStream && Number(zegoStream.app_id) > 0;
-  const obsUrl = zegoStream?.zego_room_id
+  var isConfigured = zegoStream && Number(zegoStream.app_id) > 0;
+  var obsUrl = zegoStream?.zego_room_id
     ? `rtmp://<your-relay-server>:1935/live/${zegoStream.zego_room_id}`
     : 'rtmp://<your-relay-server>:1935/live/<room-id>';
 

@@ -1,7 +1,7 @@
 import React from 'react';
 
-const GOLD = '#D4AF37';
-const CRIMSON = '#800020';
+var GOLD = '#D4AF37';
+var CRIMSON = '#800020';
 
 export default function NativeSelect({ value, onChange, options = [], placeholder, style, disabled }) {
   return (

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 
-const DG_URL = 'wss://api.deepgram.com/v1/listen';
+var DG_URL = 'wss://api.deepgram.com/v1/listen';
 
 function getKey() {
   try { return localStorage.getItem('swl_apikey_deepgram') || ''; } catch { return ''; }
@@ -12,40 +12,40 @@ function getKey() {
 // language: BCP-47 language code (default 'en-US')
 // Returns: { transcript, interimTranscript, isConnected, hasKey, clearTranscript }
 export function useDeepgramTranscription({ stream, enabled = true, language = 'en-US' } = {}) {
-  const [transcript, setTranscript] = useState('');
-  const [interimTranscript, setInterimTranscript] = useState('');
-  const [isConnected, setIsConnected] = useState(false);
-  const wsRef = useRef(null);
-  const recorderRef = useRef(null);
-  const hasKey = !!getKey();
+  var [transcript, setTranscript] = useState('');
+  var [interimTranscript, setInterimTranscript] = useState('');
+  var [isConnected, setIsConnected] = useState(false);
+  var wsRef = useRef(null);
+  var recorderRef = useRef(null);
+  var hasKey = !!getKey();
 
-  const clearTranscript = useCallback(() => {
+  var clearTranscript = useCallback(() => {
     setTranscript('');
     setInterimTranscript('');
   }, []);
 
   useEffect(() => {
-    const key = getKey();
+    var key = getKey();
     if (!key || !stream || !enabled) return;
 
-    const audioTracks = stream.getAudioTracks();
+    var audioTracks = stream.getAudioTracks();
     if (!audioTracks.length) return;
 
     // Build audio-only stream for recording
-    const audioStream = new MediaStream(audioTracks);
+    var audioStream = new MediaStream(audioTracks);
 
     // Detect supported MIME type — opus/webm is most compatible
-    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+    var mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
       ? 'audio/webm;codecs=opus'
       : MediaRecorder.isTypeSupported('audio/webm')
         ? 'audio/webm'
         : 'audio/ogg;codecs=opus';
 
-    const encoding = mimeType.includes('ogg') ? 'opus&container=ogg' : 'opus&container=webm';
+    var encoding = mimeType.includes('ogg') ? 'opus&container=ogg' : 'opus&container=webm';
 
-    const wsUrl = `${DG_URL}?token=${key}&model=nova-2&language=${language}&encoding=${encoding}&channels=1&interim_results=true&smart_format=true&punctuate=true`;
+    var wsUrl = `${DG_URL}?token=${key}&model=nova-2&language=${language}&encoding=${encoding}&channels=1&interim_results=true&smart_format=true&punctuate=true`;
 
-    let ws;
+    var ws;
     try {
       ws = new WebSocket(wsUrl);
     } catch {
@@ -56,7 +56,7 @@ export function useDeepgramTranscription({ stream, enabled = true, language = 'e
     ws.onopen = () => {
       setIsConnected(true);
       try {
-        const recorder = new MediaRecorder(audioStream, { mimeType, audioBitsPerSecond: 64000 });
+        var recorder = new MediaRecorder(audioStream, { mimeType, audioBitsPerSecond: 64000 });
         recorderRef.current = recorder;
         recorder.ondataavailable = (e) => {
           if (e.data && e.data.size > 0 && ws.readyState === WebSocket.OPEN) {
@@ -69,11 +69,11 @@ export function useDeepgramTranscription({ stream, enabled = true, language = 'e
 
     ws.onmessage = (e) => {
       try {
-        const data = JSON.parse(e.data);
+        var data = JSON.parse(e.data);
         if (data.type !== 'Results') return;
-        const alt = data.channel?.alternatives?.[0];
+        var alt = data.channel?.alternatives?.[0];
         if (!alt) return;
-        const text = alt.transcript || '';
+        var text = alt.transcript || '';
         if (!text) return;
         if (data.is_final) {
           setTranscript(prev => (prev ? prev + ' ' + text : text).trimStart());

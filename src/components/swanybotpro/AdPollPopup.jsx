@@ -4,10 +4,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { X, Zap } from 'lucide-react';
 
-const G = '#FFB800';
-const ORANGE = '#FF8C00';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.3)';
+var G = '#FFB800';
+var ORANGE = '#FF8C00';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.3)';
 
 /**
  * AdPollPopup — when a video with an attached quick poll starts playing,
@@ -16,13 +16,13 @@ const BORDER = 'rgba(255,184,0,0.3)';
  * room_id = 'ad:<videoUrl>' so any playback surface can find it.
  */
 export default function AdPollPopup({ videoUrl, playing }) {
-  const queryClient = useQueryClient();
-  const [dismissed, setDismissed] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const [votedIndex, setVotedIndex] = useState(null);
-  const showTimer = useRef(null);
+  var queryClient = useQueryClient();
+  var [dismissed, setDismissed] = useState(false);
+  var [visible, setVisible] = useState(false);
+  var [votedIndex, setVotedIndex] = useState(null);
+  var showTimer = useRef(null);
 
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
   // Reset per video
   useEffect(() => {
@@ -32,17 +32,17 @@ export default function AdPollPopup({ videoUrl, playing }) {
   }, [videoUrl]);
 
   // Attached poll (host created it in Product Ad Studio)
-  const { data: poll } = useQuery({
+  var { data: poll } = useQuery({
     queryKey: ['ad-poll', videoUrl],
     queryFn: async () => {
-      const list = await base44.entities.Poll.filter({ room_id: 'ad:' + videoUrl });
+      var list = await base44.entities.Poll.filter({ room_id: 'ad:' + videoUrl });
       return list[0] || null;
     },
     enabled: !!videoUrl,
   });
 
   // All votes → live tallied results
-  const { data: votes = [] } = useQuery({
+  var { data: votes = [] } = useQuery({
     queryKey: ['ad-poll-votes', poll?.id],
     queryFn: () => base44.entities.PollVote.filter({ poll_id: poll.id }),
     enabled: !!poll,
@@ -51,13 +51,13 @@ export default function AdPollPopup({ videoUrl, playing }) {
   // Realtime tally updates
   useEffect(() => {
     if (!poll) return undefined;
-    const unsub = base44.entities.PollVote.subscribe(() => {
+    var unsub = base44.entities.PollVote.subscribe(() => {
       queryClient.invalidateQueries({ queryKey: ['ad-poll-votes', poll.id] });
     });
     return unsub;
   }, [poll?.id]);
 
-  const myVote = poll ? votes.find((v) => v.user_id === user?.id) : null;
+  var myVote = poll ? votes.find((v) => v.user_id === user?.id) : null;
 
   // Auto-pop shortly after the ad actually starts playing
   useEffect(() => {
@@ -67,8 +67,8 @@ export default function AdPollPopup({ videoUrl, playing }) {
     return () => clearTimeout(showTimer.current);
   }, [playing, poll, dismissed, myVote]);
 
-  const tally = useMemo(() => {
-    const counts = (poll?.options || []).map(() => 0);
+  var tally = useMemo(() => {
+    var counts = (poll?.options || []).map(() => 0);
     votes.forEach((v) => {
       if (v.option_index >= 0 && v.option_index < counts.length) counts[v.option_index] += 1;
     });
@@ -93,8 +93,8 @@ export default function AdPollPopup({ videoUrl, playing }) {
 
   if (!poll || poll.status !== 'active' || !visible) return null;
 
-  const chosen = votedIndex !== null ? votedIndex : (myVote ? myVote.option_index : null);
-  const showResults = chosen !== null;
+  var chosen = votedIndex !== null ? votedIndex : (myVote ? myVote.option_index : null);
+  var showResults = chosen !== null;
 
   return (
     <div className="fixed bottom-6 left-0 right-0 z-[95] flex justify-center px-4 pointer-events-none">
@@ -143,8 +143,8 @@ export default function AdPollPopup({ videoUrl, playing }) {
             ) : (
               <div className="space-y-2">
                 {(poll.options || []).map((opt, i) => {
-                  const pct = tally.total > 0 ? Math.round((tally.counts[i] / tally.total) * 100) : 0;
-                  const mine = chosen === i;
+                  var pct = tally.total > 0 ? Math.round((tally.counts[i] / tally.total) * 100) : 0;
+                  var mine = chosen === i;
                   return (
                     <div key={i} className="relative rounded-xl overflow-hidden" style={{ border: `1px solid ${mine ? G + '88' : 'rgba(255,255,255,0.08)'}` }}>
                       <div className="absolute inset-y-0 left-0 transition-all duration-500"

@@ -8,10 +8,10 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const PLATFORMS = [
+var PLATFORMS = [
   { key: 'youtube',   label: 'YouTube Live',   color: '#FF2040', rtmp: 'rtmp://a.rtmp.youtube.com/live2' },
   { key: 'twitch',    label: 'Twitch',          color: '#9146ff', rtmp: 'rtmp://live.twitch.tv/live' },
   { key: 'tiktok',    label: 'TikTok Live',     color: '#69C9D0', rtmp: 'rtmp://push.tiktokv.com/rtmp' },
@@ -25,26 +25,26 @@ const PLATFORMS = [
 ];
 
 // Per-destination status
-const STATUS = {
+var STATUS = {
   idle:        { color: 'rgba(255,255,255,0.25)', label: 'Idle',        pulse: false },
   connecting:  { color: G,                        label: 'Connecting…', pulse: true  },
   live:        { color: '#00FF88',                label: 'LIVE',        pulse: true  },
   error:       { color: '#FF2040',                label: 'Error',       pulse: false },
 };
 
-let _destId = 0;
-const newId = () => `dest_${++_destId}_${Date.now()}`;
+var _destId = 0;
+var newId = () => `dest_${++_destId}_${Date.now()}`;
 
 // ── Single destination row ──────────────────────────────────────────────────
 
 function DestRow({ dest, masterLive, onUpdate, onRemove, onToggleLive }) {
-  const [expanded, setExpanded] = useState(false);
-  const [showKey, setShowKey] = useState(false);
-  const [copied, setCopied]   = useState(false);
-  const platform = PLATFORMS.find(p => p.key === dest.platform) || PLATFORMS.at(-1);
-  const sCfg = STATUS[dest.status] || STATUS.idle;
+  var [expanded, setExpanded] = useState(false);
+  var [showKey, setShowKey] = useState(false);
+  var [copied, setCopied]   = useState(false);
+  var platform = PLATFORMS.find(p => p.key === dest.platform) || PLATFORMS.at(-1);
+  var sCfg = STATUS[dest.status] || STATUS.idle;
 
-  const copyKey = () => {
+  var copyKey = () => {
     if (!dest.streamKey) return;
     navigator.clipboard.writeText(dest.streamKey).then(() => {
       setCopied(true);
@@ -189,11 +189,11 @@ function DestRow({ dest, masterLive, onUpdate, onRemove, onToggleLive }) {
 // ── Add destination panel ────────────────────────────────────────────────────
 
 function AddPanel({ onAdd, onClose, masterLive }) {
-  const [platform, setPlatform] = useState('youtube');
-  const [label, setLabel]       = useState('');
+  var [platform, setPlatform] = useState('youtube');
+  var [label, setLabel]       = useState('');
 
-  const submit = () => {
-    const p = PLATFORMS.find(x => x.key === platform);
+  var submit = () => {
+    var p = PLATFORMS.find(x => x.key === platform);
     onAdd({
       id: newId(),
       platform,
@@ -263,13 +263,13 @@ function AddPanel({ onAdd, onClose, masterLive }) {
  *   isLive  {boolean}  — whether the master broadcast is currently live
  */
 export default function LiveDestinationEditor({ roomId, isHost, isLive = false }) {
-  const qc = useQueryClient();
-  const [destinations, setDestinations] = useState([]);
-  const [showAdd, setShowAdd]           = useState(false);
-  const [masterLive, setMasterLive]     = useState(isLive);
+  var qc = useQueryClient();
+  var [destinations, setDestinations] = useState([]);
+  var [showAdd, setShowAdd]           = useState(false);
+  var [masterLive, setMasterLive]     = useState(isLive);
 
   // Persist destinations to room entity
-  const persist = useCallback((dests) => {
+  var persist = useCallback((dests) => {
     if (!roomId) return;
     base44.entities.Room.update(roomId, {
       rtmp_destinations: dests.map(d => ({
@@ -285,7 +285,7 @@ export default function LiveDestinationEditor({ roomId, isHost, isLive = false }
     queryKey: ['room-destinations', roomId],
     queryFn: async () => {
       if (!roomId) return [];
-      const rooms = await base44.entities.Room.filter({ id: roomId });
+      var rooms = await base44.entities.Room.filter({ id: roomId });
       return rooms[0]?.rtmp_destinations || [];
     },
     enabled: !!roomId,
@@ -304,49 +304,49 @@ export default function LiveDestinationEditor({ roomId, isHost, isLive = false }
     },
   });
 
-  const updateDest = (id, patch) => {
+  var updateDest = (id, patch) => {
     setDestinations(prev => {
-      const next = prev.map(d => d.id === id ? { ...d, ...patch } : d);
+      var next = prev.map(d => d.id === id ? { ...d, ...patch } : d);
       persist(next);
       return next;
     });
   };
 
-  const removeDest = (id) => {
+  var removeDest = (id) => {
     setDestinations(prev => {
-      const next = prev.filter(d => d.id !== id);
+      var next = prev.filter(d => d.id !== id);
       persist(next);
       return next;
     });
     toast.success('Destination removed');
   };
 
-  const addDest = (dest) => {
+  var addDest = (dest) => {
     setDestinations(prev => {
-      const next = [dest, ...prev];
+      var next = [dest, ...prev];
       persist(next);
       return next;
     });
   };
 
   // Per-destination toggle live (only when master is live)
-  const toggleDestLive = (id) => {
+  var toggleDestLive = (id) => {
     setDestinations(prev => {
-      const dest = prev.find(d => d.id === id);
+      var dest = prev.find(d => d.id === id);
       if (!dest) return prev;
 
       if (dest.status === 'live') {
         // Stop this destination
-        const next = prev.map(d => d.id === id ? { ...d, status: 'idle' } : d);
+        var next = prev.map(d => d.id === id ? { ...d, status: 'idle' } : d);
         persist(next);
         toast.success(`${dest.label} stopped`);
         return next;
       } else {
         // Start: connecting → live after 3s
-        const connecting = prev.map(d => d.id === id ? { ...d, status: 'connecting' } : d);
+        var connecting = prev.map(d => d.id === id ? { ...d, status: 'connecting' } : d);
         setTimeout(() => {
           setDestinations(cur => {
-            const next = cur.map(d => d.id === id ? { ...d, status: 'live' } : d);
+            var next = cur.map(d => d.id === id ? { ...d, status: 'live' } : d);
             persist(next);
             return next;
           });
@@ -358,16 +358,16 @@ export default function LiveDestinationEditor({ roomId, isHost, isLive = false }
   };
 
   // Master go-live / stop
-  const toggleMasterLive = () => {
-    const next = !masterLive;
+  var toggleMasterLive = () => {
+    var next = !masterLive;
     setMasterLive(next);
     if (next) {
       // Set all enabled destinations to connecting → live
       setDestinations(prev => {
-        const connecting = prev.map(d => d.enabled ? { ...d, status: 'connecting' } : d);
+        var connecting = prev.map(d => d.enabled ? { ...d, status: 'connecting' } : d);
         setTimeout(() => {
           setDestinations(cur => {
-            const live = cur.map(d => d.status === 'connecting' ? { ...d, status: 'live' } : d);
+            var live = cur.map(d => d.status === 'connecting' ? { ...d, status: 'live' } : d);
             persist(live);
             return live;
           });
@@ -378,7 +378,7 @@ export default function LiveDestinationEditor({ roomId, isHost, isLive = false }
       toast.success('All enabled destinations starting…');
     } else {
       setDestinations(prev => {
-        const stopped = prev.map(d => ({ ...d, status: 'idle' }));
+        var stopped = prev.map(d => ({ ...d, status: 'idle' }));
         persist(stopped);
         return stopped;
       });
@@ -391,8 +391,8 @@ export default function LiveDestinationEditor({ roomId, isHost, isLive = false }
 
   if (!isHost) return null;
 
-  const enabledCount = destinations.filter(d => d.enabled).length;
-  const liveCount    = destinations.filter(d => d.status === 'live').length;
+  var enabledCount = destinations.filter(d => d.enabled).length;
+  var liveCount    = destinations.filter(d => d.status === 'live').length;
 
   return (
     <div className="space-y-2.5">

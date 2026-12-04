@@ -4,12 +4,12 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Trophy, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
-const G      = '#FFB800';
-const BG     = '#03030A';
-const PANEL  = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G      = '#FFB800';
+var BG     = '#03030A';
+var PANEL  = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
-const BADGE_ICONS = {
+var BADGE_ICONS = {
   super_fan: '⭐', top_supporter: '💎', raid_master: '⚔️',
   poll_champion: '📊', chat_legend: '💬', watch_streak: '🔥',
   gifter: '🎁', first_subscriber: '👑',
@@ -17,11 +17,11 @@ const BADGE_ICONS = {
   co_streamer: '🤝', battle_winner: '⚔️', early_bird: '🐦', combo_king: '🔥',
 };
 
-const RANK_MEDALS = ['👑', '🥈', '🥉'];
-const RAID_MEDALS = ['⚔️', '🔱', '⚡'];
-const ACTIVE_MEDALS = ['🔥', '💫', '⭐'];
+var RANK_MEDALS = ['👑', '🥈', '🥉'];
+var RAID_MEDALS = ['⚔️', '🔱', '⚡'];
+var ACTIVE_MEDALS = ['🔥', '💫', '⭐'];
 
-const TIME_RANGES = [
+var TIME_RANGES = [
   { id: 'stream', label: 'This Stream' },
   { id: 'alltime', label: 'All Time'   },
 ];
@@ -33,7 +33,7 @@ function RankChange({ change }) {
 }
 
 function LeaderRow({ item, idx, medals, subLine, showRankChange, isCurrentUser }) {
-  const isFirst = idx === 0;
+  var isFirst = idx === 0;
   return (
     <motion.div
       key={item.id || item.creator_id || idx}
@@ -55,12 +55,12 @@ function LeaderRow({ item, idx, medals, subLine, showRankChange, isCurrentUser }
         <p className="text-[10px] truncate" style={{ color: isFirst ? G : 'rgba(0,255,136,0.8)' }}>{subLine}</p>
       </div>
       {isCurrentUser && <span className="text-[9px] font-bold text-[#00FF88] shrink-0">you</span>}
-      {showRankChange && <RankChange change={item.rank_change ?? 0} />}
+      {showRankChange && <RankChange change={item.rank_change != null ? item.rank_change : 0} />}
     </motion.div>
   );
 }
 
-const TABS = [
+var TABS = [
   { id: 'supporters', label: '💎 Supporters' },
   { id: 'chatters',   label: '💬 Chatters'   },
   { id: 'raiders',    label: '⚔️ Raiders'    },
@@ -69,42 +69,42 @@ const TABS = [
 ];
 
 export default function LeaderboardPanel({ roomId, currentUserId }) {
-  const [activeTab, setActiveTab] = useState(() => { try { return localStorage.getItem('leader_tab') || 'supporters'; } catch { return 'supporters'; } });
-  const [timeRange, setTimeRange] = useState(() => { try { return localStorage.getItem('leader_time_range') || 'stream'; } catch { return 'stream'; } });
-  const prevRanksRef = useRef({});
+  var [activeTab, setActiveTab] = useState(() => { try { return localStorage.getItem('leader_tab') || 'supporters'; } catch { return 'supporters'; } });
+  var [timeRange, setTimeRange] = useState(() => { try { return localStorage.getItem('leader_time_range') || 'stream'; } catch { return 'stream'; } });
+  var prevRanksRef = useRef({});
 
-  const addRankChanges = (items, key) => {
-    const prev = prevRanksRef.current[key] || {};
-    const result = items.map((item, idx) => {
-      const id  = item.user_id || item.creator_id || idx;
-      const was = prev[id];
+  var addRankChanges = (items, key) => {
+    var prev = prevRanksRef.current[key] || {};
+    var result = items.map((item, idx) => {
+      var id  = item.user_id || item.creator_id || idx;
+      var was = prev[id];
       return { ...item, rank_change: was != null ? was - idx : 0 };
     });
-    const next = {};
+    var next = {};
     items.forEach((item, idx) => { next[item.user_id || item.creator_id || idx] = idx; });
     prevRanksRef.current = { ...prevRanksRef.current, [key]: next };
     return result;
   };
 
-  const { data: rawSupporters } = useQuery({
+  var { data: rawSupporters } = useQuery({
     queryKey: ['topSupporters', roomId, timeRange],
     queryFn: () => base44.entities.ViewerPoints.filter({ room_id: roomId }, '-tips_sent_count', 10),
     refetchInterval: 30000,
   });
-  const topSupporters = rawSupporters ? addRankChanges(rawSupporters, 'supporters') : [];
+  var topSupporters = rawSupporters ? addRankChanges(rawSupporters, 'supporters') : [];
 
-  const { data: rawChatters } = useQuery({
+  var { data: rawChatters } = useQuery({
     queryKey: ['topChatters', roomId, timeRange],
     queryFn: () => base44.entities.ViewerPoints.filter({ room_id: roomId }, '-message_count', 10),
     refetchInterval: 30000,
   });
-  const topChatters = rawChatters ? addRankChanges(rawChatters, 'chatters') : [];
+  var topChatters = rawChatters ? addRankChanges(rawChatters, 'chatters') : [];
 
-  const { data: rawRaiders } = useQuery({
+  var { data: rawRaiders } = useQuery({
     queryKey: ['topRaiders', roomId],
     queryFn: async () => {
-      const raids = await base44.entities.RaidEvent.filter({ from_room_id: roomId, status: 'completed' }, '-viewer_count_sent', 10);
-      const grouped = {};
+      var raids = await base44.entities.RaidEvent.filter({ from_room_id: roomId, status: 'completed' }, '-viewer_count_sent', 10);
+      var grouped = {};
       raids.forEach(raid => {
         if (!grouped[raid.from_creator_id]) {
           grouped[raid.from_creator_id] = { creator_id: raid.from_creator_id, creator_name: raid.from_creator_username, total_viewers: 0, raid_count: 0 };
@@ -116,33 +116,33 @@ export default function LeaderboardPanel({ roomId, currentUserId }) {
     },
     refetchInterval: 60000,
   });
-  const topRaiders = rawRaiders ? addRankChanges(rawRaiders, 'raiders') : [];
+  var topRaiders = rawRaiders ? addRankChanges(rawRaiders, 'raiders') : [];
 
-  const { data: rawActive } = useQuery({
+  var { data: rawActive } = useQuery({
     queryKey: ['activeViewers', roomId, timeRange],
     queryFn: () => base44.entities.ViewerPoints.filter({ room_id: roomId }, '-watch_minutes', 10),
     refetchInterval: 30000,
   });
-  const activeViewers = rawActive ? addRankChanges(rawActive, 'active') : [];
+  var activeViewers = rawActive ? addRankChanges(rawActive, 'active') : [];
 
-  const { data: badges } = useQuery({
+  var { data: badges } = useQuery({
     queryKey: ['recentBadges', roomId],
     queryFn: () => base44.entities.EngagementBadge.filter({ creator_id: roomId }, '-awarded_at', 8),
     refetchInterval: 30000,
   });
 
-  const totals = {
+  var totals = {
     supporters: topSupporters.reduce((s, v) => s + (v.tips_sent_count || 0), 0),
     chatters:   topChatters.reduce((s, v) => s + (v.message_count || 0), 0),
     raiders:    topRaiders.reduce((s, r) => s + r.total_viewers, 0),
     active:     activeViewers.reduce((s, v) => s + (v.points || 0), 0),
   };
 
-  const renderContent = () => {
+  var renderContent = () => {
     switch (activeTab) {
       case 'supporters': {
-        const myEntry = currentUserId ? topSupporters.find(v => (v.user_id || v.id) === currentUserId) : null;
-        const rows = topSupporters.length
+        var myEntry = currentUserId ? topSupporters.find(v => (v.user_id || v.id) === currentUserId) : null;
+        var rows = topSupporters.length
           ? topSupporters.map((v, i) => <LeaderRow key={v.id || i} item={v} idx={i} medals={RANK_MEDALS} subLine={`${v.tips_sent_count || 0} tips`} showRankChange isCurrentUser={(v.user_id || v.id) === currentUserId} />)
           : [<Empty key="empty" />];
         if (currentUserId && !myEntry && topSupporters.length >= 10)
@@ -151,8 +151,8 @@ export default function LeaderboardPanel({ roomId, currentUserId }) {
       }
 
       case 'chatters': {
-        const myEntry = currentUserId ? topChatters.find(v => (v.user_id || v.id) === currentUserId) : null;
-        const rows = topChatters.length
+        var myEntry = currentUserId ? topChatters.find(v => (v.user_id || v.id) === currentUserId) : null;
+        var rows = topChatters.length
           ? topChatters.map((v, i) => <LeaderRow key={v.id || i} item={v} idx={i} medals={['💬', '🗣️', '📢']} subLine={`${v.message_count || 0} messages`} showRankChange isCurrentUser={(v.user_id || v.id) === currentUserId} />)
           : [<Empty key="empty" />];
         if (currentUserId && !myEntry && topChatters.length >= 10)
@@ -166,8 +166,8 @@ export default function LeaderboardPanel({ roomId, currentUserId }) {
           : <Empty />;
 
       case 'active': {
-        const myEntry = currentUserId ? activeViewers.find(v => (v.user_id || v.id) === currentUserId) : null;
-        const rows = activeViewers.length
+        var myEntry = currentUserId ? activeViewers.find(v => (v.user_id || v.id) === currentUserId) : null;
+        var rows = activeViewers.length
           ? activeViewers.map((v, i) => <LeaderRow key={v.id || i} item={v} idx={i} medals={ACTIVE_MEDALS} subLine={`${Math.round(v.watch_minutes || 0)}m · ${v.points || 0} pts`} showRankChange isCurrentUser={(v.user_id || v.id) === currentUserId} />)
           : [<Empty key="empty" />];
         if (currentUserId && !myEntry && activeViewers.length >= 10)
@@ -193,7 +193,7 @@ export default function LeaderboardPanel({ roomId, currentUserId }) {
     }
   };
 
-  const showTimeRange = ['supporters', 'chatters', 'active'].includes(activeTab);
+  var showTimeRange = ['supporters', 'chatters', 'active'].includes(activeTab);
 
   return (
     <div className="rounded-lg overflow-hidden" style={{ background: BG, border: `1px solid ${BORDER}` }}>

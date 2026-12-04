@@ -34,7 +34,7 @@ function getTileColor(id) {
 // ─── Octagonal avatar tile ──────────────────────────────────────────────────
 function OctTile({ size = 40, participant, fontSize = 13 }) {
   var name  = (participant && participant.full_name) || (participant && participant.name) || '?';
-  var color = getTileColor((participant && participant.id) ?? 0);
+  var color = getTileColor((participant && participant.id) != null ? (participant && participant.id) : 0);
   return (
     <div
       title={name}

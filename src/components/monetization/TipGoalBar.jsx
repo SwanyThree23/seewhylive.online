@@ -9,34 +9,34 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Target } from 'lucide-react';
 
-const G       = '#FFB800';
-const CRIMSON = '#FF1564';
-const PINK    = '#FF2040';
-const T       = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G       = '#FFB800';
+var CRIMSON = '#FF1564';
+var PINK    = '#FF2040';
+var T       = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function TipGoalBar({ roomId, goal = 500, label = 'Stream Goal', currentTotal }) {
-  const [celebrated, setCelebrated] = useState(false);
+  var [celebrated, setCelebrated] = useState(false);
 
   // Load live total from transactions if not passed as prop
-  const { data: liveTxns = [] } = useQuery({
+  var { data: liveTxns = [] } = useQuery({
     queryKey: ['tip-goal-total', roomId],
     queryFn: () => base44.entities.Transaction.filter({ room_id: roomId, type: 'tip' }),
     refetchInterval: 8000,
     enabled: !!roomId && currentTotal === undefined,
   });
 
-  const total = currentTotal !== undefined
+  var total = currentTotal !== undefined
     ? currentTotal
     : liveTxns.reduce((sum, t) => sum + (t.amount || 0), 0);
 
-  const pct = Math.min(100, goal > 0 ? (total / goal) * 100 : 0);
-  const reached = pct >= 100;
+  var pct = Math.min(100, goal > 0 ? (total / goal) * 100 : 0);
+  var reached = pct >= 100;
 
   useEffect(() => {
     if (reached && !celebrated) setCelebrated(true);
   }, [reached]);
 
-  const segColor = pct >= 100 ? '#00FF88' : pct >= 75 ? G : pct >= 50 ? G : pct >= 25 ? '#FFB800' : CRIMSON;
+  var segColor = pct >= 100 ? '#00FF88' : pct >= 75 ? G : pct >= 50 ? G : pct >= 25 ? '#FFB800' : CRIMSON;
 
   return (
     <div style={{ position: 'relative' }}>

@@ -17,12 +17,12 @@ import {
 } from 'lucide-react';
 import GuestRTMPPanel from '../streaming/GuestRTMPPanel';
 
-const G       = '#FFB800';
-const CRIMSON = '#FF1564';
-const PINK    = '#FF2040';
-const T       = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G       = '#FFB800';
+var CRIMSON = '#FF1564';
+var PINK    = '#FF2040';
+var T       = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const QUALITY = {
+var QUALITY = {
   excellent: { label: 'Excellent', color: '#00FF88', bg: 'rgba(34,197,94,0.1)' },
   good:      { label: 'Good',      color: G,         bg: `rgba(255,184,0,0.1)` },
   warning:   { label: 'Weak',      color: '#FFB800', bg: 'rgba(245,158,11,0.1)' },
@@ -30,7 +30,7 @@ const QUALITY = {
   offline:   { label: 'Offline',   color: '#555',    bg: 'rgba(80,80,80,0.1)'   },
 };
 
-const PLATFORM_COLORS = { YT: '#FF0000', TW: '#9147FF', FB: '#1877F2', TK: '#010101' };
+var PLATFORM_COLORS = { YT: '#FF0000', TW: '#9147FF', FB: '#1877F2', TK: '#010101' };
 
 function useNetworkHealth(_id, streaming) {
   // Real network stats require WebRTC getStats() integration — zeroed until wired up
@@ -48,8 +48,8 @@ function useStageTimer(joinedAt) {
     var id = setInterval(tick, 1000);
     return function() { clearInterval(id); };
   }, [joinedAt]);
-  const m = Math.floor(secs / 60), s = secs % 60;
-  const color = secs > 600 ? '#FF2040' : secs > 300 ? '#FFB800' : 'rgba(255,255,255,0.3)';
+  var m = Math.floor(secs / 60), s = secs % 60;
+  var color = secs > 600 ? '#FF2040' : secs > 300 ? '#FFB800' : 'rgba(255,255,255,0.3)';
   return { label: `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`, color };
 }
 

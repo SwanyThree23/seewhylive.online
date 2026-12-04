@@ -5,13 +5,13 @@ import AdPollPopup from '@/components/swanybotpro/AdPollPopup';
 import { useAdTemplateTriggers } from '@/hooks/useAdTemplateTriggers';
 
 export default function WatchPartyPlayer({ roomId, isHost, videoUrl }) {
-  const videoRef = useRef(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [volume, setVolume] = useState(80);
-  const [isMuted, setIsMuted] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const driftThreshold = 1.5; // Seconds allowable drift
+  var videoRef = useRef(null);
+  var [isPlaying, setIsPlaying] = useState(false);
+  var [volume, setVolume] = useState(80);
+  var [isMuted, setIsMuted] = useState(false);
+  var [currentTime, setCurrentTime] = useState(0);
+  var [duration, setDuration] = useState(0);
+  var driftThreshold = 1.5; // Seconds allowable drift
 
   // Fire armed ad templates (poll + host alert) when the broadcast clock crosses their offset
   useAdTemplateTriggers(roomId, currentTime, isHost);
@@ -20,14 +20,14 @@ export default function WatchPartyPlayer({ roomId, isHost, videoUrl }) {
     if (!roomId) return;
 
     // Subscribe to watch party sync events
-    const unsubscribe = base44.entities.Message.subscribe((event) => {
+    var unsubscribe = base44.entities.Message.subscribe((event) => {
       if (event.data.room_id === roomId && event.data.type === 'system') {
         try {
-          const syncData = JSON.parse(event.data.content);
+          var syncData = JSON.parse(event.data.content);
           
           if (syncData.action === 'watch-party:sync' && !isHost && videoRef.current) {
-            const currentLoc = videoRef.current.currentTime;
-            const drift = Math.abs(currentLoc - syncData.timestamp);
+            var currentLoc = videoRef.current.currentTime;
+            var drift = Math.abs(currentLoc - syncData.timestamp);
 
             if (syncData.state === 'play') {
               if (drift > driftThreshold) {
@@ -52,7 +52,7 @@ export default function WatchPartyPlayer({ roomId, isHost, videoUrl }) {
     return unsubscribe;
   }, [roomId, isHost]);
 
-  const broadcastSync = async (state, timestamp) => {
+  var broadcastSync = async (state, timestamp) => {
     if (!isHost) return;
     try {
       await base44.entities.Message.create({
@@ -69,7 +69,7 @@ export default function WatchPartyPlayer({ roomId, isHost, videoUrl }) {
     } catch {}
   };
 
-  const handlePlayPause = () => {
+  var handlePlayPause = () => {
     if (!videoRef.current) return;
 
     if (isPlaying) {
@@ -83,23 +83,23 @@ export default function WatchPartyPlayer({ roomId, isHost, videoUrl }) {
     }
   };
 
-  const handleVolumeChange = (e) => {
-    const vol = parseInt(e.target.value);
+  var handleVolumeChange = (e) => {
+    var vol = parseInt(e.target.value);
     setVolume(vol);
     if (videoRef.current) {
       videoRef.current.volume = vol / 100;
     }
   };
 
-  const handleSeek = (e) => {
+  var handleSeek = (e) => {
     if (!videoRef.current || !isHost) return;
-    const time = parseFloat(e.target.value);
+    var time = parseFloat(e.target.value);
     videoRef.current.currentTime = time;
     setCurrentTime(time);
     broadcastSync('seek', time);
   };
 
-  const handleTimeUpdate = () => {
+  var handleTimeUpdate = () => {
     if (videoRef.current) {
       setCurrentTime(videoRef.current.currentTime);
       
@@ -110,13 +110,13 @@ export default function WatchPartyPlayer({ roomId, isHost, videoUrl }) {
     }
   };
 
-  const handleLoadedMetadata = () => {
+  var handleLoadedMetadata = () => {
     if (videoRef.current) {
       setDuration(videoRef.current.duration);
     }
   };
 
-  const toggleFullscreen = () => {
+  var toggleFullscreen = () => {
     if (videoRef.current) {
       if (videoRef.current.requestFullscreen) {
         videoRef.current.requestFullscreen();
@@ -124,9 +124,9 @@ export default function WatchPartyPlayer({ roomId, isHost, videoUrl }) {
     }
   };
 
-  const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
+  var formatTime = (seconds) => {
+    var mins = Math.floor(seconds / 60);
+    var secs = Math.floor(seconds % 60);
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 

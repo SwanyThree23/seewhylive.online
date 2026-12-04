@@ -3,40 +3,40 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Mic, MicOff, MessageSquare, DollarSign, MoreHorizontal, RotateCcw } from 'lucide-react';
 
 export default function MobileStreamControls({ micMuted, onMicToggle, onReact, onQuickTip, onWebSource, onGoal, onClip, onRaid, onPoll, onQA, roomId }) {
-  const [showChat, setShowChat] = useState(() => { try { return localStorage.getItem('mobile_chat_visible') !== 'false'; } catch { return true; } });
-  const [showMore, setShowMore] = useState(false);
-  const [facing, setFacing] = useState(() => { try { return localStorage.getItem('mobile_facing') || 'user'; } catch { return 'user'; } });
-  const [hypeCount, setHypeCount] = useState(0);
-  const [floatEmojis, setFloatEmojis] = useState([]);
-  const [reactIdx, setReactIdx] = useState(0);
-  const floatId = useRef(0);
+  var [showChat, setShowChat] = useState(() => { try { return localStorage.getItem('mobile_chat_visible') !== 'false'; } catch { return true; } });
+  var [showMore, setShowMore] = useState(false);
+  var [facing, setFacing] = useState(() => { try { return localStorage.getItem('mobile_facing') || 'user'; } catch { return 'user'; } });
+  var [hypeCount, setHypeCount] = useState(0);
+  var [floatEmojis, setFloatEmojis] = useState([]);
+  var [reactIdx, setReactIdx] = useState(0);
+  var floatId = useRef(0);
 
-  const handleFlipCamera = () => {
+  var handleFlipCamera = () => {
     setFacing(f => {
-      const n = f === 'user' ? 'environment' : 'user';
+      var n = f === 'user' ? 'environment' : 'user';
       try { localStorage.setItem('mobile_facing', n); } catch {}
       return n;
     });
   };
 
-  const addFloat = (emoji) => {
-    const id = ++floatId.current;
-    const x = (Math.random() * 120) - 60;
+  var addFloat = (emoji) => {
+    var id = ++floatId.current;
+    var x = (Math.random() * 120) - 60;
     setFloatEmojis(prev => [...prev.slice(-14), { id, emoji, x }]);
     setTimeout(() => setFloatEmojis(prev => prev.filter(r => r.id !== id)), 2400);
     onReact?.(emoji);
   };
 
-  const REACT_EMOJIS = ['❤️', '🔥', '😍', '🎉', '💯', '👏'];
+  var REACT_EMOJIS = ['❤️', '🔥', '😍', '🎉', '💯', '👏'];
 
-  const handleHype = () => {
-    for (let i = 0; i < 5; i++) setTimeout(() => addFloat('🔥'), i * 80);
+  var handleHype = () => {
+    for (var i = 0; i < 5; i++) setTimeout(() => addFloat('🔥'), i * 80);
     setHypeCount(c => c + 5);
     setTimeout(() => setHypeCount(0), 2000);
   };
 
-  const handleReactCycle = () => {
-    const emoji = REACT_EMOJIS[reactIdx % REACT_EMOJIS.length];
+  var handleReactCycle = () => {
+    var emoji = REACT_EMOJIS[reactIdx % REACT_EMOJIS.length];
     setReactIdx(i => i + 1);
     addFloat(emoji);
   };
@@ -76,7 +76,7 @@ export default function MobileStreamControls({ micMuted, onMicToggle, onReact, o
             {/* Toggle Chat */}
             <motion.button
               whileTap={{ scale: 0.9 }}
-              onClick={() => { const n = !showChat; setShowChat(n); try { localStorage.setItem('mobile_chat_visible', String(n)); } catch {} }}
+              onClick={() => { var n = !showChat; setShowChat(n); try { localStorage.setItem('mobile_chat_visible', String(n)); } catch {} }}
               className={`w-12 h-12 rounded-full flex flex-col items-center justify-center gap-0.5 ${
                 showChat ? 'bg-[#FFB800]/20 border border-[#FFB800]/50' : 'bg-white/10 border border-white/20'
               }`}

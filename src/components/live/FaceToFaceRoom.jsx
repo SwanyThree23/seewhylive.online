@@ -267,8 +267,8 @@ export default function FaceToFaceRoom({
   var challengerScore  = ((battle && battle.challenger_tips)  || 0) + ((battle && battle.challenger_subs)  || 0) * 10;
   var myScore          = side === 'creator' ? creatorScore : challengerScore;
   var opponentScore    = side === 'creator' ? challengerScore : creatorScore;
-  var myName           = battle ? (side === 'creator' ? battle.creator_name : battle.challenger_name) ?? currentUserName : currentUserName;
-  var theirName        = battle ? (side === 'creator' ? battle.challenger_name : battle.creator_name) ?? opponentName : opponentName;
+  var myName           = battle ? ((side === 'creator' ? battle.creator_name : battle.challenger_name) || currentUserName) : currentUserName;
+  var theirName        = battle ? ((side === 'creator' ? battle.challenger_name : battle.creator_name) || opponentName) : opponentName;
   var hasBattle        = !!battleId;
   var isEnded          = (battle && battle.status) === 'ended';
   var isLobby          = !opponentConnected && !isEnded;

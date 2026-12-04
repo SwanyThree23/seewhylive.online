@@ -3,21 +3,21 @@ import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
 
-const AuthContext = createContext();
+var AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
-  const [isLoadingPublicSettings, setIsLoadingPublicSettings] = useState(true);
-  const [authError, setAuthError] = useState(null);
-  const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
+  var [user, setUser] = useState(null);
+  var [isAuthenticated, setIsAuthenticated] = useState(false);
+  var [isLoadingAuth, setIsLoadingAuth] = useState(true);
+  var [isLoadingPublicSettings, setIsLoadingPublicSettings] = useState(true);
+  var [authError, setAuthError] = useState(null);
+  var [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
 
   useEffect(() => {
     checkAppState();
   }, []);
 
-  const checkAppState = async () => {
+  var checkAppState = async () => {
     try {
       setIsLoadingPublicSettings(true);
       setAuthError(null);
@@ -26,7 +26,7 @@ export const AuthProvider = ({ children }) => {
       // This will tell us if auth is required, user not registered, etc.
       // interceptResponses: false — we handle all redirects ourselves so the
       // SDK interceptor never fires base44.app/login (which errors "App not found")
-      const appClient = createAxiosClient({
+      var appClient = createAxiosClient({
         baseURL: `https://base44.app/api/apps/public`,
         headers: {
           'X-App-Id': appParams.appId
@@ -36,7 +36,7 @@ export const AuthProvider = ({ children }) => {
       });
       
       try {
-        const publicSettings = await appClient.get(`/prod/public-settings/by-id/${appParams.appId}`);
+        var publicSettings = await appClient.get(`/prod/public-settings/by-id/${appParams.appId}`);
         setAppPublicSettings(publicSettings);
         
         // If we got the app public settings successfully, check if user is authenticated
@@ -52,7 +52,7 @@ export const AuthProvider = ({ children }) => {
         
         // Handle app-level errors
         if (appError.status === 403 && appError.data?.extra_data?.reason) {
-          const reason = appError.data.extra_data.reason;
+          var reason = appError.data.extra_data.reason;
           if (reason === 'auth_required') {
             setAuthError({
               type: 'auth_required',
@@ -89,11 +89,11 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const checkUserAuth = async () => {
+  var checkUserAuth = async () => {
     try {
       // Now check if the user is authenticated
       setIsLoadingAuth(true);
-      const currentUser = await base44.auth.me();
+      var currentUser = await base44.auth.me();
       setUser(currentUser);
       setIsAuthenticated(true);
       setIsLoadingAuth(false);
@@ -112,7 +112,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = (shouldRedirect = true) => {
+  var logout = (shouldRedirect = true) => {
     setUser(null);
     setIsAuthenticated(false);
     
@@ -125,7 +125,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const navigateToLogin = () => {
+  var navigateToLogin = () => {
 
     window.location.href = `/login?from_url=${encodeURIComponent(window.location.href)}`;
   };
@@ -148,7 +148,7 @@ export const AuthProvider = ({ children }) => {
 };
 
 export const useAuth = () => {
-  const context = useContext(AuthContext);
+  var context = useContext(AuthContext);
   if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }

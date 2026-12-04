@@ -5,21 +5,21 @@ import { motion } from 'framer-motion';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
 export default function LiveAudiencePulse({ roomId, isHost, viewerCount }) {
-  const [engagementScore, setEngagementScore] = useState(50);
-  const [chatVelocity, setChatVelocity] = useState(0);
-  const [trend, setTrend] = useState('stable');
-  const prevScoreRef = useRef(50);
-  const peakScoreRef = useRef(50);
-  const [peakScore, setPeakScore] = useState(() => { try { return parseInt(localStorage.getItem(`pulse_peak_${roomId}`) || '50', 10) || 50; } catch { return 50; } });
+  var [engagementScore, setEngagementScore] = useState(50);
+  var [chatVelocity, setChatVelocity] = useState(0);
+  var [trend, setTrend] = useState('stable');
+  var prevScoreRef = useRef(50);
+  var peakScoreRef = useRef(50);
+  var [peakScore, setPeakScore] = useState(() => { try { return parseInt(localStorage.getItem(`pulse_peak_${roomId}`) || '50', 10) || 50; } catch { return 50; } });
 
-  const { data: recentMessages = [] } = useQuery({
+  var { data: recentMessages = [] } = useQuery({
     queryKey: ['pulse-messages', roomId],
     queryFn: () => base44.entities.Message.filter({ room_id: roomId }, '-created_date', 30),
     enabled: !!roomId,
     refetchInterval: 8000,
   });
 
-  const { data: recentGifts = [] } = useQuery({
+  var { data: recentGifts = [] } = useQuery({
     queryKey: ['pulse-gifts', roomId],
     queryFn: () => base44.entities.Transaction.filter({ room_id: roomId, transaction_type: 'virtual_good' }, '-created_date', 20),
     enabled: !!roomId,
@@ -27,11 +27,11 @@ export default function LiveAudiencePulse({ roomId, isHost, viewerCount }) {
   });
 
   useEffect(() => {
-    const now = Date.now();
-    const last60s = recentMessages.filter(m => now - new Date(m.created_date).getTime() < 60000).length;
-    const rate = viewerCount > 0 ? (last60s / viewerCount) * 100 : last60s * 5;
-    const newScore = Math.min(100, Math.max(5, Math.round(rate)));
-    const prev = prevScoreRef.current;
+    var now = Date.now();
+    var last60s = recentMessages.filter(m => now - new Date(m.created_date).getTime() < 60000).length;
+    var rate = viewerCount > 0 ? (last60s / viewerCount) * 100 : last60s * 5;
+    var newScore = Math.min(100, Math.max(5, Math.round(rate)));
+    var prev = prevScoreRef.current;
     setTrend(newScore > prev + 5 ? 'up' : newScore < prev - 5 ? 'down' : 'stable');
     prevScoreRef.current = newScore;
     if (newScore > peakScoreRef.current) {
@@ -43,11 +43,11 @@ export default function LiveAudiencePulse({ roomId, isHost, viewerCount }) {
     setChatVelocity(last60s);
   }, [recentMessages.length, viewerCount]);
 
-  const giftRate = recentGifts.filter(t => Date.now() - new Date(t.created_date).getTime() < 60000).length;
+  var giftRate = recentGifts.filter(t => Date.now() - new Date(t.created_date).getTime() < 60000).length;
 
-  const scoreColor = engagementScore >= 70 ? '#00FF88' : engagementScore >= 40 ? '#FFB800' : '#FF2040';
-  const chatColor = chatVelocity >= 20 ? '#00FF88' : chatVelocity >= 5 ? '#FFB800' : 'rgba(200,185,165,0.35)';
-  const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus;
+  var scoreColor = engagementScore >= 70 ? '#00FF88' : engagementScore >= 40 ? '#FFB800' : '#FF2040';
+  var chatColor = chatVelocity >= 20 ? '#00FF88' : chatVelocity >= 5 ? '#FFB800' : 'rgba(200,185,165,0.35)';
+  var TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus;
 
   // Viewer-only: just the engagement pill
   if (!isHost) {

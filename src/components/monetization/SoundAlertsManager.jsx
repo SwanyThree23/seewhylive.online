@@ -5,15 +5,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Plus, Trash2, X, Check, Volume2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const inputStyle = {
+var GOLD = '#FFB800';
+var inputStyle = {
   width: '100%', padding: '10px 14px', background: 'rgba(3,3,10,0.85)',
   border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff',
   fontSize: 13, outline: 'none', boxSizing: 'border-box', fontFamily: 'Barlow Condensed, sans-serif',
 };
 
 // Sound presets using Web Audio API
-const SOUND_PRESETS = {
+var SOUND_PRESETS = {
   cash_register: { label: '💵 Cash Register', freq: [880, 1100, 880], type: 'square' },
   fanfare: { label: '🎺 Fanfare', freq: [523, 659, 784, 1047], type: 'sine' },
   chime: { label: '🔔 Chime', freq: [1047, 1319, 1568], type: 'sine' },
@@ -23,7 +23,7 @@ const SOUND_PRESETS = {
   level_up: { label: '⬆️ Level Up', freq: [523, 659, 784, 1047, 1319], type: 'sine' },
 };
 
-const TRIGGER_TYPES = [
+var TRIGGER_TYPES = [
   { id: 'donation_amount', label: '💰 Donation ≥ Amount' },
   { id: 'donation_exact', label: '💎 Exact Donation' },
   { id: 'new_subscriber', label: '⭐ New Subscriber' },
@@ -33,15 +33,15 @@ const TRIGGER_TYPES = [
 
 // Synthesize a sound using Web Audio
 function playPreset(preset, volume = 80) {
-  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  var AudioContext = window.AudioContext || window.webkitAudioContext;
   if (!AudioContext) return;
-  const ctx = new AudioContext();
-  const presetData = SOUND_PRESETS[preset] || SOUND_PRESETS.coin;
-  const vol = volume / 100;
+  var ctx = new AudioContext();
+  var presetData = SOUND_PRESETS[preset] || SOUND_PRESETS.coin;
+  var vol = volume / 100;
 
   presetData.freq.forEach((freq, i) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.type = presetData.type;
@@ -52,18 +52,18 @@ function playPreset(preset, volume = 80) {
     osc.start(ctx.currentTime + i * 0.12);
     osc.stop(ctx.currentTime + i * 0.12 + 0.45);
   });
-  const totalDuration = ((presetData.freq.length - 1) * 0.12 + 0.45) * 1000 + 200;
+  var totalDuration = ((presetData.freq.length - 1) * 0.12 + 0.45) * 1000 + 200;
   setTimeout(() => ctx.close(), totalDuration);
 }
 
 // Live alert overlay component
 export function SoundAlertOverlay({ alerts, onTrigger }) {
-  const [activeAlert, setActiveAlert] = useState(null);
+  var [activeAlert, setActiveAlert] = useState(null);
 
-  const checkAndFire = useCallback((amount, donorName, type = 'donation') => {
+  var checkAndFire = useCallback((amount, donorName, type = 'donation') => {
     if (!alerts?.length) return;
 
-    const matching = alerts
+    var matching = alerts
       .filter(a => a.is_active)
       .filter(a => {
         if (a.trigger_type === 'donation_amount') return amount >= (a.trigger_value || 0);
@@ -75,11 +75,11 @@ export function SoundAlertOverlay({ alerts, onTrigger }) {
       .sort((a, b) => (b.trigger_value || 0) - (a.trigger_value || 0));
 
     if (matching.length === 0) return;
-    const alert = matching[0];
+    var alert = matching[0];
 
     playPreset(alert.sound_preset || 'cash_register', alert.volume || 80);
 
-    const message = (alert.message_template || '🎉 {name} donated ${amount}!')
+    var message = (alert.message_template || '🎉 {name} donated ${amount}!')
       .replace('{name}', donorName)
       .replace('{amount}', amount);
 
@@ -131,32 +131,32 @@ export function SoundAlertOverlay({ alerts, onTrigger }) {
 
 // Creator management panel
 export default function SoundAlertsManager({ creatorId }) {
-  const qc = useQueryClient();
-  const [showForm, setShowForm] = useState(false);
-  const [testAmount, setTestAmount] = useState(10);
-  const [form, setForm] = useState({
+  var qc = useQueryClient();
+  var [showForm, setShowForm] = useState(false);
+  var [testAmount, setTestAmount] = useState(10);
+  var [form, setForm] = useState({
     name: '', trigger_type: 'donation_amount', trigger_value: 5,
     sound_preset: 'cash_register', message_template: '🎉 {name} donated ${amount}!',
     volume: 80, duration_seconds: 5, is_active: true, color: '#ffb800',
   });
 
-  const { data: soundAlerts = [] } = useQuery({
+  var { data: soundAlerts = [] } = useQuery({
     queryKey: ['sound-alerts', creatorId],
     queryFn: () => base44.entities.SoundAlert.filter({ creator_id: creatorId }, 'trigger_value'),
     enabled: !!creatorId,
   });
 
-  const createMutation = useMutation({
+  var createMutation = useMutation({
     mutationFn: (data) => base44.entities.SoundAlert.create(data),
     onError: () => toast.error('Failed to create alert. Please try again.'),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['sound-alerts'] }); setShowForm(false); toast.success('Alert created!'); },
   });
-  const toggleMutation = useMutation({
+  var toggleMutation = useMutation({
     mutationFn: ({ id, is_active }) => base44.entities.SoundAlert.update(id, { is_active }),
     onError: () => toast.error('Failed to update alert.'),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['sound-alerts'] }),
   });
-  const deleteMutation = useMutation({
+  var deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.SoundAlert.delete(id),
     onError: () => toast.error('Failed to delete alert.'),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['sound-alerts'] }),
@@ -173,7 +173,7 @@ export default function SoundAlertsManager({ creatorId }) {
         <button
           style={{ height: 28, fontSize: 11, background: GOLD, color: '#000', fontWeight: 700, border: 'none', borderRadius: 6, padding: '0 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'Barlow Condensed, sans-serif' }}
           onClick={() => {
-            const matching = soundAlerts.filter(a => a.is_active && a.trigger_type === 'donation_amount' && testAmount >= (a.trigger_value || 0));
+            var matching = soundAlerts.filter(a => a.is_active && a.trigger_type === 'donation_amount' && testAmount >= (a.trigger_value || 0));
             if (matching.length) { playPreset(matching[matching.length - 1].sound_preset, matching[matching.length - 1].volume); toast.success(`Played: ${matching[matching.length - 1].name}`); }
             else toast.info('No alerts match this amount');
           }}>

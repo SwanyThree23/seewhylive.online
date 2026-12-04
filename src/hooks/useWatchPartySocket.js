@@ -1,9 +1,9 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { io } from 'socket.io-client';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
+var SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
 // Max drift (seconds) before we force-seek to correct position
-const DRIFT_THRESHOLD = 2;
+var DRIFT_THRESHOLD = 2;
 
 /**
  * Socket.IO-based watch party sync hook.
@@ -24,15 +24,15 @@ const DRIFT_THRESHOLD = 2;
  * @param {Function} opts.onSync   - (fullState) → void  (late-join catch-up)
  */
 export function useWatchPartySocket({ partyId, userId, userName, isHost, onPlay, onPause, onSeek, onUrl, onSync }) {
-  const socketRef = useRef(null);
-  const [connected, setConnected] = useState(false);
+  var socketRef = useRef(null);
+  var [connected, setConnected] = useState(false);
 
   // Keep callbacks in refs so effects don't re-subscribe on every render
-  const onPlayRef  = useRef(onPlay);
-  const onPauseRef = useRef(onPause);
-  const onSeekRef  = useRef(onSeek);
-  const onUrlRef   = useRef(onUrl);
-  const onSyncRef  = useRef(onSync);
+  var onPlayRef  = useRef(onPlay);
+  var onPauseRef = useRef(onPause);
+  var onSeekRef  = useRef(onSeek);
+  var onUrlRef   = useRef(onUrl);
+  var onSyncRef  = useRef(onSync);
   useEffect(() => { onPlayRef.current  = onPlay;  }, [onPlay]);
   useEffect(() => { onPauseRef.current = onPause; }, [onPause]);
   useEffect(() => { onSeekRef.current  = onSeek;  }, [onSeek]);
@@ -42,7 +42,7 @@ export function useWatchPartySocket({ partyId, userId, userName, isHost, onPlay,
   useEffect(() => {
     if (!partyId) return;
 
-    const socket = io(SOCKET_URL, {
+    var socket = io(SOCKET_URL, {
       transports: ['websocket', 'polling'],
       reconnectionAttempts: 6,
       reconnectionDelay: 1000,
@@ -67,7 +67,7 @@ export function useWatchPartySocket({ partyId, userId, userName, isHost, onPlay,
 
     // Host pushes play — viewers get lag-compensated position
     socket.on('watch-party-play', ({ position = 0, timestamp = Date.now() }) => {
-      const lagMs = Date.now() - timestamp;
+      var lagMs = Date.now() - timestamp;
       onPlayRef.current?.({ position, lag: lagMs / 1000 });
     });
 
@@ -104,7 +104,7 @@ export function useWatchPartySocket({ partyId, userId, userName, isHost, onPlay,
   }, [partyId, userId, userName, isHost]);
 
   /** Emit play — host only, caller passes current player position */
-  const emitPlay = useCallback((position) => {
+  var emitPlay = useCallback((position) => {
     if (!socketRef.current?.connected) return;
     socketRef.current.emit('watch-party-play', {
       roomId: partyId,
@@ -113,7 +113,7 @@ export function useWatchPartySocket({ partyId, userId, userName, isHost, onPlay,
   }, [partyId]);
 
   /** Emit pause — host only */
-  const emitPause = useCallback((position) => {
+  var emitPause = useCallback((position) => {
     if (!socketRef.current?.connected) return;
     socketRef.current.emit('watch-party-pause', {
       roomId: partyId,
@@ -122,7 +122,7 @@ export function useWatchPartySocket({ partyId, userId, userName, isHost, onPlay,
   }, [partyId]);
 
   /** Emit seek — host only */
-  const emitSeek = useCallback((position) => {
+  var emitSeek = useCallback((position) => {
     if (!socketRef.current?.connected) return;
     socketRef.current.emit('watch-party-seek', {
       roomId: partyId,
@@ -131,7 +131,7 @@ export function useWatchPartySocket({ partyId, userId, userName, isHost, onPlay,
   }, [partyId]);
 
   /** Emit new video source — host only */
-  const emitUrl = useCallback(({ videoId, url, type }) => {
+  var emitUrl = useCallback(({ videoId, url, type }) => {
     if (!socketRef.current?.connected) return;
     socketRef.current.emit('watch-party-url', {
       roomId: partyId,
@@ -142,7 +142,7 @@ export function useWatchPartySocket({ partyId, userId, userName, isHost, onPlay,
   }, [partyId]);
 
   /** Push full sync state — host calls this periodically as a heartbeat */
-  const emitSync = useCallback(({ videoId, url, type, playing, position }) => {
+  var emitSync = useCallback(({ videoId, url, type, playing, position }) => {
     if (!socketRef.current?.connected) return;
     socketRef.current.emit('watch-party-sync', {
       roomId: partyId,

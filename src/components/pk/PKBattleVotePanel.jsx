@@ -4,18 +4,18 @@ import { base44 } from '@/api/base44Client';
 import { Heart, Gift } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#D4AF37';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(212,175,55,0.18)';
+var G = '#D4AF37';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(212,175,55,0.18)';
 
-const TIP_AMOUNTS = [5, 10, 50, 100];
+var TIP_AMOUNTS = [5, 10, 50, 100];
 
 export default function PKBattleVotePanel({ battleId, creatorId, challengerId, creatorName, challengerName }) {
-  const [selectedCreator, setSelectedCreator] = useState(null);
-  const [selectedAmount, setSelectedAmount] = useState(null);
-  const [loading, setLoading] = useState(false);
+  var [selectedCreator, setSelectedCreator] = useState(null);
+  var [selectedAmount, setSelectedAmount] = useState(null);
+  var [loading, setLoading] = useState(false);
 
-  const handleContribute = async (userId, amount) => {
+  var handleContribute = async (userId, amount) => {
     if (!selectedCreator) {
       toast.error('Select a creator to support');
       return;

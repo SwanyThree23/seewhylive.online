@@ -22,18 +22,18 @@ import ReportModal from '../moderation/ReportModal';
 import ModerationActionModal from '../moderation/ModerationActionModal';
 
 export default function ParticipantsList({ participants, currentUser, onUpdateParticipant, onInviteToStage, roomId, communityId }) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [tippingUser, setTippingUser] = useState(null);
-  const [reportingUser, setReportingUser] = useState(null);
-  const [moderatingUser, setModeratingUser] = useState(null);
+  var [searchQuery, setSearchQuery] = useState('');
+  var [tippingUser, setTippingUser] = useState(null);
+  var [reportingUser, setReportingUser] = useState(null);
+  var [moderatingUser, setModeratingUser] = useState(null);
 
-  const speakers = participants.filter(p => 
+  var speakers = participants.filter(p => 
     ['host', 'co-host', 'speaker', 'guest'].includes(p.role)
   );
-  const audience = participants.filter(p => p.role === 'audience');
-  const handsRaised = audience.filter(p => p.hand_raised);
+  var audience = participants.filter(p => p.role === 'audience');
+  var handsRaised = audience.filter(p => p.hand_raised);
 
-  const filterParticipants = (list) => {
+  var filterParticipants = (list) => {
     if (!searchQuery) return list;
     return list.filter(p => 
       p.user_name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -170,11 +170,11 @@ export default function ParticipantsList({ participants, currentUser, onUpdatePa
 }
 
 function ParticipantItem({ participant, currentUser, onUpdateParticipant, onInviteToStage, setTippingUser, setReportingUser, setModeratingUser }) {
-  const navigate = useNavigate();
-  const isCurrentUser = participant.user_id === currentUser.id;
-  const isSpeaker = ['host', 'co-host', 'speaker', 'guest'].includes(participant.role);
+  var navigate = useNavigate();
+  var isCurrentUser = participant.user_id === currentUser.id;
+  var isSpeaker = ['host', 'co-host', 'speaker', 'guest'].includes(participant.role);
 
-  const getRoleIcon = () => {
+  var getRoleIcon = () => {
     switch(participant.role) {
       case 'host': return <Crown className="w-4 h-4 text-yellow-500" />;
       case 'co-host': return <Shield className="w-4 h-4 text-[#5B7FA6]" />;

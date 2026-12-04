@@ -3,19 +3,19 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Home, AlertTriangle } from 'lucide-react';
 
-const BG = '#080B18';
-const GOLD = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var BG = '#080B18';
+var GOLD = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function PageNotFound() {
-  const location = useLocation();
-  const pageName = location.pathname.substring(1);
+  var location = useLocation();
+  var pageName = location.pathname.substring(1);
 
-  const { data: authData, isFetched } = useQuery({
+  var { data: authData, isFetched } = useQuery({
     queryKey: ['user'],
     queryFn: async () => {
       try {
-        const user = await base44.auth.me();
+        var user = await base44.auth.me();
         return { user, isAuthenticated: true };
       } catch {
         return { user: null, isAuthenticated: false };

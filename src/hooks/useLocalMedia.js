@@ -19,27 +19,27 @@ export function useLocalMedia({
   audioDeviceId = null,
   resolution = '720p',
 } = {}) {
-  const [localStream, setLocalStream]   = useState(null);
-  const [screenStream, setScreenStream] = useState(null);
-  const [audioEnabled, setAudioEnabled] = useState(audio);
-  const [videoEnabled, setVideoEnabled] = useState(video);
-  const [isSharingScreen, setIsSharingScreen] = useState(false);
-  const [activeVideoId, setActiveVideoId] = useState(videoDeviceId);
-  const [activeAudioId, setActiveAudioId] = useState(audioDeviceId);
-  const [error, setError] = useState(null);
-  const streamRef = useRef(null);
+  var [localStream, setLocalStream]   = useState(null);
+  var [screenStream, setScreenStream] = useState(null);
+  var [audioEnabled, setAudioEnabled] = useState(audio);
+  var [videoEnabled, setVideoEnabled] = useState(video);
+  var [isSharingScreen, setIsSharingScreen] = useState(false);
+  var [activeVideoId, setActiveVideoId] = useState(videoDeviceId);
+  var [activeAudioId, setActiveAudioId] = useState(audioDeviceId);
+  var [error, setError] = useState(null);
+  var streamRef = useRef(null);
 
   // Acquire (or re-acquire) camera/mic stream
-  const acquire = useCallback(async (opts = {}) => {
-    const vId  = opts.videoDeviceId ?? activeVideoId;
-    const aId  = opts.audioDeviceId ?? activeAudioId;
-    const res  = opts.resolution    ?? resolution;
+  var acquire = useCallback(async (opts = {}) => {
+    var vId  = opts.videoDeviceId ?? activeVideoId;
+    var aId  = opts.audioDeviceId ?? activeAudioId;
+    var res  = opts.resolution    ?? resolution;
 
-    const videoConstraint = video === false ? false : {
+    var videoConstraint = video === false ? false : {
       ...(RESOLUTION_PRESETS[res] || RESOLUTION_PRESETS['720p']),
       ...(vId ? { deviceId: { ideal: vId } } : {}),
     };
-    const audioConstraint = audio === false ? false : {
+    var audioConstraint = audio === false ? false : {
       echoCancellation: true,
       noiseSuppression: true,
       sampleRate: 48000,
@@ -50,7 +50,7 @@ export function useLocalMedia({
     streamRef.current?.getTracks().forEach(t => t.stop());
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      var stream = await navigator.mediaDevices.getUserMedia({
         video: videoConstraint,
         audio: audioConstraint,
       });
@@ -62,7 +62,7 @@ export function useLocalMedia({
       setError(null);
       return stream;
     } catch (err) {
-      const msg = err.name === 'NotFoundError'
+      var msg = err.name === 'NotFoundError'
         ? 'Camera or microphone not found'
         : err.name === 'NotAllowedError'
           ? 'Camera/mic access denied — check browser permissions'
@@ -74,7 +74,7 @@ export function useLocalMedia({
 
   // Initial acquisition on mount
   useEffect(() => {
-    let cancelled = false;
+    var cancelled = false;
     acquire().then(stream => {
       if (cancelled) stream?.getTracks().forEach(t => t.stop());
     });
@@ -86,38 +86,38 @@ export function useLocalMedia({
   }, []);
 
   // Toggle audio mute without re-acquiring
-  const toggleAudio = useCallback(() => {
-    const stream = streamRef.current;
+  var toggleAudio = useCallback(() => {
+    var stream = streamRef.current;
     if (!stream) return;
-    const next = !audioEnabled;
+    var next = !audioEnabled;
     stream.getAudioTracks().forEach(t => { t.enabled = next; });
     setAudioEnabled(next);
   }, [audioEnabled]);
 
   // Toggle video mute without re-acquiring
-  const toggleVideo = useCallback(() => {
-    const stream = streamRef.current;
+  var toggleVideo = useCallback(() => {
+    var stream = streamRef.current;
     if (!stream) return;
-    const next = !videoEnabled;
+    var next = !videoEnabled;
     stream.getVideoTracks().forEach(t => { t.enabled = next; });
     setVideoEnabled(next);
   }, [videoEnabled]);
 
   // Switch to a different camera device (hot-swap — replaces track in-place)
-  const replaceVideoDevice = useCallback(async (deviceId) => {
+  var replaceVideoDevice = useCallback(async (deviceId) => {
     setActiveVideoId(deviceId);
-    const resPreset = RESOLUTION_PRESETS[resolution] || RESOLUTION_PRESETS['720p'];
+    var resPreset = RESOLUTION_PRESETS[resolution] || RESOLUTION_PRESETS['720p'];
     try {
-      const newStream = await navigator.mediaDevices.getUserMedia({
+      var newStream = await navigator.mediaDevices.getUserMedia({
         video: { ...resPreset, deviceId: { ideal: deviceId } },
         audio: false,
       });
-      const [newTrack] = newStream.getVideoTracks();
+      var [newTrack] = newStream.getVideoTracks();
       if (!newTrack) return;
       newTrack.enabled = videoEnabled;
 
       // Replace the video track in the existing stream
-      const old = streamRef.current?.getVideoTracks()[0];
+      var old = streamRef.current?.getVideoTracks()[0];
       if (old) {
         streamRef.current.removeTrack(old);
         old.stop();
@@ -130,18 +130,18 @@ export function useLocalMedia({
   }, [resolution, videoEnabled]);
 
   // Switch to a different mic (hot-swap)
-  const replaceAudioDevice = useCallback(async (deviceId) => {
+  var replaceAudioDevice = useCallback(async (deviceId) => {
     setActiveAudioId(deviceId);
     try {
-      const newStream = await navigator.mediaDevices.getUserMedia({
+      var newStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, deviceId: { ideal: deviceId } },
         video: false,
       });
-      const [newTrack] = newStream.getAudioTracks();
+      var [newTrack] = newStream.getAudioTracks();
       if (!newTrack) return;
       newTrack.enabled = audioEnabled;
 
-      const old = streamRef.current?.getAudioTracks()[0];
+      var old = streamRef.current?.getAudioTracks()[0];
       if (old) {
         streamRef.current.removeTrack(old);
         old.stop();
@@ -154,29 +154,29 @@ export function useLocalMedia({
   }, [audioEnabled]);
 
   // Flip between front/back cameras (mobile convenience)
-  const switchCamera = useCallback(async (cameras = []) => {
+  var switchCamera = useCallback(async (cameras = []) => {
     if (cameras.length < 2) return;
-    const currentIdx = cameras.findIndex(c => c.deviceId === activeVideoId);
-    const next = cameras[(currentIdx + 1) % cameras.length];
+    var currentIdx = cameras.findIndex(c => c.deviceId === activeVideoId);
+    var next = cameras[(currentIdx + 1) % cameras.length];
     if (next) await replaceVideoDevice(next.deviceId);
   }, [activeVideoId, replaceVideoDevice]);
 
   // Start screen share (replaces video track; captures system audio when browser supports it)
-  const startScreenShare = useCallback(async () => {
+  var startScreenShare = useCallback(async () => {
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
+      var stream = await navigator.mediaDevices.getDisplayMedia({
         video: { cursor: 'always', displaySurface: 'monitor' },
         audio: true, // system audio — browser grants only when supported and user allows
       });
       setScreenStream(stream);
       setIsSharingScreen(true);
 
-      const [screenTrack] = stream.getVideoTracks();
+      var [screenTrack] = stream.getVideoTracks();
       // When the user stops sharing via browser UI
       screenTrack.onended = () => stopScreenShare();
 
       // Replace camera video track with screen track
-      const old = streamRef.current?.getVideoTracks()[0];
+      var old = streamRef.current?.getVideoTracks()[0];
       if (old) {
         streamRef.current.removeTrack(old);
         old.stop();
@@ -184,7 +184,7 @@ export function useLocalMedia({
       streamRef.current?.addTrack(screenTrack);
 
       // Mix in screen share audio track if available (e.g. Chrome tab audio)
-      const [screenAudioTrack] = stream.getAudioTracks();
+      var [screenAudioTrack] = stream.getAudioTracks();
       if (screenAudioTrack) {
         // Keep the mic track too; add the screen audio alongside it
         streamRef.current?.addTrack(screenAudioTrack);
@@ -194,7 +194,7 @@ export function useLocalMedia({
     } catch {}
   }, []);
 
-  const stopScreenShare = useCallback(async () => {
+  var stopScreenShare = useCallback(async () => {
     screenStream?.getTracks().forEach(t => t.stop());
     setScreenStream(null);
     setIsSharingScreen(false);
@@ -204,8 +204,8 @@ export function useLocalMedia({
 
   // Apply audio constraints to the live track without re-acquiring the mic.
   // Useful for toggling noiseSuppression / echoCancellation / autoGainControl.
-  const applyAudioConstraints = useCallback(async (constraints) => {
-    const track = streamRef.current?.getAudioTracks()[0];
+  var applyAudioConstraints = useCallback(async (constraints) => {
+    var track = streamRef.current?.getAudioTracks()[0];
     if (track) {
       try { await track.applyConstraints(constraints); } catch {}
     }
@@ -213,18 +213,18 @@ export function useLocalMedia({
 
   // Capture a still frame from the live video stream as a data URL.
   // Returns null if no video track is active.
-  const captureFrame = useCallback((quality = 0.9) => {
-    const track = streamRef.current?.getVideoTracks()[0];
+  var captureFrame = useCallback((quality = 0.9) => {
+    var track = streamRef.current?.getVideoTracks()[0];
     if (!track || !track.enabled) return null;
-    const { width = 1280, height = 720 } = track.getSettings();
+    var { width = 1280, height = 720 } = track.getSettings();
     try {
-      const canvas = document.createElement('canvas');
+      var canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
-      const ctx = canvas.getContext('2d');
+      var ctx = canvas.getContext('2d');
       // ImageCapture API — Chrome/Edge only; fall back to a VideoFrame via MediaStreamTrackProcessor unavailable here
       if (typeof ImageCapture !== 'undefined') {
-        const ic = new ImageCapture(track);
+        var ic = new ImageCapture(track);
         return ic.grabFrame().then(bitmap => {
           ctx.drawImage(bitmap, 0, 0, width, height);
           return canvas.toDataURL('image/jpeg', quality);

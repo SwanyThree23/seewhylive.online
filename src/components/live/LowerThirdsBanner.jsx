@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronDown, ChevronUp, AlignLeft } from 'lucide-react';
 
-const PRESETS = [
+var PRESETS = [
   '🔴 LIVE NOW — StreamSpace',
   '💬 Drop your questions below!',
   '⭐ Subscribe for exclusive content!',
@@ -10,14 +10,14 @@ const PRESETS = [
   '💰 Tips appreciated! All support matters',
 ];
 
-const DURATIONS = [
+var DURATIONS = [
   { label: '5s', value: 5 },
   { label: '10s', value: 10 },
   { label: '30s', value: 30 },
   { label: '∞', value: 0 },
 ];
 
-const inputStyle = {
+var inputStyle = {
   width: '100%',
   padding: '10px 14px',
   background: 'rgba(3,3,10,0.85)',
@@ -71,7 +71,7 @@ export default function LowerThirdsBanner({ onBannerChange }) {
   return (
     <div className="bg-[rgba(3,3,10,0.9)] border border-[rgba(255,184,0,0.2)] rounded-xl overflow-hidden" style={{ backdropFilter: 'blur(12px)' }}>
       <button
-        onClick={() => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem('lt_collapsed', String(n)); } catch {} }}
+        onClick={() => { var n = !collapsed; setCollapsed(n); try { localStorage.setItem('lt_collapsed', String(n)); } catch {} }}
         className="w-full px-3 py-2 flex items-center justify-between hover:bg-white/5"
       >
         <div className="flex items-center gap-2">

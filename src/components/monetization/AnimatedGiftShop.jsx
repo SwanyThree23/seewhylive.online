@@ -9,24 +9,24 @@ import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 
 export default function AnimatedGiftShop({ recipientId, roomId, onClose }) {
-  const [selectedGift, setSelectedGift] = useState(null);
-  const [category, setCategory] = useState('all');
-  const queryClient = useQueryClient();
+  var [selectedGift, setSelectedGift] = useState(null);
+  var [category, setCategory] = useState('all');
+  var queryClient = useQueryClient();
 
-  const { data: gifts = [] } = useQuery({
+  var { data: gifts = [] } = useQuery({
     queryKey: ['animated-gifts', category],
     queryFn: async () => {
-      const filter = category === 'all' ? { is_active: true } : { is_active: true, category };
+      var filter = category === 'all' ? { is_active: true } : { is_active: true, category };
       return await base44.entities.AnimatedGift.filter(filter, 'price');
     },
   });
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
-  const sendGiftMutation = useMutation({
+  var sendGiftMutation = useMutation({
     mutationFn: async (gift) => {
       if (!user?.id) throw new Error('Not authenticated');
       // Create transaction
@@ -72,7 +72,7 @@ export default function AnimatedGiftShop({ recipientId, roomId, onClose }) {
     },
   });
 
-  const categories = [
+  var categories = [
     { id: 'all', label: 'All Gifts', icon: Gift },
     { id: 'hearts', label: 'Hearts', icon: Heart },
     { id: 'celebration', label: 'Celebration', icon: PartyPopper },
@@ -81,14 +81,14 @@ export default function AnimatedGiftShop({ recipientId, roomId, onClose }) {
     { id: 'special', label: 'Special', icon: Crown },
   ];
 
-  const rarityColors = {
+  var rarityColors = {
     common: 'bg-gray-100 text-gray-800',
     rare: 'bg-blue-100',
     epic: 'bg-[#8B5CF6] text-[#8B5CF6]',
     legendary: 'bg-yellow-100 text-yellow-800',
   };
 
-  const rarityStyles = {
+  var rarityStyles = {
     rare: { color: '#5B7FA6' },
   };
 

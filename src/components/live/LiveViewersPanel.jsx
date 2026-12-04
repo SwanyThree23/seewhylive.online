@@ -4,24 +4,24 @@ import { Eye, ChevronDown, MessageSquare, Timer, Gift } from 'lucide-react';
 import { useRoomPresence } from '@/hooks/useRoomPresence';
 import { useHostControls } from '@/hooks/useHostControls';
 
-const G = '#FFB800';
-const EM = '#00FF88';
-const BORDER = 'rgba(255,184,0,0.15)';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const PALETTE = ['#FFB800', '#FF2040', '#00F5FF', '#8B5CF6', '#FF8C00', '#00FF88'];
+var G = '#FFB800';
+var EM = '#00FF88';
+var BORDER = 'rgba(255,184,0,0.15)';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var PALETTE = ['#FFB800', '#FF2040', '#00F5FF', '#8B5CF6', '#FF8C00', '#00FF88'];
 
 function initials(name) {
   return (name || '?').trim().charAt(0).toUpperCase() || '?';
 }
 
 function colorFor(name) {
-  let sum = 0;
-  const s = name || '';
-  for (let i = 0; i < s.length; i++) sum += s.charCodeAt(i);
+  var sum = 0;
+  var s = name || '';
+  for (var i = 0; i < s.length; i++) sum += s.charCodeAt(i);
   return PALETTE[sum % PALETTE.length];
 }
 
-const CONTROLS = [
+var CONTROLS = [
   { key: 'chat_enabled', label: 'Chat', icon: MessageSquare, on: 'On', off: 'Paused' },
   { key: 'slow_mode', label: 'Slow mode', icon: Timer, on: 'On', off: 'Off' },
   { key: 'gift_alerts', label: 'Gift alerts', icon: Gift, on: 'On', off: 'Off' },
@@ -35,9 +35,9 @@ const CONTROLS = [
  * others without a refresh.
  */
 export default function LiveViewersPanel({ roomId, user, isHost = false }) {
-  const { watchers, count } = useRoomPresence(roomId, user);
-  const { controls, setControl } = useHostControls(roomId, user);
-  const [open, setOpen] = useState(() => { try { return localStorage.getItem('viewers_panel_open') === 'true'; } catch { return false; } });
+  var { watchers, count } = useRoomPresence(roomId, user);
+  var { controls, setControl } = useHostControls(roomId, user);
+  var [open, setOpen] = useState(() => { try { return localStorage.getItem('viewers_panel_open') === 'true'; } catch { return false; } });
 
   if (!roomId) return null;
 
@@ -83,7 +83,7 @@ export default function LiveViewersPanel({ roomId, user, isHost = false }) {
           </span>
         )}
 
-        <button onClick={() => setOpen(v => { const n = !v; try { localStorage.setItem('viewers_panel_open', String(n)); } catch {} return n; })}
+        <button onClick={() => setOpen(v => { var n = !v; try { localStorage.setItem('viewers_panel_open', String(n)); } catch {} return n; })}
           aria-label={open ? 'Hide viewer list' : 'Show viewer list'}
           aria-expanded={open}
           className="ml-auto flex items-center gap-1 px-2.5 py-1.5 rounded-lg shrink-0"
@@ -127,7 +127,7 @@ export default function LiveViewersPanel({ roomId, user, isHost = false }) {
                   </p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {CONTROLS.map(({ key, label, icon: Icon, on, off }) => {
-                      const enabled = controls[key];
+                      var enabled = controls[key];
                       return (
                         <button key={key}
                           onClick={() => setControl(key, !enabled)}

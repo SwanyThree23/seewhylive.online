@@ -9,11 +9,11 @@ import { Type, X } from 'lucide-react';
 // position: 'bottom' (default) | 'top'
 // speakerName: label for captions pushed into the AI buffer (default: 'Host')
 export default function LiveCaptionOverlay({ stream, position = 'bottom', speakerName = 'Host' }) {
-  const [captionsOn, setCaptionsOn] = useState(() => { try { return localStorage.getItem('captions_on') === 'true'; } catch { return false; } });
-  const [showHistory, setShowHistory] = useState(false);
-  const lastPushedLenRef = useRef(0);
+  var [captionsOn, setCaptionsOn] = useState(() => { try { return localStorage.getItem('captions_on') === 'true'; } catch { return false; } });
+  var [showHistory, setShowHistory] = useState(false);
+  var lastPushedLenRef = useRef(0);
 
-  const { transcript, interimTranscript, isConnected, hasKey, clearTranscript } = useDeepgramTranscription({
+  var { transcript, interimTranscript, isConnected, hasKey, clearTranscript } = useDeepgramTranscription({
     stream,
     enabled: captionsOn,
   });
@@ -37,7 +37,7 @@ export default function LiveCaptionOverlay({ stream, position = 'bottom', speake
 
   if (!hasKey) return null;
 
-  const posStyle = position === 'top'
+  var posStyle = position === 'top'
     ? { top: 70, left: '50%', transform: 'translateX(-50%)' }
     : { bottom: 80, left: '50%', transform: 'translateX(-50%)' };
 
@@ -115,7 +115,7 @@ export default function LiveCaptionOverlay({ stream, position = 'bottom', speake
           </button>
         )}
         <button
-          onClick={() => setCaptionsOn(v => { const n = !v; try { localStorage.setItem('captions_on', String(n)); } catch {} return n; })}
+          onClick={() => setCaptionsOn(v => { var n = !v; try { localStorage.setItem('captions_on', String(n)); } catch {} return n; })}
           style={{
             width: 36, height: 36, borderRadius: 10,
             background: captionsOn ? 'rgba(0,255,136,0.2)' : 'rgba(7,5,10,0.85)',

@@ -5,21 +5,21 @@ import { motion } from 'framer-motion';
 import { LogIn, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 /**
  * Allows viewers/guests to request co-hosting on a live ZEGO stream.
  * Host approves → guest is added to participants roster in database.
  */
 export default function ZEGOGuestJoin({ roomId, userId, userName, onJoined }) {
-  const qc = useQueryClient();
-  const [requestSent, setRequestSent] = useState(false);
+  var qc = useQueryClient();
+  var [requestSent, setRequestSent] = useState(false);
 
-  const requestJoinMut = useMutation({
+  var requestJoinMut = useMutation({
     mutationFn: async () => {
       // Create participant record (pending approval)
-      const result = await base44.entities.Participant.create({
+      var result = await base44.entities.Participant.create({
         room_id: roomId,
         user_id: userId,
         user_name: userName,
@@ -47,7 +47,7 @@ export default function ZEGOGuestJoin({ roomId, userId, userName, onJoined }) {
     },
   });
 
-  const handleRequestJoin = () => {
+  var handleRequestJoin = () => {
     requestJoinMut.mutate();
   };
 

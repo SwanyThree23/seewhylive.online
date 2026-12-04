@@ -4,11 +4,11 @@ import { Heart } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
-const GOLD    = '#FFB800';
-const PINK    = '#FF2040';
-const GREEN   = '#00FF88';
+var GOLD    = '#FFB800';
+var PINK    = '#FF2040';
+var GREEN   = '#00FF88';
 
-const PARTICLE_COLORS = [PINK, GOLD, '#FF2040', '#FFB800', '#E8003D'];
+var PARTICLE_COLORS = [PINK, GOLD, '#FF2040', '#FFB800', '#E8003D'];
 
 function formatAmount(cents) {
   if (cents >= 100) {
@@ -18,28 +18,28 @@ function formatAmount(cents) {
 }
 
 export default function LoveTap({ roomId, user, creatorId, creatorName }) {
-  const [particles, setParticles]     = useState([]);
-  const [popup, setPopup]             = useState(null);
-  const [localTotal, setLocalTotal]   = useState(0);
-  const [rapidMode, setRapidMode]     = useState(false);
-  const [showTooltip, setShowTooltip] = useState(false);
+  var [particles, setParticles]     = useState([]);
+  var [popup, setPopup]             = useState(null);
+  var [localTotal, setLocalTotal]   = useState(0);
+  var [rapidMode, setRapidMode]     = useState(false);
+  var [showTooltip, setShowTooltip] = useState(false);
 
-  const holdTimer    = useRef(null);
-  const rapidTimer   = useRef(null);
-  const popupIdRef   = useRef(0);
+  var holdTimer    = useRef(null);
+  var rapidTimer   = useRef(null);
+  var popupIdRef   = useRef(0);
 
-  const { data: tips = [] } = useQuery({
+  var { data: tips = [] } = useQuery({
     queryKey: ['love-tap-tips', roomId],
     queryFn: () => base44.entities.TipAlert.filter({ room_id: roomId }),
     enabled: !!roomId,
     refetchInterval: 5000,
   });
 
-  const remoteTotal = tips.reduce((sum, t) => sum + (t.amount_usd || 0.01), 0);
-  const totalCents  = Math.round((remoteTotal + localTotal) * 100);
+  var remoteTotal = tips.reduce((sum, t) => sum + (t.amount_usd || 0.01), 0);
+  var totalCents  = Math.round((remoteTotal + localTotal) * 100);
 
-  const spawnParticles = useCallback(() => {
-    const batch = Array.from({ length: 5 }, (_, i) => ({
+  var spawnParticles = useCallback(() => {
+    var batch = Array.from({ length: 5 }, (_, i) => ({
       id: Date.now() + i + Math.random(),
       color: PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)],
       size: 8 + Math.random() * 6,
@@ -53,14 +53,14 @@ export default function LoveTap({ roomId, user, creatorId, creatorName }) {
     }, 1200);
   }, []);
 
-  const showPopup = useCallback(() => {
+  var showPopup = useCallback(() => {
     popupIdRef.current += 1;
-    const id = popupIdRef.current;
+    var id = popupIdRef.current;
     setPopup(id);
     setTimeout(() => setPopup(cur => cur === id ? null : cur), 900);
   }, []);
 
-  const fireTap = useCallback(() => {
+  var fireTap = useCallback(() => {
     navigator.vibrate?.(30);
     spawnParticles();
     showPopup();
@@ -76,13 +76,13 @@ export default function LoveTap({ roomId, user, creatorId, creatorName }) {
     }
   }, [roomId, user, creatorId, spawnParticles, showPopup]);
 
-  const stopRapid = useCallback(() => {
+  var stopRapid = useCallback(() => {
     clearInterval(rapidTimer.current);
     clearTimeout(holdTimer.current);
     setRapidMode(false);
   }, []);
 
-  const handlePointerDown = useCallback(() => {
+  var handlePointerDown = useCallback(() => {
     if (!user?.id) return;
     holdTimer.current = setTimeout(() => {
       setRapidMode(true);
@@ -91,7 +91,7 @@ export default function LoveTap({ roomId, user, creatorId, creatorName }) {
     }, 1000);
   }, [user, fireTap]);
 
-  const handlePointerUp = useCallback(() => {
+  var handlePointerUp = useCallback(() => {
     if (!user?.id) {
       setShowTooltip(true);
       setTimeout(() => setShowTooltip(false), 2000);
@@ -104,13 +104,13 @@ export default function LoveTap({ roomId, user, creatorId, creatorName }) {
     stopRapid();
   }, [user, rapidMode, fireTap, stopRapid]);
 
-  const handlePointerLeave = useCallback(() => {
+  var handlePointerLeave = useCallback(() => {
     stopRapid();
   }, [stopRapid]);
 
   useEffect(() => () => { clearTimeout(holdTimer.current); clearInterval(rapidTimer.current); }, []);
 
-  const disabled = !user?.id;
+  var disabled = !user?.id;
 
   return (
     <div style={{ position: 'fixed', bottom: 100, left: 16, zIndex: 40, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>

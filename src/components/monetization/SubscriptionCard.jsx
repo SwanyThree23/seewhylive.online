@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CheckCircle, Star, Crown, Zap } from 'lucide-react';
 
-const tierConfig = {
+var tierConfig = {
   basic: {
     icon: Zap,
     color: '#FFB800',
@@ -23,16 +23,16 @@ const tierConfig = {
 };
 
 export default function SubscriptionCard({ tier, price, benefits, communityId, creatorId, isSubscribed }) {
-  const queryClient = useQueryClient();
-  const config = tierConfig[tier] || tierConfig.basic;
-  const Icon = config.icon;
+  var queryClient = useQueryClient();
+  var config = tierConfig[tier] || tierConfig.basic;
+  var Icon = config.icon;
 
-  const { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
-  const subscribeMutation = useMutation({
+  var subscribeMutation = useMutation({
     mutationFn: async () => {
-      const startDate = new Date();
-      const endDate = new Date();
+      var startDate = new Date();
+      var endDate = new Date();
       endDate.setMonth(endDate.getMonth() + 1);
 
       return await base44.entities.Subscription.create({

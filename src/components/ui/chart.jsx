@@ -5,15 +5,15 @@ import * as RechartsPrimitive from "recharts"
 import { cn } from "@/lib/utils"
 
 // Format: { THEME_NAME: CSS_SELECTOR }
-const THEMES = {
+var THEMES = {
   light: "",
   dark: ".dark"
 }
 
-const ChartContext = React.createContext(null)
+var ChartContext = React.createContext(null)
 
 function useChart() {
-  const context = React.useContext(ChartContext)
+  var context = React.useContext(ChartContext)
 
   if (!context) {
     throw new Error("useChart must be used within a <ChartContainer />")
@@ -22,9 +22,9 @@ function useChart() {
   return context
 }
 
-const ChartContainer = React.forwardRef(({ id, className, children, config, ...props }, ref) => {
-  const uniqueId = React.useId()
-  const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`
+var ChartContainer = React.forwardRef(({ id, className, children, config, ...props }, ref) => {
+  var uniqueId = React.useId()
+  var chartId = `chart-${id || uniqueId.replace(/:/g, "")}`
 
   return (
     (<ChartContext.Provider value={{ config }}>
@@ -46,11 +46,11 @@ const ChartContainer = React.forwardRef(({ id, className, children, config, ...p
 })
 ChartContainer.displayName = "Chart"
 
-const ChartStyle = ({
+var ChartStyle = ({
   id,
   config
 }) => {
-  const colorConfig = Object.entries(config).filter(([, config]) => config.theme || config.color)
+  var colorConfig = Object.entries(config).filter(([, config]) => config.theme || config.color)
 
   if (!colorConfig.length) {
     return null
@@ -64,7 +64,7 @@ const ChartStyle = ({
 ${prefix} [data-chart=${id}] {
 ${colorConfig
 .map(([key, itemConfig]) => {
-const color =
+var color =
   itemConfig.theme?.[theme] ||
   itemConfig.color
 return color ? `  --color-${key}: ${color};` : null
@@ -77,9 +77,9 @@ return color ? `  --color-${key}: ${color};` : null
   );
 }
 
-const ChartTooltip = RechartsPrimitive.Tooltip
+var ChartTooltip = RechartsPrimitive.Tooltip
 
-const ChartTooltipContent = React.forwardRef((
+var ChartTooltipContent = React.forwardRef((
   {
     active,
     payload,
@@ -97,17 +97,17 @@ const ChartTooltipContent = React.forwardRef((
   },
   ref
 ) => {
-  const { config } = useChart()
+  var { config } = useChart()
 
-  const tooltipLabel = React.useMemo(() => {
+  var tooltipLabel = React.useMemo(() => {
     if (hideLabel || !payload?.length) {
       return null
     }
 
-    const [item] = payload
-    const key = `${labelKey || item.dataKey || item.name || "value"}`
-    const itemConfig = getPayloadConfigFromPayload(config, item, key)
-    const value =
+    var [item] = payload
+    var key = `${labelKey || item.dataKey || item.name || "value"}`
+    var itemConfig = getPayloadConfigFromPayload(config, item, key)
+    var value =
       !labelKey && typeof label === "string"
         ? config[label]?.label || label
         : itemConfig?.label
@@ -139,7 +139,7 @@ const ChartTooltipContent = React.forwardRef((
     return null
   }
 
-  const nestLabel = payload.length === 1 && indicator !== "dot"
+  var nestLabel = payload.length === 1 && indicator !== "dot"
 
   return (
     (<div
@@ -151,9 +151,9 @@ const ChartTooltipContent = React.forwardRef((
       {!nestLabel ? tooltipLabel : null}
       <div className="grid gap-1.5">
         {payload.map((item, index) => {
-          const key = `${nameKey || item.name || item.dataKey || "value"}`
-          const itemConfig = getPayloadConfigFromPayload(config, item, key)
-          const indicatorColor = color || item.payload.fill || item.color
+          var key = `${nameKey || item.name || item.dataKey || "value"}`
+          var itemConfig = getPayloadConfigFromPayload(config, item, key)
+          var indicatorColor = color || item.payload.fill || item.color
 
           return (
             (<div
@@ -214,13 +214,13 @@ const ChartTooltipContent = React.forwardRef((
 })
 ChartTooltipContent.displayName = "ChartTooltip"
 
-const ChartLegend = RechartsPrimitive.Legend
+var ChartLegend = RechartsPrimitive.Legend
 
-const ChartLegendContent = React.forwardRef((
+var ChartLegendContent = React.forwardRef((
   { className, hideIcon = false, payload, verticalAlign = "bottom", nameKey },
   ref
 ) => {
-  const { config } = useChart()
+  var { config } = useChart()
 
   if (!payload?.length) {
     return null
@@ -235,8 +235,8 @@ const ChartLegendContent = React.forwardRef((
         className
       )}>
       {payload.map((item) => {
-        const key = `${nameKey || item.dataKey || "value"}`
-        const itemConfig = getPayloadConfigFromPayload(config, item, key)
+        var key = `${nameKey || item.dataKey || "value"}`
+        var itemConfig = getPayloadConfigFromPayload(config, item, key)
 
         return (
           (<div
@@ -272,14 +272,14 @@ function getPayloadConfigFromPayload(
     return undefined
   }
 
-  const payloadPayload =
+  var payloadPayload =
     "payload" in payload &&
     typeof payload.payload === "object" &&
     payload.payload !== null
       ? payload.payload
       : undefined
 
-  let configLabelKey = key
+  var configLabelKey = key
 
   if (
     key in payload &&

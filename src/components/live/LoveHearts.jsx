@@ -74,7 +74,7 @@ export default function LoveHearts({ roomId, currentUser, creatorId }) {
     }).catch(function() {});
   }, [roomId, currentUser, creatorId, spawnHearts]);
 
-  const handlePointerDown = () => {
+  var handlePointerDown = () => {
     holdFired.current = false;
     holdTimer.current = setTimeout(() => {
       holdFired.current = true;
@@ -82,7 +82,7 @@ export default function LoveHearts({ roomId, currentUser, creatorId }) {
     }, 2000);
   };
 
-  const handlePointerUp = () => {
+  var handlePointerUp = () => {
     clearTimeout(holdTimer.current);
     if (!holdFired.current) sendLove(1);
   };

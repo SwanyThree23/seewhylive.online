@@ -4,31 +4,31 @@ import { base44 } from '@/api/base44Client';
 import { X, Swords } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#D4AF37';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(212,175,55,0.18)';
-const OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var G = '#D4AF37';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(212,175,55,0.18)';
+var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
 
-const inputStyle = {
+var inputStyle = {
   width: '100%', padding: '10px 14px', background: 'rgba(8,11,24,0.85)',
   border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff',
   fontSize: 13, outline: 'none', boxSizing: 'border-box',
   fontFamily: 'Barlow Condensed, sans-serif',
 };
 
-const selectStyle = {
+var selectStyle = {
   width: '100%', padding: '10px 14px', background: 'rgba(8,11,24,0.85)',
   border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff',
   fontSize: 13, outline: 'none', boxSizing: 'border-box',
 };
 
 export default function PKInviteModal({ isOpen, onClose, creators }) {
-  const [selectedChallenger, setSelectedChallenger] = useState(null);
-  const [duration, setDuration] = useState('180');
-  const [title, setTitle] = useState('');
-  const [loading, setLoading] = useState(false);
+  var [selectedChallenger, setSelectedChallenger] = useState(null);
+  var [duration, setDuration] = useState('180');
+  var [title, setTitle] = useState('');
+  var [loading, setLoading] = useState(false);
 
-  const handleInvite = async () => {
+  var handleInvite = async () => {
     if (!selectedChallenger || !title) {
       toast.error('Fill in all fields');
       return;
@@ -36,7 +36,7 @@ export default function PKInviteModal({ isOpen, onClose, creators }) {
 
     setLoading(true);
     try {
-      const user = await base44.auth.me();
+      var user = await base44.auth.me();
       await base44.entities.PKBattle.create({
         creator_id: user.id,
         creator_name: user.full_name,

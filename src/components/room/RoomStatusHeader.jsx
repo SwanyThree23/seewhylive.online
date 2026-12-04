@@ -2,9 +2,9 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { X, MoreVertical, Share2, Users, Radio } from 'lucide-react';
 
-const GOLD = '#d4af37';
-const RED = '#C0392B';
-const GREEN = '#6DBF7E';
+var GOLD = '#d4af37';
+var RED = '#C0392B';
+var GREEN = '#6DBF7E';
 
 export default function RoomStatusHeader({
   title,

@@ -5,10 +5,10 @@ import { base44 } from '@/api/base44Client';
 import { useMutation } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 
-const GOLD = '#D4AF37';
-const BURGUNDY = '#800020';
+var GOLD = '#D4AF37';
+var BURGUNDY = '#800020';
 
-const REACTIONS = [
+var REACTIONS = [
   { emoji: '🎲', category: 'domino',   animation: 'burst' },
   { emoji: '🔥', category: 'hype',     animation: 'float_up' },
   { emoji: '❤️', category: 'love',     animation: 'pulse' },
@@ -60,10 +60,10 @@ function ComboOverlay({ text }) {
 }
 
 function SuperChatModal({ emoji, currentUser, partyId, onClose, onSent }) {
-  const [msg, setMsg] = useState('');
-  const [amount, setAmount] = useState('');
+  var [msg, setMsg] = useState('');
+  var [amount, setAmount] = useState('');
 
-  const mut = useMutation({
+  var mut = useMutation({
     mutationFn: () => base44.entities.PartyReaction.create({
       party_id: partyId,
       user_id: currentUser.id,
@@ -114,21 +114,21 @@ function SuperChatModal({ emoji, currentUser, partyId, onClose, onSent }) {
 }
 
 export default function PartyReactionsOverlay({ partyId, currentUser, currentTime }) {
-  const [floaters, setFloaters] = useState([]);
-  const [combo, setCombo] = useState(null);
-  const [showSuperchat, setShowSuperchat] = useState(false);
-  const [recentReactions, setRecentReactions] = useState([]);
-  const [totalCount, setTotalCount] = useState(0);
+  var [floaters, setFloaters] = useState([]);
+  var [combo, setCombo] = useState(null);
+  var [showSuperchat, setShowSuperchat] = useState(false);
+  var [recentReactions, setRecentReactions] = useState([]);
+  var [totalCount, setTotalCount] = useState(0);
 
   // Click tracking for combos
-  const clickTracker = useRef({}); // { category: [timestamp, ...] }
+  var clickTracker = useRef({}); // { category: [timestamp, ...] }
 
   // Subscribe to real-time reactions
   useEffect(() => {
     if (!partyId) return;
-    const unsub = base44.entities.PartyReaction.subscribe((event) => {
+    var unsub = base44.entities.PartyReaction.subscribe((event) => {
       if (event.type !== 'create') return;
-      const r = event.data;
+      var r = event.data;
       if (r?.party_id !== partyId) return;
       setTotalCount(c => c + 1);
       setRecentReactions(prev => [r, ...prev].slice(0, 5));
@@ -140,16 +140,16 @@ export default function PartyReactionsOverlay({ partyId, currentUser, currentTim
     return unsub;
   }, [partyId, currentUser?.id]);
 
-  const spawnFloater = useCallback((emoji, x, animation) => {
-    const id = `f_${Date.now()}_${Math.random()}`;
+  var spawnFloater = useCallback((emoji, x, animation) => {
+    var id = `f_${Date.now()}_${Math.random()}`;
     setFloaters(prev => [...prev, { id, emoji, x, animation }]);
   }, []);
 
-  const removeFloater = useCallback((id) => {
+  var removeFloater = useCallback((id) => {
     setFloaters(prev => prev.filter(f => f.id !== id));
   }, []);
 
-  const reactMut = useMutation({
+  var reactMut = useMutation({
     mutationFn: ({ emoji, category, animation, is_premium, message, tip_amount }) =>
       base44.entities.PartyReaction.create({
         party_id: partyId,
@@ -173,17 +173,17 @@ export default function PartyReactionsOverlay({ partyId, currentUser, currentTim
     onError: () => toast.error('Action failed.'),
   });
 
-  const handleClick = (r) => {
+  var handleClick = (r) => {
     if (!currentUser) return;
     if (r.premium) { setShowSuperchat(true); return; }
 
     // Combo detection
-    const now = Date.now();
-    const tracker = clickTracker.current;
+    var now = Date.now();
+    var tracker = clickTracker.current;
     if (!tracker[r.category]) tracker[r.category] = [];
     tracker[r.category] = tracker[r.category].filter(t => now - t < 2000);
     tracker[r.category].push(now);
-    const count = tracker[r.category].length;
+    var count = tracker[r.category].length;
 
     if (count >= 3) {
       setCombo(`${r.emoji} x${count} COMBO!`);

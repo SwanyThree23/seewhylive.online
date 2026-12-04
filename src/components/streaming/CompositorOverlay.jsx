@@ -5,10 +5,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useCanvasCompositor } from '@/hooks/useCanvasCompositor';
 
-const GOLD = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const STATUS = {
+var STATUS = {
   idle: { label: 'Idle', color: 'rgba(255,255,255,0.3)' },
   connecting: { label: 'Connecting…', color: '#FFB800' },
   live: { label: 'LIVE', color: '#FF2040' },
@@ -35,14 +35,14 @@ export default function CompositorOverlay({
   onScreenCapture,
   isHost = false,
 }) {
-  const [open, setOpen] = useState(false);
-  const [status, setStatus] = useState('idle');
-  const [customWhip, setCustomWhip] = useState('');
-  const [useRecord, setUseRecord] = useState(false);
-  const qc = useQueryClient();
+  var [open, setOpen] = useState(false);
+  var [status, setStatus] = useState('idle');
+  var [customWhip, setCustomWhip] = useState('');
+  var [useRecord, setUseRecord] = useState(false);
+  var qc = useQueryClient();
 
   // Load saved WHIP destinations from RTMPDestination entity
-  const { data: savedWhipDests = [] } = useQuery({
+  var { data: savedWhipDests = [] } = useQuery({
     queryKey: ['whip-destinations', userId],
     queryFn: () => base44.entities.RTMPDestination.filter({ creator_id: userId, platform: 'whip' }),
     enabled: !!userId && open,
@@ -55,7 +55,7 @@ export default function CompositorOverlay({
     }
   }, [open, savedWhipDests]);  
 
-  const saveWhipMut = useMutation({
+  var saveWhipMut = useMutation({
     mutationFn: async (url) => {
       if (savedWhipDests.length > 0) {
         await base44.entities.RTMPDestination.update(savedWhipDests[0].id, { server_url: url });
@@ -75,12 +75,12 @@ export default function CompositorOverlay({
     onError: () => toast.error('Could not save WHIP URL'),
   });
 
-  const pcRef = useRef(null);
-  const recorderRef = useRef(null);
-  const chunksRef = useRef([]);
-  const previewRef = useRef(null);
+  var pcRef = useRef(null);
+  var recorderRef = useRef(null);
+  var chunksRef = useRef([]);
+  var previewRef = useRef(null);
 
-  const { canvasRef, isRunning, startCompositor, stopCompositor } = useCanvasCompositor({
+  var { canvasRef, isRunning, startCompositor, stopCompositor } = useCanvasCompositor({
     slots,
     overlayConfig: { ...overlayConfig, layout, showLive: status === 'live' || status === 'recording' },
   });
@@ -88,7 +88,7 @@ export default function CompositorOverlay({
   // Mirror canvas to the small preview video
   useEffect(() => {
     if (!open || !previewRef.current || !canvasRef.current) return;
-    const canvas = canvasRef.current;
+    var canvas = canvasRef.current;
     previewRef.current.srcObject = canvas.captureStream(15);
     previewRef.current.play().catch(() => {});
   }, [open, canvasRef]);
@@ -102,23 +102,23 @@ export default function CompositorOverlay({
     }
   }, [open]);  
 
-  const goLive = useCallback(async () => {
+  var goLive = useCallback(async () => {
     if (!customWhip.trim()) {
       toast.error('Enter a WHIP URL first');
       return;
     }
     setStatus('connecting');
     try {
-      const stream = startCompositor();
+      var stream = startCompositor();
       if (!stream) throw new Error('Compositor did not return a stream');
 
-      const pc = new RTCPeerConnection({
+      var pc = new RTCPeerConnection({
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
       });
       pcRef.current = pc;
 
     pc.oniceconnectionstatechange = () => {
-      const state = pc.iceConnectionState;
+      var state = pc.iceConnectionState;
       if (state === 'disconnected' || state === 'failed' || state === 'closed') {
         console.warn('WHIP connection lost:', state);
         setStatus('idle');
@@ -136,7 +136,7 @@ export default function CompositorOverlay({
 
       stream.getTracks().forEach(t => pc.addTrack(t, stream));
 
-      const offer = await pc.createOffer();
+      var offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
 
       // Wait for ICE gathering
@@ -148,14 +148,14 @@ export default function CompositorOverlay({
         setTimeout(resolve, 4000); // 4s max
       });
 
-      const res = await fetch(customWhip.trim(), {
+      var res = await fetch(customWhip.trim(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/sdp' },
         body: pc.localDescription.sdp,
       });
 
       if (!res.ok) throw new Error(`WHIP rejected: ${res.status}`);
-      const answerSdp = await res.text();
+      var answerSdp = await res.text();
       await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
 
       setStatus('live');
@@ -166,21 +166,21 @@ export default function CompositorOverlay({
     }
   }, [customWhip, startCompositor]);
 
-  const startRecord = useCallback(() => {
-    const stream = startCompositor();
+  var startRecord = useCallback(() => {
+    var stream = startCompositor();
     if (!stream) return;
 
-    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+    var mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
       ? 'video/webm;codecs=vp8,opus'
       : 'video/webm';
 
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3_000_000 });
+    var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3_000_000 });
     chunksRef.current = [];
     rec.ondataavailable = e => { if (e.data.size > 0) chunksRef.current.push(e.data); };
     rec.onstop = () => {
-      const blob = new Blob(chunksRef.current, { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      var blob = new Blob(chunksRef.current, { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
       a.href = url;
       a.download = `broadcast-${Date.now()}.webm`;
       a.click();
@@ -192,7 +192,7 @@ export default function CompositorOverlay({
     toast.success('Recording started!');
   }, [startCompositor]);
 
-  const stopStream = useCallback(() => {
+  var stopStream = useCallback(() => {
     // WHIP teardown
     if (pcRef.current) {
       pcRef.current.close();
@@ -208,7 +208,7 @@ export default function CompositorOverlay({
     toast.info('Broadcast stopped');
   }, [stopCompositor]);
 
-  const handleScreenCapture = useCallback(async () => {
+  var handleScreenCapture = useCallback(async () => {
     if (!onScreenCapture) return;
     try {
       await onScreenCapture();
@@ -220,7 +220,7 @@ export default function CompositorOverlay({
 
   if (!isHost) return null;
 
-  const s = STATUS[status];
+  var s = STATUS[status];
 
   return (
     <div className="relative">

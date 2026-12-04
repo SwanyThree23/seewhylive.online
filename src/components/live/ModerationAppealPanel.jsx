@@ -3,20 +3,20 @@ import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { AlertCircle, Send } from 'lucide-react';
 
-const G = '#FFB800';
+var G = '#FFB800';
 
 export default function ModerationAppealPanel({ flagId, messageId, roomId, onClose }) {
-  const [appealReason, setAppealReason] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
+  var [appealReason, setAppealReason] = useState('');
+  var [submitting, setSubmitting] = useState(false);
+  var [result, setResult] = useState(null);
+  var [error, setError] = useState(null);
 
-  const handleSubmitAppeal = async () => {
+  var handleSubmitAppeal = async () => {
     setSubmitting(true);
     try {
-      const msgs = await base44.entities.Message.filter({ room_id: roomId }, '-created_date', 100).catch(() => []);
-      const msgContent = msgs.find(m => m.id === messageId)?.content || '';
-      const res = await base44.integrations.Core.InvokeLLM({
+      var msgs = await base44.entities.Message.filter({ room_id: roomId }, '-created_date', 100).catch(() => []);
+      var msgContent = msgs.find(m => m.id === messageId)?.content || '';
+      var res = await base44.integrations.Core.InvokeLLM({
         prompt: `A live stream chat message was flagged as "${flagId || 'inappropriate'}". The user appeals with: "${appealReason}"${msgContent ? `\nMessage: "${msgContent}"` : ''}. Should this appeal be approved? Return JSON: { "appeal_approved": true or false, "reason": "brief explanation", "confidence": 0.0-1.0 }`,
         response_json_schema: {
           type: 'object',

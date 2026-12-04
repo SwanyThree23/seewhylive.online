@@ -5,31 +5,31 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Flame, Trophy } from 'lucide-react';
 
-const TIP_AMOUNTS_CENTS = [99, 199, 499];
+var TIP_AMOUNTS_CENTS = [99, 199, 499];
 
-const G = '#D4AF37';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(212,175,55,0.18)';
-const OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var G = '#D4AF37';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(212,175,55,0.18)';
+var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
 
 export default function PKBattleProgress({ battleId, currentUserId }) {
-  const qc = useQueryClient();
-  const [battle, setBattle] = useState(null);
-  const [winner, setWinner] = useState(null);
-  const [tipTarget, setTipTarget] = useState(null); // 'creator' | 'challenger'
+  var qc = useQueryClient();
+  var [battle, setBattle] = useState(null);
+  var [winner, setWinner] = useState(null);
+  var [tipTarget, setTipTarget] = useState(null); // 'creator' | 'challenger'
 
-  const { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
   // Fetch initial battle data
-  const { data: initialBattle } = useQuery({
+  var { data: initialBattle } = useQuery({
     queryKey: ['pkBattle', battleId],
     queryFn: () => base44.entities.PKBattle.get(battleId),
   });
 
-  const tipMutation = useMutation({
+  var tipMutation = useMutation({
     mutationFn: ({ side, amountCents }) => {
-      const pts = Math.floor(amountCents / 10);
-      const field = side === 'creator'
+      var pts = Math.floor(amountCents / 10);
+      var field = side === 'creator'
         ? { creator_score: (battle?.creator_score || 0) + pts, creator_tips: +((battle?.creator_tips || 0) + amountCents / 100).toFixed(2) }
         : { challenger_score: (battle?.challenger_score || 0) + pts, challenger_tips: +((battle?.challenger_tips || 0) + amountCents / 100).toFixed(2) };
       return base44.entities.PKBattle.update(battleId, field);
@@ -55,7 +55,7 @@ export default function PKBattleProgress({ battleId, currentUserId }) {
     if (!initialBattle) return;
     setBattle(initialBattle);
 
-    const unsubscribe = base44.entities.PKBattle.subscribe((event) => {
+    var unsubscribe = base44.entities.PKBattle.subscribe((event) => {
       if (event.id === battleId) {
         setBattle(event.data);
         if (event.data.status === 'ended' && event.data.winner_id) {
@@ -69,14 +69,14 @@ export default function PKBattleProgress({ battleId, currentUserId }) {
 
   if (!battle) return null;
 
-  const creatorTotal = (battle.creator_tips || 0) + (battle.creator_subs || 0) * 10;
-  const challengerTotal = (battle.challenger_tips || 0) + (battle.challenger_subs || 0) * 10;
-  const totalScore = creatorTotal + challengerTotal || 1;
-  const creatorPercent = (creatorTotal / totalScore) * 100;
-  const challengerPercent = (challengerTotal / totalScore) * 100;
+  var creatorTotal = (battle.creator_tips || 0) + (battle.creator_subs || 0) * 10;
+  var challengerTotal = (battle.challenger_tips || 0) + (battle.challenger_subs || 0) * 10;
+  var totalScore = creatorTotal + challengerTotal || 1;
+  var creatorPercent = (creatorTotal / totalScore) * 100;
+  var challengerPercent = (challengerTotal / totalScore) * 100;
 
-  const isEnded = battle.status === 'ended';
-  const isActive = battle.status === 'active';
+  var isEnded = battle.status === 'ended';
+  var isActive = battle.status === 'active';
 
   return (
     <motion.div

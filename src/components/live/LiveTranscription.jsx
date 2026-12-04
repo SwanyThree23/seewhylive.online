@@ -3,25 +3,25 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Captions, X, ChevronUp, ChevronDown, Copy, Check } from 'lucide-react';
 
-const LANG_OPTIONS = [
+var LANG_OPTIONS = [
   { code: 'en-US', label: 'EN' },
   { code: 'es-ES', label: 'ES' },
   { code: 'fr-FR', label: 'FR' },
   { code: 'pt-BR', label: 'PT' },
 ];
 
-const G = '#FFB800';
-const MAX_CAPTIONS = 5;
-const CAPTION_MS = 8000;
-const CHUNK_INTERVAL_S = 5;
+var G = '#FFB800';
+var MAX_CAPTIONS = 5;
+var CAPTION_MS = 8000;
+var CHUNK_INTERVAL_S = 5;
 
 // Attempt to start Web Speech API recognition.
 // Returns a stop() function on success, or null if unavailable.
 function startWebSpeech({ onInterim, onFinal, onError, lang: speechLang = 'en-US' }) {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return null;
-  let alive = true;
-  let rec;
+  var alive = true;
+  var rec;
   try {
     rec = new SR();
   } catch {
@@ -33,11 +33,11 @@ function startWebSpeech({ onInterim, onFinal, onError, lang: speechLang = 'en-US
   rec.maxAlternatives = 1;
 
   rec.onresult = (e) => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const r = e.results[i];
+    var interim = '';
+    for (var i = e.resultIndex; i < e.results.length; i++) {
+      var r = e.results[i];
       if (r.isFinal) {
-        const text = r[0].transcript.trim();
+        var text = r[0].transcript.trim();
         if (text) onFinal(text);
       } else {
         interim += r[0].transcript;
@@ -81,25 +81,25 @@ export default function LiveTranscription({
   stream: propStream = null,
   speaker = null,
 }) {
-  const [captions, setCaptions] = useState([]);
-  const [interimText, setInterimText] = useState('');
-  const [isTranscribing, setIsTranscribing] = useState(false);
-  const [showCaptions, setShowCaptions] = useState(() => { try { const v = localStorage.getItem('transcription_captions_on'); return v === null ? true : v === 'true'; } catch { return true; } });
-  const [showHistory, setShowHistory] = useState(false);
-  const [usingWebSpeech, setUsingWebSpeech] = useState(false);
-  const [lang, setLang] = useState(() => { try { return localStorage.getItem('transcription_lang') || 'en-US'; } catch { return 'en-US'; } });
-  const [wordCount, setWordCount] = useState(0);
-  const [copied, setCopied] = useState(false);
-  const allTextRef = useRef([]);
+  var [captions, setCaptions] = useState([]);
+  var [interimText, setInterimText] = useState('');
+  var [isTranscribing, setIsTranscribing] = useState(false);
+  var [showCaptions, setShowCaptions] = useState(() => { try { var v = localStorage.getItem('transcription_captions_on'); return v === null ? true : v === 'true'; } catch { return true; } });
+  var [showHistory, setShowHistory] = useState(false);
+  var [usingWebSpeech, setUsingWebSpeech] = useState(false);
+  var [lang, setLang] = useState(() => { try { return localStorage.getItem('transcription_lang') || 'en-US'; } catch { return 'en-US'; } });
+  var [wordCount, setWordCount] = useState(0);
+  var [copied, setCopied] = useState(false);
+  var allTextRef = useRef([]);
 
-  const ownedStreamRef = useRef(null);
-  const mediaRecorderRef = useRef(null);
-  const chunksBufferRef = useRef([]);
-  const intervalRef = useRef(null);
+  var ownedStreamRef = useRef(null);
+  var mediaRecorderRef = useRef(null);
+  var chunksBufferRef = useRef([]);
+  var intervalRef = useRef(null);
 
-  const addCaption = useCallback((text) => {
+  var addCaption = useCallback((text) => {
     if (!text) return;
-    const id = Date.now() + Math.random();
+    var id = Date.now() + Math.random();
     setCaptions(prev => [...prev, { id, text, ts: Date.now() }].slice(-MAX_CAPTIONS));
     allTextRef.current.push(text);
     setWordCount(prev => prev + text.split(/\s+/).filter(Boolean).length);
@@ -113,10 +113,10 @@ export default function LiveTranscription({
       return;
     }
 
-    let cancelled = false;
+    var cancelled = false;
 
     // --- Primary path: Web Speech API (Chrome/Edge — zero-latency) ---
-    const stopWS = startWebSpeech({
+    var stopWS = startWebSpeech({
       lang,
       onInterim: setInterimText,
       onFinal: (text) => { if (!cancelled) addCaption(text); },
@@ -146,9 +146,9 @@ export default function LiveTranscription({
     // and we snapshot the accumulated chunks every CHUNK_INTERVAL_S seconds.
     async function launchServerTranscription() {
       try {
-        let stream = propStream;
+        var stream = propStream;
         if (!stream) {
-          const prefMic = (() => {
+          var prefMic = (() => {
             try { return localStorage.getItem('swl_pref_mic') || null; } catch { return null; }
           })();
           stream = await navigator.mediaDevices.getUserMedia({
@@ -160,8 +160,8 @@ export default function LiveTranscription({
           ownedStreamRef.current = stream;
         }
 
-        const audioOnly = new MediaStream(stream.getAudioTracks());
-        const mr = new MediaRecorder(audioOnly);
+        var audioOnly = new MediaStream(stream.getAudioTracks());
+        var mr = new MediaRecorder(audioOnly);
         mediaRecorderRef.current = mr;
         chunksBufferRef.current = [];
 
@@ -176,12 +176,12 @@ export default function LiveTranscription({
         // Every CHUNK_INTERVAL_S, snapshot the accumulated chunks and send them
         intervalRef.current = setInterval(async () => {
           if (cancelled) return;
-          const snapshot = chunksBufferRef.current.splice(0); // drain buffer
+          var snapshot = chunksBufferRef.current.splice(0); // drain buffer
           if (!snapshot.length) return;
-          const blob = new Blob(snapshot, { type: 'audio/webm' });
+          var blob = new Blob(snapshot, { type: 'audio/webm' });
           try {
-            const up = await base44.integrations.Core.UploadFile({ file: blob });
-            const res = await base44.functions.invoke('transcribeAudio', { audio_url: up.file_url });
+            var up = await base44.integrations.Core.UploadFile({ file: blob });
+            var res = await base44.functions.invoke('transcribeAudio', { audio_url: up.file_url });
             if (res?.data?.text && !cancelled) addCaption(res.data.text);
           } catch {}
         }, CHUNK_INTERVAL_S * 1000);
@@ -207,8 +207,8 @@ export default function LiveTranscription({
     };
   }, [isLive, showCaptions, propStream, addCaption, lang]);
 
-  const lastCaption = captions[captions.length - 1];
-  const historyItems = captions.slice(0, -1);
+  var lastCaption = captions[captions.length - 1];
+  var historyItems = captions.slice(0, -1);
 
   return (
     <div className="fixed bottom-20 left-4 right-4 md:right-4 md:left-auto md:w-96 z-40 pointer-events-none">
@@ -217,7 +217,7 @@ export default function LiveTranscription({
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          onClick={() => { const n = !showCaptions; setShowCaptions(n); try { localStorage.setItem('transcription_captions_on', String(n)); } catch {} }}
+          onClick={() => { var n = !showCaptions; setShowCaptions(n); try { localStorage.setItem('transcription_captions_on', String(n)); } catch {} }}
           className="flex items-center gap-2 px-3 py-2 rounded-lg transition-all"
           style={{
             background: showCaptions ? `${G}18` : 'rgba(255,255,255,0.03)',

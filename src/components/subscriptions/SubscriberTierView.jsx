@@ -5,19 +5,19 @@ import { motion } from 'framer-motion';
 import TierSubscribeCard from './TierSubscribeCard';
 
 export default function SubscriberTierView({ creatorId, userId }) {
-  const { data: tiers = [], isLoading } = useQuery({
+  var { data: tiers = [], isLoading } = useQuery({
     queryKey: ['creatorTiers', creatorId],
     queryFn: () => base44.entities.SubscriptionTier.filter({ creator_id: creatorId, is_active: true }, 'sort_order', 20),
     enabled: !!creatorId,
   });
 
-  const { data: userSubs = [] } = useQuery({
+  var { data: userSubs = [] } = useQuery({
     queryKey: ['userSubs', userId, creatorId],
     queryFn: () => base44.entities.Subscription.filter({ user_id: userId, creator_id: creatorId }),
     enabled: !!userId,
   });
 
-  const currentSub = userSubs.find(s => s.status === 'active');
+  var currentSub = userSubs.find(s => s.status === 'active');
 
   if (isLoading) {
     return (
@@ -37,7 +37,7 @@ export default function SubscriberTierView({ creatorId, userId }) {
   }
 
   // Highlight the middle tier or the one most popular
-  const highlightIdx = Math.floor(tiers.length / 2);
+  var highlightIdx = Math.floor(tiers.length / 2);
 
   return (
     <div className="space-y-6">

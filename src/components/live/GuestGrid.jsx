@@ -33,39 +33,39 @@ function getGridClass(slots) {
 
 
 function GuestTile({ participant, isSpotlight, compact, isHost: isHostUser, isHostBadge, onSpotlight, isHostUser: hostCtrl, externalSpeaking }) {
-  const [simSpeaking, setSimSpeaking] = useState(false);
-  const videoRef = useRef(null);
+  var [simSpeaking, setSimSpeaking] = useState(false);
+  var videoRef = useRef(null);
 
   // Use real speaking data when available; fall back to simulation
-  const hasRealData = externalSpeaking !== undefined && externalSpeaking !== null;
-  const speaking = hasRealData ? externalSpeaking : simSpeaking;
+  var hasRealData = externalSpeaking !== undefined && externalSpeaking !== null;
+  var speaking = hasRealData ? externalSpeaking : simSpeaking;
 
   // Derived display values
-  const glow      = ROLE_GLOW[participant?.role] || ROLE_GLOW.viewer;
-  const connDots  = Math.min(4, Math.max(1, participant?.signal_strength ?? 3));
+  var glow      = ROLE_GLOW[participant && participant.role] || ROLE_GLOW.viewer;
+  var connDots  = Math.min(4, Math.max(1, (participant && participant.signal_strength != null) ? participant.signal_strength : 3));
 
   // Fallback sim-speaking when no real VAD data
   useEffect(() => {
     if (compact || hasRealData) return;
-    const interval = setInterval(() => setSimSpeaking(Math.random() > 0.6), 800);
+    var interval = setInterval(() => setSimSpeaking(Math.random() > 0.6), 800);
     return () => clearInterval(interval);
   }, [compact, hasRealData]);
 
   // Attach remote/local stream to <video> element
   useEffect(() => {
     if (!videoRef.current) return;
-    const s = participant?.remoteStream ?? null;
+    var s = (participant && participant.remoteStream) || null;
     if (videoRef.current.srcObject !== s) {
       videoRef.current.srcObject = s;
-      if (s) videoRef.current.play?.().catch(() => {});
+      if (s) videoRef.current.play && videoRef.current.play().catch(function() {});
     }
-  }, [participant?.remoteStream]);
+  }, [participant && participant.remoteStream]);
 
-  const px = isSpotlight ? 180 : compact ? 60 : 110;
-  const stream   = participant?.remoteStream;
-  const hasVideo = !!stream && participant?.is_video_enabled !== false &&
-    (stream.getVideoTracks?.()?.some(t => t.enabled && t.readyState !== 'ended') ?? true);
-  const isLocal = !!participant?.isLocal;
+  var px = isSpotlight ? 180 : compact ? 60 : 110;
+  var stream   = participant && participant.remoteStream;
+  var hasVideo = !!stream && (participant && participant.is_video_enabled) !== false &&
+    (stream.getVideoTracks ? stream.getVideoTracks().some(function(t) { return t.enabled && t.readyState !== 'ended'; }) : true);
+  var isLocal = !!(participant && participant.isLocal);
 
   return (
     <SpeakingIndicator isSpeaking={speaking && !compact} isHost={isHostUser}>
@@ -281,17 +281,17 @@ export default React.memo(function GuestGrid({
   currentUserId,   // current user's id, to identify which tile gets localStream
   speakingIds = {},
 }) {
-  const [layoutSlots, setLayoutSlots] = useState(() => { try { return parseInt(localStorage.getItem('guest_grid_slots') || '4', 10) || 4; } catch { return 4; } });
-  const [spotlightId, setSpotlightId] = useState(null);
-  const [showDestsFor, setShowDestsFor] = useState(null);
+  var [layoutSlots, setLayoutSlots] = useState(() => { try { return parseInt(localStorage.getItem('guest_grid_slots') || '4', 10) || 4; } catch { return 4; } });
+  var [spotlightId, setSpotlightId] = useState(null);
+  var [showDestsFor, setShowDestsFor] = useState(null);
 
   // Build stream map for VAD: { userId: MediaStream }
-  const vadStreams = useMemo(() => {
-    const map = {};
+  var vadStreams = useMemo(() => {
+    var map = {};
     if (currentUserId && localStream) map[currentUserId] = localStream;
     if (remoteStreams && peerUserIds) {
       peerUserIds.forEach((uid, peerId) => {
-        const s = remoteStreams.get(peerId);
+        var s = remoteStreams.get(peerId);
         if (s) map[uid] = s;
       });
     }
@@ -299,27 +299,27 @@ export default React.memo(function GuestGrid({
   }, [localStream, remoteStreams, peerUserIds, currentUserId]);
 
   // Real Web Audio VAD; falls back to speakingIds prop when no streams available
-  const vadResult = useVAD({ streams: vadStreams });
-  const activeSpeakers = Object.keys(vadStreams).length > 0 ? vadResult : speakingIds;
+  var vadResult = useVAD({ streams: vadStreams });
+  var activeSpeakers = Object.keys(vadStreams).length > 0 ? vadResult : speakingIds;
 
-  const speakers = participants
+  var speakers = participants
     .filter(p => ['host', 'co-host', 'speaker', 'guest'].includes(p.role))
     .slice(0, maxGuests)
     .map(p => {
-      const isLocalUser = currentUserId && p.user_id === currentUserId;
+      var isLocalUser = currentUserId && p.user_id === currentUserId;
       if (isLocalUser && localStream) {
         return { ...p, remoteStream: localStream, isLocal: true };
       }
-      const peerId = peerUserIds
+      var peerId = peerUserIds
         ? Array.from(peerUserIds.entries()).find(([, uid]) => uid === p.user_id)?.[0]
         : undefined;
-      const stream = peerId && remoteStreams ? remoteStreams.get(peerId) : undefined;
+      var stream = peerId && remoteStreams ? remoteStreams.get(peerId) : undefined;
       return { ...p, remoteStream: stream };
     });
 
-  const viewers = participants.filter(p => p.role === 'viewer');
-  const empty = Math.max(0, layoutSlots - speakers.length);
-  const spotlightGuest = spotlightId ? speakers.find(s => s.id === spotlightId) : null;
+  var viewers = participants.filter(p => p.role === 'viewer');
+  var empty = Math.max(0, layoutSlots - speakers.length);
+  var spotlightGuest = spotlightId ? speakers.find(s => s.id === spotlightId) : null;
 
   return (
     <div className="h-full flex flex-col rounded-xl overflow-hidden"

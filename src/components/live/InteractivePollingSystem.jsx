@@ -6,18 +6,18 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { Plus, Pin, PinOff, MessageCircle, TrendingUp, X } from 'lucide-react';
 import { toast } from 'sonner';
 
-const POLL_COLORS = ['#FF2040', '#FFB800', '#FF8C00', '#CC7755', '#FFB800'];
+var POLL_COLORS = ['#FF2040', '#FFB800', '#FF8C00', '#CC7755', '#FFB800'];
 
-const PollResultsChart = ({ poll, votes }) => {
+var PollResultsChart = ({ poll, votes }) => {
   if (!poll?.options) return null;
 
-  const data = poll.options.map((option, i) => ({
+  var data = poll.options.map((option, i) => ({
     name: option,
     votes: votes.filter(v => v.option_index === i).length,
     color: POLL_COLORS[i % POLL_COLORS.length]
   }));
 
-  const totalVotes = data.reduce((sum, d) => sum + d.votes, 0);
+  var totalVotes = data.reduce((sum, d) => sum + d.votes, 0);
 
   return (
     <div className="space-y-2">
@@ -41,7 +41,7 @@ const PollResultsChart = ({ poll, votes }) => {
       {/* Percentage breakdown */}
       <div className="space-y-1">
         {data.map((option, i) => {
-          const percentage = totalVotes > 0 ? ((option.votes / totalVotes) * 100).toFixed(1) : 0;
+          var percentage = totalVotes > 0 ? ((option.votes / totalVotes) * 100).toFixed(1) : 0;
           return (
             <div key={i} className="flex items-center gap-2">
               <div className="w-12 text-[10px] font-semibold text-white/60 truncate">{option.name}</div>
@@ -69,10 +69,10 @@ const PollResultsChart = ({ poll, votes }) => {
   );
 };
 
-const PollCard = ({ poll, votes, isHost, isPinned, onPin, onClose, hasVoted, onVote, isActive }) => {
-  const [selectedOption, setSelectedOption] = useState(null);
+var PollCard = ({ poll, votes, isHost, isPinned, onPin, onClose, hasVoted, onVote, isActive }) => {
+  var [selectedOption, setSelectedOption] = useState(null);
 
-  const handleVote = async () => {
+  var handleVote = async () => {
     if (selectedOption !== null) {
       onVote(poll.id, selectedOption);
       setSelectedOption(null);
@@ -154,19 +154,19 @@ const PollCard = ({ poll, votes, isHost, isPinned, onPin, onClose, hasVoted, onV
 };
 
 export default function InteractivePollingSystem({ roomId, isHost, currentUser }) {
-  const [polls, setPolls] = useState([]);
-  const [showCreateForm, setShowCreateForm] = useState(false);
-  const [newQuestion, setNewQuestion] = useState(() => { try { return localStorage.getItem('poll_draft_question') || ''; } catch { return ''; } });
-  const [newOptions, setNewOptions] = useState(['', '']);
-  const [pinnedPollId, setPinnedPollId] = useState(null);
-  const [userVotes, setUserVotes] = useState({});
-  const qc = useQueryClient();
+  var [polls, setPolls] = useState([]);
+  var [showCreateForm, setShowCreateForm] = useState(false);
+  var [newQuestion, setNewQuestion] = useState(() => { try { return localStorage.getItem('poll_draft_question') || ''; } catch { return ''; } });
+  var [newOptions, setNewOptions] = useState(['', '']);
+  var [pinnedPollId, setPinnedPollId] = useState(null);
+  var [userVotes, setUserVotes] = useState({});
+  var qc = useQueryClient();
 
   // Fetch polls
   useQuery({
     queryKey: ['polls', roomId],
     queryFn: async () => {
-      const pollList = await base44.entities.Poll.filter(
+      var pollList = await base44.entities.Poll.filter(
         { room_id: roomId },
         '-created_date',
         20
@@ -179,7 +179,7 @@ export default function InteractivePollingSystem({ roomId, isHost, currentUser }
   });
 
   // Fetch votes
-  const { data: allVotes = [] } = useQuery({
+  var { data: allVotes = [] } = useQuery({
     queryKey: ['poll-votes', roomId],
     queryFn: () => base44.entities.PollVote.filter({ room_id: roomId }),
     refetchInterval: 2000,
@@ -188,7 +188,7 @@ export default function InteractivePollingSystem({ roomId, isHost, currentUser }
 
   // Subscribe to real-time polls
   useEffect(() => {
-    const unsubscribe = base44.entities.Poll.subscribe((event) => {
+    var unsubscribe = base44.entities.Poll.subscribe((event) => {
       if (event.data?.room_id !== roomId) return;
       if (event.type === 'create') {
         setPolls(prev => [event.data, ...prev]);
@@ -203,14 +203,14 @@ export default function InteractivePollingSystem({ roomId, isHost, currentUser }
     return unsubscribe;
   }, [roomId]);
 
-  const announceNewPoll = (question) => {
+  var announceNewPoll = (question) => {
     toast.success(`📊 New poll: "${question}"`, {
       duration: 4000,
       icon: '🗳️',
     });
   };
 
-  const createPollMutation = useMutation({
+  var createPollMutation = useMutation({
     mutationFn: async () => {
       if (!newQuestion.trim() || newOptions.some(o => !o.trim())) {
         throw new Error('Please fill in all fields');
@@ -235,15 +235,15 @@ export default function InteractivePollingSystem({ roomId, isHost, currentUser }
     }
   });
 
-  const closePollMutation = useMutation({
+  var closePollMutation = useMutation({
     mutationFn: (pollId) => base44.entities.Poll.update(pollId, { status: 'closed' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['polls', roomId] }),
     onError: () => toast.error('Failed to close poll.'),
   });
 
-  const voteMutation = useMutation({
+  var voteMutation = useMutation({
     mutationFn: async (pollId, optionIndex) => {
-      const existingVote = allVotes.find(v => v.poll_id === pollId && v.user_id === currentUser?.id);
+      var existingVote = allVotes.find(v => v.poll_id === pollId && v.user_id === currentUser?.id);
       if (existingVote) {
         throw new Error('You already voted on this poll');
       }
@@ -262,12 +262,12 @@ export default function InteractivePollingSystem({ roomId, isHost, currentUser }
     onError: () => toast.error('Failed to record vote.'),
   });
 
-  const togglePin = (pollId) => {
+  var togglePin = (pollId) => {
     setPinnedPollId(pinnedPollId === pollId ? null : pollId);
   };
 
-  const activePoll = polls.find(p => p.status === 'active');
-  const pinnedPoll = polls.find(p => p.id === pinnedPollId);
+  var activePoll = polls.find(p => p.status === 'active');
+  var pinnedPoll = polls.find(p => p.id === pinnedPollId);
 
   return (
     <div className="space-y-3">
@@ -338,7 +338,7 @@ export default function InteractivePollingSystem({ roomId, isHost, currentUser }
                     key={i}
                     value={opt}
                     onChange={e => {
-                      const updated = [...newOptions];
+                      var updated = [...newOptions];
                       updated[i] = e.target.value;
                       setNewOptions(updated);
                     }}

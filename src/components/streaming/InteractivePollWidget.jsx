@@ -4,33 +4,33 @@ import { BarChart3, Plus, X, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function InteractivePollWidget({ roomId, isHost }) {
-  const [polls, setPolls] = useState([]);
-  const [showCreate, setShowCreate] = useState(false);
-  const [newPoll, setNewPoll] = useState({ question: '', options: ['', ''] });
-  const [votes, setVotes] = useState({});
+  var [polls, setPolls] = useState([]);
+  var [showCreate, setShowCreate] = useState(false);
+  var [newPoll, setNewPoll] = useState({ question: '', options: ['', ''] });
+  var [votes, setVotes] = useState({});
 
-  const handleAddOption = () => {
+  var handleAddOption = () => {
     setNewPoll(prev => ({
       ...prev,
       options: [...prev.options, '']
     }));
   };
 
-  const handleRemoveOption = (index) => {
+  var handleRemoveOption = (index) => {
     setNewPoll(prev => ({
       ...prev,
       options: prev.options.filter((_, i) => i !== index)
     }));
   };
 
-  const handleCreatePoll = async () => {
+  var handleCreatePoll = async () => {
     if (!newPoll.question.trim() || newPoll.options.some(o => !o.trim())) {
       toast.error('Fill in all fields');
       return;
     }
 
     try {
-      const poll = {
+      var poll = {
         id: `poll_${Date.now()}`,
         room_id: roomId,
         question: newPoll.question,
@@ -52,7 +52,7 @@ export default function InteractivePollWidget({ roomId, isHost }) {
     }
   };
 
-  const handleVote = (pollId, optionIndex) => {
+  var handleVote = (pollId, optionIndex) => {
     setVotes(prev => {
       var current = prev[pollId] || {};
       if (current.voted !== undefined) return prev;
@@ -62,7 +62,7 @@ export default function InteractivePollWidget({ roomId, isHost }) {
     });
   };
 
-  const getTotalVotes = (pollId) => {
+  var getTotalVotes = (pollId) => {
     return Object.values(polls.find(p => p.id === pollId)?.option_votes || {}).reduce((a, b) => a + b, 0) || 1;
   };
 
@@ -171,12 +171,12 @@ export default function InteractivePollWidget({ roomId, isHost }) {
 
           <div className="space-y-1.5">
             {poll.options.map((option, optIdx) => {
-              const pollVotes = votes[poll.id];
-              const isVoted = pollVotes?.voted === optIdx;
-              const counts = pollVotes?.counts || {};
-              const totalVotes = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
-              const optionVotes = counts[optIdx] || 0;
-              const percentage = (optionVotes / totalVotes) * 100;
+              var pollVotes = votes[poll.id];
+              var isVoted = pollVotes?.voted === optIdx;
+              var counts = pollVotes?.counts || {};
+              var totalVotes = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
+              var optionVotes = counts[optIdx] || 0;
+              var percentage = (optionVotes / totalVotes) * 100;
 
               return (
                 <button

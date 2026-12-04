@@ -4,7 +4,7 @@ import SafeResponsiveContainer from '@/components/shared/SafeChart';
 import { Users, TrendingUp, Clock, ThumbsUp } from 'lucide-react';
 
 function StatCard({ icon: IconComp, label, value, sub, color = '#d4af37' }) {
-  const Icon = IconComp;
+  var Icon = IconComp;
   return (
     <div className="rounded-lg p-3 flex items-center gap-3"
       style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
@@ -22,40 +22,40 @@ function StatCard({ icon: IconComp, label, value, sub, color = '#d4af37' }) {
 }
 
 export default function WatchPartyAnalytics({ party, members, pollCount, reactionCount }) {
-  const peakViewers = Math.max(members.length, party?.participant_count || 0);
+  var peakViewers = Math.max(members.length, party?.participant_count || 0);
   
   // Build cumulative viewer-join timeline from real member join timestamps
-  const joinTimeline = useMemo(() => {
-    const sorted = [...members]
+  var joinTimeline = useMemo(() => {
+    var sorted = [...members]
       .filter(m => m.joined_at)
       .sort((a, b) => new Date(a.joined_at) - new Date(b.joined_at));
     
-    const buckets = {};
+    var buckets = {};
     sorted.forEach((m, i) => {
-      const t = new Date(m.joined_at);
-      const label = `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`;
+      var t = new Date(m.joined_at);
+      var label = `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`;
       buckets[label] = (buckets[label] || 0) + 1;
     });
 
-    let cumulative = 0;
+    var cumulative = 0;
     return Object.entries(buckets).map(([time, joins]) => {
       cumulative += joins;
       return { time, viewers: cumulative };
     });
   }, [members]);
 
-  const activeCount = members.filter(m => m.is_active).length;
-  const leftCount = members.filter(m => !m.is_active).length;
-  const retentionPct = members.length > 0 ? Math.round((activeCount / members.length) * 100) : 100;
+  var activeCount = members.filter(m => m.is_active).length;
+  var leftCount = members.filter(m => !m.is_active).length;
+  var retentionPct = members.length > 0 ? Math.round((activeCount / members.length) * 100) : 100;
 
-  const engagementData = [
+  var engagementData = [
     { name: 'Reactions', value: reactionCount || 0, color: '#d4af37' },
     { name: 'Polls', value: pollCount || 0, color: '#D4AF37' },
     { name: 'Viewers', value: members.length, color: '#6DBF7E' },
   ];
 
-  const started = party?.started_at || party?.created_date;
-  const durationMin = started
+  var started = party?.started_at || party?.created_date;
+  var durationMin = started
     ? Math.round((Date.now() - new Date(started).getTime()) / 60000)
     : 0;
 

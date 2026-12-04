@@ -6,13 +6,13 @@ import {
   Video as VideoIcon, Copy, Check, Loader2, X, Film,
 } from 'lucide-react';
 
-const G = '#FFB800';
-const PURPLE = '#8B5CF6';
-const BG = '#03030A';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var PURPLE = '#8B5CF6';
+var BG = '#03030A';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
-const MIRAGE_THEMES = [
+var MIRAGE_THEMES = [
   { id: 'pirate',     name: 'Pirate World',  emoji: '🏴‍☠️', prompt: 'pirate world, swashbuckling adventure, wooden ships, ocean mist, cinematic pirate aesthetic' },
   { id: 'vangogh',    name: 'Van Gogh',      emoji: '🎨', prompt: 'Van Gogh painting style, thick painterly brushstrokes, swirling sky, post-impressionist oil texture' },
   { id: 'warzone',    name: 'War Zone',      emoji: '💥', prompt: 'gritty war zone, smoke and debris, desaturated cinematic combat aesthetic, dramatic battlefield lighting' },
@@ -29,20 +29,20 @@ const MIRAGE_THEMES = [
   { id: 'anime',      name: 'Anime',         emoji: '✨', prompt: 'anime character portrait, dramatic sakura background, cel-shaded illustration, vibrant Japanese animation style' },
 ];
 
-const ASPECT_RATIOS = [
+var ASPECT_RATIOS = [
   { id: '9:16', label: '9:16', hint: 'Vertical / Story' },
   { id: '16:9', label: '16:9', hint: 'Widescreen' },
   { id: '1:1',  label: '1:1',  hint: 'Square' },
   { id: '4:5',  label: '4:5',  hint: 'Portrait' },
 ];
 
-const CLIP_DURATIONS = [
+var CLIP_DURATIONS = [
   { id: 4,  label: '4s',  credits: '~8 credits' },
   { id: 8,  label: '8s',  credits: '~16 credits' },
   { id: 15, label: '15s', credits: '~30 credits' },
 ];
 
-const INPUT_MODES = [
+var INPUT_MODES = [
   { id: 'camera', label: 'Open Camera', icon: Camera, hint: 'Capture a driving frame from your webcam' },
   { id: 'screen', label: 'Share Screen', icon: Monitor, hint: 'Capture a driving frame from a screen share' },
   { id: 'upload', label: 'Upload Video', icon: Upload, hint: 'Upload an image or video frame as the driving frame' },
@@ -61,64 +61,64 @@ function Section({ title, children, right }) {
 }
 
 export default function VideoTransformStudio() {
-  const [inputMode, setInputMode] = useState('camera');
-  const [theme, setTheme] = useState(null);
-  const [customPrompt, setCustomPrompt] = useState('');
-  const [drivingFrame, setDrivingFrame] = useState(null);
-  const [styleFrame, setStyleFrame] = useState(null);
-  const [clipUrl, setClipUrl] = useState(null);
-  const [enhancedPrompt, setEnhancedPrompt] = useState(null);
-  const [copied, setCopied] = useState(false);
-  const [camError, setCamError] = useState(null);
-  const [captureBusy, setCaptureBusy] = useState(false);
-  const [aspectRatio, setAspectRatio] = useState('9:16');
-  const [clipDuration, setClipDuration] = useState(4);
-  const [styleStrength, setStyleStrength] = useState(75);
+  var [inputMode, setInputMode] = useState('camera');
+  var [theme, setTheme] = useState(null);
+  var [customPrompt, setCustomPrompt] = useState('');
+  var [drivingFrame, setDrivingFrame] = useState(null);
+  var [styleFrame, setStyleFrame] = useState(null);
+  var [clipUrl, setClipUrl] = useState(null);
+  var [enhancedPrompt, setEnhancedPrompt] = useState(null);
+  var [copied, setCopied] = useState(false);
+  var [camError, setCamError] = useState(null);
+  var [captureBusy, setCaptureBusy] = useState(false);
+  var [aspectRatio, setAspectRatio] = useState('9:16');
+  var [clipDuration, setClipDuration] = useState(4);
+  var [styleStrength, setStyleStrength] = useState(75);
 
-  const videoRef = useRef(null);
-  const canvasRef = useRef(null);
-  const streamRef = useRef(null);
-  const fileRef = useRef(null);
+  var videoRef = useRef(null);
+  var canvasRef = useRef(null);
+  var streamRef = useRef(null);
+  var fileRef = useRef(null);
 
-  const activePrompt = customPrompt.trim() || (theme ? theme.prompt : '');
+  var activePrompt = customPrompt.trim() || (theme ? theme.prompt : '');
 
-  const captureMutation = useMutation({
+  var captureMutation = useMutation({
     mutationFn: async ({ stream, mode }) => {
-      const video = videoRef.current;
+      var video = videoRef.current;
       // wait for metadata
       await new Promise((res) => {
         if (video.readyState >= 2) return res();
         video.onloadedmetadata = () => res();
       });
-      const canvas = canvasRef.current || document.createElement('canvas');
+      var canvas = canvasRef.current || document.createElement('canvas');
       canvas.width = 512;
       canvas.height = 512;
-      const ctx = canvas.getContext('2d');
+      var ctx = canvas.getContext('2d');
       // cover fit
-      const vw = video.videoWidth || 640;
-      const vh = video.videoHeight || 480;
-      const scale = Math.max(512 / vw, 512 / vh);
-      const dw = vw * scale, dh = vh * scale;
+      var vw = video.videoWidth || 640;
+      var vh = video.videoHeight || 480;
+      var scale = Math.max(512 / vw, 512 / vh);
+      var dw = vw * scale, dh = vh * scale;
       ctx.fillStyle = '#03030A';
       ctx.fillRect(0, 0, 512, 512);
       ctx.drawImage(video, (512 - dw) / 2, (512 - dh) / 2, dw, dh);
-      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
+      var blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
       // stop stream
       if (stream) stream.getTracks().forEach((t) => t.stop());
-      const { file_url } = await base44.integrations.Core.UploadFile({ file: blob });
+      var { file_url } = await base44.integrations.Core.UploadFile({ file: blob });
       return file_url;
     },
     onSuccess: (url) => { setDrivingFrame(url); setCaptureBusy(false); },
     onError: (e) => { setCamError(String(e?.message || e)); setCaptureBusy(false); },
   });
 
-  const startStream = useCallback(async (mode) => {
+  var startStream = useCallback(async (mode) => {
     setCamError(null);
     try {
-      const constraints = mode === 'camera'
+      var constraints = mode === 'camera'
         ? { video: true, audio: false }
         : { video: { mediaSource: mode === 'screen' ? 'screen' : 'camera' }, audio: false };
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      var stream = await navigator.mediaDevices.getUserMedia(constraints);
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -131,17 +131,17 @@ export default function VideoTransformStudio() {
     }
   }, []);
 
-  const captureFrame = useCallback(async () => {
+  var captureFrame = useCallback(async () => {
     setCaptureBusy(true);
     await captureMutation.mutateAsync({ stream: streamRef.current, mode: inputMode });
   }, [captureMutation, inputMode]);
 
-  const onUpload = useCallback(async (e) => {
-    const file = e.target.files?.[0];
+  var onUpload = useCallback(async (e) => {
+    var file = e.target.files?.[0];
     if (!file) return;
     setCaptureBusy(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      var { file_url } = await base44.integrations.Core.UploadFile({ file });
       setDrivingFrame(file_url);
     } catch (err) {
       setCamError(String(err?.message || err));
@@ -150,9 +150,9 @@ export default function VideoTransformStudio() {
     }
   }, []);
 
-  const enhanceMutation = useMutation({
+  var enhanceMutation = useMutation({
     mutationFn: async ({ prompt }) => {
-      const res = await base44.integrations.Core.InvokeLLM({
+      var res = await base44.integrations.Core.InvokeLLM({
         prompt: `You are a cinematic AI video prompt engineer. Convert this real-time video-reskin request into a single dense, production-ready prompt for a text-to-image / text-to-video model (Mirage LSD style). Return JSON { "enhanced_prompt": string, "camera_motion": string, "lighting": string, "mood": string }.\n\nRequest: "${prompt}"`,
         response_json_schema: {
           type: 'object',
@@ -168,9 +168,9 @@ export default function VideoTransformStudio() {
     },
   });
 
-  const styleMutation = useMutation({
+  var styleMutation = useMutation({
     mutationFn: async ({ prompt, refUrl }) => {
-      const res = await base44.integrations.Core.GenerateImage({
+      var res = await base44.integrations.Core.GenerateImage({
         prompt,
         existing_image_urls: refUrl ? [refUrl] : null,
       });
@@ -179,10 +179,10 @@ export default function VideoTransformStudio() {
     onSuccess: setStyleFrame,
   });
 
-  const clipMutation = useMutation({
+  var clipMutation = useMutation({
     mutationFn: async ({ prompt }) => {
-      const strengthTag = styleStrength >= 90 ? 'maximum style fidelity, ' : styleStrength >= 60 ? '' : 'subtle style, preserve subject detail, ';
-      const res = await base44.integrations.Core.GenerateVideo({
+      var strengthTag = styleStrength >= 90 ? 'maximum style fidelity, ' : styleStrength >= 60 ? '' : 'subtle style, preserve subject detail, ';
+      var res = await base44.integrations.Core.GenerateVideo({
         prompt: strengthTag + prompt,
         duration: clipDuration,
         aspect_ratio: aspectRatio,
@@ -193,17 +193,17 @@ export default function VideoTransformStudio() {
     onSuccess: setClipUrl,
   });
 
-  const handleEnhance = async () => {
+  var handleEnhance = async () => {
     if (!activePrompt) return;
-    const res = await enhanceMutation.mutateAsync({ prompt: activePrompt });
+    var res = await enhanceMutation.mutateAsync({ prompt: activePrompt });
     setEnhancedPrompt(res.enhanced_prompt || activePrompt);
   };
 
-  const handleGenerateAll = async () => {
+  var handleGenerateAll = async () => {
     if (!activePrompt) return;
-    let prompt = enhancedPrompt;
+    var prompt = enhancedPrompt;
     if (!prompt) {
-      const res = await enhanceMutation.mutateAsync({ prompt: activePrompt });
+      var res = await enhanceMutation.mutateAsync({ prompt: activePrompt });
       prompt = res.enhanced_prompt || activePrompt;
       setEnhancedPrompt(prompt);
     }
@@ -211,9 +211,9 @@ export default function VideoTransformStudio() {
     clipMutation.mutate({ prompt });
   };
 
-  const buildExportPack = () => {
-    const t = theme ? theme.name : '(custom)';
-    const lines = [
+  var buildExportPack = () => {
+    var t = theme ? theme.name : '(custom)';
+    var lines = [
       '═══ DECART.AI — MIRAGE LSD EXPORT PACK ═══',
       `Model:       Mirage LSD (video reskinning)`,
       `Live mode:   Dart Stream (set virtual camera = Decart output)`,
@@ -241,7 +241,7 @@ export default function VideoTransformStudio() {
     return lines.join('\n');
   };
 
-  const copyExport = async () => {
+  var copyExport = async () => {
     try {
       await navigator.clipboard.writeText(buildExportPack());
       setCopied(true);
@@ -249,7 +249,7 @@ export default function VideoTransformStudio() {
     } catch {}
   };
 
-  const busy = captureBusy || enhanceMutation.isPending || styleMutation.isPending || clipMutation.isPending;
+  var busy = captureBusy || enhanceMutation.isPending || styleMutation.isPending || clipMutation.isPending;
 
   return (
     <div className="space-y-4">
@@ -258,8 +258,8 @@ export default function VideoTransformStudio() {
         <Section title="1 · Input Source">
           <div className="grid grid-cols-3 gap-2 mb-3">
             {INPUT_MODES.map((m) => {
-              const Icon = m.icon;
-              const active = inputMode === m.id;
+              var Icon = m.icon;
+              var active = inputMode === m.id;
               return (
                 <button key={m.id} onClick={() => { setInputMode(m.id); setDrivingFrame(null); setCamError(null); if (m.id !== 'upload') startStream(m.id); }}
                   className="flex flex-col items-center gap-1.5 p-3 rounded-xl transition-all"
@@ -313,7 +313,7 @@ export default function VideoTransformStudio() {
         <Section title="2 · Style & Prompt">
           <div className="grid grid-cols-4 gap-1.5 mb-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(68px,1fr))' }}>
             {MIRAGE_THEMES.map((t) => {
-              const active = theme?.id === t.id && !customPrompt.trim();
+              var active = theme?.id === t.id && !customPrompt.trim();
               return (
                 <button key={t.id} onClick={() => { setTheme(active ? null : t); setCustomPrompt(''); setEnhancedPrompt(null); }}
                   className="flex flex-col items-center gap-1 p-2 rounded-lg transition-all"

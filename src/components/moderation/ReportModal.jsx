@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Flag } from 'lucide-react';
 import NativeSelect from '../shared/NativeSelect';
 
-const REPORT_REASONS = [
+var REPORT_REASONS = [
   { value: 'spam',                  label: 'Spam' },
   { value: 'harassment',            label: 'Harassment' },
   { value: 'hate_speech',           label: 'Hate Speech' },
@@ -14,23 +14,23 @@ const REPORT_REASONS = [
   { value: 'other',                 label: 'Other' },
 ];
 
-const OVERLAY = { position:'fixed', inset:0, zIndex:1000, background:'rgba(0,0,0,0.7)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 };
-const MODAL = { background:'#080B18', border:'1px solid rgba(255,255,255,0.1)', borderRadius:16, padding:24, width:'100%', maxWidth:480, boxShadow:'0 24px 64px rgba(0,0,0,0.8)' };
-const TEXTAREA_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif', resize:'none', minHeight:80 };
-const SELECT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
-const LABEL_STYLE = { fontSize:13, fontWeight:600, display:'block', marginBottom:6, color:'rgba(255,255,255,0.8)' };
+var OVERLAY = { position:'fixed', inset:0, zIndex:1000, background:'rgba(0,0,0,0.7)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 };
+var MODAL = { background:'#080B18', border:'1px solid rgba(255,255,255,0.1)', borderRadius:16, padding:24, width:'100%', maxWidth:480, boxShadow:'0 24px 64px rgba(0,0,0,0.8)' };
+var TEXTAREA_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif', resize:'none', minHeight:80 };
+var SELECT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
+var LABEL_STYLE = { fontSize:13, fontWeight:600, display:'block', marginBottom:6, color:'rgba(255,255,255,0.8)' };
 
 export default function ReportModal({ isOpen, onClose, reportedUser, roomId, communityId, messageId }) {
-  const [reportType, setReportType] = useState('');
-  const [description, setDescription] = useState('');
-  const queryClient = useQueryClient();
+  var [reportType, setReportType] = useState('');
+  var [description, setDescription] = useState('');
+  var queryClient = useQueryClient();
 
-  const { data: currentUser } = useQuery({
+  var { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
-  const reportMutation = useMutation({
+  var reportMutation = useMutation({
     mutationFn: async (reportData) => {
       return await base44.entities.Report.create(reportData);
     },
@@ -53,7 +53,7 @@ export default function ReportModal({ isOpen, onClose, reportedUser, roomId, com
     },
   });
 
-  const handleSubmit = () => {
+  var handleSubmit = () => {
     if (!reportType || !description.trim()) {
       toast.error('Please fill in all fields');
       return;

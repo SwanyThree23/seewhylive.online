@@ -6,9 +6,9 @@ import { Swords, Crown, Star, Zap, Users, DollarSign, Timer, Medal } from 'lucid
 import { toast } from 'sonner';
 
 // ── Constants ────────────────────────────────────────────────────────────────
-const OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
 
-const GIFTS = [
+var GIFTS = [
   { emoji: '🌹', label: 'Rose',    pts: 1,   usd: 0.10, color: '#D4AF37' },
   { emoji: '🍰', label: 'Cake',    pts: 5,   usd: 0.50, color: '#D4AF37' },
   { emoji: '💎', label: 'Diamond', pts: 10,  usd: 1.00, color: '#C9A84C' },
@@ -17,7 +17,7 @@ const GIFTS = [
   { emoji: '👑', label: 'Crown',   pts: 100, usd: 10.00, color: '#d4af37' },
 ];
 
-const QUICK_EMOJIS = ['❤️','🔥','💯','👏','😂','🎉','💪','⚡','🌟','🤩','😱','🙌'];
+var QUICK_EMOJIS = ['❤️','🔥','💯','👏','😂','🎉','💪','⚡','🌟','🤩','😱','🙌'];
 
 // Build supporter leaderboard from battle entity's top_supporters field or tip feed
 function buildSupporters(battleField, tipFeedSide, liveTipFeed) {
@@ -31,8 +31,8 @@ function buildSupporters(battleField, tipFeedSide, liveTipFeed) {
     }));
   }
   // Fall back to live tip feed for this side
-  const feedEntries = liveTipFeed.filter(t => t.side === tipFeedSide);
-  const byName = {};
+  var feedEntries = liveTipFeed.filter(t => t.side === tipFeedSide);
+  var byName = {};
   feedEntries.forEach(t => { byName[t.name] = (byName[t.name] || 0) + t.pts; });
   return Object.entries(byName)
     .sort((a, b) => b[1] - a[1])
@@ -108,15 +108,15 @@ function SupporterBoard({ supporters, color, name }) {
 }
 
 function WinnerCelebration({ battle, onClose }) {
-  const winnerIsCreator = (battle.creator_score || 0) >= (battle.challenger_score || 0);
-  const winnerName = winnerIsCreator ? battle.creator_name : (battle.challenger_name || 'Challenger');
-  const loserName = winnerIsCreator ? (battle.challenger_name || 'Challenger') : battle.creator_name;
-  const winScore = winnerIsCreator ? (battle.creator_score || 0) : (battle.challenger_score || 0);
-  const loseScore = winnerIsCreator ? (battle.challenger_score || 0) : (battle.creator_score || 0);
-  const winTips = winnerIsCreator ? (battle.creator_tips || 0) : (battle.challenger_tips || 0);
-  const winColor = winnerIsCreator ? '#D4AF37' : '#C0392B';
+  var winnerIsCreator = (battle.creator_score || 0) >= (battle.challenger_score || 0);
+  var winnerName = winnerIsCreator ? battle.creator_name : (battle.challenger_name || 'Challenger');
+  var loserName = winnerIsCreator ? (battle.challenger_name || 'Challenger') : battle.creator_name;
+  var winScore = winnerIsCreator ? (battle.creator_score || 0) : (battle.challenger_score || 0);
+  var loseScore = winnerIsCreator ? (battle.challenger_score || 0) : (battle.creator_score || 0);
+  var winTips = winnerIsCreator ? (battle.creator_tips || 0) : (battle.challenger_tips || 0);
+  var winColor = winnerIsCreator ? '#D4AF37' : '#C0392B';
 
-  const particles = [...Array(30)].map((_, i) => ({
+  var particles = [...Array(30)].map((_, i) => ({
     id: i,
     x: `${(i * 7 + 5) % 100}%`,
     color: ['#d4af37','#CC7755','#6B7C4A','#C9A84C','#D4AF37'][i % 5],
@@ -225,36 +225,36 @@ function WinnerCelebration({ battle, onClose }) {
 // ── Main BattleOverlay ────────────────────────────────────────────────────────
 
 export default function BattleOverlay({ battle, onBattleUpdate }) {
-  const qc = useQueryClient();
-  const [floatingItems, setFloatingItems] = useState([]);
-  const [timeLeft, setTimeLeft] = useState(battle?.duration_seconds || 180);
-  const [showWinner, setShowWinner] = useState(false);
-  const [ended, setEnded] = useState(false);
-  const [tipFeed, setTipFeed] = useState([]);
-  const floatIdRef = useRef(0);
-  const timerRef = useRef(null);
-  const endedRef = useRef(false);
+  var qc = useQueryClient();
+  var [floatingItems, setFloatingItems] = useState([]);
+  var [timeLeft, setTimeLeft] = useState(battle?.duration_seconds || 180);
+  var [showWinner, setShowWinner] = useState(false);
+  var [ended, setEnded] = useState(false);
+  var [tipFeed, setTipFeed] = useState([]);
+  var floatIdRef = useRef(0);
+  var timerRef = useRef(null);
+  var endedRef = useRef(false);
 
-  const isActive = battle?.status === 'active';
-  const creatorScore = battle?.creator_score || 0;
-  const challengerScore = battle?.challenger_score || 0;
-  const totalPts = creatorScore + challengerScore || 1;
-  const creatorPct = Math.round((creatorScore / totalPts) * 100);
-  const challengerPct = 100 - creatorPct;
-  const creatorTips = battle?.creator_tips || 0;
-  const challengerTips = battle?.challenger_tips || 0;
-  const creatorViewers = Math.floor(50 + creatorScore * 0.8);
-  const challengerViewers = Math.floor(50 + challengerScore * 0.8);
+  var isActive = battle?.status === 'active';
+  var creatorScore = battle?.creator_score || 0;
+  var challengerScore = battle?.challenger_score || 0;
+  var totalPts = creatorScore + challengerScore || 1;
+  var creatorPct = Math.round((creatorScore / totalPts) * 100);
+  var challengerPct = 100 - creatorPct;
+  var creatorTips = battle?.creator_tips || 0;
+  var challengerTips = battle?.challenger_tips || 0;
+  var creatorViewers = Math.floor(50 + creatorScore * 0.8);
+  var challengerViewers = Math.floor(50 + challengerScore * 0.8);
 
-  const creatorSupporters = buildSupporters(battle?.creator_top_supporters, 'creator', tipFeed);
-  const challengerSupporters = buildSupporters(battle?.challenger_top_supporters, 'challenger', tipFeed);
+  var creatorSupporters = buildSupporters(battle?.creator_top_supporters, 'creator', tipFeed);
+  var challengerSupporters = buildSupporters(battle?.challenger_top_supporters, 'challenger', tipFeed);
 
   // Timer
   useEffect(() => {
     if (!battle || !isActive) return;
-    const endsAt = new Date(battle.started_at).getTime() + battle.duration_seconds * 1000;
-    const tick = () => {
-      const rem = Math.max(0, Math.floor((endsAt - Date.now()) / 1000));
+    var endsAt = new Date(battle.started_at).getTime() + battle.duration_seconds * 1000;
+    var tick = () => {
+      var rem = Math.max(0, Math.floor((endsAt - Date.now()) / 1000));
       setTimeLeft(rem);
       if (rem <= 0 && !endedRef.current) {
         endedRef.current = true;
@@ -267,9 +267,9 @@ export default function BattleOverlay({ battle, onBattleUpdate }) {
     return () => clearInterval(timerRef.current);
   }, [battle?.id, isActive]);
 
-  const addGiftMutation = useMutation({
+  var addGiftMutation = useMutation({
     mutationFn: (vars) => {
-      const update = {};
+      var update = {};
       if (vars.side === 'creator') {
         update.creator_score = creatorScore + vars.pts;
         update.creator_tips = +(creatorTips + vars.usd).toFixed(2);
@@ -286,10 +286,10 @@ export default function BattleOverlay({ battle, onBattleUpdate }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const handleAutoEnd = useCallback(() => {
+  var handleAutoEnd = useCallback(() => {
     if (!battle) return;
-    const winnerId = creatorScore >= challengerScore ? battle.creator_id : battle.challenger_id;
-    const winnerName = creatorScore >= challengerScore ? battle.creator_name : (battle.challenger_name || 'Challenger');
+    var winnerId = creatorScore >= challengerScore ? battle.creator_id : battle.challenger_id;
+    var winnerName = creatorScore >= challengerScore ? battle.creator_name : (battle.challenger_name || 'Challenger');
     base44.entities.PKBattle.update(battle.id, {
       status: 'ended', winner_id: winnerId, winner_name: winnerName, ended_at: new Date().toISOString(),
     }).then(() => {
@@ -299,10 +299,10 @@ export default function BattleOverlay({ battle, onBattleUpdate }) {
     }).catch(() => toast.error('Failed to end battle.'));
   }, [battle, creatorScore, challengerScore]);
 
-  const sendGift = (side, gift) => {
+  var sendGift = (side, gift) => {
     if (!isActive) { toast.error('Battle not active'); return; }
-    const id = ++floatIdRef.current;
-    const x = `${20 + Math.random() * 60}%`;
+    var id = ++floatIdRef.current;
+    var x = `${20 + Math.random() * 60}%`;
     setFloatingItems(p => [...p, { id, emoji: gift.emoji, pts: gift.pts, x, big: gift.pts >= 50 }]);
     setTipFeed(p => [{
       id, side, name: 'You', emoji: gift.emoji, pts: gift.pts, usd: gift.usd, ts: Date.now(),
@@ -310,11 +310,11 @@ export default function BattleOverlay({ battle, onBattleUpdate }) {
     addGiftMutation.mutate({ side, pts: gift.pts, usd: gift.usd });
   };
 
-  const removeFloat = (id) => setFloatingItems(p => p.filter(x => x.id !== id));
+  var removeFloat = (id) => setFloatingItems(p => p.filter(x => x.id !== id));
 
-  const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2,'0')}:${String(s % 60).padStart(2,'0')}`;
-  const urgency = timeLeft < 30 ? 'critical' : timeLeft < 60 ? 'warning' : 'normal';
-  const timerColor = urgency === 'critical' ? '#C0392B' : urgency === 'warning' ? '#D4854A' : '#d4af37';
+  var fmt = (s) => `${String(Math.floor(s / 60)).padStart(2,'0')}:${String(s % 60).padStart(2,'0')}`;
+  var urgency = timeLeft < 30 ? 'critical' : timeLeft < 60 ? 'warning' : 'normal';
+  var timerColor = urgency === 'critical' ? '#C0392B' : urgency === 'warning' ? '#D4854A' : '#d4af37';
 
   if (!battle) return null;
 
@@ -570,8 +570,8 @@ export default function BattleOverlay({ battle, onBattleUpdate }) {
             {QUICK_EMOJIS.map(e => (
               <motion.button key={e} whileTap={{ scale: 1.6 }}
                 onClick={() => {
-                  const id = ++floatIdRef.current;
-                  const x = `${20 + Math.random() * 60}%`;
+                  var id = ++floatIdRef.current;
+                  var x = `${20 + Math.random() * 60}%`;
                   setFloatingItems(p => [...p, { id, emoji: e, pts: 0, x, big: false }]);
                   setTimeout(() => removeFloat(id), 1600);
                 }}

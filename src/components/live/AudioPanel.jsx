@@ -173,8 +173,8 @@ export default function AudioPanel({ micMuted, onMicToggle, participants = [] })
                         {p.user_name && p.user_name.charAt(0)?.toUpperCase()}
                       </div>
                       <span className="text-[10px] text-white/60 w-16 truncate">{p.user_name}</span>
-                      <input type="range" value={volumes[p.id] ?? 80} onChange={e => setVolumes(prev => ({ ...prev, [p.id]: +e.target.value }))} min={0} max={100} step={5} style={{ flex: 1, accentColor: '#FFB800' }} />
-                      <span className="text-[11px] text-white/30 w-7 text-right">{volumes[p.id] ?? 80}%</span>
+                      <input type="range" value={volumes[p.id] != null ? volumes[p.id] : 80} onChange={e => setVolumes(prev => ({ ...prev, [p.id]: +e.target.value }))} min={0} max={100} step={5} style={{ flex: 1, accentColor: '#FFB800' }} />
+                      <span className="text-[11px] text-white/30 w-7 text-right">{volumes[p.id] != null ? volumes[p.id] : 80}%</span>
                     </div>
                   ))}
                 </div>

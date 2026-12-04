@@ -255,7 +255,7 @@ function LayerRow({ layer, onUpdate, onRemove }) {
  *   onLayersChange {fn}      — callback(layers) called whenever layers change
  *
  * Usage:
- *   const [overlayLayers, setOverlayLayers] = useState([]);
+ *   var [overlayLayers, setOverlayLayers] = useState([]);
  *
  *   // In the video wrapper (position: relative):
  *   <NewsBlockOverlay.Overlay layers={overlayLayers} />

@@ -5,10 +5,10 @@ import { toast } from 'sonner';
 import { FileText, Eye, Save, Send, Trash2, Plus, ChevronLeft, Mail } from 'lucide-react';
 import NewsletterPreview from './NewsletterPreview';
 
-const COND = { fontFamily: 'Barlow Condensed, sans-serif' };
-const EMPTY = { title: '', preview_text: '', content: '' };
+var COND = { fontFamily: 'Barlow Condensed, sans-serif' };
+var EMPTY = { title: '', preview_text: '', content: '' };
 
-const fieldStyle = {
+var fieldStyle = {
   width: '100%',
   padding: '11px 13px',
   minHeight: 44,
@@ -31,16 +31,16 @@ function Label({ children }) {
 }
 
 export default function NewsletterComposer({ user }) {
-  const qc = useQueryClient();
-  const [form, setForm] = useState(EMPTY);
-  const [editingId, setEditingId] = useState(null);
-  const [preview, setPreview] = useState(null);
-  const [showDrafts, setShowDrafts] = useState(false);
+  var qc = useQueryClient();
+  var [form, setForm] = useState(EMPTY);
+  var [editingId, setEditingId] = useState(null);
+  var [preview, setPreview] = useState(null);
+  var [showDrafts, setShowDrafts] = useState(false);
 
-  const { data: drafts = [], isLoading } = useQuery({
+  var { data: drafts = [], isLoading } = useQuery({
     queryKey: ['newsletter-drafts', user?.id],
     queryFn: async () => {
-      const res = await base44.entities.Newsletter.filter(
+      var res = await base44.entities.Newsletter.filter(
         { creator_id: user.id, status: 'draft' },
         { sort: '-created_date', limit: 30 }
       );
@@ -49,7 +49,7 @@ export default function NewsletterComposer({ user }) {
     enabled: !!user?.id,
   });
 
-  const saveMut = useMutation({
+  var saveMut = useMutation({
     mutationFn: (data) => editingId
       ? base44.entities.Newsletter.update(editingId, data)
       : base44.entities.Newsletter.create({ creator_id: user.id, status: 'draft', source_type: 'manual', ...data }),
@@ -61,10 +61,10 @@ export default function NewsletterComposer({ user }) {
     onError: () => toast.error('Could not save this draft'),
   });
 
-  const sendMut = useMutation({
+  var sendMut = useMutation({
     mutationFn: async () => {
-      const payload = { ...form, status: 'sent', sent_at: new Date().toISOString() };
-      const saved = editingId
+      var payload = { ...form, status: 'sent', sent_at: new Date().toISOString() };
+      var saved = editingId
         ? await base44.entities.Newsletter.update(editingId, payload)
         : await base44.entities.Newsletter.create({ creator_id: user.id, source_type: 'manual', ...payload });
       return saved;
@@ -78,7 +78,7 @@ export default function NewsletterComposer({ user }) {
     onError: () => toast.error('Could not send this newsletter'),
   });
 
-  const deleteMut = useMutation({
+  var deleteMut = useMutation({
     mutationFn: (id) => base44.entities.Newsletter.delete(id),
     onSuccess: (_d, id) => {
       qc.invalidateQueries({ queryKey: ['newsletter-drafts'] });
@@ -88,7 +88,7 @@ export default function NewsletterComposer({ user }) {
     onError: () => toast.error('Could not delete this draft'),
   });
 
-  const canSend = !!form.title.trim() && !!form.content.trim();
+  var canSend = !!form.title.trim() && !!form.content.trim();
 
   function loadDraft(draft) {
     setForm({ title: draft.title || '', preview_text: draft.preview_text || '', content: draft.content || '' });

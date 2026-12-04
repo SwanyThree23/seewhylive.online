@@ -4,23 +4,23 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { Plus, GripVertical, Trash2, Play, Music2, List } from 'lucide-react';
 
 function parseYouTubeId(url) {
-  const match = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  var match = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   return match ? match[1] : null;
 }
 
 export default function WatchQueue({ isHost, currentIndex = 0, onSelect }) {
-  const [queue, setQueue] = useState([
+  var [queue, setQueue] = useState([
     { id: '1', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'Video 1', thumb: 'https://img.youtube.com/vi/dQw4w9WgXcQ/default.jpg' },
   ]);
-  const [urlInput, setUrlInput] = useState('');
-  const [loading, setLoading] = useState(false);
+  var [urlInput, setUrlInput] = useState('');
+  var [loading, setLoading] = useState(false);
 
-  const addVideo = async () => {
-    const trimmed = urlInput.trim();
+  var addVideo = async () => {
+    var trimmed = urlInput.trim();
     if (!trimmed) return;
     setLoading(true);
-    const ytId = parseYouTubeId(trimmed);
-    const newItem = {
+    var ytId = parseYouTubeId(trimmed);
+    var newItem = {
       id: Date.now().toString(),
       url: trimmed,
       title: ytId ? `YouTube · ${ytId}` : trimmed,
@@ -31,12 +31,12 @@ export default function WatchQueue({ isHost, currentIndex = 0, onSelect }) {
     setLoading(false);
   };
 
-  const removeItem = (id) => setQueue(prev => prev.filter(item => item.id !== id));
+  var removeItem = (id) => setQueue(prev => prev.filter(item => item.id !== id));
 
-  const onDragEnd = (result) => {
+  var onDragEnd = (result) => {
     if (!result.destination) return;
-    const items = Array.from(queue);
-    const [moved] = items.splice(result.source.index, 1);
+    var items = Array.from(queue);
+    var [moved] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, moved);
     setQueue(items);
   };

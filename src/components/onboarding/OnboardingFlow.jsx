@@ -6,7 +6,7 @@ import { Radio, Users, TrendingUp, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 
-const CATEGORIES = [
+var CATEGORIES = [
   { id: 'music',         label: 'Music',         icon: '🎵' },
   { id: 'gaming',        label: 'Gaming',         icon: '🎮' },
   { id: 'tech',          label: 'Technology',     icon: '💻' },
@@ -18,18 +18,18 @@ const CATEGORIES = [
 ];
 
 export default function OnboardingFlow({ isOpen, onClose }) {
-  const [step, setStep] = useState(0);
-  const [selected, setSelected] = useState([]);
-  const queryClient = useQueryClient();
+  var [step, setStep] = useState(0);
+  var [selected, setSelected] = useState([]);
+  var queryClient = useQueryClient();
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
-  const saveMutation = useMutation({
+  var saveMutation = useMutation({
     mutationFn: async (prefs) => {
-      const existing = await base44.entities.UserPreference.filter({ user_id: user.id });
+      var existing = await base44.entities.UserPreference.filter({ user_id: user.id });
       if (existing.length > 0) {
         await base44.entities.UserPreference.update(existing[0].id, prefs);
       } else {
@@ -40,13 +40,13 @@ export default function OnboardingFlow({ isOpen, onClose }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const toggle = (id) => {
+  var toggle = (id) => {
     setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   };
 
   // Auto-advance on step 1 when 3+ selected
-  const handleCategoryTap = async (id) => {
-    const next = selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id];
+  var handleCategoryTap = async (id) => {
+    var next = selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id];
     setSelected(next);
     if (next.length >= 3 && step === 1) {
       try {
@@ -56,7 +56,7 @@ export default function OnboardingFlow({ isOpen, onClose }) {
     }
   };
 
-  const finish = async () => {
+  var finish = async () => {
     try {
       await saveMutation.mutateAsync({ categories: selected, onboarding_completed: true });
     } catch { return; }
@@ -71,14 +71,14 @@ export default function OnboardingFlow({ isOpen, onClose }) {
     onClose();
   };
 
-  const skip = async () => {
+  var skip = async () => {
     try {
       await saveMutation.mutateAsync({ onboarding_completed: true, onboarding_step: 0 });
     } catch { return; }
     onClose();
   };
 
-  const progress = ((step + 1) / 4) * 100;
+  var progress = ((step + 1) / 4) * 100;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -166,7 +166,7 @@ export default function OnboardingFlow({ isOpen, onClose }) {
 
                 <div className="grid grid-cols-2 gap-2">
                   {CATEGORIES.map((cat) => {
-                    const active = selected.includes(cat.id);
+                    var active = selected.includes(cat.id);
                     return (
                       <motion.button key={cat.id} whileTap={{ scale: 0.94 }} onClick={() => handleCategoryTap(cat.id)}
                         className="flex flex-col items-center gap-2 py-4 rounded-2xl transition-all"
@@ -197,7 +197,7 @@ export default function OnboardingFlow({ isOpen, onClose }) {
                 </div>
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {selected.map((catId) => {
-                    const cat = CATEGORIES.find(c => c.id === catId);
+                    var cat = CATEGORIES.find(c => c.id === catId);
                     if (!cat) return null;
                     return (
                       <div key={catId} className="flex items-center gap-3 p-3 rounded-2xl"

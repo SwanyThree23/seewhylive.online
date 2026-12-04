@@ -3,14 +3,14 @@ import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Heart } from 'lucide-react';
 
-const G = '#ffb800';
+var G = '#ffb800';
 
 export default function PaymentMethodSelector({ creatorId, roomId, onPaymentComplete }) {
-  const [selectedMethod, setSelectedMethod] = useState(null);
-  const [amount, setAmount] = useState(5);
-  const [processing, setProcessing] = useState(false);
+  var [selectedMethod, setSelectedMethod] = useState(null);
+  var [amount, setAmount] = useState(5);
+  var [processing, setProcessing] = useState(false);
 
-  const methods = [
+  var methods = [
     { id: 'paypal', name: 'PayPal', icon: '₽' },
     { id: 'cashapp', name: 'CashApp', icon: '$' },
     { id: 'venmo', name: 'Venmo', icon: '💳' },
@@ -18,11 +18,11 @@ export default function PaymentMethodSelector({ creatorId, roomId, onPaymentComp
     { id: 'chime', name: 'Chime', icon: '💰' },
   ];
 
-  const handlePayment = async () => {
+  var handlePayment = async () => {
     setProcessing(true);
     try {
-      const creatorPayout = Math.floor(amount * 90) / 100;
-      const tx = await base44.entities.Transaction.create({
+      var creatorPayout = Math.floor(amount * 90) / 100;
+      var tx = await base44.entities.Transaction.create({
         recipient_id: creatorId,
         amount,
         creator_payout: creatorPayout,

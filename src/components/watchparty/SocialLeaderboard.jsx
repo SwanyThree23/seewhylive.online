@@ -2,22 +2,22 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Trophy, TrendingUp } from 'lucide-react';
 
-const RANK_COLORS = ['#d4af37', '#c0c0c0', '#cd7f32', 'rgba(255,255,255,0.4)', 'rgba(255,255,255,0.3)'];
-const RANK_ICONS = ['👑', '🥈', '🥉', '4️⃣', '5️⃣'];
+var RANK_COLORS = ['#d4af37', '#c0c0c0', '#cd7f32', 'rgba(255,255,255,0.4)', 'rgba(255,255,255,0.3)'];
+var RANK_ICONS = ['👑', '🥈', '🥉', '4️⃣', '5️⃣'];
 
-const MEMBER_COLORS = ['#8B6F47', '#6B7C4A', '#CC7755', '#4A6B3A', '#7C4A3A', '#6B4A4A'];
+var MEMBER_COLORS = ['#8B6F47', '#6B7C4A', '#CC7755', '#4A6B3A', '#7C4A3A', '#6B4A4A'];
 function getColor(name) {
   return MEMBER_COLORS[(name ? name.charCodeAt(0) : 0) % MEMBER_COLORS.length];
 }
 
-const TABS = ['Reactions', 'Battles', 'Chat'];
+var TABS = ['Reactions', 'Battles', 'Chat'];
 
 export default function SocialLeaderboard({ members = [], reactionCounts = {}, battleScores = {}, chatCounts = {} }) {
-  const [tab, setTab] = useState('Reactions');
+  var [tab, setTab] = useState('Reactions');
 
-  const scoreMap = tab === 'Reactions' ? reactionCounts : tab === 'Battles' ? battleScores : chatCounts;
+  var scoreMap = tab === 'Reactions' ? reactionCounts : tab === 'Battles' ? battleScores : chatCounts;
 
-  const ranked = members
+  var ranked = members
     .map(m => ({ ...m, score: scoreMap[m.user_id] || 0 }))
     .sort((a, b) => b.score - a.score);
 

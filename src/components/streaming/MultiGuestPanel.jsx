@@ -6,9 +6,9 @@ import GuestRTMPPanel from '@/components/streaming/GuestRTMPPanel';
 import BattleMode from '@/components/streaming/BattleMode';
 import GreenroomQueue from '@/components/streaming/GreenroomQueue';
 
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
 
 export default function MultiGuestPanel({
   participants = [],
@@ -21,14 +21,14 @@ export default function MultiGuestPanel({
   onStreamOut,
   speakingIds,
 }) {
-  const [layout, setLayout] = useState('grid');   // 'grid' | 'spotlight' | 'battle'
-  const [tab, setTab] = useState('stage');         // 'stage' | 'greenroom' | 'rtmp'
-  const [showRTMP, setShowRTMP] = useState(false);
+  var [layout, setLayout] = useState('grid');   // 'grid' | 'spotlight' | 'battle'
+  var [tab, setTab] = useState('stage');         // 'stage' | 'greenroom' | 'rtmp'
+  var [showRTMP, setShowRTMP] = useState(false);
 
-  const speakers = participants.filter(p =>
+  var speakers = participants.filter(p =>
     ['host', 'co-host', 'speaker', 'guest'].includes(p.role)
   ).slice(0, maxGuests);
-  const viewers = participants.filter(p => p.role === 'viewer');
+  var viewers = participants.filter(p => p.role === 'viewer');
 
   return (
     <div className="h-full flex flex-col rounded-xl overflow-hidden"
@@ -129,7 +129,7 @@ export default function MultiGuestPanel({
 }  // closes tab === 'greenroom' ternary
 
 function GuestTile({ participant, isSpotlight, onSpotlight, compact = false }) {
-  const [showRTMP, setShowRTMP] = useState(false);
+  var [showRTMP, setShowRTMP] = useState(false);
   if (!participant) return null;
 
   return (

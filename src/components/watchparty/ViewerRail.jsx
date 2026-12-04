@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Crown, Users } from 'lucide-react';
 
 export default function ViewerRail({ members, hostId, maxVisible = 20 }) {
-  const visible = members.slice(0, maxVisible);
-  const overflow = members.length - maxVisible;
+  var visible = members.slice(0, maxVisible);
+  var overflow = members.length - maxVisible;
 
   return (
     <div className="flex items-center gap-1.5 px-3 py-2 bg-black/50 border-b border-white/10 overflow-x-auto scrollbar-hide shrink-0">

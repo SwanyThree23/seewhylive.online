@@ -10,14 +10,14 @@ import AssetLibrary from './AssetLibrary';
 import AdTemplateManager from './AdTemplateManager';
 import CinematicEffectsPanel, { effectsToPromptSuffix, DEFAULT_EFFECTS } from './CinematicEffectsPanel';
 
-const G = '#FFB800';
-const ORANGE = '#FF8C00';
-const EMERALD = '#00FF88';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
-const PURPLE = '#8B5CF6';
+var G = '#FFB800';
+var ORANGE = '#FF8C00';
+var EMERALD = '#00FF88';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
+var PURPLE = '#8B5CF6';
 
-const STYLE_PRESETS = [
+var STYLE_PRESETS = [
   { id: 'fashion',  name: 'Fashion',  prompt: 'high-fashion editorial commercial, glossy studio strobes, model showcase, slow elegant camera moves, premium luxury feel' },
   { id: 'food',     name: 'Food',     prompt: 'appetizing food commercial, macro close-ups, steam and drip, warm cinematic lighting, slow push-in, restaurant quality' },
   { id: 'tech',     name: 'Tech',     prompt: 'sleek tech product commercial, dark studio, rotating hero shot, glowing accents, precision macro detail, futuristic' },
@@ -28,7 +28,7 @@ const STYLE_PRESETS = [
   { id: 'ugc',      name: 'UGC Testimonial', prompt: 'UGC-style testimonial, handheld smartphone feel, real person talking enthusiastically about the product, authentic kitchen/living room setting' },
 ];
 
-const ASPECTS = [
+var ASPECTS = [
   { id: '16:9', label: '16:9 Landscape' },
   { id: '9:16', label: '9:16 Vertical' },
 ];
@@ -46,29 +46,29 @@ function Section({ title, children, right, accent = G }) {
 }
 
 export default function ProductAdStudio() {
-  const [productImage, setProductImage] = useState(null);
-  const [productName, setProductName] = useState('');
-  const [productDesc, setProductDesc] = useState('');
-  const [style, setStyle] = useState(STYLE_PRESETS[0]);
-  const [aspect, setAspect] = useState(ASPECTS[0]);
-  const [shotCount, setShotCount] = useState(1);
-  const [adClips, setAdClips] = useState([]);
-  const [enhancedPrompt, setEnhancedPrompt] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [vodId, setVodId] = useState(null);
-  const [effects, setEffects] = useState(DEFAULT_EFFECTS);
-  const [enhanced, setEnhanced] = useState(null);
-  const fileRef = useRef(null);
-  const [libOpen, setLibOpen] = useState(false);
-  const [pollOn, setPollOn] = useState(false);
-  const [pollQuestion, setPollQuestion] = useState('');
-  const [pollOptions, setPollOptions] = useState(['', '']);
+  var [productImage, setProductImage] = useState(null);
+  var [productName, setProductName] = useState('');
+  var [productDesc, setProductDesc] = useState('');
+  var [style, setStyle] = useState(STYLE_PRESETS[0]);
+  var [aspect, setAspect] = useState(ASPECTS[0]);
+  var [shotCount, setShotCount] = useState(1);
+  var [adClips, setAdClips] = useState([]);
+  var [enhancedPrompt, setEnhancedPrompt] = useState('');
+  var [copied, setCopied] = useState(false);
+  var [vodId, setVodId] = useState(null);
+  var [effects, setEffects] = useState(DEFAULT_EFFECTS);
+  var [enhanced, setEnhanced] = useState(null);
+  var fileRef = useRef(null);
+  var [libOpen, setLibOpen] = useState(false);
+  var [pollOn, setPollOn] = useState(false);
+  var [pollQuestion, setPollQuestion] = useState('');
+  var [pollOptions, setPollOptions] = useState(['', '']);
 
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
-  const uploadMut = useMutation({
+  var uploadMut = useMutation({
     mutationFn: async (file) => {
-      const res = await base44.integrations.Core.UploadFile({ file });
+      var res = await base44.integrations.Core.UploadFile({ file });
       return res.file_url;
     },
     onSuccess: (url) => {
@@ -87,7 +87,7 @@ export default function ProductAdStudio() {
   });
 
   // LLM → cinematic image+video prompt enhancement
-  const enhanceMut = useMutation({
+  var enhanceMut = useMutation({
     mutationFn: async () => {
       return base44.integrations.Core.InvokeLLM({
         prompt:
@@ -112,24 +112,24 @@ export default function ProductAdStudio() {
   // Compose the final cinematic prompt(s) sent to the video model.
   // Uses the LLM-enhanced prompt when available, otherwise the style-preset base.
   // Cinematic effects (color grade, lighting, camera, grain, finishing) layer onto every shot.
-  const finalPrompts = useMemo(() => {
-    const fx = effectsToPromptSuffix(effects);
-    const base = style.id === 'ugc'
+  var finalPrompts = useMemo(() => {
+    var fx = effectsToPromptSuffix(effects);
+    var base = style.id === 'ugc'
       ? `${style.prompt}. The person is holding and talking enthusiastically about ${productName || 'this product'}.${fx}`
       : `${style.prompt}. Product: ${productName || 'a premium product'}. ${productDesc || ''}${fx}`.trim();
-    const first = enhanced?.video_prompt ? `${enhanced.video_prompt}${fx}` : base;
-    const second = (shotCount > 1)
+    var first = enhanced?.video_prompt ? `${enhanced.video_prompt}${fx}` : base;
+    var second = (shotCount > 1)
       ? (enhanced?.continue_shot ? `${enhanced.continue_shot}${fx}` : `${style.prompt}. Continued story beat for ${productName || 'the product'}, seamless transition from previous shot, new angle.${fx}`)
       : null;
     return second ? [first, second] : [first];
   }, [style, productName, productDesc, effects, enhanced, shotCount]);
 
   // Generate video ad clip(s)
-  const generateMut = useMutation({
+  var generateMut = useMutation({
     mutationFn: async () => {
-      const results = [];
+      var results = [];
       for (const p of finalPrompts) {
-        const res = await base44.integrations.Core.GenerateVideo({
+        var res = await base44.integrations.Core.GenerateVideo({
           prompt: p,
           duration: 8,
           aspect_ratio: aspect.id,
@@ -143,12 +143,12 @@ export default function ProductAdStudio() {
   });
 
   // Save the hero ad clip to SeeWhy LIVE VOD Library
-  const saveVodMut = useMutation({
+  var saveVodMut = useMutation({
     mutationFn: async () => {
       if (!adClips.length || !user) return;
-      const pollOpts = pollOptions.map((o) => o.trim()).filter(Boolean);
-      const withPoll = pollOn && !!pollQuestion.trim() && pollOpts.length >= 2;
-      const rec = await base44.entities.VODVideo.create({
+      var pollOpts = pollOptions.map((o) => o.trim()).filter(Boolean);
+      var withPoll = pollOn && !!pollQuestion.trim() && pollOpts.length >= 2;
+      var rec = await base44.entities.VODVideo.create({
         creator_id: user.id,
         title: `${productName || 'Product'} — ${style.name} Ad`,
         description: `SwanyBot Pro Product Ad · ${style.name} style · ${aspect.id}.${productDesc ? ' ' + productDesc : ''}`.slice(0, 2000),
@@ -175,10 +175,10 @@ export default function ProductAdStudio() {
     onSuccess: setVodId,
   });
 
-  const handleFile = (file) => { if (file) uploadMut.mutate(file); };
+  var handleFile = (file) => { if (file) uploadMut.mutate(file); };
 
-  const copyExport = async () => {
-    const pack = [
+  var copyExport = async () => {
+    var pack = [
       '═══ SeeWhy LIVE · PRODUCT AD STUDIO — EXPORT PACK ═══',
       `Product:   ${productName || '—'}`,
       `Desc:       ${productDesc || '—'}`,
@@ -195,11 +195,11 @@ export default function ProductAdStudio() {
     try { await navigator.clipboard.writeText(pack); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
   };
 
-  const busy = uploadMut.isPending || enhanceMut.isPending || generateMut.isPending;
-  const canGenerate = !!style && (productName.trim() || productImage);
+  var busy = uploadMut.isPending || enhanceMut.isPending || generateMut.isPending;
+  var canGenerate = !!style && (productName.trim() || productImage);
 
   // Snapshot of the current ad setup — saved into a reusable AdTemplate
-  const currentSetup = {
+  var currentSetup = {
     product_name: productName,
     product_desc: productDesc,
     style_id: style.id,
@@ -213,11 +213,11 @@ export default function ProductAdStudio() {
   };
 
   // Reload a saved template back into the studio
-  const loadTemplate = (t) => {
+  var loadTemplate = (t) => {
     setProductName(t.product_name || '');
     setProductDesc(t.product_desc || '');
-    const s = STYLE_PRESETS.find((p) => p.id === t.style_id); if (s) setStyle(s);
-    const a = ASPECTS.find((p) => p.id === t.aspect_id); if (a) setAspect(a);
+    var s = STYLE_PRESETS.find((p) => p.id === t.style_id); if (s) setStyle(s);
+    var a = ASPECTS.find((p) => p.id === t.aspect_id); if (a) setAspect(a);
     setShotCount(t.shot_count || 1);
     if (t.effects) setEffects(t.effects);
     if (t.product_image) setProductImage(t.product_image);
@@ -270,7 +270,7 @@ export default function ProductAdStudio() {
         <Section title="2 · Cinematic Style" accent={ORANGE}>
           <div className="grid grid-cols-2 gap-1.5">
             {STYLE_PRESETS.map((s) => {
-              const active = style.id === s.id;
+              var active = style.id === s.id;
               return (
                 <button key={s.id} onClick={() => setStyle(s)}
                   className="flex flex-col gap-1 px-2.5 py-2 rounded-lg text-left transition-all"
@@ -289,7 +289,7 @@ export default function ProductAdStudio() {
           <p className="text-[10px] font-bold uppercase tracking-widest mb-1.5" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>Aspect Ratio</p>
           <div className="flex gap-1.5 mb-3">
             {ASPECTS.map((a) => {
-              const active = aspect.id === a.id;
+              var active = aspect.id === a.id;
               return (
                 <button key={a.id} onClick={() => setAspect(a)}
                   className="px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wide"
@@ -302,7 +302,7 @@ export default function ProductAdStudio() {
           <p className="text-[10px] font-bold uppercase tracking-widest mb-1.5" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>Sequence</p>
           <div className="flex gap-1.5">
             {[1, 2].map((n) => {
-              const active = shotCount === n;
+              var active = shotCount === n;
               return (
                 <button key={n} onClick={() => setShotCount(n)}
                   className="px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wide"

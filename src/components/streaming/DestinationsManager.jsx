@@ -6,38 +6,38 @@ import { Plus, X, Eye, EyeOff, Copy, Trash2, AlertCircle, Lock } from 'lucide-re
 import { toast } from 'sonner';
 import { useVaultPro } from '@/hooks/useVaultPro';
 
-const GOLD = '#FFB800';
-const PLATFORMS = [
+var GOLD = '#FFB800';
+var PLATFORMS = [
   { id: 'youtube', name: 'YouTube', icon: '▶', color: '#FF0000', hint: 'rtmps://a.rtmp.youtube.com/live2' },
   { id: 'twitch', name: 'Twitch', icon: '◉', color: '#9146FF', hint: 'rtmps://live-[region].twitch.tv/app' },
   { id: 'tiktok', name: 'TikTok', icon: '♫', color: '#69C9D0', hint: 'rtmps://ingest-[region].tiktok.com:443/live' },
 ];
 
 export default function DestinationsManager({ userId }) {
-  const { mask } = useVaultPro();
-  const [showForm, setShowForm] = useState(false);
-  const [selectedPlatform, setSelectedPlatform] = useState(null);
-  const [label, setLabel] = useState('');
-  const [streamKey, setStreamKey] = useState('');
-  const [serverUrl, setServerUrl] = useState('');
-  const [bitrate, setBitrate] = useState(3000);
-  const [showKey, setShowKey] = useState(false);
-  const [revealedId, setRevealedId] = useState(null);
-  const qc = useQueryClient();
+  var { mask } = useVaultPro();
+  var [showForm, setShowForm] = useState(false);
+  var [selectedPlatform, setSelectedPlatform] = useState(null);
+  var [label, setLabel] = useState('');
+  var [streamKey, setStreamKey] = useState('');
+  var [serverUrl, setServerUrl] = useState('');
+  var [bitrate, setBitrate] = useState(3000);
+  var [showKey, setShowKey] = useState(false);
+  var [revealedId, setRevealedId] = useState(null);
+  var qc = useQueryClient();
 
-  const { data: destinations = [] } = useQuery({
+  var { data: destinations = [] } = useQuery({
     queryKey: ['destinations', userId],
     queryFn: () => userId ? base44.entities.RTMPDestination.filter({ creator_id: userId }) : Promise.resolve([]),
     enabled: !!userId,
   });
 
-  const createDest = useMutation({
+  var createDest = useMutation({
     mutationFn: async () => {
       if (!selectedPlatform || !streamKey) {
         toast.error('Platform and stream key required');
         return;
       }
-      const platform = PLATFORMS.find(p => p.id === selectedPlatform);
+      var platform = PLATFORMS.find(p => p.id === selectedPlatform);
       await base44.entities.RTMPDestination.create({
         creator_id: userId,
         platform: selectedPlatform,
@@ -66,7 +66,7 @@ export default function DestinationsManager({ userId }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const deleteDest = useMutation({
+  var deleteDest = useMutation({
     mutationFn: (destId) => base44.entities.RTMPDestination.delete(destId),
     onSuccess: () => {
       toast.success('Destination removed');
@@ -75,7 +75,7 @@ export default function DestinationsManager({ userId }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const platform = selectedPlatform ? PLATFORMS.find(p => p.id === selectedPlatform) : null;
+  var platform = selectedPlatform ? PLATFORMS.find(p => p.id === selectedPlatform) : null;
 
   return (
     <div className="space-y-4">
@@ -195,7 +195,7 @@ export default function DestinationsManager({ userId }) {
           </div>
         ) : (
           destinations.map(dest => {
-            const p = PLATFORMS.find(pl => pl.id === dest.platform) || { icon: '◎', color: GOLD, name: 'Custom' };
+            var p = PLATFORMS.find(pl => pl.id === dest.platform) || { icon: '◎', color: GOLD, name: 'Custom' };
             return (
               <div key={dest.id} className="flex items-center justify-between p-3 rounded-lg"
                 style={{ background: '#1A1A1A', border: `1px solid rgba(255,184,0,0.15)` }}>

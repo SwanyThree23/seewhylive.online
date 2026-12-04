@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Zap, MessageSquare, ExternalLink } from 'lucide-react';
 
-const COLLAB_OPPORTUNITIES = [
+var COLLAB_OPPORTUNITIES = [
   {
     id: 1,
     name: 'AI Verse Podcast',
@@ -30,10 +30,10 @@ const COLLAB_OPPORTUNITIES = [
 ];
 
 export default function CollaborationMatcher() {
-  const [interested, setInterested] = useState(new Set());
+  var [interested, setInterested] = useState(new Set());
 
-  const toggleInterest = (id) => {
-    const newSet = new Set(interested);
+  var toggleInterest = (id) => {
+    var newSet = new Set(interested);
     if (newSet.has(id)) {
       newSet.delete(id);
     } else {

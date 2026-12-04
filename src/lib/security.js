@@ -8,9 +8,9 @@
  * Replaces Math.random()-based IDs for peer/session identifiers.
  */
 export function secureId(prefix = 'id') {
-  const buf = new Uint8Array(8);
+  var buf = new Uint8Array(8);
   crypto.getRandomValues(buf);
-  const hex = Array.from(buf).map(b => b.toString(16).padStart(2, '0')).join('');
+  var hex = Array.from(buf).map(b => b.toString(16).padStart(2, '0')).join('');
   return `${prefix}_${Date.now()}_${hex}`;
 }
 
@@ -20,10 +20,10 @@ export function secureId(prefix = 'id') {
  */
 export function isSafeUrl(url) {
   if (!url || typeof url !== 'string') return false;
-  const trimmed = url.trim();
+  var trimmed = url.trim();
   if (trimmed.length > 2048) return false; // reject absurdly long URLs
   try {
-    const parsed = new URL(trimmed);
+    var parsed = new URL(trimmed);
     return parsed.protocol === 'http:' || parsed.protocol === 'https:';
   } catch {
     return false;
@@ -54,7 +54,7 @@ export function isValidPeerId(id) {
  */
 export function sanitizeSignalPayload(payload) {
   if (!payload || typeof payload !== 'object') return {};
-  const { room_id, from_peer, to_peer, signal_type, created_at, ...safe } = payload;
+  var { room_id, from_peer, to_peer, signal_type, created_at, ...safe } = payload;
   return safe;
 }
 
@@ -69,8 +69,8 @@ export class RateLimiter {
   }
 
   allow(key = 'default') {
-    const now = Date.now();
-    const last = this._last.get(key) || 0;
+    var now = Date.now();
+    var last = this._last.get(key) || 0;
     if (now - last < this._interval) return false;
     this._last.set(key, now);
     return true;
@@ -89,11 +89,11 @@ export function safeSrc(url) {
 // Used to protect stream keys and API credentials stored in state / IndexedDB.
 // Key is derived per-session from a 256-bit secret never persisted to disk.
 
-let _vaultKey = null;
+var _vaultKey = null;
 
 async function getVaultKey() {
   if (_vaultKey) return _vaultKey;
-  const raw = crypto.getRandomValues(new Uint8Array(32));
+  var raw = crypto.getRandomValues(new Uint8Array(32));
   _vaultKey = await crypto.subtle.importKey(
     'raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']
   );
@@ -106,11 +106,11 @@ async function getVaultKey() {
  */
 export async function encryptStreamKey(plaintext) {
   if (typeof plaintext !== 'string') throw new TypeError('plaintext must be a string');
-  const key = await getVaultKey();
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encoded = new TextEncoder().encode(plaintext);
-  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
-  const toB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)))
+  var key = await getVaultKey();
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var encoded = new TextEncoder().encode(plaintext);
+  var cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+  var toB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
   return `${toB64(iv)}.${toB64(cipher)}`;
 }
@@ -121,13 +121,13 @@ export async function encryptStreamKey(plaintext) {
  */
 export async function decryptStreamKey(payload) {
   if (typeof payload !== 'string') throw new TypeError('payload must be a string');
-  const [ivB64, cipherB64] = payload.split('.');
+  var [ivB64, cipherB64] = payload.split('.');
   if (!ivB64 || !cipherB64) throw new Error('Invalid vault payload format');
-  const fromB64 = s => Uint8Array.from(
+  var fromB64 = s => Uint8Array.from(
     atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)
   );
-  const key = await getVaultKey();
-  const plain = await crypto.subtle.decrypt(
+  var key = await getVaultKey();
+  var plain = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: fromB64(ivB64) },
     key,
     fromB64(cipherB64)

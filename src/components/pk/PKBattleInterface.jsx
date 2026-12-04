@@ -4,7 +4,7 @@ import { Swords, Trophy, Zap, Timer } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
-const BattleCard = ({ player, score, tips, isWinner }) => (
+var BattleCard = ({ player, score, tips, isWinner }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.9 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -43,19 +43,19 @@ const BattleCard = ({ player, score, tips, isWinner }) => (
 );
 
 export default function PKBattleInterface({ roomId }) {
-  const [timeLeft, setTimeLeft] = useState(180);
+  var [timeLeft, setTimeLeft] = useState(180);
 
-  const { data: battles = [] } = useQuery({
+  var { data: battles = [] } = useQuery({
     queryKey: ['pk-interface-battle', roomId],
     queryFn: () => base44.entities.PKBattle.filter({ room_id: roomId, status: 'active' }),
     enabled: !!roomId,
     refetchInterval: 3000,
   });
 
-  const battle = battles[0] || null;
-  const battleActive = !!battle;
+  var battle = battles[0] || null;
+  var battleActive = !!battle;
 
-  const creator = {
+  var creator = {
     name: battle?.creator_name || 'Creator',
     followers: 0,
     initials: (battle?.creator_name || 'C').slice(0, 2).toUpperCase(),
@@ -63,7 +63,7 @@ export default function PKBattleInterface({ roomId }) {
     tips: battle?.creator_tips || 0,
   };
 
-  const challenger = {
+  var challenger = {
     name: battle?.challenger_name || 'Challenger',
     followers: 0,
     initials: (battle?.challenger_name || 'CH').slice(0, 2).toUpperCase(),
@@ -71,28 +71,28 @@ export default function PKBattleInterface({ roomId }) {
     tips: battle?.challenger_tips || 0,
   };
 
-  const setBattleActive = () => {};
-  const setCreator = () => {};
-  const setChallenger = () => {};
+  var setBattleActive = () => {};
+  var setCreator = () => {};
+  var setChallenger = () => {};
 
   useEffect(() => {
     if (!battle?.started_at) return;
-    const battleDuration = battle.duration_seconds || 180;
-    const elapsed = Math.round((Date.now() - new Date(battle.started_at).getTime()) / 1000);
+    var battleDuration = battle.duration_seconds || 180;
+    var elapsed = Math.round((Date.now() - new Date(battle.started_at).getTime()) / 1000);
     setTimeLeft(Math.max(0, battleDuration - elapsed));
-    const interval = setInterval(() => {
+    var interval = setInterval(() => {
       setTimeLeft(t => Math.max(0, t - 1));
     }, 1000);
     return () => clearInterval(interval);
   }, [battle?.id, battle?.started_at]);
 
-  const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
+  var formatTime = (seconds) => {
+    var mins = Math.floor(seconds / 60);
+    var secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const winner = creator.tips > challenger.tips ? 'creator' : 'challenger';
+  var winner = creator.tips > challenger.tips ? 'creator' : 'challenger';
 
   if (!battleActive) {
     return (

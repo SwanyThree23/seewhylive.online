@@ -7,15 +7,15 @@ import { toast } from 'sonner';
 import { useWebRTCPeers } from '@/hooks/useWebRTCPeers';
 import { useRemoteSpeakingMap } from '@/hooks/useRemoteSpeakingMap';
 
-const GOLD = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var GOLD = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
 
 // Reusable octagonal video cell used throughout the broadcast grid
 function OctCell({ videoRef, stream, label, sublabel, gold, paused, error, connecting, live, role }) {
-  const localRef = useRef(null);
-  const ref = videoRef || localRef;
-  const borderColor = gold ? 'rgba(212,175,55,0.7)' : 'rgba(201,168,76,0.3)';
+  var localRef = useRef(null);
+  var ref = videoRef || localRef;
+  var borderColor = gold ? 'rgba(212,175,55,0.7)' : 'rgba(201,168,76,0.3)';
 
   useEffect(() => {
     if (ref.current && stream) ref.current.srcObject = stream;
@@ -75,40 +75,40 @@ function OctCell({ videoRef, stream, label, sublabel, gold, paused, error, conne
  * - Uses native WebRTC PeerConnection + database sync for roster
  */
 export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStreamHealth, onSpeakingChange }) {
-  const qc = useQueryClient();
-  const localVideoRef = useRef(null);
-  const localStreamRef = useRef(null);
+  var qc = useQueryClient();
+  var localVideoRef = useRef(null);
+  var localStreamRef = useRef(null);
   // Track stream in state so useWebRTCPeers receives it after async init
-  const [localStream, setLocalStream] = useState(null);
-  const { addPeer, removePeer, getPeers, remoteStreams, peerStates, peerUserIds, leaveRoom, announceJoin, selfId } = useWebRTCPeers(roomId, localStream);
+  var [localStream, setLocalStream] = useState(null);
+  var { addPeer, removePeer, getPeers, remoteStreams, peerStates, peerUserIds, leaveRoom, announceJoin, selfId } = useWebRTCPeers(roomId, localStream);
 
   // Real per-peer speaking detection via WebAudio RMS analysis
-  const remoteSpeakingIds = useRemoteSpeakingMap(remoteStreams, peerUserIds);
+  var remoteSpeakingIds = useRemoteSpeakingMap(remoteStreams, peerUserIds);
   useEffect(() => { onSpeakingChange?.(remoteSpeakingIds); }, [remoteSpeakingIds]);
 
   // Stable refs for cleanup closure (avoids stale state captures)
-  const leaveRoomRef = useRef(leaveRoom);
-  const announceJoinRef = useRef(announceJoin);
+  var leaveRoomRef = useRef(leaveRoom);
+  var announceJoinRef = useRef(announceJoin);
   useEffect(() => { leaveRoomRef.current = leaveRoom; }, [leaveRoom]);
   useEffect(() => { announceJoinRef.current = announceJoin; }, [announceJoin]);
 
-  const [localMuted, setLocalMuted] = useState(false);
-  const [localVideoPaused, setLocalVideoPaused] = useState(false);
-  const [participants, setParticipants] = useState([]);
-  const [connecting, setConnecting] = useState(false);
-  const [error, setError] = useState(null);
-  const [screenSharing, setScreenSharing] = useState(false);
-  const screenTrackRef = useRef(null);
-  const mediaInitialized = useRef(false);
+  var [localMuted, setLocalMuted] = useState(false);
+  var [localVideoPaused, setLocalVideoPaused] = useState(false);
+  var [participants, setParticipants] = useState([]);
+  var [connecting, setConnecting] = useState(false);
+  var [error, setError] = useState(null);
+  var [screenSharing, setScreenSharing] = useState(false);
+  var screenTrackRef = useRef(null);
+  var mediaInitialized = useRef(false);
 
   // Fetch ZEGO config & room state
-  const { data: zegoConfig } = useQuery({
+  var { data: zegoConfig } = useQuery({
     queryKey: ['zego-config', userId],
     queryFn: () => base44.entities.ZEGOStream.filter({ host_id: userId, status: 'config' }).then(r => r[0]),
     enabled: !!userId,
   });
 
-  const { data: zegoStream } = useQuery({
+  var { data: zegoStream } = useQuery({
     queryKey: ['zego-active', roomId],
     queryFn: () => base44.entities.ZEGOStream.filter({ room_id: roomId, status: 'live' }, '-created_date', 1).then(r => r[0]),
     enabled: !!roomId,
@@ -116,7 +116,7 @@ export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStrea
   });
 
   // Fetch active participants in room
-  const { data: roomParticipants = [] } = useQuery({
+  var { data: roomParticipants = [] } = useQuery({
     queryKey: ['room-participants', roomId],
     queryFn: () => base44.entities.Participant.filter({ room_id: roomId }),
     enabled: !!roomId,
@@ -124,7 +124,7 @@ export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStrea
   });
 
   // Join signaling mutation
-  const joinSignalingMut = useMutation({
+  var joinSignalingMut = useMutation({
     mutationFn: () => base44.entities.Participant.create({
       room_id: roomId,
       role: isHost ? 'host' : 'viewer',
@@ -137,7 +137,7 @@ export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStrea
   });
 
   // Leave signaling mutation
-  const leaveSignalingMut = useMutation({
+  var leaveSignalingMut = useMutation({
     mutationFn: (participantId) => participantId
       ? base44.entities.Participant.delete(participantId)
       : Promise.resolve(),
@@ -150,12 +150,12 @@ export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStrea
     if (!isHost && zegoStream?.status !== 'live') return;
 
     mediaInitialized.current = true;
-    let mounted = true;
+    var mounted = true;
 
-    const initMedia = async () => {
+    var initMedia = async () => {
       try {
         setConnecting(true);
-        const stream = await navigator.mediaDevices.getUserMedia({
+        var stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true },
           video: { width: { ideal: 1280 }, height: { ideal: 720 } },
         });
@@ -196,9 +196,9 @@ export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStrea
   }, [roomParticipants, userId]);
 
   // Toggle audio
-  const handleToggleMic = () => {
+  var handleToggleMic = () => {
     if (localStreamRef.current) {
-      const audioTrack = localStreamRef.current.getAudioTracks()[0];
+      var audioTrack = localStreamRef.current.getAudioTracks()[0];
       if (audioTrack) {
         audioTrack.enabled = !audioTrack.enabled;
         setLocalMuted(!audioTrack.enabled);
@@ -207,9 +207,9 @@ export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStrea
   };
 
   // Toggle video
-  const handleToggleVideo = () => {
+  var handleToggleVideo = () => {
     if (localStreamRef.current) {
-      const videoTrack = localStreamRef.current.getVideoTracks()[0];
+      var videoTrack = localStreamRef.current.getVideoTracks()[0];
       if (videoTrack) {
         videoTrack.enabled = !videoTrack.enabled;
         setLocalVideoPaused(!videoTrack.enabled);
@@ -218,14 +218,14 @@ export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStrea
   };
 
   // Screen share toggle
-  const handleScreenShare = async () => {
+  var handleScreenShare = async () => {
     if (!localStreamRef.current) return;
     if (screenSharing) {
       screenTrackRef.current?.stop();
       screenTrackRef.current = null;
-      const camTrack = await navigator.mediaDevices.getUserMedia({ video: true }).then(s => s.getVideoTracks()[0]).catch(() => null);
+      var camTrack = await navigator.mediaDevices.getUserMedia({ video: true }).then(s => s.getVideoTracks()[0]).catch(() => null);
       if (camTrack && localStreamRef.current) {
-        const old = localStreamRef.current.getVideoTracks()[0];
+        var old = localStreamRef.current.getVideoTracks()[0];
         if (old) localStreamRef.current.removeTrack(old);
         localStreamRef.current.addTrack(camTrack);
         if (localVideoRef.current) localVideoRef.current.srcObject = localStreamRef.current;
@@ -234,10 +234,10 @@ export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStrea
       toast('Camera restored');
     } else {
       try {
-        const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-        const screenTrack = screenStream.getVideoTracks()[0];
+        var screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        var screenTrack = screenStream.getVideoTracks()[0];
         screenTrackRef.current = screenTrack;
-        const old = localStreamRef.current.getVideoTracks()[0];
+        var old = localStreamRef.current.getVideoTracks()[0];
         if (old) localStreamRef.current.removeTrack(old);
         localStreamRef.current.addTrack(screenTrack);
         if (localVideoRef.current) localVideoRef.current.srcObject = localStreamRef.current;
@@ -251,7 +251,7 @@ export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStrea
   };
 
   // End stream (host only)
-  const endStreamMut = useMutation({
+  var endStreamMut = useMutation({
     mutationFn: () => {
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach(t => t.stop());
@@ -275,24 +275,24 @@ export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStrea
     onError: () => toast.error('Action failed.'),
   });
 
-  const handleEndStream = () => {
+  var handleEndStream = () => {
     if (zegoStream && isHost) {
       endStreamMut.mutate();
     }
   };
 
   // Render video grid
-  const gridLayout = () => {
-    const count = 1 + participants.length; // local + peers
+  var gridLayout = () => {
+    var count = 1 + participants.length; // local + peers
     if (count <= 1) return 'w-full h-full';
     if (count === 2) return 'grid grid-cols-2 gap-2';
     if (count <= 4) return 'grid grid-cols-2 gap-2';
     return 'grid grid-cols-3 gap-2';
   };
 
-  const OCT = 'polygon(29% 0%,71% 0%,100% 29%,100% 71%,71% 100%,29% 100%,0% 71%,0% 29%)';
-  const count = 1 + participants.length;
-  const cellSize = count <= 2 ? 180 : count <= 6 ? 140 : 110;
+  var OCT = 'polygon(29% 0%,71% 0%,100% 29%,100% 71%,71% 100%,29% 100%,0% 71%,0% 29%)';
+  var count = 1 + participants.length;
+  var cellSize = count <= 2 ? 180 : count <= 6 ? 140 : 110;
 
   return (
     <div className="rounded-2xl overflow-hidden flex flex-col h-full" style={{ background: '#0F0F1A', border: '1px solid rgba(201,168,76,0.15)' }}>
@@ -333,11 +333,11 @@ export default function ZEGOLiveRoom({ roomId, userId, userName, isHost, onStrea
 
         {/* Peer Videos — real WebRTC streams, octagonal */}
         {participants.map(p => {
-          const peerId = Array.from(peerUserIds.entries()).find(([, uid]) => uid === p.user_id)?.[0];
-          const peerStream = peerId ? remoteStreams.get(peerId) : undefined;
-          const connState = peerId ? peerStates.get(peerId) : undefined;
-          const initials = (p.name || 'P').slice(0, 2).toUpperCase();
-          const isConnected = connState === 'connected' && !!peerStream;
+          var peerId = Array.from(peerUserIds.entries()).find(([, uid]) => uid === p.user_id)?.[0];
+          var peerStream = peerId ? remoteStreams.get(peerId) : undefined;
+          var connState = peerId ? peerStates.get(peerId) : undefined;
+          var initials = (p.name || 'P').slice(0, 2).toUpperCase();
+          var isConnected = connState === 'connected' && !!peerStream;
           return (
             <OctCell
               key={p.id}

@@ -3,18 +3,18 @@ import { motion } from 'framer-motion';
 import { Youtube, Link as LinkIcon, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function CreatorBridge({ user }) {
-  const [youtubeUrl, setYoutubeUrl] = useState('');
-  const [linked, setLinked] = useState(false);
-  const [error, setError] = useState('');
+  var [youtubeUrl, setYoutubeUrl] = useState('');
+  var [linked, setLinked] = useState(false);
+  var [error, setError] = useState('');
 
-  const handleLinkYouTube = () => {
+  var handleLinkYouTube = () => {
     if (!youtubeUrl.includes('youtube.com/@') && !youtubeUrl.includes('youtube.com/c/')) {
       setError('Please enter a valid YouTube channel URL');
       return;
     }
 
     // Extract channel name
-    const channelName = youtubeUrl.split('@')[1] || youtubeUrl.split('c/')[1];
+    var channelName = youtubeUrl.split('@')[1] || youtubeUrl.split('c/')[1];
     setLinked(true);
     setError('');
     setTimeout(() => setYoutubeUrl(''), 500);

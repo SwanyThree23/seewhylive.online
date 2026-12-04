@@ -2,7 +2,7 @@ import { useRef, useCallback, useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { secureId, isValidPeerId, sanitizeSignalPayload, LIMITS } from '@/lib/security';
 
-const ICE_SERVERS = {
+var ICE_SERVERS = {
   iceServers: [
     { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
     { urls: ['stun:stun.cloudflare.com:3478'] },
@@ -14,8 +14,8 @@ const ICE_SERVERS = {
   iceCandidatePoolSize: 10,
 };
 
-const ICE_TIMEOUT_MS = 30_000; // give up on ICE gathering after 30 s
-const VALID_SIGNAL_TYPES = new Set(['peer_join', 'offer', 'answer', 'ice', 'peer_left']);
+var ICE_TIMEOUT_MS = 30_000; // give up on ICE gathering after 30 s
+var VALID_SIGNAL_TYPES = new Set(['peer_join', 'offer', 'answer', 'ice', 'peer_left']);
 
 /**
  * Full WebRTC peer mesh for multi-user live rooms.
@@ -32,14 +32,14 @@ const VALID_SIGNAL_TYPES = new Set(['peer_join', 'offer', 'answer', 'ice', 'peer
  * @param {{ onPeerStateChange?: (peerId: string, state: string) => void }} [opts]
  */
 export function useWebRTCPeers(roomId, localStream, { onPeerStateChange } = {}) {
-  const peersRef = useRef(new Map()); // peerId → { pc, stream, iceTimer, reconnectTimer }
-  const localStreamRef = useRef(localStream);
-  const [remoteStreams, setRemoteStreams] = useState(new Map());
-  const [peerStates, setPeerStates] = useState(new Map());
-  const [peerUserIds, setPeerUserIds] = useState(new Map());
+  var peersRef = useRef(new Map()); // peerId → { pc, stream, iceTimer, reconnectTimer }
+  var localStreamRef = useRef(localStream);
+  var [remoteStreams, setRemoteStreams] = useState(new Map());
+  var [peerStates, setPeerStates] = useState(new Map());
+  var [peerUserIds, setPeerUserIds] = useState(new Map());
   // Crypto-secure self ID — not guessable, not forgeable by remote peers
-  const selfIdRef = useRef(secureId('peer'));
-  const onPeerStateChangeRef = useRef(onPeerStateChange);
+  var selfIdRef = useRef(secureId('peer'));
+  var onPeerStateChangeRef = useRef(onPeerStateChange);
   useEffect(() => { onPeerStateChangeRef.current = onPeerStateChange; }, [onPeerStateChange]);
 
   useEffect(() => {
@@ -47,9 +47,9 @@ export function useWebRTCPeers(roomId, localStream, { onPeerStateChange } = {}) 
     // Replace tracks on existing connections when stream changes
     peersRef.current.forEach(({ pc }) => {
       if (!localStream) return;
-      const senders = pc.getSenders();
+      var senders = pc.getSenders();
       localStream.getTracks().forEach(track => {
-        const sender = senders.find(s => s.track?.kind === track.kind);
+        var sender = senders.find(s => s.track?.kind === track.kind);
         if (sender) sender.replaceTrack(track).catch(() => {});
       });
     });
@@ -59,12 +59,12 @@ export function useWebRTCPeers(roomId, localStream, { onPeerStateChange } = {}) 
   useEffect(() => {
     if (!roomId) return;
 
-    const unsub = base44.entities.ZEGOStream.subscribe(async (event) => {
-      const msg = event.data;
+    var unsub = base44.entities.ZEGOStream.subscribe(async (event) => {
+      var msg = event.data;
       if (!msg || msg.room_id !== roomId) return;
 
       // Reject messages from self
-      const from = msg.from_peer;
+      var from = msg.from_peer;
       if (from === selfIdRef.current) return;
 
       // Whitelist-only signal types
@@ -105,8 +105,8 @@ export function useWebRTCPeers(roomId, localStream, { onPeerStateChange } = {}) 
   }, [roomId]);
 
   // Send signals with explicit field mapping — no ...payload spread to prevent field injection
-  const sendSignal = useCallback((toPeer, signalType, payload = {}) => {
-    const safe = sanitizeSignalPayload(payload);
+  var sendSignal = useCallback((toPeer, signalType, payload = {}) => {
+    var safe = sanitizeSignalPayload(payload);
     base44.entities.ZEGOStream.create({
       room_id: roomId,
       from_peer: selfIdRef.current,
@@ -119,11 +119,11 @@ export function useWebRTCPeers(roomId, localStream, { onPeerStateChange } = {}) 
     }).catch(() => {});
   }, [roomId]);
 
-  const createPeerConnection = useCallback((peerId) => {
+  var createPeerConnection = useCallback((peerId) => {
     if (peersRef.current.has(peerId)) return peersRef.current.get(peerId).pc;
 
-    const pc = new RTCPeerConnection(ICE_SERVERS);
-    const remoteStream = new MediaStream();
+    var pc = new RTCPeerConnection(ICE_SERVERS);
+    var remoteStream = new MediaStream();
 
     // Add local tracks
     if (localStreamRef.current) {
@@ -146,7 +146,7 @@ export function useWebRTCPeers(roomId, localStream, { onPeerStateChange } = {}) 
     };
 
     // ICE gathering timeout — close stuck connections after 30 s
-    const iceTimer = setTimeout(() => {
+    var iceTimer = setTimeout(() => {
       if (pc.iceConnectionState === 'checking' || pc.iceConnectionState === 'new') {
         removePeer(peerId);
       }
@@ -154,10 +154,10 @@ export function useWebRTCPeers(roomId, localStream, { onPeerStateChange } = {}) 
 
     // Connection state changes — 'disconnected' can self-heal; give it 8s before removing
     pc.onconnectionstatechange = () => {
-      const state = pc.connectionState;
+      var state = pc.connectionState;
       setPeerStates(prev => new Map(prev).set(peerId, state));
       try { onPeerStateChangeRef.current?.(peerId, state); } catch {}
-      const entry = peersRef.current.get(peerId);
+      var entry = peersRef.current.get(peerId);
       if (state === 'connected') {
         clearTimeout(iceTimer);
         if (entry) { clearTimeout(entry.reconnectTimer); entry.reconnectTimer = null; }
@@ -187,10 +187,10 @@ export function useWebRTCPeers(roomId, localStream, { onPeerStateChange } = {}) 
   }, [sendSignal]);
 
   // Initiate connection (we are the offerer)
-  const addPeer = useCallback(async (peerId) => {
-    const pc = createPeerConnection(peerId);
+  var addPeer = useCallback(async (peerId) => {
+    var pc = createPeerConnection(peerId);
     try {
-      const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+      var offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
       await pc.setLocalDescription(offer);
       sendSignal(peerId, 'offer', { sdp: offer });
     } catch (err) {
@@ -199,30 +199,30 @@ export function useWebRTCPeers(roomId, localStream, { onPeerStateChange } = {}) 
     return pc;
   }, [createPeerConnection, sendSignal]);
 
-  const handleIncomingOffer = useCallback(async (fromPeer, sdp) => {
-    const pc = createPeerConnection(fromPeer);
+  var handleIncomingOffer = useCallback(async (fromPeer, sdp) => {
+    var pc = createPeerConnection(fromPeer);
     await pc.setRemoteDescription(new RTCSessionDescription(sdp));
-    const answer = await pc.createAnswer();
+    var answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     sendSignal(fromPeer, 'answer', { sdp: answer });
   }, [createPeerConnection, sendSignal]);
 
-  const handleIncomingAnswer = useCallback(async (fromPeer, sdp) => {
-    const entry = peersRef.current.get(fromPeer);
+  var handleIncomingAnswer = useCallback(async (fromPeer, sdp) => {
+    var entry = peersRef.current.get(fromPeer);
     if (entry?.pc) {
       await entry.pc.setRemoteDescription(new RTCSessionDescription(sdp)).catch(() => {});
     }
   }, []);
 
-  const handleIncomingICE = useCallback(async (fromPeer, candidate) => {
-    const entry = peersRef.current.get(fromPeer);
+  var handleIncomingICE = useCallback(async (fromPeer, candidate) => {
+    var entry = peersRef.current.get(fromPeer);
     if (entry?.pc && candidate) {
       await entry.pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(() => {});
     }
   }, []);
 
-  const removePeer = useCallback((peerId) => {
-    const entry = peersRef.current.get(peerId);
+  var removePeer = useCallback((peerId) => {
+    var entry = peersRef.current.get(peerId);
     if (entry) {
       clearTimeout(entry.iceTimer);
       clearTimeout(entry.reconnectTimer);
@@ -234,15 +234,15 @@ export function useWebRTCPeers(roomId, localStream, { onPeerStateChange } = {}) 
     setPeerUserIds(prev => { const m = new Map(prev); m.delete(peerId); return m; });
   }, []);
 
-  const getPeers = useCallback(() => {
+  var getPeers = useCallback(() => {
     return Array.from(peersRef.current.entries()).map(([id, { pc }]) => ({ id, connection: pc }));
   }, []);
 
-  const announceJoin = useCallback((userId) => {
+  var announceJoin = useCallback((userId) => {
     sendSignal(null, 'peer_join', userId ? { user_id: String(userId) } : {});
   }, [sendSignal]);
 
-  const leaveRoom = useCallback(() => {
+  var leaveRoom = useCallback(() => {
     sendSignal(null, 'peer_left', {});
     peersRef.current.forEach(({ pc, iceTimer, reconnectTimer }) => { clearTimeout(iceTimer); clearTimeout(reconnectTimer); pc.close(); });
     peersRef.current.clear();

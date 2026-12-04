@@ -6,11 +6,11 @@ import { Controller, FormProvider, useFormContext } from "react-hook-form";
 import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
 
-const Form = FormProvider
+var Form = FormProvider
 
-const FormFieldContext = React.createContext({})
+var FormFieldContext = React.createContext({})
 
-const FormField = (
+var FormField = (
   {
     ...props
   }
@@ -22,18 +22,18 @@ const FormField = (
   );
 }
 
-const useFormField = () => {
-  const fieldContext = React.useContext(FormFieldContext)
-  const itemContext = React.useContext(FormItemContext)
-  const { getFieldState, formState } = useFormContext()
+var useFormField = () => {
+  var fieldContext = React.useContext(FormFieldContext)
+  var itemContext = React.useContext(FormItemContext)
+  var { getFieldState, formState } = useFormContext()
 
-  const fieldState = getFieldState(fieldContext.name, formState)
+  var fieldState = getFieldState(fieldContext.name, formState)
 
   if (!fieldContext) {
     throw new Error("useFormField should be used within <FormField>")
   }
 
-  const { id } = itemContext
+  var { id } = itemContext
 
   return {
     id,
@@ -45,10 +45,10 @@ const useFormField = () => {
   }
 }
 
-const FormItemContext = React.createContext({})
+var FormItemContext = React.createContext({})
 
-const FormItem = React.forwardRef(({ className, ...props }, ref) => {
-  const id = React.useId()
+var FormItem = React.forwardRef(({ className, ...props }, ref) => {
+  var id = React.useId()
 
   return (
     (<FormItemContext.Provider value={{ id }}>
@@ -58,8 +58,8 @@ const FormItem = React.forwardRef(({ className, ...props }, ref) => {
 })
 FormItem.displayName = "FormItem"
 
-const FormLabel = React.forwardRef(({ className, ...props }, ref) => {
-  const { error, formItemId } = useFormField()
+var FormLabel = React.forwardRef(({ className, ...props }, ref) => {
+  var { error, formItemId } = useFormField()
 
   return (
     (<Label
@@ -71,8 +71,8 @@ const FormLabel = React.forwardRef(({ className, ...props }, ref) => {
 })
 FormLabel.displayName = "FormLabel"
 
-const FormControl = React.forwardRef(({ ...props }, ref) => {
-  const { error, formItemId, formDescriptionId, formMessageId } = useFormField()
+var FormControl = React.forwardRef(({ ...props }, ref) => {
+  var { error, formItemId, formDescriptionId, formMessageId } = useFormField()
 
   return (
     (<Slot
@@ -89,8 +89,8 @@ const FormControl = React.forwardRef(({ ...props }, ref) => {
 })
 FormControl.displayName = "FormControl"
 
-const FormDescription = React.forwardRef(({ className, ...props }, ref) => {
-  const { formDescriptionId } = useFormField()
+var FormDescription = React.forwardRef(({ className, ...props }, ref) => {
+  var { formDescriptionId } = useFormField()
 
   return (
     (<p
@@ -102,9 +102,9 @@ const FormDescription = React.forwardRef(({ className, ...props }, ref) => {
 })
 FormDescription.displayName = "FormDescription"
 
-const FormMessage = React.forwardRef(({ className, children, ...props }, ref) => {
-  const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message) : children
+var FormMessage = React.forwardRef(({ className, children, ...props }, ref) => {
+  var { error, formMessageId } = useFormField()
+  var body = error ? String(error?.message) : children
 
   if (!body) {
     return null

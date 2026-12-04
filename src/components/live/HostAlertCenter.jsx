@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 
-let alertIdCounter = 0;
-const alertListeners = new Set();
+var alertIdCounter = 0;
+var alertListeners = new Set();
 
 export function fireAlert(alert) {
   alertListeners.forEach(fn => fn({ ...alert, id: ++alertIdCounter, ts: Date.now() }));
@@ -29,7 +29,7 @@ export default function HostAlertCenter() {
 
   var dismiss = function(id) { setAlerts(function(prev) { return prev.filter(function(a) { return a.id !== id; }); }); };
 
-  const typeStyle = {
+  var typeStyle = {
     tip: { bg: 'from-yellow-900/90 to-amber-900/70', border: 'border-[#FFB800]', icon: '💰', iconColor: '#FFB800' },
     sub: { bg: 'from-[#8B5CF6]/90 to-[#8B5CF6]/70', border: 'border-[#8B5CF6]', icon: '⭐', iconColor: '#8B5CF6' },
     stage: { bg: 'from-blue-900/90 to-[#00F5FF]/70', border: 'border-[#00F5FF]', icon: '🎤', iconColor: '#00F5FF' },
@@ -49,7 +49,7 @@ export default function HostAlertCenter() {
       {historyLog.length > 0 && (
         <div className="pointer-events-auto flex justify-end">
           <button
-            onClick={() => setShowHistory(v => { const n = !v; try { localStorage.setItem('alert_history_open', String(n)); } catch {} return n; })}
+            onClick={() => setShowHistory(v => { var n = !v; try { localStorage.setItem('alert_history_open', String(n)); } catch {} return n; })}
             className="text-[9px] px-2 py-1 rounded border border-white/10 hover:bg-white/10 text-white/30 hover:text-white/60"
           >
             {showHistory ? 'Hide' : `History (${historyLog.length})`}
@@ -68,7 +68,7 @@ export default function HostAlertCenter() {
             style={{ background: 'rgba(7,7,15,0.95)', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(12px)', maxHeight: 220, overflowY: 'auto' }}
           >
             {historyLog.map(a => {
-              const s = typeStyle[a.type] || typeStyle.tip;
+              var s = typeStyle[a.type] || typeStyle.tip;
               return (
                 <div key={a.id} className="flex items-center gap-2 px-3 py-2 border-b border-white/5 last:border-b-0">
                   <span className="text-sm">{s.icon}</span>
@@ -86,7 +86,7 @@ export default function HostAlertCenter() {
 
       <AnimatePresence>
         {alerts.map(alert => {
-          const style = typeStyle[alert.type] || typeStyle.tip;
+          var style = typeStyle[alert.type] || typeStyle.tip;
           return (
             <motion.div
               key={alert.id}

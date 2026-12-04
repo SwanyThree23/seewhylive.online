@@ -2,11 +2,11 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { MicOff, Volume2 } from 'lucide-react';
 
-const HEX = 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)';
-const GOLD = '#d4af37';
-const CYAN = '#00FFFF';
-const MAROON = '#5c2035';
-const RED = '#EF4444';
+var HEX = 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)';
+var GOLD = '#d4af37';
+var CYAN = '#00FFFF';
+var MAROON = '#5c2035';
+var RED = '#EF4444';
 
 function Waveform({ color }) {
   return (
@@ -24,12 +24,12 @@ function Waveform({ color }) {
 }
 
 function HexTile({ participant, isHost, isSpeaking }) {
-  const name = participant?.name || participant?.full_name || 'Guest';
-  const avatarUrl = participant?.avatar_url || participant?.thumbnail_url;
-  const isMuted = participant?.is_muted ?? false;
-  const role = participant?.role || (isHost ? 'Host' : 'Member');
-  const borderColor = isHost ? GOLD : isSpeaking ? CYAN : MAROON;
-  const initial = name.charAt(0).toUpperCase();
+  var name = participant?.name || participant?.full_name || 'Guest';
+  var avatarUrl = participant?.avatar_url || participant?.thumbnail_url;
+  var isMuted = participant?.is_muted ?? false;
+  var role = participant?.role || (isHost ? 'Host' : 'Member');
+  var borderColor = isHost ? GOLD : isSpeaking ? CYAN : MAROON;
+  var initial = name.charAt(0).toUpperCase();
 
   return (
     <div className="flex flex-col items-center gap-1.5">
@@ -75,7 +75,7 @@ function HexTile({ participant, isHost, isSpeaking }) {
 }
 
 export default function HexagonalStageGrid({ participants = [], speakingId = null, hostId = null, maxParticipants = 20 }) {
-  const stageCount = participants.length;
+  var stageCount = participants.length;
 
   return (
     <div className="space-y-3">

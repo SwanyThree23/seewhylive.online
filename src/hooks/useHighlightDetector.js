@@ -13,11 +13,11 @@ import { useRef, useCallback, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
-const HYPE_THRESHOLD = 75;         // % hype needed to trigger
-const SENTIMENT_THRESHOLD = 0.65;  // 0-1 positive ratio
-const COOLDOWN_MS = 3 * 60 * 1000; // 3 minutes
-const CHECK_INTERVAL_MS = 10_000;  // check every 10 seconds
-const CLIP_DURATION = 30;          // seconds
+var HYPE_THRESHOLD = 75;         // % hype needed to trigger
+var SENTIMENT_THRESHOLD = 0.65;  // 0-1 positive ratio
+var COOLDOWN_MS = 3 * 60 * 1000; // 3 minutes
+var CHECK_INTERVAL_MS = 10_000;  // check every 10 seconds
+var CLIP_DURATION = 30;          // seconds
 
 /**
  * Computes a simple positive-sentiment ratio from recent chat messages.
@@ -25,36 +25,36 @@ const CLIP_DURATION = 30;          // seconds
  */
 function computeSentiment(messages) {
   if (!messages.length) return 0;
-  const POSITIVE = /🔥|❤️|🚀|💎|👑|💯|😍|🤩|🥳|hype|lit|fire|go|lets go|lfg|amazing|great|love|yes|wow|incredible|🎉|⚡|🏆|💪|🙌/i;
-  const NEGATIVE = /trash|garbage|boring|bad|hate|awful|stop|toxic|spam|dead|🤮|💀|😴|👎/i;
-  let pos = 0, neg = 0;
+  var POSITIVE = /🔥|❤️|🚀|💎|👑|💯|😍|🤩|🥳|hype|lit|fire|go|lets go|lfg|amazing|great|love|yes|wow|incredible|🎉|⚡|🏆|💪|🙌/i;
+  var NEGATIVE = /trash|garbage|boring|bad|hate|awful|stop|toxic|spam|dead|🤮|💀|😴|👎/i;
+  var pos = 0, neg = 0;
   messages.slice(-30).forEach(m => {
     if (POSITIVE.test(m.content)) pos++;
     else if (NEGATIVE.test(m.content)) neg++;
   });
-  const total = Math.max(1, pos + neg);
+  var total = Math.max(1, pos + neg);
   return pos / total;
 }
 
 export function useHighlightDetector({ partyId, roomId, isHost, user, messages, hypeLevel, elapsedSeconds, getClipBlobUrl }) {
-  const lastClipRef = useRef(0);
-  const savingRef = useRef(false);
+  var lastClipRef = useRef(0);
+  var savingRef = useRef(false);
   // Holds the most recently extracted local clip blob URL so callers can offer a download
-  const latestClipUrlRef = useRef(null);
+  var latestClipUrlRef = useRef(null);
 
-  const triggerHighlightClip = useCallback(async (sentiment) => {
+  var triggerHighlightClip = useCallback(async (sentiment) => {
     if (!isHost || !user || !roomId) return;
     if (savingRef.current) return;
-    const now = Date.now();
+    var now = Date.now();
     if (now - lastClipRef.current < COOLDOWN_MS) return;
 
     savingRef.current = true;
     lastClipRef.current = now;
 
-    const title = `🔥 Auto-Highlight · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    var title = `🔥 Auto-Highlight · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 
     // Extract local clip from rolling buffer if a recorder is running
-    const localBlobUrl = typeof getClipBlobUrl === 'function' ? getClipBlobUrl(CLIP_DURATION) : null;
+    var localBlobUrl = typeof getClipBlobUrl === 'function' ? getClipBlobUrl(CLIP_DURATION) : null;
     if (localBlobUrl) {
       latestClipUrlRef.current = localBlobUrl;
     }
@@ -68,7 +68,7 @@ export function useHighlightDetector({ partyId, roomId, isHost, user, messages, 
         action: {
           label: 'Download',
           onClick: () => {
-            const a = document.createElement('a');
+            var a = document.createElement('a');
             a.href = localBlobUrl;
             a.download = `highlight-${Date.now()}.webm`;
             document.body.appendChild(a);
@@ -116,8 +116,8 @@ export function useHighlightDetector({ partyId, roomId, isHost, user, messages, 
 
   useEffect(() => {
     if (!isHost || !partyId) return;
-    const interval = setInterval(() => {
-      const sentiment = computeSentiment(messages);
+    var interval = setInterval(() => {
+      var sentiment = computeSentiment(messages);
       if (hypeLevel >= HYPE_THRESHOLD && sentiment >= SENTIMENT_THRESHOLD) {
         triggerHighlightClip(sentiment);
       }

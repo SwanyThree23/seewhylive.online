@@ -7,19 +7,19 @@ import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
 import NativeSelect from '../shared/NativeSelect';
 
-const inputStyle = {
+var inputStyle = {
   width: '100%', padding: '10px 14px', background: 'rgba(3,3,10,0.85)',
   border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff',
   fontSize: 13, outline: 'none', boxSizing: 'border-box', fontFamily: 'Barlow Condensed, sans-serif',
 };
 
-const GOAL_ICONS = { tips: '💰', subscribers: '⭐', viewers: '👁', messages: '💬', custom: '🎯' };
-const GOAL_COLORS = ['#ffb800', '#00F5FF', '#8B5CF6', '#00FF88', '#FF8C00', '#FF8C00'];
+var GOAL_ICONS = { tips: '💰', subscribers: '⭐', viewers: '👁', messages: '💬', custom: '🎯' };
+var GOAL_COLORS = ['#ffb800', '#00F5FF', '#8B5CF6', '#00FF88', '#FF8C00', '#FF8C00'];
 
 function GoalBar({ goal, onUpdate, isCreator }) {
-  const pct = Math.min(100, ((goal.current_amount || 0) / goal.target_amount) * 100);
-  const isComplete = pct >= 100;
-  const prevPct = React.useRef(pct);
+  var pct = Math.min(100, ((goal.current_amount || 0) / goal.target_amount) * 100);
+  var isComplete = pct >= 100;
+  var prevPct = React.useRef(pct);
 
   useEffect(() => {
     if (pct >= 100 && prevPct.current < 100) {
@@ -86,11 +86,11 @@ function GoalBar({ goal, onUpdate, isCreator }) {
 }
 
 export default function StreamerGoalsWidget({ creatorId, roomId, isCreator, embedded = false }) {
-  const qc = useQueryClient();
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ title: '', description: '', goal_type: 'tips', target_amount: 100, reward_text: '', color: '#ffb800' });
+  var qc = useQueryClient();
+  var [showForm, setShowForm] = useState(false);
+  var [form, setForm] = useState({ title: '', description: '', goal_type: 'tips', target_amount: 100, reward_text: '', color: '#ffb800' });
 
-  const { data: goals = [] } = useQuery({
+  var { data: goals = [] } = useQuery({
     queryKey: ['streamer-goals', creatorId, roomId],
     queryFn: () => base44.entities.StreamerGoal.filter(
       roomId ? { creator_id: creatorId, room_id: roomId, status: 'active' } : { creator_id: creatorId, status: 'active' },
@@ -102,7 +102,7 @@ export default function StreamerGoalsWidget({ creatorId, roomId, isCreator, embe
 
   // Real-time subscription
   useEffect(() => {
-    const unsub = base44.entities.StreamerGoal.subscribe((event) => {
+    var unsub = base44.entities.StreamerGoal.subscribe((event) => {
       if (event.data?.creator_id === creatorId) {
         qc.invalidateQueries({ queryKey: ['streamer-goals', creatorId, roomId] });
       }
@@ -110,7 +110,7 @@ export default function StreamerGoalsWidget({ creatorId, roomId, isCreator, embe
     return unsub;
   }, [creatorId, roomId]);
 
-  const createMutation = useMutation({
+  var createMutation = useMutation({
     mutationFn: (data) => base44.entities.StreamerGoal.create(data),
     onSuccess: (goal) => {
       qc.invalidateQueries({ queryKey: ['streamer-goals'] });
@@ -128,24 +128,24 @@ export default function StreamerGoalsWidget({ creatorId, roomId, isCreator, embe
     onError: () => toast.error('Action failed.'),
   });
 
-  const updateMutation = useMutation({
+  var updateMutation = useMutation({
     mutationFn: ({ id, amount }) => base44.entities.StreamerGoal.update(id, { current_amount: amount }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['streamer-goals'] }),
     onError: () => toast.error('Action failed.'),
   });
 
-  const deleteMutation = useMutation({
+  var deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.StreamerGoal.delete(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['streamer-goals'] }),
     onError: () => toast.error('Action failed.'),
   });
 
-  const handleCreate = () => {
+  var handleCreate = () => {
     if (!form.title || !form.target_amount) return toast.error('Title and target required');
     createMutation.mutate({ ...form, creator_id: creatorId, room_id: roomId || null, status: 'active' });
   };
 
-  const containerStyle = embedded
+  var containerStyle = embedded
     ? { display: 'flex', flexDirection: 'column', gap: 12 }
     : { minHeight: '100vh', background: '#03030A', color: '#fff', padding: 16, maxWidth: 672, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20, fontFamily: 'Barlow Condensed, sans-serif' };
 

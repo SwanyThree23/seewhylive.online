@@ -5,27 +5,27 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Copy, Radio } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 /**
  * Wraps any Go Live button with ZEGOCLOUD session setup.
  * Usage: <ZEGOGoLiveFlow roomId={roomId} userId={user?.id} onLive={fn} children={<button>Go Live</button>} />
  */
 export default function ZEGOGoLiveFlow({ roomId, userId, onLive, children }) {
-  const [connecting, setConnecting] = useState(false);
-  const [zegoRoomId, setZegoRoomId] = useState(null);
-  const [streamSessionId, setStreamSessionId] = useState(null);
-  const qc = useQueryClient();
+  var [connecting, setConnecting] = useState(false);
+  var [zegoRoomId, setZegoRoomId] = useState(null);
+  var [streamSessionId, setStreamSessionId] = useState(null);
+  var qc = useQueryClient();
 
-  const goLiveMut = useMutation({
+  var goLiveMut = useMutation({
     mutationFn: async () => {
-      const ts = Date.now();
-      const zrId = `seewhy_${roomId}_${ts}`;
+      var ts = Date.now();
+      var zrId = `seewhy_${roomId}_${ts}`;
       setZegoRoomId(zrId);
 
       // Create ZEGO stream record
-      const record = await base44.entities.ZEGOStream.create({
+      var record = await base44.entities.ZEGOStream.create({
         room_id: roomId,
         host_id: userId,
         zego_room_id: zrId,
@@ -59,7 +59,7 @@ export default function ZEGOGoLiveFlow({ roomId, userId, onLive, children }) {
     onError: () => { setConnecting(false); toast.error('Failed to start stream. Please try again.'); },
   });
 
-  const handleGoLive = () => {
+  var handleGoLive = () => {
     setConnecting(true);
     goLiveMut.mutate();
   };

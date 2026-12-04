@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { Settings } from 'lucide-react';
 
-const G = '#FFB800';
-const BG = '#03030A';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var BG = '#03030A';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function AdvancedEncoderSettings({ onApply }) {
-  const [bitrate, setBitrate] = useState(2500);
-  const [fps, setFps] = useState(30);
-  const [resolution, setResolution] = useState('720p');
+  var [bitrate, setBitrate] = useState(2500);
+  var [fps, setFps] = useState(30);
+  var [resolution, setResolution] = useState('720p');
 
   return (
     <div className="rounded-xl p-4" style={{ background: BG, border: `1px solid ${G}33`, ...T }}>

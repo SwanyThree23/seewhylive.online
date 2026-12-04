@@ -3,17 +3,17 @@ import { base44 } from '@/api/base44Client';
 import { CreditCard, Crown, Loader2, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
-const TIERS = [
+var TIERS = [
   { id: 'bronze', label: 'Bronze', price: 1.00, color: '#cd7f32', description: 'Support your creator' },
   { id: 'silver', label: 'Silver', price: 5.00, color: '#C0C0C0', description: 'Exclusive badge + early access' },
   { id: 'gold',   label: 'Gold',   price: 15.00, color: '#ffb800', description: 'All perks + private room access' },
 ];
 
 export default function StripeSubscribeButton({ creatorId, creatorName, currentUserId }) {
-  const [loading, setLoading] = useState(null);
-  const [success, setSuccess] = useState(null);
+  var [loading, setLoading] = useState(null);
+  var [success, setSuccess] = useState(null);
 
-  const handleSubscribe = async (tier) => {
+  var handleSubscribe = async (tier) => {
     if (!currentUserId) {
       toast.error('Please log in to subscribe');
       return;

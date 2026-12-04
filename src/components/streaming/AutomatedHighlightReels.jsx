@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Sparkles, Play, Share2, Trash2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const HighlightCard = ({ highlight, onDelete, onShare }) => (
+var HighlightCard = ({ highlight, onDelete, onShare }) => (
   <motion.div
     initial={{ opacity: 0, scale: 0.9 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -66,19 +66,19 @@ const HighlightCard = ({ highlight, onDelete, onShare }) => (
 );
 
 export default function AutomatedHighlightReels({ streamSession }) {
-  const qc = useQueryClient();
-  const [generating, setGenerating] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
+  var qc = useQueryClient();
+  var [generating, setGenerating] = useState(false);
+  var [showSettings, setShowSettings] = useState(false);
 
   // Load highlights from DB (filtered by clip_type or just all clips for this session)
-  const { data: highlights = [], isLoading } = useQuery({
+  var { data: highlights = [], isLoading } = useQuery({
     queryKey: ['stream-highlights', streamSession?.id],
     queryFn: () => base44.entities.StreamClip.filter({ stream_session_id: streamSession.id }),
     enabled: !!streamSession?.id,
     refetchInterval: 15_000,
   });
 
-  const handleGenerateHighlights = async () => {
+  var handleGenerateHighlights = async () => {
     if (!streamSession?.id) { toast.error('No active stream session'); return; }
     setGenerating(true);
     try {
@@ -108,7 +108,7 @@ export default function AutomatedHighlightReels({ streamSession }) {
     }
   };
 
-  const handleDelete = async (id) => {
+  var handleDelete = async (id) => {
     try {
       await base44.entities.StreamClip.delete(id);
       qc.invalidateQueries({ queryKey: ['stream-highlights', streamSession?.id] });
@@ -118,8 +118,8 @@ export default function AutomatedHighlightReels({ streamSession }) {
     }
   };
 
-  const handleShare = (highlight) => {
-    const url = highlight.clip_url || `${window.location.origin}/clips/${highlight.id}`;
+  var handleShare = (highlight) => {
+    var url = highlight.clip_url || `${window.location.origin}/clips/${highlight.id}`;
     navigator.clipboard.writeText(url).then(() => toast.success('Share link copied!')).catch(() => toast.error('Copy failed.'));
   };
 

@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Scissors, Loader2, Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
-const CLIP_TRIGGERS = [
+var CLIP_TRIGGERS = [
   { label: 'Peak Moments (High Chat Activity)', value: 'peak' },
   { label: 'Viral Clips (Trending Keywords)', value: 'viral' },
   { label: 'Achievements & Milestones', value: 'achievements' },
@@ -14,20 +14,20 @@ const CLIP_TRIGGERS = [
 ];
 
 export default function AutomatedClipGenerator({ streamSession, isLive }) {
-  const qc = useQueryClient();
-  const [generating, setGenerating] = useState(false);
-  const [selectedTriggers, setSelectedTriggers] = useState(['peak']);
-  const [copied, setCopied] = useState(null);
+  var qc = useQueryClient();
+  var [generating, setGenerating] = useState(false);
+  var [selectedTriggers, setSelectedTriggers] = useState(['peak']);
+  var [copied, setCopied] = useState(null);
 
   // Load persisted clips from DB
-  const { data: clips = [] } = useQuery({
+  var { data: clips = [] } = useQuery({
     queryKey: ['stream-clips', streamSession?.id],
     queryFn: () => base44.entities.StreamClip.filter({ stream_session_id: streamSession.id }),
     enabled: !!streamSession?.id,
     refetchInterval: isLive ? 8000 : false,
   });
 
-  const handleGenerateClip = async () => {
+  var handleGenerateClip = async () => {
     if (!streamSession?.id) { toast.error('No active stream session'); return; }
     setGenerating(true);
     try {
@@ -55,8 +55,8 @@ export default function AutomatedClipGenerator({ streamSession, isLive }) {
     }
   };
 
-  const handleCopyUrl = (clip) => {
-    const shareUrl = clip.clip_url || `${window.location.origin}/clips/${clip.id}`;
+  var handleCopyUrl = (clip) => {
+    var shareUrl = clip.clip_url || `${window.location.origin}/clips/${clip.id}`;
     navigator.clipboard.writeText(shareUrl).then(() => {
       setCopied(clip.id);
       setTimeout(() => setCopied(null), 2000);

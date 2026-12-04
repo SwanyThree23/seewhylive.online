@@ -7,16 +7,16 @@ import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
 
 export default function QuickTip({ recipientId, recipientName, onTipSent }) {
-  const [selectedAmount, setSelectedAmount] = useState(null);
-  const [pendingAmount, setPendingAmount] = useState(null);
-  const queryClient = useQueryClient();
+  var [selectedAmount, setSelectedAmount] = useState(null);
+  var [pendingAmount, setPendingAmount] = useState(null);
+  var queryClient = useQueryClient();
 
-  const quickAmounts = [1, 5, 10, 25, 50, 100];
+  var quickAmounts = [1, 5, 10, 25, 50, 100];
 
-  const tipMutation = useMutation({
+  var tipMutation = useMutation({
     mutationFn: async (amount) => {
       // Create transaction
-      const transaction = await base44.entities.Transaction.create({
+      var transaction = await base44.entities.Transaction.create({
         sender_id: (await base44.auth.me()).id,
         recipient_id: recipientId,
         transaction_type: 'direct_support',
@@ -27,15 +27,15 @@ export default function QuickTip({ recipientId, recipientName, onTipSent }) {
       });
 
       // Update loyalty points
-      const loyaltyRecords = await base44.entities.ViewerLoyalty.filter({
+      var loyaltyRecords = await base44.entities.ViewerLoyalty.filter({
         user_id: transaction.sender_id,
         creator_id: recipientId,
       });
 
-      const pointsEarned = Math.floor(amount * 10); // 10 points per dollar
+      var pointsEarned = Math.floor(amount * 10); // 10 points per dollar
 
       if (loyaltyRecords.length > 0) {
-        const current = loyaltyRecords[0];
+        var current = loyaltyRecords[0];
         await base44.entities.ViewerLoyalty.update(current.id, {
           loyalty_points: (current.loyalty_points || 0) + pointsEarned,
           total_tips_sent: (current.total_tips_sent || 0) + amount,
@@ -52,7 +52,7 @@ export default function QuickTip({ recipientId, recipientName, onTipSent }) {
       }
 
       // Notify recipient
-      const me = await base44.auth.me();
+      var me = await base44.auth.me();
       await base44.entities.Notification.create({
         user_id: recipientId,
         transaction_type: 'direct_support',

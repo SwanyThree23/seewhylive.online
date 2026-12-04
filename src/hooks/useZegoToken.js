@@ -10,26 +10,26 @@
  */
 import { useState, useEffect } from 'react';
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
+var SERVER_URL = import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
 
 export function useZegoToken({ roomId, userId, enabled = true }) {
-  const [token,   setToken]   = useState(null);
-  const [appId,   setAppId]   = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState(null);
+  var [token,   setToken]   = useState(null);
+  var [appId,   setAppId]   = useState(null);
+  var [loading, setLoading] = useState(false);
+  var [error,   setError]   = useState(null);
 
   useEffect(() => {
     if (!roomId || !userId || !enabled) return;
-    let cancelled = false;
+    var cancelled = false;
 
     (async () => {
       setLoading(true);
       setError(null);
       try {
-        const url = `${SERVER_URL}/api/zego/token?roomId=${encodeURIComponent(roomId)}&userId=${encodeURIComponent(userId)}`;
-        const r = await fetch(url, { method: 'POST' });
+        var url = `${SERVER_URL}/api/zego/token?roomId=${encodeURIComponent(roomId)}&userId=${encodeURIComponent(userId)}`;
+        var r = await fetch(url, { method: 'POST' });
         if (!r.ok) throw new Error(`Token endpoint returned ${r.status}`);
-        const data = await r.json();
+        var data = await r.json();
         if (!cancelled) {
           setToken(data.token);
           setAppId(data.appId);

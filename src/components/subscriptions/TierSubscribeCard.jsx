@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import TierBadge from './TierBadge';
 
-const FEATURE_LABELS = [
+var FEATURE_LABELS = [
   { key: 'has_early_access', label: 'Early access to streams' },
   { key: 'has_exclusive_rooms', label: 'Subscriber-only rooms' },
   { key: 'has_custom_badge', label: 'Custom badge in chat' },
@@ -16,23 +16,23 @@ const FEATURE_LABELS = [
 ];
 
 export default function TierSubscribeCard({ tier, currentSub, userId, creatorId, isHighlighted }) {
-  const qc = useQueryClient();
+  var qc = useQueryClient();
   // `tier` can be null (callers with no tier to offer render this card), so every
   // read of it is guarded — not just the early return further down, which runs
   // too late to protect these two lines.
-  const isCurrentTier = !!tier && currentSub?.tier_id === tier.id && currentSub?.status === 'active';
-  const isFull = !!tier && tier.max_subscribers && tier.subscriber_count >= tier.max_subscribers;
+  var isCurrentTier = !!tier && currentSub?.tier_id === tier.id && currentSub?.status === 'active';
+  var isFull = !!tier && tier.max_subscribers && tier.subscriber_count >= tier.max_subscribers;
 
-  const subscribeMutation = useMutation({
+  var subscribeMutation = useMutation({
     mutationFn: async () => {
-      const now = new Date();
-      const end = new Date();
+      var now = new Date();
+      var end = new Date();
       end.setMonth(end.getMonth() + 1);
-      const allBenefits = [
+      var allBenefits = [
         ...FEATURE_LABELS.filter(f => tier[f.key]).map(f => f.label),
         ...(tier.benefits || []),
       ];
-      const sub = await base44.entities.Subscription.create({
+      var sub = await base44.entities.Subscription.create({
         user_id: userId,
         creator_id: creatorId,
         tier_id: tier.id,
@@ -44,7 +44,7 @@ export default function TierSubscribeCard({ tier, currentSub, userId, creatorId,
         auto_renew: true,
         benefits_snapshot: allBenefits,
       });
-      const me = await base44.auth.me();
+      var me = await base44.auth.me();
       await base44.entities.Notification.create({
         user_id: creatorId,
         type: 'subscription',
@@ -78,7 +78,7 @@ export default function TierSubscribeCard({ tier, currentSub, userId, creatorId,
     onError: () => toast.error('Action failed.'),
   });
 
-  const cancelMutation = useMutation({
+  var cancelMutation = useMutation({
     mutationFn: () => base44.entities.Subscription.update(currentSub.id, { status: 'cancelled', auto_renew: false }),
     onSuccess: () => {
       toast.info('Subscription cancelled');
@@ -91,8 +91,8 @@ export default function TierSubscribeCard({ tier, currentSub, userId, creatorId,
   // tier) get nothing instead of a crash on tier.id.
   if (!tier) return null;
 
-  const activeFeatures = FEATURE_LABELS.filter(f => tier[f.key]);
-  const allBenefits = [...activeFeatures.map(f => ({ label: f.label })), ...(tier.benefits || []).map(b => ({ label: b }))];
+  var activeFeatures = FEATURE_LABELS.filter(f => tier[f.key]);
+  var allBenefits = [...activeFeatures.map(f => ({ label: f.label })), ...(tier.benefits || []).map(b => ({ label: b }))];
 
   return (
     <motion.div whileHover={{ y: -4 }} transition={{ type: 'spring', stiffness: 300 }}>

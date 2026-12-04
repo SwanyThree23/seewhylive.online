@@ -9,23 +9,23 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Trophy, Zap } from 'lucide-react';
 
-const G       = '#FFB800';
-const CRIMSON = '#FF1564';
-const T       = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G       = '#FFB800';
+var CRIMSON = '#FF1564';
+var T       = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const RANK_ICONS = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
-const RANK_COLORS = [G, '#C0C0C0', '#CD7F32', 'rgba(255,255,255,0.5)', 'rgba(255,255,255,0.4)'];
+var RANK_ICONS = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+var RANK_COLORS = [G, '#C0C0C0', '#CD7F32', 'rgba(255,255,255,0.5)', 'rgba(255,255,255,0.4)'];
 
 function useTopTippers(roomId, limit) {
-  const qc = useQueryClient();
+  var qc = useQueryClient();
 
-  const { data: tippers = [] } = useQuery({
+  var { data: tippers = [] } = useQuery({
     queryKey: ['top-tippers', roomId],
     queryFn: async () => {
-      const txns = await base44.entities.Transaction.filter({ room_id: roomId, type: 'tip' });
-      const map = {};
+      var txns = await base44.entities.Transaction.filter({ room_id: roomId, type: 'tip' });
+      var map = {};
       txns.forEach(t => {
-        const key = t.sender_name || t.sender_id || 'Anonymous';
+        var key = t.sender_name || t.sender_id || 'Anonymous';
         map[key] = (map[key] || 0) + (t.amount || 0);
       });
       return Object.entries(map)
@@ -39,7 +39,7 @@ function useTopTippers(roomId, limit) {
 
   useEffect(() => {
     if (!roomId) return;
-    const unsub = base44.entities.Transaction.subscribe(event => {
+    var unsub = base44.entities.Transaction.subscribe(event => {
       if (event.type === 'create' && event.data.type === 'tip' && event.data.room_id === roomId) {
         qc.invalidateQueries(['top-tippers', roomId]);
       }
@@ -51,7 +51,7 @@ function useTopTippers(roomId, limit) {
 }
 
 export default function TopTippers({ roomId, limit = 5, compact = false }) {
-  const tippers = useTopTippers(roomId, limit);
+  var tippers = useTopTippers(roomId, limit);
 
   if (tippers.length === 0) return null;
 

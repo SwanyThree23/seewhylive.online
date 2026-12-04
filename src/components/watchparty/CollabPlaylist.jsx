@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ListMusic, Plus, Play, Trash2, ThumbsUp, Youtube, Video } from 'lucide-react';
 
 function getYouTubeThumbnail(url) {
-  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?/]+)/);
+  var m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([^&?/]+)/);
   return m ? `https://img.youtube.com/vi/${m[1]}/mqdefault.jpg` : null;
 }
 
@@ -12,15 +12,15 @@ function detectType(url) {
 }
 
 export default function CollabPlaylist({ isHost, currentUser, onPlayVideo }) {
-  const [items, setItems] = useState([]);
-  const [inputUrl, setInputUrl] = useState('');
-  const [inputTitle, setInputTitle] = useState('');
-  const [currentIdx, setCurrentIdx] = useState(null);
+  var [items, setItems] = useState([]);
+  var [inputUrl, setInputUrl] = useState('');
+  var [inputTitle, setInputTitle] = useState('');
+  var [currentIdx, setCurrentIdx] = useState(null);
 
-  const addItem = () => {
+  var addItem = () => {
     if (!inputUrl.trim()) return;
-    const type = detectType(inputUrl);
-    const thumb = type === 'youtube' ? getYouTubeThumbnail(inputUrl) : null;
+    var type = detectType(inputUrl);
+    var thumb = type === 'youtube' ? getYouTubeThumbnail(inputUrl) : null;
     setItems(prev => [...prev, {
       id: Date.now(),
       url: inputUrl.trim(),
@@ -35,7 +35,7 @@ export default function CollabPlaylist({ isHost, currentUser, onPlayVideo }) {
     setInputTitle('');
   };
 
-  const vote = (id) => {
+  var vote = (id) => {
     setItems(prev => prev.map(item =>
       item.id === id
         ? { ...item, votes: item.myVote ? item.votes - 1 : item.votes + 1, myVote: !item.myVote }
@@ -43,14 +43,14 @@ export default function CollabPlaylist({ isHost, currentUser, onPlayVideo }) {
     ));
   };
 
-  const remove = (id) => setItems(prev => prev.filter(item => item.id !== id));
+  var remove = (id) => setItems(prev => prev.filter(item => item.id !== id));
 
-  const play = (item, idx) => {
+  var play = (item, idx) => {
     setCurrentIdx(idx);
     onPlayVideo && onPlayVideo(item.url, item.type);
   };
 
-  const sorted = [...items].sort((a, b) => b.votes - a.votes);
+  var sorted = [...items].sort((a, b) => b.votes - a.votes);
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ background: 'rgba(8,11,24,0.97)', border: '1px solid rgba(212,175,55,0.18)' }}>

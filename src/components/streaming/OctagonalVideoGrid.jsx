@@ -4,13 +4,13 @@ import { Mic, MicOff, Video, VideoOff, Radio, Monitor, MonitorStop, Signal, Maxi
 import { useWebRTCPeers } from '@/hooks/useWebRTCPeers';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 // Eight-sided polygon — matches existing StageView / LocalVideoTile
-const OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
 
-const ROLE_COLOR = {
+var ROLE_COLOR = {
   host: GOLD,
   'co-host': GOLD,
   speaker: '#00FF88',
@@ -24,8 +24,8 @@ function OctCell({
   isSpeaking, isStreaming, connState, avatarUrl, size = 'md',
   onToggleAudio, onToggleVideo, onSpotlight, isSpotlight,
 }) {
-  const videoRef = useRef(null);
-  const roleColor = ROLE_COLOR[role] || GOLD;
+  var videoRef = useRef(null);
+  var roleColor = ROLE_COLOR[role] || GOLD;
 
   useEffect(() => {
     if (videoRef.current && stream) {
@@ -35,8 +35,8 @@ function OctCell({
     }
   }, [stream]);
 
-  const px = { sm: 80, md: 130, lg: 200, xl: 280 }[size] || 130;
-  const showVideo = stream && !isVideoOff;
+  var px = { sm: 80, md: 130, lg: 200, xl: 280 }[size] || 130;
+  var showVideo = stream && !isVideoOff;
 
   return (
     <motion.div
@@ -187,25 +187,25 @@ export default function OctagonalVideoGrid({
   compactMode = false,     // true = smaller cells, strip controls
   speakingIds,             // Set<userId> — live speaking detection from useRemoteSpeakingMap
 }) {
-  const localVideoRef = useRef(null);
-  const localStreamRef = useRef(null);
-  const [localStream, setLocalStream] = useState(null);
-  const [localMuted, setLocalMuted] = useState(false);
-  const [localVideoOff, setLocalVideoOff] = useState(false);
-  const [camError, setCamError] = useState(null);
-  const [spotlightId, setSpotlightId] = useState(null);
-  const [screenStream, setScreenStream] = useState(null);
-  const [isScreenSharing, setIsScreenSharing] = useState(false);
+  var localVideoRef = useRef(null);
+  var localStreamRef = useRef(null);
+  var [localStream, setLocalStream] = useState(null);
+  var [localMuted, setLocalMuted] = useState(false);
+  var [localVideoOff, setLocalVideoOff] = useState(false);
+  var [camError, setCamError] = useState(null);
+  var [spotlightId, setSpotlightId] = useState(null);
+  var [screenStream, setScreenStream] = useState(null);
+  var [isScreenSharing, setIsScreenSharing] = useState(false);
 
-  const { remoteStreams, peerStates, peerUserIds, leaveRoom, announceJoin } =
+  var { remoteStreams, peerStates, peerUserIds, leaveRoom, announceJoin } =
     useWebRTCPeers(roomId, localStream);
 
   /* ── Acquire local camera on mount ── */
   useEffect(() => {
-    let mounted = true;
-    const init = async () => {
+    var mounted = true;
+    var init = async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
+        var stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, sampleRate: 48000 },
           video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
         });
@@ -230,28 +230,28 @@ export default function OctagonalVideoGrid({
   }, [roomId, currentUser?.id]);
 
   /* ── Controls ── */
-  const toggleMic = useCallback(() => {
-    const track = localStreamRef.current?.getAudioTracks()[0];
+  var toggleMic = useCallback(() => {
+    var track = localStreamRef.current?.getAudioTracks()[0];
     if (track) { track.enabled = !track.enabled; setLocalMuted(!track.enabled); }
   }, []);
 
-  const toggleVideo = useCallback(() => {
-    const track = localStreamRef.current?.getVideoTracks()[0];
+  var toggleVideo = useCallback(() => {
+    var track = localStreamRef.current?.getVideoTracks()[0];
     if (track) { track.enabled = !track.enabled; setLocalVideoOff(!track.enabled); }
   }, []);
 
-  const toggleScreenShare = useCallback(async () => {
+  var toggleScreenShare = useCallback(async () => {
     if (isScreenSharing) {
       screenStream?.getTracks().forEach(t => t.stop());
       setScreenStream(null);
       setIsScreenSharing(false);
       // Restore camera
-      const camTrack = localStreamRef.current?.getVideoTracks()[0];
+      var camTrack = localStreamRef.current?.getVideoTracks()[0];
       if (camTrack) camTrack.enabled = !localVideoOff;
       return;
     }
     try {
-      const disp = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      var disp = await navigator.mediaDevices.getDisplayMedia({ video: true });
       setScreenStream(disp);
       setIsScreenSharing(true);
       toast.success('Screen sharing started');
@@ -263,12 +263,12 @@ export default function OctagonalVideoGrid({
   }, [isScreenSharing, screenStream, localVideoOff]);
 
   /* ── Build participant grid ── */
-  const speakers = participants.filter(p =>
+  var speakers = participants.filter(p =>
     ['host', 'co-host', 'speaker', 'guest'].includes(p.role)
   );
-  const viewers = participants.filter(p => p.role === 'viewer');
+  var viewers = participants.filter(p => p.role === 'viewer');
 
-  const allCells = [
+  var allCells = [
     // Local user first
     {
       key: 'local',
@@ -287,9 +287,9 @@ export default function OctagonalVideoGrid({
     ...speakers
       .filter(p => p.user_id !== currentUser?.id)
       .map(p => {
-        const peerId = Array.from(peerUserIds.entries()).find(([, uid]) => uid === p.user_id)?.[0];
-        const stream = peerId ? remoteStreams.get(peerId) : undefined;
-        const connState = peerId ? peerStates.get(peerId) : 'waiting';
+        var peerId = Array.from(peerUserIds.entries()).find(([, uid]) => uid === p.user_id)?.[0];
+        var stream = peerId ? remoteStreams.get(peerId) : undefined;
+        var connState = peerId ? peerStates.get(peerId) : 'waiting';
         return {
           key: p.id,
           isLocal: false,
@@ -308,11 +308,11 @@ export default function OctagonalVideoGrid({
   ];
 
   // Compute grid cell size
-  const count = allCells.length;
-  const cellSize = compactMode ? 'sm' : count <= 2 ? 'xl' : count <= 4 ? 'lg' : count <= 9 ? 'md' : 'sm';
+  var count = allCells.length;
+  var cellSize = compactMode ? 'sm' : count <= 2 ? 'xl' : count <= 4 ? 'lg' : count <= 9 ? 'md' : 'sm';
 
-  const spotlightCell = allCells.find(c => c.key === spotlightId);
-  const sidebarCells = allCells.filter(c => c.key !== spotlightId);
+  var spotlightCell = allCells.find(c => c.key === spotlightId);
+  var sidebarCells = allCells.filter(c => c.key !== spotlightId);
 
   return (
     <div className="flex flex-col h-full" style={{ background: '#03030A' }}>

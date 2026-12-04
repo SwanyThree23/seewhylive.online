@@ -2,17 +2,17 @@ import { useState, useEffect, useRef } from 'react';
 
 // Hold the "speaking" state for this many ms after the last peak
 // to prevent rapid flickering at borderline volume levels
-const HOLD_MS = 400;
-const CLIP_THRESHOLD = 0.92; // RMS above this → clipping
+var HOLD_MS = 400;
+var CLIP_THRESHOLD = 0.92; // RMS above this → clipping
 
 export function useAutoSpeakGate({ stream, enabled = false, threshold = 0.015 } = {}) {
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [isClipping, setIsClipping] = useState(false);
-  const [micLevel, setMicLevel] = useState(0);
-  const rafRef = useRef(null);
-  const holdTimerRef = useRef(null);
-  const clipTimerRef = useRef(null);
-  const speakingRef = useRef(false);
+  var [isSpeaking, setIsSpeaking] = useState(false);
+  var [isClipping, setIsClipping] = useState(false);
+  var [micLevel, setMicLevel] = useState(0);
+  var rafRef = useRef(null);
+  var holdTimerRef = useRef(null);
+  var clipTimerRef = useRef(null);
+  var speakingRef = useRef(false);
 
   useEffect(() => {
     if (!enabled || !stream) {
@@ -20,24 +20,24 @@ export function useAutoSpeakGate({ stream, enabled = false, threshold = 0.015 } 
       setMicLevel(0);
       return;
     }
-    let ctx;
+    var ctx;
     try {
       ctx = new AudioContext();
     } catch { return; }
-    const source = ctx.createMediaStreamSource(stream);
-    const analyser = ctx.createAnalyser();
+    var source = ctx.createMediaStreamSource(stream);
+    var analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
     source.connect(analyser);
-    const data = new Uint8Array(analyser.frequencyBinCount);
+    var data = new Uint8Array(analyser.frequencyBinCount);
 
-    const tick = () => {
+    var tick = () => {
       analyser.getByteTimeDomainData(data);
-      let sum = 0;
+      var sum = 0;
       for (let i = 0; i < data.length; i++) {
-        const v = (data[i] - 128) / 128;
+        var v = (data[i] - 128) / 128;
         sum += v * v;
       }
-      const rms = Math.sqrt(sum / data.length);
+      var rms = Math.sqrt(sum / data.length);
       setMicLevel(rms);
 
       // Clipping detection — brief 1.5s indicator

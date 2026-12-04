@@ -1,8 +1,8 @@
 import React from 'react';
 import { MessageSquare, Check } from 'lucide-react';
 
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const GOLD = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
 
 export default function DiscussionPicker({ discussions = [], selected = [], onToggle }) {
   if (discussions.length === 0) {
@@ -16,7 +16,7 @@ export default function DiscussionPicker({ discussions = [], selected = [], onTo
   return (
     <div className="flex flex-col gap-2">
       {discussions.map(d => {
-        const active = selected.includes(d.id);
+        var active = selected.includes(d.id);
         return (
           <button key={d.id} onClick={() => onToggle(d.id)} type="button"
             className="text-left rounded-xl px-3 py-2.5 transition-all active:scale-[0.99]"

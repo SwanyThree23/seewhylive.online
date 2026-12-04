@@ -483,7 +483,7 @@ export default function WatchPartyCoStreamPanel({ roomId, isHost: _isHost, parti
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
             {streamingParticipants.map(function(p) {
-              var offset = syncOffsets[p.id] ?? 0;
+              var offset = syncOffsets[p.id] != null ? syncOffsets[p.id] : 0;
               var abs    = Math.abs(offset);
               var badgeColor = '#00FF88';
               var badgeText  = 'IN SYNC';

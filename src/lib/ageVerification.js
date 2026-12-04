@@ -1,4 +1,4 @@
-const KEY = 'swl_age_dob';
+var KEY = 'swl_age_dob';
 
 export function getStoredDob() {
   try { return localStorage.getItem(KEY) || null; } catch { return null; }
@@ -14,11 +14,11 @@ export function clearStoredDob() {
 
 export function calcAge(dobString) {
   if (!dobString) return null;
-  const today = new Date();
-  const dob   = new Date(dobString);
+  var today = new Date();
+  var dob   = new Date(dobString);
   if (isNaN(dob.getTime())) return null;
-  let age = today.getFullYear() - dob.getFullYear();
-  const m = today.getMonth() - dob.getMonth();
+  var age = today.getFullYear() - dob.getFullYear();
+  var m = today.getMonth() - dob.getMonth();
   if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
   return age;
 }

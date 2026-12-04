@@ -3,35 +3,35 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, X, Maximize2, Minimize2, Volume2, VolumeX, GripHorizontal, Globe, Link2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const PRESETS = [
+var PRESETS = [
   { label: 'VDO.Ninja Guest', url: 'https://vdo.ninja/?view=', hint: 'Paste push ID after "view="' },
   { label: 'OBS VirtualCam', url: '', hint: 'Local browser source URL' },
   { label: 'Stream Overlay', url: '', hint: 'Custom overlay URL' },
 ];
 
 function OverlayWindow({ source, onClose, zIndex, onFocus }) {
-  const [pos, setPos] = useState({ x: source.x || 40, y: source.y || 40 });
-  const [size, setSize] = useState({ w: source.w || 320, h: source.h || 200 });
-  const [muted, setMuted] = useState(true);
-  const [minimized, setMinimized] = useState(false);
-  const dragRef = useRef(null);
-  const isDragging = useRef(false);
-  const dragStart = useRef({ mx: 0, my: 0, ox: 0, oy: 0 });
+  var [pos, setPos] = useState({ x: source.x || 40, y: source.y || 40 });
+  var [size, setSize] = useState({ w: source.w || 320, h: source.h || 200 });
+  var [muted, setMuted] = useState(true);
+  var [minimized, setMinimized] = useState(false);
+  var dragRef = useRef(null);
+  var isDragging = useRef(false);
+  var dragStart = useRef({ mx: 0, my: 0, ox: 0, oy: 0 });
 
-  const onMouseDown = useCallback((e) => {
+  var onMouseDown = useCallback((e) => {
     e.preventDefault();
     onFocus();
     isDragging.current = true;
     dragStart.current = { mx: e.clientX, my: e.clientY, ox: pos.x, oy: pos.y };
 
-    const onMove = (ev) => {
+    var onMove = (ev) => {
       if (!isDragging.current) return;
       setPos({ x: dragStart.current.ox + ev.clientX - dragStart.current.mx, y: dragStart.current.oy + ev.clientY - dragStart.current.my });
     };
-    const onUp = () => { isDragging.current = false; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
+    var onUp = () => { isDragging.current = false; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   }, [pos, onFocus]);
@@ -88,16 +88,16 @@ function OverlayWindow({ source, onClose, zIndex, onFocus }) {
 }
 
 export default function WebSourceOverlay({ containerRef }) {
-  const [sources, setSources] = useState([]);
-  const [adding, setAdding] = useState(false);
-  const [url, setUrl] = useState('');
-  const [label, setLabel] = useState('');
-  const [focusId, setFocusId] = useState(null);
+  var [sources, setSources] = useState([]);
+  var [adding, setAdding] = useState(false);
+  var [url, setUrl] = useState('');
+  var [label, setLabel] = useState('');
+  var [focusId, setFocusId] = useState(null);
 
-  const addSource = () => {
+  var addSource = () => {
     if (!url.trim()) { toast.error('Enter a URL'); return; }
     try { new URL(url); } catch { toast.error('Invalid URL'); return; }
-    const id = Date.now().toString();
+    var id = Date.now().toString();
     setSources(s => [...s, { id, url: url.trim(), label: label.trim() || 'Web Source', x: 40 + s.length * 20, y: 40 + s.length * 20 }]);
     setUrl('');
     setLabel('');
@@ -106,9 +106,9 @@ export default function WebSourceOverlay({ containerRef }) {
     toast.success('Web source added');
   };
 
-  const removeSource = (id) => setSources(s => s.filter(src => src.id !== id));
+  var removeSource = (id) => setSources(s => s.filter(src => src.id !== id));
 
-  const getZ = (id) => id === focusId ? 100 : 50;
+  var getZ = (id) => id === focusId ? 100 : 50;
 
   return (
     <>

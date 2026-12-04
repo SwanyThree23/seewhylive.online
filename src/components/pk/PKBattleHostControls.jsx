@@ -5,23 +5,23 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-const GOLD = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const FORMATS = [3, 5, 7, 10];
+var GOLD = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var FORMATS = [3, 5, 7, 10];
 
 export default function PKBattleHostControls({ partyId, hostUser, hostName, isHost }) {
-  const qc = useQueryClient();
-  const [opponentName, setOpponentName] = useState('');
-  const [format, setFormat] = useState(5);
+  var qc = useQueryClient();
+  var [opponentName, setOpponentName] = useState('');
+  var [format, setFormat] = useState(5);
 
-  const { data: activeBattle } = useQuery({
+  var { data: activeBattle } = useQuery({
     queryKey: ['pk-battle-active', partyId],
     queryFn: () => base44.entities.PKBattle.filter({ room_id: partyId, status: 'active' }).then(r => r[0] || null),
     enabled: !!partyId,
     refetchInterval: 3000,
   });
 
-  const startMutation = useMutation({
+  var startMutation = useMutation({
     mutationFn: async () => {
       if (!hostUser?.id) throw new Error('auth');
       return base44.entities.PKBattle.create({
@@ -40,10 +40,10 @@ export default function PKBattleHostControls({ partyId, hostUser, hostName, isHo
     onError: () => toast.error('Failed to start battle.'),
   });
 
-  const endMutation = useMutation({
+  var endMutation = useMutation({
     mutationFn: async () => {
       if (!activeBattle) return;
-      const winner_id = activeBattle.score_a > activeBattle.score_b
+      var winner_id = activeBattle.score_a > activeBattle.score_b
         ? activeBattle.challenger_id
         : activeBattle.score_b > activeBattle.score_a
           ? activeBattle.opponent_id
@@ -58,10 +58,10 @@ export default function PKBattleHostControls({ partyId, hostUser, hostName, isHo
     onError: () => toast.error('Failed to end battle.'),
   });
 
-  const adjustScore = async (side, delta) => {
+  var adjustScore = async (side, delta) => {
     if (!activeBattle) return;
-    const field = side === 'a' ? 'score_a' : 'score_b';
-    const next = Math.max(0, (activeBattle[field] || 0) + delta);
+    var field = side === 'a' ? 'score_a' : 'score_b';
+    var next = Math.max(0, (activeBattle[field] || 0) + delta);
     try {
       await base44.entities.PKBattle.update(activeBattle.id, { [field]: next });
       qc.invalidateQueries({ queryKey: ['pk-battle-active', partyId] });

@@ -4,28 +4,28 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DollarSign, Heart, Star, Award } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
-const tipIcons = {
+var tipIcons = {
   5: Heart,
   10: Star,
   25: Award,
 };
 
 export default function TipAlert({ roomId, recipientId }) {
-  const [alerts, setAlerts] = useState([]);
+  var [alerts, setAlerts] = useState([]);
 
   useEffect(() => {
     if (!roomId || !recipientId) return;
 
     // Subscribe to real-time tip transactions
-    const unsubscribe = base44.entities.Transaction.subscribe((event) => {
+    var unsubscribe = base44.entities.Transaction.subscribe((event) => {
       if (
         event.type === 'create' &&
         (event.data.transaction_type === 'direct_support' || event.data.type === 'tip') &&
         event.data.room_id === roomId &&
         (event.data.recipient_id === recipientId || event.data.to_user_id === recipientId)
       ) {
-        const alertGross = (event.data.creator_payout || 0) + (event.data.platform_cut || 0);
-        const newAlert = {
+        var alertGross = (event.data.creator_payout || 0) + (event.data.platform_cut || 0);
+        var newAlert = {
           id: event.data.id,
           amount: alertGross,
           from: event.data.sender_id || event.data.from_user_id,
@@ -58,7 +58,7 @@ export default function TipAlert({ roomId, recipientId }) {
     <div className="fixed top-20 right-6 z-50 space-y-2 pointer-events-none">
       <AnimatePresence>
         {alerts.map((alert) => {
-          const Icon = Object.entries(tipIcons).reverse().find(([amount]) => alert.amount >= parseInt(amount))?.[1] || DollarSign;
+          var Icon = Object.entries(tipIcons).reverse().find(([amount]) => alert.amount >= parseInt(amount))?.[1] || DollarSign;
           
           return (
             <motion.div

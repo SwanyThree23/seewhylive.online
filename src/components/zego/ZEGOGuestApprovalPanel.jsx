@@ -5,22 +5,22 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Check, X, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function ZEGOGuestApprovalPanel({ roomId, isHost }) {
-  const qc = useQueryClient();
+  var qc = useQueryClient();
 
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
-  const { data: pendingGuests = [] } = useQuery({
+  var { data: pendingGuests = [] } = useQuery({
     queryKey: ['pending-guests', roomId],
     queryFn: () => base44.entities.Participant.filter({ room_id: roomId, status: 'pending' }),
     enabled: !!roomId && isHost,
     refetchInterval: 2000,
   });
 
-  const approveMut = useMutation({
+  var approveMut = useMutation({
     mutationFn: (participantId) =>
       base44.entities.Participant.update(participantId, { status: 'active', approved_at: new Date().toISOString() }),
     onSuccess: (_, participantId) => {
@@ -37,7 +37,7 @@ export default function ZEGOGuestApprovalPanel({ roomId, isHost }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const rejectMut = useMutation({
+  var rejectMut = useMutation({
     mutationFn: (participantId) => base44.entities.Participant.delete(participantId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pending-guests'] });

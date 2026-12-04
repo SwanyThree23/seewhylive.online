@@ -5,41 +5,41 @@ import { Copy, Zap, Users, Activity } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 
-const GOLD = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function elapsed(startedAt) {
   if (!startedAt) return '00:00:00';
-  const s = Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
+  var s = Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000);
+  var h = Math.floor(s / 3600);
+  var m = Math.floor((s % 3600) / 60);
+  var sec = s % 60;
   return [h, m, sec].map(v => String(v).padStart(2, '0')).join(':');
 }
 
-const STATUS_CFG = {
+var STATUS_CFG = {
   live:       { color: '#6DBF7E', bg: 'rgba(109,191,126,0.1)',  border: 'rgba(109,191,126,0.25)',  label: 'LIVE' },
   connecting: { color: GOLD,      bg: `rgba(212,175,55,0.1)`, border: `rgba(212,175,55,0.25)`, label: 'CONNECTING' },
   ended:      { color: '#888',    bg: 'rgba(255,255,255,0.05)', border: 'rgba(255,255,255,0.1)', label: 'ENDED' },
   error:      { color: '#FF4444', bg: 'rgba(255,68,68,0.1)',  border: 'rgba(255,68,68,0.25)',  label: 'ERROR' },
 };
 
-const KIT_LABELS = {
+var KIT_LABELS = {
   live_streaming: 'Live Streaming',
   video_call: 'Video Call',
   voice_call: 'Voice Call',
 };
 
-const LATENCY_LABELS = {
+var LATENCY_LABELS = {
   ultra_low: 'Ultra-Low <500ms',
   low: 'Low <1s',
   standard: 'Standard',
 };
 
 export default function ZEGOStreamHealthCard({ roomId }) {
-  const [tick, setTick] = useState(0);
+  var [tick, setTick] = useState(0);
 
-  const { data: zegoStream } = useQuery({
+  var { data: zegoStream } = useQuery({
     queryKey: ['zego-health', roomId],
     queryFn: () => base44.entities.ZEGOStream.filter({ room_id: roomId }, '-created_date', 1).then(r => r[0]),
     enabled: !!roomId,
@@ -47,16 +47,16 @@ export default function ZEGOStreamHealthCard({ roomId }) {
   });
 
   useEffect(() => {
-    const iv = setInterval(() => setTick(t => t + 1), 1000);
+    var iv = setInterval(() => setTick(t => t + 1), 1000);
     return () => clearInterval(iv);
   }, []);
 
   if (!zegoStream) return null;
 
-  const sc = STATUS_CFG[zegoStream.status] || STATUS_CFG.ended;
-  const bitrateRatio = zegoStream.avg_bitrate_kbps ? Math.min(1, zegoStream.avg_bitrate_kbps / 4000) : 0;
-  const platform = zegoStream.platform?.toUpperCase() === 'REACT_NATIVE' ? 'REACT NATIVE' : (zegoStream.platform?.toUpperCase() || 'WEB');
-  const platformColor = platform === 'REACT NATIVE' ? '#D4AF37' : '#C9A84C';
+  var sc = STATUS_CFG[zegoStream.status] || STATUS_CFG.ended;
+  var bitrateRatio = zegoStream.avg_bitrate_kbps ? Math.min(1, zegoStream.avg_bitrate_kbps / 4000) : 0;
+  var platform = zegoStream.platform?.toUpperCase() === 'REACT_NATIVE' ? 'REACT NATIVE' : (zegoStream.platform?.toUpperCase() || 'WEB');
+  var platformColor = platform === 'REACT NATIVE' ? '#D4AF37' : '#C9A84C';
 
   return (
     <div className="rounded-xl p-4 space-y-4" style={{ background: '#1A1A1A', border: `1px solid rgba(201,168,76,0.15)`, boxShadow: zegoStream.status === 'live' ? '0 0 20px rgba(201,168,76,0.06)' : 'none' }}>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 
-const THRESHOLD = 0.01;
-const HOLD_MS = 400;
+var THRESHOLD = 0.01;
+var HOLD_MS = 400;
 
 /**
  * Analyses audio from each remote WebRTC stream and returns a map of
@@ -12,18 +12,18 @@ const HOLD_MS = 400;
  * @returns {{ [userId: string]: boolean }}
  */
 export function useRemoteSpeakingMap(remoteStreams, peerUserIds) {
-  const [speakingIds, setSpeakingIds] = useState({});
-  const analysersRef = useRef({});
+  var [speakingIds, setSpeakingIds] = useState({});
+  var analysersRef = useRef({});
 
   useEffect(() => {
     if (!remoteStreams) return;
 
-    const currentPeerIds = new Set(remoteStreams.keys());
+    var currentPeerIds = new Set(remoteStreams.keys());
 
     // Tear down analysers for departed peers
     for (const peerId of Object.keys(analysersRef.current)) {
       if (!currentPeerIds.has(peerId)) {
-        const e = analysersRef.current[peerId];
+        var e = analysersRef.current[peerId];
         if (e.raf) cancelAnimationFrame(e.raf);
         clearTimeout(e.holdTimer);
         try { e.ctx?.close(); } catch (_) {}
@@ -37,26 +37,26 @@ export function useRemoteSpeakingMap(remoteStreams, peerUserIds) {
       if (!stream?.getAudioTracks().length) continue;
 
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const analyser = ctx.createAnalyser();
+        var ctx = new (window.AudioContext || window.webkitAudioContext)();
+        var analyser = ctx.createAnalyser();
         analyser.fftSize = 256;
         ctx.createMediaStreamSource(stream).connect(analyser);
-        const data = new Uint8Array(analyser.frequencyBinCount);
+        var data = new Uint8Array(analyser.frequencyBinCount);
 
-        const entry = { ctx, raf: null, holdTimer: null, speaking: false };
+        var entry = { ctx, raf: null, holdTimer: null, speaking: false };
         analysersRef.current[peerId] = entry;
 
         // IIFE captures per-peer analyser, data, and entry
         (function startLoop(pid, ent, an, buf) {
           function loop() {
             an.getByteTimeDomainData(buf);
-            let sum = 0;
+            var sum = 0;
             for (let i = 0; i < buf.length; i++) {
-              const v = (buf[i] - 128) / 128;
+              var v = (buf[i] - 128) / 128;
               sum += v * v;
             }
-            const rms = Math.sqrt(sum / buf.length);
-            const uid = peerUserIds?.get(pid);
+            var rms = Math.sqrt(sum / buf.length);
+            var uid = peerUserIds?.get(pid);
 
             if (rms > THRESHOLD) {
               clearTimeout(ent.holdTimer);

@@ -3,12 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MicOff } from 'lucide-react';
 
 export default function MuteNotificationToast({ notification }) {
-  const [visible, setVisible] = useState(false);
+  var [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (notification) {
       setVisible(true);
-      const timer = setTimeout(() => setVisible(false), 3500);
+      var timer = setTimeout(() => setVisible(false), 3500);
       return () => clearTimeout(timer);
     }
   }, [notification]);
