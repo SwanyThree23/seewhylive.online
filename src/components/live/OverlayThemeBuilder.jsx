@@ -5,11 +5,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Palette, Save, Trash2, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G     = '#FFB800';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G     = '#FFB800';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
-const PRESETS = [
+var PRESETS = [
   { name: 'Gold Empire',    colors: { primary: '#FFB800', secondary: '#FF8C00', accent: '#FFB800', bg: '#03030A' } },
   { name: 'Dark Crimson',   colors: { primary: '#FF2040', secondary: '#FFB800', accent: '#FF8C00', bg: '#0F0808' } },
   { name: 'Arctic Blue',    colors: { primary: '#5BA4D4', secondary: '#00FF88', accent: '#FFB800', bg: '#06101A' } },
@@ -20,7 +20,7 @@ const PRESETS = [
   { name: 'Cyber Neon',     colors: { primary: '#FFB800', secondary: '#FF2040', accent: '#00FF88', bg: '#03030A' } },
 ];
 
-const COLOR_SLOTS = [
+var COLOR_SLOTS = [
   { key: 'primary',   label: 'Primary'   },
   { key: 'secondary', label: 'Secondary' },
   { key: 'accent',    label: 'Accent'    },
@@ -52,22 +52,22 @@ function MiniPreview({ colors }) {
 }
 
 export default function OverlayThemeBuilder({ creatorId }) {
-  const [selectedPreset, setSelectedPreset] = useState(() => { try { const s = localStorage.getItem('overlay_preset_idx'); return s !== null ? Number(s) : 0; } catch { return 0; } });
-  const [colors, setColors]                 = useState(() => { try { const s = localStorage.getItem('overlay_theme_colors'); return s ? JSON.parse(s) : PRESETS[0].colors; } catch { return PRESETS[0].colors; } });
-  const [themeName, setThemeName]           = useState('');
-  const [editingName, setEditingName]       = useState(false);
-  const [copiedKey, setCopiedKey]           = useState(null);
-  const queryClient = useQueryClient();
+  var [selectedPreset, setSelectedPreset] = useState(function() { try { var s = localStorage.getItem('overlay_preset_idx'); return s !== null ? Number(s) : 0; } catch { return 0; } });
+  var [colors, setColors]                 = useState(function() { try { var s = localStorage.getItem('overlay_theme_colors'); return s ? JSON.parse(s) : PRESETS[0].colors; } catch { return PRESETS[0].colors; } });
+  var [themeName, setThemeName]           = useState('');
+  var [editingName, setEditingName]       = useState(false);
+  var [copiedKey, setCopiedKey]           = useState(null);
+  var queryClient = useQueryClient();
 
-  const { data: layouts = [] } = useQuery({
+  var { data: layouts = [] } = useQuery({
     queryKey: ['overlayLayouts', creatorId],
     queryFn: () => base44.entities.OverlayLayout.filter({ creator_id: creatorId }, '-created_date'),
     enabled: !!creatorId,
   });
 
-  const saveThemeMutation = useMutation({
-    mutationFn: async () => {
-      const name = themeName.trim() || `${PRESETS[selectedPreset]?.name || 'Custom'} ${new Date().toLocaleDateString()}`;
+  var saveThemeMutation = useMutation({
+    mutationFn: async function() {
+      var name = themeName.trim() || `${PRESETS[selectedPreset]?.name || 'Custom'} ${new Date().toLocaleDateString()}`;
       return base44.entities.OverlayLayout.create({
         creator_id:  creatorId,
         name,
@@ -76,34 +76,34 @@ export default function OverlayThemeBuilder({ creatorId }) {
         is_active:   false,
       });
     },
-    onSuccess: (layout) => {
+    onSuccess: function(layout) {
       queryClient.invalidateQueries({ queryKey: ['overlayLayouts', creatorId] });
       setThemeName('');
-      toast.success(`Theme "${layout?.name}" saved!`);
+      toast.success(`Theme "${(layout && layout.name)}" saved!`);
       if (creatorId) {
-        base44.entities.Activity.create({ user_id: creatorId, type: 'milestone', title: `Saved overlay theme: ${layout?.name}` }).catch(() => {});
+        base44.entities.Activity.create({ user_id: creatorId, type: 'milestone', title: `Saved overlay theme: ${(layout && layout.name)}` }).catch(function() {});
       }
     },
     onError: () => toast.error('Failed to save theme.'),
   });
 
-  const deleteMutation = useMutation({
+  var deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.OverlayLayout.delete(id),
-    onSuccess: () => {
+    onSuccess: function() {
       queryClient.invalidateQueries({ queryKey: ['overlayLayouts', creatorId] });
       toast.success('Theme deleted.');
     },
     onError: () => toast.error('Failed to delete theme.'),
   });
 
-  const applyLayout = (layout) => {
-    const saved = layout.elements?.find(e => e.type === 'colors')?.data;
+  var applyLayout = function(layout) {
+    var saved = layout.elements?.find(function(e) { return e.type === 'colors'; })?.data;
     if (saved) setColors({ ...PRESETS[0].colors, ...saved });
     toast.success(`Applied "${layout.name}"`);
   };
 
-  const copyHex = (key, value) => {
-    navigator.clipboard.writeText(value).then(() => {
+  var copyHex = function(key, value) {
+    navigator.clipboard.writeText(value).then(function() {
       setCopiedKey(key);
       setTimeout(() => setCopiedKey(null), 1500);
     });
@@ -128,7 +128,7 @@ export default function OverlayThemeBuilder({ creatorId }) {
           {PRESETS.map((preset, idx) => (
             <motion.button
               key={preset.name}
-              onClick={() => { setSelectedPreset(idx); setColors(preset.colors); try { localStorage.setItem('overlay_preset_idx', String(idx)); localStorage.setItem('overlay_theme_colors', JSON.stringify(preset.colors)); } catch {} }}
+              onClick={function() { setSelectedPreset(idx); setColors(preset.colors); try { localStorage.setItem('overlay_preset_idx', String(idx)); localStorage.setItem('overlay_theme_colors', JSON.stringify(preset.colors)); } catch {} }}
               whileHover={{ scale: 1.04 }}
               className="p-2 rounded-lg transition-all text-left"
               style={{
@@ -156,7 +156,7 @@ export default function OverlayThemeBuilder({ creatorId }) {
             <input
               type="color"
               value={colors[key]}
-              onChange={e => setColors(prev => { const n = { ...prev, [key]: e.target.value }; try { localStorage.setItem('overlay_theme_colors', JSON.stringify(n)); } catch {} return n; })}
+              onChange={e => setColors(function(prev) { var n = { ...prev, [key]: e.target.value }; try { localStorage.setItem('overlay_theme_colors', JSON.stringify(n)); } catch {} return n; })}
               className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
               style={{ padding: 0 }}
             />

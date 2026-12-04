@@ -8,31 +8,31 @@ import { Sparkles, Loader2, Play, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function AIHighlightGenerator({ recording }) {
-  const [generating, setGenerating] = useState(false);
-  const [highlights, setHighlights] = useState([]);
-  const queryClient = useQueryClient();
+  var [generating, setGenerating] = useState(false);
+  var [highlights, setHighlights] = useState([]);
+  var queryClient = useQueryClient();
 
-  const { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
 
-  const createHighlightMutation = useMutation({
-    mutationFn: (highlightData) => base44.entities.StreamHighlight.create(highlightData),
-    onSuccess: (highlight) => {
+  var createHighlightMutation = useMutation({
+    mutationFn: function(highlightData) { return base44.entities.StreamHighlight.create(highlightData); },
+    onSuccess: function(highlight) {
       queryClient.invalidateQueries({ queryKey: ['highlights'] });
       if (currentUser?.id) {
         base44.entities.Activity.create({
           user_id: currentUser.id,
           type: 'clip_created',
           title: `Created AI highlight: ${highlight?.title || 'Stream Highlight'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  const generateHighlights = async () => {
+  var generateHighlights = async function() {
     setGenerating(true);
     try {
-      const prompt = `Analyze this stream recording and suggest 3-5 key highlights based on engagement potential:
+      var prompt = `Analyze this stream recording and suggest 3-5 key highlights based on engagement potential:
 
 Title: ${recording.title}
 Description: ${recording.description}
@@ -57,7 +57,7 @@ Generate highlight segments with:
 - confidence: score 0-1 for engagement potential
 - engagement_score: predicted engagement rating 0-100`;
 
-      const result = await base44.integrations.Core.InvokeLLM({
+      var result = await base44.integrations.Core.InvokeLLM({
         prompt,
         response_json_schema: {
           type: 'object',
@@ -90,7 +90,7 @@ Generate highlight segments with:
     }
   };
 
-  const saveHighlight = async (highlight) => {
+  var saveHighlight = async function(highlight) {
     try {
       await createHighlightMutation.mutateAsync({
         recording_id: recording.id,
@@ -109,9 +109,9 @@ Generate highlight segments with:
     }
   };
 
-  const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
+  var formatTime = function(seconds) {
+    var mins = Math.floor(seconds / 60);
+    var secs = Math.floor(seconds % 60);
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
@@ -145,7 +145,7 @@ Generate highlight segments with:
           </div>
         ) : (
           <div className="space-y-3">
-            {highlights.map((highlight, index) => (
+            {highlights.map(function(highlight, index) { return (
               <div key={index} className="border rounded-lg p-4 space-y-2">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
@@ -186,7 +186,7 @@ Generate highlight segments with:
                   </Button>
                 </div>
               </div>
-            ))}
+            ); })}
 
             <Button variant="outline" onClick={generateHighlights} className="w-full">
               <Sparkles className="w-4 h-4 mr-2" />

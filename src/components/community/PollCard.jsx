@@ -9,19 +9,19 @@ import { toast } from 'sonner';
 import moment from 'moment';
 
 export default function PollCard({ poll }) {
-  const [selectedOptions, setSelectedOptions] = useState([]);
-  const [submitting, setSubmitting] = useState(false);
-  const queryClient = useQueryClient();
+  var [selectedOptions, setSelectedOptions] = useState([]);
+  var [submitting, setSubmitting] = useState(false);
+  var queryClient = useQueryClient();
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
 
-  const { data: userVote } = useQuery({
+  var { data: userVote } = useQuery({
     queryKey: ['poll-vote', poll?.id, user?.id],
-    queryFn: async () => {
-      const votes = await base44.entities.PollVote.filter({
+    queryFn: async function() {
+      var votes = await base44.entities.PollVote.filter({
         poll_id: poll?.id,
         user_id: user.id,
       });
@@ -30,8 +30,8 @@ export default function PollCard({ poll }) {
     enabled: !!user,
   });
 
-  const voteMutation = useMutation({
-    mutationFn: async () => {
+  var voteMutation = useMutation({
+    mutationFn: async function() {
       if (!user?.id) throw new Error('Not authenticated');
       // Create vote record
       await base44.entities.PollVote.create({
@@ -41,7 +41,7 @@ export default function PollCard({ poll }) {
       });
 
       // Update poll with new vote counts
-      const updatedOptions = poll.options.map(opt => ({
+      var updatedOptions = poll.options.map(opt => ({
         ...opt,
         votes: selectedOptions.includes(opt.id) ? opt.votes + 1 : opt.votes,
       }));
@@ -51,8 +51,8 @@ export default function PollCard({ poll }) {
         total_votes: poll.total_votes + 1,
       });
     },
-    onError: () => { setSubmitting(false); toast.error('Failed to submit vote. Please try again.'); },
-    onSuccess: () => {
+    onError: function() { setSubmitting(false); toast.error('Failed to submit vote. Please try again.'); },
+    onSuccess: function() {
       setSubmitting(false);
       queryClient.invalidateQueries({ queryKey: ['polls'] });
       queryClient.invalidateQueries({ queryKey: ['poll-vote'] });
@@ -62,12 +62,12 @@ export default function PollCard({ poll }) {
           user_id: user.id,
           type: 'milestone',
           title: `Voted on community poll: ${poll?.question || poll?.title || 'Poll'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
   });
 
-  const handleVote = () => {
+  var handleVote = function() {
     if (selectedOptions.length === 0) return;
     setSubmitting(true);
     voteMutation.mutate();
@@ -75,17 +75,17 @@ export default function PollCard({ poll }) {
 
   if (!poll) return null;
 
-  const hasVoted = !!userVote;
-  const isEnded = poll.status === 'ended' || (poll.ends_at && new Date(poll.ends_at) < new Date());
+  var hasVoted = !!userVote;
+  var isEnded = poll.status === 'ended' || (poll.ends_at && new Date(poll.ends_at) < new Date());
 
   // Optimistic: reflect the user's selection instantly before the server confirms
-  const optimisticVoted = submitting || hasVoted;
-  const displayOptions = submitting
+  var optimisticVoted = submitting || hasVoted;
+  var displayOptions = submitting
     ? poll.options.map(opt => ({ ...opt, votes: selectedOptions.includes(opt.id) ? opt.votes + 1 : opt.votes }))
     : poll.options;
-  const displayTotal = submitting ? poll.total_votes + 1 : poll.total_votes;
+  var displayTotal = submitting ? poll.total_votes + 1 : poll.total_votes;
 
-  const toggleOption = (optionId) => {
+  var toggleOption = function(optionId) {
     if (hasVoted || isEnded) return;
     
     if (poll.allow_multiple) {
@@ -113,12 +113,12 @@ export default function PollCard({ poll }) {
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        {displayOptions.map((option) => {
-          const percentage = displayTotal > 0
+        {displayOptions.map(function(option) {
+          var percentage = displayTotal > 0
             ? Math.round((option.votes / displayTotal) * 100)
             : 0;
-          const isSelected = selectedOptions.includes(option.id);
-          const hasUserVoted = (userVote?.option_ids?.includes(option.id)) || (submitting && isSelected);
+          var isSelected = selectedOptions.includes(option.id);
+          var hasUserVoted = (userVote?.option_ids?.includes(option.id)) || (submitting && isSelected);
 
           return (
             <motion.div

@@ -5,26 +5,26 @@ import { Radio, Plus, Trash2, Copy, Play, Square, CheckCircle2, AlertCircle } fr
 import { MobileSelect } from '@/components/ui/MobileSelect';
 
 export default function MultiStreamConfig({ roomId, isHost }) {
-  const [destinations, setDestinations] = useState(() => {
+  var [destinations, setDestinations] = useState(function() {
     try {
-      const saved = localStorage.getItem('multistream_dests');
+      var saved = localStorage.getItem('multistream_dests');
       return saved ? JSON.parse(saved) : [];
     } catch { return []; }
   });
-  const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({ platform: 'twitch', rtmpUrl: '', streamKey: '' });
-  const [isDistributing, setIsDistributing] = useState(false);
-  const [streamStatus, setStreamStatus] = useState(null);
+  var [showForm, setShowForm] = useState(false);
+  var [formData, setFormData] = useState({ platform: 'twitch', rtmpUrl: '', streamKey: '' });
+  var [isDistributing, setIsDistributing] = useState(false);
+  var [streamStatus, setStreamStatus] = useState(null);
 
-  const handleAddDestination = (e) => {
+  var handleAddDestination = function(e) {
     e.preventDefault();
     if (formData.rtmpUrl && formData.streamKey) {
-      const newDest = {
+      var newDest = {
         id: Date.now(),
         ...formData,
         isActive: true,
       };
-      const next = [...destinations, newDest];
+      var next = [...destinations, newDest];
       setDestinations(next);
       try { localStorage.setItem('multistream_dests', JSON.stringify(next.map(d => ({ id: d.id, platform: d.platform, rtmpUrl: d.rtmpUrl, isActive: d.isActive })))); } catch {}
       setFormData({ platform: 'twitch', rtmpUrl: '', streamKey: '' });
@@ -32,15 +32,15 @@ export default function MultiStreamConfig({ roomId, isHost }) {
     }
   };
 
-  const handleRemove = (id) => {
-    const next = destinations.filter(d => d.id !== id);
+  var handleRemove = function(id) {
+    var next = destinations.filter(function(d) { return d.id !== id; });
     setDestinations(next);
     try { localStorage.setItem('multistream_dests', JSON.stringify(next.map(d => ({ id: d.id, platform: d.platform, rtmpUrl: d.rtmpUrl, isActive: d.isActive })))); } catch {}
   };
 
-  const handleStartStreaming = async () => {
+  var handleStartStreaming = async function() {
     if (destinations.length === 0) return;
-    const active = destinations.filter(d => d.isActive);
+    var active = destinations.filter(function(d) { return d.isActive; });
     try {
       await Promise.allSettled(active.map(d =>
         base44.entities.RTMPDestination.create({
@@ -65,16 +65,16 @@ export default function MultiStreamConfig({ roomId, isHost }) {
     }
   };
 
-  const handleStopStreaming = () => {
+  var handleStopStreaming = function() {
     setIsDistributing(false);
     setStreamStatus(null);
   };
 
-  const copyStreamUrl = (url, key) => {
-    navigator.clipboard.writeText(`${url}/${key}`).catch(() => {});
+  var copyStreamUrl = function(url, key) {
+    navigator.clipboard.writeText(`${url}/${key}`).catch(function() {});
   };
 
-  const platforms = [
+  var platforms = [
    { id: 'twitch', label: 'Twitch', guide: 'Get from Twitch Creator Dashboard > Settings > Stream Key' },
    { id: 'youtube', label: 'YouTube Live', guide: 'Get from YouTube Studio > Stream Settings' },
    { id: 'facebook', label: 'Facebook Live', guide: 'Get from Facebook Live Producer' },
@@ -142,7 +142,7 @@ export default function MultiStreamConfig({ roomId, isHost }) {
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-semibold text-white capitalize">{dest.platform}</p>
                     <p className="text-[11px] text-white/40 mt-0.5">
-                      {platforms.find(p => p.id === dest.platform)?.label}
+                      {platforms.find(function(p) { return p.id === dest.platform; })?.label}
                     </p>
                   </div>
                   <motion.button
@@ -201,7 +201,7 @@ export default function MultiStreamConfig({ roomId, isHost }) {
                 />
                 {formData.platform && (
                   <p className="text-[11px] text-white/40 px-1">
-                    {platforms.find(p => p.id === formData.platform)?.guide}
+                    {platforms.find(function(p) { return p.id === formData.platform; })?.guide}
                   </p>
                 )}
                 <input

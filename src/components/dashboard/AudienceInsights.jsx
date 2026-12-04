@@ -4,12 +4,12 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Users } from 'lucide-react';
 
-const G = '#FFB800';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
 export default function AudienceInsights({ creatorId }) {
-  const { data: followers } = useQuery({
+  var { data: followers } = useQuery({
     queryKey: ['creatorFollowers', creatorId],
     queryFn: () =>
       base44.entities.Follow.filter(
@@ -20,7 +20,7 @@ export default function AudienceInsights({ creatorId }) {
     enabled: !!creatorId,
   });
 
-  const { data: subscribers } = useQuery({
+  var { data: subscribers } = useQuery({
     queryKey: ['creatorSubscribers', creatorId],
     queryFn: () =>
       base44.entities.ViewerSubscription.filter(
@@ -31,14 +31,14 @@ export default function AudienceInsights({ creatorId }) {
     enabled: !!creatorId,
   });
 
-  const insights = {
+  var insights = {
     followers: followers?.length || 0,
     subscribers: subscribers?.length || 0,
     retention: subscribers?.length && followers?.length ? Math.round((subscribers.length / followers.length) * 100) : 0,
     avgEngagement: 0,
   };
 
-  const cards = [
+  var cards = [
     { label: 'Total Followers', value: insights.followers, icon: '👥', color: '#FFB800' },
     { label: 'Active Subscribers', value: insights.subscribers, icon: '⭐', color: G },
     { label: 'Sub Conversion', value: `${insights.retention}%`, icon: '📈', color: '#00FF88' },
@@ -59,7 +59,7 @@ export default function AudienceInsights({ creatorId }) {
       </div>
 
       <div className="space-y-3">
-        {cards.map((card, idx) => (
+        {cards.map(function(card, idx) { return (
           <motion.div
             key={card.label}
             initial={{ opacity: 0, y: 10 }}
@@ -78,7 +78,7 @@ export default function AudienceInsights({ creatorId }) {
               </p>
             </div>
           </motion.div>
-        ))}
+        ); })}
       </div>
 
       {/* Top Supporters */}

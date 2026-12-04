@@ -5,13 +5,13 @@ import { motion } from 'framer-motion';
 import { Swords } from 'lucide-react';
 
 export default function BattleScoreboard({ roomId }) {
-  const [prevScores, setPrevScores] = useState({});
-  const [bumps, setBumps] = useState({});
+  var [prevScores, setPrevScores] = useState({});
+  var [bumps, setBumps] = useState({});
 
-  const { data: battle } = useQuery({
+  var { data: battle } = useQuery({
     queryKey: ['active-battle-scoreboard', roomId],
-    queryFn: async () => {
-      const battles = await base44.entities.PKBattle.filter({ room_id: roomId, status: 'active' });
+    queryFn: async function() {
+      var battles = await base44.entities.PKBattle.filter({ room_id: roomId, status: 'active' });
       return battles?.[0] || null;
     },
     enabled: !!roomId,
@@ -19,10 +19,10 @@ export default function BattleScoreboard({ roomId }) {
   });
 
   // Detect score changes and trigger bump animation
-  useEffect(() => {
+  useEffect(function() {
     if (!battle) return;
-    const newBumps = {};
-    ['host_score', 'challenger_score'].forEach(key => {
+    var newBumps = {};
+    ['host_score', 'challenger_score'].forEach(function(key) {
       if (prevScores[key] !== undefined && battle[key] !== prevScores[key]) {
         newBumps[key] = true;
       }
@@ -32,18 +32,18 @@ export default function BattleScoreboard({ roomId }) {
       setTimeout(() => setBumps({}), 600);
     }
     setPrevScores({ host_score: battle.host_score, challenger_score: battle.challenger_score });
-  }, [battle?.host_score, battle?.challenger_score]);
+  }, [(battle && battle.host_score), (battle && battle.challenger_score)]);
 
   if (!battle) return null;
 
-  const hostScore = battle.host_score || 0;
-  const chalScore = battle.challenger_score || 0;
-  const total = hostScore + chalScore || 1;
-  const hostPct = Math.round((hostScore / total) * 100);
-  const chalPct = 100 - hostPct;
-  const leading = hostScore >= chalScore ? 'host' : 'challenger';
+  var hostScore = battle.host_score || 0;
+  var chalScore = battle.challenger_score || 0;
+  var total = hostScore + chalScore || 1;
+  var hostPct = Math.round((hostScore / total) * 100);
+  var chalPct = 100 - hostPct;
+  var leading = hostScore >= chalScore ? 'host' : 'challenger';
 
-  const timeLeft = battle.duration_seconds
+  var timeLeft = battle.duration_seconds
     ? Math.max(0, battle.duration_seconds - Math.floor((Date.now() - new Date(battle.started_at).getTime()) / 1000))
     : null;
 

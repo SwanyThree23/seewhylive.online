@@ -5,15 +5,15 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-const GOLD    = '#FFB800';
-const CRIMSON = '#FF1564';
-const GREEN   = '#00FF88';
-const FONT    = 'Barlow Condensed, sans-serif';
+var GOLD    = '#FFB800';
+var CRIMSON = '#FF1564';
+var GREEN   = '#00FF88';
+var FONT    = 'Barlow Condensed, sans-serif';
 
 function fmt(secs) {
-  const h = Math.floor(secs / 3600);
-  const m = Math.floor((secs % 3600) / 60);
-  const s = secs % 60;
+  var h = Math.floor(secs / 3600);
+  var m = Math.floor((secs % 3600) / 60);
+  var s = secs % 60;
   if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
   return `${m}:${String(s).padStart(2,'0')}`;
 }
@@ -23,23 +23,23 @@ function fmt(secs) {
  * a local video excerpt via getClipBlobUrl (from useVODRecording.extractClipBlobUrl).
  */
 export default function ClipMarker({ roomId, user, streamStartTs, getClipBlobUrl }) {
-  const [open,       setOpen]       = useState(false);
-  const [title,      setTitle]      = useState('');
-  const [duration,   setDuration]   = useState(() => { try { const s = localStorage.getItem('clip_marker_duration'); return s ? Number(s) : 60; } catch { return 60; } });
-  const [saving,     setSaving]     = useState(false);
-  const [recent,     setRecent]     = useState([]);
-  const [savedFlash, setSavedFlash] = useState(false);
+  var [open,       setOpen]       = useState(false);
+  var [title,      setTitle]      = useState('');
+  var [duration,   setDuration]   = useState(function() { try { var s = localStorage.getItem('clip_marker_duration'); return s ? Number(s) : 60; } catch { return 60; } });
+  var [saving,     setSaving]     = useState(false);
+  var [recent,     setRecent]     = useState([]);
+  var [savedFlash, setSavedFlash] = useState(false);
 
-  const { data: existingClips = [] } = useQuery({
+  var { data: existingClips = [] } = useQuery({
     queryKey: ['studio-clips', roomId],
     queryFn: () => base44.entities.StreamClip.filter({ room_id: roomId }, '-created_date', 10),
     enabled: !!roomId,
     refetchInterval: 15000,
   });
 
-  const allClips = recent.length > 0 ? recent : existingClips;
+  var allClips = recent.length > 0 ? recent : existingClips;
 
-  const elapsedSecs = streamStartTs
+  var elapsedSecs = streamStartTs
     ? Math.floor((Date.now() - streamStartTs) / 1000)
     : 0;
 
@@ -48,12 +48,12 @@ export default function ClipMarker({ roomId, user, streamStartTs, getClipBlobUrl
     if (!roomId) { toast.error('No active stream'); return; }
     setSaving(true);
     try {
-      const end   = elapsedSecs;
-      const start = Math.max(0, end - duration);
-      const clip = await base44.entities.StreamClip.create({
+      var end   = elapsedSecs;
+      var start = Math.max(0, end - duration);
+      var clip = await base44.entities.StreamClip.create({
         room_id:                roomId,
-        clipped_by_id:          user?.id,
-        clipped_by_name:        user?.full_name || user?.email || 'Host',
+        clipped_by_id:          (user && user.id),
+        clipped_by_name:        (user && user.full_name) || (user && user.email) || 'Host',
         title:                  title.trim(),
         start_timestamp_seconds: start,
         end_timestamp_seconds:   end,
@@ -70,14 +70,14 @@ export default function ClipMarker({ roomId, user, streamStartTs, getClipBlobUrl
 
       // Offer instant local download from the rolling recording buffer
       if (typeof getClipBlobUrl === 'function') {
-        const blobUrl = getClipBlobUrl(duration);
+        var blobUrl = getClipBlobUrl(duration);
         if (blobUrl) {
           toast(`🎬 Local clip ready`, {
             duration: 12000,
             action: {
               label: 'Download',
-              onClick: () => {
-                const a = document.createElement('a');
+              onClick: function() {
+                var a = document.createElement('a');
                 a.href = blobUrl;
                 a.download = `${title.trim().replace(/\s+/g, '-')}-${duration}s.webm`;
                 document.body.appendChild(a);
@@ -199,7 +199,7 @@ export default function ClipMarker({ roomId, user, streamStartTs, getClipBlobUrl
                   {[30, 60, 90, 120, 300].map(d => (
                     <button
                       key={d}
-                      onClick={() => { setDuration(d); try { localStorage.setItem('clip_marker_duration', String(d)); } catch {} }}
+                      onClick={function() { setDuration(d); try { localStorage.setItem('clip_marker_duration', String(d)); } catch {} }}
                       style={{
                         flex: 1, padding: '5px 0',
                         borderRadius: 6, fontSize: 10, fontWeight: 900, fontFamily: FONT,

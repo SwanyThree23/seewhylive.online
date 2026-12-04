@@ -3,25 +3,25 @@ import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Crown, Check } from 'lucide-react';
 
-const G = '#FFB800';
+var G = '#FFB800';
 
 export default function SubscriptionGate({ creatorId, roomId }) {
-  const [tiers, setTiers] = useState([]);
-  const [userSubscription, setUserSubscription] = useState(null);
-  const [loading, setLoading] = useState(true);
+  var [tiers, setTiers] = useState([]);
+  var [userSubscription, setUserSubscription] = useState(null);
+  var [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchTiers = async () => {
+  useEffect(function() {
+    var fetchTiers = async function() {
       try {
-        const tierList = await base44.entities.SubscriptionTier.filter(
+        var tierList = await base44.entities.SubscriptionTier.filter(
           { creator_id: creatorId, is_active: true },
           'sort_order'
         );
         setTiers(tierList || []);
         
-        const user = await base44.auth.me();
-        if (user?.id) {
-          const sub = await base44.entities.ViewerSubscription.filter({
+        var user = await base44.auth.me();
+        if ((user && user.id)) {
+          var sub = await base44.entities.ViewerSubscription.filter({
             viewer_id: user.id,
             creator_id: creatorId,
           });
@@ -35,7 +35,7 @@ export default function SubscriptionGate({ creatorId, roomId }) {
     fetchTiers();
   }, [creatorId]);
 
-  const handleSubscribe = async (tierId) => {
+  var handleSubscribe = async function(tierId) {
     try {
       await base44.entities.ViewerSubscription.create({
         tier_id: tierId,
@@ -45,8 +45,8 @@ export default function SubscriptionGate({ creatorId, roomId }) {
         started_at: new Date().toISOString(),
       });
       // Refresh subscription
-      const user = await base44.auth.me();
-      const sub = await base44.entities.ViewerSubscription.filter({
+      var user = await base44.auth.me();
+      var sub = await base44.entities.ViewerSubscription.filter({
         viewer_id: user.id,
         creator_id: creatorId,
       });
@@ -65,8 +65,8 @@ export default function SubscriptionGate({ creatorId, roomId }) {
       </div>
 
       <div className="grid grid-cols-1 gap-2">
-        {tiers.map((tier) => {
-          const isSubscribed = userSubscription?.tier_id === tier.id;
+        {tiers.map(function(tier) {
+          var isSubscribed = (userSubscription && userSubscription.tier_id) === tier.id;
           return (
             <motion.div
               key={tier.id}

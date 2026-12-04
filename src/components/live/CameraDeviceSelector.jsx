@@ -3,18 +3,18 @@ import { Camera, Mic, Monitor, RefreshCw, Volume2, AlertTriangle } from 'lucide-
 import { useCameraDevices, RESOLUTION_PRESETS } from '../../hooks/useCameraDevices';
 import { MobileSelect } from '@/components/ui/MobileSelect';
 
-const GOLD    = '#FFB800';
-const CRIMSON = '#FF1564';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD    = '#FFB800';
+var CRIMSON = '#FF1564';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const ROW = {
+var ROW = {
   display: 'flex', alignItems: 'center', gap: 10,
   background: 'rgba(255,255,255,0.04)',
   border: '1px solid rgba(255,255,255,0.08)',
   borderRadius: 12, padding: '8px 12px',
 };
 
-const LBL = {
+var LBL = {
   display: 'block', fontSize: 10, ...T,
   color: 'rgba(255,255,255,0.4)',
   textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 4,
@@ -55,20 +55,20 @@ export default function CameraDeviceSelector({
   hideVideo = false,
   currentSpeakerId, onSpeakerChange,
 }) {
-  const { cameras, mics, speakers, refresh } = useCameraDevices();
-  const [justRefreshed, setJustRefreshed] = useState(false);
+  var { cameras, mics, speakers, refresh } = useCameraDevices();
+  var [justRefreshed, setJustRefreshed] = useState(false);
 
   // Refresh devices on mount
-  useEffect(() => { refresh(); }, []);
+  useEffect(function() { refresh(); }, []);
 
-  const handleRefresh = () => {
+  var handleRefresh = function() {
     refresh();
     setJustRefreshed(true);
     setTimeout(() => setJustRefreshed(false), 1200);
   };
 
-  const noCamera = !hideVideo && cameras.length === 0;
-  const noMic = mics.length === 0;
+  var noCamera = !hideVideo && cameras.length === 0;
+  var noMic = mics.length === 0;
 
   if (compact) {
     return (

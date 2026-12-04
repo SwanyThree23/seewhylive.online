@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { BarChart2, Plus, X, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 
-const QUICK_TEMPLATES = [
+var QUICK_TEMPLATES = [
   { q: 'How is the stream so far?', opts: ['🔥 Fire', '👍 Good', '😐 Okay', '💤 Boring'] },
   { q: 'What should we do next?', opts: ['Keep going', 'Switch topics', 'Take a break', 'Viewer Q&A'] },
   { q: 'Rate the vibe right now', opts: ['🔥 10/10', '💯 8/10', '👍 6/10', '😕 4/10'] },
@@ -13,19 +13,19 @@ const QUICK_TEMPLATES = [
 ];
 
 export default function QuickPollLauncher({ roomId, hostId, isHost, triggerOpen }) {
-  const [open, setOpen] = useState(false);
-  const prevTrigger = useRef(triggerOpen);
-  useEffect(() => {
+  var [open, setOpen] = useState(false);
+  var prevTrigger = useRef(triggerOpen);
+  useEffect(function() {
     if (triggerOpen !== prevTrigger.current) { setOpen(true); prevTrigger.current = triggerOpen; }
   }, [triggerOpen]);
-  const [custom, setCustom] = useState(false);
-  const [question, setQuestion] = useState('');
-  const [options, setOptions] = useState(['', '']);
-  const [timeout, setTimeout_] = useState(() => { try { const s = localStorage.getItem('quickpoll_timeout'); return s ? Number(s) : 60; } catch { return 60; } });
-  const qc = useQueryClient();
-  const TIMEOUT_OPTIONS = [{ v: 30, l: '30s' }, { v: 60, l: '1m' }, { v: 120, l: '2m' }, { v: 300, l: '5m' }];
+  var [custom, setCustom] = useState(false);
+  var [question, setQuestion] = useState('');
+  var [options, setOptions] = useState(['', '']);
+  var [timeout, setTimeout_] = useState(function() { try { var s = localStorage.getItem('quickpoll_timeout'); return s ? Number(s) : 60; } catch { return 60; } });
+  var qc = useQueryClient();
+  var TIMEOUT_OPTIONS = [{ v: 30, l: '30s' }, { v: 60, l: '1m' }, { v: 120, l: '2m' }, { v: 300, l: '5m' }];
 
-  const launchMutation = useMutation({
+  var launchMutation = useMutation({
     mutationFn: ({ q, opts, t }) => base44.entities.Poll.create({
       room_id: roomId,
       host_id: hostId,
@@ -35,7 +35,7 @@ export default function QuickPollLauncher({ roomId, hostId, isHost, triggerOpen 
       timeout_seconds: t || 60,
       created_at: new Date().toISOString(),
     }),
-    onSuccess: (poll) => {
+    onSuccess: function(poll) {
       toast.success('Poll launched! 📊');
       setOpen(false);
       setCustom(false);
@@ -46,8 +46,8 @@ export default function QuickPollLauncher({ roomId, hostId, isHost, triggerOpen 
         base44.entities.Activity.create({
           user_id: hostId,
           type: 'milestone',
-          title: `Launched quick poll: ${poll?.question || question || 'Poll'}`,
-        }).catch(() => {});
+          title: `Launched quick poll: ${(poll && poll.question) || question || 'Poll'}`,
+        }).catch(function() {});
       }
     },
     onError: () => toast.error('Failed to launch poll.'),
@@ -108,7 +108,7 @@ export default function QuickPollLauncher({ roomId, hostId, isHost, triggerOpen 
                   <button onClick={() => setCustom(false)} className="text-[10px] text-white/30 hover:text-white transition-colors">← Back</button>
                   <div className="flex gap-1">
                     {TIMEOUT_OPTIONS.map(o => (
-                      <button key={o.v} onClick={() => { setTimeout_(o.v); try { localStorage.setItem('quickpoll_timeout', String(o.v)); } catch {} }}
+                      <button key={o.v} onClick={function() { setTimeout_(o.v); try { localStorage.setItem('quickpoll_timeout', String(o.v)); } catch {} }}
                         className="text-[10px] px-2 py-0.5 rounded font-black transition-all"
                         style={{
                           background: timeout === o.v ? 'rgba(255,184,0,0.2)' : 'rgba(255,255,255,0.05)',
@@ -133,8 +133,8 @@ export default function QuickPollLauncher({ roomId, hostId, isHost, triggerOpen 
                     <input
                       placeholder={`Option ${i + 1}`}
                       value={opt}
-                      onChange={e => {
-                        const next = [...options];
+                      onChange={function(e) {
+                        var next = [...options];
                         next[i] = e.target.value;
                         setOptions(next);
                       }}

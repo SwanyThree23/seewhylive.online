@@ -34,13 +34,13 @@ export default function EngagementBadgesDisplay({ roomId, userId, creatorId, mes
   var [badges, setBadges] = useState([]);
 
   // Auto-trigger chat_legend when messageCount crosses 50
-  useEffect(() => {
+  useEffect(function() {
     if (messageCount > 50 && userId && creatorId) {
       triggerBadgeAward('chat_legend', { milestone: 'chat_legend', streak: messageCount });
     }
   }, [messageCount > 50]);
 
-  var triggerBadgeAward = useCallback(async (badgeType, milestone) => {
+  var triggerBadgeAward = useCallback(async function(badgeType, milestone) {
     if (!userId || !creatorId) return;
 
     try {
@@ -53,18 +53,18 @@ export default function EngagementBadgesDisplay({ roomId, userId, creatorId, mes
         awarded_at: new Date().toISOString(),
       });
 
-      if (badge?.id) {
+      if ((badge && badge.id)) {
         displayBadgePopup({ badge_type: badgeType, milestone_data: milestone, ...badge });
       }
     } catch (_) {}
   }, [userId, creatorId, roomId]);
 
-  var displayBadgePopup = (badgeData) => {
+  var displayBadgePopup = function(badgeData) {
     var id = Date.now();
     var badgeInfo = BADGE_ICONS[badgeData.badge_type] || BADGE_ICONS.chat_legend;
     var tier = badgeInfo.tier || 'bronze';
     setBadges(prev => [...prev.slice(-2), { id, ...badgeData, ...badgeInfo, tier }]);
-    setTimeout(() => {
+    setTimeout(function() {
       setBadges(prev => prev.filter(b => b.id !== id));
     }, 6000);
   };
@@ -72,11 +72,11 @@ export default function EngagementBadgesDisplay({ roomId, userId, creatorId, mes
   return (
     <div className="fixed top-24 right-4 z-50 space-y-2 pointer-events-none">
       <AnimatePresence mode="popLayout">
-        {badges.map((badge) => {
+        {badges.map(function(badge) {
           var Icon = badge.icon;
           var tierStyle = TIER_STYLES[badge.tier] || TIER_STYLES.bronze;
           var isLegendary = badge.tier === 'legendary';
-          var streak = badge.milestone_data?.streak;
+          var streak = badge.milestone_data && badge.milestone_data.streak;
 
           return (
             <motion.div
@@ -186,7 +186,7 @@ export default function EngagementBadgesDisplay({ roomId, userId, creatorId, mes
 
 export function useEngagementBadges() {
   return {
-    triggerBadge: async (badgeType, data) => {
+    triggerBadge: async function(badgeType, data) {
       window.dispatchEvent(new CustomEvent('badge-awarded', { detail: { badgeType, data } }));
     },
   };

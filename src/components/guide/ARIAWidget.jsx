@@ -7,13 +7,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { X, Send, Mic, ChevronDown, Sparkles, Volume2, Clock, Copy, Check, ThumbsUp, ThumbsDown, RefreshCw } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
-const G = '#FFB800';
-const BG = '#03030A';
-const PANEL = '#07070F';
-const BORDER = 'rgba(255,184,0,0.18)';
-const CREAM = '#F0F0FF';
+var G = '#FFB800';
+var BG = '#03030A';
+var PANEL = '#07070F';
+var BORDER = 'rgba(255,184,0,0.18)';
+var CREAM = '#F0F0FF';
 
-const ARIA_PROMPTS = [
+var ARIA_PROMPTS = [
   'How do I go live? 🎙',
   'What are PK Battles? ⚔️',
   'How do tips work? 💸',
@@ -24,7 +24,7 @@ const ARIA_PROMPTS = [
   'How do I create a community? 🌍',
 ];
 
-const PAGE_PROMPTS = {
+var PAGE_PROMPTS = {
   TranscriptionStudio: [
     'How do I use Deepgram transcription? 🎙',
     'How do I export my transcript? 💾',
@@ -51,7 +51,7 @@ const PAGE_PROMPTS = {
   ],
 };
 
-const TOPIC_PILLS = [
+var TOPIC_PILLS = [
   { label: '🎙 Going Live',   q: 'Walk me through how to start a live stream step by step' },
   { label: '💰 Earning',      q: 'What are all the ways I can earn money on SeeWhy LIVE?' },
   { label: '⚔️ PK Battles',  q: 'How do PK battles work and how do I win?' },
@@ -60,10 +60,10 @@ const TOPIC_PILLS = [
   { label: '🎁 Gifting',      q: 'How does the gifting and Aura system work?' },
 ];
 
-const getQuickPrompts = (prefs, pageName) => {
-  const pageSpecific = PAGE_PROMPTS[pageName] || [];
-  const personalized = [];
-  prefs?.forEach(pref => {
+var getQuickPrompts = function(prefs, pageName) {
+  var pageSpecific = PAGE_PROMPTS[pageName] || [];
+  var personalized = [];
+  prefs?.forEach(function(pref) {
     if (pref.preference_type === 'favorite_topic') {
       personalized.push(`🌟 Tell me more about ${pref.preference_value}`);
     }
@@ -88,54 +88,54 @@ function TypingDots() {
 }
 
 export default function SwanyBotWidget({ pageName }) {
-  const [open, setOpen] = useState(false);
-  const [minimized, setMinimized] = useState(false);
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [conversation, setConversation] = useState(null);
-  const [listening, setListening] = useState(false);
-  const [hasGreeted, setHasGreeted] = useState(false);
-  const [pulse, setPulse] = useState(false);
-  const [audioEnabled, setAudioEnabled] = useState(true);
-  const [showHistory, setShowHistory] = useState(false);
-  const [feedback, setFeedback] = useState({});       // { [msgIndex]: 'up' | 'down' }
-  const [copiedIdx, setCopiedIdx] = useState(null);   // index of last copied message
-  const [showTopics, setShowTopics] = useState(false);
+  var [open, setOpen] = useState(false);
+  var [minimized, setMinimized] = useState(false);
+  var [messages, setMessages] = useState([]);
+  var [input, setInput] = useState('');
+  var [loading, setLoading] = useState(false);
+  var [conversation, setConversation] = useState(null);
+  var [listening, setListening] = useState(false);
+  var [hasGreeted, setHasGreeted] = useState(false);
+  var [pulse, setPulse] = useState(false);
+  var [audioEnabled, setAudioEnabled] = useState(true);
+  var [showHistory, setShowHistory] = useState(false);
+  var [feedback, setFeedback] = useState({});       // { [msgIndex]: 'up' | 'down' }
+  var [copiedIdx, setCopiedIdx] = useState(null);   // index of last copied message
+  var [showTopics, setShowTopics] = useState(false);
 
-  const messagesEndRef = useRef(null);
-  const inputRef = useRef(null);
-  const recognitionRef = useRef(null);
-  const convRef = useRef(null);
+  var messagesEndRef = useRef(null);
+  var inputRef = useRef(null);
+  var recognitionRef = useRef(null);
+  var convRef = useRef(null);
   // Keep synthRef as alias for convenience in handlers
-  const synthRef = useRef(typeof window !== 'undefined' ? window.speechSynthesis : null);
-  const queryClient = useQueryClient();
+  var synthRef = useRef(typeof window !== 'undefined' ? window.speechSynthesis : null);
+  var queryClient = useQueryClient();
 
   // Fetch current user
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
 
   // Fetch user preferences
-  const { data: userPreferences } = useQuery({
+  var { data: userPreferences } = useQuery({
     queryKey: ['swanyBotPreferences', user?.id],
-    queryFn: () => user ? base44.entities.SwanyBotPreference.filter({ user_id: user.id }) : Promise.resolve([]),
+    queryFn: function() { return user ? base44.entities.SwanyBotPreference.filter({ user_id: user.id }) : Promise.resolve([]); },
     enabled: !!user,
   });
 
   // Fetch conversation history
-  const { data: conversationHistory } = useQuery({
+  var { data: conversationHistory } = useQuery({
     queryKey: ['swanyBotHistory', user?.id],
-    queryFn: () => user ? base44.entities.SwanyBotConversation.filter({ user_id: user.id }, '-last_interaction', 5) : Promise.resolve([]),
+    queryFn: function() { return user ? base44.entities.SwanyBotConversation.filter({ user_id: user.id }, '-last_interaction', 5) : Promise.resolve([]); },
     enabled: !!user,
   });
 
   // Save preferences
-  const savePreferenceMutation = useMutation({
-    mutationFn: async (pref) => {
+  var savePreferenceMutation = useMutation({
+    mutationFn: async function(pref) {
       if (!user) return;
-      const existing = userPreferences?.find(p => p.preference_type === pref.preference_type);
+      var existing = userPreferences?.find(p => p.preference_type === pref.preference_type);
       if (existing) {
         await base44.entities.SwanyBotPreference.update(existing.id, { preference_value: pref.preference_value });
       } else {
@@ -147,14 +147,14 @@ export default function SwanyBotWidget({ pageName }) {
       }
       queryClient.invalidateQueries({ queryKey: ['swanyBotPreferences', user?.id] });
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
   // Save conversation
-  const saveConversationMutation = useMutation({
-    mutationFn: async (convData) => {
+  var saveConversationMutation = useMutation({
+    mutationFn: async function(convData) {
       if (!user || !convRef.current) return;
-      const existing = conversationHistory?.find(c => c.conversation_id === convRef.current.id);
+      var existing = conversationHistory?.find(c => c.conversation_id === convRef.current.id);
       if (existing) {
         await base44.entities.SwanyBotConversation.update(existing.id, {
           message_count: convData.message_count,
@@ -171,43 +171,43 @@ export default function SwanyBotWidget({ pageName }) {
       }
       queryClient.invalidateQueries({ queryKey: ['swanyBotHistory', user?.id] });
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  useEffect(() => {
+  useEffect(function() {
     // Auto-welcome on first visit
-    const hasSeenWelcome = localStorage.getItem('seewhy_aria_welcomed');
+    var hasSeenWelcome = localStorage.getItem('seewhy_aria_welcomed');
     if (!hasSeenWelcome) {
-      const t = setTimeout(() => {
+      var t = setTimeout(function() {
         openAndGreet();
         localStorage.setItem('seewhy_aria_welcomed', 'true');
       }, 2000);
-      return () => clearTimeout(t);
+      return function() { clearTimeout(t); };
     } else {
       // Pulse the button after 4s to attract attention
-      const t = setTimeout(() => setPulse(true), 4000);
-      return () => clearTimeout(t);
+      var t = setTimeout(function() { setPulse(true); }, 4000);
+      return function() { clearTimeout(t); };
     }
   }, []);
 
-  useEffect(() => {
+  useEffect(function() {
      if (messages.length > 0) {
        messagesEndRef.current && messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
 
        // Read out the last assistant message (always speak unless audio disabled)
-       const lastMessage = messages[messages.length - 1];
+       var lastMessage = messages[messages.length - 1];
        if (audioEnabled && lastMessage.role === 'assistant' && lastMessage.content) {
-         setTimeout(() => speakMessage(lastMessage.content), 300);
+         setTimeout(function() { speakMessage(lastMessage.content); }, 300);
        }
      }
    }, [messages, audioEnabled]);
 
-  const speakMessage = useCallback((text) => {
+  var speakMessage = useCallback(function(text) {
     if (!audioEnabled || !text) return;
     if (!window.speechSynthesis) return;
 
     // Strip markdown for cleaner speech
-    const clean = text
+    var clean = text
       .replace(/\*\*(.*?)\*\*/g, '$1')
       .replace(/\*(.*?)\*/g, '$1')
       .replace(/#{1,6}\s/g, '')
@@ -220,16 +220,16 @@ export default function SwanyBotWidget({ pageName }) {
     // Cancel any ongoing speech first
     window.speechSynthesis.cancel();
 
-    const doSpeak = () => {
-      const voices = window.speechSynthesis.getVoices();
-      const utterance = new SpeechSynthesisUtterance(clean);
+    var doSpeak = function() {
+      var voices = window.speechSynthesis.getVoices();
+      var utterance = new SpeechSynthesisUtterance(clean);
       utterance.rate = 0.92;
       utterance.pitch = 1.0;
       utterance.volume = 1.0;
       utterance.lang = 'en-US';
 
       // Pick best available voice — prefer a natural US English voice
-      const preferred = voices.find(v =>
+      var preferred = voices.find(v =>
         v.name.includes('Google US English') ||
         v.name.includes('Samantha') ||
         v.name.includes('Alex') ||
@@ -239,20 +239,20 @@ export default function SwanyBotWidget({ pageName }) {
       if (preferred) utterance.voice = preferred;
 
       // Chrome long-speech bug fix — keep synthesis alive
-      let resumeTimer;
-      utterance.onstart = () => {
-        resumeTimer = setInterval(() => {
+      var resumeTimer;
+      utterance.onstart = function() {
+        resumeTimer = setInterval(function() {
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
         }, 5000);
       };
-      utterance.onend = () => clearInterval(resumeTimer);
-      utterance.onerror = () => clearInterval(resumeTimer);
+      utterance.onend = function() { clearInterval(resumeTimer); };
+      utterance.onerror = function() { clearInterval(resumeTimer); };
 
       window.speechSynthesis.speak(utterance);
     };
 
     // If voices aren't loaded yet (common on first load), wait for them
-    const voices = window.speechSynthesis.getVoices();
+    var voices = window.speechSynthesis.getVoices();
     if (voices.length > 0) {
       doSpeak();
     } else {
@@ -260,9 +260,9 @@ export default function SwanyBotWidget({ pageName }) {
     }
   }, [audioEnabled]);
 
-  const initConversation = useCallback(async () => {
+  var initConversation = useCallback(async function() {
     if (convRef.current) return convRef.current;
-    const conv = await base44.agents.createConversation({
+    var conv = await base44.agents.createConversation({
       agent_name: 'seewhy_guide',
       metadata: { name: 'SwanyBot Session' },
     });
@@ -271,27 +271,27 @@ export default function SwanyBotWidget({ pageName }) {
     return conv;
   }, []);
 
-  useEffect(() => {
+  useEffect(function() {
     if (!open || !conversation) return;
-    const unsub = base44.agents.subscribeToConversation(conversation.id, (data) => {
+    var unsub = base44.agents.subscribeToConversation(conversation.id, function(data) {
       if (data.messages) {
         setMessages(data.messages);
         if (data.messages.length > 0) setLoading(false);
       }
     });
     // Fallback: clear loading after 15s if no response arrives
-    const timeout = setTimeout(() => {
+    var timeout = setTimeout(function() {
       setLoading(false);
-      setMessages(prev =>
-        prev.length === 0
+      setMessages(function(prev) {
+        return prev.length === 0
           ? [{ role: 'assistant', content: "Hey! I'm SwanyBot 👑 — your SeeWhy LIVE guide. Ask me anything about the platform, rooms, battles, or watch parties!" }]
-          : prev
-      );
+          : prev;
+      });
     }, 15000);
-    return () => { unsub?.(); clearTimeout(timeout); };
+    return function() { if (unsub) unsub(); clearTimeout(timeout); };
   }, [open, conversation]);
 
-  const openAndGreet = useCallback(async () => {
+  var openAndGreet = useCallback(async function() {
     setOpen(true);
     setMinimized(false);
     setPulse(false);
@@ -303,10 +303,10 @@ export default function SwanyBotWidget({ pageName }) {
     setHasGreeted(true);
     setLoading(true);
     try {
-      const conv = await initConversation();
+      var conv = await initConversation();
       setConversation(conv);
       // Send greeting with optional page context
-      const pageCtx = pageName ? ` (I'm currently on the ${pageName} page)` : '';
+      var pageCtx = pageName ? ` (I'm currently on the ${pageName} page)` : '';
       await base44.agents.addMessage(conv, {
         role: 'user',
         content: `Yo! I just got here${pageCtx} and I want to know what See - Why - LIVE is all about. Introduce yourself and break it down for me!`,
@@ -317,14 +317,14 @@ export default function SwanyBotWidget({ pageName }) {
     }
   }, [hasGreeted, initConversation]);
 
-  const sendMessage = async (text) => {
-    const trimmed = (text || input).trim();
+  var sendMessage = async function(text) {
+    var trimmed = (text || input).trim();
     if (!trimmed || loading) return;
     setInput('');
     setLoading(true);
 
     try {
-      const conv = convRef.current || await initConversation();
+      var conv = convRef.current || await initConversation();
 
       // Optimistically show user message
       setMessages(prev => [...prev, { role: 'user', content: trimmed }]);
@@ -346,7 +346,7 @@ export default function SwanyBotWidget({ pageName }) {
     }
   };
 
-  const handleKeyDown = (e) => {
+  var handleKeyDown = function(e) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
@@ -354,7 +354,7 @@ export default function SwanyBotWidget({ pageName }) {
   };
 
   // Voice input via Web Speech API
-  const toggleVoice = () => {
+  var toggleVoice = function() {
     if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
       toast.error('Voice input is not supported in this browser. Try Chrome or Edge.');
       return;
@@ -366,18 +366,18 @@ export default function SwanyBotWidget({ pageName }) {
       return;
     }
 
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const rec = new SR();
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var rec = new SR();
     rec.continuous = false;
     rec.interimResults = true;
     rec.lang = 'en-US';
 
-    rec.onstart = () => setListening(true);
-    rec.onend = () => setListening(false);
+    rec.onstart = function() { setListening(true); };
+    rec.onend = function() { setListening(false); };
 
-    rec.onresult = (e) => {
-      let transcript = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
+    rec.onresult = function(e) {
+      var transcript = '';
+      for (var i = e.resultIndex; i < e.results.length; i++) {
         transcript += e.results[i][0].transcript;
       }
       setInput(transcript);
@@ -386,14 +386,14 @@ export default function SwanyBotWidget({ pageName }) {
       }
     };
 
-    rec.onerror = () => setListening(false);
+    rec.onerror = function() { setListening(false); };
     recognitionRef.current = rec;
     rec.start();
   };
 
-  const quickAsk = (q) => sendMessage(q);
+  var quickAsk = function(q) { return sendMessage(q); };
 
-  const clearConversation = () => {
+  var clearConversation = function() {
     setMessages([]);
     convRef.current = null;
     setConversation(null);
@@ -403,10 +403,10 @@ export default function SwanyBotWidget({ pageName }) {
     if (window.speechSynthesis) window.speechSynthesis.cancel();
   };
 
-  const copyMessage = (text, idx) => {
-    navigator.clipboard.writeText(text).catch(() => {});
+  var copyMessage = function(text, idx) {
+    navigator.clipboard.writeText(text).catch(function() {});
     setCopiedIdx(idx);
-    setTimeout(() => setCopiedIdx(null), 1600);
+    setTimeout(function() { setCopiedIdx(null); }, 1600);
   };
 
   return (
@@ -539,7 +539,7 @@ export default function SwanyBotWidget({ pageName }) {
                          </div>
 
                          {/* SwanyBot Pro launcher */}
-                         <Link to="/SwanyBotPro" onClick={() => { setOpen(false); setMinimized(false); }} className="block">
+                         <Link to="/SwanyBotPro" onClick={function() { setOpen(false); setMinimized(false); }} className="block">
                          <div className="rounded-xl p-3 flex items-center gap-3 transition-all" style={{ background: 'linear-gradient(135deg, rgba(139,92,246,0.18), rgba(255,184,0,0.10))', border: '1px solid rgba(139,92,246,0.45)' }}>
                            <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(135deg, #8B5CF6, #FFB800)' }}>
                              <Sparkles className="w-4 h-4 text-white" />
@@ -586,7 +586,7 @@ export default function SwanyBotWidget({ pageName }) {
                          {showTopics && (
                            <div className="flex flex-wrap gap-1.5 mb-2">
                              {TOPIC_PILLS.map(tp => (
-                               <button key={tp.label} onClick={() => { quickAsk(tp.q); setShowTopics(false); }}
+                               <button key={tp.label} onClick={function() { quickAsk(tp.q); setShowTopics(false); }}
                                  className="text-[10px] font-bold px-2.5 py-1 rounded-full transition-all active:scale-95"
                                  style={{ background: `${G}10`, border: `1px solid ${G}25`, color: 'rgba(255,255,255,0.6)', fontFamily: 'Barlow Condensed, sans-serif' }}>
                                  {tp.label}
@@ -614,8 +614,8 @@ export default function SwanyBotWidget({ pageName }) {
                    )}
 
                   {/* Messages */}
-                  {messages.filter(m => m.role === 'user' || m.role === 'assistant').map((msg, i) => {
-                    const isUser = msg.role === 'user';
+                  {messages.filter(m => m.role === 'user' || m.role === 'assistant').map(function(msg, i) {
+                    var isUser = msg.role === 'user';
                     return (
                       <motion.div
                         key={i}
@@ -640,11 +640,11 @@ export default function SwanyBotWidget({ pageName }) {
                             {isUser ? msg.content : (
                               <ReactMarkdown
                                 components={{
-                                  p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
-                                  ul: ({ children }) => <ul className="ml-3 list-disc space-y-0.5">{children}</ul>,
-                                  li: ({ children }) => <li>{children}</li>,
-                                  strong: ({ children }) => <strong style={{ color: G }}>{children}</strong>,
-                                  a: ({ children, href }) => <a href={href} target="_blank" rel="noreferrer" style={{ color: G, textDecoration: 'underline' }}>{children}</a>,
+                                  p: function({ children }) { return <p className="mb-1 last:mb-0">{children}</p>; },
+                                  ul: function({ children }) { return <ul className="ml-3 list-disc space-y-0.5">{children}</ul>; },
+                                  li: function({ children }) { return <li>{children}</li>; },
+                                  strong: function({ children }) { return <strong style={{ color: G }}>{children}</strong>; },
+                                  a: function({ children, href }) { return <a href={href} target="_blank" rel="noreferrer" style={{ color: G, textDecoration: 'underline' }}>{children}</a>; },
                                 }}
                               >
                                 {msg.content}

@@ -12,14 +12,14 @@ import { useLocalMedia } from '@/hooks/useLocalMedia';
 import { useWebRTCPeers } from '@/hooks/useWebRTCPeers';
 import { useAudioLevel } from '@/hooks/useAudioLevel';
 
-const MAX_SEATS   = 20;
-const BG          = '#03030A';
-const GOLD        = '#FFB800';
-const CRIM        = '#FF1564';
-const T           = { fontFamily: 'Barlow Condensed, sans-serif' };
-const OCT         = 'polygon(25% 0%,75% 0%,100% 25%,100% 75%,75% 100%,25% 100%,0% 75%,0% 25%)';
+var MAX_SEATS   = 20;
+var BG          = '#03030A';
+var GOLD        = '#FFB800';
+var CRIM        = '#FF1564';
+var T           = { fontFamily: 'Barlow Condensed, sans-serif' };
+var OCT         = 'polygon(25% 0%,75% 0%,100% 25%,100% 75%,75% 100%,25% 100%,0% 75%,0% 25%)';
 
-const ROLE_COLOR = {
+var ROLE_COLOR = {
   host:     GOLD,
   'co-host': GOLD,
   speaker:  '#00FF88',
@@ -35,7 +35,7 @@ function connQuality(state) {
 }
 
 function QualityIcon({ state, size = 12 }) {
-  const { color, bars } = connQuality(state);
+  var { color, bars } = connQuality(state);
   return (
     <div className="flex items-end gap-px" style={{ height: size }}>
       {[1, 2, 3].map(b => (
@@ -56,20 +56,20 @@ function SeatTile({
   isHost, onMute, onKick,
   size = 120,
 }) {
-  const videoRef = useRef(null);
-  const { level, isSpeaking: speaking } = useAudioLevel(stream);
-  const glow     = ROLE_COLOR[participant?.role] || GOLD;
-  const quality  = peerState ? connQuality(peerState) : null;
+  var videoRef = useRef(null);
+  var { level, isSpeaking: speaking } = useAudioLevel(stream);
+  var glow     = ROLE_COLOR[(participant && participant.role)] || GOLD;
+  var quality  = peerState ? connQuality(peerState) : null;
 
-  const hasVideo = !!stream
-    && participant?.is_video_enabled !== false
-    && stream.getVideoTracks?.().some(t => t.enabled && t.readyState !== 'ended');
+  var hasVideo = !!stream
+    && (participant && participant.is_video_enabled) !== false
+    && stream.getVideoTracks && stream.getVideoTracks().some(function(t) { return t.enabled && t.readyState !== 'ended'; });
 
-  useEffect(() => {
+  useEffect(function() {
     if (!videoRef.current) return;
-    if (videoRef.current.srcObject !== (stream ?? null)) {
-      videoRef.current.srcObject = stream ?? null;
-      if (stream) videoRef.current.play?.().catch(() => {});
+    if (videoRef.current.srcObject !== ((stream != null ? stream : null))) {
+      videoRef.current.srcObject = (stream != null ? stream : null);
+      if (stream) videoRef.current.play?.().catch(function() {});
     }
   }, [stream]);
 
@@ -104,18 +104,18 @@ function SeatTile({
         ) : (
           <div className="w-full h-full flex items-center justify-center"
             style={{ background: `linear-gradient(145deg, ${glow}22, ${BG})` }}>
-            {participant?.user_avatar ? (
+            {(participant && participant.user_avatar) ? (
               <img src={participant.user_avatar} alt="" className="w-full h-full object-cover opacity-60" />
             ) : (
               <span className="font-black" style={{ fontSize: size * 0.28, color: glow, ...T }}>
-                {participant?.user_name?.charAt(0)?.toUpperCase() || '?'}
+                {(participant && participant.user_name)?.charAt(0)?.toUpperCase() || '?'}
               </span>
             )}
           </div>
         )}
 
         {/* Live badge */}
-        {participant?.is_streaming && (
+        {(participant && participant.is_streaming) && (
           <div className="absolute top-1.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 px-1.5 py-px rounded-full"
             style={{ background: CRIM, border: `1px solid ${GOLD}44` }}>
             <div className="w-1 h-1 rounded-full bg-white animate-pulse" />
@@ -124,7 +124,7 @@ function SeatTile({
         )}
 
         {/* Muted indicator */}
-        {participant?.is_audio_enabled === false && (
+        {(participant && participant.is_audio_enabled) === false && (
           <div className="absolute bottom-2 right-2 w-5 h-5 rounded-full flex items-center justify-center"
             style={{ background: 'rgba(200,50,50,0.85)' }}>
             <MicOff className="w-2.5 h-2.5 text-white" />
@@ -135,13 +135,13 @@ function SeatTile({
         {isHost && !isLocal && (
           <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5"
             style={{ background: 'rgba(0,0,0,0.7)' }}>
-            <button onClick={e => { e.stopPropagation(); onMute?.(participant); }}
+            <button onClick={function(e) { e.stopPropagation(); onMute?.(participant); }}
               className="flex items-center gap-1 px-2 py-1 rounded-lg text-[9px] font-black uppercase"
               style={{ ...T, background: 'rgba(0,255,136,0.2)', border: '1px solid #00FF8855', color: '#00FF88', cursor: 'pointer' }}>
               <MicOff className="w-2.5 h-2.5" />
               Mute
             </button>
-            <button onClick={e => { e.stopPropagation(); onKick?.(participant); }}
+            <button onClick={function(e) { e.stopPropagation(); onKick?.(participant); }}
               className="flex items-center gap-1 px-2 py-1 rounded-lg text-[9px] font-black uppercase"
               style={{ ...T, background: 'rgba(239,68,68,0.2)', border: '1px solid #ef444455', color: '#ef4444', cursor: 'pointer' }}>
               <UserX className="w-2.5 h-2.5" />
@@ -153,11 +153,11 @@ function SeatTile({
 
       {/* Name + quality */}
       <div className="flex items-center gap-1" style={{ maxWidth: size + 8 }}>
-        {(participant?.role === 'host' || participant?.role === 'co-host') && (
+        {((participant && participant.role) === 'host' || (participant && participant.role) === 'co-host') && (
           <Crown className="w-2.5 h-2.5 shrink-0" style={{ color: GOLD }} />
         )}
         <span className="font-black truncate text-white" style={{ ...T, fontSize: 9, maxWidth: size - 20 }}>
-          {participant?.user_name || 'Guest'}
+          {(participant && participant.user_name) || 'Guest'}
         </span>
         {quality && <QualityIcon state={peerState} size={10} />}
         {isLocal && <span className="text-[7px] font-black px-1 rounded" style={{ ...T, background: `${CRIM}cc`, color: '#fff' }}>YOU</span>}
@@ -185,15 +185,15 @@ function EmptySeat({ size = 120, onInvite, isHost }) {
 
 /* ── Invite modal ─────────────────────────────────── */
 function InviteModal({ roomId, onClose }) {
-  const [copied, setCopied] = useState(false);
-  const token = useMemo(() => {
-    const arr = new Uint8Array(16);
+  var [copied, setCopied] = useState(false);
+  var token = useMemo(function() {
+    var arr = new Uint8Array(16);
     crypto.getRandomValues(arr);
     return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
   }, []);
-  const link = `${window.location.origin}/GuestJoin?room=${encodeURIComponent(roomId)}&token=${token}`;
+  var link = `${window.location.origin}/GuestJoin?room=${encodeURIComponent(roomId)}&token=${token}`;
 
-  const copy = async () => {
+  var copy = async function() {
     try { await navigator.clipboard.writeText(link); } catch { return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -259,13 +259,13 @@ export default function MultiGuestCoStreamPanel({
   maxSeats    = MAX_SEATS,
   onLeave,
 }) {
-  const qc = useQueryClient();
-  const [spotlight, setSpotlight]   = useState(null);
-  const [showInvite, setShowInvite] = useState(false);
-  const [showSidebar, setShowSidebar] = useState(() => { try { return localStorage.getItem('costream_sidebar') === 'true'; } catch { return false; } });
+  var qc = useQueryClient();
+  var [spotlight, setSpotlight]   = useState(null);
+  var [showInvite, setShowInvite] = useState(false);
+  var [showSidebar, setShowSidebar] = useState(function() { try { return localStorage.getItem('costream_sidebar') === 'true'; } catch { return false; } });
 
   // Local media
-  const {
+  var {
     localStream,
     audioEnabled, toggleAudio,
     videoEnabled, toggleVideo,
@@ -273,7 +273,7 @@ export default function MultiGuestCoStreamPanel({
   } = useLocalMedia({ audio: true, video: true });
 
   // WebRTC mesh
-  const {
+  var {
     remoteStreams,
     peerStates,
     peerUserIds,
@@ -282,7 +282,7 @@ export default function MultiGuestCoStreamPanel({
   } = useWebRTCPeers(roomId, localStream);
 
   // DB participants
-  const { data: participants = [] } = useQuery({
+  var { data: participants = [] } = useQuery({
     queryKey: ['participants', roomId],
     queryFn: () => base44.entities.Participant.filter({ room_id: roomId }),
     enabled: !!roomId,
@@ -290,61 +290,61 @@ export default function MultiGuestCoStreamPanel({
   });
 
   // Announce join on mount
-  useEffect(() => {
-    if (roomId && currentUser?.id) announceJoin(currentUser.id);
-    return () => { leaveRoom(); };
+  useEffect(function() {
+    if (roomId && (currentUser && currentUser.id)) announceJoin(currentUser.id);
+    return function() { leaveRoom(); };
      
   }, [roomId]);
 
   // Mute mutation
-  const muteMutation = useMutation({
+  var muteMutation = useMutation({
     mutationFn: ({ participantId, enabled }) =>
       base44.entities.Participant.update(participantId, { is_audio_enabled: enabled }),
     onSuccess: () => qc.invalidateQueries(['participants', roomId]),
   });
 
   // Kick mutation (set role to viewer — keeps them in room but off stage)
-  const kickMutation = useMutation({
+  var kickMutation = useMutation({
     mutationFn: ({ participantId }) =>
       base44.entities.Participant.update(participantId, { role: 'viewer', is_streaming: false }),
     onSuccess: () => qc.invalidateQueries(['participants', roomId]),
   });
 
-  const handleMute = useCallback((participant) => {
-    const next = !(participant.is_audio_enabled ?? true);
+  var handleMute = useCallback(function(participant) {
+    var next = !(participant.(is_audio_enabled != null ? is_audio_enabled : true));
     muteMutation.mutate({ participantId: participant.id, enabled: next });
   }, [muteMutation]);
 
-  const handleKick = useCallback((participant) => {
+  var handleKick = useCallback(function(participant) {
     kickMutation.mutate({ participantId: participant.id });
   }, [kickMutation]);
 
-  const handleLeave = () => { leaveRoom(); onLeave?.(); };
+  var handleLeave = function() { leaveRoom(); onLeave?.(); };
 
   // Build speaker list with streams attached
-  const speakers = useMemo(() => {
-    const onStage = participants
-      .filter(p => ['host', 'co-host', 'speaker', 'guest'].includes(p.role))
+  var speakers = useMemo(function() {
+    var onStage = participants
+      .filter(function(p) { return ['host'; }, 'co-host', 'speaker', 'guest'].includes(p.role))
       .slice(0, maxSeats);
 
-    return onStage.map(p => {
-      const isLocalUser = currentUser?.id && p.user_id === currentUser.id;
+    return onStage.map(function(p) {
+      var isLocalUser = (currentUser && currentUser.id) && p.user_id === currentUser.id;
       if (isLocalUser) return { ...p, _stream: localStream, _isLocal: true, _peerState: 'connected' };
 
-      const peerId = Array.from(peerUserIds.entries()).find(([, uid]) => uid === p.user_id)?.[0];
-      const stream = peerId ? remoteStreams.get(peerId) : undefined;
-      const state  = peerId ? peerStates.get(peerId)   : undefined;
+      var peerId = Array.from(peerUserIds.entries()).find(([, uid]) => uid === p.user_id)?.[0];
+      var stream = peerId ? remoteStreams.get(peerId) : undefined;
+      var state  = peerId ? peerStates.get(peerId)   : undefined;
       return { ...p, _stream: stream, _isLocal: false, _peerState: state };
     });
   }, [participants, peerUserIds, remoteStreams, peerStates, localStream, currentUser, maxSeats]);
 
-  const viewers     = participants.filter(p => p.role === 'viewer');
-  const emptySlots  = Math.max(0, Math.min(6, maxSeats - speakers.length));
-  const cols        = gridCols(speakers.length || 1);
-  const cellSize    = Math.min(140, Math.floor((Math.min(typeof window !== 'undefined' ? window.innerWidth : 900, 900) - 48) / cols));
-  const spotlightP  = spotlight ? speakers.find(s => s.id === spotlight) : null;
+  var viewers     = participants.filter(function(p) { return p.role === 'viewer'; });
+  var emptySlots  = Math.max(0, Math.min(6, maxSeats - speakers.length));
+  var cols        = gridCols(speakers.length || 1);
+  var cellSize    = Math.min(140, Math.floor((Math.min(typeof window !== 'undefined' ? window.innerWidth : 900, 900) - 48) / cols));
+  var spotlightP  = spotlight ? speakers.find(function(s) { return s.id === spotlight; }) : null;
 
-  const totalConnected = [...peerStates.values()].filter(s => s === 'connected').length;
+  var totalConnected = [...peerStates.values()].filter(function(s) { return s === 'connected'; }).length;
 
   return (
     <div className="flex flex-col h-full rounded-xl overflow-hidden"
@@ -373,7 +373,7 @@ export default function MultiGuestCoStreamPanel({
           </button>
         )}
 
-        <button onClick={() => { const n = !showSidebar; setShowSidebar(n); try { localStorage.setItem('costream_sidebar', String(n)); } catch {} }}
+        <button onClick={function() { var n = !showSidebar; setShowSidebar(n); try { localStorage.setItem('costream_sidebar', String(n)); } catch {} }}
           className="w-7 h-7 rounded-lg flex items-center justify-center"
           style={{ background: 'rgba(255,255,255,0.06)', border: 'none', cursor: 'pointer' }}>
           <Users className="w-3.5 h-3.5 text-white opacity-50" />
@@ -405,7 +405,7 @@ export default function MultiGuestCoStreamPanel({
               </div>
               {/* Thumbnails */}
               <div className="flex gap-3 overflow-x-auto pb-1 justify-center shrink-0">
-                {speakers.filter(s => s.id !== spotlight).map(p => (
+                {speakers.filter(function(s) { return s.id !== spotlight; }).map(p => (
                   <SeatTile key={p.id}
                     participant={p} stream={p._stream}
                     isLocal={p._isLocal} peerState={p._peerState}
@@ -472,10 +472,10 @@ export default function MultiGuestCoStreamPanel({
                 Participants ({participants.length})
               </div>
               <div className="flex-1 overflow-y-auto">
-                {participants.map(p => {
-                  const peerId = Array.from(peerUserIds.entries()).find(([, uid]) => uid === p.user_id)?.[0];
-                  const state  = peerId ? peerStates.get(peerId) : undefined;
-                  const isLocalUser = currentUser?.id === p.user_id;
+                {participants.map(function(p) {
+                  var peerId = Array.from(peerUserIds.entries()).find(([, uid]) => uid === p.user_id)?.[0];
+                  var state  = peerId ? peerStates.get(peerId) : undefined;
+                  var isLocalUser = (currentUser && currentUser.id) === p.user_id;
                   return (
                     <div key={p.id} className="flex items-center gap-2 px-3 py-1.5"
                       style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>

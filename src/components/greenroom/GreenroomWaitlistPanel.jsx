@@ -6,19 +6,19 @@ import { Users, CheckCircle, XCircle, CheckCheck, X, Clock } from 'lucide-react'
 import { clampStr, safeSrc, LIMITS } from '@/lib/security';
 import { toast } from 'sonner';
 
-const GOLD = '#D4AF37';
-const BURGUNDY = '#800020';
+var GOLD = '#D4AF37';
+var BURGUNDY = '#800020';
 
 function fmtWait(createdDate) {
-  const diff = Math.floor((Date.now() - new Date(createdDate).getTime()) / 1000);
-  const m = Math.floor(diff / 60);
-  const s = diff % 60;
+  var diff = Math.floor((Date.now() - new Date(createdDate).getTime()) / 1000);
+  var m = Math.floor(diff / 60);
+  var s = diff % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 function WaitlistEntry({ entry, onAdmit, onDeny }) {
-  const [denying, setDenying] = useState(false);
-  const [denyReason, setDenyReason] = useState('');
+  var [denying, setDenying] = useState(false);
+  var [denyReason, setDenyReason] = useState('');
 
   return (
     <motion.div layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 20 }}
@@ -92,22 +92,22 @@ function WaitlistEntry({ entry, onAdmit, onDeny }) {
 }
 
 export default function GreenroomWaitlistPanel({ roomId, currentUser, onAdmit }) {
-  const [open, setOpen] = useState(false);
-  const admittingRef = useRef(false);
-  const qc = useQueryClient();
+  var [open, setOpen] = useState(false);
+  var admittingRef = useRef(false);
+  var qc = useQueryClient();
 
-  const { data: waitlist = [] } = useQuery({
+  var { data: waitlist = [] } = useQuery({
     queryKey: ['greenroom-waitlist', roomId],
-    queryFn: () => base44.entities.GreenroomWaitlist.filter({ room_id: roomId, status: 'waiting' }),
+    queryFn: function() { return base44.entities.GreenroomWaitlist.filter({ room_id: roomId, status: 'waiting' }); },
     enabled: !!roomId,
     refetchInterval: 3000,
   });
 
-  const admitMut = useMutation({
-    mutationFn: (entry) => Promise.all([
+  var admitMut = useMutation({
+    mutationFn: function(entry) { return Promise.all([
       base44.entities.GreenroomWaitlist.update(entry.id, {
         status: 'admitted',
-        admitted_by: currentUser?.id,
+        admitted_by: currentUser && currentUser.id,
         resolved_at: new Date().toISOString(),
       }),
       entry.greenroom_session_id && base44.entities.GreenroomSession
@@ -116,43 +116,43 @@ export default function GreenroomWaitlistPanel({ roomId, currentUser, onAdmit })
             admitted_at: new Date().toISOString(),
           })
         : Promise.resolve(),
-    ]),
-    onSuccess: (_, entry) => {
+    ]); },
+    onSuccess: function(_, entry) {
       qc.invalidateQueries({ queryKey: ['greenroom-waitlist', roomId] });
-      onAdmit?.(entry);
-      if (currentUser?.id) {
+      onAdmit && onAdmit(entry);
+      if (currentUser && currentUser.id) {
         base44.entities.Activity.create({
           user_id: currentUser.id,
           type: 'room_joined',
-          title: `Admitted ${entry?.user_name || 'guest'} to greenroom`,
-        }).catch(() => {});
+          title: 'Admitted ' + ((entry && entry.user_name) || 'guest') + ' to greenroom',
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Failed to admit guest.'),
+    onError: function() { toast.error('Failed to admit guest.'); },
   });
 
-  const denyMut = useMutation({
-    mutationFn: ({ entry, reason }) => base44.entities.GreenroomWaitlist.update(entry.id, {
+  var denyMut = useMutation({
+    mutationFn: function(args) { var entry = args.entry; var reason = args.reason; return base44.entities.GreenroomWaitlist.update(entry.id, {
       status: 'denied',
       deny_reason: reason,
-      admitted_by: currentUser?.id,
+      admitted_by: currentUser && currentUser.id,
       resolved_at: new Date().toISOString(),
-    }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['greenroom-waitlist', roomId] }),
-    onError: () => toast.error('Failed to deny guest.'),
+    }); },
+    onSuccess: function() { qc.invalidateQueries({ queryKey: ['greenroom-waitlist', roomId] }); },
+    onError: function() { toast.error('Failed to deny guest.'); },
   });
 
-  const admitAll = async () => {
+  var admitAll = async function() {
     if (admittingRef.current) return;
     admittingRef.current = true;
-    for (const e of waitlist) {
+    for (var e of waitlist) {
       admitMut.mutate(e);
       await new Promise(r => setTimeout(r, 150));
     }
     admittingRef.current = false;
   };
 
-  const count = waitlist.length;
+  var count = waitlist.length;
 
   return (
     <>

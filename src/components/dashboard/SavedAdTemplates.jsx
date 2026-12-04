@@ -3,19 +3,19 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Megaphone } from 'lucide-react';
 
-const G = '#FFB800';
+var G = '#FFB800';
 
-const STATUS_COLOR = {
+var STATUS_COLOR = {
   draft: 'rgba(255,255,255,0.45)',
   active: '#00FF88',
   fired: '#FF8C00',
 };
 
 export default function SavedAdTemplates({ user }) {
-  const { data: templates = [], isLoading } = useQuery({
-    queryKey: ['my-ad-templates', user?.id],
-    queryFn: () => base44.entities.AdTemplate.filter({ creator_id: user.id }, '-created_date', 20),
-    enabled: !!user?.id,
+  var { data: templates = [], isLoading } = useQuery({
+    queryKey: ['my-ad-templates', user && user.id],
+    queryFn: function() { return base44.entities.AdTemplate.filter({ creator_id: user.id }, '-created_date', 20); },
+    enabled: !!(user && user.id),
   });
 
   return (
@@ -40,7 +40,8 @@ export default function SavedAdTemplates({ user }) {
       )}
 
       <div className="space-y-1.5">
-        {templates.map((tpl) => (
+        {templates.map(function(tpl) {
+          return (
           <div key={tpl.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
             style={{ background: 'rgba(255,255,255,0.03)' }}>
             {tpl.product_image ? (
@@ -62,7 +63,8 @@ export default function SavedAdTemplates({ user }) {
               {tpl.status || 'draft'}
             </span>
           </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

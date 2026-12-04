@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, Mic, Volume2 } from "lucide-react";
 
-const DEFAULTS = {
+var DEFAULTS = {
   codec: "H264",
   resolution: "1080p",
   fps: 30,
@@ -12,15 +12,15 @@ const DEFAULTS = {
   videoBitratePriority: false,
 };
 
-const CODECS = [
+var CODECS = [
   { id: "H264", label: "H.264", desc: "Best compatibility, hardware-accelerated" },
   { id: "VP8",  label: "VP8",   desc: "Open standard, good quality" },
   { id: "VP9",  label: "VP9",   desc: "Better compression, slightly more CPU" },
   { id: "AV1",  label: "AV1",   desc: "Best quality, highest CPU use" },
 ];
 
-const RESOLUTIONS = ["720p", "1080p", "1440p", "4K"];
-const FRAMERATES  = [24, 30, 60];
+var RESOLUTIONS = ["720p", "1080p", "1440p", "4K"];
+var FRAMERATES  = [24, 30, 60];
 
 function Pill({ selected, onClick, children }) {
   return (
@@ -96,14 +96,14 @@ function SectionLabel({ children }) {
 }
 
 export default function WebRTCConfigModal({ isOpen, onClose, onApply, currentConfig }) {
-  const [cfg, setCfg] = useState(() => { try { const s = localStorage.getItem('webrtc_config'); if (s) return { ...DEFAULTS, ...JSON.parse(s) }; } catch {} return currentConfig || DEFAULTS; });
+  var [cfg, setCfg] = useState(function() { try { var s = localStorage.getItem('webrtc_config'); if (s) return { ...DEFAULTS, ...JSON.parse(s) }; } catch {} return currentConfig || DEFAULTS; });
 
   function set(key, value) {
     setCfg((c) => ({ ...c, [key]: value }));
   }
 
   function handleApply() {
-    const applied = {
+    var applied = {
       codec:             cfg.codec,
       resolution:        cfg.resolution,
       fps:               cfg.fps,

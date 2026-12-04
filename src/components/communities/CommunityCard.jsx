@@ -3,12 +3,12 @@ import { Users, CheckCircle, Lock, Globe, TrendingUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../../utils';
 
-const GOLD    = '#FFB800';
-const CRIMSON = '#FF1564';
-const OCT     = 'polygon(25% 0%,75% 0%,100% 25%,100% 75%,75% 100%,25% 100%,0% 75%,0% 25%)';
-const T       = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD    = '#FFB800';
+var CRIMSON = '#FF1564';
+var OCT     = 'polygon(25% 0%,75% 0%,100% 25%,100% 75%,75% 100%,25% 100%,0% 75%,0% 25%)';
+var T       = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const CATEGORY_COLORS = {
+var CATEGORY_COLORS = {
   music:         '#FF2040',
   gaming:        '#00F5FF',
   tech:          '#FFB800',
@@ -21,11 +21,11 @@ const CATEGORY_COLORS = {
 };
 
 export default function CommunityCard({ community, isMember, isAdmin, onJoin }) {
-  const catColor = CATEGORY_COLORS[community.category] || GOLD;
-  const initial  = community.name?.charAt(0).toUpperCase() || '?';
-  const [optimisticJoined, setOptimisticJoined] = React.useState(false);
-  const [joinPending, setJoinPending] = React.useState(false);
-  const effectiveMember = isMember || optimisticJoined;
+  var catColor = CATEGORY_COLORS[community.category] || GOLD;
+  var initial  = community.name?.charAt(0).toUpperCase() || '?';
+  var [optimisticJoined, setOptimisticJoined] = React.useState(false);
+  var [joinPending, setJoinPending] = React.useState(false);
+  var effectiveMember = isMember || optimisticJoined;
 
   return (
     <div
@@ -107,12 +107,12 @@ export default function CommunityCard({ community, isMember, isAdmin, onJoin }) 
             {community.is_public ? <Globe className="w-2.5 h-2.5" /> : <Lock className="w-2.5 h-2.5" />}
             {community.is_public ? 'Public' : 'Private'}
           </span>
-          {community.tags?.slice(0, 2).map((tag, i) => (
+          {community.tags?.slice(0, 2).map(function(tag, i) { return (
             <span key={i} className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase"
               style={{ background: 'rgba(255,184,0,0.06)', border: '1px solid rgba(255,184,0,0.12)', color: 'rgba(255,184,0,0.6)', ...T }}>
               #{tag}
             </span>
-          ))}
+          ); })}
         </div>
 
         {/* Spacer */}
@@ -135,7 +135,7 @@ export default function CommunityCard({ community, isMember, isAdmin, onJoin }) 
                 e.preventDefault();
                 setOptimisticJoined(true);
                 setJoinPending(true);
-                Promise.resolve(onJoin?.(community)).finally(() => setJoinPending(false));
+                Promise.resolve(onJoin && onJoin(community)).finally(function() { setJoinPending(false); });
               }}
               style={{
                 background: joinPending ? 'rgba(255,184,0,0.05)' : 'rgba(255,184,0,0.1)',

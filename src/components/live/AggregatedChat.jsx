@@ -6,7 +6,7 @@ import { Languages, ShieldAlert, Send, Rocket, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner';
 import BottomSheet from '../ui/BottomSheet';
 
-const LANG_OPTIONS = [
+var LANG_OPTIONS = [
   { value: 'en', label: 'English',    flag: '🇺🇸' },
   { value: 'es', label: 'Español',    flag: '🇪🇸' },
   { value: 'fr', label: 'Français',   flag: '🇫🇷' },
@@ -15,21 +15,21 @@ const LANG_OPTIONS = [
   { value: 'ja', label: '日本語',      flag: '🇯🇵' },
 ];
 
-const PLATFORM_ICONS = {
+var PLATFORM_ICONS = {
   twitch:   { label: 'Twitch',  color: '#9146ff', icon: '🟣' },
   youtube:  { label: 'YouTube', color: '#ff0000', icon: '🔴' },
   platform: { label: 'SeeWhy', color: '#FFB800',  icon: '⭐' },
 };
 
 // Heuristic toxic detection — before hitting the AI, catches obvious cases cheap
-const TOXIC_RE = /\b(kill|die|idiot|stupid|hate|slur|n\*gger|f\*ggot|retard|cancer|kys|go die|moron|trash|garbage)\b/i;
+var TOXIC_RE = /\b(kill|die|idiot|stupid|hate|slur|n\*gger|f\*ggot|retard|cancer|kys|go die|moron|trash|garbage)\b/i;
 
 function platCfg(p) { return PLATFORM_ICONS[p] || PLATFORM_ICONS.platform; }
 
 // ── Moderation status badge ──────────────────────────────────────────────────
 function ModBadge({ status, onAppeal, msgId, roomId }) {
   if (!status || status === 'safe') return null;
-  const isFlagged = status === 'flagged';
+  var isFlagged = status === 'flagged';
   return (
     <span
       className={`ml-1 cursor-pointer ${isFlagged ? 'text-yellow-400' : 'text-[#FF2040]'}`}
@@ -42,24 +42,24 @@ function ModBadge({ status, onAppeal, msgId, roomId }) {
 }
 
 export default function AggregatedChat({ roomId, currentUser, isHost, onMessagesChange }) {
-  const qc = useQueryClient();
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
-  const [translateEnabled, setTranslateEnabled] = useState(() => { try { return localStorage.getItem('agg_translate_enabled') === 'true'; } catch { return false; } });
-  const [targetLang, setTargetLang] = useState(() => { try { return localStorage.getItem('agg_target_lang') || 'en'; } catch { return 'en'; } });
-  const [langSheetOpen, setLangSheetOpen] = useState(false);
-  const [modMap, setModMap] = useState({});       // msgId → status string
-  const [translationMap, setTranslationMap] = useState({});
-  const [isTranslating, setIsTranslating] = useState(false);
-  const [appealingId, setAppealingId] = useState(null);
-  const [boostMode, setBoostMode] = useState(false);
-  const [pinnedMsg, setPinnedMsg] = useState(null);
-  const [pinCountdown, setPinCountdown] = useState(0);
-  const bottomRef = useRef(null);
-  const translateTimerRef = useRef(null);
+  var qc = useQueryClient();
+  var [messages, setMessages] = useState([]);
+  var [input, setInput] = useState('');
+  var [translateEnabled, setTranslateEnabled] = useState(function() { try { return localStorage.getItem('agg_translate_enabled') === 'true'; } catch { return false; } });
+  var [targetLang, setTargetLang] = useState(function() { try { return localStorage.getItem('agg_target_lang') || 'en'; } catch { return 'en'; } });
+  var [langSheetOpen, setLangSheetOpen] = useState(false);
+  var [modMap, setModMap] = useState({});       // msgId → status string
+  var [translationMap, setTranslationMap] = useState({});
+  var [isTranslating, setIsTranslating] = useState(false);
+  var [appealingId, setAppealingId] = useState(null);
+  var [boostMode, setBoostMode] = useState(false);
+  var [pinnedMsg, setPinnedMsg] = useState(null);
+  var [pinCountdown, setPinCountdown] = useState(0);
+  var bottomRef = useRef(null);
+  var translateTimerRef = useRef(null);
 
   // ── DB messages ─────────────────────────────────────────────────────────────
-  const { data: dbMessages = [] } = useQuery({
+  var { data: dbMessages = [] } = useQuery({
     queryKey: ['room-messages', roomId],
     queryFn: () => base44.entities.Message.filter({ room_id: roomId }, '-created_date', 50).then(r => r.reverse()),
     enabled: !!roomId,
@@ -67,21 +67,21 @@ export default function AggregatedChat({ roomId, currentUser, isHost, onMessages
   });
 
   // ── Merge DB messages (cross-platform messages arrive via webhook → DB) ─────
-  useEffect(() => {
-    const combined = dbMessages.map(m => ({ ...m, platform: m.platform || 'platform' }));
+  useEffect(function() {
+    var combined = dbMessages.map(m => ({ ...m, platform: m.platform || 'platform' }));
     setMessages(combined);
     onMessagesChange?.(combined);
   }, [dbMessages]);
 
   // ── Real-time new messages ───────────────────────────────────────────────────
-  useEffect(() => {
+  useEffect(function() {
     if (!roomId) return;
-    const unsub = base44.entities.Message.subscribe((event) => {
-      if (event.data?.room_id !== roomId) return;
+    var unsub = base44.entities.Message.subscribe(function(event) {
+      if (event.data && event.data.room_id !== roomId) return;
       if (event.type === 'create') {
-        const msg = { ...event.data, platform: 'platform' };
-        setMessages(prev => {
-          const next = [...prev, msg];
+        var msg = { ...event.data, platform: 'platform' };
+        setMessages(function(prev) {
+          var next = [...prev, msg];
           onMessagesChange?.(next);
           return next;
         });
@@ -92,11 +92,11 @@ export default function AggregatedChat({ roomId, currentUser, isHost, onMessages
     return unsub;
   }, [roomId]);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+  useEffect(function() { bottomRef.current && bottomRef.current.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   // ── AUTO-MODERATION: screen new messages ────────────────────────────────────
-  const autoModerateSingle = useCallback(async (msg) => {
-    if (!msg?.content || msg.id?.startsWith('sim-')) return;
+  var autoModerateSingle = useCallback(async function(msg) {
+    if (!(msg && msg.content) || msg.id && msg.id.startsWith('sim-')) return;
     // Fast heuristic first — no LLM call for obvious cases
     if (TOXIC_RE.test(msg.content)) {
       setModMap(prev => ({ ...prev, [msg.id]: 'flagged' }));
@@ -109,12 +109,12 @@ export default function AggregatedChat({ roomId, currentUser, isHost, onMessages
         reported_by: 'auto',
         status: 'pending',
         room_id: roomId,
-      }).catch(() => {});
+      }).catch(function() {});
       return;
     }
     // Deeper AI check via LLM for borderline content
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
+      var result = await base44.integrations.Core.InvokeLLM({
         prompt: `Moderate this chat message strictly and briefly. Is it toxic, harassing, hate speech, or spam?
 Message: "${msg.content}"
 Return JSON: { "status": "safe" | "spam" | "harassment" | "hate_speech" | "inappropriate", "severity": 0-1 }`,
@@ -126,7 +126,7 @@ Return JSON: { "status": "safe" | "spam" | "harassment" | "hate_speech" | "inapp
           },
         },
       });
-      if (result?.status && result.status !== 'safe' && result.severity > 0.6) {
+      if ((result && result.status) && result.status !== 'safe' && result.severity > 0.6) {
         setModMap(prev => ({ ...prev, [msg.id]: result.status }));
         base44.entities.ContentModeration.create({
           content_id: msg.id,
@@ -136,7 +136,7 @@ Return JSON: { "status": "safe" | "spam" | "harassment" | "hate_speech" | "inapp
           reported_by: 'ai_auto',
           status: 'pending',
           room_id: roomId,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     } catch {
       // Silently skip — moderation failing should not break chat
@@ -144,14 +144,14 @@ Return JSON: { "status": "safe" | "spam" | "harassment" | "hate_speech" | "inapp
   }, [roomId]);
 
   // ── AI APPEAL ────────────────────────────────────────────────────────────────
-  const handleAppeal = useCallback(async (msgId, room_id) => {
+  var handleAppeal = useCallback(async function(msgId, room_id) {
     if (appealingId === msgId) return;
     setAppealingId(msgId);
     try {
-      const msg = messages.find(m => m.id === msgId);
-      const result = await base44.integrations.Core.InvokeLLM({
+      var msg = messages.find(m => m.id === msgId);
+      var result = await base44.integrations.Core.InvokeLLM({
         prompt: `A chat message was flagged as "${modMap[msgId] || 'inappropriate'}". Re-evaluate if this is genuinely harmful or a false positive.
-Message: "${msg?.content || ''}"
+Message: "${(msg && msg.content) || ''}"
 Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }`,
         response_json_schema: {
           type: 'object',
@@ -161,7 +161,7 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
           },
         },
       });
-      if (result?.appeal_approved) {
+      if ((result && result.appeal_approved)) {
         setModMap(prev => ({ ...prev, [msgId]: 'safe' }));
         toast.success('Appeal approved — message cleared ✅');
       } else {
@@ -175,21 +175,21 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
   }, [appealingId, modMap, roomId, messages]);
 
   // ── TRANSLATE ALL via InvokeLLM ─────────────────────────────────────────────
-  const translateAll = useCallback(async () => {
-    const untranslated = messages.filter(m => !translationMap[m.id]).slice(0, LIMITS.TRANSLATE_BATCH);
+  var translateAll = useCallback(async function() {
+    var untranslated = messages.filter(m => !translationMap[m.id]).slice(0, LIMITS.TRANSLATE_BATCH);
     if (!untranslated.length) return;
     setIsTranslating(true);
-    const langLabel = LANG_OPTIONS.find(l => l.value === targetLang)?.label || targetLang;
+    var langLabel = LANG_OPTIONS.find(l => l.value === targetLang)?.label || targetLang;
     try {
-      const results = await Promise.allSettled(
+      var results = await Promise.allSettled(
         untranslated.map(msg =>
           base44.integrations.Core.InvokeLLM({
             prompt: `Translate to ${langLabel}. Return only the translated text:\n${msg.content}`,
           }).then(translated => ({ id: msg.id, translated: translated || msg.content }))
         )
       );
-      const newMap = { ...translationMap };
-      results.forEach(r => {
+      var newMap = { ...translationMap };
+      results.forEach(function(r) {
         if (r.status === 'fulfilled') newMap[r.value.id] = r.value.translated;
       });
       setTranslationMap(newMap);
@@ -201,17 +201,17 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
   }, [messages, translationMap, targetLang]);
 
   // Debounced auto-translate when toggle is on
-  useEffect(() => {
+  useEffect(function() {
     if (!translateEnabled || messages.length === 0) return;
     clearTimeout(translateTimerRef.current);
     translateTimerRef.current = setTimeout(() => translateAll(), 800);
     return () => clearTimeout(translateTimerRef.current);
   }, [translateEnabled, messages.length, targetLang]);
 
-  useEffect(() => {
+  useEffect(function() {
     if (!pinnedMsg) return;
-    const iv = setInterval(() => {
-      const remaining = Math.max(0, Math.floor((pinnedMsg.expiresAt - Date.now()) / 1000));
+    var iv = setInterval(function() {
+      var remaining = Math.max(0, Math.floor((pinnedMsg.expiresAt - Date.now()) / 1000));
       setPinCountdown(remaining);
       if (remaining === 0) {
         setPinnedMsg(null);
@@ -222,16 +222,16 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
   }, [pinnedMsg]);
 
   // ── SEND (with optimistic update) ────────────────────────────────────────────
-  const sendMessage = async () => {
+  var sendMessage = async function() {
     if (!input.trim() || !currentUser) return;
-    const content = clampStr(input.trim(), LIMITS.CHAT_MESSAGE);
-    const isRocket = boostMode;
+    var content = clampStr(input.trim(), LIMITS.CHAT_MESSAGE);
+    var isRocket = boostMode;
     setInput('');
     setBoostMode(false);
 
     // Optimistic: show the message instantly with a temp ID
-    const tempId = `opt-${Date.now()}`;
-    const optimisticMsg = {
+    var tempId = `opt-${Date.now()}`;
+    var optimisticMsg = {
       id: tempId,
       room_id: roomId,
       user_id: currentUser.id,
@@ -241,8 +241,8 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
       created_date: new Date().toISOString(),
       _optimistic: true,
     };
-    setMessages(prev => {
-      const next = [...prev, optimisticMsg];
+    setMessages(function(prev) {
+      var next = [...prev, optimisticMsg];
       onMessagesChange?.(next);
       return next;
     });
@@ -250,7 +250,7 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
     if (isRocket) {
       setPinnedMsg({
         text: content,
-        sender: currentUser?.full_name || currentUser?.email,
+        sender: (currentUser && currentUser.full_name) || (currentUser && currentUser.email),
         timestamp: Date.now(),
         expiresAt: Date.now() + 30000,
       });
@@ -259,7 +259,7 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
     }
 
     try {
-      const msg = await base44.entities.Message.create({
+      var msg = await base44.entities.Message.create({
         room_id: roomId,
         user_id: currentUser.id,
         user_name: currentUser.full_name || currentUser.email,
@@ -303,7 +303,7 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
             <ChevronDown className="w-2.5 h-2.5 ml-0.5" />
           </button>
           <button
-            onClick={() => { const n = !translateEnabled; setTranslateEnabled(n); try { localStorage.setItem('agg_translate_enabled', String(n)); } catch {} if (n) translateAll(); }}
+            onClick={function() { var n = !translateEnabled; setTranslateEnabled(n); try { localStorage.setItem('agg_translate_enabled', String(n)); } catch {} if (n) translateAll(); }}
             disabled={isTranslating}
             style={{ height: 24, padding: '0 8px', fontSize: 10, display: 'flex', alignItems: 'center', gap: 4, background: 'transparent', border: 'none', cursor: 'pointer', color: translateEnabled ? '#00F5FF' : 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}
           >
@@ -335,12 +335,12 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1.5 min-h-0">
-        {messages.map(msg => {
-          const p = platCfg(msg.platform);
-          const modStatus = modMap[msg.id];
-          const isViolation = modStatus && modStatus !== 'safe';
-          const displayText = (translateEnabled && translationMap[msg.id]) ? translationMap[msg.id] : msg.content;
-          const isAppealing = appealingId === msg.id;
+        {messages.map(function(msg) {
+          var p = platCfg(msg.platform);
+          var modStatus = modMap[msg.id];
+          var isViolation = modStatus && modStatus !== 'safe';
+          var displayText = (translateEnabled && translationMap[msg.id]) ? translationMap[msg.id] : msg.content;
+          var isAppealing = appealingId === msg.id;
 
           return (
             <div
@@ -430,7 +430,7 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
           {LANG_OPTIONS.map(opt => (
             <button
               key={opt.value}
-              onClick={() => {
+              onClick={function() {
                 setTargetLang(opt.value);
                 try { localStorage.setItem('agg_target_lang', opt.value); } catch {}
                 setLangSheetOpen(false);

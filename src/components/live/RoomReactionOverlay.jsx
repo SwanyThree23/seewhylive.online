@@ -4,9 +4,9 @@ import { base44 } from '@/api/base44Client';
 import { useMutation } from '@tanstack/react-query';
 
 function FloatingEmoji({ emoji, id, comboLevel, onDone }) {
-  const x = Math.random() * 60 - 30;
-  const baseSize = Math.min(48, 24 + comboLevel * 5);
-  const color = comboLevel >= 10 ? '#FF2040' : comboLevel >= 6 ? '#FF8C00' : comboLevel >= 3 ? '#FFB800' : undefined;
+  var x = Math.random() * 60 - 30;
+  var baseSize = Math.min(48, 24 + comboLevel * 5);
+  var color = comboLevel >= 10 ? '#FF2040' : comboLevel >= 6 ? '#FF8C00' : comboLevel >= 3 ? '#FFB800' : undefined;
   return (
     <motion.div
       key={id}
@@ -23,25 +23,25 @@ function FloatingEmoji({ emoji, id, comboLevel, onDone }) {
 }
 
 export default function RoomReactionOverlay({ roomId, currentUser, triggerReact }) {
-  const [floating, setFloating] = useState([]);
-  const [combo, setCombo] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const prevTrigger = useRef(triggerReact);
-  const comboTimerRef = useRef(null);
-  const streakCountRef = useRef(0);
-  const streakWindowRef = useRef(null);
+  var [floating, setFloating] = useState([]);
+  var [combo, setCombo] = useState(0);
+  var [streak, setStreak] = useState(0);
+  var prevTrigger = useRef(triggerReact);
+  var comboTimerRef = useRef(null);
+  var streakCountRef = useRef(0);
+  var streakWindowRef = useRef(null);
 
-  const bumpCombo = () => {
+  var bumpCombo = function() {
     setCombo(prev => prev + 1);
     if (comboTimerRef.current) clearTimeout(comboTimerRef.current);
-    comboTimerRef.current = setTimeout(() => setCombo(0), 2500);
+    comboTimerRef.current = setTimeout(function() { setCombo(0); }, 2500);
   };
 
-  const bumpStreak = () => {
+  var bumpStreak = function() {
     streakCountRef.current += 1;
     setStreak(streakCountRef.current);
     if (!streakWindowRef.current) {
-      streakWindowRef.current = setTimeout(() => {
+      streakWindowRef.current = setTimeout(function() {
         streakCountRef.current = 0;
         setStreak(0);
         streakWindowRef.current = null;
@@ -49,48 +49,48 @@ export default function RoomReactionOverlay({ roomId, currentUser, triggerReact 
     }
   };
 
-  useEffect(() => {
+  useEffect(function() {
     if (!roomId) return;
-    const unsub = base44.entities.Reaction.subscribe((event) => {
-      if (event.data?.room_id !== roomId) return;
-      if (event.type === 'create' && event.data?.user_id !== currentUser?.id) {
-        const id = `incoming-${Date.now()}-${Math.random()}`;
-        setFloating(prev => [...prev.slice(-12), { id, emoji: event.data.emoji || '❤️' }]);
+    var unsub = base44.entities.Reaction.subscribe(function(event) {
+      if (!event.data || event.data.room_id !== roomId) return;
+      if (event.type === 'create' && event.data.user_id !== (currentUser && currentUser.id)) {
+        var id = 'incoming-' + Date.now() + '-' + Math.random();
+        setFloating(function(prev) { return prev.slice(-12).concat([{ id: id, emoji: event.data.emoji || '❤️' }]); });
         bumpCombo();
         bumpStreak();
       }
     });
     return unsub;
-  }, [roomId, currentUser?.id]);
+  }, [roomId, currentUser && currentUser.id]);
 
-  const sendMutation = useMutation({
-    mutationFn: (emoji) => base44.entities.Reaction.create({
+  var sendMutation = useMutation({
+    mutationFn: function(emoji) { return base44.entities.Reaction.create({
       room_id: roomId,
-      user_id: currentUser?.id,
-      emoji,
+      user_id: currentUser && currentUser.id,
+      emoji: emoji,
       target_type: 'room',
       target_id: roomId,
-    }),
+    }); },
   });
 
-  useEffect(() => {
-    if (triggerReact !== prevTrigger.current && triggerReact?.emoji) {
+  useEffect(function() {
+    if (triggerReact !== prevTrigger.current && (triggerReact && triggerReact.emoji)) {
       prevTrigger.current = triggerReact;
-      const id = `ext-${Date.now()}`;
-      setFloating(prev => [...prev.slice(-12), { id, emoji: triggerReact.emoji }]);
+      var id = 'ext-' + Date.now();
+      setFloating(function(prev) { return prev.slice(-12).concat([{ id: id, emoji: triggerReact.emoji }]); });
       bumpCombo();
       sendMutation.mutate(triggerReact.emoji);
     }
   }, [triggerReact]);
 
-  const removeFloat = (id) => setFloating(prev => prev.filter(f => f.id !== id));
+  var removeFloat = function(id) { setFloating(function(prev) { return prev.filter(function(f) { return f.id !== id; }); }); };
 
   return (
     <div className="absolute bottom-16 right-4 w-20 h-48 pointer-events-none overflow-visible z-40">
       <AnimatePresence>
-        {floating.map(f => (
-          <FloatingEmoji key={f.id} emoji={f.emoji} id={f.id} comboLevel={combo} onDone={() => removeFloat(f.id)} />
-        ))}
+        {floating.map(function(f) {
+          return <FloatingEmoji key={f.id} emoji={f.emoji} id={f.id} comboLevel={combo} onDone={function() { removeFloat(f.id); }} />;
+        })}
       </AnimatePresence>
 
       {/* Combo badge */}

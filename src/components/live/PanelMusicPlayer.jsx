@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useDragControls } from 'framer-motion';
-import { Play, Pause, SkipBack, SkipForward, Volume2, Shuffle, Music } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Play, Pause, SkipBack, SkipForward, Volume2, Shuffle } from 'lucide-react';
 
-const BG = '#03030A';
-const GOLD = '#FFB800';
-const PURPLE = '#8B5CF6';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var BG = '#03030A';
+var GOLD = '#FFB800';
+var PURPLE = '#8B5CF6';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function WaveformVisualizer({ playing, color = GOLD, bars = 16, height = 28 }) {
-  const heights = useRef(
+  var heights = useRef(
     Array.from({ length: bars }, () => 4 + Math.random() * 18)
   );
   return (
@@ -36,36 +36,34 @@ function WaveformVisualizer({ playing, color = GOLD, bars = 16, height = 28 }) {
 }
 
 export default function PanelMusicPlayer({ className, style }) {
-  const [track, setTrack] = useState(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [volume, setVolume] = useState(() => { try { const s = localStorage.getItem('panel_volume'); return s !== null ? Number(s) : 75; } catch { return 75; } });
-  const [showVolume, setShowVolume] = useState(false);
-  const [shuffle, setShuffle] = useState(() => { try { return localStorage.getItem('panel_shuffle') === 'true'; } catch { return false; } });
-  const [progress, setProgress] = useState(0);
-  const [dismissed, setDismissed] = useState(false);
-  const dragControls = useDragControls();
-  const progressRef = useRef(null);
+  var [track, setTrack] = useState(null);
+  var [isPlaying, setIsPlaying] = useState(false);
+  var [volume, setVolume] = useState(function() { try { var s = localStorage.getItem('panel_volume'); return s !== null ? Number(s) : 75; } catch { return 75; } });
+  var [showVolume, setShowVolume] = useState(false);
+  var [shuffle, setShuffle] = useState(function() { try { return localStorage.getItem('panel_shuffle') === 'true'; } catch { return false; } });
+  var [progress, setProgress] = useState(0);
+  var progressRef = useRef(null);
 
-  useEffect(() => {
+  useEffect(function() {
     function readTrack() {
       try {
-        const raw = sessionStorage.getItem('seewhy_dj_track');
-        const parsed = raw ? JSON.parse(raw) : null;
+        var raw = sessionStorage.getItem('seewhy_dj_track');
+        var parsed = raw ? JSON.parse(raw) : null;
         setTrack(parsed);
       } catch {
         setTrack(null);
       }
     }
     readTrack();
-    const iv = setInterval(readTrack, 4000);
+    var iv = setInterval(readTrack, 4000);
     return () => clearInterval(iv);
   }, []);
 
   // Simulated progress ticker while playing
-  useEffect(() => {
+  useEffect(function() {
     if (!isPlaying || !track) return;
-    const iv = setInterval(() => {
-      setProgress(p => {
+    var iv = setInterval(function() {
+      setProgress(function(p) {
         if (p >= 100) { setIsPlaying(false); return 0; }
         return p + (100 / (track.duration || 180));
       });
@@ -73,65 +71,22 @@ export default function PanelMusicPlayer({ className, style }) {
     return () => clearInterval(iv);
   }, [isPlaying, track]);
 
-  // Swiped away: leave a small pill so the player can be brought back
-  if (dismissed) {
-    return (
-      <div className={className} style={{ display: 'flex', justifyContent: 'center', padding: '6px 0', ...style }}>
-        <motion.button
-          type="button"
-          onClick={() => setDismissed(false)}
-          whileTap={{ scale: 0.95 }}
-          aria-label="Show the AI DJ player"
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36,
-            padding: '0 14px', borderRadius: 999, cursor: 'pointer',
-            background: 'rgba(3,3,10,0.9)', border: `1px solid ${GOLD}40`, color: GOLD,
-            fontSize: 11, fontWeight: 800, ...T,
-          }}
-        >
-          <Music size={12} />
-          AI DJ{track ? ` · ${track.title}` : ''}
-        </motion.button>
-      </div>
-    );
-  }
-
   return (
-    <motion.div
+    <div
       className={className}
-      drag="y"
-      dragListener={false}
-      dragControls={dragControls}
-      dragConstraints={{ top: 0, bottom: 0 }}
-      dragElastic={{ top: 0, bottom: 0.55 }}
-      onDragEnd={(event, info) => {
-        if (info.offset.y > 60 || info.velocity.y > 420) setDismissed(true);
-      }}
       style={{
         display: 'flex',
         flexDirection: 'column',
         background: 'rgba(3,3,10,0.96)',
         borderTop: '1px solid rgba(255,184,0,0.15)',
-        touchAction: 'none',
         ...style,
       }}
     >
-      {/* Swipe-down grabber */}
-      <div
-        onPointerDown={e => dragControls.start(e)}
-        role="button"
-        tabIndex={0}
-        aria-label="Swipe down to hide the player"
-        style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 14, cursor: 'grab', flexShrink: 0 }}
-      >
-        <span style={{ width: 34, height: 3, borderRadius: 99, background: 'rgba(255,184,0,0.32)' }} />
-      </div>
-
       {/* Progress bar */}
       {track && (
         <div style={{ height: 2, background: 'rgba(255,255,255,0.06)', flexShrink: 0, position: 'relative', cursor: 'pointer' }}
-          onClick={e => {
-            const rect = e.currentTarget.getBoundingClientRect();
+          onClick={function(e) {
+            var rect = e.currentTarget.getBoundingClientRect();
             setProgress(Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)));
           }}>
           <motion.div animate={{ width: `${progress}%` }} transition={{ duration: 0.5 }}
@@ -175,7 +130,7 @@ export default function PanelMusicPlayer({ className, style }) {
 
         {/* Transport controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => { setProgress(0); }}
+          <motion.button whileTap={{ scale: 0.9 }} onClick={function() { setProgress(0); }}
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, opacity: track ? 0.6 : 0.2 }}>
             <SkipBack size={12} color="rgba(255,255,255,0.7)" />
           </motion.button>
@@ -185,12 +140,12 @@ export default function PanelMusicPlayer({ className, style }) {
             {isPlaying ? <Pause size={12} color={track ? GOLD : 'rgba(255,255,255,0.2)'} /> : <Play size={12} color={track ? GOLD : 'rgba(255,255,255,0.2)'} style={{ marginLeft: 2 }} />}
           </motion.button>
 
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => { setProgress(0); setIsPlaying(false); }}
+          <motion.button whileTap={{ scale: 0.9 }} onClick={function() { setProgress(0); setIsPlaying(false); }}
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, opacity: track ? 0.6 : 0.2 }}>
             <SkipForward size={12} color="rgba(255,255,255,0.7)" />
           </motion.button>
 
-          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setShuffle(s => { const n = !s; try { localStorage.setItem('panel_shuffle', String(n)); } catch {} return n; })}
+          <motion.button whileTap={{ scale: 0.9 }} onClick={() => setShuffle(function(s) { var n = !s; try { localStorage.setItem('panel_shuffle', String(n)); } catch {} return n; })}
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, opacity: shuffle ? 1 : 0.3 }}>
             <Shuffle size={11} color={shuffle ? GOLD : 'rgba(255,255,255,0.7)'} />
           </motion.button>
@@ -207,12 +162,12 @@ export default function PanelMusicPlayer({ className, style }) {
               <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }}
                 style={{ position: 'absolute', bottom: '110%', right: 0, background: 'rgba(3,3,10,0.97)', border: `1px solid ${GOLD}30`, borderRadius: 8, padding: '8px 10px', width: 110, zIndex: 60 }}>
                 <p style={{ ...T, fontSize: 9, color: 'rgba(255,255,255,0.4)', marginBottom: 4 }}>Volume {volume}%</p>
-                <input type="range" min={0} max={100} value={volume} onChange={e => { const v = +e.target.value; setVolume(v); try { localStorage.setItem('panel_volume', String(v)); } catch {} }} style={{ width: '100%', accentColor: GOLD }} />
+                <input type="range" min={0} max={100} value={volume} onChange={function(e) { var v = +e.target.value; setVolume(v); try { localStorage.setItem('panel_volume', String(v)); } catch {} }} style={{ width: '100%', accentColor: GOLD }} />
               </motion.div>
             )}
           </AnimatePresence>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

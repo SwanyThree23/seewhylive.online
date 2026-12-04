@@ -5,23 +5,23 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 
-const C = { burg:'#FF1564', gold:'#FFB800', volt:'#FFB800', obs:'#0D0D0D', gray:'#666', white:'#F5F0E8' };
-const TYPE_COLORS = { member:C.gold, content:'#FFB800', achievement:C.volt, stream:'#FF2040' };
+var C = { burg:'#FF1564', gold:'#FFB800', volt:'#FFB800', obs:'#0D0D0D', gray:'#666', white:'#F5F0E8' };
+var TYPE_COLORS = { member:C.gold, content:'#FFB800', achievement:C.volt, stream:'#FF2040' };
 
 function AddSpotlightModal({ communityId, onClose }) {
-  const qc = useQueryClient();
-  const [form, setForm] = useState({ spotlight_type:'member', user_id:'', user_name:'', title:'', description:'', end_date:'' });
-  const { data: members=[] } = useQuery({
+  var qc = useQueryClient();
+  var [form, setForm] = useState({ spotlight_type:'member', user_id:'', user_name:'', title:'', description:'', end_date:'' });
+  var { data: members=[] } = useQuery({
     queryKey: ['community-members', communityId],
-    queryFn: () => base44.entities.CommunityMember.filter({ community_id: communityId }, '-created_date', 30),
+    queryFn: function() { return base44.entities.CommunityMember.filter({ community_id: communityId }, '-created_date', 30); },
   });
-  const mut = useMutation({
-    mutationFn: () => base44.entities.CommunitySpotlight.create({ community_id: communityId, ...form, start_date: new Date().toISOString(), is_active: true }),
-    onError: () => toast.error('Failed to create spotlight. Please try again.'),
-    onSuccess: () => { qc.invalidateQueries({ queryKey:['spotlight', communityId] }); onClose(); },
+  var mut = useMutation({
+    mutationFn: function() { return base44.entities.CommunitySpotlight.create({ community_id: communityId, ...form, start_date: new Date().toISOString(), is_active: true }); },
+    onError: function() { toast.error('Failed to create spotlight. Please try again.'); },
+    onSuccess: function() { qc.invalidateQueries({ queryKey:['spotlight', communityId] }); onClose(); },
   });
-  const inp = { width:'100%', padding:'8px 10px', background:'#111', border:'1px solid #2a2a2a', borderRadius:6, color:C.white, fontSize:12, outline:'none', fontFamily:'inherit', boxSizing:'border-box', marginBottom:8 };
-  const lbl = { display:'block', fontFamily:'Barlow Condensed', fontSize:10, color:C.gray, letterSpacing:1, marginBottom:3, marginTop:8 };
+  var inp = { width:'100%', padding:'8px 10px', background:'#111', border:'1px solid #2a2a2a', borderRadius:6, color:C.white, fontSize:12, outline:'none', fontFamily:'inherit', boxSizing:'border-box', marginBottom:8 };
+  var lbl = { display:'block', fontFamily:'Barlow Condensed', fontSize:10, color:C.gray, letterSpacing:1, marginBottom:3, marginTop:8 };
   return (
     <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.8)', zIndex:300, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
       <motion.div initial={{opacity:0,scale:0.95}} animate={{opacity:1,scale:1}}
@@ -36,7 +36,7 @@ function AddSpotlightModal({ communityId, onClose }) {
         </select>
         <label style={lbl}>Member</label>
         <select style={{...inp,cursor:'pointer'}} value={form.user_id} onChange={e=>{
-          const m=members.find(m=>m.user_id===e.target.value);
+          var m=members.find(m=>m.user_id===e.target.value);
           setForm(f=>({...f,user_id:e.target.value,user_name:m?.user_name||''}));
         }}>
           <option value="">Select member…</option>
@@ -58,14 +58,14 @@ function AddSpotlightModal({ communityId, onClose }) {
 }
 
 export default function SpotlightBanner({ communityId, isAdmin }) {
-  const [showAdd, setShowAdd] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
-  const { data: spotlights=[] } = useQuery({
+  var [showAdd, setShowAdd] = useState(false);
+  var [showHistory, setShowHistory] = useState(false);
+  var { data: spotlights=[] } = useQuery({
     queryKey: ['spotlight', communityId],
-    queryFn: () => base44.entities.CommunitySpotlight.filter({ community_id: communityId }, '-created_date', 20),
+    queryFn: function() { return base44.entities.CommunitySpotlight.filter({ community_id: communityId }, '-created_date', 20); },
   });
-  const active = spotlights.find(s => s.is_active);
-  const past = spotlights.filter(s => !s.is_active);
+  var active = spotlights.find(s => s.is_active);
+  var past = spotlights.filter(s => !s.is_active);
 
   return (
     <div>

@@ -2,16 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Brain } from 'lucide-react';
 
-const G = '#d4af37';
+var G = '#d4af37';
 
 export default function SwanyBotContextEnhancer({ userId, conversationId, onContextReady }) {
-  const [contextState, setContextState] = useState(null);
-  const [personalizationLevel, setPersonalizationLevel] = useState(0);
+  var [contextState, setContextState] = useState(null);
+  var [personalizationLevel, setPersonalizationLevel] = useState(0);
 
-  useEffect(() => {
-    const enhanceContext = async () => {
+  useEffect(function() {
+    var enhanceContext = async function() {
       try {
-        const result = await base44.integrations.Core.InvokeLLM({
+        var result = await base44.integrations.Core.InvokeLLM({
           prompt: `Generate AI assistant context for a live streaming conversation. Return JSON: { "personalization_level": 0.8, "suggested_topics": ["streaming", "community", "tips"], "communication_style": "friendly" }`,
           response_json_schema: {
             type: 'object',
@@ -24,7 +24,7 @@ export default function SwanyBotContextEnhancer({ userId, conversationId, onCont
         });
         if (result) {
           setContextState(result);
-          setPersonalizationLevel(result.personalization_level ?? 0.8);
+          setPersonalizationLevel(result.personalization_level  || 0.8);
           onContextReady?.(result);
         }
       } catch (error) {

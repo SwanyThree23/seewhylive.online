@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Trophy, Users, TrendingUp, Award, Target, Zap } from 'lucide-react';
 
-const CARD = { background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:12, overflow:'hidden' };
+var CARD = { background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:12, overflow:'hidden' };
 
 function StatCard({ label, value, color, icon: Icon, sub }) {
   return (
@@ -23,40 +23,40 @@ function StatCard({ label, value, color, icon: Icon, sub }) {
 }
 
 export default function ChallengeAnalytics({ communityId }) {
-  const { data: challenges = [] } = useQuery({
+  var { data: challenges = [] } = useQuery({
     queryKey: ['challenges', communityId],
-    queryFn: () => base44.entities.Challenge.filter({ community_id: communityId }),
+    queryFn: function() { return base44.entities.Challenge.filter({ community_id: communityId }); },
   });
 
-  const { data: allParticipants = [] } = useQuery({
+  var { data: allParticipants = [] } = useQuery({
     queryKey: ['allChallengeParticipants'],
-    queryFn: () => base44.entities.ChallengeParticipant.list(),
+    queryFn: function() { return base44.entities.ChallengeParticipant.list(); },
   });
 
-  const activeChallenges = challenges.filter(c => c.status === 'active');
-  const completedChallenges = challenges.filter(c => c.status === 'completed');
+  var activeChallenges = challenges.filter(c => c.status === 'active');
+  var completedChallenges = challenges.filter(c => c.status === 'completed');
 
-  const totalParticipations = allParticipants.filter(p =>
+  var totalParticipations = allParticipants.filter(p =>
     challenges.some(c => c.id === p.challenge_id)
   ).length;
 
-  const completedParticipations = allParticipants.filter(p =>
+  var completedParticipations = allParticipants.filter(p =>
     challenges.some(c => c.id === p.challenge_id) && p.completed
   ).length;
 
-  const avgParticipantsPerChallenge = challenges.length > 0
+  var avgParticipantsPerChallenge = challenges.length > 0
     ? (totalParticipations / challenges.length).toFixed(1)
     : 0;
 
-  const completionRate = totalParticipations > 0
+  var completionRate = totalParticipations > 0
     ? ((completedParticipations / totalParticipations) * 100).toFixed(1)
     : 0;
 
   // Challenge performance details
-  const challengeStats = challenges.map(challenge => {
-    const participants = allParticipants.filter(p => p.challenge_id === challenge.id);
-    const completed = participants.filter(p => p.completed).length;
-    const rate = participants.length > 0 ? ((completed / participants.length) * 100).toFixed(1) : 0;
+  var challengeStats = challenges.map(function(challenge) {
+    var participants = allParticipants.filter(p => p.challenge_id === challenge.id);
+    var completed = participants.filter(p => p.completed).length;
+    var rate = participants.length > 0 ? ((completed / participants.length) * 100).toFixed(1) : 0;
 
     return {
       ...challenge,
@@ -64,7 +64,7 @@ export default function ChallengeAnalytics({ communityId }) {
       completedCount: completed,
       completionRate: rate,
     };
-  }).sort((a, b) => b.participantCount - a.participantCount);
+  }).sort(function(a, b) { return b.participantCount - a.participantCount; });
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:24 }}>
@@ -90,7 +90,7 @@ export default function ChallengeAnalytics({ communityId }) {
             </div>
           ) : (
             <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-              {challengeStats.map((challenge) => (
+              {challengeStats.map(function(challenge) { return (
                 <div key={challenge.id} style={{ border:'1px solid rgba(255,255,255,0.08)', borderRadius:8, padding:16 }}>
                   <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:12 }}>
                     <div style={{ flex:1 }}>
@@ -144,7 +144,7 @@ export default function ChallengeAnalytics({ communityId }) {
                     </div>
                   </div>
                 </div>
-              ))}
+              ); })}
             </div>
           )}
         </div>
@@ -174,8 +174,8 @@ export default function ChallengeAnalytics({ communityId }) {
             <div>
               <p style={{ fontWeight:600, color:'#6DBF7E', margin:'0 0 2px' }}>Best Completion Rate</p>
               <p style={{ fontSize:13, color:'#6DBF7E', margin:0 }}>
-                {challengeStats.sort((a, b) => parseFloat(b.completionRate) - parseFloat(a.completionRate))[0]?.title || 'N/A'}
-                {' '}at {challengeStats.sort((a, b) => parseFloat(b.completionRate) - parseFloat(a.completionRate))[0]?.completionRate || 0}%
+                {challengeStats.sort(function(a, b) { return parseFloat(b.completionRate) - parseFloat(a.completionRate); })[0] && (challengeStats.sort(function(a, b) { return parseFloat(b.completionRate) - parseFloat(a.completionRate); })[0].title || 'N/A')}
+                {' '}at {challengeStats.sort(function(a, b) { return parseFloat(b.completionRate) - parseFloat(a.completionRate); })[0] && (challengeStats.sort(function(a, b) { return parseFloat(b.completionRate) - parseFloat(a.completionRate); })[0].completionRate || 0)}%
               </p>
             </div>
           </div>

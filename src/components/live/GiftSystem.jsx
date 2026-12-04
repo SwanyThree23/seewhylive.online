@@ -36,16 +36,16 @@ export function GiftAnimationOverlay({ queue, onDone }) {
   var trainRef = useRef(0);
   var trainTimer = useRef(null);
 
-  useEffect(() => {
+  useEffect(function() {
     if (queue.length > 0 && !current) {
       setCurrent(queue[0]);
       // gift train: increment counter, reset after 4s of quiet
       trainRef.current += 1;
       setTrainCount(trainRef.current);
       clearTimeout(trainTimer.current);
-      trainTimer.current = setTimeout(() => { trainRef.current = 0; setTrainCount(0); }, 4000);
+      trainTimer.current = setTimeout(function() { trainRef.current = 0; setTrainCount(0); }, 4000);
       var dur = queue[0].rarity === "legendary" ? 5000 : queue[0].rarity === "epic" ? 4000 : 3000;
-      var t = setTimeout(() => { setCurrent(null); onDone(); }, dur);
+      var t = setTimeout(function() { setCurrent(null); onDone(); }, dur);
       return () => clearTimeout(t);
     }
   }, [queue, current]);
@@ -118,7 +118,7 @@ export function GiftLeaderboard({ roomId }) {
   });
 
   var leaders = Object.values(
-    transactions.reduce((acc, t) => {
+    transactions.reduce(function(acc, t) {
       if (!acc[t.sender_id]) acc[t.sender_id] = { name: t.sender_name || t.sender_id, gems: 0 };
       acc[t.sender_id].gems += (t.creator_payout || 0) + (t.platform_cut || 0);
       return acc;
@@ -159,24 +159,24 @@ export function GiftTray({ roomId, currentUser, hostId, onSend }) {
   var sendMutation = useMutation({
     mutationFn: (gift) => Promise.all([
       base44.entities.Transaction.create({
-        sender_id: currentUser?.id, sender_name: currentUser?.full_name || "Viewer",
+        sender_id: (currentUser && currentUser.id), sender_name: (currentUser && currentUser.full_name) || "Viewer",
         recipient_id: hostId, room_id: roomId,
         amount: Math.floor(gift.price * 0.1), platform_cut: Math.floor(gift.price * 0.01), creator_payout: Math.floor(gift.price * 0.09),
         transaction_type: "direct_support", status: "completed",
       }),
       base44.entities.TipAlert.create({
         creator_id: hostId, room_id: roomId,
-        sender_id: currentUser?.id, sender_name: currentUser?.full_name || "Viewer",
+        sender_id: (currentUser && currentUser.id), sender_name: (currentUser && currentUser.full_name) || "Viewer",
         amount_usd: Math.floor(gift.price * 0.1), message: "Sent " + (gift.name || gift.id),
         animation_type: gift.rarity === "legendary" ? "fireworks" : gift.rarity === "epic" ? "confetti" : "slide_in",
         is_displayed: false,
       }),
     ]),
-    onSuccess: (_, gift) => {
-      onSend && onSend({ ...gift, sender_name: currentUser?.full_name || "You" });
+    onSuccess: function(_, gift) {
+      onSend && onSend({ ...gift, sender_name: (currentUser && currentUser.full_name) || "You" });
       qc.invalidateQueries({ queryKey: ["gift-lb", roomId] });
       setOpen(false);
-      if (currentUser?.id) {
+      if ((currentUser && currentUser.id)) {
         Promise.allSettled([
           base44.entities.Activity.create({
             user_id: currentUser.id,
@@ -223,7 +223,7 @@ export function GiftTray({ roomId, currentUser, hostId, onSend }) {
             <button onClick={() => setOpen(false)} style={{ background: "none", border: "none", color: C.gray, cursor: "pointer", fontSize: 18 }}>✕</button>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 8, padding: 12 }}>
-            {gifts.map(gift => {
+            {gifts.map(function(gift) {
               var rs = RARITY_STYLES[gift.rarity] || RARITY_STYLES.common;
               var isSending = sendMutation.isPending;
               return (
@@ -257,7 +257,7 @@ export function GiftTray({ roomId, currentUser, hostId, onSend }) {
 
 // TipAlert overlay with TTS
 export function TipAlertOverlay({ alert, onDismiss }) {
-  useEffect(() => {
+  useEffect(function() {
     if (!alert) return;
     var dur = alert.display_duration_ms || 5000;
     var t = setTimeout(onDismiss, dur);
@@ -274,7 +274,7 @@ export function TipAlertOverlay({ alert, onDismiss }) {
       else if (alert.amount_usd >= 10) navigator.vibrate([60, 40, 120]);
       else navigator.vibrate(60);
     }
-    return () => { clearTimeout(t); window.speechSynthesis?.cancel(); };
+    return function() { clearTimeout(t); window.speechSynthesis && window.speechSynthesis.cancel(); };
   }, [alert]);
 
   if (!alert) return null;

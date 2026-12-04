@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-const F = { fontFamily: 'Barlow Condensed, sans-serif' };
+var F = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 // Derive bar color from quality string
 function qualityToColor(quality) {
@@ -50,18 +50,18 @@ export default function StreamMetricsBar({
   netQuality = null,
   netRtt = null,
 }) {
-  const [elapsed, setElapsed] = useState(0);
-  const [peak, setPeak] = useState(peakViewers);
-  const [newPeak, setNewPeak] = useState(false);
-  const prevPeakRef = useRef(peakViewers);
+  var [elapsed, setElapsed] = useState(0);
+  var [peak, setPeak] = useState(peakViewers);
+  var [newPeak, setNewPeak] = useState(false);
+  var prevPeakRef = useRef(peakViewers);
 
-  useEffect(() => {
-    const t0 = startTime || Date.now();
-    const iv = setInterval(() => setElapsed(Math.floor((Date.now() - t0) / 1000)), 1000);
+  useEffect(function() {
+    var t0 = startTime || Date.now();
+    var iv = setInterval(() => setElapsed(Math.floor((Date.now() - t0) / 1000)), 1000);
     return () => clearInterval(iv);
   }, [startTime]);
 
-  useEffect(() => {
+  useEffect(function() {
     if (memberCount > peak) {
       setPeak(memberCount);
       if (memberCount > prevPeakRef.current) {
@@ -73,17 +73,17 @@ export default function StreamMetricsBar({
   }, [memberCount, peak]);
 
   function fmt(s) {
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
-    const sec = s % 60;
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var sec = s % 60;
     if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
     return `${m}:${String(sec).padStart(2, '0')}`;
   }
 
-  const barColor = qualityToColor(netQuality);
-  const barCount = qualityToBars(netQuality);
-  const barLabel = qualityToLabel(netQuality);
-  const rttTitle = netRtt != null ? `${Math.round(netRtt)}ms RTT · ${netQuality || ''}` : netQuality || undefined;
+  var barColor = qualityToColor(netQuality);
+  var barCount = qualityToBars(netQuality);
+  var barLabel = qualityToLabel(netQuality);
+  var rttTitle = netRtt != null ? `${Math.round(netRtt)}ms RTT · ${netQuality || ''}` : netQuality || undefined;
 
   return (
     <div style={{

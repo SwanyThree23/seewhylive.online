@@ -4,12 +4,12 @@ import { Swords, Trophy, Timer, Zap, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 
-const BG = '#0E1120';
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const PINK = '#FF2040';
+var BG = '#0E1120';
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var PINK = '#FF2040';
 
-const DURATION_OPTIONS = [
+var DURATION_OPTIONS = [
   { label: '60s', value: 60 },
   { label: '2min', value: 120 },
   { label: '3min', value: 180 },
@@ -18,25 +18,25 @@ const DURATION_OPTIONS = [
 ];
 
 function formatTime(seconds) {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
+  var m = Math.floor(seconds / 60);
+  var s = seconds % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export default function PKBattleModal({ isOpen, onClose, roomId, isHost, currentUser, hostName }) {
-  const [phase, setPhase] = useState('setup');
-  const [challengerHandle, setChallengerHandle] = useState('');
-  const [duration, setDuration] = useState(() => { try { const s = localStorage.getItem('pk_modal_duration'); return s ? Number(s) : 180; } catch { return 180; } });
-  const [timeLeft, setTimeLeft] = useState(() => { try { const s = localStorage.getItem('pk_modal_duration'); return s ? Number(s) : 180; } catch { return 180; } });
-  const [isOvertime, setIsOvertime] = useState(false);
-  const OVERTIME_SECONDS = 30;
-  const [hostScore, setHostScore] = useState(0);
-  const [challengerScore, setChallengerScore] = useState(0);
-  const [surrendered, setSurrendered] = useState(false);
+  var [phase, setPhase] = useState('setup');
+  var [challengerHandle, setChallengerHandle] = useState('');
+  var [duration, setDuration] = useState(function() { try { var s = localStorage.getItem('pk_modal_duration'); return s ? Number(s) : 180; } catch { return 180; } });
+  var [timeLeft, setTimeLeft] = useState(function() { try { var s = localStorage.getItem('pk_modal_duration'); return s ? Number(s) : 180; } catch { return 180; } });
+  var [isOvertime, setIsOvertime] = useState(false);
+  var OVERTIME_SECONDS = 30;
+  var [hostScore, setHostScore] = useState(0);
+  var [challengerScore, setChallengerScore] = useState(0);
+  var [surrendered, setSurrendered] = useState(false);
 
   // Reset all state when modal opens
-  const prevIsOpen = useRef(isOpen);
-  useEffect(() => {
+  var prevIsOpen = useRef(isOpen);
+  useEffect(function() {
     if (isOpen && !prevIsOpen.current) {
       setPhase('setup');
       setChallengerHandle('');
@@ -50,14 +50,14 @@ export default function PKBattleModal({ isOpen, onClose, roomId, isHost, current
   }, [isOpen]);
 
   // Countdown timer in active phase
-  useEffect(() => {
+  useEffect(function() {
     if (phase !== 'active') return;
     if (timeLeft <= 0) {
       setPhase('result');
       return;
     }
-    const id = setInterval(() => {
-      setTimeLeft((t) => {
+    var id = setInterval(function() {
+      setTimeLeft(function(t) {
         if (t <= 1) {
           clearInterval(id);
           setPhase('result');
@@ -70,14 +70,14 @@ export default function PKBattleModal({ isOpen, onClose, roomId, isHost, current
   }, [phase, timeLeft]);
 
   // Track the created PKBattle entity so we can subscribe to real score updates
-  const [pkBattleId, setPkBattleId] = useState(null);
+  var [pkBattleId, setPkBattleId] = useState(null);
 
-  useEffect(() => {
+  useEffect(function() {
     if (!pkBattleId) return;
-    const unsub = base44.entities.PKBattle.subscribe((event) => {
-      if (event.data?.id !== pkBattleId) return;
+    var unsub = base44.entities.PKBattle.subscribe(function(event) {
+      if (event.data && event.data.id !== pkBattleId) return;
       if (event.type === 'update') {
-        const b = event.data;
+        var b = event.data;
         if (b.host_score != null) setHostScore(b.host_score);
         if (b.challenger_score != null) setChallengerScore(b.challenger_score);
         if (b.status === 'ended') setPhase('result');
@@ -86,15 +86,15 @@ export default function PKBattleModal({ isOpen, onClose, roomId, isHost, current
     return unsub;
   }, [pkBattleId]);
 
-  const handleSendChallenge = async () => {
+  var handleSendChallenge = async function() {
     if (!challengerHandle.trim()) {
       toast.error('Enter a challenger handle');
       return;
     }
     try {
-      const battle = await base44.entities.PKBattle.create({
+      var battle = await base44.entities.PKBattle.create({
         room_id: roomId,
-        host_id: currentUser?.id,
+        host_id: (currentUser && currentUser.id),
         host_name: hostName,
         challenger_handle: challengerHandle,
         duration_seconds: duration,
@@ -102,7 +102,7 @@ export default function PKBattleModal({ isOpen, onClose, roomId, isHost, current
         host_score: 0,
         challenger_score: 0,
       });
-      setPkBattleId(battle?.id || null);
+      setPkBattleId((battle && battle.id) || null);
       setTimeLeft(duration);
       setHostScore(0);
       setChallengerScore(0);
@@ -113,12 +113,12 @@ export default function PKBattleModal({ isOpen, onClose, roomId, isHost, current
     }
   };
 
-  const handleSurrender = () => {
+  var handleSurrender = function() {
     setSurrendered(true);
     setPhase('result');
   };
 
-  const handleRematch = () => {
+  var handleRematch = function() {
     setPhase('setup');
     setHostScore(0);
     setChallengerScore(0);
@@ -127,11 +127,11 @@ export default function PKBattleModal({ isOpen, onClose, roomId, isHost, current
     setIsOvertime(false);
   };
 
-  const totalScore = hostScore + challengerScore;
-  const hostPct = totalScore === 0 ? 50 : Math.round((hostScore / totalScore) * 100);
-  const challengerPct = 100 - hostPct;
+  var totalScore = hostScore + challengerScore;
+  var hostPct = totalScore === 0 ? 50 : Math.round((hostScore / totalScore) * 100);
+  var challengerPct = 100 - hostPct;
 
-  let winner = null;
+  var winner = null;
   if (phase === 'result') {
     if (hostScore > challengerScore) winner = 'host';
     else if (challengerScore > hostScore) winner = 'challenger';
@@ -211,8 +211,8 @@ export default function PKBattleModal({ isOpen, onClose, roomId, isHost, current
                           fontFamily: 'Barlow Condensed, sans-serif',
                           caretColor: GOLD,
                         }}
-                        onFocus={(e) => { e.target.style.borderColor = GOLD; }}
-                        onBlur={(e) => { e.target.style.borderColor = `${GOLD}44`; }}
+                        onFocus={function(e) { e.target.style.borderColor = GOLD; }}
+                        onBlur={function(e) { e.target.style.borderColor = `${GOLD}44`; }}
                       />
                     </div>
 
@@ -226,7 +226,7 @@ export default function PKBattleModal({ isOpen, onClose, roomId, isHost, current
                         {DURATION_OPTIONS.map((opt) => (
                           <button
                             key={opt.value}
-                            onClick={() => { setDuration(opt.value); try { localStorage.setItem('pk_modal_duration', String(opt.value)); } catch {} }}
+                            onClick={function() { setDuration(opt.value); try { localStorage.setItem('pk_modal_duration', String(opt.value)); } catch {} }}
                             className="px-4 py-1.5 rounded-full text-sm font-bold transition-all"
                             style={{
                               fontFamily: 'Barlow Condensed, sans-serif',
@@ -377,7 +377,7 @@ export default function PKBattleModal({ isOpen, onClose, roomId, isHost, current
                         {[{ label: '$1', pts: 10 }, { label: '$5', pts: 50 }, { label: '$10', pts: 100 }].map((tip) => (
                           <button
                             key={tip.label}
-                            onClick={() => {
+                            onClick={function() {
                           var boost = tip.pts >= 100 ? 1.5 : tip.pts >= 50 ? 1.2 : 1;
                           var boosted = Math.floor(tip.pts * boost);
                           setHostScore((s) => s + boosted);

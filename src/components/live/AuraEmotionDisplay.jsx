@@ -3,24 +3,24 @@ import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Heart, Zap, TrendingUp } from 'lucide-react';
 
-const G = '#FFB800';
+var G = '#FFB800';
 
 export default function AuraEmotionDisplay({ roomId, sessionId, auraPersona = 'hype' }) {
-  const [emotion, setEmotion] = useState(null);
-  const [energy, setEnergy] = useState(0.5);
-  const [lastUpdated, setLastUpdated] = useState(null);
+  var [emotion, setEmotion] = useState(null);
+  var [energy, setEnergy] = useState(0.5);
+  var [lastUpdated, setLastUpdated] = useState(null);
 
-  useEffect(() => {
-    const detectEmotion = async () => {
+  useEffect(function() {
+    var detectEmotion = async function() {
       try {
-        const msgs = await base44.entities.Message.filter(
+        var msgs = await base44.entities.Message.filter(
           { room_id: roomId },
           '-created_date',
           20
         ).catch(() => []);
         if (!msgs.length) return;
-        const msgText = msgs.map(m => m.content).join('\n');
-        const result = await base44.integrations.Core.InvokeLLM({
+        var msgText = msgs.map(m => m.content).join('\n');
+        var result = await base44.integrations.Core.InvokeLLM({
           prompt: `Analyze the crowd energy of these live stream chat messages for a "${auraPersona}" persona. Return JSON: { "detected_emotion": "high" or "medium" or "low", "energy_level": 0.0-1.0 }\n\n${msgText}`,
           response_json_schema: {
             type: 'object',
@@ -32,26 +32,26 @@ export default function AuraEmotionDisplay({ roomId, sessionId, auraPersona = 'h
         });
         if (result) {
           setEmotion(result.detected_emotion);
-          setEnergy(result.energy_level ?? 0.5);
+          setEnergy((result.energy_level != null ? result.energy_level : 0.5));
           setLastUpdated(new Date());
         }
       } catch (error) {
       }
     };
 
-    const interval = setInterval(detectEmotion, 30000);
+    var interval = setInterval(detectEmotion, 30000);
     detectEmotion();
     return () => clearInterval(interval);
   }, [roomId, sessionId, auraPersona]);
 
-  const emotionConfig = {
+  var emotionConfig = {
     high: { color: '#FF2040', icon: Heart, label: 'Peak Energy' },
     medium: { color: '#FFB800', icon: Zap, label: 'Moderate' },
     low: { color: '#FFB800', icon: TrendingUp, label: 'Growing' },
   };
 
-  const config = emotionConfig[emotion] || emotionConfig.medium;
-  const Icon = config.icon;
+  var config = emotionConfig[emotion] || emotionConfig.medium;
+  var Icon = config.icon;
 
   return (
     <motion.div

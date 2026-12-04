@@ -20,8 +20,8 @@ export default function OAuthConsent() {
   var [error, setError] = useState("");
   var [reconnect, setReconnect] = useState("");
 
-  useEffect(() => {
-    (async () => {
+  useEffect(function() {
+    (async function() {
       var redirecting = false;
       try {
         if (!ctx) {
@@ -37,7 +37,7 @@ export default function OAuthConsent() {
         var infoHeaders = {};
         if (appParams.token) infoHeaders.Authorization = "Bearer " + appParams.token;
         var res = await fetch(
-          `/api/apps/${appParams.appId}/mcp/consent-info?handle=${encodeURIComponent(ctx)}`,
+          '/api/apps/'+appParams.appId+'/mcp/consent-info?handle='+encodeURIComponent(ctx),
           { credentials: "include", headers: infoHeaders },
         );
         if (!res.ok) {
@@ -79,7 +79,7 @@ export default function OAuthConsent() {
     })();
   }, [ctx]);
 
-  var respond = async (action) => {
+  var respond = async function(action) {
     setSubmitting(true);
     setError("");
     try {
@@ -87,7 +87,7 @@ export default function OAuthConsent() {
       // Cookie-backed sessions carry no token; sending "Bearer null" would
       // shadow the valid cookie, so add the header only when a token exists.
       if (appParams.token) headers.Authorization = "Bearer " + appParams.token;
-      var res = await fetch(`/api/apps/${appParams.appId}/mcp/authorize-grant`, {
+      var res = await fetch('/api/apps/'+appParams.appId+'/mcp/authorize-grant', {
         method: "POST",
         credentials: "include",
         headers,
@@ -153,7 +153,7 @@ export default function OAuthConsent() {
       <AuthLayout
         icon={ShieldCheck}
         title={decided === "approve" ? "Access granted" : "Access denied"}
-        subtitle={`You can return to ${client} and close this window.`}
+        subtitle={"You can return to "+client+" and close this window."}
       />
     );
   }
@@ -190,7 +190,7 @@ export default function OAuthConsent() {
     <AuthLayout
       icon={ShieldCheck}
       title="Authorize access"
-      subtitle={`${client} wants to access ${appName} on your behalf`}
+      subtitle={client+" wants to access "+appName+" on your behalf"}
     >
       {error && (
         <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
@@ -199,11 +199,11 @@ export default function OAuthConsent() {
       )}
 
       <p className="text-sm font-medium text-foreground mb-2">
-        {tools.length ? `It will be able to use these tools in ${appName}:` : "No tools requested"}
+        {tools.length ? "It will be able to use these tools in "+appName+":" : "No tools requested"}
       </p>
       {tools.length > 0 && (
         <ul className="space-y-2 text-sm mb-6">
-          {tools.map((tool) => (
+          {tools.map(function(tool) { return (
             <li key={tool.name} className="flex flex-col">
               <span className="text-foreground font-medium">
                 {tool.title || tool.name}
@@ -212,7 +212,7 @@ export default function OAuthConsent() {
                 <span className="text-muted-foreground">{tool.description}</span>
               )}
             </li>
-          ))}
+          ); })}
         </ul>
       )}
 
@@ -221,14 +221,14 @@ export default function OAuthConsent() {
           variant="outline"
           className="flex-1 h-12 font-medium"
           disabled={submitting}
-          onClick={() => respond("deny")}
+          onClick={function() { respond("deny"); }}
         >
           Deny
         </Button>
         <Button
           className="flex-1 h-12 font-medium"
           disabled={submitting}
-          onClick={() => respond("approve")}
+          onClick={function() { respond("approve"); }}
         >
           {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
           Approve

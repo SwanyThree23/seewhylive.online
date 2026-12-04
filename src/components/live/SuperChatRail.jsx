@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DollarSign } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 
-const TIER_COLORS = {
+var TIER_COLORS = {
   1:   { bg: 'rgba(255,184,0,0.12)',  border: 'rgba(255,184,0,0.3)',  text: '#FFB800', badge: null },
   5:   { bg: 'rgba(255,184,0,0.15)', border: 'rgba(255,184,0,0.4)', text: '#FFB800', badge: null },
   10:  { bg: 'rgba(255,21,100,0.25)',   border: 'rgba(255,32,64,0.5)', text: '#FF2040', badge: null },
@@ -22,10 +22,10 @@ function getTierStyle(amount) {
   return TIER_COLORS[1];
 }
 
-const F = { fontFamily: 'Barlow Condensed, sans-serif' };
+var F = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function SuperChatRail({ superchats: propSuperchats, roomId, currentUser }) {
-  const railRef = useRef(null);
+  var railRef = useRef(null);
 
   var { data: fetchedMessages } = useQuery({
     queryKey: ['superchats', roomId],
@@ -46,7 +46,7 @@ export default function SuperChatRail({ superchats: propSuperchats, roomId, curr
     };
   }) : []);
 
-  useEffect(() => {
+  useEffect(function() {
     if (railRef.current && superchats.length > 0) {
       railRef.current.scrollLeft = railRef.current.scrollWidth;
     }
@@ -83,8 +83,8 @@ export default function SuperChatRail({ superchats: propSuperchats, roomId, curr
         }}
       >
         <AnimatePresence initial={false}>
-          {superchats.slice(-20).map((sc, i) => {
-            const tier = getTierStyle(sc.amount || 0);
+          {superchats.slice(-20).map(function(sc, i) {
+            var tier = getTierStyle(sc.amount || 0);
             return (
               <motion.div
                 key={sc.id || i}

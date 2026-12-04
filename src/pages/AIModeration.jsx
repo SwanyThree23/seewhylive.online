@@ -44,7 +44,7 @@ var VIOLATION_STYLE = {
 var TABS = ['pending', 'reviewed', 'insights'];
 
 export default function AIModerationPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var queryClient = useQueryClient();
   var roomId = new URLSearchParams(window.location.search).get('room_id');
   var [isScanning, setIsScanning] = useState(false);
@@ -53,25 +53,25 @@ export default function AIModerationPage() {
 
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
   var { data: moderations = [] } = useQuery({
     queryKey: ['moderations'],
-    queryFn: () => base44.entities.ContentModeration.list('-created_date', 100),
+    queryFn: function() { return base44.entities.ContentModeration.list('-created_date', 100); },
   });
 
   var reviewMutation = useMutation({
-    mutationFn: async ({ id, decision, action }) => {
+    mutationFn: async function({ id, decision, action }) {
       return await base44.entities.ContentModeration.update(id, {
         reviewed_by: 'admin',
         reviewed_at: new Date().toISOString(),
@@ -79,34 +79,34 @@ export default function AIModerationPage() {
         action_taken: action,
       });
     },
-    onSuccess: () => {
+    onSuccess: function() {
       toast.success('Review submitted');
       queryClient.invalidateQueries({ queryKey: ['moderations'] });
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  var handleAIScan = async () => {
+  var handleAIScan = async function() {
     setIsScanning(true);
     setScanProgress(10);
     try {
       var messages = await base44.entities.Message.list('-created_date', 50);
       setScanProgress(30);
       if (messages.length === 0) { toast.info('No messages to scan yet.'); setIsScanning(false); setScanProgress(0); return; }
-      var scannedIds = new Set(moderations.map(m => m.content_id));
-      var unscanned = messages.filter(m => !scannedIds.has(m.id));
+      var scannedIds = new Set(moderations.map(function(m) { return m.content_id; }));
+      var unscanned = messages.filter(function(m) { return !scannedIds.has(m.id); });
       if (unscanned.length === 0) { toast.info('All recent messages already scanned.'); setIsScanning(false); setScanProgress(0); return; }
       setScanProgress(50);
       var result = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a content moderation AI. Analyze the following chat messages and classify each one.\nFor each message, return a JSON object with:\n- "id": the message id\n- "violation_type": one of "spam", "harassment", "hate_speech", "inappropriate", "safe"\n- "ai_confidence": a number between 0 and 1\n- "ai_explanation": a brief explanation (one sentence, only if not safe)\n\nMessages:\n${unscanned.map(m => `ID: ${m.id} | User: ${m.user_name} | Message: "${m.content}"`).join('\n')}\n\nReturn ONLY a JSON object with a "results" array.`,
+        prompt: 'You are a content moderation AI. Analyze the following chat messages and classify each one.\nFor each message, return a JSON object with:\n- "id": the message id\n- "violation_type": one of "spam", "harassment", "hate_speech", "inappropriate", "safe"\n- "ai_confidence": a number between 0 and 1\n- "ai_explanation": a brief explanation (one sentence, only if not safe)\n\nMessages:\n' + unscanned.map(function(m) { return 'ID: ' + m.id + ' | User: ' + m.user_name + ' | Message: "' + m.content + '"'; }).join('\n') + '\n\nReturn ONLY a JSON object with a "results" array.',
         response_json_schema: { type: 'object', properties: { results: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, violation_type: { type: 'string' }, ai_confidence: { type: 'number' }, ai_explanation: { type: 'string' } } } } } },
       });
       setScanProgress(80);
       var scanResults = (result && result.results) || [];
-      var violations = scanResults.filter(r => r.violation_type !== 'safe');
-      await Promise.all(scanResults.map(r => base44.entities.ContentModeration.create({ content_type: 'message', content_id: r.id, violation_type: r.violation_type, ai_confidence: r.ai_confidence, ai_explanation: r.ai_explanation || null, action_taken: r.violation_type !== 'safe' ? 'flagged' : 'none' })));
+      var violations = scanResults.filter(function(r) { return r.violation_type !== 'safe'; });
+      await Promise.all(scanResults.map(function(r) { return base44.entities.ContentModeration.create({ content_type: 'message', content_id: r.id, violation_type: r.violation_type, ai_confidence: r.ai_confidence, ai_explanation: r.ai_explanation || null, action_taken: r.violation_type !== 'safe' ? 'flagged' : 'none' }); }));
       setScanProgress(100);
-      toast.success(`Scanned ${scanResults.length} messages — ${violations.length} violation(s) found.`);
+      toast.success('Scanned ' + scanResults.length + ' messages — ' + violations.length + ' violation(s) found.');
       queryClient.invalidateQueries({ queryKey: ['moderations'] });
     } catch (err) {
       toast.error('AI scan failed. Please try again.');
@@ -129,13 +129,13 @@ export default function AIModerationPage() {
     var s = VIOLATION_STYLE[type] || VIOLATION_STYLE.safe;
     return (
       <span className="text-[11px] font-black px-2 py-0.5 rounded-full uppercase"
-        style={{ ...T, background: s.bg, border: `1px solid ${s.border}`, color: s.color }}>
+        style={{ ...T, background: s.bg, border: '1px solid ' + s.border, color: s.color }}>
         {(type || '').replace('_', ' ')}
       </span>
     );
   }
 
-  var tabLabels = { pending: `Pending (${flagged.length})`, reviewed: `Reviewed (${reviewed.length})`, insights: 'AI Insights' };
+  var tabLabels = { pending: 'Pending (' + flagged.length + ')', reviewed: 'Reviewed (' + reviewed.length + ')', insights: 'AI Insights' };
 
   return (
     <div className="min-h-screen pb-10" style={{ background: BG }}>
@@ -152,7 +152,7 @@ export default function AIModerationPage() {
         </div>
         <button onClick={handleAIScan} disabled={isScanning}
           className="flex items-center gap-2 px-4 py-2 rounded-xl font-black uppercase text-xs"
-          style={{ background: isScanning ? 'rgba(128,0,32,0.3)' : `linear-gradient(90deg, ${CRIMSON}, ${GOLD})`, border: 'none', color: isScanning ? 'rgba(255,255,255,0.3)' : '#000', cursor: isScanning ? 'default' : 'pointer', ...T }}>
+          style={{ background: isScanning ? 'rgba(128,0,32,0.3)' : 'linear-gradient(90deg, ' + CRIMSON + ', ' + GOLD + ')', border: 'none', color: isScanning ? 'rgba(255,255,255,0.3)' : '#000', cursor: isScanning ? 'default' : 'pointer', ...T }}>
           {isScanning ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
           {isScanning ? 'Scanning…' : 'Run AI Scan'}
         </button>
@@ -168,7 +168,7 @@ export default function AIModerationPage() {
             </div>
             <div className="rounded-full h-1.5 overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
               <div className="h-full rounded-full transition-all duration-500"
-                style={{ width: `${scanProgress}%`, background: `linear-gradient(90deg, ${CRIMSON}, ${GOLD})` }} />
+                style={{ width: scanProgress + '%', background: 'linear-gradient(90deg, ' + CRIMSON + ', ' + GOLD + ')' }} />
             </div>
           </div>
         )}
@@ -180,7 +180,7 @@ export default function AIModerationPage() {
             { label: 'Pending Review', value: stats.pending, icon: AlertTriangle, color: '#ff6400' },
             { label: 'Safe Content', value: stats.safe, icon: CheckCircle, color: '#6DBF7E' },
             { label: 'Violations', value: stats.violations, icon: XCircle, color: '#C0392B' },
-          ].map(({ label, value, icon: Icon, color }) => (
+          ].map(function({ label, value, icon: Icon, color }) { return (
             <div key={label} className="rounded-2xl p-4 flex flex-col gap-2"
               style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.08)' }}>
               <div className="flex items-center gap-2">
@@ -189,18 +189,18 @@ export default function AIModerationPage() {
               </div>
               <p className="text-3xl font-black" style={{ fontFamily: 'Orbitron, monospace', color }}>{value}</p>
             </div>
-          ))}
+          ); })}
         </div>
 
         {/* Tabs */}
         <div className="flex border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
-          {TABS.map(t => (
-            <button key={t} onClick={() => setActiveTab(t)}
+          {TABS.map(function(t) { return (
+            <button key={t} onClick={function() { setActiveTab(t); }}
               className="px-4 py-2.5 text-[10px] font-black uppercase border-b-2 transition-all"
               style={{ ...T, color: activeTab === t ? GOLD : 'rgba(255,255,255,0.35)', borderBottomColor: activeTab === t ? GOLD : 'transparent', background: 'transparent' }}>
               {tabLabels[t]}
             </button>
-          ))}
+          ); })}
         </div>
 
         {/* Pending */}
@@ -214,7 +214,7 @@ export default function AIModerationPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {flagged.map(mod => (
+              {flagged.map(function(mod) { return (
                 <div key={mod.id} className="rounded-2xl p-4"
                   style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.08)' }}>
                   <div className="flex items-start justify-between gap-4">
@@ -238,13 +238,13 @@ export default function AIModerationPage() {
                       </p>
                     </div>
                     <div className="flex gap-2 shrink-0">
-                      <button onClick={() => reviewMutation.mutate({ id: mod.id, decision: 'upheld', action: 'hidden' })}
+                      <button onClick={function() { reviewMutation.mutate({ id: mod.id, decision: 'upheld', action: 'hidden' }); }}
                         disabled={reviewMutation.isPending}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-black uppercase text-[10px]"
                         style={{ ...T, background: 'rgba(109,191,126,0.08)', border: '1px solid rgba(109,191,126,0.25)', color: '#6DBF7E', cursor: 'pointer' }}>
                         <CheckCircle className="w-3.5 h-3.5" /> Uphold
                       </button>
-                      <button onClick={() => reviewMutation.mutate({ id: mod.id, decision: 'reversed', action: 'none' })}
+                      <button onClick={function() { reviewMutation.mutate({ id: mod.id, decision: 'reversed', action: 'none' }); }}
                         disabled={reviewMutation.isPending}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-black uppercase text-[10px]"
                         style={{ ...T, background: 'rgba(192,57,43,0.08)', border: '1px solid rgba(192,57,43,0.2)', color: '#C0392B', cursor: 'pointer' }}>
@@ -253,7 +253,7 @@ export default function AIModerationPage() {
                     </div>
                   </div>
                 </div>
-              ))}
+              ); })}
             </div>
           )
         )}
@@ -267,13 +267,13 @@ export default function AIModerationPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {reviewed.slice(0, 30).map(mod => (
+              {reviewed.slice(0, 30).map(function(mod) { return (
                 <div key={mod.id} className="rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3"
                   style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.08)' }}>
                   <div className="flex items-center gap-2 flex-wrap">
                     <ViolationBadge type={mod.violation_type} />
                     <span className="text-[11px] font-black px-2 py-0.5 rounded-full uppercase"
-                      style={{ ...T, background: mod.override_decision === 'upheld' ? 'rgba(109,191,126,0.08)' : 'rgba(255,255,255,0.06)', border: `1px solid ${mod.override_decision === 'upheld' ? 'rgba(109,191,126,0.25)' : 'rgba(255,255,255,0.12)'}`, color: mod.override_decision === 'upheld' ? '#6DBF7E' : 'rgba(255,255,255,0.45)' }}>
+                      style={{ ...T, background: mod.override_decision === 'upheld' ? 'rgba(109,191,126,0.08)' : 'rgba(255,255,255,0.06)', border: '1px solid ' + (mod.override_decision === 'upheld' ? 'rgba(109,191,126,0.25)' : 'rgba(255,255,255,0.12)'), color: mod.override_decision === 'upheld' ? '#6DBF7E' : 'rgba(255,255,255,0.45)' }}>
                       {mod.override_decision}
                     </span>
                     <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.25)' }}>
@@ -281,7 +281,7 @@ export default function AIModerationPage() {
                     </span>
                   </div>
                 </div>
-              ))}
+              ); })}
             </div>
           )
         )}
@@ -296,14 +296,14 @@ export default function AIModerationPage() {
                 <p className="text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>No data yet. Run a scan first.</p>
               ) : (
                 <div className="space-y-3">
-                  {Object.entries(moderations.reduce((acc, m) => { acc[m.violation_type] = (acc[m.violation_type] || 0) + 1; return acc; }, {}))
-                    .sort((a, b) => b[1] - a[1]).map(([type, count]) => {
+                  {Object.entries(moderations.reduce(function(acc, m) { acc[m.violation_type] = (acc[m.violation_type] || 0) + 1; return acc; }, {}))
+                    .sort(function(a, b) { return b[1] - a[1]; }).map(function([type, count]) {
                       var s = VIOLATION_STYLE[type] || VIOLATION_STYLE.safe;
                       return (
                         <div key={type} className="flex items-center gap-3">
                           <span className="capitalize text-xs w-24" style={{ color: 'rgba(255,255,255,0.5)', ...T }}>{type.replace('_', ' ')}</span>
                           <div className="flex-1 rounded-full h-1.5 overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
-                            <div className="h-full rounded-full" style={{ width: `${(count / moderations.length) * 100}%`, background: s.color }} />
+                            <div className="h-full rounded-full" style={{ width: ((count / moderations.length) * 100) + '%', background: s.color }} />
                           </div>
                           <span className="text-xs font-black" style={{ color: s.color, ...T }}>{count}</span>
                         </div>
@@ -321,20 +321,20 @@ export default function AIModerationPage() {
               ) : (
                 <div className="space-y-4">
                   {[
-                    { label: 'Average Confidence', value: moderations.reduce((acc, m) => acc + (m.ai_confidence || 0), 0) / moderations.length * 100, color: GOLD },
+                    { label: 'Average Confidence', value: moderations.reduce(function(acc, m) { return acc + (m.ai_confidence || 0); }, 0) / moderations.length * 100, color: GOLD },
                     { label: 'Review Rate', value: stats.violations > 0 ? (reviewed.length / stats.violations) * 100 : 0, color: '#4A8A7A' },
                     { label: 'Violation Rate', value: (stats.violations / stats.total) * 100, color: '#C0392B' },
-                  ].map(({ label, value, color }) => (
+                  ].map(function({ label, value, color }) { return (
                     <div key={label}>
                       <div className="flex justify-between text-xs mb-1.5">
                         <span style={{ color: 'rgba(255,255,255,0.5)', ...T }}>{label}</span>
                         <span className="font-black" style={{ color, ...T }}>{value.toFixed(1)}%</span>
                       </div>
                       <div className="rounded-full h-1.5 overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
-                        <div className="h-full rounded-full" style={{ width: `${Math.min(value, 100)}%`, background: color }} />
+                        <div className="h-full rounded-full" style={{ width: Math.min(value, 100) + '%', background: color }} />
                       </div>
                     </div>
-                  ))}
+                  ); })}
                 </div>
               )}
             </div>
@@ -344,8 +344,8 @@ export default function AIModerationPage() {
         <div className="mt-6 space-y-4 px-4 pb-6">
           <AIModeration roomId={activeRoomId} isHost={true} />
           <HostAlertCenter roomId={activeRoomId} />
-          <ReportModal isOpen={false} onClose={() => {}} contentId={null} contentType="message" />
-          <ModerationAppealPanel flagId={null} messageId={null} roomId={activeRoomId} onClose={() => {}} />
+          <ReportModal isOpen={false} onClose={function() {}} contentId={null} contentType="message" />
+          <ModerationAppealPanel flagId={null} messageId={null} roomId={activeRoomId} onClose={function() {}} />
           <ReportsManager communityId={userCommunityId} userId={(user && user.id)} />
           <AnnouncementScheduler communityId={userCommunityId} userId={(user && user.id)} />
           <SpotlightBanner communityId={userCommunityId} isAdmin={false} />

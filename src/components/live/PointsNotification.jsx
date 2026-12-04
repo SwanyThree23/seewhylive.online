@@ -1,17 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-let pendingPoints = 0;
-let notifTimer = null;
-const listeners = new Set();
+var pendingPoints = 0;
+var notifTimer = null;
+var listeners = new Set();
 
-let pendingReason = null;
+var pendingReason = null;
 
 export function awardPoints(pts, reason) {
   pendingPoints += pts;
   if (reason && !pendingReason) pendingReason = reason;
   clearTimeout(notifTimer);
-  notifTimer = setTimeout(() => {
+  notifTimer = setTimeout(function() {
     if (pendingPoints > 0) {
       listeners.forEach(fn => fn(pendingPoints, pendingReason));
       pendingPoints = 0;
@@ -20,7 +20,7 @@ export function awardPoints(pts, reason) {
   }, 800);
 }
 
-const MILESTONE_THRESHOLDS = [100, 500];
+var MILESTONE_THRESHOLDS = [100, 500];
 
 function ptsTier(pts) {
   if (pts >= 50) return { border: 'rgba(255,32,64,0.6)', text: '#FF2040', bg: 'rgba(255,32,64,0.15)' };
@@ -29,23 +29,23 @@ function ptsTier(pts) {
 }
 
 export default function PointsNotification({ userId }) {
-  const [notifications, setNotifications] = useState([]);
-  const [sessionPts, setSessionPts] = useState(0);
-  const [milestone, setMilestone] = useState(null);
-  const idRef = useRef(0);
-  const sessionRef = useRef(0);
+  var [notifications, setNotifications] = useState([]);
+  var [sessionPts, setSessionPts] = useState(0);
+  var [milestone, setMilestone] = useState(null);
+  var idRef = useRef(0);
+  var sessionRef = useRef(0);
 
-  useEffect(() => {
-    const handler = (pts, reason) => {
-      const id = ++idRef.current;
+  useEffect(function() {
+    var handler = function(pts, reason) {
+      var id = ++idRef.current;
       setNotifications(prev => [...prev.slice(-3), { id, pts, reason }]);
-      setTimeout(() => setNotifications(prev => prev.filter(n => n.id !== id)), 2500);
+      setTimeout(() => setNotifications(prev => prev.filter(function(n) { return n.id !== id; })), 2500);
 
       // Milestone check
-      const prev = sessionRef.current;
+      var prev = sessionRef.current;
       sessionRef.current += pts;
       setSessionPts(sessionRef.current);
-      const crossed = MILESTONE_THRESHOLDS.find(m => prev < m && sessionRef.current >= m);
+      var crossed = MILESTONE_THRESHOLDS.find(function(m) { return prev < m && sessionRef.current >= m; });
       if (crossed) {
         setMilestone(crossed);
         setTimeout(() => setMilestone(null), 3000);
@@ -72,8 +72,8 @@ export default function PointsNotification({ userId }) {
             <span className="text-sm font-black" style={{ color: '#FFB800' }}>{milestone} pts milestone!</span>
           </motion.div>
         )}
-        {notifications.map(n => {
-          const tier = ptsTier(n.pts);
+        {notifications.map(function(n) {
+          var tier = ptsTier(n.pts);
           return (
             <motion.div
               key={n.id}

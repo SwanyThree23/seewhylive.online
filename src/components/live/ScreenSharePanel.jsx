@@ -3,12 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Share2, StopCircle, Monitor } from 'lucide-react';
 
 export default function ScreenSharePanel({ isSharing, onStartShare, onStopShare }) {
-  const [showOptions, setShowOptions] = useState(false);
-  const [shareType, setShareType] = useState(null);
-  const [elapsed, setElapsed] = useState(0);
-  const timerRef = useRef(null);
+  var [showOptions, setShowOptions] = useState(false);
+  var [shareType, setShareType] = useState(null);
+  var [elapsed, setElapsed] = useState(0);
+  var timerRef = useRef(null);
 
-  useEffect(() => {
+  useEffect(function() {
     if (isSharing) {
       setElapsed(0);
       timerRef.current = setInterval(() => setElapsed(s => s + 1), 1000);
@@ -19,15 +19,15 @@ export default function ScreenSharePanel({ isSharing, onStartShare, onStopShare 
     return () => clearInterval(timerRef.current);
   }, [isSharing]);
 
-  const fmtElapsed = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  var fmtElapsed = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-  const handleStartScreenShare = async () => {
+  var handleStartScreenShare = async function() {
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
+      var stream = await navigator.mediaDevices.getDisplayMedia({
         video: { cursor: 'always' },
         audio: false,
       });
-      const vt = stream.getVideoTracks()[0];
+      var vt = stream.getVideoTracks()[0];
       if (vt) vt.onended = handleStopShare;
       setShareType('screen');
       onStartShare(stream);
@@ -35,13 +35,13 @@ export default function ScreenSharePanel({ isSharing, onStartShare, onStopShare 
     } catch {}
   };
 
-  const handleStartWindowShare = async () => {
+  var handleStartWindowShare = async function() {
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
+      var stream = await navigator.mediaDevices.getDisplayMedia({
         video: { cursor: 'always', displaySurface: 'window' },
         audio: false,
       });
-      const vt = stream.getVideoTracks()[0];
+      var vt = stream.getVideoTracks()[0];
       if (vt) vt.onended = handleStopShare;
       setShareType('window');
       onStartShare(stream);
@@ -49,13 +49,13 @@ export default function ScreenSharePanel({ isSharing, onStartShare, onStopShare 
     } catch {}
   };
 
-  const handleStartTabShare = async () => {
+  var handleStartTabShare = async function() {
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
+      var stream = await navigator.mediaDevices.getDisplayMedia({
         video: { cursor: 'always', displaySurface: 'browser' },
         audio: true,
       });
-      const vt = stream.getVideoTracks()[0];
+      var vt = stream.getVideoTracks()[0];
       if (vt) vt.onended = handleStopShare;
       setShareType('tab');
       onStartShare(stream);
@@ -63,7 +63,7 @@ export default function ScreenSharePanel({ isSharing, onStartShare, onStopShare 
     } catch {}
   };
 
-  const handleStopShare = () => {
+  var handleStopShare = function() {
     onStopShare();
     setShareType(null);
   };

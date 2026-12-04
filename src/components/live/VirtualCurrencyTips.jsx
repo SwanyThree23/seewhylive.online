@@ -5,14 +5,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Coins } from 'lucide-react';
 import { toast } from 'sonner';
 
-const COIN_PACKS = [
+var COIN_PACKS = [
   { coins: 10,  price: 0.99,  label: '10 🪙',  color: '#FFB800' },
   { coins: 50,  price: 3.99,  label: '50 🪙',  color: '#CC7755' },
   { coins: 100, price: 6.99,  label: '100 🪙', color: '#FFB800' },
   { coins: 500, price: 29.99, label: '500 🪙', color: '#FF2040' },
 ];
 
-const TIP_AMOUNTS = [
+var TIP_AMOUNTS = [
   { coins: 5,   emoji: '⚡', label: 'Spark',    color: '#FFB800' },
   { coins: 20,  emoji: '🔥', label: 'Fire',     color: '#FF8C00' },
   { coins: 50,  emoji: '💎', label: 'Diamond',  color: '#FFB800' },
@@ -40,37 +40,37 @@ function FloatingTip({ tip, onDone }) {
 }
 
 export default function VirtualCurrencyTips({ roomId, creatorId, currentUser, isHost }) {
-  const qc = useQueryClient();
-  const [floatingTips, setFloatingTips] = useState([]);
-  const [sending, setSending] = useState(null);
+  var qc = useQueryClient();
+  var [floatingTips, setFloatingTips] = useState([]);
+  var [sending, setSending] = useState(null);
 
   // Fetch viewer's coin balance (stored in ViewerPoints)
-  const { data: pointsData } = useQuery({
-    queryKey: ['viewer-coins', currentUser?.id],
-    queryFn: async () => {
-      if (!currentUser?.id) return null;
-      const pts = await base44.entities.ViewerPoints.filter({ user_id: currentUser.id });
+  var { data: pointsData } = useQuery({
+    queryKey: ['viewer-coins', (currentUser && currentUser.id)],
+    queryFn: async function() {
+      if (!(currentUser && currentUser.id)) return null;
+      var pts = await base44.entities.ViewerPoints.filter({ user_id: currentUser.id });
       return pts?.[0] || null;
     },
-    enabled: !!currentUser?.id,
+    enabled: !!(currentUser && currentUser.id),
   });
 
-  const coins = pointsData?.points || 0;
+  var coins = (pointsData && pointsData.points) || 0;
 
   // Subscribe to incoming tips for host
-  useEffect(() => {
+  useEffect(function() {
     if (!roomId) return;
-    const unsub = base44.entities.Transaction.subscribe((event) => {
+    var unsub = base44.entities.Transaction.subscribe(function(event) {
       if (event.type !== 'create') return;
-      const t = event.data;
-      if (t?.room_id !== roomId) return;
-      const tGross = (t.creator_payout || 0) + (t.platform_cut || 0);
-      const tipDef = TIP_AMOUNTS.find(a => a.coins === Math.round(tGross * 10));
-      const floatTip = {
+      var t = event.data;
+      if ((t && t.room_id) !== roomId) return;
+      var tGross = (t.creator_payout || 0) + (t.platform_cut || 0);
+      var tipDef = TIP_AMOUNTS.find(a => a.coins === Math.round(tGross * 10));
+      var floatTip = {
         id: Date.now(),
         coins: Math.round(tGross * 10),
-        emoji: tipDef?.emoji || '🪙',
-        color: tipDef?.color || '#FFB800',
+        emoji: (tipDef && tipDef.emoji) || '🪙',
+        color: (tipDef && tipDef.color) || '#FFB800',
         senderName: t.sender_name || 'Viewer',
       };
       setFloatingTips(prev => [...prev, floatTip]);
@@ -78,7 +78,7 @@ export default function VirtualCurrencyTips({ roomId, creatorId, currentUser, is
     return unsub;
   }, [roomId]);
 
-  const sendTip = async (tipDef) => {
+  var sendTip = async function(tipDef) {
     if (!currentUser || !creatorId) return;
     if (coins < tipDef.coins) {
       toast.error(`Not enough coins! You need ${tipDef.coins} but have ${coins}.`);
@@ -87,8 +87,8 @@ export default function VirtualCurrencyTips({ roomId, creatorId, currentUser, is
     setSending(tipDef.coins);
     try {
       // Deduct from viewer
-      const usdAmount = tipDef.coins / 10;
-      if (pointsData?.id) {
+      var usdAmount = tipDef.coins / 10;
+      if ((pointsData && pointsData.id)) {
         await base44.entities.ViewerPoints.update(pointsData.id, { points: coins - tipDef.coins });
       }
 
@@ -117,8 +117,8 @@ export default function VirtualCurrencyTips({ roomId, creatorId, currentUser, is
     }
   };
 
-  const buyCoins = async (pack) => {
-    if (!currentUser?.id) { toast.error('Sign in to purchase coins.'); return; }
+  var buyCoins = async function(pack) {
+    if (!(currentUser && currentUser.id)) { toast.error('Sign in to purchase coins.'); return; }
     try {
       // Log the purchase as a pending transaction (Stripe webhook confirms it in production)
       await base44.entities.Transaction.create({
@@ -134,7 +134,7 @@ export default function VirtualCurrencyTips({ roomId, creatorId, currentUser, is
         room_id: roomId || null,
       });
       // Grant coins immediately (in production this happens in the Stripe webhook after payment clears)
-      if (pointsData?.id) {
+      if ((pointsData && pointsData.id)) {
         await base44.entities.ViewerPoints.update(pointsData.id, { points: coins + pack.coins });
       } else {
         await base44.entities.ViewerPoints.create({ user_id: currentUser.id, points: pack.coins, lifetime_points: pack.coins });
@@ -155,7 +155,7 @@ export default function VirtualCurrencyTips({ roomId, creatorId, currentUser, is
         <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.4)' }}>Viewers are tipping you with coins (1 coin = $0.10). Tips appear as floating animations.</p>
         <AnimatePresence>
           {floatingTips.map(tip => (
-            <FloatingTip key={tip.id} tip={tip} onDone={() => setFloatingTips(prev => prev.filter(t => t.id !== tip.id))} />
+            <FloatingTip key={tip.id} tip={tip} onDone={() => setFloatingTips(prev => prev.filter(function(t) { return t.id !== tip.id; }))} />
           ))}
         </AnimatePresence>
       </div>
@@ -167,7 +167,7 @@ export default function VirtualCurrencyTips({ roomId, creatorId, currentUser, is
       {/* Floating tip animations */}
       <AnimatePresence>
         {floatingTips.map(tip => (
-          <FloatingTip key={tip.id} tip={tip} onDone={() => setFloatingTips(prev => prev.filter(t => t.id !== tip.id))} />
+          <FloatingTip key={tip.id} tip={tip} onDone={() => setFloatingTips(prev => prev.filter(function(t) { return t.id !== tip.id; }))} />
         ))}
       </AnimatePresence>
 

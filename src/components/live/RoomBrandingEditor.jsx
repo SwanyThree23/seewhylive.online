@@ -3,26 +3,26 @@ import { Palette, Type, Image as ImageIcon, Eye } from 'lucide-react';
 import { MobileSelect } from '@/components/ui/MobileSelect';
 
 export default function RoomBrandingEditor({ roomData, onBrandingChange, isHost }) {
-  const [open, setOpen] = useState(false);
-  const [branding, setBranding] = useState({
-    overlayColor: roomData?.overlay_color ?? '#FF1564',
-    accentColor: roomData?.accent_color ?? '#FFB800',
-    fontFamily: roomData?.font_family ?? 'Barlow Condensed',
-    customTitle: roomData?.custom_title ?? '',
-    customSubtitle: roomData?.custom_subtitle ?? '',
-    backgroundUrl: roomData?.background_url ?? '',
-    overlayOpacity: roomData?.overlay_opacity ?? 0.7,
-    showViewerCount: roomData?.show_viewer_count ?? true,
-    showChatBadges: roomData?.show_chat_badges ?? true,
-    lowerthirdsTemplate: roomData?.lowerthirds_template ?? 'default',
+  var [open, setOpen] = useState(false);
+  var [branding, setBranding] = useState({
+    overlayColor: (roomData && roomData.overlay_color != null) ? roomData.overlay_color : '#FF1564',
+    accentColor: (roomData && roomData.accent_color != null) ? roomData.accent_color : '#FFB800',
+    fontFamily: (roomData && roomData.font_family != null) ? roomData.font_family : 'Barlow Condensed',
+    customTitle: (roomData && roomData.custom_title != null) ? roomData.custom_title : '',
+    customSubtitle: (roomData && roomData.custom_subtitle != null) ? roomData.custom_subtitle : '',
+    backgroundUrl: (roomData && roomData.background_url != null) ? roomData.background_url : '',
+    overlayOpacity: (roomData && roomData.overlay_opacity != null) ? roomData.overlay_opacity : 0.7,
+    showViewerCount: (roomData && roomData.show_viewer_count != null) ? roomData.show_viewer_count : true,
+    showChatBadges: (roomData && roomData.show_chat_badges != null) ? roomData.show_chat_badges : true,
+    lowerthirdsTemplate: (roomData && roomData.lowerthirds_template != null) ? roomData.lowerthirds_template : 'default',
   });
 
-  const handleChange = (key, value) => {
-    const updated = { ...branding, [key]: value };
+  var handleChange = function(key, value) {
+    var updated = { ...branding, [key]: value };
     setBranding(updated);
   };
 
-  const handleSave = () => {
+  var handleSave = function() {
     onBrandingChange?.(branding);
     setOpen(false);
   };

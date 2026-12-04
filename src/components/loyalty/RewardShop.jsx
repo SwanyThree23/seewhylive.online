@@ -20,50 +20,53 @@ const REWARD_LABELS = {
 const INPUT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(7,7,15,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
 
 export default function RewardShop({ creatorId, roomId, currentUser }) {
-  const [redeeming, setRedeeming] = useState(null);
-  const [messageInput, setMessageInput] = useState('');
-  const [showMessage, setShowMessage] = useState(null);
-  const qc = useQueryClient();
+  var [redeeming, setRedeeming] = useState(null);
+  var [messageInput, setMessageInput] = useState('');
+  var [showMessage, setShowMessage] = useState(null);
+  var qc = useQueryClient();
 
-  const { data: rewards = [] } = useQuery({
+  var { data: rewards = [] } = useQuery({
     queryKey: ['loyalty-rewards', creatorId],
-    queryFn: () => base44.entities.LoyaltyReward.filter({ creator_id: creatorId, is_active: true }),
+    queryFn: function() { return base44.entities.LoyaltyReward.filter({ creator_id: creatorId, is_active: true }); },
     enabled: !!creatorId,
   });
 
-  const { data: loyalty } = useQuery({
-    queryKey: ['viewer-loyalty', currentUser?.id, creatorId],
-    queryFn: () => base44.entities.ViewerLoyalty.filter({ user_id: currentUser?.id, creator_id: creatorId }).then(r => r[0]),
-    enabled: !!currentUser?.id && !!creatorId,
+  var currentUserId = currentUser && currentUser.id;
+  var { data: loyalty } = useQuery({
+    queryKey: ['viewer-loyalty', currentUserId, creatorId],
+    queryFn: function() { return base44.entities.ViewerLoyalty.filter({ user_id: currentUserId, creator_id: creatorId }).then(function(r) { return r[0]; }); },
+    enabled: !!currentUserId && !!creatorId,
     refetchInterval: 10000,
   });
 
-  const balance = loyalty?.loyalty_points || 0;
+  var balance = (loyalty && loyalty.loyalty_points) || 0;
 
-  const redeemMutation = useMutation({
-    mutationFn: ({ rewardId, message }) =>
-      base44.functions.invoke('redeemReward', { reward_id: rewardId, room_id: roomId, message }),
-    onSuccess: (res, { rewardId }) => {
-      if (res.data?.error) { toast.error(res.data.error); return; }
+  var redeemMutation = useMutation({
+    mutationFn: function({ rewardId, message }) {
+      return base44.functions.invoke('redeemReward', { reward_id: rewardId, room_id: roomId, message });
+    },
+    onSuccess: function(res, _vars) {
+      var rewardId = _vars.rewardId;
+      if (res.data && res.data.error) { toast.error(res.data.error); return; }
       toast.success('Reward redeemed! 🎉');
-      const reward = rewards.find(r => r.id === rewardId);
+      var reward = rewards.find(function(r) { return r.id === rewardId; });
       setRedeeming(null);
       setMessageInput('');
       setShowMessage(null);
-      qc.invalidateQueries(['viewer-loyalty', currentUser?.id, creatorId]);
-      if (currentUser?.id) {
+      qc.invalidateQueries(['viewer-loyalty', currentUserId, creatorId]);
+      if (currentUserId) {
         base44.entities.Activity.create({
           user_id: currentUser.id,
           type: 'ppv_purchase',
-          title: `Redeemed: ${reward ? REWARD_LABELS[reward.reward_type] || reward.reward_type : 'Reward'}`,
-          amount: reward?.points_cost,
-        }).catch(() => {});
+          title: 'Redeemed: ' + (reward ? REWARD_LABELS[reward.reward_type] || reward.reward_type : 'Reward'),
+          amount: reward && reward.points_cost,
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Redemption failed'),
+    onError: function() { toast.error('Redemption failed'); },
   });
 
-  const handleRedeem = (reward) => {
+  var handleRedeem = function(reward) {
     if (['song_request', 'pin_message'].includes(reward.reward_type)) {
       setShowMessage(reward);
     } else {
@@ -72,7 +75,7 @@ export default function RewardShop({ creatorId, roomId, currentUser }) {
     }
   };
 
-  const confirmWithMessage = (reward) => {
+  var confirmWithMessage = function(reward) {
     setRedeeming(reward.id);
     redeemMutation.mutate({ rewardId: reward.id, message: messageInput });
   };
@@ -100,9 +103,9 @@ export default function RewardShop({ creatorId, roomId, currentUser }) {
       </div>
 
       <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-        {rewards.map(reward => {
-          const canAfford = balance >= reward.points_required;
-          const isRedeeming = redeeming === reward.id && redeemMutation.isPending;
+        {rewards.map(function(reward) {
+          var canAfford = balance >= reward.points_required;
+          var isRedeeming = redeeming === reward.id && redeemMutation.isPending;
           return (
             <motion.div key={reward.id}
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
@@ -128,7 +131,7 @@ export default function RewardShop({ creatorId, roomId, currentUser }) {
                   <span style={{ fontSize:10, fontWeight:900, color:'#FFB800', fontFamily:'monospace' }}>{reward.points_required.toLocaleString()}</span>
                 </div>
                 <button
-                  onClick={() => handleRedeem(reward)}
+                  onClick={function() { handleRedeem(reward); }}
                   disabled={!canAfford || isRedeeming}
                   style={{
                     fontSize:11, fontWeight:900, textTransform:'uppercase', padding:'4px 10px', borderRadius:8,
@@ -152,9 +155,9 @@ export default function RewardShop({ creatorId, roomId, currentUser }) {
         {showMessage && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             style={{ position:'fixed', inset:0, zIndex:50, display:'flex', alignItems:'flex-end', justifyContent:'center', padding:16, background:'rgba(0,0,0,0.7)' }}
-            onClick={() => setShowMessage(null)}>
+            onClick={function() { setShowMessage(null); }}>
             <motion.div initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }}
-              onClick={e => e.stopPropagation()}
+              onClick={function(e) { e.stopPropagation(); }}
               style={{ width:'100%', maxWidth:384, borderRadius:16, padding:20, background:'#03030A', border:'1px solid rgba(255,184,0,0.2)', display:'flex', flexDirection:'column', gap:16 }}>
               <p style={{ fontSize:14, fontWeight:700, color:'#fff', margin:0 }}>
                 {showMessage.reward_type === 'song_request' ? '🎵 Request a Song' : '📌 Pin Your Message'}
@@ -163,12 +166,12 @@ export default function RewardShop({ creatorId, roomId, currentUser }) {
                 style={INPUT_STYLE}
                 placeholder={showMessage.reward_type === 'song_request' ? 'Song name + artist...' : 'Message to pin...'}
                 value={messageInput}
-                onChange={e => setMessageInput(e.target.value)}
+                onChange={function(e) { setMessageInput(e.target.value); }}
                 autoFocus
               />
               <div style={{ display:'flex', gap:8 }}>
                 <button
-                  onClick={() => setShowMessage(null)}
+                  onClick={function() { setShowMessage(null); }}
                   style={{ flex:1, padding:'10px', background:'transparent', color:'rgba(255,255,255,0.5)', border:'none', borderRadius:8, fontWeight:700, cursor:'pointer', fontSize:13, fontFamily:'Barlow Condensed, sans-serif' }}
                 >
                   Cancel
@@ -176,7 +179,7 @@ export default function RewardShop({ creatorId, roomId, currentUser }) {
                 <button
                   style={{ flex:1, padding:'10px', background:'#FFB800', color:'#000', border:'none', borderRadius:8, fontWeight:700, cursor: (!messageInput.trim() || redeemMutation.isPending) ? 'not-allowed' : 'pointer', opacity: (!messageInput.trim() || redeemMutation.isPending) ? 0.6 : 1, fontSize:13, fontFamily:'Barlow Condensed, sans-serif', display:'flex', alignItems:'center', justifyContent:'center' }}
                   disabled={!messageInput.trim() || redeemMutation.isPending}
-                  onClick={() => confirmWithMessage(showMessage)}>
+                  onClick={function() { confirmWithMessage(showMessage); }}>
                   {redeemMutation.isPending ? <Loader2 style={{ width:16, height:16 }} className="animate-spin" /> : 'Redeem'}
                 </button>
               </div>

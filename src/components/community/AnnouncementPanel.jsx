@@ -5,22 +5,22 @@ import { Megaphone, Send, Clock, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import NativeSelect from '@/components/shared/NativeSelect';
 
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const inputStyle = {
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var inputStyle = {
   width: '100%', padding: '10px 14px', background: 'rgba(7,7,15,0.85)',
   border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff',
   fontSize: 13, outline: 'none', boxSizing: 'border-box', ...T,
 };
 
 export default function AnnouncementPanel({ communityId, userId }) {
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [priority, setPriority] = useState('normal');
-  const [targetAudience, setTargetAudience] = useState('all');
-  const queryClient = useQueryClient();
+  var [title, setTitle] = useState('');
+  var [content, setContent] = useState('');
+  var [priority, setPriority] = useState('normal');
+  var [targetAudience, setTargetAudience] = useState('all');
+  var queryClient = useQueryClient();
 
-  const createAnnouncementMutation = useMutation({
-    mutationFn: async () => {
+  var createAnnouncementMutation = useMutation({
+    mutationFn: async function() {
       return await base44.entities.Announcement.create({
         community_id: communityId,
         title,
@@ -32,8 +32,8 @@ export default function AnnouncementPanel({ communityId, userId }) {
         sent_at: new Date().toISOString(),
       });
     },
-    onError: () => toast.error('Failed to send announcement. Please try again.'),
-    onSuccess: (ann) => {
+    onError: function() { toast.error('Failed to send announcement. Please try again.'); },
+    onSuccess: function(ann) {
       queryClient.invalidateQueries({ queryKey: ['announcements'] });
       setTitle('');
       setContent('');
@@ -45,13 +45,13 @@ export default function AnnouncementPanel({ communityId, userId }) {
           user_id: userId,
           type: 'milestone',
           title: `Sent announcement: ${ann?.title || 'Announcement'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
   });
 
-  const scheduleAnnouncementMutation = useMutation({
-    mutationFn: async (scheduledTime) => {
+  var scheduleAnnouncementMutation = useMutation({
+    mutationFn: async function(scheduledTime) {
       return await base44.entities.Announcement.create({
         community_id: communityId,
         title,
@@ -63,8 +63,8 @@ export default function AnnouncementPanel({ communityId, userId }) {
         scheduled_for: scheduledTime,
       });
     },
-    onError: () => toast.error('Failed to schedule announcement. Please try again.'),
-    onSuccess: (ann) => {
+    onError: function() { toast.error('Failed to schedule announcement. Please try again.'); },
+    onSuccess: function(ann) {
       queryClient.invalidateQueries({ queryKey: ['announcements'] });
       setTitle('');
       setContent('');
@@ -74,12 +74,12 @@ export default function AnnouncementPanel({ communityId, userId }) {
           user_id: userId,
           type: 'stream_scheduled',
           title: `Scheduled announcement: ${ann?.title || 'Announcement'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
   });
 
-  const btnBase = {
+  var btnBase = {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
     padding: '10px 18px', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer',
     border: 'none', ...T,
@@ -183,8 +183,8 @@ export default function AnnouncementPanel({ communityId, userId }) {
           </button>
           <button
             disabled={!title || !content}
-            onClick={() => {
-              const tomorrow = new Date();
+            onClick={function() {
+              var tomorrow = new Date();
               tomorrow.setDate(tomorrow.getDate() + 1);
               scheduleAnnouncementMutation.mutate(tomorrow.toISOString());
             }}

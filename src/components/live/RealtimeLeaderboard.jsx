@@ -3,25 +3,25 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Trophy } from 'lucide-react';
 
-const G = '#FFB800';
+var G = '#FFB800';
 
 export default function RealtimeLeaderboard({ roomId, creatorId }) {
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [timeRange, setTimeRange] = useState(() => { try { return localStorage.getItem('leaderboard_range') || 'live'; } catch { return 'live'; } });
-  const [loading, setLoading] = useState(false);
-  const [rankDeltas, setRankDeltas] = useState({});
-  const prevRanks = useRef({});
+  var [leaderboard, setLeaderboard] = useState([]);
+  var [timeRange, setTimeRange] = useState(function() { try { return localStorage.getItem('leaderboard_range') || 'live'; } catch { return 'live'; } });
+  var [loading, setLoading] = useState(false);
+  var [rankDeltas, setRankDeltas] = useState({});
+  var prevRanks = useRef({});
 
-  useEffect(() => {
-    const fetchLeaderboard = async () => {
+  useEffect(function() {
+    var fetchLeaderboard = async function() {
       setLoading(true);
       try {
-        const sortField = timeRange === 'all-time' ? '-lifetime_points' : '-points';
-        const entries = await base44.entities.ViewerPoints.filter({}, sortField, 10);
-        const newEntries = entries || [];
-        const deltas = {};
-        newEntries.forEach((e, idx) => {
-          const prev = prevRanks.current[e.user_id];
+        var sortField = timeRange === 'all-time' ? '-lifetime_points' : '-points';
+        var entries = await base44.entities.ViewerPoints.filter({}, sortField, 10);
+        var newEntries = entries || [];
+        var deltas = {};
+        newEntries.forEach(function(e, idx) {
+          var prev = prevRanks.current[e.user_id];
           if (prev !== undefined && prev !== idx) {
             deltas[e.user_id] = prev > idx ? 'up' : 'down';
           }
@@ -34,7 +34,7 @@ export default function RealtimeLeaderboard({ roomId, creatorId }) {
     };
 
     fetchLeaderboard();
-    const interval = setInterval(fetchLeaderboard, 5000);
+    var interval = setInterval(fetchLeaderboard, 5000);
     return () => clearInterval(interval);
   }, [roomId, timeRange]);
 
@@ -50,7 +50,7 @@ export default function RealtimeLeaderboard({ roomId, creatorId }) {
           {['live', 'session', 'all-time'].map((range) => (
             <button
               key={range}
-              onClick={() => { setTimeRange(range); try { localStorage.setItem('leaderboard_range', range); } catch {} }}
+              onClick={function() { setTimeRange(range); try { localStorage.setItem('leaderboard_range', range); } catch {} }}
               className="px-2 py-1 text-[10px] font-bold rounded transition-all"
               style={{
                 background: timeRange === range ? `${G}20` : 'rgba(255,255,255,0.03)',

@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Activity, ChevronDown, ChevronUp } from 'lucide-react';
 
-const GOLD = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const LS_KEYS = {
+var LS_KEYS = {
   captions:       'seewhy_a11y_captions',
   captionSize:    'seewhy_a11y_caption_size',
   captionPos:     'seewhy_a11y_caption_pos',
@@ -26,24 +26,24 @@ const LS_KEYS = {
   focusHighlight: 'seewhy_a11y_focus',
 };
 
-const lsGet = (key, def) => {
+var lsGet = function(key, def) {
   try {
-    const v = localStorage.getItem(key);
+    var v = localStorage.getItem(key);
     return v === null ? def : v;
   } catch { return def; }
 };
 
-const lsSet = (key, val) => {
+var lsSet = function(key, val) {
   try { localStorage.setItem(key, val); } catch {}
 };
 
-const lsBool = (key, def = false) => {
-  const v = lsGet(key, null);
+var lsBool = function(key, def = false) {
+  var v = lsGet(key, null);
   if (v === null) return def;
   return v === 'true';
 };
 
-export const getA11yPrefs = () => ({
+export var getA11yPrefs = () => ({
   captions:       lsBool(LS_KEYS.captions),
   captionSize:    lsGet(LS_KEYS.captionSize, 'medium'),
   captionPos:     lsGet(LS_KEYS.captionPos, 'bottom'),
@@ -64,27 +64,27 @@ export const getA11yPrefs = () => ({
   focusHighlight: lsBool(LS_KEYS.focusHighlight),
 });
 
-const TEXT_SCALES = [
+var TEXT_SCALES = [
   { id: 'normal',   label: 'Normal',   px: '16px' },
   { id: 'large',    label: 'Large',    px: '18.4px' },
   { id: 'xlarge',   label: 'X-Large',  px: '20.8px' },
   { id: 'xxlarge',  label: 'XX-Large', px: '24px' },
 ];
 
-const CAPTION_SIZES = [
+var CAPTION_SIZES = [
   { id: 'small',  label: 'S',  px: '14px' },
   { id: 'medium', label: 'M',  px: '18px' },
   { id: 'large',  label: 'L',  px: '22px' },
   { id: 'xl',     label: 'XL', px: '28px' },
 ];
 
-const CAPTION_POSITIONS = [
+var CAPTION_POSITIONS = [
   { id: 'bottom', label: 'Bottom' },
   { id: 'top',    label: 'Top' },
   { id: 'middle', label: 'Middle' },
 ];
 
-const COLORBLIND_MODES = [
+var COLORBLIND_MODES = [
   { id: 'none',          label: 'None' },
   { id: 'protanopia',    label: 'Protanopia' },
   { id: 'deuteranopia',  label: 'Deuteranopia' },
@@ -92,27 +92,27 @@ const COLORBLIND_MODES = [
   { id: 'monochrome',    label: 'Mono' },
 ];
 
-const CURSOR_SIZES = [
+var CURSOR_SIZES = [
   { id: 'normal', label: 'Normal' },
   { id: 'large',  label: 'Large' },
   { id: 'xlarge', label: 'X-Large' },
 ];
 
-const CB_FILTERS = {
+var CB_FILTERS = {
   protanopia:   'saturate(0.7) hue-rotate(10deg)',
   deuteranopia: 'saturate(0.8) hue-rotate(-20deg)',
   tritanopia:   'saturate(0.9) hue-rotate(50deg)',
   monochrome:   'grayscale(1)',
 };
 
-const CURSOR_CSS = {
+var CURSOR_CSS = {
   normal: '',
   large:  'zoom-in',
   xlarge: 'zoom-out',
 };
 
 function applyColorBlind(mode) {
-  let el = document.getElementById('a11y-cb-style');
+  var el = document.getElementById('a11y-cb-style');
   if (mode === 'none') {
     if (el) el.remove();
     return;
@@ -134,7 +134,7 @@ function applyBodyClass(cls, on) {
 }
 
 function applyTextScale(scale) {
-  const entry = TEXT_SCALES.find(s => s.id === scale);
+  var entry = TEXT_SCALES.find(s => s.id === scale);
   document.documentElement.style.fontSize = entry ? entry.px : '';
 }
 
@@ -151,7 +151,7 @@ function Toggle({ on, onChange, disabled }) {
       aria-checked={on}
       tabIndex={0}
       onClick={() => !disabled && onChange(!on)}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); !disabled && onChange(!on); } }}
+      onKeyDown={function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); !disabled && onChange(!on); } }}
       style={{
         width: 40, height: 22, borderRadius: 99,
         background: on ? '#FF1564' : 'rgba(255,255,255,0.1)',
@@ -239,35 +239,35 @@ function Section({ icon, title, children, open, onToggle }) {
 }
 
 export default function AccessibilityPanel() {
-  const prefs = getA11yPrefs();
+  var prefs = getA11yPrefs();
 
-  const [captions,      setCaptions]      = useState(prefs.captions);
-  const [captionSize,   setCaptionSize]   = useState(prefs.captionSize);
-  const [captionPos,    setCaptionPos]    = useState(prefs.captionPos);
-  const [captionHC,     setCaptionHC]     = useState(prefs.captionHC);
-  const [speakerLabels, setSpeakerLabels] = useState(prefs.speakerLabels);
-  const [visualAlert,   setVisualAlert]   = useState(prefs.visualAlert);
-  const [flash,         setFlash]         = useState(prefs.flash);
-  const [vibrate,       setVibrate]       = useState(prefs.vibrate);
-  const [transcriptPin, setTranscriptPin] = useState(prefs.transcriptPin);
-  const [slMode,        setSlMode]        = useState(prefs.slMode);
+  var [captions,      setCaptions]      = useState(prefs.captions);
+  var [captionSize,   setCaptionSize]   = useState(prefs.captionSize);
+  var [captionPos,    setCaptionPos]    = useState(prefs.captionPos);
+  var [captionHC,     setCaptionHC]     = useState(prefs.captionHC);
+  var [speakerLabels, setSpeakerLabels] = useState(prefs.speakerLabels);
+  var [visualAlert,   setVisualAlert]   = useState(prefs.visualAlert);
+  var [flash,         setFlash]         = useState(prefs.flash);
+  var [vibrate,       setVibrate]       = useState(prefs.vibrate);
+  var [transcriptPin, setTranscriptPin] = useState(prefs.transcriptPin);
+  var [slMode,        setSlMode]        = useState(prefs.slMode);
 
-  const [highContrast,   setHighContrast]   = useState(prefs.highContrast);
-  const [textScale,      setTextScale]      = useState(prefs.textScale);
-  const [reduceMotion,   setReduceMotion]   = useState(prefs.reduceMotion);
-  const [colorBlind,     setColorBlind]     = useState(prefs.colorBlind);
-  const [srMode,         setSrMode]         = useState(prefs.srMode);
-  const [keyboardNav,    setKeyboardNav]    = useState(prefs.keyboardNav);
-  const [cursor,         setCursor]         = useState(prefs.cursor);
-  const [focusHighlight, setFocusHighlight] = useState(prefs.focusHighlight);
+  var [highContrast,   setHighContrast]   = useState(prefs.highContrast);
+  var [textScale,      setTextScale]      = useState(prefs.textScale);
+  var [reduceMotion,   setReduceMotion]   = useState(prefs.reduceMotion);
+  var [colorBlind,     setColorBlind]     = useState(prefs.colorBlind);
+  var [srMode,         setSrMode]         = useState(prefs.srMode);
+  var [keyboardNav,    setKeyboardNav]    = useState(prefs.keyboardNav);
+  var [cursor,         setCursor]         = useState(prefs.cursor);
+  var [focusHighlight, setFocusHighlight] = useState(prefs.focusHighlight);
 
-  const [hearingOpen, setHearingOpen] = useState(true);
-  const [visionOpen,  setVisionOpen]  = useState(true);
+  var [hearingOpen, setHearingOpen] = useState(true);
+  var [visionOpen,  setVisionOpen]  = useState(true);
 
-  const srRef = useRef(null);
+  var srRef = useRef(null);
 
   // Apply side effects on mount
-  useEffect(() => {
+  useEffect(function() {
     applyBodyClass('a11y-high-contrast',   highContrast);
     applyBodyClass('a11y-reduce-motion',   reduceMotion);
     applyBodyClass('a11y-keyboard-nav',    keyboardNav);
@@ -278,20 +278,20 @@ export default function AccessibilityPanel() {
   }, []);
 
   // Persist + side-effect helpers
-  const set = (stateSetter, key, sideEffect) => (val) => {
+  var set = (stateSetter, key, sideEffect) => function(val) {
     stateSetter(val);
     lsSet(key, typeof val === 'boolean' ? String(val) : val);
     if (sideEffect) sideEffect(val);
   };
 
-  const announce = (msg) => {
+  var announce = function(msg) {
     if (srRef.current) {
       srRef.current.textContent = '';
-      setTimeout(() => { if (srRef.current) srRef.current.textContent = msg; }, 50);
+      setTimeout(function() { if (srRef.current) srRef.current.textContent = msg; }, 50);
     }
   };
 
-  const isActive = captions || captionHC || speakerLabels || visualAlert || flash ||
+  var isActive = captions || captionHC || speakerLabels || visualAlert || flash ||
     vibrate || transcriptPin || slMode || highContrast || textScale !== 'normal' ||
     reduceMotion || colorBlind !== 'none' || srMode || keyboardNav ||
     cursor !== 'normal' || focusHighlight;
@@ -375,7 +375,7 @@ export default function AccessibilityPanel() {
             label="Vibrate on Mention"
             sub="Haptic feedback on mobile devices"
             on={vibrate}
-            onChange={set(setVibrate, LS_KEYS.vibrate, v => {
+            onChange={set(setVibrate, LS_KEYS.vibrate, function(v) {
               if (v && navigator.vibrate) navigator.vibrate(50);
             })}
           />
@@ -395,7 +395,7 @@ export default function AccessibilityPanel() {
             label="High Contrast Mode"
             sub="Maximum contrast for all UI elements"
             on={highContrast}
-            onChange={set(setHighContrast, LS_KEYS.highContrast, v => {
+            onChange={set(setHighContrast, LS_KEYS.highContrast, function(v) {
               applyBodyClass('a11y-high-contrast', v);
               announce(v ? 'High contrast mode enabled' : 'High contrast mode disabled');
             })}
@@ -406,7 +406,7 @@ export default function AccessibilityPanel() {
             <Chips
               options={TEXT_SCALES}
               value={textScale}
-              onChange={set(setTextScale, LS_KEYS.textScale, v => {
+              onChange={set(setTextScale, LS_KEYS.textScale, function(v) {
                 applyTextScale(v);
                 announce('Text size changed to ' + v);
               })}
@@ -417,7 +417,7 @@ export default function AccessibilityPanel() {
             label="Reduce Motion"
             sub="Disables animations and transitions"
             on={reduceMotion}
-            onChange={set(setReduceMotion, LS_KEYS.reduceMotion, v => {
+            onChange={set(setReduceMotion, LS_KEYS.reduceMotion, function(v) {
               applyBodyClass('a11y-reduce-motion', v);
             })}
           />
@@ -427,7 +427,7 @@ export default function AccessibilityPanel() {
             <Chips
               options={COLORBLIND_MODES}
               value={colorBlind}
-              onChange={set(setColorBlind, LS_KEYS.colorBlind, v => {
+              onChange={set(setColorBlind, LS_KEYS.colorBlind, function(v) {
                 applyColorBlind(v);
                 announce(v === 'none' ? 'Color blind filter removed' : v + ' filter applied');
               })}
@@ -438,7 +438,7 @@ export default function AccessibilityPanel() {
             label="Screen Reader Mode"
             sub="Enables ARIA announcements for assistive tech"
             on={srMode}
-            onChange={set(setSrMode, LS_KEYS.srMode, v => {
+            onChange={set(setSrMode, LS_KEYS.srMode, function(v) {
               announce(v ? 'Screen reader mode enabled' : 'Screen reader mode disabled');
             })}
           />
@@ -446,7 +446,7 @@ export default function AccessibilityPanel() {
             label="Keyboard Navigation"
             sub="Enhanced tab and arrow key support"
             on={keyboardNav}
-            onChange={set(setKeyboardNav, LS_KEYS.keyboardNav, v => {
+            onChange={set(setKeyboardNav, LS_KEYS.keyboardNav, function(v) {
               applyBodyClass('a11y-keyboard-nav', v);
             })}
           />
@@ -454,7 +454,7 @@ export default function AccessibilityPanel() {
             label="Focus Highlight"
             sub="Strong gold ring on focused elements"
             on={focusHighlight}
-            onChange={set(setFocusHighlight, LS_KEYS.focusHighlight, v => {
+            onChange={set(setFocusHighlight, LS_KEYS.focusHighlight, function(v) {
               applyBodyClass('a11y-focus-highlight', v);
             })}
           />
@@ -474,8 +474,8 @@ export default function AccessibilityPanel() {
       <div className="flex items-center justify-between">
         {isActive && (
           <button
-            onClick={() => {
-              Object.values(LS_KEYS).forEach(k => { try { localStorage.removeItem(k); } catch {} });
+            onClick={function() {
+              Object.values(LS_KEYS).forEach(function(k) { try { localStorage.removeItem(k); } catch {} });
               applyBodyClass('a11y-high-contrast', false);
               applyBodyClass('a11y-reduce-motion', false);
               applyBodyClass('a11y-keyboard-nav', false);

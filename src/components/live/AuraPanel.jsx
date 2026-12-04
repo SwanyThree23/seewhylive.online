@@ -4,14 +4,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Volume2, VolumeX, RefreshCw, Copy, CheckCheck } from 'lucide-react';
 import { getRecentContext } from '../../hooks/useCaptionBuffer';
 
-const MODES = [
+var MODES = [
   { id: 'SASSY', label: 'Sassy', emoji: '💅', color: '#FF2040', desc: 'Sharp & witty' },
   { id: 'HYPE', label: 'Hype', emoji: '🔥', color: '#FF8C00', desc: 'High energy' },
   { id: 'CALM', label: 'Calm', emoji: '🧠', color: '#FFB800', desc: 'Analytical' },
   { id: 'KIND', label: 'Kind', emoji: '💜', color: '#FFB800', desc: 'Warm & uplifting' },
 ];
 
-const MODE_PROMPTS = {
+var MODE_PROMPTS = {
   SASSY: `You are AURA, a sharp and witty AI co-host for SeeWhy LIVE. Be clever, occasionally shade things lightly, and keep it punchy. Max 180 chars.`,
   HYPE: `You are AURA, a HIGH ENERGY AI co-host for SeeWhy LIVE. USE CAPS for emphasis. Bring MAXIMUM enthusiasm. Make people feel the energy! Max 180 chars.`,
   CALM: `You are AURA, a calm analytical AI co-host for SeeWhy LIVE. Be measured, data-driven, and thoughtful. Speak with quiet authority. Max 180 chars.`,
@@ -19,30 +19,30 @@ const MODE_PROMPTS = {
 };
 
 export default function AuraPanel({ roomId, isHost, streamTitle, viewerCount, isLive, userTier }) {
-  const [mode, setMode] = useState(() => { try { return localStorage.getItem('aura_mode') || 'HYPE'; } catch { return 'HYPE'; } });
-  const [messages, setMessages] = useState([]);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [enabled, setEnabled] = useState(() => { try { const v = localStorage.getItem('aura_enabled'); return v === null ? true : v === 'true'; } catch { return true; } });
-  const [callCount, setCallCount] = useState(0);
-  const [copiedId, setCopiedId] = useState(null);
-  const CAP = 20;
-  const bottomRef = useRef(null);
+  var [mode, setMode] = useState(function() { try { return localStorage.getItem('aura_mode') || 'HYPE'; } catch { return 'HYPE'; } });
+  var [messages, setMessages] = useState([]);
+  var [isGenerating, setIsGenerating] = useState(false);
+  var [enabled, setEnabled] = useState(function() { try { var v = localStorage.getItem('aura_enabled'); return v === null ? true : v === 'true'; } catch { return true; } });
+  var [callCount, setCallCount] = useState(0);
+  var [copiedId, setCopiedId] = useState(null);
+  var CAP = 20;
+  var bottomRef = useRef(null);
 
   // Gate: only Pro/Studio tier (or admin in this demo, we just allow all)
-  const isAllowed = true; // In production gate by tier
+  var isAllowed = true; // In production gate by tier
 
-  const generateAuraMessage = async (trigger, context) => {
+  var generateAuraMessage = async function(trigger, context) {
     if (!enabled || callCount >= CAP || !isLive) return;
     setIsGenerating(true);
     try {
-      const systemPrompt = MODE_PROMPTS[mode];
-      const userPrompt = buildPrompt(trigger, context);
-      const result = await base44.integrations.Core.InvokeLLM({
+      var systemPrompt = MODE_PROMPTS[mode];
+      var userPrompt = buildPrompt(trigger, context);
+      var result = await base44.integrations.Core.InvokeLLM({
         prompt: `${systemPrompt}\n\nSituation: ${userPrompt}\n\nRespond in character. Keep it under 180 characters.`,
       });
-      const text = typeof result === 'string' ? result : result?.text || result?.content || '';
-      const trimmed = text.slice(0, 180);
-      const msg = {
+      var text = typeof result === 'string' ? result : (result && result.text) || (result && result.content) || '';
+      var trimmed = text.slice(0, 180);
+      var msg = {
         id: Date.now(),
         text: trimmed,
         mode,
@@ -69,9 +69,9 @@ export default function AuraPanel({ roomId, isHost, streamTitle, viewerCount, is
     }
   };
 
-  const buildPrompt = (trigger, ctx) => {
-    const captionCtx = getRecentContext();
-    const captionClause = captionCtx ? `\n\nRecent conversation (last 20 seconds):\n${captionCtx}\n\nReact to what was just said.` : '';
+  var buildPrompt = function(trigger, ctx) {
+    var captionCtx = getRecentContext();
+    var captionClause = captionCtx ? `\n\nRecent conversation (last 20 seconds):\n${captionCtx}\n\nReact to what was just said.` : '';
     switch (trigger) {
       case 'stream_start': return `Stream "${ctx.title}" just went live with ${ctx.viewers} viewers. Give an opening line!`;
       case 'tip': return `${ctx.name} just tipped $${ctx.amount}${ctx.note ? ` saying "${ctx.note}"` : ''}. React!`;
@@ -84,30 +84,30 @@ export default function AuraPanel({ roomId, isHost, streamTitle, viewerCount, is
   };
 
   // Auto-trigger on stream start
-  useEffect(() => {
+  useEffect(function() {
     if (isLive && streamTitle && enabled) {
-      setTimeout(() => {
+      setTimeout(function() {
         generateAuraMessage('stream_start', { title: streamTitle, viewers: viewerCount });
       }, 2000);
     }
   }, [isLive]);
 
   // Milestone triggers
-  const prevViewers = useRef(viewerCount);
-  useEffect(() => {
-    const milestones = [10, 50, 100, 500, 1000, 2000, 5000];
-    const crossed = milestones.find(m => prevViewers.current < m && viewerCount >= m);
+  var prevViewers = useRef(viewerCount);
+  useEffect(function() {
+    var milestones = [10, 50, 100, 500, 1000, 2000, 5000];
+    var crossed = milestones.find(m => prevViewers.current < m && viewerCount >= m);
     if (crossed && enabled) {
       generateAuraMessage('milestone', { viewers: crossed });
     }
     prevViewers.current = viewerCount;
   }, [viewerCount]);
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  useEffect(function() {
+    bottomRef.current && bottomRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const currentMode = MODES.find(m => m.id === mode);
+  var currentMode = MODES.find(m => m.id === mode);
 
   return (
     <div className="border border-[#FFB800]/30 rounded-xl bg-[#0B0B18] overflow-hidden">
@@ -137,7 +137,7 @@ export default function AuraPanel({ roomId, isHost, streamTitle, viewerCount, is
             </div>
           </div>
           <button
-            onClick={() => setEnabled(v => { const n = !v; try { localStorage.setItem('aura_enabled', String(n)); } catch {} return n; })}
+            onClick={() => setEnabled(function(v) { var n = !v; try { localStorage.setItem('aura_enabled', String(n)); } catch {} return n; })}
             className={`w-5 h-5 rounded flex items-center justify-center transition-all ${
               enabled ? 'bg-[#FFB800]/20 text-[#FFB800]' : 'bg-white/5 text-white/30'
             }`}
@@ -152,7 +152,7 @@ export default function AuraPanel({ roomId, isHost, streamTitle, viewerCount, is
         {MODES.map(m => (
           <button
             key={m.id}
-            onClick={() => { setMode(m.id); try { localStorage.setItem('aura_mode', m.id); } catch {}; }}
+            onClick={function() { setMode(m.id); try { localStorage.setItem('aura_mode', m.id); } catch {}; }}
             className={`flex-1 py-1 rounded text-[11px] font-bold transition-all border ${
               mode === m.id
                 ? 'border-[#FFB800] text-[#FFB800] bg-[#FFB800]/10'
@@ -183,7 +183,7 @@ export default function AuraPanel({ roomId, isHost, streamTitle, viewerCount, is
                 <span className="text-[#FFB800] shrink-0">✦</span>
                 <p className="text-white/70 leading-relaxed flex-1">{msg.text}</p>
                 <button
-                  onClick={() => { navigator.clipboard.writeText(msg.text).catch(() => {}); setCopiedId(msg.id); setTimeout(() => setCopiedId(null), 1500); }}
+                  onClick={function() { navigator.clipboard.writeText(msg.text).catch(function() {}); setCopiedId(msg.id); setTimeout(() => setCopiedId(null), 1500); }}
                   className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
                   title="Copy">
                   {copiedId === msg.id ? <CheckCheck className="w-2.5 h-2.5 text-[#00FF88]" /> : <Copy className="w-2.5 h-2.5 text-white/30" />}

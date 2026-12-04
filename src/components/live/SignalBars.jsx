@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 
-const QUALITY_COLOR = {
+var QUALITY_COLOR = {
   excellent: '#22c55e',
   good:      '#00FF88',
   fair:      '#F59E0B',
@@ -9,7 +9,7 @@ const QUALITY_COLOR = {
   offline:   '#6B7280',
 };
 
-const QUALITY_LABEL = {
+var QUALITY_LABEL = {
   excellent: 'Excellent',
   good:      'Good',
   fair:      'Fair',
@@ -36,20 +36,20 @@ export default function SignalBars({
   filledBars,
   className = '',
 }) {
-  const heights = [3, 5, 7, 9, 11];
-  const scale = size === 'xs' ? 0.7 : size === 'sm' ? 1 : size === 'md' ? 1.4 : 1.8;
-  const qualityColor = quality ? QUALITY_COLOR[quality] : null;
-  const lit = filledBars ?? count;
-  const showLabel = (size === 'md' || size === 'lg') && quality;
-  const labelText = quality ? QUALITY_LABEL[quality] : '';
-  const titleAttr = quality ? `${QUALITY_LABEL[quality] || quality}${quality === 'offline' ? '' : ''}` : undefined;
+  var heights = [3, 5, 7, 9, 11];
+  var scale = size === 'xs' ? 0.7 : size === 'sm' ? 1 : size === 'md' ? 1.4 : 1.8;
+  var qualityColor = quality ? QUALITY_COLOR[quality] : null;
+  var lit = (filledBars != null ? filledBars : count);
+  var showLabel = (size === 'md' || size === 'lg') && quality;
+  var labelText = quality ? QUALITY_LABEL[quality] : '';
+  var titleAttr = quality ? `${QUALITY_LABEL[quality] || quality}${quality === 'offline' ? '' : ''}` : undefined;
 
   return (
     <div className={`flex items-center gap-1 ${className}`} title={titleAttr}>
       <div className="flex items-end gap-[2px]">
-      {Array.from({ length: count }).map((_, i) => {
-        const isFilled = i < lit;
-        const barColor = isFilled
+      {Array.from({ length: count }).map(function(_, i) {
+        var isFilled = i < lit;
+        var barColor = isFilled
           ? (qualityColor ?? `hsl(${100 + i * 10}, 100%, 55%)`)
           : 'rgba(255,255,255,0.12)';
 

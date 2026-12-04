@@ -3,10 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Radio, Copy, Check, ChevronDown, ChevronUp, Smartphone, Monitor, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const INGEST_APPS = [
+var INGEST_APPS = [
   { name: 'OBS Studio', icon: '🎬', hint: 'Settings → Stream → Custom → paste URL + Key' },
   { name: 'Streamlabs', icon: '🎮', hint: 'Settings → Stream → Custom RTMP → paste URL + Key' },
   { name: 'Larix (iOS/Android)', icon: '📱', hint: 'Add connection → paste Server URL + Stream Name' },
@@ -14,9 +14,9 @@ const INGEST_APPS = [
 ];
 
 function CopyRow({ label, value, secret = false }) {
-  const [copied, setCopied] = useState(false);
-  const [shown, setShown] = useState(!secret);
-  const copy = () => {
+  var [copied, setCopied] = useState(false);
+  var [shown, setShown] = useState(!secret);
+  var copy = function() {
     navigator.clipboard.writeText(value);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -43,17 +43,17 @@ function CopyRow({ label, value, secret = false }) {
 }
 
 export default function RTMPIngestPanel({ roomId, streamKey }) {
-  const [expanded, setExpanded] = useState(() => { try { return localStorage.getItem('rtmp_ingest_expanded') === 'true'; } catch { return false; } });
-  const [appIdx, setAppIdx] = useState(() => { try { const s = localStorage.getItem('rtmp_ingest_app_idx'); return s ? Number(s) : 0; } catch { return 0; } });
+  var [expanded, setExpanded] = useState(function() { try { return localStorage.getItem('rtmp_ingest_expanded') === 'true'; } catch { return false; } });
+  var [appIdx, setAppIdx] = useState(function() { try { var s = localStorage.getItem('rtmp_ingest_app_idx'); return s ? Number(s) : 0; } catch { return 0; } });
 
-  const ingestUrl = `rtmp://ingest.seewhylive.online/live`;
-  const ingestKey = streamKey || (roomId ? `sw_ingest_${roomId.slice(0, 12)}` : 'sw_ingest_demo');
+  var ingestUrl = `rtmp://ingest.seewhylive.online/live`;
+  var ingestKey = streamKey || (roomId ? `sw_ingest_${roomId.slice(0, 12)}` : 'sw_ingest_demo');
 
   return (
     <div className="space-y-1">
       {/* Header toggle */}
       <button
-        onClick={() => { const n = !expanded; setExpanded(n); try { localStorage.setItem('rtmp_ingest_expanded', String(n)); } catch {} }}
+        onClick={function() { var n = !expanded; setExpanded(n); try { localStorage.setItem('rtmp_ingest_expanded', String(n)); } catch {} }}
         className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-all"
         style={{
           background: expanded ? 'rgba(255,21,100,0.12)' : 'rgba(255,255,255,0.03)',
@@ -98,7 +98,7 @@ export default function RTMPIngestPanel({ roomId, streamKey }) {
                   {INGEST_APPS.map((app, i) => (
                     <button
                       key={app.name}
-                      onClick={() => { setAppIdx(i); try { localStorage.setItem('rtmp_ingest_app_idx', String(i)); } catch {} }}
+                      onClick={function() { setAppIdx(i); try { localStorage.setItem('rtmp_ingest_app_idx', String(i)); } catch {} }}
                       className="px-2 py-1 rounded text-[10px] transition-all"
                       style={{
                         background: appIdx === i ? `${G}15` : 'rgba(255,255,255,0.04)',

@@ -5,7 +5,7 @@ import { Bot, ChevronDown, Plus, X, Clock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 
-const COMMANDS = [
+var COMMANDS = [
   { trigger: '!uptime',   description: 'Stream uptime' },
   { trigger: '!host',     description: 'Who is hosting' },
   { trigger: '!social',   description: 'Social links' },
@@ -18,23 +18,23 @@ const COMMANDS = [
   { trigger: '!commands', description: 'List all commands' },
 ];
 
-const BOT_NAME = '🤖 SeeWhyBot';
-const MAX_LOG  = 5;
+var BOT_NAME = '🤖 SeeWhyBot';
+var MAX_LOG  = 5;
 
 export default function StreamChatbot({ roomId, isHost, elapsedSeconds, hostName, room, viewerCount = 0, topGifters = [] }) {
-  const [enabled, setEnabled]             = useState(() => { try { return localStorage.getItem('chatbot_enabled') === 'true'; } catch { return false; } });
-  const [expanded, setExpanded]           = useState(() => { try { return localStorage.getItem('chatbot_expanded') === 'true'; } catch { return false; } });
-  const [customCmd, setCustomCmd]         = useState('');
-  const [customReply, setCustomReply]     = useState('');
-  const [customCmds, setCustomCmds]       = useState(() => { try { const s = localStorage.getItem('chatbot_custom_cmds'); return s ? JSON.parse(s) : []; } catch { return []; } });
-  const [sentLog, setSentLog]             = useState([]);
-  const [schedMsg, setSchedMsg]           = useState(() => { try { return localStorage.getItem('chatbot_sched_msg') || ''; } catch { return ''; } });
-  const [schedInterval, setSchedInterval] = useState(() => { try { const s = localStorage.getItem('chatbot_sched_interval'); return s ? Number(s) : 10; } catch { return 10; } });
-  const [schedActive, setSchedActive]     = useState(false);
-  const processedIds = useRef(new Set());
-  const schedTimerRef = useRef(null);
+  var [enabled, setEnabled]             = useState(function() { try { return localStorage.getItem('chatbot_enabled') === 'true'; } catch { return false; } });
+  var [expanded, setExpanded]           = useState(function() { try { return localStorage.getItem('chatbot_expanded') === 'true'; } catch { return false; } });
+  var [customCmd, setCustomCmd]         = useState('');
+  var [customReply, setCustomReply]     = useState('');
+  var [customCmds, setCustomCmds]       = useState(function() { try { var s = localStorage.getItem('chatbot_custom_cmds'); return s ? JSON.parse(s) : []; } catch { return []; } });
+  var [sentLog, setSentLog]             = useState([]);
+  var [schedMsg, setSchedMsg]           = useState(function() { try { return localStorage.getItem('chatbot_sched_msg') || ''; } catch { return ''; } });
+  var [schedInterval, setSchedInterval] = useState(function() { try { var s = localStorage.getItem('chatbot_sched_interval'); return s ? Number(s) : 10; } catch { return 10; } });
+  var [schedActive, setSchedActive]     = useState(false);
+  var processedIds = useRef(new Set());
+  var schedTimerRef = useRef(null);
 
-  const sendBotMessage = useMutation({
+  var sendBotMessage = useMutation({
     mutationFn: (content) =>
       base44.entities.Message.create({
         room_id: roomId,
@@ -43,20 +43,20 @@ export default function StreamChatbot({ roomId, isHost, elapsedSeconds, hostName
         content,
         message_type: 'cohost',
       }),
-    onSuccess: (_, content) => {
+    onSuccess: function(_, content) {
       setSentLog(prev => [{ content, ts: new Date() }, ...prev].slice(0, MAX_LOG));
     },
     onError: () => toast.error('Failed to send bot message.'),
   });
 
-  const formatUptime = (s) => {
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
+  var formatUptime = function(s) {
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
     return h > 0 ? `${h}h ${m}m` : `${m}m`;
   };
 
-  const getAutoReply = (text, customList) => {
-    const t = text.toLowerCase().trim();
+  var getAutoReply = function(text, customList) {
+    var t = text.toLowerCase().trim();
     if (t === '!uptime')   return `⏱ Stream has been live for ${formatUptime(elapsedSeconds)}`;
     if (t === '!host')     return `👑 ${hostName || 'Unknown'} is your host today!`;
     if (t === '!social')   return `🔗 Follow on all platforms to stay connected!`;
@@ -64,33 +64,33 @@ export default function StreamChatbot({ roomId, isHost, elapsedSeconds, hostName
     if (t === '!tip')      return `💰 Show love by tipping! Tap the tip button or send a gift in the Gift Shop 🎁`;
     if (t === '!viewers')  return `👀 ${(viewerCount || 0).toLocaleString()} viewers watching right now!`;
     if (t === '!clip')     return `✂️ Hit the ✂ Clip button in the stream controls to save your favorite moments!`;
-    if (t === '!today')    return room?.description
+    if (t === '!today')    return (room && room.description)
       ? `🎯 Today: ${room.description}`
-      : `🎯 Today's stream: ${room?.title || 'hang out and vibe!'}`;
+      : `🎯 Today's stream: ${(room && room.title) || 'hang out and vibe!'}`;
     if (t === '!gifters')  {
-      const names = topGifters.slice(0, 3).map(g => g.sender_name || 'Anonymous').join(', ');
+      var names = topGifters.slice(0, 3).map(function(g) { return g.sender_name || 'Anonymous'; }).join(', ');
       return names
         ? `🎁 Top gifters today: ${names} — huge thank you! 👑`
         : `🎁 Be the first to send a gift and get a shoutout!`;
     }
     if (t === '!commands') return `📋 Commands: !uptime · !host · !social · !discord · !tip · !viewers · !gifters · !today · !clip + custom`;
-    const custom = customList.find(c => t === c.trigger.toLowerCase());
+    var custom = customList.find(c => t === c.trigger.toLowerCase());
     if (custom) return custom.reply;
     return null;
   };
 
   // Message subscriber
-  useEffect(() => {
+  useEffect(function() {
     if (!enabled || !roomId) return;
-    const unsub = base44.entities.Message.subscribe(async (event) => {
+    var unsub = base44.entities.Message.subscribe(async function(event) {
       if (event.type !== 'create') return;
-      if (event.data?.room_id !== roomId) return;
-      if (event.data?.user_id === 'bot') return;
+      if (event.data && event.data.room_id !== roomId) return;
+      if (event.data && event.data.user_id === 'bot') return;
       if (processedIds.current.has(event.id)) return;
       processedIds.current.add(event.id);
 
-      const content = event.data?.content || '';
-      const reply = getAutoReply(content, customCmds);
+      var content = event.data && event.data.content || '';
+      var reply = getAutoReply(content, customCmds);
       if (reply) {
         setTimeout(() => sendBotMessage.mutate(reply), 600);
         return;
@@ -99,9 +99,9 @@ export default function StreamChatbot({ roomId, isHost, elapsedSeconds, hostName
       // AI Q&A for questions
       if (content.endsWith('?') && content.length > 10) {
         try {
-          const aiReply = await base44.integrations.Core.InvokeLLM({
+          var aiReply = await base44.integrations.Core.InvokeLLM({
             prompt: `You are a helpful live stream chatbot named SeeWhyBot. A viewer asked: "${content}".
-          Stream context: hosted by ${hostName}, room: "${room?.title}", category: ${room?.category}.
+          Stream context: hosted by ${hostName}, room: "${(room && room.title)}", category: ${(room && room.category)}.
           Give a friendly, concise answer in 1-2 sentences. If you don't know, say so politely.`,
           });
           setTimeout(() => sendBotMessage.mutate(`💬 ${aiReply}`), 1000);
@@ -112,10 +112,10 @@ export default function StreamChatbot({ roomId, isHost, elapsedSeconds, hostName
   }, [enabled, roomId, customCmds, elapsedSeconds, hostName, viewerCount, topGifters]);
 
   // Scheduled announcements
-  useEffect(() => {
+  useEffect(function() {
     if (schedTimerRef.current) clearInterval(schedTimerRef.current);
     if (!schedActive || !schedMsg.trim() || !enabled || !roomId) return;
-    schedTimerRef.current = setInterval(() => {
+    schedTimerRef.current = setInterval(function() {
       sendBotMessage.mutate(schedMsg.trim());
     }, schedInterval * 60 * 1000);
     return () => clearInterval(schedTimerRef.current);
@@ -126,7 +126,7 @@ export default function StreamChatbot({ roomId, isHost, elapsedSeconds, hostName
   return (
     <div className="bg-[rgba(255,184,0,0.05)] border border-[#FFB800]/20 rounded-xl overflow-hidden">
       <button
-        onClick={() => { const n = !expanded; setExpanded(n); try { localStorage.setItem('chatbot_expanded', String(n)); } catch {} }}
+        onClick={function() { var n = !expanded; setExpanded(n); try { localStorage.setItem('chatbot_expanded', String(n)); } catch {} }}
         className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-white/5 transition-colors"
       >
         <div className="flex items-center gap-2">
@@ -149,7 +149,7 @@ export default function StreamChatbot({ roomId, isHost, elapsedSeconds, hostName
               {/* Enable toggle */}
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-white/60">Enable Chatbot</span>
-                <div onClick={() => { const n = !enabled; setEnabled(n); try { localStorage.setItem('chatbot_enabled', String(n)); } catch {} }} style={{ width:40, height:22, borderRadius:99, background: enabled ? '#FF1564' : 'rgba(255,255,255,0.1)', position:'relative', cursor:'pointer', transition:'background 0.2s', flexShrink:0 }}>
+                <div onClick={function() { var n = !enabled; setEnabled(n); try { localStorage.setItem('chatbot_enabled', String(n)); } catch {} }} style={{ width:40, height:22, borderRadius:99, background: enabled ? '#FF1564' : 'rgba(255,255,255,0.1)', position:'relative', cursor:'pointer', transition:'background 0.2s', flexShrink:0 }}>
                   <div style={{ position:'absolute', top:3, left: enabled ? 21 : 3, width:16, height:16, borderRadius:'50%', background:'#fff', transition:'left 0.2s' }} />
                 </div>
               </div>
@@ -176,9 +176,9 @@ export default function StreamChatbot({ roomId, isHost, elapsedSeconds, hostName
                   <input placeholder="Bot reply..." value={customReply} onChange={e => setCustomReply(e.target.value)}
                     className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-[11px] text-white placeholder:text-white/20 outline-none focus:border-[#FFB800]/40" />
                   <button
-                    onClick={() => {
+                    onClick={function() {
                       if (!customCmd || !customReply) return;
-                      setCustomCmds(p => { const next = [...p, { trigger: customCmd, reply: customReply }]; try { localStorage.setItem('chatbot_custom_cmds', JSON.stringify(next)); } catch {} return next; });
+                      setCustomCmds(function(p) { var next = [...p, { trigger: customCmd, reply: customReply }]; try { localStorage.setItem('chatbot_custom_cmds', JSON.stringify(next)); } catch {} return next; });
                       setCustomCmd(''); setCustomReply('');
                     }}
                     className="text-[10px] px-2 py-1 bg-[#FFB800]/20 text-[#FFB800] rounded border border-[#FFB800]/30 hover:bg-[#FFB800]/30 shrink-0">
@@ -189,7 +189,7 @@ export default function StreamChatbot({ roomId, isHost, elapsedSeconds, hostName
                   <div key={i} className="flex items-center gap-2 mt-1 text-[10px]">
                     <code className="bg-white/10 rounded px-1.5 py-0.5 text-[#FFB800] font-mono">{c.trigger}</code>
                     <span className="text-white/40 flex-1 truncate">{c.reply}</span>
-                    <button onClick={() => setCustomCmds(p => { const next = p.filter((_, j) => j !== i); try { localStorage.setItem('chatbot_custom_cmds', JSON.stringify(next)); } catch {} return next; })} className="text-[#FF2040]/60 hover:text-[#FF2040]">
+                    <button onClick={() => setCustomCmds(function(p) { var next = p.filter((_, j) => j !== i); try { localStorage.setItem('chatbot_custom_cmds', JSON.stringify(next)); } catch {} return next; })} className="text-[#FF2040]/60 hover:text-[#FF2040]">
                       <X className="w-3 h-3" />
                     </button>
                   </div>
@@ -205,11 +205,11 @@ export default function StreamChatbot({ roomId, isHost, elapsedSeconds, hostName
                   </div>
                 </div>
                 <div className="flex gap-1.5">
-                  <input placeholder="Announcement text…" value={schedMsg} onChange={e => { setSchedMsg(e.target.value); try { localStorage.setItem('chatbot_sched_msg', e.target.value); } catch {} }}
+                  <input placeholder="Announcement text…" value={schedMsg} onChange={function(e) { setSchedMsg(e.target.value); try { localStorage.setItem('chatbot_sched_msg', e.target.value); } catch {} }}
                     className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-[11px] text-white placeholder:text-white/20 outline-none" />
                   <select value={schedInterval}
                     className="bg-white/5 border border-white/10 rounded px-2 py-1 text-[11px] text-white/70 outline-none"
-                    onChange={e => { const v = Number(e.target.value); setSchedInterval(v); try { localStorage.setItem('chatbot_sched_interval', String(v)); } catch {} }}>
+                    onChange={function(e) { var v = Number(e.target.value); setSchedInterval(v); try { localStorage.setItem('chatbot_sched_interval', String(v)); } catch {} }}>
                     {[5, 10, 15, 20, 30].map(n => <option key={n} value={n}>{n}m</option>)}
                   </select>
                 </div>

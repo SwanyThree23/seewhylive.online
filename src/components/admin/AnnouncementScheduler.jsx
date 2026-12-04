@@ -5,15 +5,15 @@ import { Megaphone, Calendar, Send, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
-const CARD = { background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:12, overflow:'hidden' };
-const CARD_HEADER = { padding:'16px 20px 12px' };
-const CARD_CONTENT = { padding:'0 20px 20px' };
-const INPUT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
-const TEXTAREA_STYLE = { ...INPUT_STYLE, resize:'none', minHeight:80 };
-const SELECT_STYLE = { ...INPUT_STYLE };
-const LABEL_STYLE = { fontSize:13, fontWeight:600, display:'block', marginBottom:6, color:'rgba(255,255,255,0.8)' };
+var CARD = { background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:12, overflow:'hidden' };
+var CARD_HEADER = { padding:'16px 20px 12px' };
+var CARD_CONTENT = { padding:'0 20px 20px' };
+var INPUT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
+var TEXTAREA_STYLE = { ...INPUT_STYLE, resize:'none', minHeight:80 };
+var SELECT_STYLE = { ...INPUT_STYLE };
+var LABEL_STYLE = { fontSize:13, fontWeight:600, display:'block', marginBottom:6, color:'rgba(255,255,255,0.8)' };
 
-const priorityBadgeColors = {
+var priorityBadgeColors = {
   low:    { background:'rgba(156,163,175,0.15)', color:'#9ca3af' },
   normal: { background:'rgba(212,175,55,0.15)',  color:'#D4AF37' },
   high:   { background:'rgba(212,133,74,0.15)',  color:'#D4854A' },
@@ -29,25 +29,25 @@ function Badge({ label, style }) {
 }
 
 export default function AnnouncementScheduler({ communityId, userId }) {
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [priority, setPriority] = useState('normal');
-  const [targetAudience, setTargetAudience] = useState('all');
-  const [isPinned, setIsPinned] = useState(false);
-  const [scheduleDate, setScheduleDate] = useState('');
-  const [scheduleTime, setScheduleTime] = useState('');
-  const queryClient = useQueryClient();
+  var [title, setTitle] = useState('');
+  var [content, setContent] = useState('');
+  var [priority, setPriority] = useState('normal');
+  var [targetAudience, setTargetAudience] = useState('all');
+  var [isPinned, setIsPinned] = useState(false);
+  var [scheduleDate, setScheduleDate] = useState('');
+  var [scheduleTime, setScheduleTime] = useState('');
+  var queryClient = useQueryClient();
 
-  const { data: announcements = [] } = useQuery({
+  var { data: announcements = [] } = useQuery({
     queryKey: ['communityAnnouncements', communityId],
-    queryFn: () => base44.entities.Announcement.filter({ community_id: communityId }, '-created_date'),
+    queryFn: function() { return base44.entities.Announcement.filter({ community_id: communityId }, '-created_date'); },
   });
 
-  const createMutation = useMutation({
-    mutationFn: async (announcementData) => {
+  var createMutation = useMutation({
+    mutationFn: async function(announcementData) {
       return await base44.entities.Announcement.create(announcementData);
     },
-    onSuccess: (announcement) => {
+    onSuccess: function(announcement) {
       toast.success('Announcement created!');
       queryClient.invalidateQueries({ queryKey: ['communityAnnouncements'] });
       resetForm();
@@ -56,13 +56,13 @@ export default function AnnouncementScheduler({ communityId, userId }) {
           user_id: userId,
           type: 'milestone',
           title: `Published community announcement: ${announcement?.title || title}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  const resetForm = () => {
+  var resetForm = function() {
     setTitle('');
     setContent('');
     setPriority('normal');
@@ -72,14 +72,14 @@ export default function AnnouncementScheduler({ communityId, userId }) {
     setScheduleTime('');
   };
 
-  const handleSubmit = (sendNow = false) => {
+  var handleSubmit = function(sendNow = false) {
     if (!title.trim() || !content.trim()) {
       toast.error('Please fill in all required fields');
       return;
     }
 
-    let scheduledFor = null;
-    let status = 'draft';
+    var scheduledFor = null;
+    var status = 'draft';
 
     if (sendNow) {
       status = 'sent';
@@ -102,9 +102,9 @@ export default function AnnouncementScheduler({ communityId, userId }) {
     });
   };
 
-  const draftAnnouncements = announcements.filter(a => a.status === 'draft');
-  const scheduledAnnouncements = announcements.filter(a => a.status === 'scheduled');
-  const sentAnnouncements = announcements.filter(a => a.status === 'sent');
+  var draftAnnouncements = announcements.filter(a => a.status === 'draft');
+  var scheduledAnnouncements = announcements.filter(a => a.status === 'scheduled');
+  var sentAnnouncements = announcements.filter(a => a.status === 'sent');
 
   return (
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:24 }}>
@@ -225,7 +225,7 @@ export default function AnnouncementScheduler({ communityId, userId }) {
               <p style={{ fontSize:13, color:'rgba(255,255,255,0.4)', textAlign:'center', padding:'16px 0' }}>No scheduled announcements</p>
             ) : (
               <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-                {scheduledAnnouncements.map((ann) => (
+                {scheduledAnnouncements.map(function(ann) { return (
                   <div key={ann.id} style={{ border:'1px solid rgba(255,255,255,0.08)', borderRadius:8, padding:12 }}>
                     <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:8 }}>
                       <p style={{ fontWeight:600, color:'#fff', margin:0 }}>{ann.title}</p>
@@ -235,7 +235,7 @@ export default function AnnouncementScheduler({ communityId, userId }) {
                       Scheduled: {ann.scheduled_for ? format(new Date(ann.scheduled_for), 'PPp') : 'N/A'}
                     </p>
                   </div>
-                ))}
+                ); })}
               </div>
             )}
           </div>
@@ -251,7 +251,7 @@ export default function AnnouncementScheduler({ communityId, userId }) {
               <p style={{ fontSize:13, color:'rgba(255,255,255,0.4)', textAlign:'center', padding:'16px 0' }}>No sent announcements</p>
             ) : (
               <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-                {sentAnnouncements.slice(0, 5).map((ann) => (
+                {sentAnnouncements.slice(0, 5).map(function(ann) { return (
                   <div key={ann.id} style={{ border:'1px solid rgba(255,255,255,0.08)', borderRadius:8, padding:12, opacity:0.75 }}>
                     <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:8 }}>
                       <p style={{ fontWeight:600, color:'#fff', margin:0 }}>{ann.title}</p>
@@ -261,7 +261,7 @@ export default function AnnouncementScheduler({ communityId, userId }) {
                       Sent: {ann.sent_at ? format(new Date(ann.sent_at), 'PPp') : 'N/A'}
                     </p>
                   </div>
-                ))}
+                ); })}
               </div>
             )}
           </div>

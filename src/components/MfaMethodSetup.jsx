@@ -7,27 +7,27 @@ import {
   defaultDialCode, isPlausiblePhone, isTouchDevice, useCooldown,
 } from "@/components/MfaParts";
 
-const SMS_RESEND_SECONDS = 30;
-const FULL_CODE = "Enter the full 6-digit code";
+var SMS_RESEND_SECONDS = 30;
+var FULL_CODE = "Enter the full 6-digit code";
 
 // Sets up one method: method is "totp" (authenticator app) or "sms" (text messages).
 // onDone receives the server's result once the code is confirmed; onBack leaves the setup.
 export default function MfaMethodSetup({ session, method, onDone, onBack, signInPath }) {
-  const [setup, setSetup] = useState(null);
-  const [step, setStep] = useState("start");
-  const [countryCode, setCountryCode] = useState(defaultDialCode);
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [code, setCode] = useState("");
-  const [fieldError, setFieldError] = useState(null);
-  const [error, setError] = useState(null);
-  const [resendError, setResendError] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [cooldown, setCooldown] = useCooldown();
-  const started = useRef(false);
-  const fullPhone = `${countryCode}${phoneNumber}`;
+  var [setup, setSetup] = useState(null);
+  var [step, setStep] = useState("start");
+  var [countryCode, setCountryCode] = useState(defaultDialCode);
+  var [phoneNumber, setPhoneNumber] = useState("");
+  var [code, setCode] = useState("");
+  var [fieldError, setFieldError] = useState(null);
+  var [error, setError] = useState(null);
+  var [resendError, setResendError] = useState(null);
+  var [busy, setBusy] = useState(false);
+  var [cooldown, setCooldown] = useCooldown();
+  var started = useRef(false);
+  var fullPhone = `${countryCode}${phoneNumber}`;
 
   // Runs a request with the buttons held; a failure goes to onError and the result is null.
-  const run = async (action, onError) => {
+  var run = async function(action, onError) {
     setBusy(true);
     try {
       return await action();
@@ -39,16 +39,16 @@ export default function MfaMethodSetup({ session, method, onDone, onBack, signIn
     }
   };
 
-  useEffect(() => {
+  useEffect(function() {
     // Each setup call issues a new secret, so start it once.
     if (method !== "totp" || started.current) return;
     started.current = true;
-    run(() => session.setupAuthenticator(), setError).then((result) => result && setSetup(result));
+    run(function() { return session.setupAuthenticator(); }, setError).then(function(result) { if (result) setSetup(result); });
   }, [method, session]);
 
   // A number that can't be real never reaches the server. A server rejection that names the phone shows
   // as the same field error; anything else shows under the field as it is.
-  const sendCode = async () => {
+  var sendCode = async function() {
     setFieldError(null);
     setError(null);
     setResendError(null);
@@ -56,8 +56,8 @@ export default function MfaMethodSetup({ session, method, onDone, onBack, signIn
       setFieldError(INVALID_PHONE);
       return;
     }
-    const sent = await run(() => session.sendPhoneCode(fullPhone), (err) => {
-      if (err.message?.toLowerCase().includes("phone")) setFieldError(INVALID_PHONE);
+    var sent = await run(function() { return session.sendPhoneCode(fullPhone); }, function(err) {
+      if (err.message && err.message.toLowerCase().includes("phone")) setFieldError(INVALID_PHONE);
       else setError(err);
     });
     if (sent) {
@@ -67,7 +67,7 @@ export default function MfaMethodSetup({ session, method, onDone, onBack, signIn
     }
   };
 
-  const resend = async () => {
+  var resend = async function() {
     if (cooldown > 0) return;
     setResendError(null);
     try {
@@ -79,7 +79,7 @@ export default function MfaMethodSetup({ session, method, onDone, onBack, signIn
   };
 
   // An incomplete code is flagged without a request. A wrong one keeps the digits and says so under them.
-  const confirm = async (value = code) => {
+  var confirm = async function(value = code) {
     if (busy) return;
     if (value.length !== 6) {
       setFieldError(FULL_CODE);
@@ -87,14 +87,14 @@ export default function MfaMethodSetup({ session, method, onDone, onBack, signIn
     }
     setFieldError(null);
     setError(null);
-    const result = await run(
-      () => (method === "totp" ? session.confirmAuthenticator(value) : session.confirmPhone(value)),
-      (err) => (err.mustSignInAgain ? setError(err) : setFieldError(err.message || "Invalid code")),
+    var result = await run(
+      function() { return (method === "totp" ? session.confirmAuthenticator(value) : session.confirmPhone(value)); },
+      function(err) { if (err.mustSignInAgain) { setError(err); } else { setFieldError(err.message || "Invalid code"); } }
     );
     if (result) onDone(result);
   };
 
-  const backToStart = () => {
+  var backToStart = function() {
     setStep("start");
     setCode("");
     setFieldError(null);
@@ -102,15 +102,15 @@ export default function MfaMethodSetup({ session, method, onDone, onBack, signIn
     setResendError(null);
   };
 
-  const actions = (secondary, onSecondary, primary, onPrimary, disabled = false) => (
+  var actions = function(secondary, onSecondary, primary, onPrimary, disabled) { return (
     <div className="grid grid-cols-2 gap-3 pt-2">
       <Button variant="outline" className="h-11" disabled={busy} onClick={onSecondary}>{secondary}</Button>
-      <Button className="h-11" disabled={busy || disabled} onClick={onPrimary}>
+      <Button className="h-11" disabled={busy || !!disabled} onClick={onPrimary}>
         {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
         {primary}
       </Button>
     </div>
-  );
+  ); };
 
   if (method === "totp" && step === "start") {
     return (
@@ -141,13 +141,13 @@ export default function MfaMethodSetup({ session, method, onDone, onBack, signIn
             </div>
           </div>
         ))}
-        {actions("Cancel", onBack, "Continue", () => setStep("code"), !setup)}
+        {actions("Cancel", onBack, "Continue", function() { setStep("code"); }, !setup)}
       </div>
     );
   }
 
   if (method === "sms" && step === "start") {
-    const phoneError = fieldError ?? (error && !error.mustSignInAgain ? error.message : null);
+    var phoneError = fieldError  || (error && !error.mustSignInAgain ? error.message : null);
     return (
       <div className="space-y-4">
         <h2 className="text-lg font-semibold text-center">Enter your phone number</h2>
@@ -156,7 +156,7 @@ export default function MfaMethodSetup({ session, method, onDone, onBack, signIn
           <Label htmlFor="mfa-phone">Phone number</Label>
           <PhoneField
             countryCode={countryCode} onCountryCodeChange={setCountryCode}
-            phoneNumber={phoneNumber} onPhoneNumberChange={(value) => { setPhoneNumber(value); setFieldError(null); }}
+            phoneNumber={phoneNumber} onPhoneNumberChange={function(value) { setPhoneNumber(value); setFieldError(null); }}
             error={phoneError} onSubmit={!busy && phoneNumber.length >= 4 ? sendCode : undefined}
           />
         </div>
@@ -173,7 +173,7 @@ export default function MfaMethodSetup({ session, method, onDone, onBack, signIn
       </h2>
       {method === "sms" && <p className="text-sm text-muted-foreground text-center">A 6-digit code sent to {countryCode} {phoneNumber}</p>}
       <div className="flex flex-col items-center gap-2">
-        <CodeField id="mfa-setup-code" value={code} onChange={(value) => { setCode(value); setFieldError(null); }}
+        <CodeField id="mfa-setup-code" value={code} onChange={function(value) { setCode(value); setFieldError(null); }}
           onComplete={confirm} hasError={Boolean(fieldError)} />
         {fieldError && <p className="text-sm text-destructive">{fieldError}</p>}
         {method === "totp"
@@ -181,7 +181,7 @@ export default function MfaMethodSetup({ session, method, onDone, onBack, signIn
           : <ResendLine cooldown={cooldown} onResend={resend} error={resendError} />}
       </div>
       <MfaNotice error={error} signInPath={signInPath} />
-      {actions("Back", backToStart, "Verify", () => confirm())}
+      {actions("Back", backToStart, "Verify", function() { return confirm(); })}
     </div>
   );
 }

@@ -4,14 +4,14 @@ import { Mic, MicOff, Video, VideoOff, X, Star, Headphones } from 'lucide-react'
 import { base44 } from '@/api/base44Client';
 import SpeakerHighlightSettings from './SpeakerHighlightSettings';
 
-const MAX_PANEL_GUESTS = 20;
-const OCT = 'polygon(29% 0%,71% 0%,100% 29%,100% 71%,71% 100%,29% 100%,0% 71%,0% 29%)';
-const GOLD = '#FFB800';
-const SPEAKER_SCALE = { glow: 1.05, zoom: 1.06, pulse: 1, dim: 1, off: 1 };
-const SPEAKER_RING_SHOW = { glow: true, zoom: false, pulse: true, dim: false, off: false };
-const SPEAKER_LABEL_SHOW = { glow: true, zoom: false, pulse: true, dim: true, off: false };
+var MAX_PANEL_GUESTS = 20;
+var OCT = 'polygon(29% 0%,71% 0%,100% 29%,100% 71%,71% 100%,29% 100%,0% 71%,0% 29%)';
+var GOLD = '#FFB800';
+var SPEAKER_SCALE = { glow: 1.05, zoom: 1.06, pulse: 1, dim: 1, off: 1 };
+var SPEAKER_RING_SHOW = { glow: true, zoom: false, pulse: true, dim: false, off: false };
+var SPEAKER_LABEL_SHOW = { glow: true, zoom: false, pulse: true, dim: true, off: false };
 
-const ROLE_CONFIG = {
+var ROLE_CONFIG = {
   HOST:     { label: 'HOST',     color: '#FFB800', icon: '👑', textColor: '#000' },
   COHOST:   { label: 'CO-HOST', color: '#FFB800', icon: '⚡', textColor: '#000' },
   FEATURED: { label: 'FEATURED', color: '#FF2040', icon: '⭐', textColor: '#fff' },
@@ -29,7 +29,7 @@ function getGridCols(count) {
 }
 
 // ── Reducer ───────────────────────────────────────────────────────────────
-const initState = { spotlight: null, expanded: null, guests: [] };
+var initState = { spotlight: null, expanded: null, guests: [] };
 
 function reducer(state, action) {
   switch (action.type) {
@@ -38,17 +38,17 @@ function reducer(state, action) {
       if (state.guests.length >= MAX_PANEL_GUESTS) return state;
       return { ...state, guests: [...state.guests, action.payload] };
     case 'REMOVE_GUEST':
-      return { ...state, guests: state.guests.filter(g => g.id !== action.id), spotlight: state.spotlight === action.id ? null : state.spotlight, expanded: state.expanded === action.id ? null : state.expanded };
+      return { ...state, guests: state.guests.filter(function(g) { return g.id !== action.id; }), spotlight: state.spotlight === action.id ? null : state.spotlight, expanded: state.expanded === action.id ? null : state.expanded };
     case 'TOGGLE_MIC':  return { ...state, guests: state.guests.map(g => g.id === action.id ? { ...g, micMuted: !g.micMuted } : g) };
     case 'TOGGLE_CAM':  return { ...state, guests: state.guests.map(g => g.id === action.id ? { ...g, camOff: !g.camOff } : g) };
     case 'SET_SPOTLIGHT': return { ...state, spotlight: state.spotlight === action.id ? null : action.id };
     case 'SET_EXPANDED':  return { ...state, expanded: state.expanded === action.id ? null : action.id };
     case 'PROMOTE_GUEST': {
-      const ORDER = ['VIEWER', 'GUEST', 'FEATURED', 'COHOST'];
-      return { ...state, guests: state.guests.map(g => {
+      var ORDER = ['VIEWER', 'GUEST', 'FEATURED', 'COHOST'];
+      return { ...state, guests: state.guests.map(function(g) {
         if (g.id !== action.id) return g;
-        const idx = ORDER.indexOf(g.role);
-        const next = ORDER[Math.min(idx + 1, ORDER.length - 1)];
+        var idx = ORDER.indexOf(g.role);
+        var next = ORDER[Math.min(idx + 1, ORDER.length - 1)];
         return { ...g, role: next };
       })};
     }
@@ -58,8 +58,8 @@ function reducer(state, action) {
 
 // ── Video feed inside an octagon ──────────────────────────────────────────
 function VideoOctInner({ stream }) {
-  const vRef = useRef(null);
-  useEffect(() => {
+  var vRef = useRef(null);
+  useEffect(function() {
     if (vRef.current && stream) vRef.current.srcObject = stream;
   }, [stream]);
   if (!stream) return null;
@@ -74,16 +74,16 @@ function VideoOctInner({ stream }) {
 
 // ── Single octagonal guest cell ───────────────────────────────────────────
 function OctCell({ guest, size, onClick, onDoubleClick, isSpotlight, isSpeaking, stream, highlightStyle = 'glow', anySpeaking = false, quickOpen = false, onLongPress, onQuickMute, onQuickPin, onQuickRemove, quality = 'good' }) {
-  const role = ROLE_CONFIG[guest.role] || ROLE_CONFIG.GUEST;
-  const initials = (guest.name || 'G').slice(0, 2).toUpperCase();
-  const pressTimer = useRef(null);
-  const longFired = useRef(false);
+  var role = ROLE_CONFIG[guest.role] || ROLE_CONFIG.GUEST;
+  var initials = (guest.name || 'G').slice(0, 2).toUpperCase();
+  var pressTimer = useRef(null);
+  var longFired = useRef(false);
 
   // Long-press (480ms) opens the host quick-action overlay; the follow-up click is suppressed
   function startPress() {
     longFired.current = false;
     if (!onLongPress) return;
-    pressTimer.current = setTimeout(() => { longFired.current = true; onLongPress(); }, 480);
+    pressTimer.current = setTimeout(function() { longFired.current = true; onLongPress(); }, 480);
   }
   function cancelPress() { clearTimeout(pressTimer.current); }
   function handleCellClick() {
@@ -91,7 +91,7 @@ function OctCell({ guest, size, onClick, onDoubleClick, isSpotlight, isSpeaking,
     if (longFired.current) { longFired.current = false; return; }
     onClick && onClick();
   }
-  const hasLiveCam = !!stream && !guest.camOff;
+  var hasLiveCam = !!stream && !guest.camOff;
 
   return (
     <motion.div
@@ -191,11 +191,11 @@ function OctCell({ guest, size, onClick, onDoubleClick, isSpotlight, isSpeaking,
             { key: 'mute', Icon: guest.micMuted ? Mic : MicOff, label: guest.micMuted ? 'UNMUTE' : 'MUTE', color: guest.micMuted ? '#ef4444' : '#00FF88', onClick: onQuickMute },
             { key: 'pin', Icon: Star, label: 'PIN', color: GOLD, onClick: onQuickPin },
             { key: 'remove', Icon: X, label: 'REMOVE', color: '#ef4444', onClick: onQuickRemove },
-          ].map((btn) => {
-            const btnSize = Math.max(42, size * 0.3);
+          ].map(function(btn) {
+            var btnSize = Math.max(42, size * 0.3);
             return (
               <button key={btn.key}
-                onClick={(e) => { e.stopPropagation(); cancelPress(); if (btn.onClick) btn.onClick(); }}
+                onClick={function(e) { e.stopPropagation(); cancelPress(); if (btn.onClick) btn.onClick(); }}
                 style={{ width: btnSize, height: btnSize, borderRadius: 12, border: `1px solid ${btn.color}66`, background: btn.color + '20', color: btn.color, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
                 <btn.Icon size={Math.max(14, size * 0.1)} />
                 <span style={{ fontSize: Math.max(7, size * 0.055), fontWeight: 900, fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.06em' }}>{btn.label}</span>
@@ -223,14 +223,14 @@ function GhostCell({ size }) {
 
 // ── Bigo-style spotlight: full stage + thumbnail strip ────────────────────
 function SpotlightView({ spotlightGuest, allGuests, streams, isSpeaking, dispatch, isHost, speakingIds, highlightStyle = 'glow', anySpeaking = false }) {
-  const videoRef = useRef(null);
-  const stream = streams[spotlightGuest.id] || null;
-  useEffect(() => {
+  var videoRef = useRef(null);
+  var stream = streams[spotlightGuest.id] || null;
+  useEffect(function() {
     if (videoRef.current && stream) videoRef.current.srcObject = stream;
   }, [stream]);
 
-  const role = ROLE_CONFIG[spotlightGuest.role] || ROLE_CONFIG.GUEST;
-  const others = allGuests.filter(g => g.id !== spotlightGuest.id);
+  var role = ROLE_CONFIG[spotlightGuest.role] || ROLE_CONFIG.GUEST;
+  var others = allGuests.filter(function(g) { return g.id !== spotlightGuest.id; });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -310,7 +310,7 @@ function SpotlightView({ spotlightGuest, allGuests, streams, isSpeaking, dispatc
 
 // ── Director "manage guest" modal ─────────────────────────────────────────
 function DirectorModal({ guest, onClose, onMuteMic, onToggleCam, onRemove, onSpotlight, onPromote }) {
-  const role = ROLE_CONFIG[guest.role] || ROLE_CONFIG.GUEST;
+  var role = ROLE_CONFIG[guest.role] || ROLE_CONFIG.GUEST;
   return (
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -368,48 +368,48 @@ export default function PanelGrid({
   speakingIds,       // Set<userId> from useMultiSpeakingSet / useRemoteSpeakingMap
   autoSpotlight,     // boolean — auto-spotlights loudest active speaker
 }) {
-  const [state, dispatch] = useReducer(reducer, { ...initState, guests: propGuests || [] });
-  const lastTap = useRef({});
-  const autoSpotlightTimer = useRef(null);
-  const [quickId, setQuickId] = useState(null);
-  const [highlightStyle, setHighlightStyle] = useState(() => {
+  var [state, dispatch] = useReducer(reducer, { ...initState, guests: propGuests || [] });
+  var lastTap = useRef({});
+  var autoSpotlightTimer = useRef(null);
+  var [quickId, setQuickId] = useState(null);
+  var [highlightStyle, setHighlightStyle] = useState(function() {
     try { return localStorage.getItem('seewhy_speaker_highlight') || 'glow'; } catch { return 'glow'; }
   });
-  useEffect(() => {
+  useEffect(function() {
     try { localStorage.setItem('seewhy_speaker_highlight', highlightStyle); } catch {}
   }, [highlightStyle]);
-  const anySpeaking = !!(speakingIds && speakingIds.size > 0);
+  var anySpeaking = !!(speakingIds && speakingIds.size > 0);
 
   // Auto-spotlight: when a new speaker appears and no spotlight is active, promote them
-  useEffect(() => {
+  useEffect(function() {
     if (!autoSpotlight || !speakingIds || speakingIds.size === 0) return;
     if (state.spotlight) return; // host already chose someone
-    const guests = state.guests;
-    const firstSpeaker = guests.find(g => speakingIds.has(g.user_id || g.id));
+    var guests = state.guests;
+    var firstSpeaker = guests.find(g => speakingIds.has(g.user_id || g.id));
     if (firstSpeaker) {
       // debounce 800ms to avoid jitter
       clearTimeout(autoSpotlightTimer.current);
-      autoSpotlightTimer.current = setTimeout(() => {
+      autoSpotlightTimer.current = setTimeout(function() {
         dispatch({ type: 'SET_SPOTLIGHT', id: firstSpeaker.id });
       }, 800);
     }
     return () => clearTimeout(autoSpotlightTimer.current);
   }, [speakingIds, autoSpotlight, state.spotlight, state.guests]);
 
-  const guests = state.guests;
-  const cols = getGridCols(guests.length);
-  const cellSize = compact
+  var guests = state.guests;
+  var cols = getGridCols(guests.length);
+  var cellSize = compact
     ? 72
     : Math.min(130, Math.floor((Math.min(window.innerWidth, 900) - 40) / cols));
-  const ghostCount = Math.max(0, Math.min(3, MAX_PANEL_GUESTS - guests.length));
+  var ghostCount = Math.max(0, Math.min(3, MAX_PANEL_GUESTS - guests.length));
 
-  const spotlightGuest = guests.find(g => g.id === state.spotlight);
-  const expandedGuest  = guests.find(g => g.id === state.expanded);
+  var spotlightGuest = guests.find(function(g) { return g.id === state.spotlight; });
+  var expandedGuest  = guests.find(function(g) { return g.id === state.expanded; });
 
   function handleTap(id) {
     if (quickId === id) { setQuickId(null); return; }
-    const now = Date.now();
-    const last = lastTap.current[id] || 0;
+    var now = Date.now();
+    var last = lastTap.current[id] || 0;
     if (now - last < 320) {
       dispatch({ type: 'SET_EXPANDED', id });
     } else {
@@ -486,27 +486,27 @@ export default function PanelGrid({
           <DirectorModal
             guest={expandedGuest}
             onClose={() => dispatch({ type: 'SET_EXPANDED', id: expandedGuest.id })}
-            onSpotlight={() => {
+            onSpotlight={function() {
               dispatch({ type: 'SET_SPOTLIGHT', id: expandedGuest.id });
               dispatch({ type: 'SET_EXPANDED', id: expandedGuest.id });
             }}
-            onMuteMic={() => {
+            onMuteMic={function() {
               dispatch({ type: 'TOGGLE_MIC', id: expandedGuest.id });
-              base44.entities.Participant.update(expandedGuest.id, { is_audio_enabled: !!expandedGuest.micMuted }).catch(() => {});
+              base44.entities.Participant.update(expandedGuest.id, { is_audio_enabled: !!expandedGuest.micMuted }).catch(function() {});
             }}
-            onToggleCam={() => {
+            onToggleCam={function() {
               dispatch({ type: 'TOGGLE_CAM', id: expandedGuest.id });
-              base44.entities.Participant.update(expandedGuest.id, { is_video_enabled: !!expandedGuest.camOff }).catch(() => {});
+              base44.entities.Participant.update(expandedGuest.id, { is_video_enabled: !!expandedGuest.camOff }).catch(function() {});
             }}
-            onPromote={() => {
+            onPromote={function() {
               dispatch({ type: 'PROMOTE_GUEST', id: expandedGuest.id });
-              const nextRole = expandedGuest.role === 'VIEWER' ? 'guest' : expandedGuest.role === 'GUEST' ? 'featured' : 'co-host';
-              base44.entities.Participant.update(expandedGuest.id, { role: nextRole }).catch(() => {});
+              var nextRole = expandedGuest.role === 'VIEWER' ? 'guest' : expandedGuest.role === 'GUEST' ? 'featured' : 'co-host';
+              base44.entities.Participant.update(expandedGuest.id, { role: nextRole }).catch(function() {});
               dispatch({ type: 'SET_EXPANDED', id: expandedGuest.id });
             }}
-            onRemove={() => {
+            onRemove={function() {
               dispatch({ type: 'REMOVE_GUEST', id: expandedGuest.id });
-              base44.entities.Participant.update(expandedGuest.id, { role: 'viewer', is_streaming: false }).catch(() => {});
+              base44.entities.Participant.update(expandedGuest.id, { role: 'viewer', is_streaming: false }).catch(function() {});
               if (onRemoveGuest) onRemoveGuest(expandedGuest.id);
             }}
           />
@@ -547,15 +547,15 @@ export default function PanelGrid({
                 onDoubleClick={() => dispatch({ type: 'SET_EXPANDED', id: guest.id })}
                 quickOpen={isHost && quickId === guest.id}
                 onLongPress={isHost ? () => setQuickId(guest.id) : null}
-                onQuickMute={() => {
+                onQuickMute={function() {
                   dispatch({ type: 'TOGGLE_MIC', id: guest.id });
-                  base44.entities.Participant.update(guest.id, { is_audio_enabled: !guest.micMuted }).catch(() => {});
+                  base44.entities.Participant.update(guest.id, { is_audio_enabled: !guest.micMuted }).catch(function() {});
                   setQuickId(null);
                 }}
-                onQuickPin={() => { dispatch({ type: 'SET_SPOTLIGHT', id: guest.id }); setQuickId(null); }}
-                onQuickRemove={() => {
+                onQuickPin={function() { dispatch({ type: 'SET_SPOTLIGHT', id: guest.id }); setQuickId(null); }}
+                onQuickRemove={function() {
                   dispatch({ type: 'REMOVE_GUEST', id: guest.id });
-                  base44.entities.Participant.update(guest.id, { role: 'viewer', is_streaming: false }).catch(() => {});
+                  base44.entities.Participant.update(guest.id, { role: 'viewer', is_streaming: false }).catch(function() {});
                   if (onRemoveGuest) onRemoveGuest(guest.id);
                   setQuickId(null);
                 }}

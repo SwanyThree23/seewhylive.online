@@ -9,9 +9,9 @@ import {
 } from 'lucide-react';
 import { Drawer } from 'vaul';
 
-const EMOJIS = ['😂','❤️','🔥','👏','😮','🎉','💯','🤩','😍','💪','🙏','👀','✨','🎶','😭','🤣','😊','🥳','💰','⭐'];
+var EMOJIS = ['😂','❤️','🔥','👏','😮','🎉','💯','🤩','😍','💪','🙏','👀','✨','🎶','😭','🤣','😊','🥳','💰','⭐'];
 
-const LANGUAGES = [
+var LANGUAGES = [
   { code: 'es', label: 'Español',     flag: '🇪🇸' },
   { code: 'fr', label: 'Français',    flag: '🇫🇷' },
   { code: 'pt', label: 'Português',   flag: '🇧🇷' },
@@ -36,17 +36,17 @@ const LANGUAGES = [
 ];
 
 // ── Guardian AI moderation ────────────────────────────────────────────────
-const OFFENSIVE = [
+var OFFENSIVE = [
   'spam', 'scam', 'hack', 'inappropriate', 'offensive', 'violence', 'hate', 'abuse', 'exploit',
   'racist', 'sexist', 'harassment', 'doxx', 'doxxing', 'swat', 'threat', 'kill', 'bomb',
 ];
-const SPAM_RX = [
+var SPAM_RX = [
   /(.)\1{6,}/g,
   /(?:visit|click|buy|now|free\s*\$)[^\s]*/gi,
   /https?:\/\/(?!(?:youtube|youtu\.be|twitch\.tv|seewhylive\.online|app\.seewhylive\.online))[^\s]+/gi,
   /\b(?:dm\s*me|follow\s*me|check\s*bio|link\s*in\s*bio)\b/gi,
 ];
-const EMOTES = {
+var EMOTES = {
   ':)':'😊', ':(':'😢', ':D':'😄', ':O':'😲', ':P':'😛', ':/':'😕', ';)':'😉', 'B)':'😎',
   'PogU':'🎉', 'Pog':'😲', 'OMEGALUL':'😂', 'Kappa':'😏', 'GG':'👏', 'LUL':'😂',
   'FIRE':'🔥', 'EZ':'💪', 'HYPE':'🙌', 'W':'🏆', 'L':'😬', 'RIP':'🪦', 'GOAT':'🐐',
@@ -54,35 +54,35 @@ const EMOTES = {
 };
 
 function guardianFilter(text) {
-  let out = text;
-  OFFENSIVE.forEach(w => { out = out.replace(new RegExp(`\\b${w}\\b`, 'gi'), '***'); });
-  SPAM_RX.forEach(rx => { out = out.replace(rx, ''); });
+  var out = text;
+  OFFENSIVE.forEach(function(w) { out = out.replace(new RegExp(`\\b${w}\\b`, 'gi'), '***'); });
+  SPAM_RX.forEach(function(rx) { out = out.replace(rx, ''); });
   return out.trim();
 }
 function processEmotes(text) {
-  let out = text;
-  Object.entries(EMOTES).forEach(([k, v]) => { out = out.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), v); });
+  var out = text;
+  Object.entries(EMOTES).forEach(function([k, v]) { out = out.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), v); });
   return out;
 }
 function userColor(uid = '') {
-  let h = 0;
-  for (let i = 0; i < uid.length; i++) h = (h * 31 + uid.charCodeAt(i)) & 0xffff;
+  var h = 0;
+  for (var i = 0; i < uid.length; i++) h = (h * 31 + uid.charCodeAt(i)) & 0xffff;
   return `hsl(${h % 360}, 65%, 62%)`;
 }
 
 // In-memory translation cache keyed by "text|lang" to avoid redundant API calls
-const _translationCache = new Map();
+var _translationCache = new Map();
 
 async function translateText(text, targetLang) {
-  const key = `${text}|${targetLang}`;
+  var key = `${text}|${targetLang}`;
   if (_translationCache.has(key)) return _translationCache.get(key);
   try {
-    const res = await fetch(
+    var res = await fetch(
       `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 500))}&langpair=en|${targetLang}`
     );
     if (!res.ok) return null;
-    const data = await res.json();
-    const result = data.responseData?.translatedText || null;
+    var data = await res.json();
+    var result = data.responseData && data.responseData.translatedText || null;
     if (result) _translationCache.set(key, result);
     return result;
   } catch {
@@ -90,14 +90,14 @@ async function translateText(text, targetLang) {
   }
 }
 
-const REACTION_EMOJIS = ['❤️', '🔥', '😂', '😮', '👏', '💯'];
+var REACTION_EMOJIS = ['❤️', '🔥', '😂', '😮', '👏', '💯'];
 function getReactionKey(msgId) { return `rxn_${msgId}`; }
 
-const MSG_BG = {
+var MSG_BG = {
   poll: { background: 'rgba(0,255,136,0.15)' },
 };
 
-const MSG_STYLES = {
+var MSG_STYLES = {
   regular: '',
   tip: 'border-l-2 border-[#FFB800] bg-[#FFB800]/8',
   subscription: 'border-l-2 border-[#FFB800] bg-[#FF1564]/15',
@@ -108,7 +108,7 @@ const MSG_STYLES = {
 };
 
 function MessageBadge({ type }) {
-  const badges = {
+  var badges = {
     tip: <span className="text-[11px] bg-[#FFB800] text-black px-1 py-0.5 rounded font-black">💰 TIP</span>,
     subscription: <span className="text-[11px] bg-[#FF1564] text-[#FFB800] px-1 py-0.5 rounded font-black">⭐ SUB</span>,
     moderation: <span className="text-[11px] bg-red-700 text-white px-1 py-0.5 rounded font-black">🚫 SYS</span>,
@@ -120,96 +120,96 @@ function MessageBadge({ type }) {
 }
 
 export default function UnifiedChat({ roomId, currentUser, isHost }) {
-  const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
-  const [pinnedMsg, setPinnedMsg] = useState(null);
-  const [slowMode, setSlowMode] = useState(false);
-  const [slowInterval, setSlowInterval] = useState(5);
-  const [subOnly, setSubOnly] = useState(false);
-  const [showControls, setShowControls] = useState(false);
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const [replyTo, setReplyTo] = useState(null);
-  const [msgPerMin, setMsgPerMin] = useState(0);
-  const [activeChatters, setActiveChatters] = useState(0);
-  const [lastSentAt, setLastSentAt] = useState(0);
-  const [translateLang, setTranslateLang] = useState(() => { try { return localStorage.getItem('chat_translate_lang') || null; } catch { return null; } });
-  const [translationMap, setTranslationMap] = useState({});
-  const [langSheetOpen, setLangSheetOpen] = useState(false);
-  const [reactions, setReactions] = useState({});   // { [msgId]: { [emoji]: count } }
-  const [reactionPickerFor, setReactionPickerFor] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showSearch, setShowSearch] = useState(false);
-  const bottomRef = useRef(null);
-  const textareaRef = useRef(null);
-  const qc = useQueryClient();
+  var [messages, setMessages] = useState([]);
+  var [input, setInput] = useState('');
+  var [pinnedMsg, setPinnedMsg] = useState(null);
+  var [slowMode, setSlowMode] = useState(false);
+  var [slowInterval, setSlowInterval] = useState(5);
+  var [subOnly, setSubOnly] = useState(false);
+  var [showControls, setShowControls] = useState(false);
+  var [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  var [replyTo, setReplyTo] = useState(null);
+  var [msgPerMin, setMsgPerMin] = useState(0);
+  var [activeChatters, setActiveChatters] = useState(0);
+  var [lastSentAt, setLastSentAt] = useState(0);
+  var [translateLang, setTranslateLang] = useState(function() { try { return localStorage.getItem('chat_translate_lang') || null; } catch { return null; } });
+  var [translationMap, setTranslationMap] = useState({});
+  var [langSheetOpen, setLangSheetOpen] = useState(false);
+  var [reactions, setReactions] = useState({});   // { [msgId]: { [emoji]: count } }
+  var [reactionPickerFor, setReactionPickerFor] = useState(null);
+  var [searchQuery, setSearchQuery] = useState('');
+  var [showSearch, setShowSearch] = useState(false);
+  var bottomRef = useRef(null);
+  var textareaRef = useRef(null);
+  var qc = useQueryClient();
 
-  const { data: rawMessages = [] } = useQuery({
+  var { data: rawMessages = [] } = useQuery({
     queryKey: ['chat-messages', roomId],
     queryFn: () => base44.entities.Message.filter({ room_id: roomId }, 'created_date', 100),
     enabled: !!roomId,
   });
 
-  useEffect(() => { setMessages(rawMessages.slice(-200)); }, [rawMessages]);
+  useEffect(function() { setMessages(rawMessages.slice(-200)); }, [rawMessages]);
 
-  useEffect(() => {
+  useEffect(function() {
     if (!roomId) return;
-    const unsub = base44.entities.Message.subscribe((event) => {
-      if (event.data?.room_id !== roomId) return;
+    var unsub = base44.entities.Message.subscribe(function(event) {
+      if (event.data && event.data.room_id !== roomId) return;
       if (event.type === 'create') {
-        setMessages(prev => {
-          const next = [...prev.slice(-199), event.data];
-          setActiveChatters(new Set(next.map(m => m.user_id)).size);
+        setMessages(function(prev) {
+          var next = [...prev.slice(-199), event.data];
+          setActiveChatters(new Set(next.map(function(m) { return m.user_id; })).size);
           return next;
         });
       } else if (event.type === 'delete') {
-        setMessages(prev => prev.filter(m => m.id !== event.id));
+        setMessages(prev => prev.filter(function(m) { return m.id !== event.id; }));
       }
     });
     return unsub;
   }, [roomId]);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+  useEffect(function() { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   // Auto-translate new messages when a target language is selected
-  useEffect(() => {
+  useEffect(function() {
     if (!translateLang) return;
-    let cancelled = false;
-    const pending = messages.filter(
+    var cancelled = false;
+    var pending = messages.filter(
       m => !translationMap[m.id] && m.content && m.message_type !== 'moderation'
     );
     // Translate up to 20 pending messages per tick
-    pending.slice(-20).forEach(async msg => {
-      const translated = await translateText(msg.content, translateLang);
+    pending.slice(-20).forEach(async function(msg) {
+      var translated = await translateText(msg.content, translateLang);
       if (!cancelled && translated && translated.toLowerCase() !== msg.content.toLowerCase()) {
         setTranslationMap(prev => ({ ...prev, [msg.id]: translated }));
       }
     });
-    return () => { cancelled = true; };
+    return function() { cancelled = true; };
   }, [messages, translateLang]);  
 
-  useEffect(() => {
-    const recent = messages.filter(m => Date.now() - new Date(m.created_date).getTime() < 60000);
+  useEffect(function() {
+    var recent = messages.filter(m => Date.now() - new Date(m.created_date).getTime() < 60000);
     setMsgPerMin(recent.length);
   }, [messages]);
 
-  const sendMutation = useMutation({
+  var sendMutation = useMutation({
     mutationFn: (data) => base44.entities.Message.create(data),
     onError: () => toast.error('Failed to send message.'),
   });
 
-  const deleteMutation = useMutation({
+  var deleteMutation = useMutation({
     mutationFn: (id) => base44.entities.Message.delete(id),
     onError: () => toast.error('Failed to delete message.'),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['chat-messages', roomId] }),
   });
 
-  const sendMessage = useCallback(() => {
-    const trimmed = input.trim();
+  var sendMessage = useCallback(function() {
+    var trimmed = input.trim();
     if (!trimmed || !currentUser) return;
     if (subOnly && !isHost) { toast.error('Subscriber-only mode — become a subscriber to chat'); return; }
     if (slowMode && Date.now() - lastSentAt < slowInterval * 1000) return;
-    const withEmotes = processEmotes(trimmed);
-    const filtered = guardianFilter(withEmotes);
+    var withEmotes = processEmotes(trimmed);
+    var filtered = guardianFilter(withEmotes);
     if (!filtered) { toast.error('Message blocked by Guardian AI'); return; }
     sendMutation.mutate({
       room_id: roomId,
@@ -217,33 +217,33 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
       user_name: currentUser.full_name || currentUser.email,
       content: replyTo ? `@${replyTo.user_name}: ${filtered}` : filtered,
       message_type: 'regular',
-      reply_to_id: replyTo?.id,
+      reply_to_id: (replyTo && replyTo.id),
     });
     setInput('');
     setReplyTo(null);
     setLastSentAt(Date.now());
-    textareaRef.current?.focus();
+    textareaRef.current && textareaRef.current.focus();
   }, [input, currentUser, roomId, slowMode, slowInterval, lastSentAt, replyTo, subOnly, isHost]);
 
-  const clearChat = () => {
+  var clearChat = function() {
     if (window.confirm('Clear all chat messages?')) {
       messages.forEach(m => deleteMutation.mutate(m.id));
     }
   };
 
-  const addReaction = (msgId, emoji) => {
-    setReactions(prev => {
-      const cur = prev[msgId] || {};
+  var addReaction = function(msgId, emoji) {
+    setReactions(function(prev) {
+      var cur = prev[msgId] || {};
       return { ...prev, [msgId]: { ...cur, [emoji]: (cur[emoji] || 0) + 1 } };
     });
     setReactionPickerFor(null);
   };
 
-  const displayedMessages = searchQuery.trim()
+  var displayedMessages = searchQuery.trim()
     ? messages.filter(m => m.content && m.content.toLowerCase().includes(searchQuery.toLowerCase()))
     : messages;
 
-  const activeLang = LANGUAGES.find(l => l.code === translateLang);
+  var activeLang = LANGUAGES.find(function(l) { return l.code === translateLang; });
 
   return (
     <div className="flex flex-col h-full" style={{ background: 'rgba(3,3,10,0.97)' }}>
@@ -254,7 +254,7 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
         <span className="text-[9px] font-black uppercase tracking-wider flex-1" style={{ color: 'rgba(0,255,136,0.6)', fontFamily: 'Barlow Condensed, sans-serif' }}>
           Guardian AI active · {messages.length} msgs
         </span>
-        <button onClick={() => { setShowSearch(s => !s); if (showSearch) setSearchQuery(''); }}
+        <button onClick={function() { setShowSearch(s => !s); if (showSearch) setSearchQuery(''); }}
           className="text-[10px] px-2 py-0.5 rounded-lg transition-all"
           style={{ color: showSearch ? '#FFB800' : 'rgba(255,255,255,0.3)', background: showSearch ? 'rgba(255,184,0,0.1)' : 'transparent', border: `1px solid ${showSearch ? 'rgba(255,184,0,0.3)' : 'rgba(255,255,255,0.08)'}` }}>
           🔍
@@ -361,13 +361,13 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
               <div className="flex items-start gap-2">
                 {/* Avatar dot */}
                 <div className="w-5 h-5 rounded-full shrink-0 flex items-center justify-center text-[11px] font-black mt-0.5"
-                  style={{ background: msg.user_id === currentUser?.id ? 'rgba(255,184,0,0.2)' : 'rgba(255,184,0,0.15)', color: msg.user_id === currentUser?.id ? '#FFB800' : '#FFB800' }}>
+                  style={{ background: msg.user_id === (currentUser && currentUser.id) ? 'rgba(255,184,0,0.2)' : 'rgba(255,184,0,0.15)', color: msg.user_id === (currentUser && currentUser.id) ? '#FFB800' : '#FFB800' }}>
                   {(msg.user_name || '?').charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[11px] font-bold"
-                      style={{ color: msg.user_id === currentUser?.id ? '#FFB800' : userColor(msg.user_id) }}>
+                      style={{ color: msg.user_id === (currentUser && currentUser.id) ? '#FFB800' : userColor(msg.user_id) }}>
                       {msg.user_name}
                     </span>
                     <MessageBadge type={msg.message_type} />
@@ -378,7 +378,7 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
                   <p className="text-xs text-white/80 break-words leading-relaxed mt-0.5">{msg.content}</p>
                   {translateLang && translationMap[msg.id] && (
                     <p className="text-xs italic break-words leading-relaxed mt-0.5" style={{ color: activeLang ? activeLang.flag + ' ' : '', color: 'rgba(0,255,136,0.7)' }}>
-                      {activeLang?.flag} {translationMap[msg.id]}
+                      {(activeLang && activeLang.flag)} {translationMap[msg.id]}
                     </p>
                   )}
                   {/* Reactions display */}
@@ -414,7 +414,7 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
                     style={{ background: 'rgba(255,255,255,0.06)' }}>
                     <Reply className="w-3 h-3 text-white/50" />
                   </button>
-                  <button onClick={e => { e.stopPropagation(); setReactionPickerFor(reactionPickerFor === msg.id ? null : msg.id); }}
+                  <button onClick={function(e) { e.stopPropagation(); setReactionPickerFor(reactionPickerFor === msg.id ? null : msg.id); }}
                     className="w-7 h-7 rounded-lg flex items-center justify-center text-[13px]"
                     style={{ background: 'rgba(255,255,255,0.06)' }}>
                     😊
@@ -452,7 +452,7 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
             className="mx-3 mb-1 rounded-2xl p-3 grid grid-cols-5 gap-2 z-20"
             style={{ background: '#03030A', border: '1px solid rgba(255,184,0,0.2)' }}>
             {EMOJIS.map(e => (
-              <button key={e} onClick={() => { setInput(prev => prev + e); setShowEmojiPicker(false); }}
+              <button key={e} onClick={function() { setInput(prev => prev + e); setShowEmojiPicker(false); }}
                 className="text-xl text-center py-1 rounded-lg active:scale-90 transition-transform hover:bg-white/5">
                 {e}
               </button>
@@ -474,7 +474,7 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
           {/* Language translate toggle */}
           <button onClick={() => setLangSheetOpen(true)}
             className="rounded-xl flex items-center justify-center shrink-0 transition-all active:scale-90"
-            title={translateLang ? `Translating to ${activeLang?.label}` : 'Translate chat'}
+            title={translateLang ? `Translating to ${(activeLang && activeLang.label)}` : 'Translate chat'}
             style={{
               background: translateLang ? 'rgba(0,255,136,0.15)' : 'rgba(255,255,255,0.05)',
               border: `1px solid ${translateLang ? 'rgba(0,255,136,0.4)' : 'rgba(255,255,255,0.08)'}`,
@@ -483,8 +483,8 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
             }}>
             {translateLang ? (
               <>
-                <span className="text-base leading-none">{activeLang?.flag}</span>
-                <span className="text-[10px] font-bold" style={{ color: '#00FF88' }}>{activeLang?.label?.split(' ')[0]}</span>
+                <span className="text-base leading-none">{(activeLang && activeLang.flag)}</span>
+                <span className="text-[10px] font-bold" style={{ color: '#00FF88' }}>{(activeLang && activeLang.label)?.split(' ')[0]}</span>
               </>
             ) : (
               <Languages className="w-4 h-4" style={{ color: 'rgba(255,255,255,0.4)' }} />
@@ -496,7 +496,7 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
               ref={textareaRef}
               value={input}
               onChange={(e) => setInput(e.target.value.slice(0, 300))}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
+              onKeyDown={function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
               rows={1}
               placeholder={replyTo ? `Reply to ${replyTo.user_name}...` : 'Say something...'}
               className="w-full rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-white/25 outline-none resize-none"
@@ -535,7 +535,7 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
 
               {/* Off option */}
               <button
-                onClick={() => { setTranslateLang(null); setTranslationMap({}); setLangSheetOpen(false); try { localStorage.setItem('chat_translate_lang', ''); } catch {} }}
+                onClick={function() { setTranslateLang(null); setTranslationMap({}); setLangSheetOpen(false); try { localStorage.setItem('chat_translate_lang', ''); } catch {} }}
                 className="w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all"
                 style={{
                   background: !translateLang ? 'rgba(255,184,0,0.1)' : 'rgba(255,255,255,0.04)',
@@ -554,7 +554,7 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
               {LANGUAGES.map(lang => (
                 <button
                   key={lang.code}
-                  onClick={() => { setTranslateLang(lang.code); setTranslationMap({}); setLangSheetOpen(false); try { localStorage.setItem('chat_translate_lang', lang.code); } catch {} }}
+                  onClick={function() { setTranslateLang(lang.code); setTranslationMap({}); setLangSheetOpen(false); try { localStorage.setItem('chat_translate_lang', lang.code); } catch {} }}
                   className="w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all"
                   style={{
                     background: translateLang === lang.code ? 'rgba(0,255,136,0.1)' : 'rgba(255,255,255,0.04)',

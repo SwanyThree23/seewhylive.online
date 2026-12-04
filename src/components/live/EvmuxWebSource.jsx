@@ -77,7 +77,7 @@ export default function EvmuxWebSource({ isActive, onClose }) {
   var [isMuted, setIsMuted] = useState(false);
   var [showPicker, setShowPicker] = useState(false);
   var [customUrl, setCustomUrl]   = useState('');
-  var [activeSource, setActiveSource] = useState(() => {
+  var [activeSource, setActiveSource] = useState(function() {
     try {
       var id = localStorage.getItem('evmux_source_id');
       return BUILTIN_SOURCES.find(s => s.id === id) || BUILTIN_SOURCES[0];
@@ -85,16 +85,16 @@ export default function EvmuxWebSource({ isActive, onClose }) {
   });
   var iframeRef = useRef(null);
 
-  useEffect(() => {
-    if (activeSource?.id) {
+  useEffect(function() {
+    if ((activeSource && activeSource.id)) {
       try { localStorage.setItem('evmux_source_id', activeSource.id); } catch {}
     }
-  }, [activeSource?.id]);
+  }, [(activeSource && activeSource.id)]);
 
   // Build the iframe src or srcdoc
   function getIframeProps() {
-    if (activeSource?.url) return { src: activeSource.url };
-    if (activeSource?.html) return { srcDoc: activeSource.html };
+    if ((activeSource && activeSource.url)) return { src: activeSource.url };
+    if ((activeSource && activeSource.html)) return { srcDoc: activeSource.html };
     if (customUrl) return { src: customUrl };
     return { src: BUILTIN_SOURCES[2].url }; // fallback to evmux demo
   }
@@ -157,7 +157,7 @@ export default function EvmuxWebSource({ isActive, onClose }) {
                     <SourcePresetButton
                       key={src.id}
                       src={src}
-                      active={activeSource?.id === src.id}
+                      active={(activeSource && activeSource.id) === src.id}
                       onClick={() => selectBuiltin(src)}
                     />
                   ))}

@@ -6,13 +6,13 @@ import { Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 
 // ── Brand tokens ──────────────────────────────────────────────────────────────
-const G       = '#FFB800';
-const CRIMSON = '#FF1564';
-const PINK    = '#FF2040';
-const BG      = '#03030A';
-const T       = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G       = '#FFB800';
+var CRIMSON = '#FF1564';
+var PINK    = '#FF2040';
+var BG      = '#03030A';
+var T       = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const C = {
+var C = {
   card:   'rgba(3,3,10,0.98)',
   border: 'rgba(255,184,0,0.15)',
   divider:'rgba(255,255,255,0.07)',
@@ -20,25 +20,25 @@ const C = {
   muted:  '#888',
 };
 
-const DURATION_OPTIONS = [
+var DURATION_OPTIONS = [
   { label: '1m',  value: 60  },
   { label: '3m',  value: 180 },
   { label: '5m',  value: 300 },
   { label: '10m', value: 600 },
 ];
 
-const ROUND_OPTIONS = [1, 3, 5];
-const TEAM_COLORS   = [CRIMSON, '#3b82f6', '#8B5CF6'];
+var ROUND_OPTIONS = [1, 3, 5];
+var TEAM_COLORS   = [CRIMSON, '#3b82f6', '#8B5CF6'];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function fmt(s) {
-  const m   = Math.floor(s / 60).toString().padStart(2, '0');
-  const sec = (s % 60).toString().padStart(2, '0');
+  var m   = Math.floor(s / 60).toString().padStart(2, '0');
+  var sec = (s % 60).toString().padStart(2, '0');
   return `${m}:${sec}`;
 }
 
 function relTime(ts) {
-  const diff = Date.now() - ts;
+  var diff = Date.now() - ts;
   if (diff < 60000)  return 'just now';
   if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
   return `${Math.floor(diff / 3600000)}h ago`;
@@ -61,9 +61,9 @@ function Divider() {
 
 // ── Participant chip ──────────────────────────────────────────────────────────
 function ParticipantChip({ participant, onClick, team }) {
-  const name    = participant.name || participant.user_name || participant.id;
-  const initial = (name[0] || '?').toUpperCase();
-  const color   = team === 'A' ? CRIMSON : team === 'B' ? '#3b82f6' : '#555';
+  var name    = participant.name || participant.user_name || participant.id;
+  var initial = (name[0] || '?').toUpperCase();
+  var color   = team === 'A' ? CRIMSON : team === 'B' ? '#3b82f6' : '#555';
 
   return (
     <button
@@ -91,50 +91,50 @@ function ParticipantChip({ participant, onClick, team }) {
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function BattleArenaManager({ roomId, isHost, participants = [], currentUser: _currentUser }) {
   // ── State ────────────────────────────────────────────────────────────────────
-  const [phase, setPhase]           = useState('setup'); // setup | countdown | live | ended
-  const [teamA, setTeamA]           = useState([]);
-  const [teamB, setTeamB]           = useState([]);
-  const [teamAName, setTeamAName]   = useState(() => { try { return localStorage.getItem('battle_teamA_name') || 'Team A'; } catch { return 'Team A'; } });
-  const [teamBName, setTeamBName]   = useState(() => { try { return localStorage.getItem('battle_teamB_name') || 'Team B'; } catch { return 'Team B'; } });
-  const [teamAColor, setTeamAColor] = useState(CRIMSON);
-  const [teamBColor, setTeamBColor] = useState('#3b82f6');
-  const [votesA, setVotesA]         = useState(50);
-  const [votesB, setVotesB]         = useState(50);
-  const [countdown, setCountdown]   = useState(3);
-  const [elapsed, setElapsed]       = useState(0);
-  const [DURATION, setDURATION]     = useState(() => { try { const s = localStorage.getItem('battle_duration'); return s ? Number(s) : 180; } catch { return 180; } });
-  const [round, setRound]           = useState(1);
-  const [maxRounds, setMaxRounds]   = useState(() => { try { const s = localStorage.getItem('battle_max_rounds'); return s ? Number(s) : 3; } catch { return 3; } });
-  const [roundWinsA, setRoundWinsA] = useState(0);
-  const [roundWinsB, setRoundWinsB] = useState(0);
-  const [prizePool, setPrizePool]   = useState('');
-  const [votingMode, setVotingMode] = useState(() => { try { return localStorage.getItem('battle_voting_mode') || 'chat'; } catch { return 'chat'; } }); // chat | poll
-  const [history, setHistory]       = useState([]);
-  const [openAssignMenu, setOpenAssignMenu] = useState(null); // participant id
+  var [phase, setPhase]           = useState('setup'); // setup | countdown | live | ended
+  var [teamA, setTeamA]           = useState([]);
+  var [teamB, setTeamB]           = useState([]);
+  var [teamAName, setTeamAName]   = useState(function() { try { return localStorage.getItem('battle_teamA_name') || 'Team A'; } catch { return 'Team A'; } });
+  var [teamBName, setTeamBName]   = useState(function() { try { return localStorage.getItem('battle_teamB_name') || 'Team B'; } catch { return 'Team B'; } });
+  var [teamAColor, setTeamAColor] = useState(CRIMSON);
+  var [teamBColor, setTeamBColor] = useState('#3b82f6');
+  var [votesA, setVotesA]         = useState(50);
+  var [votesB, setVotesB]         = useState(50);
+  var [countdown, setCountdown]   = useState(3);
+  var [elapsed, setElapsed]       = useState(0);
+  var [DURATION, setDURATION]     = useState(function() { try { var s = localStorage.getItem('battle_duration'); return s ? Number(s) : 180; } catch { return 180; } });
+  var [round, setRound]           = useState(1);
+  var [maxRounds, setMaxRounds]   = useState(function() { try { var s = localStorage.getItem('battle_max_rounds'); return s ? Number(s) : 3; } catch { return 3; } });
+  var [roundWinsA, setRoundWinsA] = useState(0);
+  var [roundWinsB, setRoundWinsB] = useState(0);
+  var [prizePool, setPrizePool]   = useState('');
+  var [votingMode, setVotingMode] = useState(function() { try { return localStorage.getItem('battle_voting_mode') || 'chat'; } catch { return 'chat'; } }); // chat | poll
+  var [history, setHistory]       = useState([]);
+  var [openAssignMenu, setOpenAssignMenu] = useState(null); // participant id
 
-  const timerRef    = useRef(null);
-  const voteRef     = useRef(null);
-  const countdownRef = useRef(null);
+  var timerRef    = useRef(null);
+  var voteRef     = useRef(null);
+  var countdownRef = useRef(null);
 
   // ── Derived ──────────────────────────────────────────────────────────────────
-  const assignedIds   = [...teamA, ...teamB].map(p => p.id);
-  const unassigned    = participants.filter(p => !assignedIds.includes(p.id));
-  const timeLeft      = Math.max(0, DURATION - elapsed);
-  const totalVotes    = votesA + votesB;
-  const pctA          = totalVotes > 0 ? Math.round((votesA / totalVotes) * 100) : 50;
-  const pctB          = 100 - pctA;
+  var assignedIds   = [...teamA, ...teamB].map(p => p.id);
+  var unassigned    = participants.filter(p => !assignedIds.includes(p.id));
+  var timeLeft      = Math.max(0, DURATION - elapsed);
+  var totalVotes    = votesA + votesB;
+  var pctA          = totalVotes > 0 ? Math.round((votesA / totalVotes) * 100) : 50;
+  var pctB          = 100 - pctA;
 
   // ── Entity mutation ──────────────────────────────────────────────────────────
-  const battleMutation = useMutation({
+  var battleMutation = useMutation({
     mutationFn: (payload) =>
       base44.entities.BattleArena
         ? base44.entities.BattleArena.create(payload)
         : Promise.resolve(payload),
-    onError: () => {},
+    onError: function() {},
   });
 
   // ── Cleanup on unmount ───────────────────────────────────────────────────────
-  useEffect(() => () => {
+  useEffect(() => function() {
     clearInterval(timerRef.current);
     clearInterval(voteRef.current);
     clearInterval(countdownRef.current);
@@ -143,10 +143,10 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
   // Votes come from audience chat commands (!A / !B) parsed by the chat handler — no simulation
 
   // ── Battle timer ─────────────────────────────────────────────────────────────
-  useEffect(() => {
+  useEffect(function() {
     if (phase === 'live') {
-      timerRef.current = setInterval(() => {
-        setElapsed(e => {
+      timerRef.current = setInterval(function() {
+        setElapsed(function(e) {
           if (e + 1 >= DURATION) {
             clearInterval(timerRef.current);
             endRound();
@@ -162,11 +162,11 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
   }, [phase, DURATION, endRound]);
 
   // ── Countdown ────────────────────────────────────────────────────────────────
-  useEffect(() => {
+  useEffect(function() {
     if (phase === 'countdown') {
       setCountdown(3);
-      let c = 3;
-      countdownRef.current = setInterval(() => {
+      var c = 3;
+      countdownRef.current = setInterval(function() {
         c -= 1;
         setCountdown(c);
         if (c <= 0) {
@@ -181,28 +181,28 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
   }, [phase, round, roomId, battleMutation]);
 
   // ── Actions ──────────────────────────────────────────────────────────────────
-  const startBattle = useCallback(() => {
+  var startBattle = useCallback(function() {
     if (teamA.length < 1 || teamB.length < 1) { toast.error('Each team needs at least 1 member'); return; }
     setVotesA(50);
     setVotesB(50);
     setPhase('countdown');
   }, [teamA, teamB]);
 
-  const endRound = useCallback(() => {
+  var endRound = useCallback(function() {
     clearInterval(timerRef.current);
     clearInterval(voteRef.current);
 
-    const total = votesA + votesB;
-    const finalPctA = total > 0 ? Math.round((votesA / total) * 100) : 50;
-    const finalPctB = 100 - finalPctA;
-    const winner    = finalPctA >= finalPctB ? teamAName : teamBName;
+    var total = votesA + votesB;
+    var finalPctA = total > 0 ? Math.round((votesA / total) * 100) : 50;
+    var finalPctB = 100 - finalPctA;
+    var winner    = finalPctA >= finalPctB ? teamAName : teamBName;
 
-    const newWinsA = finalPctA >= finalPctB ? roundWinsA + 1 : roundWinsA;
-    const newWinsB = finalPctA < finalPctB  ? roundWinsB + 1 : roundWinsB;
+    var newWinsA = finalPctA >= finalPctB ? roundWinsA + 1 : roundWinsA;
+    var newWinsB = finalPctA < finalPctB  ? roundWinsB + 1 : roundWinsB;
     setRoundWinsA(newWinsA);
     setRoundWinsB(newWinsB);
 
-    const entry = {
+    var entry = {
       roundNum: round,
       winner,
       scoreA: finalPctA,
@@ -217,11 +217,11 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
     setPhase('ended');
   }, [votesA, votesB, teamAName, teamBName, roundWinsA, roundWinsB, round, roomId, battleMutation]);
 
-  const endBattle = useCallback(() => {
+  var endBattle = useCallback(function() {
     endRound();
   }, [endRound]);
 
-  const nextRound = useCallback(() => {
+  var nextRound = useCallback(function() {
     setRound(r => r + 1);
     setVotesA(50);
     setVotesB(50);
@@ -229,7 +229,7 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
     setPhase('countdown');
   }, []);
 
-  const resetAll = useCallback(() => {
+  var resetAll = useCallback(function() {
     setPhase('setup');
     setTeamA([]);
     setTeamB([]);
@@ -247,14 +247,14 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
     setHistory([]);
   }, []);
 
-  const autoBalance = useCallback(() => {
-    const all = [...unassigned];
-    const half = Math.ceil(all.length / 2);
+  var autoBalance = useCallback(function() {
+    var all = [...unassigned];
+    var half = Math.ceil(all.length / 2);
     setTeamA(a => [...a, ...all.slice(0, half)]);
     setTeamB(b => [...b, ...all.slice(half)]);
   }, [unassigned]);
 
-  const assignToTeam = useCallback((participant, team) => {
+  var assignToTeam = useCallback(function(participant, team) {
     if (team === 'A') {
       setTeamA(a => [...a, participant]);
     } else {
@@ -263,27 +263,27 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
     setOpenAssignMenu(null);
   }, []);
 
-  const removeFromTeam = useCallback((participant, team) => {
+  var removeFromTeam = useCallback(function(participant, team) {
     if (team === 'A') setTeamA(a => a.filter(p => p.id !== participant.id));
     else              setTeamB(b => b.filter(p => p.id !== participant.id));
   }, []);
 
-  const shareResult = useCallback(() => {
-    const total     = votesA + votesB;
-    const finalPctA = total > 0 ? Math.round((votesA / total) * 100) : 50;
-    const finalPctB = 100 - finalPctA;
-    const winner    = finalPctA >= finalPctB ? teamAName : teamBName;
-    const text      = `🏆 ${teamAName} vs ${teamBName} — ${winner} wins ${finalPctA}%-${finalPctB}%! #SeeWhyLIVE`;
+  var shareResult = useCallback(function() {
+    var total     = votesA + votesB;
+    var finalPctA = total > 0 ? Math.round((votesA / total) * 100) : 50;
+    var finalPctB = 100 - finalPctA;
+    var winner    = finalPctA >= finalPctB ? teamAName : teamBName;
+    var text      = `🏆 ${teamAName} vs ${teamBName} — ${winner} wins ${finalPctA}%-${finalPctB}%! #SeeWhyLIVE`;
     navigator.clipboard.writeText(text).then(() => toast.success('Result copied to clipboard!'));
   }, [votesA, votesB, teamAName, teamBName]);
 
   // ── Derived series winner ─────────────────────────────────────────────────────
-  const needed        = Math.ceil(maxRounds / 2);
-  const seriesWinner  = roundWinsA >= needed ? teamAName : roundWinsB >= needed ? teamBName : null;
-  const seriesDone    = seriesWinner !== null;
+  var needed        = Math.ceil(maxRounds / 2);
+  var seriesWinner  = roundWinsA >= needed ? teamAName : roundWinsB >= needed ? teamBName : null;
+  var seriesDone    = seriesWinner !== null;
 
   // ── Last round result (for ended phase) ──────────────────────────────────────
-  const lastRound = history[history.length - 1];
+  var lastRound = history[history.length - 1];
 
   // ── Render ───────────────────────────────────────────────────────────────────
   return (
@@ -334,16 +334,16 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
                         <button
                           onClick={() => assignToTeam(p, 'A')}
                           style={{ display: 'block', width: '100%', padding: '8px 12px', background: 'none', border: 'none', color: C.text, fontSize: 12, cursor: 'pointer', textAlign: 'left', ...T }}
-                          onMouseEnter={e => { e.currentTarget.style.background = `${CRIMSON}33`; }}
-                          onMouseLeave={e => { e.currentTarget.style.background = 'none'; }}
+                          onMouseEnter={function(e) { e.currentTarget.style.background = `${CRIMSON}33`; }}
+                          onMouseLeave={function(e) { e.currentTarget.style.background = 'none'; }}
                         >
                           Add to {teamAName}
                         </button>
                         <button
                           onClick={() => assignToTeam(p, 'B')}
                           style={{ display: 'block', width: '100%', padding: '8px 12px', background: 'none', border: 'none', color: C.text, fontSize: 12, cursor: 'pointer', textAlign: 'left', ...T }}
-                          onMouseEnter={e => { e.currentTarget.style.background = `#3b82f633`; }}
-                          onMouseLeave={e => { e.currentTarget.style.background = 'none'; }}
+                          onMouseEnter={function(e) { e.currentTarget.style.background = `#3b82f633`; }}
+                          onMouseLeave={function(e) { e.currentTarget.style.background = 'none'; }}
                         >
                           Add to {teamBName}
                         </button>
@@ -361,7 +361,7 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
               </div>
               <input
                 value={teamAName}
-                onChange={e => { setTeamAName(e.target.value); try { localStorage.setItem('battle_teamA_name', e.target.value); } catch {} }}
+                onChange={function(e) { setTeamAName(e.target.value); try { localStorage.setItem('battle_teamA_name', e.target.value); } catch {} }}
                 style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: `1px solid ${teamAColor}40`, borderRadius: 5, padding: '4px 7px', color: C.text, fontSize: 12, ...T, outline: 'none', marginBottom: 6, boxSizing: 'border-box' }}
               />
               <div style={{ display: 'flex', gap: 5, marginBottom: 6 }}>
@@ -391,7 +391,7 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
               </div>
               <input
                 value={teamBName}
-                onChange={e => { setTeamBName(e.target.value); try { localStorage.setItem('battle_teamB_name', e.target.value); } catch {} }}
+                onChange={function(e) { setTeamBName(e.target.value); try { localStorage.setItem('battle_teamB_name', e.target.value); } catch {} }}
                 style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: `1px solid ${teamBColor}40`, borderRadius: 5, padding: '4px 7px', color: C.text, fontSize: 12, ...T, outline: 'none', marginBottom: 6, boxSizing: 'border-box' }}
               />
               <div style={{ display: 'flex', gap: 5, marginBottom: 6 }}>
@@ -441,7 +441,7 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
               {DURATION_OPTIONS.map(o => (
                 <button
                   key={o.value}
-                  onClick={() => { setDURATION(o.value); try { localStorage.setItem('battle_duration', String(o.value)); } catch {} }}
+                  onClick={function() { setDURATION(o.value); try { localStorage.setItem('battle_duration', String(o.value)); } catch {} }}
                   style={{
                     background: DURATION === o.value ? G : 'rgba(255,255,255,0.06)',
                     border: `1px solid ${DURATION === o.value ? G : C.border}`,
@@ -463,7 +463,7 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
               {ROUND_OPTIONS.map(r => (
                 <button
                   key={r}
-                  onClick={() => { setMaxRounds(r); try { localStorage.setItem('battle_max_rounds', String(r)); } catch {} }}
+                  onClick={function() { setMaxRounds(r); try { localStorage.setItem('battle_max_rounds', String(r)); } catch {} }}
                   style={{
                     background: maxRounds === r ? CRIMSON : 'rgba(255,255,255,0.06)',
                     border: `1px solid ${maxRounds === r ? CRIMSON : C.border}`,
@@ -499,7 +499,7 @@ export default function BattleArenaManager({ roomId, isHost, participants = [], 
               {[{ v: 'chat', label: 'Chat (!A/!B)' }, { v: 'poll', label: 'Poll' }].map(opt => (
                 <button
                   key={opt.v}
-                  onClick={() => { setVotingMode(opt.v); try { localStorage.setItem('battle_voting_mode', opt.v); } catch {} }}
+                  onClick={function() { setVotingMode(opt.v); try { localStorage.setItem('battle_voting_mode', opt.v); } catch {} }}
                   style={{
                     background: votingMode === opt.v ? PINK : 'rgba(255,255,255,0.06)',
                     border: `1px solid ${votingMode === opt.v ? PINK : C.border}`,

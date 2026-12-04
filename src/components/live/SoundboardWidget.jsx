@@ -2,11 +2,11 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Volume2, Music, Square, RotateCcw, Plus, X, Clock } from 'lucide-react';
 
-const G     = '#FFB800';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G     = '#FFB800';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
-const SOUND_EFFECTS = [
+var SOUND_EFFECTS = [
   { id: 'air_horn',    label: 'Air Horn',    icon: '📯', hotkey: '1', url: 'https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3' },
   { id: 'crowd_cheer', label: 'Crowd Cheer', icon: '🎉', hotkey: '2', url: 'https://assets.mixkit.co/active_storage/sfx/2868/2868-preview.mp3' },
   { id: 'victory',     label: 'Victory',     icon: '🏆', hotkey: '3', url: 'https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3' },
@@ -18,22 +18,22 @@ const SOUND_EFFECTS = [
 ];
 
 export default function SoundboardWidget({ isVisible = true, disabled = false }) {
-  const [playingId, setPlayingId]   = useState(null);
-  const [volume, setVolume]         = useState(() => { try { const s = localStorage.getItem('soundboard_volume'); return s !== null ? Number(s) : 0.7; } catch { return 0.7; } });
-  const [loopId, setLoopId]         = useState(null);
-  const [recentPlayed, setRecentPlayed] = useState([]);
-  const [showCustom, setShowCustom] = useState(false);
-  const [customUrl, setCustomUrl]   = useState('');
-  const [customLabel, setCustomLabel] = useState('');
-  const [customSounds, setCustomSounds] = useState(() => { try { const s = localStorage.getItem('soundboard_custom_sounds'); return s ? JSON.parse(s) : []; } catch { return []; } });
-  const [playCounts, setPlayCounts] = useState({});
-  const [cooldowns, setCooldowns]   = useState({});
-  const audioRef = useRef(new Audio());
+  var [playingId, setPlayingId]   = useState(null);
+  var [volume, setVolume]         = useState(function() { try { var s = localStorage.getItem('soundboard_volume'); return s !== null ? Number(s) : 0.7; } catch { return 0.7; } });
+  var [loopId, setLoopId]         = useState(null);
+  var [recentPlayed, setRecentPlayed] = useState([]);
+  var [showCustom, setShowCustom] = useState(false);
+  var [customUrl, setCustomUrl]   = useState('');
+  var [customLabel, setCustomLabel] = useState('');
+  var [customSounds, setCustomSounds] = useState(function() { try { var s = localStorage.getItem('soundboard_custom_sounds'); return s ? JSON.parse(s) : []; } catch { return []; } });
+  var [playCounts, setPlayCounts] = useState({});
+  var [cooldowns, setCooldowns]   = useState({});
+  var audioRef = useRef(new Audio());
 
-  const allSounds = [...SOUND_EFFECTS, ...customSounds];
+  var allSounds = [...SOUND_EFFECTS, ...customSounds];
 
-  const stopSound = useCallback(() => {
-    const audio = audioRef.current;
+  var stopSound = useCallback(function() {
+    var audio = audioRef.current;
     audio.pause();
     audio.currentTime = 0;
     audio.loop = false;
@@ -41,34 +41,34 @@ export default function SoundboardWidget({ isVisible = true, disabled = false })
     setLoopId(null);
   }, []);
 
-  const playSound = useCallback((sound) => {
+  var playSound = useCallback(function(sound) {
     if (disabled || cooldowns[sound.id]) return;
     if (playingId === sound.id) { stopSound(); return; }
     stopSound();
-    const audio = audioRef.current;
+    var audio = audioRef.current;
     audio.src    = sound.url;
     audio.volume = volume;
     audio.loop   = loopId === sound.id;
-    audio.play().catch(() => {});
+    audio.play().catch(function() {});
     setPlayingId(sound.id);
     setPlayCounts(prev => ({ ...prev, [sound.id]: (prev[sound.id] || 0) + 1 }));
     setCooldowns(prev => ({ ...prev, [sound.id]: true }));
     setTimeout(() => setCooldowns(prev => ({ ...prev, [sound.id]: false })), 2000);
-    setRecentPlayed(prev => {
-      const next = [sound, ...prev.filter(s => s.id !== sound.id)].slice(0, 3);
+    setRecentPlayed(function(prev) {
+      var next = [sound, ...prev.filter(function(s) { return s.id !== sound.id; })].slice(0, 3);
       return next;
     });
-    audio.onended = () => {
+    audio.onended = function() {
       if (!audio.loop) setPlayingId(null);
     };
-    setTimeout(() => { if (!audio.loop) setPlayingId(null); }, 8000);
+    setTimeout(function() { if (!audio.loop) setPlayingId(null); }, 8000);
   }, [disabled, playingId, volume, loopId, stopSound, cooldowns]);
 
   // Keyboard hotkeys (1-8 when widget is focused area)
-  useEffect(() => {
-    const handler = (e) => {
+  useEffect(function() {
+    var handler = function(e) {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-      const idx = parseInt(e.key, 10) - 1;
+      var idx = parseInt(e.key, 10) - 1;
       if (idx >= 0 && idx < SOUND_EFFECTS.length) {
         playSound(SOUND_EFFECTS[idx]);
       }
@@ -77,20 +77,20 @@ export default function SoundboardWidget({ isVisible = true, disabled = false })
     return () => window.removeEventListener('keydown', handler);
   }, [playSound]);
 
-  const addCustomSound = () => {
-    const url = customUrl.trim();
+  var addCustomSound = function() {
+    var url = customUrl.trim();
     if (!url || !url.startsWith('http')) return;
-    const label = customLabel.trim() || 'Custom';
-    const id    = `custom_${Date.now()}`;
-    setCustomSounds(prev => { const next = [...prev, { id, label, icon: '🎵', url, hotkey: null }]; try { localStorage.setItem('soundboard_custom_sounds', JSON.stringify(next)); } catch {} return next; });
+    var label = customLabel.trim() || 'Custom';
+    var id    = `custom_${Date.now()}`;
+    setCustomSounds(function(prev) { var next = [...prev, { id, label, icon: '🎵', url, hotkey: null }]; try { localStorage.setItem('soundboard_custom_sounds', JSON.stringify(next)); } catch {} return next; });
     setCustomUrl('');
     setCustomLabel('');
     setShowCustom(false);
   };
 
-  const removeCustom = (id) => {
+  var removeCustom = function(id) {
     if (playingId === id) stopSound();
-    setCustomSounds(prev => { const next = prev.filter(s => s.id !== id); try { localStorage.setItem('soundboard_custom_sounds', JSON.stringify(next)); } catch {} return next; });
+    setCustomSounds(function(prev) { var next = prev.filter(function(s) { return s.id !== id; }); try { localStorage.setItem('soundboard_custom_sounds', JSON.stringify(next)); } catch {} return next; });
   };
 
   if (!isVisible) return null;
@@ -165,7 +165,7 @@ export default function SoundboardWidget({ isVisible = true, disabled = false })
         <Volume2 className="w-3.5 h-3.5 text-white/50" />
         <input
           type="range" min="0" max="1" step="0.05" value={volume}
-          onChange={e => { const v = parseFloat(e.target.value); setVolume(v); try { localStorage.setItem('soundboard_volume', String(v)); } catch {} if (audioRef.current) audioRef.current.volume = v; }}
+          onChange={function(e) { var v = parseFloat(e.target.value); setVolume(v); try { localStorage.setItem('soundboard_volume', String(v)); } catch {} if (audioRef.current) audioRef.current.volume = v; }}
           className="flex-1 h-1 cursor-pointer"
           style={{ accentColor: G }}
         />
@@ -174,9 +174,9 @@ export default function SoundboardWidget({ isVisible = true, disabled = false })
 
       {/* Sound buttons grid */}
       <div className="grid grid-cols-4 gap-1">
-        {allSounds.map((sound) => {
-          const isPlaying = playingId === sound.id;
-          const isLooping = loopId === sound.id;
+        {allSounds.map(function(sound) {
+          var isPlaying = playingId === sound.id;
+          var isLooping = loopId === sound.id;
           return (
             <div key={sound.id} className="relative">
               <motion.button
@@ -204,7 +204,7 @@ export default function SoundboardWidget({ isVisible = true, disabled = false })
 
               {/* Loop toggle (top-right on each button) */}
               <button
-                onClick={(e) => { e.stopPropagation(); setLoopId(isLooping ? null : sound.id); if (audioRef.current && isPlaying) audioRef.current.loop = !isLooping; }}
+                onClick={function(e) { e.stopPropagation(); setLoopId(isLooping ? null : sound.id); if (audioRef.current && isPlaying) audioRef.current.loop = !isLooping; }}
                 className="absolute top-0.5 right-0.5 w-3.5 h-3.5 flex items-center justify-center rounded-full transition-all"
                 style={{ background: isLooping ? `${G}40` : 'transparent', opacity: isLooping ? 1 : 0.3 }}
                 title="Loop"
@@ -215,7 +215,7 @@ export default function SoundboardWidget({ isVisible = true, disabled = false })
               {/* Remove custom sounds */}
               {sound.id.startsWith('custom_') && (
                 <button
-                  onClick={(e) => { e.stopPropagation(); removeCustom(sound.id); }}
+                  onClick={function(e) { e.stopPropagation(); removeCustom(sound.id); }}
                   className="absolute top-0.5 left-0.5 w-3.5 h-3.5 flex items-center justify-center rounded-full bg-red-900/60 opacity-60 hover:opacity-100"
                 >
                   <X className="w-2 h-2 text-white" />
@@ -249,7 +249,7 @@ export default function SoundboardWidget({ isVisible = true, disabled = false })
 
       <p className="text-[10px] text-white/30 text-center">
         {disabled ? 'Disabled outside PK battles'
-          : playingId ? `${allSounds.find(s => s.id === playingId)?.label} playing…${loopId === playingId ? ' 🔁' : ''}`
+          : playingId ? `${allSounds.find(function(s) { return s.id === playingId; })?.label} playing…${loopId === playingId ? ' 🔁' : ''}`
           : 'Click to play · Hold loop icon to repeat'}
       </p>
     </motion.div>

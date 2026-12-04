@@ -22,16 +22,16 @@ export default function DirectPayments({ isOpen, onClose, creatorName, creatorId
   var [copiedId, setCopiedId] = useState(null);
   var [myProfileId, setMyProfileId] = useState(null);
 
-  var handleCopy = (platform) => {
+  var handleCopy = function(platform) {
     var val = links[platform.id] || saved[platform.id];
     if (!val) return;
     var url = (platform.baseUrl && !val.startsWith('http')) ? platform.baseUrl + val : val;
-    navigator.clipboard.writeText(url).catch(() => {});
+    navigator.clipboard.writeText(url).catch(function() {});
     setCopiedId(platform.id);
     setTimeout(() => setCopiedId(null), 1800);
   };
 
-  useEffect(() => {
+  useEffect(function() {
     if (!isOpen) return;
     if (isHost) {
       base44.auth.me().then(function(u) {
@@ -51,7 +51,7 @@ export default function DirectPayments({ isOpen, onClose, creatorName, creatorId
     }
   }, [isOpen, creatorId, isHost]);
 
-  var handleSave = async () => {
+  var handleSave = async function() {
     try {
       await base44.auth.updateMe({ payment_links: links });
       if (myProfileId) {
@@ -65,7 +65,7 @@ export default function DirectPayments({ isOpen, onClose, creatorName, creatorId
     }
   };
 
-  var handleOpen = (platform) => {
+  var handleOpen = function(platform) {
     var val = links[platform.id] || saved[platform.id];
     if (!val) return;
     var url = val;
@@ -74,7 +74,7 @@ export default function DirectPayments({ isOpen, onClose, creatorName, creatorId
     }
     if (!isSafeUrl(url)) {
       toast.info(`Send to: ${val}`);
-      navigator.clipboard.writeText(val).catch(() => {});
+      navigator.clipboard.writeText(val).catch(function() {});
       return;
     }
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -134,7 +134,7 @@ export default function DirectPayments({ isOpen, onClose, creatorName, creatorId
                         </div>
                       </button>
                       <button
-                        onClick={(e) => { e.stopPropagation(); handleCopy(platform); }}
+                        onClick={function(e) { e.stopPropagation(); handleCopy(platform); }}
                         title="Copy link"
                         style={{ position: 'absolute', top: 6, right: 6, background: 'rgba(0,0,0,0.35)', border: 'none', borderRadius: 5, padding: '3px 5px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: copiedId === platform.id ? '#00FF88' : '#fff' }}
                       >
@@ -169,7 +169,7 @@ export default function DirectPayments({ isOpen, onClose, creatorName, creatorId
                     />
                   </div>
                   {links[platform.id] && (
-                    <button onClick={() => setLinks(prev => { const n = {...prev}; delete n[platform.id]; return n; })} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#FF4444', display: 'flex', alignItems: 'center' }}>
+                    <button onClick={() => setLinks(function(prev) { var n = {...prev}; delete n[platform.id]; return n; })} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#FF4444', display: 'flex', alignItems: 'center' }}>
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}

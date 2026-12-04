@@ -3,14 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ChevronUp, AlertTriangle, Volume2, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
-const QUALITY_LABELS = [
+var QUALITY_LABELS = [
   { min: 80, label: 'Excellent', color: '#00FF88' },
   { min: 60, label: 'Good',      color: '#FFB800' },
   { min: 40, label: 'Fair',      color: '#FF8C00' },
   { min:  0, label: 'Poor',      color: '#FF2040' },
 ];
 
-const SUGGESTIONS = {
+var SUGGESTIONS = {
   lowHealth:    '⚠ Consider lowering to 720p or reducing bitrate.',
   highLatency:  '⚠ High latency — check your upload connection.',
   droppedFrames:'⚠ Dropped frames detected — close background apps.',
@@ -18,13 +18,13 @@ const SUGGESTIONS = {
 };
 
 function getQuality(health) {
-  return QUALITY_LABELS.find(q => health >= q.min) || QUALITY_LABELS[QUALITY_LABELS.length - 1];
+  return QUALITY_LABELS.find(function(q) { return health >= q.min; }) || QUALITY_LABELS[QUALITY_LABELS.length - 1];
 }
 
 function fmtUptime(s) {
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
+  var h = Math.floor(s / 3600);
+  var m = Math.floor((s % 3600) / 60);
+  var sec = s % 60;
   return h > 0
     ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
     : `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
@@ -40,7 +40,7 @@ function Stat({ label, value, color }) {
 }
 
 function AlertRow({ alert }) {
-  const color = alert.level === 'error' ? '#FF2040' : '#FF8C00';
+  var color = alert.level === 'error' ? '#FF2040' : '#FF8C00';
   return (
     <div className="flex items-start gap-2 py-1 border-b border-white/5 last:border-0">
       <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" style={{ color }} />
@@ -53,25 +53,25 @@ function AlertRow({ alert }) {
 }
 
 export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) {
-  const [collapsed, setCollapsed]       = useState(() => { try { return localStorage.getItem('health_monitor_collapsed') === 'true'; } catch { return false; } });
-  const [showAlerts, setShowAlerts]     = useState(false);
-  const [health, setHealth]             = useState(0);
-  const [bitrate, setBitrate]           = useState(0);
-  const [fps, setFps]                   = useState(0);
-  const [latency, setLatency]           = useState(0);
-  const [droppedFrames, setDroppedFrames] = useState(0);
-  const [packetLoss, setPacketLoss]     = useState(0);
-  const [audioLevel, setAudioLevel]     = useState(0);
-  const [resolution, setResolution]     = useState('1080p');
-  const [alerts, setAlerts]             = useState([]);
-  const prevDropped = useRef(0);
-  const [uptime, setUptime] = useState(0);
-  const uptimeTimer = useRef(null);
-  const [bitrateSparkline, setBitrateSparkline] = useState([]);
-  const bitrateHistory = useRef([]);
+  var [collapsed, setCollapsed]       = useState(function() { try { return localStorage.getItem('health_monitor_collapsed') === 'true'; } catch { return false; } });
+  var [showAlerts, setShowAlerts]     = useState(false);
+  var [health, setHealth]             = useState(0);
+  var [bitrate, setBitrate]           = useState(0);
+  var [fps, setFps]                   = useState(0);
+  var [latency, setLatency]           = useState(0);
+  var [droppedFrames, setDroppedFrames] = useState(0);
+  var [packetLoss, setPacketLoss]     = useState(0);
+  var [audioLevel, setAudioLevel]     = useState(0);
+  var [resolution, setResolution]     = useState('1080p');
+  var [alerts, setAlerts]             = useState([]);
+  var prevDropped = useRef(0);
+  var [uptime, setUptime] = useState(0);
+  var uptimeTimer = useRef(null);
+  var [bitrateSparkline, setBitrateSparkline] = useState([]);
+  var bitrateHistory = useRef([]);
 
   // If real WebRTC stats are passed in, consume them
-  useEffect(() => {
+  useEffect(function() {
     if (!webrtcStats) return;
     if (webrtcStats.bitrate    !== undefined) setBitrate(webrtcStats.bitrate);
     if (webrtcStats.fps        !== undefined) setFps(webrtcStats.fps);
@@ -85,7 +85,7 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
       setBitrateSparkline([...bitrateHistory.current]);
     }
     // Recompute composite health
-    const h = Math.round(
+    var h = Math.round(
       Math.min(100, Math.max(0,
         60 * Math.min(1, bitrate / 4000) +
         20 * (fps >= 30 ? 1 : fps / 30) +
@@ -97,10 +97,10 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
   }, [webrtcStats]);
 
   // Push alert if a threshold is crossed
-  const pushAlert = useCallback((message, level = 'warn') => {
-    setAlerts(prev => {
-      const now = Date.now();
-      if (prev.some(a => a.message === message && now - a.ts < 30000)) return prev;
+  var pushAlert = useCallback(function(message, level = 'warn') {
+    setAlerts(function(prev) {
+      var now = Date.now();
+      if (prev.some(function(a) { return a.message === message && now - a.ts < 30000; })) return prev;
       return [
         { id: now, ts: now, message, level, time: new Date().toLocaleTimeString() },
         ...prev.slice(0, 4),
@@ -108,16 +108,16 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
     });
   }, []);
 
-  useEffect(() => {
+  useEffect(function() {
     if (health < 40)          pushAlert(SUGGESTIONS.lowHealth, 'error');
   }, [health < 40]);
-  useEffect(() => {
+  useEffect(function() {
     if (latency > 400)        pushAlert(SUGGESTIONS.highLatency);
   }, [latency > 400]);
-  useEffect(() => {
+  useEffect(function() {
     if (packetLoss > 1)       pushAlert(SUGGESTIONS.packetLoss);
   }, [packetLoss > 1]);
-  useEffect(() => {
+  useEffect(function() {
     if (droppedFrames > 0 && droppedFrames !== prevDropped.current) {
       pushAlert(SUGGESTIONS.droppedFrames);
       prevDropped.current = droppedFrames;
@@ -125,7 +125,7 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
   }, [droppedFrames]);
 
   // Uptime timer
-  useEffect(() => {
+  useEffect(function() {
     if (isLive) {
       uptimeTimer.current = setInterval(() => setUptime(u => u + 1), 1000);
     } else {
@@ -135,12 +135,12 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
     return () => clearInterval(uptimeTimer.current);
   }, [isLive]);
 
-  const quality      = getQuality(health);
-  const latencyColor = latency < 200 ? '#00FF88' : latency < 400 ? '#FFB800' : '#FF2040';
-  const networkBars  = Math.ceil((health / 100) * 5);
-  const ringCirc     = 2 * Math.PI * 20;
-  const ringOffset   = ringCirc - (health / 100) * ringCirc;
-  const audioBarPct  = Math.min(100, audioLevel);
+  var quality      = getQuality(health);
+  var latencyColor = latency < 200 ? '#00FF88' : latency < 400 ? '#FFB800' : '#FF2040';
+  var networkBars  = Math.ceil((health / 100) * 5);
+  var ringCirc     = 2 * Math.PI * 20;
+  var ringOffset   = ringCirc - (health / 100) * ringCirc;
+  var audioBarPct  = Math.min(100, audioLevel);
 
   return (
     <motion.div
@@ -150,7 +150,7 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
     >
       {/* Header row */}
       <button
-        onClick={() => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem('health_monitor_collapsed', String(n)); } catch {} }}
+        onClick={function() { var n = !collapsed; setCollapsed(n); try { localStorage.setItem('health_monitor_collapsed', String(n)); } catch {} }}
         className="w-full px-3 py-2 flex items-center gap-2 hover:bg-white/5"
       >
         <div className="relative w-8 h-8 shrink-0">
@@ -236,8 +236,8 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
                 <p className="text-[9px] text-white/30 uppercase tracking-wide mb-1">Bitrate trend</p>
                 <svg width="100%" height="20" viewBox={`0 0 ${bitrateSparkline.length - 1} 20`} preserveAspectRatio="none" style={{ display: 'block' }}>
                   <polyline
-                    points={bitrateSparkline.map((v, i) => {
-                      const max = Math.max(...bitrateSparkline, 1);
+                    points={bitrateSparkline.map(function(v, i) {
+                      var max = Math.max(...bitrateSparkline, 1);
                       return `${i},${(20 - (v / max) * 18).toFixed(1)}`;
                     }).join(' ')}
                     fill="none"
@@ -251,8 +251,8 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
 
             {/* Copy stats */}
             <button
-              onClick={() => {
-                const lines = [
+              onClick={function() {
+                var lines = [
                   `Stream Health: ${health}% (${quality.label})`,
                   `Bitrate: ${(bitrate / 1000).toFixed(1)} Mbps`,
                   `FPS: ${fps}`,

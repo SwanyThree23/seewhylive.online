@@ -4,27 +4,27 @@ import { base44 } from '@/api/base44Client';
 import { Megaphone, Pin, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 
-const GOLD = '#D4AF37';
-const BG = '#080B18';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#D4AF37';
+var BG = '#080B18';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function AnnouncementFeed({ communityId }) {
-  const { data: announcements = [], isLoading } = useQuery({
+  var { data: announcements = [], isLoading } = useQuery({
     queryKey: ['announcements', communityId],
-    queryFn: () => base44.entities.Announcement.filter(
+    queryFn: function() { return base44.entities.Announcement.filter(
       { community_id: communityId, status: 'sent' },
       '-sent_at'
-    ),
+    ); },
   });
 
-  const priorityBadgeColors = {
+  var priorityBadgeColors = {
     low:    { background: 'rgba(156,163,175,0.2)', color: '#9ca3af' },
     normal: { background: 'rgba(212,175,55,0.2)',  color: '#D4AF37' },
     high:   { background: 'rgba(212,133,74,0.2)',  color: '#D4854A' },
     urgent: { background: 'rgba(192,57,43,0.2)',   color: '#FF4444' },
   };
 
-  const priorityIcons = {
+  var priorityIcons = {
     urgent: <AlertCircle className="w-4 h-4" style={{ display: 'inline', marginRight: 4 }} />,
   };
 
@@ -38,7 +38,7 @@ export default function AnnouncementFeed({ communityId }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {announcements.map((announcement) => (
+      {announcements.map(function(announcement) { return (
         <div
           key={announcement.id}
           style={{
@@ -98,7 +98,7 @@ export default function AnnouncementFeed({ communityId }) {
             </div>
           </div>
         </div>
-      ))}
+      ); })}
 
       {announcements.length === 0 && (
         <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: '48px 24px', textAlign: 'center' }}>

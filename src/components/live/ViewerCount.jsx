@@ -5,32 +5,32 @@ import SafeResponsiveContainer from '@/components/shared/SafeChart';
 import { Users, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
-const MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 5000];
+var MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 5000];
 
 function getNextMilestone(count) {
-  return MILESTONES.find(m => m > count) ?? null;
+  return MILESTONES.find(function(m) { return m > count; }) ?? null;
 }
 
 function getPerMinuteDelta(history) {
   if (history.length < 2) return 0;
-  const recent = history.slice(-6);
-  const diff = recent[recent.length - 1].v - recent[0].v;
+  var recent = history.slice(-6);
+  var diff = recent[recent.length - 1].v - recent[0].v;
   return Math.round(diff);
 }
 
 export default function ViewerCount({ count = 0, peakViewers = 0, hideWhenZero = true }) {
-  const [displayed, setDisplayed]       = useState(count);
-  const [history, setHistory]           = useState(Array.from({ length: 20 }, () => ({ v: count })));
-  const [deltaFlash, setDeltaFlash]     = useState(null);
-  const prevRef = useRef(count);
+  var [displayed, setDisplayed]       = useState(count);
+  var [history, setHistory]           = useState(Array.from({ length: 20 }, () => ({ v: count })));
+  var [deltaFlash, setDeltaFlash]     = useState(null);
+  var prevRef = useRef(count);
 
   // Animate counter toward real count
-  useEffect(() => {
-    const diff = count - displayed;
+  useEffect(function() {
+    var diff = count - displayed;
     if (diff === 0) return;
-    const step = diff > 0 ? 1 : -1;
-    let current = displayed;
-    const interval = setInterval(() => {
+    var step = diff > 0 ? 1 : -1;
+    var current = displayed;
+    var interval = setInterval(function() {
       current += step;
       setDisplayed(current);
       if (current === count) clearInterval(interval);
@@ -39,26 +39,26 @@ export default function ViewerCount({ count = 0, peakViewers = 0, hideWhenZero =
   }, [count]);
 
   // Track history and milestone confetti
-  useEffect(() => {
+  useEffect(function() {
     setHistory(prev => [...prev.slice(-59), { v: count }]);
-    const prevCount = prevRef.current;
-    const diff = count - prevCount;
-    const hitMilestone = MILESTONES.find(m => prevCount < m && count >= m);
+    var prevCount = prevRef.current;
+    var diff = count - prevCount;
+    var hitMilestone = MILESTONES.find(function(m) { return prevCount < m && count >= m; });
     if (hitMilestone) {
       confetti({ particleCount: 80, spread: 60, origin: { y: 0.3 }, colors: ['#FFB800', '#f5e6a3', '#FFB800'] });
     }
     prevRef.current = count;
     if (diff !== 0) {
       setDeltaFlash(diff);
-      const t = setTimeout(() => setDeltaFlash(null), 2500);
+      var t = setTimeout(() => setDeltaFlash(null), 2500);
       return () => clearTimeout(t);
     }
   }, [count]);
 
-  const perMinute  = getPerMinuteDelta(history);
-  const nextMile   = getNextMilestone(count);
-  const awayFromNext = nextMile != null ? nextMile - count : null;
-  const trendDir   = perMinute > 0 ? 'up' : perMinute < 0 ? 'down' : 'flat';
+  var perMinute  = getPerMinuteDelta(history);
+  var nextMile   = getNextMilestone(count);
+  var awayFromNext = nextMile != null ? nextMile - count : null;
+  var trendDir   = perMinute > 0 ? 'up' : perMinute < 0 ? 'down' : 'flat';
 
   if (hideWhenZero && count === 0) return null;
 

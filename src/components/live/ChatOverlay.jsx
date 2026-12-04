@@ -1,15 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, SmilePlus, X, Shield, Star, MessageSquare } from 'lucide-react';
+import { Send, SmilePlus, X, Shield, User, Star } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import RoomPresenceStrip from '@/components/live/RoomPresenceStrip';
 
-const EMOJI_REACTIONS = ['👍', '❤️', '🔥', '😂', '🤔', '✨', '🎉', '💯'];
-const MAX_CHARS = 200;
+var EMOJI_REACTIONS = ['👍', '❤️', '🔥', '😂', '🤔', '✨', '🎉', '💯'];
+var MAX_CHARS = 200;
 
 function highlightMentions(text) {
-  const parts = text.split(/(@\w+)/g);
+  var parts = text.split(/(@\w+)/g);
   return parts.map((part, i) =>
     part.startsWith('@')
       ? <span key={i} className="font-bold" style={{ color: '#FFB800' }}>{part}</span>
@@ -17,17 +16,15 @@ function highlightMentions(text) {
   );
 }
 
-function initialsOf(name) {
-  if (!name) return '?';
-  return name.trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-}
-
-function timeOf(ts) {
-  if (!ts) return '';
-  return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-}
-
 function MessageTypeBadge({ msg }) {
+  if (msg.type === 'system') {
+    return (
+      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold"
+        style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.4)' }}>
+        SYS
+      </span>
+    );
+  }
   if (msg.is_super_chat || msg.transaction_type === 'super_chat') {
     return (
       <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-0.5"
@@ -47,77 +44,56 @@ function MessageTypeBadge({ msg }) {
   return null;
 }
 
-function ChatMessage({ msg, isOwn, grouped }) {
-  const isSuperChat = msg.is_super_chat || msg.transaction_type === 'super_chat';
-  const isSystem = msg.type === 'system';
-  const hasMention = msg.content?.includes('@');
-
-  if (isSystem) {
-    return (
-      <div className="flex justify-center px-2" style={{ marginTop: grouped ? 4 : 12 }}>
-        <span className="text-[10px] px-2 py-1 rounded-full text-center"
-          style={{ background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.45)' }}>
-          {msg.content}
-        </span>
-      </div>
-    );
-  }
+function ChatMessage({ msg, i }) {
+  var isSuperChat  = msg.is_super_chat || msg.transaction_type === 'super_chat';
+  var isSystem     = msg.type === 'system';
+  var hasMention   = msg.content && msg.content.includes('@');
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      key={`${msg.id}-${i}`}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.18 }}
-      className={`flex gap-2 ${isOwn ? 'justify-end' : 'justify-start'}`}
-      style={{ marginTop: grouped ? 2 : 12 }}
+      exit={{ opacity: 0, y: -10 }}
+      className="text-sm rounded-lg px-2 py-1.5"
+      style={{
+        background: isSuperChat
+          ? 'linear-gradient(90deg, rgba(255,184,0,0.12), rgba(255,184,0,0.06))'
+          : isSystem
+          ? 'rgba(255,255,255,0.03)'
+          : 'transparent',
+        border: isSuperChat ? '1px solid rgba(255,184,0,0.3)' : '1px solid transparent',
+      }}
     >
-      {!isOwn && (grouped
-        ? <div style={{ width: 26, flexShrink: 0 }} />
-        : <div className="flex-shrink-0 rounded-full flex items-center justify-center text-[9px] font-black"
-            style={{
-              width: 26, height: 26, marginTop: 2,
-              background: isSuperChat ? 'rgba(255,184,0,0.22)' : msg.is_moderator ? 'rgba(255,184,0,0.16)' : 'rgba(255,255,255,0.1)',
-              color: isSuperChat || msg.is_moderator ? '#FFB800' : 'rgba(255,255,255,0.65)',
-            }}>
-            {msg.is_moderator ? <Shield className="w-3 h-3" /> : initialsOf(msg.user_name)}
-          </div>
-      )}
+      <div className="flex gap-2 items-start">
+        {/* Avatar / icon */}
+        <div className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center mt-0.5"
+          style={{ background: isSuperChat ? 'rgba(255,184,0,0.2)' : msg.is_moderator ? 'rgba(255,184,0,0.15)' : 'rgba(255,255,255,0.08)' }}>
+          {isSuperChat
+            ? <Star className="w-3 h-3" style={{ color: '#FFB800' }} />
+            : msg.is_moderator
+            ? <Shield className="w-3 h-3" style={{ color: '#FFB800' }} />
+            : <User className="w-3 h-3 text-white/40" />
+          }
+        </div>
 
-      <div className={`flex flex-col min-w-0 ${isOwn ? 'items-end' : 'items-start'}`} style={{ maxWidth: '78%' }}>
-        {!grouped && (
-          <div className="flex items-center gap-1 mb-1 px-0.5">
-            <span className="text-[11px] font-bold truncate"
-              style={{ color: isOwn ? 'rgba(255,184,0,0.85)' : 'rgba(255,255,255,0.75)' }}>
-              {isOwn ? 'You' : msg.user_name}
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1 flex-wrap">
+            <span className="text-xs font-semibold truncate"
+              style={{ color: isSuperChat ? '#FFB800' : 'white' }}>
+              {msg.user_name}
             </span>
             <MessageTypeBadge msg={msg} />
-            <span className="text-[9px] font-mono" style={{ color: 'rgba(255,255,255,0.25)' }}>
-              {timeOf(msg.created_date)}
-            </span>
+            {isSuperChat && msg.amount > 0 && (
+              <span className="text-[10px] font-black font-mono" style={{ color: '#00FF88' }}>
+                ${msg.amount && msg.amount.toFixed(2)}
+              </span>
+            )}
           </div>
-        )}
-
-        <div className="px-3 py-1.5 text-xs leading-relaxed break-words"
-          style={{
-            background: isOwn
-              ? 'linear-gradient(135deg, rgba(255,184,0,0.92), rgba(255,140,0,0.88))'
-              : isSuperChat
-              ? 'linear-gradient(90deg, rgba(255,184,0,0.16), rgba(255,184,0,0.07))'
-              : 'rgba(255,255,255,0.07)',
-            color: isOwn ? '#1A1200' : 'rgba(255,255,255,0.88)',
-            border: isSuperChat && !isOwn ? '1px solid rgba(255,184,0,0.35)' : '1px solid transparent',
-            borderRadius: 14,
-            borderBottomRightRadius: isOwn ? 4 : 14,
-            borderBottomLeftRadius: isOwn ? 14 : 4,
-            fontWeight: isOwn ? 600 : 400,
-          }}>
-          {isSuperChat && msg.amount > 0 && (
-            <span className="text-[10px] font-black font-mono mr-1" style={{ color: '#00FF88' }}>
-              ${Number(msg.amount).toFixed(2)}
-            </span>
-          )}
-          {hasMention && !isOwn ? highlightMentions(msg.content) : msg.content}
+          <p className="text-xs break-words" style={{ color: isSuperChat ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.7)' }}>
+            {hasMention ? highlightMentions(msg.content) : msg.content}
+          </p>
         </div>
       </div>
     </motion.div>
@@ -125,48 +101,36 @@ function ChatMessage({ msg, isOwn, grouped }) {
 }
 
 export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
-  const [open, setOpen]                 = useState(isVisible);
-  const [messages, setMessages]         = useState([]);
-  const [inputValue, setInputValue]     = useState('');
-  const [showEmojis, setShowEmojis]     = useState(false);
-  const [recentReactions, setRecentReactions] = useState({});
-  const [charWarning, setCharWarning]   = useState(false);
-  const messagesEndRef = useRef(null);
+  var [messages, setMessages]         = useState([]);
+  var [inputValue, setInputValue]     = useState('');
+  var [showEmojis, setShowEmojis]     = useState(false);
+  var [recentReactions, setRecentReactions] = useState({});
+  var [charWarning, setCharWarning]   = useState(false);
+  var messagesEndRef = useRef(null);
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
-  // Load the room's history once, then follow it live — every message from
-  // every device lands here the moment it is sent, no polling.
-  useEffect(() => {
-    if (!roomId) return;
-    let cancelled = false;
+  var { data: roomMessages } = useQuery({
+    queryKey: ['roomMessages', roomId],
+    queryFn: () => base44.entities.Message.filter({ room_id: roomId }, '-created_date', 50),
+    refetchInterval: 3000,
+    enabled: !!roomId,
+  });
 
-    base44.entities.Message.filter({ room_id: roomId }, '-created_date', 50)
-      .then((list) => { if (!cancelled) setMessages(list); })
-      .catch(() => {});
+  useEffect(function() {
+    if (roomMessages) setMessages(roomMessages);
+  }, [roomMessages]);
 
-    const unsub = base44.entities.Message.subscribe((event) => {
-      const d = event?.data;
-      if (!d || d.room_id !== roomId) return;
-      setMessages((prev) => {
-        const rest = prev.filter((m) => m.id !== d.id);
-        return event.type === 'delete' ? rest : [d, ...rest].slice(0, 80);
-      });
-    });
-
-    return () => { cancelled = true; if (unsub) unsub(); };
-  }, [roomId]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  useEffect(function() {
+    messagesEndRef.current && messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSendMessage = async () => {
+  var handleSendMessage = async function() {
     if (!inputValue.trim() || !user) return;
-    const trimmed = inputValue.slice(0, MAX_CHARS);
+    var trimmed = inputValue.slice(0, MAX_CHARS);
     try {
       await base44.entities.Message.create({
         room_id: roomId,
@@ -181,8 +145,8 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
     }
   };
 
-  const handleInputChange = (e) => {
-    const val = e.target.value;
+  var handleInputChange = function(e) {
+    var val = e.target.value;
     if (val.length > MAX_CHARS) {
       setCharWarning(true);
       return;
@@ -191,13 +155,13 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
     setInputValue(val);
   };
 
-  const handleEmoji = (emoji) => {
+  var handleEmoji = function(emoji) {
     if (!user) return;
-    const reactionKey = `${user.id}-${Date.now()}`;
+    var reactionKey = `${user.id}-${Date.now()}`;
     setRecentReactions(prev => ({ ...prev, [reactionKey]: emoji }));
-    setTimeout(() => {
-      setRecentReactions(prev => {
-        const next = { ...prev };
+    setTimeout(function() {
+      setRecentReactions(function(prev) {
+        var next = { ...prev };
         delete next[reactionKey];
         return next;
       });
@@ -205,37 +169,15 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
     setShowEmojis(false);
   };
 
-  const charsLeft = MAX_CHARS - inputValue.length;
-  const ordered = [...messages].sort((a, b) => new Date(a.created_date) - new Date(b.created_date));
-
-  useEffect(() => {
-    setOpen(isVisible);
-  }, [isVisible]);
-
-  const handleClose = () => {
-    setOpen(false);
-    if (typeof onClose === 'function') onClose();
-  };
+  var charsLeft = MAX_CHARS - inputValue.length;
 
   if (!isVisible) return null;
-
-  // Closed by the viewer — keep a small pill so chat can be reopened
-  if (!open) {
-    return (
-      <button onClick={() => setOpen(true)} aria-label="Open live chat"
-        className="fixed right-3 z-40 flex items-center gap-2 rounded-full active:scale-95 transition-transform"
-        style={{ bottom: 84, padding: '10px 14px', background: 'rgba(3,3,10,0.96)', border: '1px solid rgba(255,184,0,0.35)', color: '#FFB800', boxShadow: '0 6px 24px rgba(0,0,0,0.55)' }}>
-        <MessageSquare className="w-4 h-4" />
-        <span className="text-xs font-black" style={{ fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.06em' }}>Chat</span>
-      </button>
-    );
-  }
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="fixed bottom-20 right-3 left-3 sm:left-auto w-auto sm:w-80 h-[min(62vh,24rem)] rounded-2xl flex flex-col overflow-hidden z-40"
+      className="fixed bottom-20 right-4 w-80 h-96 rounded-2xl flex flex-col overflow-hidden z-40"
       style={{ background: 'rgba(3,3,10,0.95)', border: '1px solid rgba(255,184,0,0.2)' }}
     >
       {/* Header */}
@@ -248,44 +190,17 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          <RoomPresenceStrip roomId={roomId} user={user} />
-          <button onClick={handleClose} aria-label="Close live chat" className="text-white/40 hover:text-white/70 transition-colors p-1">
+        <button onClick={onClose || (function() {})} className="text-white/40 hover:text-white/70 transition-colors">
           <X className="w-4 h-4" />
-          </button>
-        </div>
+        </button>
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto scrollbar-hide p-2.5">
-        {messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full text-center px-6">
-            <div className="w-10 h-10 rounded-full flex items-center justify-center mb-2"
-              style={{ background: 'rgba(255,184,0,0.12)' }}>
-              <MessageSquare className="w-5 h-5" style={{ color: '#FFB800' }} />
-            </div>
-            <p className="text-xs font-bold text-white/70">Say hi to the room</p>
-            <p className="text-[11px] mt-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
-              Nobody's talking yet — kick off the conversation.
-            </p>
-          </div>
-        )}
-        <AnimatePresence initial={false}>
-          {ordered.map((msg, i) => {
-            const prev = ordered[i - 1];
-            const grouped = !!prev
-              && prev.user_id === msg.user_id
-              && msg.type !== 'system' && prev.type !== 'system'
-              && (new Date(msg.created_date) - new Date(prev.created_date)) < 180000;
-            return (
-              <ChatMessage
-                key={msg.id || i}
-                msg={msg}
-                grouped={grouped}
-                isOwn={!!user && msg.user_id === user.id}
-              />
-            );
-          })}
+      <div className="flex-1 overflow-y-auto scrollbar-hide space-y-0.5 p-2">
+        <AnimatePresence>
+          {messages.map((msg, i) => (
+            <ChatMessage key={`${msg.id}-${i}`} msg={msg} i={i} />
+          ))}
         </AnimatePresence>
         <div ref={messagesEndRef} />
       </div>
@@ -324,22 +239,22 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
       </AnimatePresence>
 
       {/* Input */}
-      <div className="border-t border-white/10 p-3">
-        <div className="flex gap-1.5 items-center">
+      <div className="border-t border-white/10 p-3 space-y-1.5">
+        <div className="flex gap-1.5">
           <div className="flex-1 relative">
             <input
               type="text"
               value={inputValue}
               onChange={handleInputChange}
               onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-              placeholder="Message the room…"
+              placeholder="Type a message..."
               maxLength={MAX_CHARS}
-              className="w-full bg-white/5 text-xs text-white placeholder:text-white/30 rounded-full px-3.5 py-2.5 border focus:outline-none transition-colors pr-8"
+              className="w-full bg-white/5 text-xs text-white placeholder:text-white/30 rounded-lg px-3 py-2 border focus:outline-none transition-colors pr-8"
               style={{ borderColor: charWarning ? 'rgba(255,32,64,0.6)' : 'rgba(255,255,255,0.1)' }}
             />
             {/* Char counter — only show when near limit */}
             {inputValue.length > MAX_CHARS * 0.75 && (
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-mono"
+              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-mono"
                 style={{ color: charsLeft < 20 ? '#FF2040' : 'rgba(255,255,255,0.3)' }}>
                 {charsLeft}
               </span>
@@ -347,16 +262,14 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
           </div>
           <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
             onClick={() => setShowEmojis(!showEmojis)}
-            aria-label="Add a reaction"
-            className="w-9 h-9 flex items-center justify-center rounded-full transition-all"
+            className="w-8 h-8 flex items-center justify-center rounded-lg transition-all"
             style={{ background: 'rgba(255,184,0,0.1)', border: '1px solid rgba(255,184,0,0.3)' }}>
             <SmilePlus className="w-4 h-4 text-[#FFB800]" />
           </motion.button>
           <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
             onClick={handleSendMessage}
             disabled={!inputValue.trim()}
-            aria-label="Send message"
-            className="w-9 h-9 flex items-center justify-center rounded-full transition-all disabled:opacity-40"
+            className="w-8 h-8 flex items-center justify-center rounded-lg transition-all disabled:opacity-40"
             style={{ background: 'rgba(255,184,0,0.2)', border: '1px solid rgba(255,184,0,0.4)' }}>
             <Send className="w-4 h-4 text-[#FFB800]" />
           </motion.button>

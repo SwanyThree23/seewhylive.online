@@ -6,9 +6,9 @@ import {
   Radio, Users, Star, DollarSign, Trophy, Award, Activity as ActivityIcon,
 } from 'lucide-react';
 
-const G = '#FFB800';
+var G = '#FFB800';
 
-const TYPE_ICON = {
+var TYPE_ICON = {
   room_created: Radio,
   room_joined: Users,
   community_joined: Users,
@@ -19,9 +19,9 @@ const TYPE_ICON = {
 };
 
 export default function ActivityHistory({ user }) {
-  const { data: items = [], isLoading } = useQuery({
+  var { data: items = [], isLoading } = useQuery({
     queryKey: ['my-activity', user?.id],
-    queryFn: () => base44.entities.Activity.filter({ user_id: user.id }, '-created_date', 25),
+    queryFn: function() { return base44.entities.Activity.filter({ user_id: user.id }, '-created_date', 25); },
     enabled: !!user?.id,
   });
 
@@ -47,8 +47,8 @@ export default function ActivityHistory({ user }) {
       )}
 
       <div className="space-y-1.5">
-        {items.map((item) => {
-          const Icon = TYPE_ICON[item.type] || ActivityIcon;
+        {items.map(function(item) {
+          var Icon = TYPE_ICON[item.type] || ActivityIcon;
           return (
             <div key={item.id} className="flex items-start gap-3 px-3 py-2.5 rounded-xl"
               style={{ background: 'rgba(255,255,255,0.03)' }}>

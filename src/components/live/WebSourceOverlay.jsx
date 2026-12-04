@@ -3,49 +3,49 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { GripVertical, X, Volume2, VolumeX, Maximize2, Minimize2, Globe, Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const MIN_W = 240;
-const MIN_H = 135;
+var MIN_W = 240;
+var MIN_H = 135;
 
 function DraggableOverlay({ source, onRemove, onUpdate, containerRef }) {
-  const [pos, setPos] = useState(source.pos || { x: 40, y: 40 });
-  const [size, setSize] = useState(source.size || { w: 360, h: 200 });
-  const [muted, setMuted] = useState(true);
-  const [minimized, setMinimized] = useState(false);
-  const [key, setKey] = useState(0); // force iframe reload
-  const dragging = useRef(false);
-  const resizing = useRef(false);
-  const startRef = useRef({});
+  var [pos, setPos] = useState(source.pos || { x: 40, y: 40 });
+  var [size, setSize] = useState(source.size || { w: 360, h: 200 });
+  var [muted, setMuted] = useState(true);
+  var [minimized, setMinimized] = useState(false);
+  var [key, setKey] = useState(0); // force iframe reload
+  var dragging = useRef(false);
+  var resizing = useRef(false);
+  var startRef = useRef({});
 
-  const onDragStart = useCallback((e) => {
+  var onDragStart = useCallback(function(e) {
     e.preventDefault();
     dragging.current = true;
     startRef.current = { mx: e.clientX, my: e.clientY, px: pos.x, py: pos.y };
-    const onMove = (mv) => {
+    var onMove = function(mv) {
       if (!dragging.current) return;
-      const dx = mv.clientX - startRef.current.mx;
-      const dy = mv.clientY - startRef.current.my;
+      var dx = mv.clientX - startRef.current.mx;
+      var dy = mv.clientY - startRef.current.my;
       setPos({ x: startRef.current.px + dx, y: startRef.current.py + dy });
     };
-    const onUp = () => { dragging.current = false; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
+    var onUp = function() { dragging.current = false; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   }, [pos]);
 
-  const onResizeStart = useCallback((e) => {
+  var onResizeStart = useCallback(function(e) {
     e.preventDefault();
     e.stopPropagation();
     resizing.current = true;
     startRef.current = { mx: e.clientX, my: e.clientY, sw: size.w, sh: size.h };
-    const onMove = (mv) => {
+    var onMove = function(mv) {
       if (!resizing.current) return;
-      const dw = mv.clientX - startRef.current.mx;
-      const dh = mv.clientY - startRef.current.my;
+      var dw = mv.clientX - startRef.current.mx;
+      var dh = mv.clientY - startRef.current.my;
       setSize({ w: Math.max(MIN_W, startRef.current.sw + dw), h: Math.max(MIN_H, startRef.current.sh + dh) });
     };
-    const onUp = () => { resizing.current = false; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
+    var onUp = function() { resizing.current = false; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   }, [size]);
@@ -135,23 +135,23 @@ function DraggableOverlay({ source, onRemove, onUpdate, containerRef }) {
 }
 
 export default function WebSourceOverlay({ isStreamActive = false }) {
-  const [sources, setSources] = useState(() => { try { const s = localStorage.getItem('web_overlays_list'); return s ? JSON.parse(s).map((src, i) => ({ ...src, active: false, pos: { x: 60 + i * 20, y: 80 + i * 20 }, size: { w: 400, h: 225 } })) : []; } catch { return []; } });
-  const [showAdd, setShowAdd] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newUrl, setNewUrl] = useState('');
-  const containerRef = useRef(null);
+  var [sources, setSources] = useState(function() { try { var s = localStorage.getItem('web_overlays_list'); return s ? JSON.parse(s).map((src, i) => ({ ...src, active: false, pos: { x: 60 + i * 20, y: 80 + i * 20 }, size: { w: 400, h: 225 } })) : []; } catch { return []; } });
+  var [showAdd, setShowAdd] = useState(false);
+  var [newName, setNewName] = useState('');
+  var [newUrl, setNewUrl] = useState('');
+  var containerRef = useRef(null);
 
-  const QUICK_SOURCES = [
+  var QUICK_SOURCES = [
     { name: 'Lower Thirds Demo', url: 'https://publicfiles.evmux.com/static/websources/websource-demo.v7.html' },
   ];
 
-  const addSource = () => {
-    const url = newUrl.trim();
-    const name = newName.trim() || 'Web Source';
+  var addSource = function() {
+    var url = newUrl.trim();
+    var name = newName.trim() || 'Web Source';
     if (!url) { toast.error('Enter a URL'); return; }
     if (!url.startsWith('http')) { toast.error('URL must start with http:// or https://'); return; }
-    setSources(prev => {
-      const next = [...prev, { id: `wso_${Date.now()}`, name, url, active: true, pos: { x: 60 + prev.length * 20, y: 80 + prev.length * 20 }, size: { w: 400, h: 225 } }];
+    setSources(function(prev) {
+      var next = [...prev, { id: `wso_${Date.now()}`, name, url, active: true, pos: { x: 60 + prev.length * 20, y: 80 + prev.length * 20 }, size: { w: 400, h: 225 } }];
       try { localStorage.setItem('web_overlays_list', JSON.stringify(next.map(s => ({ id: s.id, name: s.name, url: s.url })))); } catch {}
       return next;
     });
@@ -161,15 +161,15 @@ export default function WebSourceOverlay({ isStreamActive = false }) {
     toast.success(`${name} added to stream`);
   };
 
-  const removeSource = useCallback((id) => {
-    setSources(prev => {
-      const next = prev.filter(s => s.id !== id);
+  var removeSource = useCallback(function(id) {
+    setSources(function(prev) {
+      var next = prev.filter(function(s) { return s.id !== id; });
       try { localStorage.setItem('web_overlays_list', JSON.stringify(next.map(s => ({ id: s.id, name: s.name, url: s.url })))); } catch {}
       return next;
     });
   }, []);
 
-  const activeSources = sources.filter(s => s.active);
+  var activeSources = sources.filter(function(s) { return s.active; });
 
   return (
     <>
@@ -250,7 +250,7 @@ export default function WebSourceOverlay({ isStreamActive = false }) {
                     {QUICK_SOURCES.map(qs => (
                       <button
                         key={qs.name}
-                        onClick={() => { setNewName(qs.name); setNewUrl(qs.url); }}
+                        onClick={function() { setNewName(qs.name); setNewUrl(qs.url); }}
                         className="w-full px-2 py-1 rounded text-[10px] text-left transition-all"
                         style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.5)', ...T, fontWeight: 600 }}
                       >

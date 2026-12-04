@@ -47,7 +47,7 @@ function GiftRow({ entry, rank }) {
 
       {/* Name + gift breakdown */}
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-bold text-white truncate">{entry.sender_name || `User ${entry.sender_id?.slice(0, 6)}`}</p>
+        <p className="text-xs font-bold text-white truncate">{entry.sender_name || `User ${entry.sender_id && entry.sender_id.slice(0, 6)}`}</p>
         <p className="text-[10px] truncate" style={{ color: isTop ? G : 'rgba(255,184,0,0.5)' }}>
           {entry.gift_count} gift{entry.gift_count !== 1 ? 's' : ''} · avg ${(entry.total_value / entry.gift_count).toFixed(2)}
         </p>
@@ -62,11 +62,11 @@ function GiftRow({ entry, rank }) {
 }
 
 export default function GiftLeaderboard({ roomId }) {
-  var [timeTab, setTimeTab] = useState(() => { try { return localStorage.getItem('gift_lb_tab') || 'stream'; } catch { return 'stream'; } });
+  var [timeTab, setTimeTab] = useState(function() { try { return localStorage.getItem('gift_lb_tab') || 'stream'; } catch { return 'stream'; } });
 
   var { data: transactions = [] } = useQuery({
     queryKey: ['gift-leaderboard', roomId, timeTab],
-    queryFn: async () => {
+    queryFn: async function() {
       var txns = await base44.entities.Transaction.filter(
         { room_id: roomId, transaction_type: 'gift' },
         '-created_date',
@@ -74,7 +74,7 @@ export default function GiftLeaderboard({ roomId }) {
       );
       // Aggregate by sender
       var map = {};
-      txns.forEach(t => {
+      txns.forEach(function(t) {
         var id = t.sender_id || t.user_id || 'anon';
         if (!map[id]) {
           map[id] = { sender_id: id, sender_name: t.sender_name || 'Anonymous', total_value: 0, gift_count: 0, gift_types: {} };
@@ -125,7 +125,7 @@ export default function GiftLeaderboard({ roomId }) {
         {/* Time tabs */}
         <div className="flex gap-1 pb-0.5">
           {TIME_TABS.map(tab => (
-            <button key={tab.id} onClick={() => { setTimeTab(tab.id); try { localStorage.setItem('gift_lb_tab', tab.id); } catch {} }}
+            <button key={tab.id} onClick={function() { setTimeTab(tab.id); try { localStorage.setItem('gift_lb_tab', tab.id); } catch {} }}
               className="px-2 py-1 rounded-t text-[10px] font-bold transition-all"
               style={{
                 background: timeTab === tab.id ? `${G}20` : 'rgba(255,255,255,0.03)',

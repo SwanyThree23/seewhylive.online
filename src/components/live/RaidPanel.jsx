@@ -6,21 +6,21 @@ import { base44 } from '@/api/base44Client';
 import { Repeat, X, Search, Users, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD = '#FFB800';
-const BURGUNDY = '#FF1564';
-const CATEGORIES = ['All', 'Gaming', 'Music', 'Talk', 'Sports', 'Education'];
+var GOLD = '#FFB800';
+var BURGUNDY = '#FF1564';
+var CATEGORIES = ['All', 'Gaming', 'Music', 'Talk', 'Sports', 'Education'];
 
 function RaidCountdownBanner({ raid, onJoin }) {
-  const [count, setCount] = useState(10);
-  const qc = useQueryClient();
+  var [count, setCount] = useState(10);
+  var qc = useQueryClient();
 
-  useEffect(() => {
+  useEffect(function() {
     if (count <= 0) {
-      base44.entities.RaidEvent.update(raid.id, { status: 'active' }).catch(() => {});
+      base44.entities.RaidEvent.update(raid.id, { status: 'active' }).catch(function() {});
       qc.invalidateQueries({ queryKey: ['raid-incoming', raid.to_room_id] });
       return;
     }
-    const t = setTimeout(() => setCount(c => c - 1), 1000);
+    var t = setTimeout(() => setCount(c => c - 1), 1000);
     return () => clearTimeout(t);
   }, [count]);
 
@@ -52,9 +52,9 @@ function RaidCountdownBanner({ raid, onJoin }) {
 }
 
 function IncomingRaidBanner({ raid, onWelcome }) {
-  const [visible, setVisible] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => setVisible(false), 15000);
+  var [visible, setVisible] = useState(true);
+  useEffect(function() {
+    var t = setTimeout(() => setVisible(false), 15000);
     return () => clearTimeout(t);
   }, []);
 
@@ -76,7 +76,7 @@ function IncomingRaidBanner({ raid, onWelcome }) {
             </div>
             <button onClick={() => setVisible(false)}><X className="w-3.5 h-3.5 text-white/40" /></button>
           </div>
-          <button onClick={() => { onWelcome(); setVisible(false); }}
+          <button onClick={function() { onWelcome(); setVisible(false); }}
             className="w-full py-2 rounded-xl font-black uppercase text-[10px]"
             style={{ background: `rgba(255,184,0,0.1)`, border: `1px solid rgba(255,184,0,0.3)`, color: GOLD, fontFamily: 'Barlow Condensed, sans-serif' }}>
             👋 Welcome Raiders!
@@ -88,25 +88,27 @@ function IncomingRaidBanner({ raid, onWelcome }) {
 }
 
 function RaidLauncher({ room, currentUser, onClose }) {
-  const [search, setSearch] = useState('');
-  const [message, setMessage] = useState('');
-  const [category, setCategory] = useState(() => { try { return localStorage.getItem('raid_category') || 'All'; } catch { return 'All'; } });
-  const qc = useQueryClient();
+  var [search, setSearch] = useState('');
+  var [message, setMessage] = useState('');
+  var [category, setCategory] = useState(function() { try { return localStorage.getItem('raid_category') || 'All'; } catch { return 'All'; } });
+  var qc = useQueryClient();
 
-  const { data: liveRooms = [] } = useQuery({
+  var { data: liveRooms = [] } = useQuery({
     queryKey: ['raid-targets'],
     queryFn: () => base44.entities.Room.filter({ status: 'live' }, '-viewer_count', 20),
   });
 
-  const targets = liveRooms.filter(r => r.id !== room?.id && (
-    !search || r.title?.toLowerCase().includes(search.toLowerCase())
-  ) && (
-    category === 'All' || r.category?.toLowerCase() === category.toLowerCase()
-  ));
+  var targets = liveRooms.filter(function(r) {
+    return r.id !== (room && room.id) && (
+      !search || (r.title && r.title.toLowerCase().includes(search.toLowerCase()))
+    ) && (
+      category === 'All' || (r.category && r.category.toLowerCase()) === category.toLowerCase()
+    );
+  });
 
-  const raidMut = useMutation({
-    mutationFn: async (target) => {
-      const raid = await base44.entities.RaidEvent.create({
+  var raidMut = useMutation({
+    mutationFn: async function(target) {
+      var raid = await base44.entities.RaidEvent.create({
         from_room_id: room.id,
         to_room_id: target.id,
         from_creator_id: currentUser.id,
@@ -120,18 +122,18 @@ function RaidLauncher({ room, currentUser, onClose }) {
       });
       return raid;
     },
-    onSuccess: (raid) => {
-      qc.invalidateQueries({ queryKey: ['raid-active', room?.id] });
+    onSuccess: function(raid) {
+      qc.invalidateQueries({ queryKey: ['raid-active', (room && room.id)] });
       toast.success('Raid initiated! Countdown starting…');
       onClose();
       Promise.allSettled([
         base44.entities.Activity.create({
           user_id: currentUser.id,
           type: 'raid_sent',
-          title: `Raided ${raid?.to_creator_username || 'a room'} with ${raid?.viewer_count_sent || 0} viewers`,
-          recipient_id: raid?.to_creator_id,
+          title: `Raided ${(raid && raid.to_creator_username) || 'a room'} with ${(raid && raid.viewer_count_sent) || 0} viewers`,
+          recipient_id: (raid && raid.to_creator_id),
         }),
-        raid?.to_creator_id && base44.entities.Activity.create({
+        (raid && raid.to_creator_id) && base44.entities.Activity.create({
           user_id: raid.to_creator_id,
           type: 'raid_received',
           title: `Received raid from ${currentUser.full_name || currentUser.email}`,
@@ -155,7 +157,7 @@ function RaidLauncher({ room, currentUser, onClose }) {
         {CATEGORIES.map(cat => (
           <button
             key={cat}
-            onClick={() => { setCategory(cat); try { localStorage.setItem('raid_category', cat); } catch {} }}
+            onClick={function() { setCategory(cat); try { localStorage.setItem('raid_category', cat); } catch {} }}
             className="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-bold transition-all"
             style={{
               background: category === cat ? `${GOLD}20` : 'rgba(255,255,255,0.05)',
@@ -198,53 +200,53 @@ function RaidLauncher({ room, currentUser, onClose }) {
 }
 
 export default function RaidPanelButton({ room, currentUser, isHost, triggerOpen }) {
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const prevTrigger = useRef(triggerOpen);
-  useEffect(() => {
+  var navigate = useNavigate();
+  var [open, setOpen] = useState(false);
+  var prevTrigger = useRef(triggerOpen);
+  useEffect(function() {
     if (triggerOpen !== prevTrigger.current) { setOpen(true); prevTrigger.current = triggerOpen; }
   }, [triggerOpen]);
-  const [activateRaid, setActiveRaid] = useState(null);
-  const [incomingRaid, setIncomingRaid] = useState(null);
-  const qc = useQueryClient();
+  var [activateRaid, setActiveRaid] = useState(null);
+  var [incomingRaid, setIncomingRaid] = useState(null);
+  var qc = useQueryClient();
 
   // Poll for outgoing raid countdown
-  const { data: outgoingRaids = [] } = useQuery({
-    queryKey: ['raid-active', room?.id],
-    queryFn: () => base44.entities.RaidEvent.filter({ from_room_id: room?.id, status: 'pending' }),
-    enabled: !!room?.id && isHost,
+  var { data: outgoingRaids = [] } = useQuery({
+    queryKey: ['raid-active', (room && room.id)],
+    queryFn: () => base44.entities.RaidEvent.filter({ from_room_id: (room && room.id), status: 'pending' }),
+    enabled: !!(room && room.id) && isHost,
     refetchInterval: 3000,
   });
 
   // Poll for incoming raid
-  const { data: incomingRaids = [] } = useQuery({
-    queryKey: ['raid-incoming', room?.id],
-    queryFn: () => base44.entities.RaidEvent.filter({ to_room_id: room?.id, status: 'active' }),
-    enabled: !!room?.id,
+  var { data: incomingRaids = [] } = useQuery({
+    queryKey: ['raid-incoming', (room && room.id)],
+    queryFn: () => base44.entities.RaidEvent.filter({ to_room_id: (room && room.id), status: 'active' }),
+    enabled: !!(room && room.id),
     refetchInterval: 5000,
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if (outgoingRaids.length > 0 && !activateRaid) setActiveRaid(outgoingRaids[0]);
   }, [outgoingRaids]);
-  useEffect(() => {
+  useEffect(function() {
     if (incomingRaids.length > 0 && !incomingRaid) setIncomingRaid(incomingRaids[0]);
   }, [incomingRaids]);
 
-  const welcomeRaiders = async () => {
-    if (!room?.id) return;
+  var welcomeRaiders = async function() {
+    if (!(room && room.id)) return;
     await base44.entities.Message.create({
       room_id: room.id,
       user_id: currentUser.id,
       user_name: 'System',
-      content: `👋 Welcome raiders from ${incomingRaid?.from_creator_username}! Make yourselves at home!`,
+      content: `👋 Welcome raiders from ${(incomingRaid && incomingRaid.from_creator_username)}! Make yourselves at home!`,
       type: 'system',
-    }).catch(() => {});
-    if (incomingRaid?.id) await base44.entities.RaidEvent.update(incomingRaid.id, { status: 'completed' }).catch(() => {});
+    }).catch(function() {});
+    if ((incomingRaid && incomingRaid.id)) await base44.entities.RaidEvent.update(incomingRaid.id, { status: 'completed' }).catch(function() {});
     setIncomingRaid(null);
   };
 
-  const joinRaid = (raid) => {
+  var joinRaid = function(raid) {
     navigate(`/Room?id=${raid.to_room_id}`);
   };
 
@@ -262,7 +264,7 @@ export default function RaidPanelButton({ room, currentUser, isHost, triggerOpen
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-black uppercase text-[10px]"
             title="Raid a creator"
             style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)', fontFamily: 'Barlow Condensed, sans-serif' }}>
-            <Repeat className="w-3.5 h-3.5" /> Raid{room?.viewer_count > 0 ? ` (${room.viewer_count})` : ''}
+            <Repeat className="w-3.5 h-3.5" /> Raid{(room && room.viewer_count) > 0 ? ` (${room.viewer_count})` : ''}
           </button>
 
           <AnimatePresence>

@@ -5,80 +5,80 @@ import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { Shield, X, ChevronDown, ChevronUp, Plus, Eye, EyeOff, Loader2 } from 'lucide-react';
 
-const PRESET_WORDS = ['spam', 'scam', 'hate', 'racist', 'nsfw', 'promo', 'follow4follow'];
+var PRESET_WORDS = ['spam', 'scam', 'hate', 'racist', 'nsfw', 'promo', 'follow4follow'];
 
-const TIMEOUT_OPTIONS = [
+var TIMEOUT_OPTIONS = [
   { label: '1 min', value: 1 },
   { label: '5 min', value: 5 },
   { label: '10 min', value: 10 },
   { label: '1 hr', value: 60 },
 ];
 
-const ACTIONS = {
+var ACTIONS = {
   hide: { label: 'Hide', icon: EyeOff, color: '#FF2040', bg: 'rgba(255,32,64,0.25)', border: 'rgba(255,32,64,0.4)' },
   flag: { label: 'Flag', icon: Eye,    color: '#FF8C00', bg: 'rgba(255,140,0,0.2)', border: 'rgba(255,140,0,0.4)' },
 };
 
 export default function ChatModeration({ collapsed: initCollapsed = true }) {
-  const [collapsed, setCollapsed] = useState(initCollapsed);
-  const [wordInput, setWordInput] = useState('');
-  const [newAction, setNewAction] = useState(() => { try { return localStorage.getItem('swmod_new_action') || 'hide'; } catch { return 'hide'; } });
-  const [blockLinks, setBlockLinks] = useState(() => { try { const v = localStorage.getItem('swmod_blockLinks'); return v === null ? true : v === 'true'; } catch { return true; } });
-  const [blockCaps, setBlockCaps] = useState(() => { try { const v = localStorage.getItem('swmod_blockCaps'); return v === null ? true : v === 'true'; } catch { return true; } });
-  const [blockSpam, setBlockSpam] = useState(() => { try { const v = localStorage.getItem('swmod_blockSpam'); return v === null ? true : v === 'true'; } catch { return true; } });
+  var [collapsed, setCollapsed] = useState(initCollapsed);
+  var [wordInput, setWordInput] = useState('');
+  var [newAction, setNewAction] = useState(function() { try { return localStorage.getItem('swmod_new_action') || 'hide'; } catch { return 'hide'; } });
+  var [blockLinks, setBlockLinks] = useState(function() { try { var v = localStorage.getItem('swmod_blockLinks'); return v === null ? true : v === 'true'; } catch { return true; } });
+  var [blockCaps, setBlockCaps] = useState(function() { try { var v = localStorage.getItem('swmod_blockCaps'); return v === null ? true : v === 'true'; } catch { return true; } });
+  var [blockSpam, setBlockSpam] = useState(function() { try { var v = localStorage.getItem('swmod_blockSpam'); return v === null ? true : v === 'true'; } catch { return true; } });
 
-  const [newAccountGate, setNewAccountGate] = useState(() => { try { return localStorage.getItem('swmod_account_gate') === 'true'; } catch { return false; } });
-  const [accountAge, setAccountAge] = useState(() => { try { const s = localStorage.getItem('swmod_account_age'); return s ? Number(s) : 7; } catch { return 7; } });
-  const [timeoutDuration, setTimeoutDuration] = useState(() => { try { const s = localStorage.getItem('swmod_timeout_dur'); return s ? Number(s) : 5; } catch { return 5; } });
+  var [newAccountGate, setNewAccountGate] = useState(function() { try { return localStorage.getItem('swmod_account_gate') === 'true'; } catch { return false; } });
+  var [accountAge, setAccountAge] = useState(function() { try { var s = localStorage.getItem('swmod_account_age'); return s ? Number(s) : 7; } catch { return 7; } });
+  var [timeoutDuration, setTimeoutDuration] = useState(function() { try { var s = localStorage.getItem('swmod_timeout_dur'); return s ? Number(s) : 5; } catch { return 5; } });
 
-  useEffect(() => { try { localStorage.setItem('swmod_blockLinks', String(blockLinks)); } catch {} }, [blockLinks]);
-  useEffect(() => { try { localStorage.setItem('swmod_blockCaps', String(blockCaps)); } catch {} }, [blockCaps]);
-  useEffect(() => { try { localStorage.setItem('swmod_blockSpam', String(blockSpam)); } catch {} }, [blockSpam]);
-  useEffect(() => { try { localStorage.setItem('swmod_new_action', newAction); } catch {} }, [newAction]);
-  useEffect(() => { try { localStorage.setItem('swmod_account_gate', String(newAccountGate)); } catch {} }, [newAccountGate]);
-  useEffect(() => { try { localStorage.setItem('swmod_account_age', String(accountAge)); } catch {} }, [accountAge]);
-  useEffect(() => { try { localStorage.setItem('swmod_timeout_dur', String(timeoutDuration)); } catch {} }, [timeoutDuration]);
+  useEffect(function() { try { localStorage.setItem('swmod_blockLinks', String(blockLinks)); } catch {} }, [blockLinks]);
+  useEffect(function() { try { localStorage.setItem('swmod_blockCaps', String(blockCaps)); } catch {} }, [blockCaps]);
+  useEffect(function() { try { localStorage.setItem('swmod_blockSpam', String(blockSpam)); } catch {} }, [blockSpam]);
+  useEffect(function() { try { localStorage.setItem('swmod_new_action', newAction); } catch {} }, [newAction]);
+  useEffect(function() { try { localStorage.setItem('swmod_account_gate', String(newAccountGate)); } catch {} }, [newAccountGate]);
+  useEffect(function() { try { localStorage.setItem('swmod_account_age', String(accountAge)); } catch {} }, [accountAge]);
+  useEffect(function() { try { localStorage.setItem('swmod_timeout_dur', String(timeoutDuration)); } catch {} }, [timeoutDuration]);
 
-  const queryClient = useQueryClient();
+  var queryClient = useQueryClient();
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
-  const wordsKey = ['blocked-words-own', user?.id];
-  const { data: words = [], isLoading } = useQuery({
+  var wordsKey = ['blocked-words-own', (user && user.id)];
+  var { data: words = [], isLoading } = useQuery({
     queryKey: wordsKey,
     queryFn: () => base44.entities.BlockedWord.filter({ creator_id: user.id }, '-created_date', 200),
-    enabled: !!user?.id,
+    enabled: !!(user && user.id),
   });
 
-  const addWord = useMutation({
+  var addWord = useMutation({
     mutationFn: (word) => base44.entities.BlockedWord.create({ creator_id: user.id, word, action: newAction }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: wordsKey }),
     onError: () => toast.error('Could not save that word'),
   });
 
-  const removeWord = useMutation({
+  var removeWord = useMutation({
     mutationFn: (id) => base44.entities.BlockedWord.delete(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: wordsKey }),
     onError: () => toast.error('Could not remove that word'),
   });
 
-  const setWordAction = useMutation({
+  var setWordAction = useMutation({
     mutationFn: ({ id, action }) => base44.entities.BlockedWord.update(id, { action }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: wordsKey }),
     onError: () => toast.error('Could not update that word'),
   });
 
-  const clearAll = useMutation({
+  var clearAll = useMutation({
     mutationFn: () => Promise.all(words.map(w => base44.entities.BlockedWord.delete(w.id))),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: wordsKey }),
     onError: () => toast.error('Could not clear list'),
   });
 
-  const handleAdd = () => {
-    const w = wordInput.trim().toLowerCase();
+  var handleAdd = function() {
+    var w = wordInput.trim().toLowerCase();
     if (!w) return;
     if (words.some(x => (x.word || '').toLowerCase() === w)) {
       toast.error('Already watching that word');
@@ -89,8 +89,8 @@ export default function ChatModeration({ collapsed: initCollapsed = true }) {
     setWordInput('');
   };
 
-  const hideCount = words.filter(w => w.action === 'hide').length;
-  const flagCount = words.filter(w => w.action !== 'hide').length;
+  var hideCount = words.filter(w => w.action === 'hide').length;
+  var flagCount = words.filter(w => w.action !== 'hide').length;
 
   return (
     <div className="bg-[rgba(3,3,10,0.9)] border border-[rgba(255,184,0,0.2)] rounded-xl overflow-hidden" style={{ backdropFilter: 'blur(12px)' }}>
@@ -160,9 +160,9 @@ export default function ChatModeration({ collapsed: initCollapsed = true }) {
 
             {/* What a new word should do */}
             <div className="flex gap-1">
-              {Object.entries(ACTIONS).map(([id, cfg]) => {
-                const Icon = cfg.icon;
-                const active = newAction === id;
+              {Object.entries(ACTIONS).map(function([id, cfg]) {
+                var Icon = cfg.icon;
+                var active = newAction === id;
                 return (
                   <button
                     key={id}
@@ -182,7 +182,7 @@ export default function ChatModeration({ collapsed: initCollapsed = true }) {
             {/* Quick-add presets */}
             <div className="flex flex-wrap gap-1">
               {PRESET_WORDS.filter(p => !words.some(w => w.word === p)).map(p => (
-                <button key={p} onClick={() => { addWord.mutate(p); }}
+                <button key={p} onClick={function() { addWord.mutate(p); }}
                   className="text-[9px] font-bold px-1.5 py-0.5 rounded border transition-all hover:opacity-80"
                   style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.35)' }}>
                   + {p}
@@ -200,10 +200,10 @@ export default function ChatModeration({ collapsed: initCollapsed = true }) {
               </p>
             ) : (
               <div className="flex flex-wrap gap-1">
-                {words.map(w => {
-                  const cfg = ACTIONS[w.action] || ACTIONS.hide;
-                  const Icon = cfg.icon;
-                  const nextAction = w.action === 'hide' ? 'flag' : 'hide';
+                {words.map(function(w) {
+                  var cfg = ACTIONS[w.action] || ACTIONS.hide;
+                  var Icon = cfg.icon;
+                  var nextAction = w.action === 'hide' ? 'flag' : 'hide';
                   return (
                     <span key={w.id} style={{ fontSize: 11, fontWeight: 900, padding: '2px 6px', borderRadius: 99, background: cfg.bg, border: `1px solid ${cfg.border}`, color: cfg.color, display: 'flex', alignItems: 'center', gap: 4 }}>
                       <button

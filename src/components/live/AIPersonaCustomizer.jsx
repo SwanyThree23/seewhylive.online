@@ -4,24 +4,24 @@ import { base44 } from '@/api/base44Client';
 import { Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
+var G = '#FFB800';
 
 export default function AIPersonaCustomizer({ roomId, sessionId, onCustomized }) {
-  const [expanded, setExpanded] = useState(false);
-  const [personaName, setPersonaName] = useState(() => { try { return localStorage.getItem('persona_name') || 'Aura'; } catch { return 'Aura'; } });
-  const [personaStyle, setPersonaStyle] = useState(() => { try { return localStorage.getItem('persona_style') || 'hype'; } catch { return 'hype'; } });
-  const [savedPersona, setSavedPersona] = useState(null);
-  const [customInstructions, setCustomInstructions] = useState('');
-  const [avatarPreset, setAvatarPreset] = useState(() => { try { return localStorage.getItem('persona_avatar') || 'default'; } catch { return 'default'; } });
-  const [saving, setSaving] = useState(false);
+  var [expanded, setExpanded] = useState(false);
+  var [personaName, setPersonaName] = useState(function() { try { return localStorage.getItem('persona_name') || 'Aura'; } catch { return 'Aura'; } });
+  var [personaStyle, setPersonaStyle] = useState(function() { try { return localStorage.getItem('persona_style') || 'hype'; } catch { return 'hype'; } });
+  var [savedPersona, setSavedPersona] = useState(null);
+  var [customInstructions, setCustomInstructions] = useState('');
+  var [avatarPreset, setAvatarPreset] = useState(function() { try { return localStorage.getItem('persona_avatar') || 'default'; } catch { return 'default'; } });
+  var [saving, setSaving] = useState(false);
 
-  const styles = ['hype', 'professional', 'comedian', 'storyteller', 'analyst'];
-  const avatars = ['default', 'elegant', 'energetic', 'calm', 'witty'];
+  var styles = ['hype', 'professional', 'comedian', 'storyteller', 'analyst'];
+  var avatars = ['default', 'elegant', 'energetic', 'calm', 'witty'];
 
-  const handleSave = async () => {
+  var handleSave = async function() {
     setSaving(true);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
+      var result = await base44.integrations.Core.InvokeLLM({
         prompt: `Generate AI co-host persona configuration:
 - Name: ${personaName}
 - Style: ${personaStyle}
@@ -86,7 +86,7 @@ Return JSON: { "persona_name": string, "style": string, "tone": string, "greetin
             <input
               type="text"
               value={personaName}
-              onChange={(e) => { setPersonaName(e.target.value); try { localStorage.setItem('persona_name', e.target.value); } catch {} }}
+              onChange={function(e) { setPersonaName(e.target.value); try { localStorage.setItem('persona_name', e.target.value); } catch {} }}
               className="w-full px-2 py-1.5 rounded text-xs bg-white/5 border border-white/10 text-white"
               placeholder="e.g., Aura, Nova, Echo"
             />
@@ -98,7 +98,7 @@ Return JSON: { "persona_name": string, "style": string, "tone": string, "greetin
               {styles.map(style => (
                 <button
                   key={style}
-                  onClick={() => { setPersonaStyle(style); try { localStorage.setItem('persona_style', style); } catch {} }}
+                  onClick={function() { setPersonaStyle(style); try { localStorage.setItem('persona_style', style); } catch {} }}
                   className="px-2 py-1.5 rounded text-[11px] font-bold transition-all capitalize"
                   style={{
                     background: personaStyle === style ? G : 'rgba(255,255,255,0.05)',
@@ -117,7 +117,7 @@ Return JSON: { "persona_name": string, "style": string, "tone": string, "greetin
               {avatars.map(avatar => (
                 <button
                   key={avatar}
-                  onClick={() => { setAvatarPreset(avatar); try { localStorage.setItem('persona_avatar', avatar); } catch {} }}
+                  onClick={function() { setAvatarPreset(avatar); try { localStorage.setItem('persona_avatar', avatar); } catch {} }}
                   className="px-2 py-1.5 rounded text-[11px] font-bold transition-all capitalize"
                   style={{
                     background: avatarPreset === avatar ? G : 'rgba(255,255,255,0.05)',

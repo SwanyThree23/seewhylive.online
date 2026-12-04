@@ -3,13 +3,13 @@ import { VideoOff } from 'lucide-react';
 import TipGoalBar from '@/components/monetization/TipGoalBar';
 import TopTippers from '@/components/monetization/TopTippers';
 
-const GOLD = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function PipCameraTile({ localStream, videoEnabled, roomId = null, tipTotal = 0, tipGoal = 100 }) {
-  const ref = useRef(null);
-  useEffect(() => { if (ref.current && localStream) ref.current.srcObject = localStream; }, [localStream]);
-  const showVideo = !!(localStream && videoEnabled);
+  var ref = useRef(null);
+  useEffect(function() { if (ref.current && localStream) ref.current.srcObject = localStream; }, [localStream]);
+  var showVideo = !!(localStream && videoEnabled);
   return (
     <div className="absolute bottom-3 right-3 rounded-xl overflow-hidden shadow-xl"
       style={{ width: 120, height: 90, border: '2px solid rgba(255,184,0,0.4)', background: '#000', zIndex: 10 }}>

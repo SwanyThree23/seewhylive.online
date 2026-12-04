@@ -3,12 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { WifiOff, Wifi, X, RefreshCw } from 'lucide-react';
 
 export default function NetworkQualityBanner({ quality, rtt }) {
-  const [dismissed, setDismissed] = useState(false);
-  const [retryCountdown, setRetryCountdown] = useState(null);
-  const [prevQuality, setPrevQuality] = useState(null);
-  const countdownRef = useRef(null);
+  var [dismissed, setDismissed] = useState(false);
+  var [retryCountdown, setRetryCountdown] = useState(null);
+  var [prevQuality, setPrevQuality] = useState(null);
+  var countdownRef = useRef(null);
 
-  useEffect(() => {
+  useEffect(function() {
     if (quality === 'excellent' || quality === 'good' || quality === 'fair' ||
         (quality === 'poor' && prevQuality === 'offline')) {
       setDismissed(false);
@@ -19,8 +19,8 @@ export default function NetworkQualityBanner({ quality, rtt }) {
       // Start 30s auto-retry countdown
       setRetryCountdown(30);
       clearInterval(countdownRef.current);
-      countdownRef.current = setInterval(() => {
-        setRetryCountdown(c => {
+      countdownRef.current = setInterval(function() {
+        setRetryCountdown(function(c) {
           if (c <= 1) {
             clearInterval(countdownRef.current);
             window.location.reload();
@@ -34,14 +34,14 @@ export default function NetworkQualityBanner({ quality, rtt }) {
     return () => clearInterval(countdownRef.current);
   }, [quality]);
 
-  const isVisible = !dismissed && (quality === 'poor' || quality === 'offline');
+  var isVisible = !dismissed && (quality === 'poor' || quality === 'offline');
 
-  const isOffline = quality === 'offline';
-  const bg     = isOffline ? 'rgba(255,21,100,0.95)' : 'rgba(192,80,0,0.92)';
-  const border = isOffline ? 'rgba(255,32,64,0.6)' : 'rgba(212,130,0,0.5)';
-  const color  = '#fff';
+  var isOffline = quality === 'offline';
+  var bg     = isOffline ? 'rgba(255,21,100,0.95)' : 'rgba(192,80,0,0.92)';
+  var border = isOffline ? 'rgba(255,32,64,0.6)' : 'rgba(212,130,0,0.5)';
+  var color  = '#fff';
 
-  const contextMsg = prevQuality && prevQuality !== quality && prevQuality !== 'offline' && prevQuality !== 'poor'
+  var contextMsg = prevQuality && prevQuality !== quality && prevQuality !== 'offline' && prevQuality !== 'poor'
     ? ` (was ${prevQuality})`
     : '';
 

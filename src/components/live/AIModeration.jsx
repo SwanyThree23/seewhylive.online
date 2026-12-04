@@ -5,7 +5,7 @@ import { fireAlert } from './HostAlertCenter';
 import { useGuardianEnforcement } from '@/hooks/useGuardianEnforcement';
 import { Shield, AlertTriangle, Check, X, Ban, Clock } from 'lucide-react';
 
-const G = '#FFB800';
+var G = '#FFB800';
 
 function severityColor(s) {
   if (s >= 0.8) return '#FF2040';
@@ -14,36 +14,36 @@ function severityColor(s) {
 }
 
 export default function AIModeration({ roomId, isHost = false, moderatorId, thresholds }) {
-  const [flags, setFlags]             = useState([]);
-  const [isActive, setIsActive]       = useState(false);
-  const [processing, setProcessing]   = useState(false);
-  const [totalFlagged, setTotalFlagged] = useState(0);
-  const [totalActioned, setTotalActioned] = useState(0);
-  const [autoRemoveThreshold, setAutoRemoveThreshold] = useState(() => {
-    try { const v = localStorage.getItem('guardian_threshold'); return v ? parseFloat(v) : 0.95; } catch { return 0.95; }
+  var [flags, setFlags]             = useState([]);
+  var [isActive, setIsActive]       = useState(false);
+  var [processing, setProcessing]   = useState(false);
+  var [totalFlagged, setTotalFlagged] = useState(0);
+  var [totalActioned, setTotalActioned] = useState(0);
+  var [autoRemoveThreshold, setAutoRemoveThreshold] = useState(function() {
+    try { var v = localStorage.getItem('guardian_threshold'); return v ? parseFloat(v) : 0.95; } catch { return 0.95; }
   });
-  const [showSettings, setShowSettings] = useState(false);
+  var [showSettings, setShowSettings] = useState(false);
 
   useGuardianEnforcement({ roomId, moderatorId, thresholds, enabled: isActive && !!roomId });
 
-  useEffect(() => {
+  useEffect(function() {
     if (!isActive || !roomId) return;
 
-    const checkContent = async () => {
+    var checkContent = async function() {
       setProcessing(true);
       try {
-        const recentMessages = await base44.entities.Message.filter(
+        var recentMessages = await base44.entities.Message.filter(
           { room_id: roomId, deleted: false },
           '-created_date',
           20
         );
         if (!recentMessages.length) { setProcessing(false); return; }
 
-        const msgLines = recentMessages
+        var msgLines = recentMessages
           .map(m => `[${m.id}|${m.user_name}] ${m.content}`)
           .join('\n');
 
-        const result = await base44.integrations.Core.InvokeLLM({
+        var result = await base44.integrations.Core.InvokeLLM({
           prompt: `Review these chat messages for toxicity, harassment, hate speech, or spam. Only flag genuinely problematic messages — mild language is fine.\n\nMessages:\n${msgLines}\n\nReturn JSON.`,
           response_json_schema: {
             type: 'object',
@@ -63,28 +63,28 @@ export default function AIModeration({ roomId, isHost = false, moderatorId, thre
           },
         });
 
-        if (result?.flags?.length) {
-          result.flags.forEach(flag => {
-            const msg = recentMessages.find(m => m.id === flag.message_id);
+        if ((result && result.flags)?.length) {
+          result.flags.forEach(function(flag) {
+            var msg = recentMessages.find(m => m.id === flag.message_id);
             if (!msg) return;
 
             // Auto-remove if severity exceeds threshold
             if (flag.severity >= autoRemoveThreshold) {
-              base44.entities.Message.delete(flag.message_id).catch(() => {});
+              base44.entities.Message.delete(flag.message_id).catch(function() {});
               base44.entities.ContentModeration.create({
                 content_type: 'message', content_id: flag.message_id,
                 violation_type: 'auto_removed', ai_confidence: flag.severity,
                 ai_explanation: flag.reason, action_taken: 'auto_deleted',
                 room_id: roomId, reported_by: 'guardian_ai', status: 'actioned',
-              }).catch(() => {});
+              }).catch(function() {});
               fireAlert({ type: 'moderation', title: '🤖 Auto-Removed', body: `High-severity message by ${msg.user_name} auto-removed`, duration: 2500 });
               setTotalFlagged(n => n + 1);
               return;
             }
 
-            setFlags(prev => {
+            setFlags(function(prev) {
               if (prev.find(f => f.message_id === msg.id)) return prev;
-              const bytes = new Uint8Array(4);
+              var bytes = new Uint8Array(4);
               crypto.getRandomValues(bytes);
               setTotalFlagged(n => n + 1);
               return [...prev, {
@@ -105,22 +105,22 @@ export default function AIModeration({ roomId, isHost = false, moderatorId, thre
     };
 
     checkContent();
-    const interval = setInterval(checkContent, 15000);
+    var interval = setInterval(checkContent, 15000);
     return () => clearInterval(interval);
   }, [roomId, isActive, autoRemoveThreshold]);
 
-  const handleAction = async (flag, action) => {
+  var handleAction = async function(flag, action) {
     setFlags(prev => prev.filter(f => f.id !== flag.id));
     if (action !== 'approve') setTotalActioned(n => n + 1);
 
     if (action === 'remove') {
-      await base44.entities.Message.delete(flag.message_id).catch(() => {});
+      await base44.entities.Message.delete(flag.message_id).catch(function() {});
       base44.entities.ContentModeration.create({
         content_type: 'message', content_id: flag.message_id,
         violation_type: 'manually_removed', ai_confidence: flag.severity,
         ai_explanation: flag.reason, action_taken: 'deleted',
         room_id: roomId, reported_by: 'host', status: 'actioned',
-      }).catch(() => {});
+      }).catch(function() {});
       fireAlert({ type: 'moderation', title: '🗑 Message Removed', body: `Removed "${flag.content}" by ${flag.user}`, duration: 3000 });
 
     } else if (action === 'warn') {
@@ -128,12 +128,12 @@ export default function AIModeration({ roomId, isHost = false, moderatorId, thre
         room_id: roomId, moderator_id: moderatorId || 'host',
         action_type: 'warning', target_user_id: flag.user_id || null,
         target_user_name: flag.user, reason: `Host warning: ${flag.reason}`, auto_detected: false,
-      }).catch(() => {});
+      }).catch(function() {});
       base44.entities.ContentModeration.create({
         content_type: 'message', content_id: flag.message_id,
         violation_type: 'warned', ai_confidence: flag.severity,
         action_taken: 'warned', room_id: roomId, reported_by: 'host', status: 'actioned',
-      }).catch(() => {});
+      }).catch(function() {});
       fireAlert({ type: 'moderation', title: '⚠️ Warning Issued', body: `Warned ${flag.user}: ${flag.reason}`, duration: 3000 });
 
     } else if (action === 'timeout') {
@@ -141,8 +141,8 @@ export default function AIModeration({ roomId, isHost = false, moderatorId, thre
         room_id: roomId, moderator_id: moderatorId || 'host',
         action_type: 'timeout', target_user_id: flag.user_id || null,
         target_user_name: flag.user, reason: flag.reason, duration_minutes: 10, auto_detected: false,
-      }).catch(() => {});
-      await base44.entities.Message.delete(flag.message_id).catch(() => {});
+      }).catch(function() {});
+      await base44.entities.Message.delete(flag.message_id).catch(function() {});
       fireAlert({ type: 'moderation', title: '⏱ User Timed Out', body: `${flag.user} timed out 10 min`, duration: 3000 });
 
     } else if (action === 'ban') {
@@ -150,8 +150,8 @@ export default function AIModeration({ roomId, isHost = false, moderatorId, thre
         room_id: roomId, moderator_id: moderatorId || 'host',
         action_type: 'ban', target_user_id: flag.user_id || null,
         target_user_name: flag.user, reason: flag.reason, auto_detected: false,
-      }).catch(() => {});
-      await base44.entities.Message.delete(flag.message_id).catch(() => {});
+      }).catch(function() {});
+      await base44.entities.Message.delete(flag.message_id).catch(function() {});
       fireAlert({ type: 'moderation', title: '🚫 User Banned', body: `${flag.user} permanently banned`, duration: 4000 });
     }
     // 'approve' — dismiss only, no DB write
@@ -207,7 +207,7 @@ export default function AIModeration({ roomId, isHost = false, moderatorId, thre
             <p className="text-[10px] text-white/40 font-bold uppercase">Auto-remove threshold</p>
             <div className="flex items-center gap-2">
               <input type="range" min={0.5} max={1} step={0.05} value={autoRemoveThreshold}
-                onChange={e => { const v = parseFloat(e.target.value); setAutoRemoveThreshold(v); try { localStorage.setItem('guardian_threshold', String(v)); } catch {} }}
+                onChange={function(e) { var v = parseFloat(e.target.value); setAutoRemoveThreshold(v); try { localStorage.setItem('guardian_threshold', String(v)); } catch {} }}
                 className="flex-1 h-1" style={{ accentColor: '#FF2040' }} />
               <span className="text-[11px] font-mono font-bold w-8 text-right" style={{ color: '#FF2040' }}>
                 {Math.round(autoRemoveThreshold * 100)}%

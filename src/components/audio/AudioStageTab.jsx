@@ -3,26 +3,26 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Mic, MicOff, Crown, Check, X } from 'lucide-react';
 import { useAudioLevel } from '../../hooks/useAudioLevel';
 
-const GOLD    = '#D4AF37';
-const CRIMSON = '#800020';
-const BG      = '#080B18';
-const OCT     = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
-const PALETTE = ['#8B6F47','#6B7C4A','#CC7755','#4A6B7C','#7C4A6B','#5C6BC0','#4A8A7A','#EF6C00'];
+var GOLD    = '#D4AF37';
+var CRIMSON = '#800020';
+var BG      = '#080B18';
+var OCT     = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var PALETTE = ['#8B6F47','#6B7C4A','#CC7755','#4A6B7C','#7C4A6B','#5C6BC0','#4A8A7A','#EF6C00'];
 
 function avatarColor(name) {
-  return PALETTE[(name?.charCodeAt(0) ?? 0) % PALETTE.length];
+  return PALETTE[(name?.charCodeAt(0)  || 0) % PALETTE.length];
 }
 
 function OctTile({ member, size, isHost, isMuted, stream, showControls, onRemove }) {
-  const { isSpeaking: speaking } = useAudioLevel(stream);
-  const color      = avatarColor(member.display_name || 'A');
-  const initial    = (member.display_name || '?').charAt(0).toUpperCase();
-  const [popover, setPopover] = useState(false);
-  const pressTimer = useRef(null);
+  var { isSpeaking: speaking } = useAudioLevel(stream);
+  var color      = avatarColor(member.display_name || 'A');
+  var initial    = (member.display_name || '?').charAt(0).toUpperCase();
+  var [popover, setPopover] = useState(false);
+  var pressTimer = useRef(null);
 
   function handlePointerDown() {
     if (!showControls) return;
-    pressTimer.current = setTimeout(() => setPopover(true), 600);
+    pressTimer.current = setTimeout(function() { setPopover(true); }, 600);
   }
   function handlePointerUp() {
     clearTimeout(pressTimer.current);
@@ -136,7 +136,7 @@ function OctTile({ member, size, isHost, isMuted, stream, showControls, onRemove
             }}
           >
             <button
-              onClick={() => { onRemove?.(member.user_id); setPopover(false); }}
+              onClick={function() { onRemove?.(member.user_id); setPopover(false); }}
               style={{
                 display: 'block',
                 width: '100%',
@@ -177,9 +177,9 @@ function OctTile({ member, size, isHost, isMuted, stream, showControls, onRemove
 }
 
 function ListenerTile({ member, hasRaisedHand }) {
-  const size  = 52;
-  const color = avatarColor(member.display_name || 'A');
-  const initial = (member.display_name || '?').charAt(0).toUpperCase();
+  var size  = 52;
+  var color = avatarColor(member.display_name || 'A');
+  var initial = (member.display_name || '?').charAt(0).toUpperCase();
 
   return (
     <div className="flex flex-col items-center gap-0.5 relative">
@@ -240,34 +240,34 @@ export default function AudioStageTab({
   peerUserIds,
   onLeave,
 }) {
-  const hostId   = party?.host_id;
-  const isHost   = !!(user?.id && hostId && user.id === hostId);
+  var hostId   = party?.host_id;
+  var isHost   = !!(user?.id && hostId && user.id === hostId);
 
-  const [speakers,   setSpeakers]   = useState(() => new Set(hostId ? [hostId] : []));
-  const [raisedHands, setRaisedHands] = useState(() => new Set());
-  const [isMuted,    setIsMuted]    = useState(false);
+  var [speakers,   setSpeakers]   = useState(function() { return new Set(hostId ? [hostId] : []); });
+  var [raisedHands, setRaisedHands] = useState(function() { return new Set(); });
+  var [isMuted,    setIsMuted]    = useState(false);
 
-  useEffect(() => {
-    if (hostId) setSpeakers(prev => { const next = new Set(prev); next.add(hostId); return next; });
+  useEffect(function() {
+    if (hostId) setSpeakers(function(prev) { var next = new Set(prev); next.add(hostId); return next; });
   }, [hostId]);
 
-  const speakerMembers  = members.filter(m => speakers.has(m.user_id));
-  const listenerMembers = members.filter(m => !speakers.has(m.user_id));
-  const stageCount      = speakers.size;
-  const handCount       = raisedHands.size;
-  const isSelf          = (uid) => user?.id === uid;
-  const selfRaisedHand  = user?.id ? raisedHands.has(user.id) : false;
+  var speakerMembers  = members.filter(m => speakers.has(m.user_id));
+  var listenerMembers = members.filter(m => !speakers.has(m.user_id));
+  var stageCount      = speakers.size;
+  var handCount       = raisedHands.size;
+  var isSelf          = function(uid) { return user && user.id === uid; };
+  var selfRaisedHand  = (user && user.id) ? raisedHands.has(user.id) : false;
 
   function toggleMic() {
-    const track = localStream?.getAudioTracks()[0];
+    var track = localStream?.getAudioTracks()[0];
     if (track) track.enabled = isMuted;
     setIsMuted(v => !v);
   }
 
   function toggleHand() {
     if (!user?.id) return;
-    setRaisedHands(prev => {
-      const next = new Set(prev);
+    setRaisedHands(function(prev) {
+      var next = new Set(prev);
       if (next.has(user.id)) next.delete(user.id);
       else next.add(user.id);
       return next;
@@ -275,31 +275,31 @@ export default function AudioStageTab({
   }
 
   function promoteToStage(userId) {
-    setSpeakers(prev => { const next = new Set(prev); next.add(userId); return next; });
-    setRaisedHands(prev => { const next = new Set(prev); next.delete(userId); return next; });
+    setSpeakers(function(prev) { var next = new Set(prev); next.add(userId); return next; });
+    setRaisedHands(function(prev) { var next = new Set(prev); next.delete(userId); return next; });
   }
 
   function dismissHand(userId) {
-    setRaisedHands(prev => { const next = new Set(prev); next.delete(userId); return next; });
+    setRaisedHands(function(prev) { var next = new Set(prev); next.delete(userId); return next; });
   }
 
   function removeFromStage(userId) {
     if (userId === hostId) return;
-    setSpeakers(prev => { const next = new Set(prev); next.delete(userId); return next; });
+    setSpeakers(function(prev) { var next = new Set(prev); next.delete(userId); return next; });
   }
 
   function getStream(userId) {
     if (isSelf(userId)) return localStream || null;
     if (!remoteStreams || !peerUserIds) return null;
-    for (const [peerId, stream] of remoteStreams) {
+    for (var [peerId, stream] of remoteStreams) {
       if (peerUserIds.get(peerId) === userId) return stream;
     }
     return null;
   }
 
-  const raisedHandQueue = members.filter(m => raisedHands.has(m.user_id) && !speakers.has(m.user_id));
+  var raisedHandQueue = members.filter(m => raisedHands.has(m.user_id) && !speakers.has(m.user_id));
 
-  const sectionLabel = {
+  var sectionLabel = {
     fontSize: 11,
     fontFamily: 'Barlow Condensed, sans-serif',
     fontWeight: 700,
