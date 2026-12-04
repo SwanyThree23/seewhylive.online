@@ -1,17 +1,17 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mic, MicOff, Video, VideoOff, Maximize2, Minimize2, Crown, Link, Radio } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff, Maximize2, Minimize2, Crown, Link, Radio, GripVertical } from 'lucide-react';
 import GuestDestinationsPanel from './GuestDestinationsPanel';
 import GuestStreamingPermissions from './GuestStreamingPermissions';
 import SpeakingIndicator from './SpeakingIndicator';
 import { useVAD } from '../../hooks/useVAD';
 
-const OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
-const GOLD = '#FFB800';
-const CRIMSON = '#FF1564';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var GOLD = '#FFB800';
+var CRIMSON = '#FF1564';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const ROLE_GLOW = {
+var ROLE_GLOW = {
   host:     '#FFB800',
   'co-host':'#FFB800',
   speaker:  '#00FF88',
@@ -19,7 +19,7 @@ const ROLE_GLOW = {
   viewer:   'rgba(255,255,255,0.2)',
 };
 
-const LAYOUTS = [1, 2, 4, 6, 9, 12, 16, 20];
+var LAYOUTS = [1, 2, 4, 6, 9, 12, 16, 20];
 
 function getGridClass(slots) {
   if (slots <= 1) return 'grid-cols-1';
@@ -373,17 +373,17 @@ export default React.memo(function GuestGrid({
               isSpotlight
               isHostBadge={spotlightGuest.user_id === hostId}
               isHostUser={isHost}
-              onSpotlight={() => setSpotlightId(null)}
+              onSpotlight={function() { setSpotlightId(null); }}
               externalSpeaking={activeSpeakers[spotlightGuest.user_id]}
             />
           </div>
           <div className="flex gap-3 overflow-x-auto justify-center pb-1">
-            {speakers.filter(s => s.id !== spotlightId).map(p => (
+            {speakers.filter(function(s) { return s.id !== spotlightId; }).map(function(p) { return (
               <GuestTile key={p.id} participant={p} compact
                 isHostBadge={p.user_id === hostId} isHostUser={isHost}
-                onSpotlight={id => setSpotlightId(id)}
+                onSpotlight={function(id) { setSpotlightId(id); }}
                 externalSpeaking={activeSpeakers[p.user_id]} />
-            ))}
+            ); })}
           </div>
         </div>
       ) : (
@@ -393,12 +393,14 @@ export default React.memo(function GuestGrid({
               <GuestTile key={p.id} participant={p}
                 isHostBadge={p.user_id === hostId}
                 isHostUser={isHost}
-                onSpotlight={id => setSpotlightId(id)}
+                onSpotlight={function(id) { setSpotlightId(id); }}
                 externalSpeaking={activeSpeakers[p.user_id]} />
-            ))}
-            {Array.from({ length: Math.min(empty, 8) }).map((_, i) => (
-              <EmptySlot key={`empty-${i}`} onInvite={onInvite} isHost={isHost} />
-            ))}
+            </div>
+              );
+            })}
+            {Array.from({ length: Math.min(empty, 8) }).map(function(_, i) { return (
+              <EmptySlot key={'empty-' + i} onInvite={onInvite} isHost={isHost} />
+            ); })}
           </AnimatePresence>
         </div>
       )}
@@ -410,13 +412,13 @@ export default React.memo(function GuestGrid({
           <span className="text-[8px] font-black uppercase shrink-0" style={{ ...T, color: 'rgba(255,255,255,0.2)' }}>
             Watching
           </span>
-          {viewers.slice(0, 16).map(v => (
+          {viewers.slice(0, 16).map(function(v) { return (
             <div key={v.id} title={v.user_name}
               className="w-5 h-5 rounded-full shrink-0 flex items-center justify-center text-[7px] font-black text-white"
-              style={{ background: `linear-gradient(135deg, ${CRIMSON}, ${GOLD})` }}>
-              {v.user_name?.charAt(0)?.toUpperCase()}
+              style={{ background: 'linear-gradient(135deg, ' + CRIMSON + ', ' + GOLD + ')' }}>
+              {v.user_name && v.user_name.charAt(0) ? v.user_name.charAt(0).toUpperCase() : '?'}
             </div>
-          ))}
+          ); })}
           {viewers.length > 16 && (
             <span className="text-[8px] shrink-0" style={{ color: 'rgba(255,255,255,0.25)', ...T }}>
               +{viewers.length - 16}

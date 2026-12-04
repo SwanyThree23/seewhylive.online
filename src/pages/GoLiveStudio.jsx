@@ -440,12 +440,19 @@ export default function GoLiveStudio() {
               {/* Step 2: Destinations & stream key */}
               {wizardStep === 2 && (
                 <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 16 }}>
-                  <div style={{ fontSize: 14, fontWeight: 900, color: '#d4af37', marginBottom: 4, fontFamily: 'Barlow Condensed, sans-serif' }}>Stream Key & Destinations</div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <div style={{ fontSize: 14, fontWeight: 900, color: '#d4af37', fontFamily: 'Barlow Condensed, sans-serif' }}>Stream Key & Destinations</div>
+                    <IngressPill streamKey={streamKey} />
+                  </div>
                   <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 12, fontFamily: 'Barlow Condensed, sans-serif' }}>Paste your stream key into OBS, then choose where to broadcast.</div>
-                  <div style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.2)', borderRadius: 8, padding: '10px 12px', marginBottom: 12 }}>
-                    <div style={{ fontSize: 10, color: '#d4af37', marginBottom: 4, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700, letterSpacing: '0.12em' }}>RTMP SERVER</div>
-                    <div style={{ fontSize: 11, color: '#d4af37', fontFamily: 'Share Tech Mono, monospace', wordBreak: 'break-all', marginBottom: 4 }}>{RTMP_URL}</div>
-                    <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', fontFamily: 'Barlow Condensed, sans-serif' }}>Your stream key: Settings → Stream Keys</div>
+                  <div style={{ marginBottom: 12 }}>
+                    <CopyField label="RTMP SERVER URL" value={RTMP_URL} />
+                    <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} />
+                    <button onClick={sendToOBS}
+                      style={{ width: '100%', marginTop: 4, padding: '8px 12px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 12, fontWeight: 900, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                      {React.createElement(Download, { style: { width: 13, height: 13 } })}
+                      Send to OBS (download JSON)
+                    </button>
                   </div>
                   <CheckRow label="🔑 Stream Key Set in OBS" checked={state.checklist.streamKey} onCheck={function() { dispatch({ type: 'CHECK_ITEM', payload: 'streamKey' }); }} onUncheck={function() { dispatch({ type: 'UNCHECK_ITEM', payload: 'streamKey' }); }} />
                   <CheckRow label="📡 RTMP Connection Tested" checked={state.checklist.rtmp} onCheck={function() { dispatch({ type: 'CHECK_ITEM', payload: 'rtmp' }); }} onUncheck={function() { dispatch({ type: 'UNCHECK_ITEM', payload: 'rtmp' }); }} />
