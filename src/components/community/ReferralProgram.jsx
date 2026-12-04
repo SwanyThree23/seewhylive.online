@@ -17,18 +17,19 @@ export default function ReferralProgram({ communityId }) {
   });
 
   var { data: referrals } = useQuery({
-    queryKey: ['userReferrals', user?.id],
-    queryFn: () =>
-      base44.entities.Referral.filter(
-        { referrer_id: user?.id },
+    queryKey: ['userReferrals', user && user.id],
+    queryFn: function() {
+      return base44.entities.Referral.filter(
+        { referrer_id: user && user.id },
         '-created_date'
-      ),
-    enabled: !!user?.id,
+      );
+    },
+    enabled: !!(user && user.id),
   });
 
-  var referralCode = user?.id ? `REF-${user.id.slice(0, 8).toUpperCase()}` : '';
-  var referralLink = `${window.location.origin}?ref=${referralCode}`;
-  var completedReferrals = referrals?.filter(r => r.status === 'completed' || r.status === 'rewarded') || [];
+  var referralCode = (user && user.id) ? 'REF-' + user.id.slice(0, 8).toUpperCase() : '';
+  var referralLink = window.location.origin + '?ref=' + referralCode;
+  var completedReferrals = referrals ? referrals.filter(function(r) { return r.status === 'completed' || r.status === 'rewarded'; }) : [];
 
   var handleCopy = function() {
     navigator.clipboard.writeText(referralLink).then(function() {
@@ -63,7 +64,7 @@ export default function ReferralProgram({ communityId }) {
         <div className="p-2.5 rounded" style={{ background: 'rgba(255,255,255,0.03)' }}>
           <p className="text-[10px] text-white/60 mb-1">Potential</p>
           <p className="text-lg font-black" style={{ color: '#C9A84C' }}>
-            {(referrals?.length || 0) - completedReferrals.length}
+            {(referrals ? referrals.length : 0) - completedReferrals.length}
           </p>
         </div>
       </div>

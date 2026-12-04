@@ -39,14 +39,14 @@ export default function ChallengeCard({ challenge, userParticipation, userId }) 
         base44.entities.Activity.create({
           user_id: userId,
           type: 'challenge_joined',
-          title: `Joined challenge: ${challenge?.title || 'Challenge'}`,
+          title: 'Joined challenge: ' + ((challenge && challenge.title) || 'Challenge'),
         }).catch(function() {});
       }
     },
     onError: function(err, vars, context) {
       setOptimisticJoined(false);
       setJoining(false);
-      if (context?.prevData !== undefined) {
+      if (context && context.prevData !== undefined) {
         queryClient.setQueryData(['challengeParticipation'], context.prevData);
       }
       toast.error('Action failed.');
@@ -55,7 +55,7 @@ export default function ChallengeCard({ challenge, userParticipation, userId }) 
 
   var isParticipating = !!userParticipation || optimisticJoined;
   var progress = userParticipation ? (userParticipation.progress / challenge.goal_value) * 100 : 0;
-  var isCompleted = userParticipation?.completed;
+  var isCompleted = userParticipation && userParticipation.completed;
 
   var statusBadgeStyle = {
     upcoming: { background: 'rgba(212,175,55,0.2)', color: '#D4AF37' },

@@ -77,7 +77,7 @@ export default function RecordingManager({ userId }) {
         base44.entities.Activity.create({
           user_id: userId,
           type: 'clip_created',
-          title: `Uploaded recording: ${recording?.title || 'New Recording'}`,
+          title: 'Uploaded recording: ' + ((recording && recording.title) || 'New Recording'),
         }).catch(function() {});
       }
     },
@@ -280,11 +280,11 @@ export default function RecordingManager({ userId }) {
                       {recording.category}
                     </Badge>
                   )}
-                  {recording.ai_keywords?.slice(0, 2).map(keyword => (
+                  {recording.ai_keywords && recording.ai_keywords.slice(0, 2).map(function(keyword) { return (
                     <Badge key={keyword} variant="secondary" className="text-xs">
                       {keyword}
                     </Badge>
-                  ))}
+                  ); })}
                 </div>
 
                 <div className="flex items-center justify-between text-sm text-muted-foreground">

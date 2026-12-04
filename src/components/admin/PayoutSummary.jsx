@@ -20,7 +20,7 @@ var T = { fontFamily: 'Barlow Condensed, sans-serif' };
  */
 export default function PayoutSummary() {
   var admin = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
-  var isAdmin = admin.data?.role === 'admin';
+  var isAdmin = !!(admin.data && admin.data.role === 'admin');
 
   var orders = useQuery({
     queryKey: ['payoutSummary-orders'],

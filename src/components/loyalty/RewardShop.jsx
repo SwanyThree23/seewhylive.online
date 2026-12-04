@@ -5,19 +5,19 @@ import { ShoppingBag, Zap, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const REWARD_ICONS = {
+var REWARD_ICONS = {
   soundboard: '🔊', song_request: '🎵', pin_message: '📌',
   shoutout: '📣', badge: '🏅', custom_emote: '✨',
   discount_code: '🎟️', exclusive_content: '🔒',
 };
 
-const REWARD_LABELS = {
+var REWARD_LABELS = {
   soundboard: 'Sound Effect', song_request: 'Song Request', pin_message: 'Pin My Message',
   shoutout: 'Shoutout', badge: 'Badge', custom_emote: 'Custom Emote',
   discount_code: 'Discount Code', exclusive_content: 'Exclusive Content',
 };
 
-const INPUT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(7,7,15,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
+var INPUT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(7,7,15,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
 
 export default function RewardShop({ creatorId, roomId, currentUser }) {
   var [redeeming, setRedeeming] = useState(null);

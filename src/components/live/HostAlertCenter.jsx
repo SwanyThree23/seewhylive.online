@@ -10,24 +10,24 @@ export function fireAlert(alert) {
 }
 
 export default function HostAlertCenter() {
-  const [alerts, setAlerts] = useState([]);
-  const [historyLog, setHistoryLog] = useState([]);
-  const [showHistory, setShowHistory] = useState(() => { try { return localStorage.getItem('alert_history_open') === 'true'; } catch { return false; } });
+  var [alerts, setAlerts] = useState([]);
+  var [historyLog, setHistoryLog] = useState([]);
+  var [showHistory, setShowHistory] = useState(function() { try { return localStorage.getItem('alert_history_open') === 'true'; } catch(e) { return false; } });
 
-  useEffect(() => {
-    const handler = (alert) => {
-      setAlerts(prev => [...prev.slice(-3), alert]);
-      setHistoryLog(prev => [alert, ...prev].slice(0, 50));
+  useEffect(function() {
+    var handler = function(alert) {
+      setAlerts(function(prev) { return [...prev.slice(-3), alert]; });
+      setHistoryLog(function(prev) { return [alert, ...prev].slice(0, 50); });
       if (!alert.persistent) {
-        const duration = alert.duration || 5000;
-        setTimeout(() => dismiss(alert.id), duration);
+        var duration = alert.duration || 5000;
+        setTimeout(function() { dismiss(alert.id); }, duration);
       }
     };
     alertListeners.add(handler);
-    return () => alertListeners.delete(handler);
+    return function() { alertListeners.delete(handler); };
   }, []);
 
-  const dismiss = (id) => setAlerts(prev => prev.filter(a => a.id !== id));
+  var dismiss = function(id) { setAlerts(function(prev) { return prev.filter(function(a) { return a.id !== id; }); }); };
 
   const typeStyle = {
     tip: { bg: 'from-yellow-900/90 to-amber-900/70', border: 'border-[#FFB800]', icon: '💰', iconColor: '#FFB800' },

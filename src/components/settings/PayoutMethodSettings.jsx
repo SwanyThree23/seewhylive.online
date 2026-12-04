@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Wallet } from 'lucide-react';
 
-const G = '#ffb800';
+var G = '#ffb800';
 
-const METHODS = [
+var METHODS = [
   { id: 'cashapp', label: 'CashApp', hint: '$cashtag' },
   { id: 'paypal', label: 'PayPal', hint: 'paypal.me link or email' },
   { id: 'venmo', label: 'Venmo', hint: '@venmo-username' },
@@ -16,35 +16,37 @@ const METHODS = [
 ];
 
 export default function PayoutMethodSettings({ user }) {
-  const [method, setMethod] = useState('');
-  const [handle, setHandle] = useState('');
-  const [saving, setSaving] = useState(false);
+  var [method, setMethod] = useState('');
+  var [handle, setHandle] = useState('');
+  var [saving, setSaving] = useState(false);
 
-  const { data: profiles = [], refetch } = useQuery({
-    queryKey: ['my-creator-profile', user?.id],
-    queryFn: () => base44.entities.CreatorProfile.filter({ user_id: user.id }),
-    enabled: !!user?.id,
+  var userId = user && user.id;
+  var queryResult = useQuery({
+    queryKey: ['my-creator-profile', userId],
+    queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: user.id }); },
+    enabled: !!userId,
   });
-  const profile = profiles[0];
+  var profiles = queryResult.data || [];
+  var refetch = queryResult.refetch;
+  var profile = profiles[0];
 
-  useEffect(() => {
+  useEffect(function() {
     if (!profile) return;
     setMethod(profile.payout_method || '');
     setHandle(profile.payout_handle || '');
-  }, [profile?.id, profile?.payout_method, profile?.payout_handle]);
+  }, [profile && profile.id, profile && profile.payout_method, profile && profile.payout_handle]);
 
-  const save = async () => {
+  var save = async function() {
     setSaving(true);
-    const payload = { payout_method: method || undefined, payout_handle: handle.trim() };
+    var payload = { payout_method: method || undefined, payout_handle: handle.trim() };
     try {
       if (profile) {
         await base44.entities.CreatorProfile.update(profile.id, payload);
       } else {
-        await base44.entities.CreatorProfile.create({
+        await base44.entities.CreatorProfile.create(Object.assign({
           user_id: user.id,
-          display_name: user.full_name || user.email,
-          ...payload,
-        });
+          display_name: (user.full_name || user.email),
+        }, payload));
       }
       await refetch();
       toast.success('Tip destination saved');
@@ -54,7 +56,8 @@ export default function PayoutMethodSettings({ user }) {
     setSaving(false);
   };
 
-  const activeHint = METHODS.find((m) => m.id === method)?.hint || 'where viewers send tips';
+  var activeMethodObj = METHODS.find(function(m) { return m.id === method; });
+  var activeHint = (activeMethodObj && activeMethodObj.hint) || 'where viewers send tips';
 
   return (
     <section className="rounded-2xl p-4 space-y-3"
@@ -71,23 +74,23 @@ export default function PayoutMethodSettings({ user }) {
       </p>
 
       <div className="grid grid-cols-3 gap-1.5">
-        {METHODS.map((m) => (
-          <button key={m.id} onClick={() => setMethod(m.id)} aria-pressed={method === m.id}
+        {METHODS.map(function(m) { return (
+          <button key={m.id} onClick={function() { setMethod(m.id); }} aria-pressed={method === m.id}
             className="px-2 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
             style={{
               background: method === m.id ? 'rgba(255,184,0,0.18)' : 'rgba(255,255,255,0.04)',
-              border: `1px solid ${method === m.id ? G : 'rgba(255,255,255,0.08)'}`,
+              border: '1px solid ' + (method === m.id ? G : 'rgba(255,255,255,0.08)'),
               color: method === m.id ? G : 'rgba(255,255,255,0.6)',
               fontFamily: 'Barlow Condensed, sans-serif',
             }}>
             {m.label}
           </button>
-        ))}
+        ); })}
       </div>
 
       <input
         value={handle}
-        onChange={(e) => setHandle(e.target.value)}
+        onChange={function(e) { setHandle(e.target.value); }}
         placeholder={activeHint}
         className="w-full px-3 py-2.5 rounded-xl text-sm bg-white/5 border border-white/10 text-white outline-none"
       />

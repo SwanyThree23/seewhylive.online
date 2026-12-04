@@ -42,15 +42,15 @@ function SimulatedCamera({ user }) {
         transition={{ duration: 2.5, repeat: Infinity }}
         className="w-20 h-20 rounded-full overflow-hidden mb-3"
         style={{ border: `2px solid ${GOLD}` }}>
-        {user?.avatar_url
+        {(user && user.avatar_url)
           ? <img src={user.avatar_url} className="w-full h-full object-cover" alt="" />
           : <div className="w-full h-full flex items-center justify-center text-2xl font-black"
               style={{ background: BURGUNDY, color: GOLD, fontFamily: 'Barlow Condensed, sans-serif' }}>
-              {(user?.full_name || user?.email || 'U')[0].toUpperCase()}
+              {((user && user.full_name) || (user && user.email) || 'U')[0].toUpperCase()}
             </div>}
       </motion.div>
       <p className="text-sm font-bold" style={{ color: 'rgba(255,255,255,0.6)', fontFamily: 'Barlow Condensed, sans-serif' }}>
-        {user?.full_name || user?.email || 'You'}
+        {(user && user.full_name) || (user && user.email) || 'You'}
       </p>
       <p className="text-[11px] mt-1 uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.2)' }}>Camera Preview</p>
     </div>
@@ -86,12 +86,12 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
   var RES = { '360p': { width: 640, height: 360 }, '480p': { width: 854, height: 480 }, '720p': { width: 1280, height: 720 }, '1080p': { width: 1920, height: 1080 } };
 
   var startCamera = async function(opts = {}) {
-    if (!navigator.mediaDevices?.getUserMedia) { setIsSim(true); setCameraOn(true); setMicOn(true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setIsSim(true); setCameraOn(true); setMicOn(true); return; }
     var camId = opts.camId  || selectedCam;
     var micId = opts.micId  || selectedMic;
     var res = RES[opts.resolution  || resolution] || RES['720p'];
     try {
-      streamRef.current?.getTracks().forEach(t => t.stop());
+      if (streamRef.current) { streamRef.current.getTracks().forEach(function(t) { t.stop(); }); }
       var stream = await navigator.mediaDevices.getUserMedia({
         video: { ...res, ...(camId ? { deviceId: { ideal: camId } } : {}) },
         audio: { echoCancellation: true, noiseSuppression: true, ...(micId ? { deviceId: { ideal: micId } } : {}) },
@@ -117,7 +117,7 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
       setCameraOn(true);
       setMicOn(true);
       setPermDenied(false);
-      onStreamReady?.(stream);
+      if (onStreamReady) { onStreamReady(stream); }
     } catch (err) {
       if (err.name === 'NotAllowedError') { setPermDenied(true); }
       else { setIsSim(true); setCameraOn(true); setMicOn(true); }
@@ -130,36 +130,36 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
 
   var flipCamera = function() {
     if (cameras.length < 2) { startCamera(); return; }
-    var idx = cameras.findIndex(c => c.deviceId === selectedCam);
+    var idx = cameras.findIndex(function(c) { return c.deviceId === selectedCam; });
     var next = cameras[(idx + 1) % cameras.length];
     setSelectedCam(next.deviceId);
     startCamera({ camId: next.deviceId });
   };
 
   var stopCamera = function() {
-    streamRef.current?.getTracks().forEach(t => t.stop());
+    if (streamRef.current) { streamRef.current.getTracks().forEach(function(t) { t.stop(); }); }
     streamRef.current = null;
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     analyserRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
     setCameraOn(false);
     setMicLevel(0);
-    onStreamReady?.(null);
+    if (onStreamReady) { onStreamReady(null); }
   };
 
 
   // Auto-start camera on mount so the preview isn't stuck black
   useEffect(function() {
     startCamera();
-    return function() { streamRef.current?.getTracks().forEach(t => t.stop()); };
+    return function() { if (streamRef.current) { streamRef.current.getTracks().forEach(function(t) { t.stop(); }); } };
    
   }, []);
   var toggleCamera = function() { cameraOn ? stopCamera() : startCamera(); };
   var toggleMic = function() {
-    if (isSim) { setMicOn(m => !m); return; }
-    var tracks = streamRef.current?.getAudioTracks() || [];
+    if (isSim) { setMicOn(function(m) { return !m; }); return; }
+    var tracks = (streamRef.current && streamRef.current.getAudioTracks()) || [];
     tracks.forEach(function(t) { t.enabled = !micOn; });
-    setMicOn(m => !m);
+    setMicOn(function(m) { return !m; });
   };
 
   var testSpeaker = function() {
@@ -174,7 +174,7 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
   };
 
   useEffect(function() {
-    onDeviceState?.({ cameraOn, micOn, networkQuality, netLabel, isSim });
+    if (onDeviceState) { onDeviceState({ cameraOn, micOn, networkQuality, netLabel, isSim }); }
   }, [cameraOn, micOn, networkQuality, netLabel]);
 
   useEffect(function() { return function() { stopCamera(); }; }, []);
@@ -204,12 +204,12 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
               : <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
                   <div className="w-16 h-16 rounded-full overflow-hidden mb-1"
                     style={{ border: `2px solid rgba(212,175,55,0.3)` }}>
-                    {user?.avatar_url
+                    {(user && user.avatar_url)
                       ? <img src={user.avatar_url} className="w-full h-full object-cover" alt="" />
                       : <div className="w-full h-full flex items-center justify-center text-xl font-black"
-                          style={{ background: BURGUNDY, color: GOLD }}>{(user?.full_name || 'U')[0]}</div>}
+                          style={{ background: BURGUNDY, color: GOLD }}>{((user && user.full_name) || 'U')[0]}</div>}
                   </div>
-                  <p className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>{user?.full_name || 'Camera Off'}</p>
+                  <p className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>{(user && user.full_name) || 'Camera Off'}</p>
                 </div>
         )}
 

@@ -44,10 +44,10 @@ export default function TopSupportersList({ creatorId, limit = 5 }) {
         count: prev.count + 1,
       });
     };
-    tips.forEach(t => bump(t.sender_id, t.sender_name, Number(t.amount_usd) || 0));
-    gifts.forEach(g => bump(g.sender_id, null, g.usd_value || 0));
+    tips.forEach(function(t) { bump(t.sender_id, t.sender_name, Number(t.amount_usd) || 0); });
+    gifts.forEach(function(g) { bump(g.sender_id, null, g.usd_value || 0); });
     return [...map.values()]
-      .map(s => ({ ...s, name: s.name || `Supporter ${s.id.slice(-4)}` }))
+      .map(function(s) { return ({ ...s, name: s.name || ('Supporter ' + s.id.slice(-4)) }); })
       .sort(function(a, b) { return b.total - a.total; })
       .slice(0, limit);
   }, [tips, gifts, limit]);

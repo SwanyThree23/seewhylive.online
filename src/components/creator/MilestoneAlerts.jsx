@@ -88,11 +88,11 @@ export default function MilestoneAlerts({ creatorId, userId, roomId }) {
     });
 
     if (newMilestones.length > 0) {
-      var newKeys = newMilestones.map(m => m.key);
+      var newKeys = newMilestones.map(function(m) { return m.key; });
       var updatedShown = [...shown, ...newKeys];
       setShown(updatedShown);
       localStorage.setItem('shownMilestones', JSON.stringify(updatedShown));
-      setQueue(prev => [...prev, ...newMilestones]);
+      setQueue(function(prev) { return [...prev, ...newMilestones]; });
       newMilestones.forEach(function(m) {
         base44.entities.Activity.create({
           user_id: creatorId,
@@ -121,7 +121,7 @@ export default function MilestoneAlerts({ creatorId, userId, roomId }) {
             <MilestoneToast
               key={current.key}
               milestone={current}
-              onDismiss={() => setCurrent(null)}
+              onDismiss={function() { setCurrent(null); }}
             />
           </div>
         )}

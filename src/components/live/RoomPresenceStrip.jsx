@@ -12,9 +12,9 @@ function initials(name) {
  * every device as people arrive and leave.
  */
 export default function RoomPresenceStrip({ roomId, user }) {
-  const { watchers, count } = useRoomPresence(roomId, user);
-  const [open, setOpen] = useState(false);
-  const stack = watchers.slice(0, 3);
+  var { watchers, count } = useRoomPresence(roomId, user);
+  var [open, setOpen] = useState(false);
+  var stack = watchers.slice(0, 3);
 
   return (
     <div className="relative">

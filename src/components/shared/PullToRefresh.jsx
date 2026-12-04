@@ -1,22 +1,13 @@
 import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 
-const GOLD = '#FFB800';
+var GOLD = '#FFB800';
 
-/**
- * Reusable pull-to-refresh wrapper.
- * Attaches touch-drag handlers to its wrapper (only fires when the page is
- * scrolled to the top), renders a gold refresh indicator, and calls onRefresh
- * on release past the threshold. Does not create a new scroll container, so
- * sticky headers and the app's window-level scrolling keep working.
- *
- * onRefresh may return a Promise; the spinner spins until it resolves.
- */
 export default function PullToRefresh({ onRefresh, children, threshold = 80, maxPull = 120 }) {
-  const [pullY, setPullY] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
-  const startY = useRef(0);
-  const pulling = useRef(false);
+  var [pullY, setPullY] = useState(0);
+  var [refreshing, setRefreshing] = useState(false);
+  var startY = useRef(0);
+  var pulling = useRef(false);
 
   function onTouchStart(e) {
     if (window.scrollY > 0) { pulling.current = false; return; }
@@ -25,7 +16,7 @@ export default function PullToRefresh({ onRefresh, children, threshold = 80, max
   }
   function onTouchMove(e) {
     if (!pulling.current || window.scrollY > 0) return;
-    const dy = e.touches[0].clientY - startY.current;
+    var dy = e.touches[0].clientY - startY.current;
     if (dy > 0) {
       e.preventDefault();
       setPullY(Math.min(dy * 0.45, maxPull));
@@ -37,7 +28,7 @@ export default function PullToRefresh({ onRefresh, children, threshold = 80, max
     if (pullY >= threshold && !refreshing) {
       setRefreshing(true);
       setPullY(threshold);
-      try { await onRefresh?.(); } catch {}
+      try { if (onRefresh) await onRefresh(); } catch {}
       setRefreshing(false);
     }
     setPullY(0);
@@ -52,7 +43,7 @@ export default function PullToRefresh({ onRefresh, children, threshold = 80, max
           <motion.div
             animate={refreshing ? { rotate: 360 } : { rotate: pullY * 4 }}
             transition={refreshing ? { repeat: Infinity, duration: 0.6, ease: 'linear' } : {}}
-            style={{ width: 28, height: 28, borderRadius: '50%', border: `2px solid rgba(255,184,0,0.3)`, borderTopColor: GOLD }}
+            style={{ width: 28, height: 28, borderRadius: '50%', border: '2px solid rgba(255,184,0,0.3)', borderTopColor: GOLD }}
           />
         )}
       </motion.div>

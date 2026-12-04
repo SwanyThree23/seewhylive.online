@@ -37,7 +37,7 @@ function AddSpotlightModal({ communityId, onClose }) {
         <label style={lbl}>Member</label>
         <select style={{...inp,cursor:'pointer'}} value={form.user_id} onChange={e=>{
           var m=members.find(m=>m.user_id===e.target.value);
-          setForm(f=>({...f,user_id:e.target.value,user_name:m?.user_name||''}));
+          setForm(function(f) { return ({...f,user_id:e.target.value,user_name:(m && m.user_name)||''}); });
         }}>
           <option value="">Select member…</option>
           {members.map(m=><option key={m.user_id} value={m.user_id}>{m.user_name||m.user_id}</option>)}

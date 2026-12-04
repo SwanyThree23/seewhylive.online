@@ -23,9 +23,9 @@ import BrandChyron from '@/components/live/BrandChyron';
 import SignalBars from '@/components/live/SignalBars';
 
 // Secondary overlay components — lazy-loaded so they don't bloat the initial bundle
-const GlobalSearch    = lazy(() => import('@/components/shared/GlobalSearch'));
-const GlobalChatWidget = lazy(() => import('@/components/live/GlobalChatWidget'));
-const SwanyBotWidget  = lazy(() => import('@/components/guide/ARIAWidget'));
+var GlobalSearch    = lazy(function() { return import('@/components/shared/GlobalSearch'); });
+var GlobalChatWidget = lazy(function() { return import('@/components/live/GlobalChatWidget'); });
+var SwanyBotWidget  = lazy(function() { return import('@/components/guide/ARIAWidget'); });
 
 // ── 5 Bottom Nav Tabs ──────────────────────────────────────────────────────
 var BOTTOM_NAV = [

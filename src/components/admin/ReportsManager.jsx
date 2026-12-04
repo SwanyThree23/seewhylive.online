@@ -145,7 +145,7 @@ export default function ReportsManager({ communityId, userId }) {
                   <p style={{ fontSize:13, color:'rgba(255,255,255,0.5)', margin:0 }}>{report.description}</p>
                 </div>
 
-                {selectedReport?.id === report.id ? (
+                {(selectedReport && selectedReport.id === report.id) ? (
                   <div style={{ display:'flex', flexDirection:'column', gap:12, borderTop:'1px solid rgba(255,255,255,0.08)', paddingTop:12 }}>
                     <div>
                       <label style={LABEL_STYLE}>Action Taken</label>

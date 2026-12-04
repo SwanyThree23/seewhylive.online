@@ -164,7 +164,7 @@ export default function ChallengeAnalytics({ communityId }) {
             <div>
               <p style={{ fontWeight:600, color:'#C9A84C', margin:'0 0 2px' }}>Most Popular Challenge</p>
               <p style={{ fontSize:13, color:'#D4AF37', margin:0 }}>
-                {challengeStats[0]?.title || 'N/A'} with {challengeStats[0]?.participantCount || 0} participants
+                {(challengeStats[0] && challengeStats[0].title) || 'N/A'} with {(challengeStats[0] && challengeStats[0].participantCount) || 0} participants
               </p>
             </div>
           </div>

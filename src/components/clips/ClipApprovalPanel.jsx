@@ -119,7 +119,7 @@ export default function ClipApprovalPanel({ creatorId }) {
           <div className="divide-y" style={{ borderColor: 'var(--bd)' }}>
             {visible.map(function(clip) {
               var mine = clip.clipped_by_id === creatorId;
-              var busy = moderate.isPending && moderate.variables?.id === clip.id;
+              var busy = moderate.isPending && !!(moderate.variables && moderate.variables.id === clip.id);
               return (
                 <div key={clip.id} className="px-4 py-3">
                   <div className="flex items-start justify-between gap-2">

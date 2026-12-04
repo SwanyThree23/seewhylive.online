@@ -53,20 +53,20 @@ export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
   });
 
   var chartData = buckets.map(function(date) {
-    var a = analytics?.find(r => new Date(r.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date);
-    return { date, viewers: a?.viewer_count || 0 };
+    var a = analytics && analytics.find(function(r) { return new Date(r.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date; });
+    return { date, viewers: (a && a.viewer_count) || 0 };
   });
 
   var earningsData = buckets.map(function(date) {
-    var dayTips = tips.filter(t => new Date(t.created_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date);
-    var daySubs = subs.filter(s => new Date(s.created_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date);
+    var dayTips = tips.filter(function(t) { return new Date(t.created_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date; });
+    var daySubs = subs.filter(function(s) { return new Date(s.created_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date; });
     var tipTotal = dayTips.reduce(function(s, t) { return s + (t.amount_usd || 0); }, 0);
     var subTotal = daySubs.reduce(function(s, sub) { return s + (sub.amount || 0); }, 0);
     return { date, tips: +tipTotal.toFixed(2), subs: +subTotal.toFixed(2), total: +(tipTotal + subTotal).toFixed(2) };
   });
 
   var followerData = buckets.map(function(date, i) {
-    var activeSubs = subs.filter(s => new Date(s.created_date) <= new Date()).length;
+    var activeSubs = subs.filter(function(s) { return new Date(s.created_date) <= new Date(); }).length;
     var cumulative = Math.round((activeSubs / days) * (i + 1));
     return { date, subscribers: cumulative };
   });

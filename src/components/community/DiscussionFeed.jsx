@@ -31,7 +31,7 @@ export default function DiscussionFeed({ communityId }) {
 
   var createPostMutation = useMutation({
     mutationFn: async function(content) {
-      if (!user?.id) throw new Error('Not authenticated');
+      if (!user || !user.id) throw new Error('Not authenticated');
       return base44.entities.Discussion.create({
         community_id: communityId,
         user_id: user.id,
@@ -43,11 +43,11 @@ export default function DiscussionFeed({ communityId }) {
     onSuccess: function(post) {
       queryClient.invalidateQueries({ queryKey: ['communityDiscussions', communityId] });
       setNewPost('');
-      if (user?.id) {
+      if (user && user.id) {
         base44.entities.Activity.create({
           user_id: user.id,
           type: 'milestone',
-          title: `Posted in community discussion`,
+          title: 'Posted in community discussion',
         }).catch(function() {});
       }
     },
@@ -56,7 +56,7 @@ export default function DiscussionFeed({ communityId }) {
   return (
     <div className="space-y-4">
       {/* New Post */}
-      {user?.id && (
+      {user && user.id && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -97,7 +97,7 @@ export default function DiscussionFeed({ communityId }) {
 
       {/* Discussions */}
       <div className="space-y-3">
-        {discussions?.map(function(post, idx) { return (
+        {discussions && discussions.map(function(post, idx) { return (
           <motion.div
             key={post.id}
             initial={{ opacity: 0, y: 10 }}
