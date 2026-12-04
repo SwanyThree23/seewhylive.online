@@ -11,30 +11,32 @@ var BORDER = 'rgba(255,184,0,0.18)';
 export default function AudienceInsights({ creatorId }) {
   var { data: followers } = useQuery({
     queryKey: ['creatorFollowers', creatorId],
-    queryFn: () =>
-      base44.entities.Follow.filter(
+    queryFn: function() {
+      return base44.entities.Follow.filter(
         { following_id: creatorId },
         '-created_date',
         500
-      ),
+      );
+    },
     enabled: !!creatorId,
   });
 
   var { data: subscribers } = useQuery({
     queryKey: ['creatorSubscribers', creatorId],
-    queryFn: () =>
-      base44.entities.ViewerSubscription.filter(
+    queryFn: function() {
+      return base44.entities.ViewerSubscription.filter(
         { creator_id: creatorId },
         '-created_date',
         500
-      ),
+      );
+    },
     enabled: !!creatorId,
   });
 
   var insights = {
-    followers: followers?.length || 0,
-    subscribers: subscribers?.length || 0,
-    retention: subscribers?.length && followers?.length ? Math.round((subscribers.length / followers.length) * 100) : 0,
+    followers: (followers && followers.length) || 0,
+    subscribers: (subscribers && subscribers.length) || 0,
+    retention: (subscribers && subscribers.length) && (followers && followers.length) ? Math.round((subscribers.length / followers.length) * 100) : 0,
     avgEngagement: 0,
   };
 

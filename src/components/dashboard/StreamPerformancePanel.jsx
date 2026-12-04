@@ -125,7 +125,7 @@ export default function StreamPerformancePanel({ creatorId }) {
                     <Tooltip
                       contentStyle={{ background: 'var(--cd)', border: '1px solid var(--bd)', borderRadius: 8, fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12 }}
                       labelStyle={{ color: '#5A5A7A' }}
-                      formatter={(v) => [`${v} min`, 'Length']}
+                      formatter={function(v) { return [v + ' min', 'Length']; }}
                     />
                     <Line type="monotone" dataKey="minutes" stroke={CYAN} strokeWidth={2} dot={{ r: 2, fill: CYAN }} activeDot={{ r: 4 }} />
                   </LineChart>

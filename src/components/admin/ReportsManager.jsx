@@ -89,8 +89,8 @@ export default function ReportsManager({ communityId, userId }) {
     });
   };
 
-  var pendingReports = reports.filter(r => r.status === 'pending' || r.status === 'under_review');
-  var resolvedReports = reports.filter(r => r.status === 'resolved' || r.status === 'dismissed');
+  var pendingReports = reports.filter(function(r) { return r.status === 'pending' || r.status === 'under_review'; });
+  var resolvedReports = reports.filter(function(r) { return r.status === 'resolved' || r.status === 'dismissed'; });
 
   var resolvedTodayCount = resolvedReports.filter(function(r) {
     var date = r.reviewed_at ? new Date(r.reviewed_at) : null;
@@ -149,7 +149,7 @@ export default function ReportsManager({ communityId, userId }) {
                   <div style={{ display:'flex', flexDirection:'column', gap:12, borderTop:'1px solid rgba(255,255,255,0.08)', paddingTop:12 }}>
                     <div>
                       <label style={LABEL_STYLE}>Action Taken</label>
-                      <select style={SELECT_STYLE} value={actionTaken} onChange={e => setActionTaken(e.target.value)}>
+                      <select style={SELECT_STYLE} value={actionTaken} onChange={function(e) { setActionTaken(e.target.value); }}>
                         <option value="">Select action</option>
                         <option value="warning_issued">Warning Issued</option>
                         <option value="user_muted">User Muted</option>
@@ -164,20 +164,20 @@ export default function ReportsManager({ communityId, userId }) {
                       <textarea
                         style={TEXTAREA_STYLE}
                         value={resolutionNotes}
-                        onChange={(e) => setResolutionNotes(e.target.value)}
+                        onChange={function(e) { setResolutionNotes(e.target.value); }}
                         placeholder="Add notes about your decision..."
                         rows={3}
                       />
                     </div>
 
                     <div style={{ display:'flex', gap:8 }}>
-                      <button style={btnPrimary} onClick={() => handleResolve(report, 'resolved')}>Resolve</button>
-                      <button style={btnOutline} onClick={() => handleResolve(report, 'dismissed')}>Dismiss</button>
-                      <button style={btnGhost} onClick={() => setSelectedReport(null)}>Cancel</button>
+                      <button style={btnPrimary} onClick={function() { handleResolve(report, 'resolved'); }}>Resolve</button>
+                      <button style={btnOutline} onClick={function() { handleResolve(report, 'dismissed'); }}>Dismiss</button>
+                      <button style={btnGhost} onClick={function() { setSelectedReport(null); }}>Cancel</button>
                     </div>
                   </div>
                 ) : (
-                  <button style={btnPrimary} onClick={() => setSelectedReport(report)}>Review Report</button>
+                  <button style={btnPrimary} onClick={function() { setSelectedReport(report); }}>Review Report</button>
                 )}
               </div>
             ); })

@@ -30,7 +30,7 @@ export default function AddFromMyClips({ creatorId, onClose }) {
         { clipped_by_id: creatorId },
         { sort: '-created_date', limit: 40 }
       );
-      return (res.items || []).filter(c => c.approval_status !== 'removed');
+      return (res.items || []).filter(function(c) { return c.approval_status !== 'removed'; });
     },
     enabled: !!creatorId,
   });
@@ -123,7 +123,7 @@ export default function AddFromMyClips({ creatorId, onClose }) {
             <div className="px-4 py-3 space-y-2" style={{ borderTop: '1px solid var(--bd)' }}>
               <input
                 value={title}
-                onChange={e => setTitle(e.target.value)}
+                onChange={function(e) { setTitle(e.target.value); }}
                 placeholder="Title for the added clip"
                 className="w-full rounded-lg px-3 py-2 outline-none"
                 style={{ ...COND, fontSize: 14, background: 'rgba(255,255,255,0.05)', border: '1px solid var(--bd)', color: 'var(--tx)' }}

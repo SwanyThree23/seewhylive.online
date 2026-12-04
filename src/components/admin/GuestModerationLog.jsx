@@ -21,7 +21,7 @@ export default function GuestModerationLog() {
     queryKey: ['guestModerationLogs'],
     queryFn: function() { return base44.entities.GuestModerationLog.list('-created_date', 100); },
   });
-  var filtered = filter === 'all' ? logs : logs.filter(l => l.action === filter);
+  var filtered = filter === 'all' ? logs : logs.filter(function(l) { return l.action === filter; });
 
   return (
     <div className="rounded-2xl p-4" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.1)' }}>
@@ -37,7 +37,7 @@ export default function GuestModerationLog() {
           var active = filter === a.id;
           var Ico = a.icon;
           return (
-            <button key={a.id} onClick={() => setFilter(a.id)}
+            <button key={a.id} onClick={function() { setFilter(a.id); }}
               className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center gap-1"
               style={{ background: active ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)', border: `1px solid ${active ? G + '88' : 'rgba(255,255,255,0.08)'}`, color: active ? G : 'rgba(255,255,255,0.5)', ...T, cursor: 'pointer' }}>
               <Ico className="w-3 h-3" /> {a.label}
@@ -52,7 +52,7 @@ export default function GuestModerationLog() {
       ) : (
         <div className="space-y-1 max-h-96 overflow-y-auto">
           {filtered.map(function(l) {
-            var a = ACTIONS.find(x => x.id === l.action) || { color: 'rgba(255,255,255,0.5)', icon: Shield };
+            var a = ACTIONS.find(function(x) { return x.id === l.action; }) || { color: 'rgba(255,255,255,0.5)', icon: Shield };
             var Ico = a.icon;
             return (
               <div key={l.id} className="flex items-center gap-2.5 px-3 py-2 rounded-xl" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>

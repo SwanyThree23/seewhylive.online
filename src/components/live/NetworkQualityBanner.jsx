@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { WifiOff, Wifi, X, RefreshCw } from 'lucide-react';
-
-export default function NetworkQualityBanner({ quality, rtt }) {
+export default function NetworkQualityBanner({
+  quality,
+  rtt
+}) {
   var [dismissed, setDismissed] = useState(false);
   var [retryCountdown, setRetryCountdown] = useState(null);
   var [prevQuality, setPrevQuality] = useState(null);
   var countdownRef = useRef(null);
-
-  useEffect(function() {
-    if (quality === 'excellent' || quality === 'good' || quality === 'fair' ||
-        (quality === 'poor' && prevQuality === 'offline')) {
+  useEffect(function () {
+    if (quality === 'excellent' || quality === 'good' || quality === 'fair' || quality === 'poor' && prevQuality === 'offline') {
       setDismissed(false);
       setRetryCountdown(null);
       clearInterval(countdownRef.current);
@@ -19,8 +19,8 @@ export default function NetworkQualityBanner({ quality, rtt }) {
       // Start 30s auto-retry countdown
       setRetryCountdown(30);
       clearInterval(countdownRef.current);
-      countdownRef.current = setInterval(function() {
-        setRetryCountdown(function(c) {
+      countdownRef.current = setInterval(function () {
+        setRetryCountdown(function (c) {
           if (c <= 1) {
             clearInterval(countdownRef.current);
             window.location.reload();
@@ -31,60 +31,61 @@ export default function NetworkQualityBanner({ quality, rtt }) {
       }, 1000);
     }
     setPrevQuality(quality);
-    return () => clearInterval(countdownRef.current);
+    return function () {
+      return clearInterval(countdownRef.current);
+    };
   }, [quality]);
-
   var isVisible = !dismissed && (quality === 'poor' || quality === 'offline');
-
   var isOffline = quality === 'offline';
-  var bg     = isOffline ? 'rgba(255,21,100,0.95)' : 'rgba(192,80,0,0.92)';
+  var bg = isOffline ? 'rgba(255,21,100,0.95)' : 'rgba(192,80,0,0.92)';
   var border = isOffline ? 'rgba(255,32,64,0.6)' : 'rgba(212,130,0,0.5)';
-  var color  = '#fff';
+  var color = '#fff';
+  var contextMsg = prevQuality && prevQuality !== quality && prevQuality !== 'offline' && prevQuality !== 'poor' ? ` (was ${prevQuality})` : '';
+  return <AnimatePresence>
+      {isVisible && <motion.div className="fixed top-0 inset-x-0 z-[100] flex items-center gap-3 px-4 py-2.5" style={{
+      background: bg,
+      borderBottom: `1px solid ${border}`,
+      color
+    }} initial={{
+      y: -56,
+      opacity: 0
+    }} animate={{
+      y: 0,
+      opacity: 1
+    }} exit={{
+      y: -56,
+      opacity: 0
+    }} transition={{
+      type: 'spring',
+      damping: 24,
+      stiffness: 280
+    }}>
+          {isOffline ? <WifiOff className="w-4 h-4 shrink-0" style={{
+        color: '#ffaaaa'
+      }} /> : <Wifi className="w-4 h-4 shrink-0" style={{
+        color: '#ffd080'
+      }} />}
 
-  var contextMsg = prevQuality && prevQuality !== quality && prevQuality !== 'offline' && prevQuality !== 'poor'
-    ? ` (was ${prevQuality})`
-    : '';
-
-  return (
-    <AnimatePresence>
-      {isVisible && (
-        <motion.div
-          className="fixed top-0 inset-x-0 z-[100] flex items-center gap-3 px-4 py-2.5"
-          style={{ background: bg, borderBottom: `1px solid ${border}`, color }}
-          initial={{ y: -56, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -56, opacity: 0 }}
-          transition={{ type: 'spring', damping: 24, stiffness: 280 }}
-        >
-          {isOffline
-            ? <WifiOff className="w-4 h-4 shrink-0" style={{ color: '#ffaaaa' }} />
-            : <Wifi className="w-4 h-4 shrink-0" style={{ color: '#ffd080' }} />}
-
-          <span className="text-sm font-bold flex-1" style={{ fontFamily: 'Barlow Condensed, sans-serif' }}>
-            {isOffline
-              ? `No internet connection${retryCountdown != null ? ` — retrying in ${retryCountdown}s` : ' — reconnecting…'}`
-              : `Weak connection${rtt != null ? ` (${Math.round(rtt)}ms RTT)` : ''}${contextMsg} — stream quality may be affected`}
+          <span className="text-sm font-bold flex-1" style={{
+        fontFamily: 'Barlow Condensed, sans-serif'
+      }}>
+            {isOffline ? `No internet connection${retryCountdown != null ? ` — retrying in ${retryCountdown}s` : ' — reconnecting…'}` : `Weak connection${rtt != null ? ` (${Math.round(rtt)}ms RTT)` : ''}${contextMsg} — stream quality may be affected`}
           </span>
 
-          {isOffline && (
-            <button
-              onClick={() => window.location.reload()}
-              className="flex items-center gap-1 px-2 py-1 rounded text-xs font-bold opacity-90 hover:opacity-100 transition-opacity shrink-0"
-              style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.3)' }}
-            >
+          {isOffline && <button onClick={function () {
+        return window.location.reload();
+      }} className="flex items-center gap-1 px-2 py-1 rounded text-xs font-bold opacity-90 hover:opacity-100 transition-opacity shrink-0" style={{
+        background: 'rgba(255,255,255,0.15)',
+        border: '1px solid rgba(255,255,255,0.3)'
+      }}>
               <RefreshCw className="w-3 h-3" /> Retry
-            </button>
-          )}
+            </button>}
 
-          <button
-            onClick={() => setDismissed(true)}
-            className="flex items-center justify-center w-6 h-6 rounded opacity-70 hover:opacity-100 transition-opacity shrink-0"
-            aria-label="Dismiss"
-          >
+          <button onClick={function () {
+        return setDismissed(true);
+      }} className="flex items-center justify-center w-6 h-6 rounded opacity-70 hover:opacity-100 transition-opacity shrink-0" aria-label="Dismiss">
             <X className="w-3.5 h-3.5" />
           </button>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
+        </motion.div>}
+    </AnimatePresence>;
 }

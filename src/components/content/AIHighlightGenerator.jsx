@@ -177,9 +177,9 @@ Generate highlight segments with:
                     <Play className="w-3 h-3 mr-1" />
                     Preview
                   </Button>
-                  <Button 
-                    size="sm" 
-                    onClick={() => saveHighlight(highlight)}
+                  <Button
+                    size="sm"
+                    onClick={function() { saveHighlight(highlight); }}
                     disabled={createHighlightMutation.isPending}
                   >
                     Save Highlight

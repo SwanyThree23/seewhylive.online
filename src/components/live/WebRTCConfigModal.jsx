@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, Mic, Volume2 } from "lucide-react";
-
 var DEFAULTS = {
   codec: "H264",
   resolution: "1080p",
@@ -9,115 +8,123 @@ var DEFAULTS = {
   bitrate: 4500,
   noiseSuppression: true,
   echoCancellation: true,
-  videoBitratePriority: false,
+  videoBitratePriority: false
 };
-
-var CODECS = [
-  { id: "H264", label: "H.264", desc: "Best compatibility, hardware-accelerated" },
-  { id: "VP8",  label: "VP8",   desc: "Open standard, good quality" },
-  { id: "VP9",  label: "VP9",   desc: "Better compression, slightly more CPU" },
-  { id: "AV1",  label: "AV1",   desc: "Best quality, highest CPU use" },
-];
-
+var CODECS = [{
+  id: "H264",
+  label: "H.264",
+  desc: "Best compatibility, hardware-accelerated"
+}, {
+  id: "VP8",
+  label: "VP8",
+  desc: "Open standard, good quality"
+}, {
+  id: "VP9",
+  label: "VP9",
+  desc: "Better compression, slightly more CPU"
+}, {
+  id: "AV1",
+  label: "AV1",
+  desc: "Best quality, highest CPU use"
+}];
 var RESOLUTIONS = ["720p", "1080p", "1440p", "4K"];
-var FRAMERATES  = [24, 30, 60];
-
-function Pill({ selected, onClick, children }) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        border: selected ? "1px solid #FFB800" : "1px solid rgba(255,255,255,0.12)",
-        background: selected ? "rgba(255,184,0,0.12)" : "rgba(255,255,255,0.05)",
-        color: selected ? "#FFB800" : "rgba(255,255,255,0.5)",
-      }}
-      className="rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-150 focus:outline-none"
-    >
+var FRAMERATES = [24, 30, 60];
+function Pill({
+  selected,
+  onClick,
+  children
+}) {
+  return <button onClick={onClick} style={{
+    border: selected ? "1px solid #FFB800" : "1px solid rgba(255,255,255,0.12)",
+    background: selected ? "rgba(255,184,0,0.12)" : "rgba(255,255,255,0.05)",
+    color: selected ? "#FFB800" : "rgba(255,255,255,0.5)"
+  }} className="rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-150 focus:outline-none">
       {children}
-    </button>
-  );
+    </button>;
 }
-
-function CodecPill({ codec, selected, onClick }) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        border: selected ? "1px solid #FFB800" : "1px solid rgba(255,255,255,0.12)",
-        background: selected ? "rgba(255,184,0,0.12)" : "rgba(255,255,255,0.05)",
-        color: selected ? "#FFB800" : "rgba(255,255,255,0.5)",
-      }}
-      className="rounded-xl px-3 py-3 text-left transition-all duration-150 focus:outline-none"
-    >
+function CodecPill({
+  codec,
+  selected,
+  onClick
+}) {
+  return <button onClick={onClick} style={{
+    border: selected ? "1px solid #FFB800" : "1px solid rgba(255,255,255,0.12)",
+    background: selected ? "rgba(255,184,0,0.12)" : "rgba(255,255,255,0.05)",
+    color: selected ? "#FFB800" : "rgba(255,255,255,0.5)"
+  }} className="rounded-xl px-3 py-3 text-left transition-all duration-150 focus:outline-none">
       <div className="text-sm font-bold leading-tight">{codec.label}</div>
-      <div
-        className="text-xs mt-0.5 leading-snug"
-        style={{ color: selected ? "rgba(255,184,0,0.75)" : "rgba(255,255,255,0.3)" }}
-      >
+      <div className="text-xs mt-0.5 leading-snug" style={{
+      color: selected ? "rgba(255,184,0,0.75)" : "rgba(255,255,255,0.3)"
+    }}>
         {codec.desc}
       </div>
-    </button>
-  );
+    </button>;
 }
-
-function Toggle({ enabled, onToggle }) {
-  return (
-    <button
-      onClick={onToggle}
-      style={{
-        background: enabled ? "#FFB800" : "rgba(255,255,255,0.1)",
-        transition: "background 0.2s",
-      }}
-      className="relative w-10 h-5 rounded-full flex-shrink-0 focus:outline-none"
-      aria-checked={enabled}
-      role="switch"
-    >
-      <span
-        style={{
-          transform: enabled ? "translateX(20px)" : "translateX(2px)",
-          transition: "transform 0.2s",
-          background: enabled ? "#03030A" : "rgba(255,255,255,0.7)",
-        }}
-        className="absolute top-0.5 w-4 h-4 rounded-full shadow"
-      />
-    </button>
-  );
+function Toggle({
+  enabled,
+  onToggle
+}) {
+  return <button onClick={onToggle} style={{
+    background: enabled ? "#FFB800" : "rgba(255,255,255,0.1)",
+    transition: "background 0.2s"
+  }} className="relative w-10 h-5 rounded-full flex-shrink-0 focus:outline-none" aria-checked={enabled} role="switch">
+      <span style={{
+      transform: enabled ? "translateX(20px)" : "translateX(2px)",
+      transition: "transform 0.2s",
+      background: enabled ? "#03030A" : "rgba(255,255,255,0.7)"
+    }} className="absolute top-0.5 w-4 h-4 rounded-full shadow" />
+    </button>;
 }
-
-function SectionLabel({ children }) {
-  return (
-    <p
-      style={{ color: "#FFB800", letterSpacing: "0.1em" }}
-      className="text-[10px] uppercase font-semibold mb-2"
-    >
+function SectionLabel({
+  children
+}) {
+  return <p style={{
+    color: "#FFB800",
+    letterSpacing: "0.1em"
+  }} className="text-[10px] uppercase font-semibold mb-2">
       {children}
-    </p>
-  );
+    </p>;
 }
-
-export default function WebRTCConfigModal({ isOpen, onClose, onApply, currentConfig }) {
-  var [cfg, setCfg] = useState(function() { try { var s = localStorage.getItem('webrtc_config'); if (s) return { ...DEFAULTS, ...JSON.parse(s) }; } catch {} return currentConfig || DEFAULTS; });
-
+export default function WebRTCConfigModal({
+  isOpen,
+  onClose,
+  onApply,
+  currentConfig
+}) {
+  var [cfg, setCfg] = useState(function () {
+    try {
+      var s = localStorage.getItem('webrtc_config');
+      if (s) return {
+        ...DEFAULTS,
+        ...JSON.parse(s)
+      };
+    } catch {}
+    return currentConfig || DEFAULTS;
+  });
   function set(key, value) {
-    setCfg((c) => ({ ...c, [key]: value }));
+    setCfg(function (c) {
+      return {
+        ...c,
+        [key]: value
+      };
+    });
   }
-
   function handleApply() {
     var applied = {
-      codec:             cfg.codec,
-      resolution:        cfg.resolution,
-      fps:               cfg.fps,
-      bitrate:           cfg.bitrate,
-      noiseSuppression:  cfg.noiseSuppression,
-      echoCancellation:  cfg.echoCancellation,
+      codec: cfg.codec,
+      resolution: cfg.resolution,
+      fps: cfg.fps,
+      bitrate: cfg.bitrate,
+      noiseSuppression: cfg.noiseSuppression,
+      echoCancellation: cfg.echoCancellation
     };
-    try { localStorage.setItem('webrtc_config', JSON.stringify(applied)); } catch {}
+    try {
+      localStorage.setItem('webrtc_config', JSON.stringify(applied));
+    } catch {}
     onApply(applied);
     onClose();
   }
-
-  return (
-    <>
+  return <>
       {/* Slider accent styles */}
       <style>{`
         .webrtc-slider {
@@ -152,58 +159,55 @@ export default function WebRTCConfigModal({ isOpen, onClose, onApply, currentCon
       `}</style>
 
       <AnimatePresence>
-        {isOpen && (
-          <>
+        {isOpen && <>
             {/* Backdrop */}
-            <motion.div
-              key="backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 z-[89]"
-              style={{ background: "rgba(3,3,10,0.75)" }}
-              onClick={onClose}
-            />
+            <motion.div key="backdrop" initial={{
+          opacity: 0
+        }} animate={{
+          opacity: 1
+        }} exit={{
+          opacity: 0
+        }} transition={{
+          duration: 0.2
+        }} className="fixed inset-0 z-[89]" style={{
+          background: "rgba(3,3,10,0.75)"
+        }} onClick={onClose} />
 
             {/* Sheet */}
-            <motion.div
-              key="sheet"
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed bottom-0 left-0 right-0 z-[90] rounded-t-3xl overflow-hidden flex flex-col"
-              style={{
-                background: "#0E1120",
-                maxHeight: "85vh",
-                fontFamily: "'Barlow Condensed', sans-serif",
-              }}
-            >
+            <motion.div key="sheet" initial={{
+          y: "100%"
+        }} animate={{
+          y: 0
+        }} exit={{
+          y: "100%"
+        }} transition={{
+          type: "spring",
+          damping: 30,
+          stiffness: 300
+        }} className="fixed bottom-0 left-0 right-0 z-[90] rounded-t-3xl overflow-hidden flex flex-col" style={{
+          background: "#0E1120",
+          maxHeight: "85vh",
+          fontFamily: "'Barlow Condensed', sans-serif"
+        }}>
               {/* Drag handle */}
               <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
-                <div
-                  className="w-10 h-1 rounded-full"
-                  style={{ background: "rgba(255,255,255,0.2)" }}
-                />
+                <div className="w-10 h-1 rounded-full" style={{
+              background: "rgba(255,255,255,0.2)"
+            }} />
               </div>
 
               {/* Header */}
-              <div
-                className="flex items-center justify-between px-5 py-3 flex-shrink-0"
-                style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}
-              >
-                <h2
-                  className="text-lg font-bold tracking-wide"
-                  style={{ color: "#fff" }}
-                >
+              <div className="flex items-center justify-between px-5 py-3 flex-shrink-0" style={{
+            borderBottom: "1px solid rgba(255,255,255,0.06)"
+          }}>
+                <h2 className="text-lg font-bold tracking-wide" style={{
+              color: "#fff"
+            }}>
                   ⚙️ Stream Config
                 </h2>
-                <button
-                  onClick={onClose}
-                  className="p-1.5 rounded-full transition-colors focus:outline-none"
-                  style={{ background: "rgba(255,255,255,0.08)" }}
-                >
+                <button onClick={onClose} className="p-1.5 rounded-full transition-colors focus:outline-none" style={{
+              background: "rgba(255,255,255,0.08)"
+            }}>
                   <X size={18} color="rgba(255,255,255,0.7)" />
                 </button>
               </div>
@@ -215,14 +219,11 @@ export default function WebRTCConfigModal({ isOpen, onClose, onApply, currentCon
                 <section>
                   <SectionLabel>Video Codec</SectionLabel>
                   <div className="grid grid-cols-2 gap-2">
-                    {CODECS.map((codec) => (
-                      <CodecPill
-                        key={codec.id}
-                        codec={codec}
-                        selected={cfg.codec === codec.id}
-                        onClick={() => set("codec", codec.id)}
-                      />
-                    ))}
+                    {CODECS.map(function (codec) {
+                  return <CodecPill key={codec.id} codec={codec} selected={cfg.codec === codec.id} onClick={function () {
+                    return set("codec", codec.id);
+                  }} />;
+                })}
                   </div>
                 </section>
 
@@ -230,15 +231,13 @@ export default function WebRTCConfigModal({ isOpen, onClose, onApply, currentCon
                 <section>
                   <SectionLabel>Resolution</SectionLabel>
                   <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-                    {RESOLUTIONS.map((r) => (
-                      <Pill
-                        key={r}
-                        selected={cfg.resolution === r}
-                        onClick={() => set("resolution", r)}
-                      >
+                    {RESOLUTIONS.map(function (r) {
+                  return <Pill key={r} selected={cfg.resolution === r} onClick={function () {
+                    return set("resolution", r);
+                  }}>
                         {r}
-                      </Pill>
-                    ))}
+                      </Pill>;
+                })}
                   </div>
                 </section>
 
@@ -246,15 +245,13 @@ export default function WebRTCConfigModal({ isOpen, onClose, onApply, currentCon
                 <section>
                   <SectionLabel>Frame Rate</SectionLabel>
                   <div className="flex gap-2">
-                    {FRAMERATES.map((f) => (
-                      <Pill
-                        key={f}
-                        selected={cfg.fps === f}
-                        onClick={() => set("fps", f)}
-                      >
+                    {FRAMERATES.map(function (f) {
+                  return <Pill key={f} selected={cfg.fps === f} onClick={function () {
+                    return set("fps", f);
+                  }}>
                         {f}fps
-                      </Pill>
-                    ))}
+                      </Pill>;
+                })}
                   </div>
                 </section>
 
@@ -262,29 +259,20 @@ export default function WebRTCConfigModal({ isOpen, onClose, onApply, currentCon
                 <section>
                   <div className="flex items-center justify-between mb-2">
                     <SectionLabel>Target Bitrate</SectionLabel>
-                    <span
-                      className="text-sm font-bold"
-                      style={{ color: "#FFB800" }}
-                    >
+                    <span className="text-sm font-bold" style={{
+                  color: "#FFB800"
+                }}>
                       {cfg.bitrate.toLocaleString()} kbps
                     </span>
                   </div>
-                  <input
-                    type="range"
-                    min={500}
-                    max={12000}
-                    step={250}
-                    value={cfg.bitrate}
-                    onChange={(e) => set("bitrate", Number(e.target.value))}
-                    className="webrtc-slider"
-                    style={{
-                      background: `linear-gradient(to right, #FFB800 ${((cfg.bitrate - 500) / (12000 - 500)) * 100}%, rgba(255,255,255,0.12) ${((cfg.bitrate - 500) / (12000 - 500)) * 100}%)`,
-                    }}
-                  />
-                  <div
-                    className="flex justify-between text-xs mt-1"
-                    style={{ color: "rgba(255,255,255,0.3)" }}
-                  >
+                  <input type="range" min={500} max={12000} step={250} value={cfg.bitrate} onChange={function (e) {
+                return set("bitrate", Number(e.target.value));
+              }} className="webrtc-slider" style={{
+                background: `linear-gradient(to right, #FFB800 ${(cfg.bitrate - 500) / (12000 - 500) * 100}%, rgba(255,255,255,0.12) ${(cfg.bitrate - 500) / (12000 - 500) * 100}%)`
+              }} />
+                  <div className="flex justify-between text-xs mt-1" style={{
+                color: "rgba(255,255,255,0.3)"
+              }}>
                     <span>500</span>
                     <span>12,000</span>
                   </div>
@@ -293,45 +281,39 @@ export default function WebRTCConfigModal({ isOpen, onClose, onApply, currentCon
                 {/* 5. Audio Enhancements */}
                 <section>
                   <SectionLabel>Audio Enhancements</SectionLabel>
-                  <div
-                    className="rounded-2xl overflow-hidden"
-                    style={{ background: "rgba(255,255,255,0.04)" }}
-                  >
+                  <div className="rounded-2xl overflow-hidden" style={{
+                background: "rgba(255,255,255,0.04)"
+              }}>
                     {/* Noise Suppression */}
-                    <div
-                      className="flex items-center justify-between px-4 py-3.5"
-                      style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}
-                    >
+                    <div className="flex items-center justify-between px-4 py-3.5" style={{
+                  borderBottom: "1px solid rgba(255,255,255,0.06)"
+                }}>
                       <div className="flex items-center gap-3">
                         <Mic size={18} color="#FFB800" />
-                        <span
-                          className="text-sm font-semibold"
-                          style={{ color: "rgba(255,255,255,0.85)" }}
-                        >
+                        <span className="text-sm font-semibold" style={{
+                      color: "rgba(255,255,255,0.85)"
+                    }}>
                           Noise Suppression
                         </span>
                       </div>
-                      <Toggle
-                        enabled={cfg.noiseSuppression}
-                        onToggle={() => set("noiseSuppression", !cfg.noiseSuppression)}
-                      />
+                      <Toggle enabled={cfg.noiseSuppression} onToggle={function () {
+                    return set("noiseSuppression", !cfg.noiseSuppression);
+                  }} />
                     </div>
 
                     {/* Echo Cancellation */}
                     <div className="flex items-center justify-between px-4 py-3.5">
                       <div className="flex items-center gap-3">
                         <Volume2 size={18} color="#FFB800" />
-                        <span
-                          className="text-sm font-semibold"
-                          style={{ color: "rgba(255,255,255,0.85)" }}
-                        >
+                        <span className="text-sm font-semibold" style={{
+                      color: "rgba(255,255,255,0.85)"
+                    }}>
                           Echo Cancellation
                         </span>
                       </div>
-                      <Toggle
-                        enabled={cfg.echoCancellation}
-                        onToggle={() => set("echoCancellation", !cfg.echoCancellation)}
-                      />
+                      <Toggle enabled={cfg.echoCancellation} onToggle={function () {
+                    return set("echoCancellation", !cfg.echoCancellation);
+                  }} />
                     </div>
                   </div>
                 </section>
@@ -341,26 +323,19 @@ export default function WebRTCConfigModal({ isOpen, onClose, onApply, currentCon
               </div>
 
               {/* Apply button — sticky at bottom */}
-              <div
-                className="px-5 py-4 flex-shrink-0"
-                style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}
-              >
-                <button
-                  onClick={handleApply}
-                  className="w-full py-3.5 rounded-2xl text-base font-bold tracking-wide transition-opacity active:opacity-80 focus:outline-none"
-                  style={{
-                    background: "linear-gradient(135deg, #FFB800 0%, #b8942e 100%)",
-                    color: "#03030A",
-                    fontFamily: "'Barlow Condensed', sans-serif",
-                  }}
-                >
+              <div className="px-5 py-4 flex-shrink-0" style={{
+            borderTop: "1px solid rgba(255,255,255,0.06)"
+          }}>
+                <button onClick={handleApply} className="w-full py-3.5 rounded-2xl text-base font-bold tracking-wide transition-opacity active:opacity-80 focus:outline-none" style={{
+              background: "linear-gradient(135deg, #FFB800 0%, #b8942e 100%)",
+              color: "#03030A",
+              fontFamily: "'Barlow Condensed', sans-serif"
+            }}>
                   Apply Settings
                 </button>
               </div>
             </motion.div>
-          </>
-        )}
+          </>}
       </AnimatePresence>
-    </>
-  );
+    </>;
 }

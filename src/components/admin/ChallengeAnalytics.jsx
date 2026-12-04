@@ -33,16 +33,16 @@ export default function ChallengeAnalytics({ communityId }) {
     queryFn: function() { return base44.entities.ChallengeParticipant.list(); },
   });
 
-  var activeChallenges = challenges.filter(c => c.status === 'active');
-  var completedChallenges = challenges.filter(c => c.status === 'completed');
+  var activeChallenges = challenges.filter(function(c) { return c.status === 'active'; });
+  var completedChallenges = challenges.filter(function(c) { return c.status === 'completed'; });
 
-  var totalParticipations = allParticipants.filter(p =>
-    challenges.some(c => c.id === p.challenge_id)
-  ).length;
+  var totalParticipations = allParticipants.filter(function(p) {
+    return challenges.some(function(c) { return c.id === p.challenge_id; });
+  }).length;
 
-  var completedParticipations = allParticipants.filter(p =>
-    challenges.some(c => c.id === p.challenge_id) && p.completed
-  ).length;
+  var completedParticipations = allParticipants.filter(function(p) {
+    return challenges.some(function(c) { return c.id === p.challenge_id; }) && p.completed;
+  }).length;
 
   var avgParticipantsPerChallenge = challenges.length > 0
     ? (totalParticipations / challenges.length).toFixed(1)
@@ -54,8 +54,8 @@ export default function ChallengeAnalytics({ communityId }) {
 
   // Challenge performance details
   var challengeStats = challenges.map(function(challenge) {
-    var participants = allParticipants.filter(p => p.challenge_id === challenge.id);
-    var completed = participants.filter(p => p.completed).length;
+    var participants = allParticipants.filter(function(p) { return p.challenge_id === challenge.id; });
+    var completed = participants.filter(function(p) { return p.completed; }).length;
     var rate = participants.length > 0 ? ((completed / participants.length) * 100).toFixed(1) : 0;
 
     return {
