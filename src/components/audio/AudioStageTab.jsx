@@ -10,7 +10,7 @@ var OCT     = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0
 var PALETTE = ['#8B6F47','#6B7C4A','#CC7755','#4A6B7C','#7C4A6B','#5C6BC0','#4A8A7A','#EF6C00'];
 
 function avatarColor(name) {
-  return PALETTE[(name?.charCodeAt(0)  || 0) % PALETTE.length];
+  return PALETTE[((name && name.charCodeAt(0)) || 0) % PALETTE.length];
 }
 
 function OctTile({ member, size, isHost, isMuted, stream, showControls, onRemove }) {
@@ -136,7 +136,7 @@ function OctTile({ member, size, isHost, isMuted, stream, showControls, onRemove
             }}
           >
             <button
-              onClick={function() { onRemove?.(member.user_id); setPopover(false); }}
+              onClick={function() { if (onRemove) onRemove(member.user_id); setPopover(false); }}
               style={{
                 display: 'block',
                 width: '100%',
@@ -240,8 +240,8 @@ export default function AudioStageTab({
   peerUserIds,
   onLeave,
 }) {
-  var hostId   = party?.host_id;
-  var isHost   = !!(user?.id && hostId && user.id === hostId);
+  var hostId   = party && party.host_id;
+  var isHost   = !!(user && user.id && hostId && user.id === hostId);
 
   var [speakers,   setSpeakers]   = useState(function() { return new Set(hostId ? [hostId] : []); });
   var [raisedHands, setRaisedHands] = useState(function() { return new Set(); });
@@ -259,13 +259,13 @@ export default function AudioStageTab({
   var selfRaisedHand  = (user && user.id) ? raisedHands.has(user.id) : false;
 
   function toggleMic() {
-    var track = localStream?.getAudioTracks()[0];
+    var track = localStream && localStream.getAudioTracks()[0];
     if (track) track.enabled = isMuted;
     setIsMuted(v => !v);
   }
 
   function toggleHand() {
-    if (!user?.id) return;
+    if (!user || !user.id) return;
     setRaisedHands(function(prev) {
       var next = new Set(prev);
       if (next.has(user.id)) next.delete(user.id);

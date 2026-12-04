@@ -7,11 +7,11 @@ import StoryboardSetup from '@/components/storyboard/StoryboardSetup';
 import StoryboardFrame from '@/components/storyboard/StoryboardFrame';
 import SavedStoryboards from '@/components/storyboard/SavedStoryboards';
 
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const GOLD = '#FFB800';
-const PURPLE = '#8B5CF6';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var PURPLE = '#8B5CF6';
 
-const STORYBOARD_SCHEMA = {
+var STORYBOARD_SCHEMA = {
   type: 'object',
   properties: {
     title: { type: 'string' },
@@ -37,30 +37,31 @@ const STORYBOARD_SCHEMA = {
 };
 
 export default function AIStoryboardAssistant() {
-  const [selected, setSelected] = useState([]);
-  const [brief, setBrief] = useState('');
-  const [tone, setTone] = useState('Cinematic');
-  const [frames, setFrames] = useState(6);
-  const [aspect, setAspect] = useState('9:16');
-  const [result, setResult] = useState(null);
-  const [generating, setGenerating] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const queryClient = useQueryClient();
+  var [selected, setSelected] = useState([]);
+  var [brief, setBrief] = useState('');
+  var [tone, setTone] = useState('Cinematic');
+  var [frames, setFrames] = useState(6);
+  var [aspect, setAspect] = useState('9:16');
+  var [result, setResult] = useState(null);
+  var [generating, setGenerating] = useState(false);
+  var [saving, setSaving] = useState(false);
+  var queryClient = useQueryClient();
 
-  const { data: discussions = [] } = useQuery({
+  var { data: discussions = [] } = useQuery({
     queryKey: ['storyboard-discussions'],
-    queryFn: () => base44.entities.Discussion.filter({}, { sort: '-created_date', limit: 25 }).then(r => r.items || []),
+    queryFn: function() { return base44.entities.Discussion.filter({}, { sort: '-created_date', limit: 25 }).then(function(r) { return r.items || []; }); },
   });
 
-  const { data: saved = [] } = useQuery({
+  var { data: saved = [] } = useQuery({
     queryKey: ['storyboards'],
-    queryFn: () => base44.entities.Storyboard.filter({}, { sort: '-created_date', limit: 20 }).then(r => r.items || []),
+    queryFn: function() { return base44.entities.Storyboard.filter({}, { sort: '-created_date', limit: 20 }).then(function(r) { return r.items || []; }); },
   });
 
-  const toggleDiscussion = (id) =>
-    setSelected(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  var toggleDiscussion = function(id) {
+    setSelected(function(prev) { return prev.includes(id) ? prev.filter(function(x) { return x !== id; }) : prev.concat([id]); });
+  };
 
-  const generate = async () => {
+  var generate = async function() {
     if (!brief.trim() && selected.length === 0) {
       toast.error('Pick a panel discussion or describe your idea first.');
       return;
@@ -68,12 +69,12 @@ export default function AIStoryboardAssistant() {
     setGenerating(true);
     setResult(null);
     try {
-      const panel = discussions
-        .filter(d => selected.includes(d.id))
-        .map(d => `- ${d.title || 'Untitled post'}: ${d.content}`)
+      var panel = discussions
+        .filter(function(d) { return selected.includes(d.id); })
+        .map(function(d) { return '- ' + (d.title || 'Untitled post') + ': ' + d.content; })
         .join('\n');
 
-      const output = await base44.integrations.Core.InvokeLLM({
+      var output = await base44.integrations.Core.InvokeLLM({
         prompt: `You are a professional storyboard artist working for SeeWhy LIVE, a live-streaming platform for creators.\n\nBuild a ${frames}-frame storyboard in a ${tone.toLowerCase()} tone, framed for ${aspect} video.\n\nPANEL DISCUSSION CONTEXT:\n${panel || 'None selected.'}\n\nCREATOR BRIEF:\n${brief || 'None provided.'}\n\nFor every frame return: frame number, a short heading, a concrete visual (subject, setting, lighting, on-screen graphics), the camera move, the on-screen action or text, any spoken line, and an estimated duration. Be specific and shootable, never generic.`,
         response_json_schema: STORYBOARD_SCHEMA,
       });
@@ -87,11 +88,11 @@ export default function AIStoryboardAssistant() {
     }
   };
 
-  const save = async () => {
+  var save = async function() {
     if (!result) return;
     setSaving(true);
     try {
-      const me = await base44.auth.me();
+      var me = await base44.auth.me();
       await base44.entities.Storyboard.create({
         creator_id: me.id,
         title: result.title,
@@ -113,19 +114,19 @@ export default function AIStoryboardAssistant() {
     }
   };
 
-  const remove = async (id) => {
+  var remove = async function(id) {
     await base44.entities.Storyboard.delete(id);
     queryClient.invalidateQueries({ queryKey: ['storyboards'] });
     toast.success('Storyboard deleted.');
   };
 
-  const openSaved = (s) => {
+  var openSaved = function(s) {
     setResult({ title: s.title, logline: s.logline, scenes: s.scenes || [] });
     setAspect(s.aspect_ratio || '9:16');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const scenes = result?.scenes || [];
+  var scenes = (result && result.scenes) || [];
 
   return (
     <div className="min-h-screen pb-24">
@@ -188,9 +189,9 @@ export default function AIStoryboardAssistant() {
             </div>
 
             <div className={aspect === '16:9' ? 'flex flex-col gap-3' : 'grid grid-cols-2 gap-3'}>
-              {scenes.map((scene, i) => (
+              {scenes.map(function(scene, i) { return (
                 <StoryboardFrame key={i} scene={scene} index={i} aspect={aspect} />
-              ))}
+              ); })}
             </div>
           </div>
         )}

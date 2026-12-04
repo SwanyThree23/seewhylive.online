@@ -41,9 +41,9 @@ export default function StreamPerformancePanel({ creatorId }) {
   }, [ended]);
 
   var { data: bestRoom } = useQuery({
-    queryKey: ['best-room', best?.room_id],
+    queryKey: ['best-room', best && best.room_id],
     queryFn: function() { return base44.entities.Room.get(best.room_id); },
-    enabled: !!best?.room_id,
+    enabled: !!(best && best.room_id),
   });
 
   var trend = React.useMemo(function() {
@@ -88,7 +88,7 @@ export default function StreamPerformancePanel({ creatorId }) {
             {best ? (
               <>
                 <p className="truncate" style={{ ...COND, fontSize: 15, fontWeight: 800, color: 'var(--tx)' }}>
-                  {bestRoom?.title || 'Untitled stream'}
+                  {(bestRoom && bestRoom.title) || 'Untitled stream'}
                 </p>
                 <div className="flex items-center gap-3 mt-1">
                   <span style={{ ...COND, fontSize: 13, fontWeight: 900, color: GOLD }}>

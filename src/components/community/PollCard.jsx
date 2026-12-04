@@ -19,10 +19,10 @@ export default function PollCard({ poll }) {
   });
 
   var { data: userVote } = useQuery({
-    queryKey: ['poll-vote', poll?.id, user?.id],
+    queryKey: ['poll-vote', poll && poll.id, user && user.id],
     queryFn: async function() {
       var votes = await base44.entities.PollVote.filter({
-        poll_id: poll?.id,
+        poll_id: poll && poll.id,
         user_id: user.id,
       });
       return votes[0];
@@ -32,7 +32,7 @@ export default function PollCard({ poll }) {
 
   var voteMutation = useMutation({
     mutationFn: async function() {
-      if (!user?.id) throw new Error('Not authenticated');
+      if (!user || !user.id) throw new Error('Not authenticated');
       // Create vote record
       await base44.entities.PollVote.create({
         poll_id: poll.id,
@@ -57,11 +57,11 @@ export default function PollCard({ poll }) {
       queryClient.invalidateQueries({ queryKey: ['polls'] });
       queryClient.invalidateQueries({ queryKey: ['poll-vote'] });
       toast.success('Vote submitted!');
-      if (user?.id) {
+      if (user && user.id) {
         base44.entities.Activity.create({
           user_id: user.id,
           type: 'milestone',
-          title: `Voted on community poll: ${poll?.question || poll?.title || 'Poll'}`,
+          title: 'Voted on community poll: ' + ((poll && (poll.question || poll.title)) || 'Poll'),
         }).catch(function() {});
       }
     },
@@ -118,7 +118,7 @@ export default function PollCard({ poll }) {
             ? Math.round((option.votes / displayTotal) * 100)
             : 0;
           var isSelected = selectedOptions.includes(option.id);
-          var hasUserVoted = (userVote?.option_ids?.includes(option.id)) || (submitting && isSelected);
+          var hasUserVoted = (userVote && userVote.option_ids && userVote.option_ids.includes(option.id)) || (submitting && isSelected);
 
           return (
             <motion.div

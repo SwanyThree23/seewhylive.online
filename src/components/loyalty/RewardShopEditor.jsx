@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, ToggleLeft, ToggleRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { toast } from 'sonner';
 
-const REWARD_TYPES = [
+var REWARD_TYPES = [
   { value: 'soundboard',        label: '🔊 Sound Effect' },
   { value: 'song_request',      label: '🎵 Song Request' },
   { value: 'pin_message',       label: '📌 Pin Message' },
@@ -15,10 +15,10 @@ const REWARD_TYPES = [
   { value: 'exclusive_content', label: '🔒 Exclusive Content' },
 ];
 
-const INPUT_STYLE = { width:'100%', padding:'7px 10px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:12, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif', height:32 };
-const SELECT_STYLE = { ...INPUT_STYLE };
+var INPUT_STYLE = { width:'100%', padding:'7px 10px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:12, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif', height:32 };
+var SELECT_STYLE = { ...INPUT_STYLE };
 
-const DEFAULT_FORM = { name: '', description: '', points_required: 200, reward_type: 'shoutout', icon: '', stock: '', reward_value: '' };
+var DEFAULT_FORM = { name: '', description: '', points_required: 200, reward_type: 'shoutout', icon: '', stock: '', reward_value: '' };
 
 export default function RewardShopEditor({ creatorId }) {
   var [showForm, setShowForm] = useState(false);

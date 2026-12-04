@@ -11,28 +11,35 @@ import { BackgroundProvider } from '@/lib/BackgroundManager';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { lazy } from 'react';
 import InjectStyles from '@/components/shared/InjectStyles';
-const Login        = lazy(() => import('@/pages/Login'));
-const Register     = lazy(() => import('@/pages/Register'));
-const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
-const ResetPassword  = lazy(() => import('@/pages/ResetPassword'));
-const UnifiedRoom   = lazy(() => import('@/pages/UnifiedRoom'));
-const MomentDetail  = lazy(() => import('@/pages/MomentDetail'));
-const SwanyBotPro   = lazy(() => import('@/pages/SwanyBotPro'));
-const MyDashboard   = lazy(() => import('@/pages/MyDashboard'));
-const RecordingsLibrary = lazy(() => import('@/pages/RecordingsLibrary'));
-const LinkInBio     = lazy(() => import('@/pages/LinkInBio'));
-const PublicStreamViewer = lazy(() => import('@/pages/PublicStreamViewer'));
+var Login        = lazy(function() { return import('@/pages/Login'); });
+var Register     = lazy(function() { return import('@/pages/Register'); });
+var ForgotPassword = lazy(function() { return import('@/pages/ForgotPassword'); });
+var ResetPassword  = lazy(function() { return import('@/pages/ResetPassword'); });
+var UnifiedRoom   = lazy(function() { return import('@/pages/UnifiedRoom'); });
+var MomentDetail  = lazy(function() { return import('@/pages/MomentDetail'); });
+var SwanyBotPro   = lazy(function() { return import('@/pages/SwanyBotPro'); });
+var MyDashboard   = lazy(function() { return import('@/pages/MyDashboard'); });
+var RecordingsLibrary = lazy(function() { return import('@/pages/RecordingsLibrary'); });
+var LinkInBio     = lazy(function() { return import('@/pages/LinkInBio'); });
+var PublicStreamViewer = lazy(function() { return import('@/pages/PublicStreamViewer'); });
 
-const { Pages, Layout, mainPage } = pagesConfig;
-const mainPageKey = mainPage ?? Object.keys(Pages)[0];
-const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
+var Pages = pagesConfig.Pages;
+var Layout = pagesConfig.Layout;
+var mainPage = pagesConfig.mainPage;
+var mainPageKey = (mainPage != null ? mainPage : Object.keys(Pages)[0]);
+var MainPageComponent = mainPageKey ? Pages[mainPageKey] : null;
 
-const LayoutWrapper = ({ children, currentPageName }) => Layout ?
-  <Layout currentPageName={currentPageName}>{children}</Layout>
-  : <>{children}</>;
+var LayoutWrapper = function(props) {
+  var children = props.children;
+  var currentPageName = props.currentPageName;
+  if (Layout) {
+    return <Layout currentPageName={currentPageName}>{children}</Layout>;
+  }
+  return <>{children}</>;
+};
 
 // Pages that render full-screen without nav/sidebar chrome
-const NO_LAYOUT_PAGES = new Set([
+var NO_LAYOUT_PAGES = new Set([
   'BroadcastStudio', 'LiveRoom', 'WatchParty', 'HybridStreamRoom',
   'AudioRoom', 'ControlRoom', 'Greenroom', 'GreenroomEnhanced',
   'GoLive', 'Room', 'Welcome', 'CoverPage', 'BackPage',
@@ -45,10 +52,12 @@ const NO_LAYOUT_PAGES = new Set([
 ]);
 
 // Auth pages handled as explicit public routes — excluded from the pagesConfig loop
-const AUTH_PAGES = new Set(['Login', 'Register', 'ForgotPassword', 'ResetPassword']);
+var AUTH_PAGES = new Set(['Login', 'Register', 'ForgotPassword', 'ResetPassword']);
 
-const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings } = useAuth();
+function AuthenticatedApp() {
+  var authState = useAuth();
+  var isLoadingAuth = authState.isLoadingAuth;
+  var isLoadingPublicSettings = authState.isLoadingPublicSettings;
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
@@ -80,7 +89,7 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/" element={
           <LayoutWrapper currentPageName={mainPageKey}>
-            <MainPage />
+            {MainPageComponent ? <MainPageComponent /> : null}
           </LayoutWrapper>
         } />
         {Object.entries(Pages).filter(([path]) => !AUTH_PAGES.has(path)).map(([path, Page]) => (
@@ -115,7 +124,7 @@ const AuthenticatedApp = () => {
     </Routes>
     </Suspense>
   );
-};
+}
 
 
 function App() {

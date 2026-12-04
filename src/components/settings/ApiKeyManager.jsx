@@ -2,13 +2,12 @@ import React, { useState, useCallback } from 'react';
 import { Key, Eye, EyeOff, Copy, RefreshCw, Trash2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
-const GOLD   = '#FFB800';
-const BURG   = '#6B1F2A';
-const OBS    = '#07050A';
-const DIM    = 'rgba(255,255,255,0.45)';
-const T      = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD   = '#FFB800';
+var BURG   = '#6B1F2A';
+var DIM    = 'rgba(255,255,255,0.45)';
+var T      = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const SERVICES = [
+var SERVICES = [
   { key: 'openrouter',  label: 'OpenRouter',   placeholder: 'sk-or-v1-...',  link: 'https://openrouter.ai/keys' },
   { key: 'anthropic',  label: 'Anthropic',     placeholder: 'sk-ant-...',    link: 'https://console.anthropic.com/api-keys' },
   { key: 'openai',     label: 'OpenAI',        placeholder: 'sk-...',        link: 'https://platform.openai.com/api-keys' },
@@ -17,13 +16,13 @@ const SERVICES = [
   { key: 'deepgram',   label: 'Deepgram',      placeholder: 'dg-...',        link: 'https://console.deepgram.com/api-keys' },
 ];
 
-const STORAGE_PREFIX = 'swl_apikey_';
+var STORAGE_PREFIX = 'swl_apikey_';
 
 function loadKeys() {
   try {
-    const out = {};
-    SERVICES.forEach(s => {
-      const v = localStorage.getItem(STORAGE_PREFIX + s.key);
+    var out = {};
+    SERVICES.forEach(function(s) {
+      var v = localStorage.getItem(STORAGE_PREFIX + s.key);
       if (v) out[s.key] = v;
     });
     return out;
@@ -39,37 +38,34 @@ function saveKey(serviceKey, value) {
   } catch {}
 }
 
-/**
- * ApiKeyManager — manages 3rd-party API keys stored locally (never sent to server).
- * Keys are saved in localStorage under `swl_apikey_<service>`.
- */
 export default function ApiKeyManager() {
-  const [keys, setKeys] = useState(loadKeys);
-  const [visible, setVisible] = useState({}); // serviceKey → bool
-  const [editing, setEditing] = useState({}); // serviceKey → draft string
+  var [keys, setKeys] = useState(loadKeys);
+  var [visible, setVisible] = useState({});
+  var [editing, setEditing] = useState({});
 
-  const startEdit = useCallback((serviceKey) => {
-    setEditing(prev => ({ ...prev, [serviceKey]: keys[serviceKey] || '' }));
+  var startEdit = useCallback(function(serviceKey) {
+    setEditing(function(prev) { return Object.assign({}, prev, { [serviceKey]: keys[serviceKey] || '' }); });
   }, [keys]);
 
-  const commitEdit = useCallback((serviceKey) => {
-    const val = (editing[serviceKey] || '').trim();
-    setKeys(prev => { const n = { ...prev }; if (val) n[serviceKey] = val; else delete n[serviceKey]; return n; });
+  var commitEdit = useCallback(function(serviceKey) {
+    var val = (editing[serviceKey] || '').trim();
+    setKeys(function(prev) { var n = Object.assign({}, prev); if (val) n[serviceKey] = val; else delete n[serviceKey]; return n; });
     saveKey(serviceKey, val);
-    setEditing(prev => { const n = { ...prev }; delete n[serviceKey]; return n; });
-    toast.success(val ? `${SERVICES.find(s=>s.key===serviceKey)?.label} key saved.` : 'Key removed.');
+    setEditing(function(prev) { var n = Object.assign({}, prev); delete n[serviceKey]; return n; });
+    var svc = SERVICES.find(function(s) { return s.key === serviceKey; });
+    toast.success(val ? ((svc && svc.label ? svc.label : 'API') + ' key saved.') : 'Key removed.');
   }, [editing]);
 
-  const removeKey = useCallback((serviceKey) => {
-    setKeys(prev => { const n = { ...prev }; delete n[serviceKey]; return n; });
+  var removeKey = useCallback(function(serviceKey) {
+    setKeys(function(prev) { var n = Object.assign({}, prev); delete n[serviceKey]; return n; });
     saveKey(serviceKey, '');
     toast.success('Key removed.');
   }, []);
 
-  const copyKey = useCallback((serviceKey) => {
-    const v = keys[serviceKey];
+  var copyKey = useCallback(function(serviceKey) {
+    var v = keys[serviceKey];
     if (!v) return;
-    navigator.clipboard.writeText(v).then(() => toast.success('Copied!')).catch(() => {});
+    navigator.clipboard.writeText(v).then(function() { toast.success('Copied!'); }).catch(function() {});
   }, [keys]);
 
   return (
@@ -83,21 +79,20 @@ export default function ApiKeyManager() {
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {SERVICES.map(svc => {
-          const val = keys[svc.key] || '';
-          const draft = editing[svc.key];
-          const isEditing = draft !== undefined;
-          const isSet = !!val;
-          const show = !!visible[svc.key];
+        {SERVICES.map(function(svc) {
+          var val = keys[svc.key] || '';
+          var draft = editing[svc.key];
+          var isEditing = draft !== undefined;
+          var isSet = !!val;
+          var show = !!visible[svc.key];
 
           return (
             <div key={svc.key} style={{
               borderRadius: 10, overflow: 'hidden',
-              border: `1px solid ${isSet ? 'rgba(255,184,0,0.25)' : 'rgba(255,255,255,0.07)'}`,
+              border: '1px solid ' + (isSet ? 'rgba(255,184,0,0.25)' : 'rgba(255,255,255,0.07)'),
               background: 'rgba(13,6,24,0.8)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px' }}>
-                {/* Status dot */}
                 <span style={{
                   width: 7, height: 7, borderRadius: '50%', flexShrink: 0,
                   background: isSet ? '#00FF88' : 'rgba(255,255,255,0.2)',
@@ -119,19 +114,22 @@ export default function ApiKeyManager() {
                     type="text"
                     value={draft}
                     autoFocus
-                    onChange={e => setEditing(prev => ({ ...prev, [svc.key]: e.target.value }))}
-                    onKeyDown={e => { if (e.key === 'Enter') commitEdit(svc.key); if (e.key === 'Escape') setEditing(prev => { const n={...prev}; delete n[svc.key]; return n; }); }}
+                    onChange={function(e) { setEditing(function(prev) { return Object.assign({}, prev, { [svc.key]: e.target.value }); }); }}
+                    onKeyDown={function(e) {
+                      if (e.key === 'Enter') commitEdit(svc.key);
+                      if (e.key === 'Escape') setEditing(function(prev) { var n = Object.assign({}, prev); delete n[svc.key]; return n; });
+                    }}
                     placeholder={svc.placeholder}
                     style={{
                       flex: 1, padding: '7px 10px', borderRadius: 7,
                       background: 'rgba(0,0,0,0.5)',
-                      border: `1px solid rgba(255,184,0,0.35)`,
+                      border: '1px solid rgba(255,184,0,0.35)',
                       color: 'rgba(255,255,255,0.9)', fontSize: 12, fontFamily: 'monospace',
                       outline: 'none',
                     }}
                   />
-                  <button onClick={() => commitEdit(svc.key)} style={{ padding: '7px 12px', borderRadius: 7, background: 'rgba(255,184,0,0.15)', border: `1px solid rgba(255,184,0,0.35)`, color: GOLD, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>Save</button>
-                  <button onClick={() => setEditing(prev => { const n={...prev}; delete n[svc.key]; return n; })} style={{ padding: '7px 10px', borderRadius: 7, background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: DIM, cursor: 'pointer', fontSize: 11 }}>✕</button>
+                  <button onClick={function() { commitEdit(svc.key); }} style={{ padding: '7px 12px', borderRadius: 7, background: 'rgba(255,184,0,0.15)', border: '1px solid rgba(255,184,0,0.35)', color: GOLD, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>Save</button>
+                  <button onClick={function() { setEditing(function(prev) { var n = Object.assign({}, prev); delete n[svc.key]; return n; }); }} style={{ padding: '7px 10px', borderRadius: 7, background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: DIM, cursor: 'pointer', fontSize: 11 }}>✕</button>
                 </div>
               ) : (
                 <div style={{ padding: '0 14px 12px', display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -144,22 +142,22 @@ export default function ApiKeyManager() {
                   )}
                   {isSet && (
                     <>
-                      <button onClick={() => setVisible(p => ({ ...p, [svc.key]: !p[svc.key] }))}
+                      <button onClick={function() { setVisible(function(p) { return Object.assign({}, p, { [svc.key]: !p[svc.key] }); }); }}
                         style={{ padding: '5px 7px', borderRadius: 6, background: 'transparent', border: '1px solid rgba(255,255,255,0.07)', color: DIM, cursor: 'pointer' }}>
                         {show ? <EyeOff style={{ width: 12, height: 12 }} /> : <Eye style={{ width: 12, height: 12 }} />}
                       </button>
-                      <button onClick={() => copyKey(svc.key)}
+                      <button onClick={function() { copyKey(svc.key); }}
                         style={{ padding: '5px 7px', borderRadius: 6, background: 'transparent', border: '1px solid rgba(255,255,255,0.07)', color: DIM, cursor: 'pointer' }}>
                         <Copy style={{ width: 12, height: 12 }} />
                       </button>
-                      <button onClick={() => removeKey(svc.key)}
+                      <button onClick={function() { removeKey(svc.key); }}
                         style={{ padding: '5px 7px', borderRadius: 6, background: 'rgba(107,31,42,0.1)', border: '1px solid rgba(107,31,42,0.2)', color: BURG, cursor: 'pointer' }}>
                         <Trash2 style={{ width: 12, height: 12 }} />
                       </button>
                     </>
                   )}
-                  <button onClick={() => startEdit(svc.key)}
-                    style={{ padding: '5px 12px', borderRadius: 6, background: 'rgba(255,184,0,0.08)', border: `1px solid rgba(255,184,0,0.2)`, color: GOLD, cursor: 'pointer', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <button onClick={function() { startEdit(svc.key); }}
+                    style={{ padding: '5px 12px', borderRadius: 6, background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.2)', color: GOLD, cursor: 'pointer', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
                     {isSet ? <><RefreshCw style={{ width: 11, height: 11 }} /> Update</> : <><Plus style={{ width: 11, height: 11 }} /> Add</>}
                   </button>
                 </div>

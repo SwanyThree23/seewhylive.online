@@ -55,64 +55,64 @@ function Metric({ icon, value }) {
 }
 
 export default function ClipRevenue() {
-  const userQ = useQuery({ queryKey: ['clip-revenue-user'], queryFn: function () { return base44.auth.me(); } });
-  const userId = userQ.data && userQ.data.id;
+  var userQ = useQuery({ queryKey: ['clip-revenue-user'], queryFn: function () { return base44.auth.me(); } });
+  var userId = userQ.data && userQ.data.id;
 
-  const clipsQ = useQuery({
+  var clipsQ = useQuery({
     queryKey: ['clip-revenue-clips', userId],
     enabled: !!userId,
     queryFn: async function () {
-      const page = await base44.entities.StreamClip.filter({ creator_id: userId }, { sort: '-created_date', limit: 30 });
+      var page = await base44.entities.StreamClip.filter({ creator_id: userId }, { sort: '-created_date', limit: 30 });
       return (page && page.items) || [];
     },
   });
 
-  const clips = clipsQ.data || [];
-  const roomIds = [];
+  var clips = clipsQ.data || [];
+  var roomIds = [];
   clips.forEach(function (clip) {
     if (clip.room_id && roomIds.indexOf(clip.room_id) < 0) roomIds.push(clip.room_id);
   });
 
-  const reactionsQ = useQuery({
+  var reactionsQ = useQuery({
     queryKey: ['clip-revenue-reactions', userId, roomIds.join('|')],
     enabled: !!userId && roomIds.length > 0,
     queryFn: async function () {
-      const res = await base44.entities.Reaction.aggregate({
+      var res = await base44.entities.Reaction.aggregate({
         query: { room_id: { $in: roomIds.slice(0, 20) } },
         groupBy: 'emoji',
       });
-      const rows = (res && res.rows) || [];
+      var rows = (res && res.rows) || [];
       return rows.slice().sort(function (a, b) { return (b.count || 0) - (a.count || 0); });
     },
   });
 
-  const tipsQ = useQuery({
+  var tipsQ = useQuery({
     queryKey: ['clip-revenue-tips', userId],
     enabled: !!userId,
     queryFn: async function () {
-      const page = await base44.entities.Transaction.filter({ recipient_id: userId }, { limit: 300 });
+      var page = await base44.entities.Transaction.filter({ recipient_id: userId }, { limit: 300 });
       return (page && page.items) || [];
     },
   });
 
-  const ordersQ = useQuery({
+  var ordersQ = useQuery({
     queryKey: ['clip-revenue-orders', userId],
     enabled: !!userId,
     queryFn: async function () {
-      const page = await base44.entities.MerchandiseOrder.filter({ creator_id: userId }, { limit: 300 });
+      var page = await base44.entities.MerchandiseOrder.filter({ creator_id: userId }, { limit: 300 });
       return (page && page.items) || [];
     },
   });
 
-  const reactions = reactionsQ.data || [];
-  const tips = (tipsQ.data || []).filter(function (t) { return t.status !== 'failed'; });
-  const orders = (ordersQ.data || []).filter(function (o) {
+  var reactions = reactionsQ.data || [];
+  var tips = (tipsQ.data || []).filter(function (t) { return t.status !== 'failed'; });
+  var orders = (ordersQ.data || []).filter(function (o) {
     return o.status !== 'cancelled' && o.status !== 'refunded';
   });
 
-  const totalViews = clips.reduce(function (s, c) { return s + (c.view_count || 0); }, 0);
-  const totalLikes = clips.reduce(function (s, c) { return s + (c.like_count || 0); }, 0);
-  const reactionTotal = reactions.reduce(function (s, r) { return s + (r.count || 0); }, 0);
+  var totalViews = clips.reduce(function (s, c) { return s + (c.view_count || 0); }, 0);
+  var totalLikes = clips.reduce(function (s, c) { return s + (c.like_count || 0); }, 0);
+  var reactionTotal = reactions.reduce(function (s, r) { return s + (r.count || 0); }, 0);
 
   var tipsGross = 0;
   var tipsCreator = 0;
@@ -134,11 +134,11 @@ export default function ClipRevenue() {
     storePlatform += o.platform_cut != null ? o.platform_cut : g * 0.1;
   });
 
-  const gross = tipsGross + storeGross;
-  const creatorTotal = tipsCreator + storeCreator;
-  const platformTotal = tipsPlatform + storePlatform;
-  const maxViews = clips.reduce(function (m, c) { return Math.max(m, c.view_count || 0); }, 0);
-  const loading = userQ.isLoading || clipsQ.isLoading;
+  var gross = tipsGross + storeGross;
+  var creatorTotal = tipsCreator + storeCreator;
+  var platformTotal = tipsPlatform + storePlatform;
+  var maxViews = clips.reduce(function (m, c) { return Math.max(m, c.view_count || 0); }, 0);
+  var loading = userQ.isLoading || clipsQ.isLoading;
 
   return (
     <div style={{ maxWidth: 960, margin: '0 auto', padding: '18px 16px 96px' }}>
@@ -200,8 +200,8 @@ export default function ClipRevenue() {
         ) : (
           <div style={{ display: 'grid', gap: 8 }}>
             {clips.map(function (clip) {
-              const views = clip.view_count || 0;
-              const pct = maxViews > 0 ? Math.round((views / maxViews) * 100) : 0;
+              var views = clip.view_count || 0;
+              var pct = maxViews > 0 ? Math.round((views / maxViews) * 100) : 0;
               return (
                 <div key={clip.id} style={{ display: 'flex', gap: 10, padding: 10, borderRadius: 14, background: 'rgba(8,11,24,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
                   <div style={{ width: 54, height: 72, borderRadius: 10, overflow: 'hidden', flexShrink: 0, background: '#07050A' }}>
@@ -247,7 +247,7 @@ export default function ClipRevenue() {
         ) : (
           <div style={{ display: 'grid', gap: 6 }}>
             {reactions.map(function (row) {
-              const pct = reactionTotal > 0 ? Math.round(((row.count || 0) / reactionTotal) * 100) : 0;
+              var pct = reactionTotal > 0 ? Math.round(((row.count || 0) / reactionTotal) * 100) : 0;
               return (
                 <div key={row.emoji} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ width: 24, fontSize: 15 }}>{row.emoji}</span>

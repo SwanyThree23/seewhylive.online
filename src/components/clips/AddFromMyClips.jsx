@@ -99,7 +99,7 @@ export default function AddFromMyClips({ creatorId, onClose }) {
         <>
           <div className="max-h-64 overflow-y-auto divide-y" style={{ borderColor: 'var(--bd)' }}>
             {myClips.map(function(c) {
-              var active = selected?.id === c.id;
+              var active = !!(selected && selected.id === c.id);
               return (
                 <button key={c.id} onClick={function() { setSelected(c); setTitle(c.title || ''); }}
                   className="w-full flex items-center gap-3 px-4 py-2.5 text-left"

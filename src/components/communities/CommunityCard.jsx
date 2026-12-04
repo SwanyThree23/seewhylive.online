@@ -22,7 +22,7 @@ var CATEGORY_COLORS = {
 
 export default function CommunityCard({ community, isMember, isAdmin, onJoin }) {
   var catColor = CATEGORY_COLORS[community.category] || GOLD;
-  var initial  = community.name?.charAt(0).toUpperCase() || '?';
+  var initial  = (community.name && community.name.charAt(0).toUpperCase()) || '?';
   var [optimisticJoined, setOptimisticJoined] = React.useState(false);
   var [joinPending, setJoinPending] = React.useState(false);
   var effectiveMember = isMember || optimisticJoined;
@@ -107,7 +107,7 @@ export default function CommunityCard({ community, isMember, isAdmin, onJoin }) 
             {community.is_public ? <Globe className="w-2.5 h-2.5" /> : <Lock className="w-2.5 h-2.5" />}
             {community.is_public ? 'Public' : 'Private'}
           </span>
-          {community.tags?.slice(0, 2).map(function(tag, i) { return (
+          {community.tags && community.tags.slice(0, 2).map(function(tag, i) { return (
             <span key={i} className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase"
               style={{ background: 'rgba(255,184,0,0.06)', border: '1px solid rgba(255,184,0,0.12)', color: 'rgba(255,184,0,0.6)', ...T }}>
               #{tag}

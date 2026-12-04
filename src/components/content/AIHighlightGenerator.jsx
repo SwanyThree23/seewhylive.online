@@ -18,11 +18,11 @@ export default function AIHighlightGenerator({ recording }) {
     mutationFn: function(highlightData) { return base44.entities.StreamHighlight.create(highlightData); },
     onSuccess: function(highlight) {
       queryClient.invalidateQueries({ queryKey: ['highlights'] });
-      if (currentUser?.id) {
+      if (currentUser && currentUser.id) {
         base44.entities.Activity.create({
           user_id: currentUser.id,
           type: 'clip_created',
-          title: `Created AI highlight: ${highlight?.title || 'Stream Highlight'}`,
+          title: 'Created AI highlight: ' + ((highlight && highlight.title) || 'Stream Highlight'),
         }).catch(function() {});
       }
     },
@@ -38,8 +38,8 @@ Title: ${recording.title}
 Description: ${recording.description}
 Duration: ${Math.floor(recording.duration_seconds / 60)} minutes
 Category: ${recording.category || 'general'}
-AI Keywords: ${recording.ai_keywords?.join(', ') || 'none'}
-Tags: ${recording.tags?.join(', ') || 'none'}
+AI Keywords: ${(recording.ai_keywords && recording.ai_keywords.join(', ')) || 'none'}
+Tags: ${(recording.tags && recording.tags.join(', ')) || 'none'}
 Views: ${recording.views || 0}
 
 Consider these factors for highlight selection:
@@ -82,7 +82,7 @@ Generate highlight segments with:
       });
 
       setHighlights(result.highlights || []);
-      toast.success(`Generated ${result.highlights?.length || 0} highlights!`);
+      toast.success('Generated ' + ((result.highlights && result.highlights.length) || 0) + ' highlights!');
     } catch (error) {
       toast.error('Failed to generate highlights');
     } finally {

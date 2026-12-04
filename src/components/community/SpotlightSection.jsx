@@ -33,7 +33,7 @@ export default function SpotlightSection({ communityId }) {
 
       {/* Content */}
       <div className="p-4 space-y-3">
-        {spotlights?.map(function(spotlight, idx) { return (
+        {spotlights && spotlights.map(function(spotlight, idx) { return (
           <motion.div
             key={spotlight.id}
             initial={{ opacity: 0, x: -10 }}

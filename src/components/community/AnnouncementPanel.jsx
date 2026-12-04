@@ -44,7 +44,7 @@ export default function AnnouncementPanel({ communityId, userId }) {
         base44.entities.Activity.create({
           user_id: userId,
           type: 'milestone',
-          title: `Sent announcement: ${ann?.title || 'Announcement'}`,
+          title: 'Sent announcement: ' + ((ann && ann.title) || 'Announcement'),
         }).catch(function() {});
       }
     },
@@ -73,7 +73,7 @@ export default function AnnouncementPanel({ communityId, userId }) {
         base44.entities.Activity.create({
           user_id: userId,
           type: 'stream_scheduled',
-          title: `Scheduled announcement: ${ann?.title || 'Announcement'}`,
+          title: 'Scheduled announcement: ' + ((ann && ann.title) || 'Announcement'),
         }).catch(function() {});
       }
     },

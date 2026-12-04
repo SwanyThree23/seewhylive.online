@@ -55,7 +55,7 @@ export default function AnnouncementScheduler({ communityId, userId }) {
         base44.entities.Activity.create({
           user_id: userId,
           type: 'milestone',
-          title: `Published community announcement: ${announcement?.title || title}`,
+          title: 'Published community announcement: ' + ((announcement && announcement.title) || title),
         }).catch(function() {});
       }
     },
