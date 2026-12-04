@@ -311,7 +311,7 @@ export default function MultiGuestCoStreamPanel({
   });
 
   var handleMute = useCallback(function(participant) {
-    var next = !(participant.(is_audio_enabled != null ? is_audio_enabled : true));
+    var next = participant.is_audio_enabled === false;
     muteMutation.mutate({ participantId: participant.id, enabled: next });
   }, [muteMutation]);
 
@@ -324,7 +324,7 @@ export default function MultiGuestCoStreamPanel({
   // Build speaker list with streams attached
   var speakers = useMemo(function() {
     var onStage = participants
-      .filter(function(p) { return ['host'; }, 'co-host', 'speaker', 'guest'].includes(p.role))
+      .filter(function(p) { return ['host', 'co-host', 'speaker', 'guest'].includes(p.role); })
       .slice(0, maxSeats);
 
     return onStage.map(function(p) {

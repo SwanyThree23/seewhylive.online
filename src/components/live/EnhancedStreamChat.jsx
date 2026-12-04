@@ -70,7 +70,8 @@ var filterMessage = function(text) {
 var processEmotes = function(text) {
   var result = text;
   Object.entries(EMOTES).forEach(function([emote, emoji]) {
-    result = result.replace(new RegExp(`\\${emote}`, 'g'), emoji);
+    // Plain split/join — emote keys like ":)" are not valid regex sources
+    result = result.split(emote).join(emoji);
   });
   return result;
 };

@@ -226,7 +226,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
           amount_usd:  selected.price,
           message:     giftMessage.trim() ? `${selected.emoji} ${selected.name} — ${giftMessage.trim()}` : `${selected.emoji} ${selected.name}`,
         }),
-        base44.entities.GemTransaction && entities.GemTransaction.create({
+        base44.entities.GemTransaction && base44.entities.GemTransaction.create({
           sender_id:    user.id,
           recipient_id: creatorId,
           stream_id:    roomId,
