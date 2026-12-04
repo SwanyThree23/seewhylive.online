@@ -1,6 +1,6 @@
 import React, { useReducer, useEffect, useRef, useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalMedia } from '../hooks/useLocalMedia';
 import PipCameraTile from '../components/live/PipCameraTile';
 import VoiceModulator from '../components/live/VoiceModulator';
@@ -29,7 +29,7 @@ import ShareToSocial from '../components/social/ShareToSocial';
 import {
   Radio, Mic, Shield, ChevronRight,
   AlertTriangle, Square, Volume2, Activity, Youtube, Twitch, Facebook,
-  ToggleLeft, ToggleRight, Eye, Settings, Download
+  ToggleLeft, ToggleRight, Eye, Settings, Download, RefreshCw
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
@@ -202,6 +202,8 @@ export default function GoLiveStudio() {
   var countdownRef = useRef(null);
   var [showCamSettings, setShowCamSettings] = useState(false);
   var [wizardStep, setWizardStep] = useState(1);
+  var [rotatingKey, setRotatingKey] = useState(false);
+  var queryClient = useQueryClient();
 
   var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var { data: activeRoom } = useQuery({
@@ -289,6 +291,17 @@ export default function GoLiveStudio() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  }
+
+  function rotateKey() {
+    if (rotatingKey) return;
+    if (!window.confirm('Rotate your stream key? Your current OBS/encoder configuration will stop working until updated.')) return;
+    setRotatingKey(true);
+    fetch('/api/ingest-credentials/rotate', { method: 'POST', credentials: 'include' })
+      .then(function(r) { return r.json(); })
+      .then(function() { queryClient.invalidateQueries(['ingestCred', (user && user.id)]); })
+      .catch(function() {})
+      .finally(function() { setRotatingKey(false); });
   }
 
   var isLive = state.phase === 'live';
@@ -522,9 +535,15 @@ export default function GoLiveStudio() {
                   <div style={{ marginBottom: 12 }}>
                     <CopyField label="RTMP SERVER URL" value={RTMP_URL} />
                     <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} />
-                    <button onClick={sendToOBS} style={{ marginTop: 6, width: '100%', padding: '8px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                      <Download size={13} /> SEND TO OBS
-                    </button>
+                    <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                      <button onClick={sendToOBS} style={{ flex: 1, padding: '8px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                        <Download size={13} /> SEND TO OBS
+                      </button>
+                      <button onClick={rotateKey} disabled={rotatingKey} title="Generate a new stream key" style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(255,80,80,0.3)', background: 'rgba(255,80,80,0.07)', color: rotatingKey ? 'rgba(255,80,80,0.4)' : '#ff5050', fontSize: 12, cursor: rotatingKey ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                        <RefreshCw size={13} style={{ transform: rotatingKey ? 'rotate(360deg)' : 'none', transition: 'transform 0.6s linear' }} />
+                        {rotatingKey ? '' : 'ROTATE'}
+                      </button>
+                    </div>
                   </div>
                   <CheckRow label="🔑 Stream Key Set in OBS" checked={state.checklist.streamKey} onCheck={function() { dispatch({ type: 'CHECK_ITEM', payload: 'streamKey' }); }} onUncheck={function() { dispatch({ type: 'UNCHECK_ITEM', payload: 'streamKey' }); }} />
                   <CheckRow label="📡 RTMP Connection Tested" checked={state.checklist.rtmp} onCheck={function() { dispatch({ type: 'CHECK_ITEM', payload: 'rtmp' }); }} onUncheck={function() { dispatch({ type: 'UNCHECK_ITEM', payload: 'rtmp' }); }} />
@@ -614,9 +633,15 @@ export default function GoLiveStudio() {
                 </div>
                 <CopyField label="SERVER" value={RTMP_URL} />
                 <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} />
-                <button onClick={sendToOBS} style={{ marginTop: 6, width: '100%', padding: '7px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                  <Download size={12} /> SEND TO OBS
-                </button>
+                <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                  <button onClick={sendToOBS} style={{ flex: 1, padding: '7px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+                    <Download size={12} /> SEND TO OBS
+                  </button>
+                  <button onClick={rotateKey} disabled={rotatingKey} title="Generate a new stream key" style={{ padding: '7px 10px', borderRadius: 8, border: '1px solid rgba(255,80,80,0.3)', background: 'rgba(255,80,80,0.07)', color: rotatingKey ? 'rgba(255,80,80,0.4)' : '#ff5050', fontSize: 11, cursor: rotatingKey ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                    <RefreshCw size={12} />
+                    {rotatingKey ? '' : 'ROTATE'}
+                  </button>
+                </div>
               </div>
 
               <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 14 }}>
