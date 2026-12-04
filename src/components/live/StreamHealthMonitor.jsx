@@ -127,12 +127,12 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
   // Uptime timer
   useEffect(function() {
     if (isLive) {
-      uptimeTimer.current = setInterval(() => setUptime(u => u + 1), 1000);
+      uptimeTimer.current = setInterval(function() { setUptime(function(u) { return u + 1; }); }, 1000);
     } else {
       setUptime(0);
       clearInterval(uptimeTimer.current);
     }
-    return () => clearInterval(uptimeTimer.current);
+    return function() { clearInterval(uptimeTimer.current); };
   }, [isLive]);
 
   var quality      = getQuality(health);
@@ -180,11 +180,11 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
           <p className="text-[10px] text-white/50">{(bitrate / 1000).toFixed(1)} Mbps · {resolution}{isLive && uptime > 0 ? ` · ${fmtUptime(uptime)}` : ''}</p>
         </div>
         <div className="flex items-center gap-0.5">
-          {Array.from({ length: 5 }).map((_, i) => (
+          {Array.from({ length: 5 }).map(function(_, i) { return (
             <div key={i} className="w-1 rounded-sm"
               style={{ height: `${(i + 1) * 3 + 4}px`, background: i < networkBars ? quality.color : 'rgba(255,255,255,0.15)' }}
             />
-          ))}
+          ); })}
         </div>
         {alerts.length > 0 && (
           <span className="text-[9px] font-black px-1 rounded" style={{ background: '#FF204022', color: '#FF2040' }}>
