@@ -297,7 +297,7 @@ export default function LiveDestinationEditor({ roomId, isHost, isLive = false }
           label: d.label || d.platform || 'Destination',
           rtmpUrl: d.rtmp_url || '',
           streamKey: d.stream_key || '',
-          enabled: d.enabled ?? false,
+          enabled: d.enabled || false,
           status: d.is_active ? 'live' : 'idle',
         })));
       }

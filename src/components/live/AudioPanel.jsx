@@ -33,7 +33,8 @@ export default function AudioPanel({ micMuted, onMicToggle, participants = [] })
   var [expanded, setExpanded] = useState(false);
 
   var bgMusic = bgMusicGenre !== 'none';
-  var activeEq = AUDIO_PRESETS.find(p => p.id === preset)?.eq || Array(8).fill(0);
+  var _activePreset = AUDIO_PRESETS.find(function(p) { return p.id === preset; });
+  var activeEq = (_activePreset && _activePreset.eq) || Array(8).fill(0);
 
   var audioOnlyParticipants = participants.filter(p =>
     ['host', 'co-host', 'speaker'].includes(p.role)
@@ -170,7 +171,7 @@ export default function AudioPanel({ micMuted, onMicToggle, participants = [] })
                   {audioOnlyParticipants.map(p => (
                     <div key={p.id} className="flex items-center gap-2">
                       <div className="w-5 h-5 rounded-full bg-gradient-to-br from-[#FF1564] to-[#FFB800] flex items-center justify-center text-[11px] font-bold text-white shrink-0">
-                        {p.user_name && p.user_name.charAt(0)?.toUpperCase()}
+                        {p.user_name && p.user_name.charAt(0) && p.user_name.charAt(0).toUpperCase()}
                       </div>
                       <span className="text-[10px] text-white/60 w-16 truncate">{p.user_name}</span>
                       <input type="range" value={volumes[p.id] != null ? volumes[p.id] : 80} onChange={e => setVolumes(prev => ({ ...prev, [p.id]: +e.target.value }))} min={0} max={100} step={5} style={{ flex: 1, accentColor: '#FFB800' }} />

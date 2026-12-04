@@ -12,7 +12,7 @@ var BG2 = '#0d0618';
 
 var PALETTE = ['#B37F00','#00FF88','#FF8C00','#4A6B7C','#7C4A6B','#FF2040','#FF8C00','#FFB800'];
 function avatarColor(name) {
-  return PALETTE[(name?.charCodeAt(0) ?? 0) % PALETTE.length];
+  return PALETTE[(name?.charCodeAt(0) || 0) % PALETTE.length];
 }
 
 // Single octagonal user tile with real video or avatar fallback

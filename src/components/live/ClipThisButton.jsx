@@ -56,7 +56,7 @@ export default function ClipThisButton({ roomId, sessionId, creatorId, elapsedSe
       setSavedClip(clip);
       setEditTitle(clip.title || autoTitle);
       setTags([]);
-      navigator.vibrate?.([40, 30, 60]);
+      if (navigator.vibrate) navigator.vibrate([40, 30, 60]);
       toast.success('Last 30s saved to your Vault');
     },
     onError: () => toast.error('Could not save clip'),

@@ -95,7 +95,7 @@ export default function BroadcastAnalyticsDashboard({ roomId, streamSession, isL
   var currentViewers = liveViewers;
   var peakViewers    = viewerHistory.length ? Math.max(...viewerHistory.map(d => d.viewers)) : 0;
   var prevPoint      = viewerHistory.length > 1 ? viewerHistory[viewerHistory.length - 2] : null;
-  var viewerTrend    = pctChange(currentViewers, prevPoint?.viewers ?? null);
+  var viewerTrend    = pctChange(currentViewers, prevPoint?.viewers || null);
 
   var engagementData = [
     { label: 'Likes',    value: streamSession?.likes      || 0, color: '#FF2040' },
@@ -106,7 +106,7 @@ export default function BroadcastAnalyticsDashboard({ roomId, streamSession, isL
 
   var totalEngagement = engagementData.reduce((s, e) => s + e.value, 0);
   var messages        = streamSession?.comments || 0;
-  var prevEngagement  = streamSession?._prev_engagement ?? null;
+  var prevEngagement  = streamSession?._prev_engagement || null;
   var engagementTrend = pctChange(totalEngagement, prevEngagement);
 
   return (

@@ -29,7 +29,7 @@ export function useAdTemplateTriggers(roomId, currentTime, isHost) {
   useEffect(() => {
     if (!isHost) return;
     for (const t of templatesRef.current) {
-      var offset = t.trigger_offset_seconds ?? 0;
+      var offset = t.trigger_offset_seconds || 0;
       if (currentTime >= offset && !firedRef.current.has(t.id)) {
         firedRef.current.add(t.id);
         (async () => {

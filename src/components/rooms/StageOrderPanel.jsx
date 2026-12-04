@@ -9,7 +9,7 @@ import { GripVertical, Crown } from 'lucide-react';
 export default function StageOrderPanel({ participants = [], onReorder }) {
   var onStage = participants
     .filter(function(p) { return p && ['host', 'co-host', 'speaker', 'guest'].includes(p.role); })
-    .sort(function(a, b) { return (a.stage_order ?? 999) - (b.stage_order ?? 999); });
+    .sort(function(a, b) { return (a.stage_order || 999) - (b.stage_order || 999); });
 
   if (onStage.length < 2) return null;
 

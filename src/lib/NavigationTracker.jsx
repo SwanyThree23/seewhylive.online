@@ -8,7 +8,7 @@ export default function NavigationTracker() {
     var location = useLocation();
     var { isAuthenticated } = useAuth();
     var { Pages, mainPage } = pagesConfig;
-    var mainPageKey = mainPage ?? Object.keys(Pages)[0];
+    var mainPageKey = mainPage || Object.keys(Pages)[0];
 
     // Log user activity when navigating to a page
     useEffect(() => {

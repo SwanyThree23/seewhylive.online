@@ -53,7 +53,7 @@ var SidebarProvider = React.forwardRef((
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
   var [_open, _setOpen] = React.useState(defaultOpen)
-  var open = openProp ?? _open
+  var open = openProp || _open
   var setOpen = React.useCallback((value) => {
     var openState = typeof value === "function" ? value(open) : value
     if (setOpenProp) {

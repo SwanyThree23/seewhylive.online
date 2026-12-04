@@ -34,7 +34,7 @@ function ModBadge({ status, onAppeal, msgId, roomId }) {
     <span
       className={`ml-1 cursor-pointer ${isFlagged ? 'text-yellow-400' : 'text-[#FF2040]'}`}
       title={`${isFlagged ? 'Flagged for review' : status} — click to appeal`}
-      onClick={() => onAppeal?.(msgId, roomId)}
+      onClick={function() { if (onAppeal) onAppeal(msgId, roomId); }}
     >
       {isFlagged ? <ShieldAlert className="w-3 h-3 inline" /> : <ShieldAlert className="w-3 h-3 inline" />}
     </span>
@@ -70,7 +70,7 @@ export default function AggregatedChat({ roomId, currentUser, isHost, onMessages
   useEffect(function() {
     var combined = dbMessages.map(m => ({ ...m, platform: m.platform || 'platform' }));
     setMessages(combined);
-    onMessagesChange?.(combined);
+    if (onMessagesChange) onMessagesChange(combined);
   }, [dbMessages]);
 
   // ── Real-time new messages ───────────────────────────────────────────────────
@@ -82,7 +82,7 @@ export default function AggregatedChat({ roomId, currentUser, isHost, onMessages
         var msg = { ...event.data, platform: 'platform' };
         setMessages(function(prev) {
           var next = [...prev, msg];
-          onMessagesChange?.(next);
+          if (onMessagesChange) onMessagesChange(next);
           return next;
         });
         // Auto-screen new incoming messages for toxicity
@@ -179,7 +179,8 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
     var untranslated = messages.filter(m => !translationMap[m.id]).slice(0, LIMITS.TRANSLATE_BATCH);
     if (!untranslated.length) return;
     setIsTranslating(true);
-    var langLabel = LANG_OPTIONS.find(l => l.value === targetLang)?.label || targetLang;
+    var _langOpt = LANG_OPTIONS.find(function(l) { return l.value === targetLang; });
+    var langLabel = (_langOpt && _langOpt.label) || targetLang;
     try {
       var results = await Promise.allSettled(
         untranslated.map(msg =>
@@ -243,7 +244,7 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
     };
     setMessages(function(prev) {
       var next = [...prev, optimisticMsg];
-      onMessagesChange?.(next);
+      if (onMessagesChange) onMessagesChange(next);
       return next;
     });
 
@@ -298,7 +299,7 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
             className="flex items-center gap-1 h-6 px-2 rounded text-[10px] font-bold"
             style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', fontFamily: 'Barlow Condensed, sans-serif' }}
           >
-            {LANG_OPTIONS.find(l => l.value === targetLang)?.flag}{' '}
+            {(function() { var _o = LANG_OPTIONS.find(function(l) { return l.value === targetLang; }); return _o && _o.flag; })()}{' '}
             {targetLang.toUpperCase()}
             <ChevronDown className="w-2.5 h-2.5 ml-0.5" />
           </button>

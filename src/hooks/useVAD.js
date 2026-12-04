@@ -34,7 +34,7 @@ export function useVAD({ streams = {}, threshold = DEFAULT_THRESHOLD } = {}) {
     // Key includes stream.id so reconnects (same user, new MediaStream) are detected
     var nextKey = Object.entries(streams)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([uid, s]) => `${uid}:${s?.id ?? ''}`)
+      .map(([uid, s]) => `${uid}:${s?.id || ''}`)
       .join(',');
     if (nextKey === streamKeysRef.current) return;
     streamKeysRef.current = nextKey;

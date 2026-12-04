@@ -12,7 +12,7 @@ export default function BattleScoreboard({ roomId }) {
     queryKey: ['active-battle-scoreboard', roomId],
     queryFn: async function() {
       var battles = await base44.entities.PKBattle.filter({ room_id: roomId, status: 'active' });
-      return battles?.[0] || null;
+      return (battles && battles[0]) || null;
     },
     enabled: !!roomId,
     refetchInterval: 2000,

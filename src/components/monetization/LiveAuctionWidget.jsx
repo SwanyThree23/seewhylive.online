@@ -73,9 +73,9 @@ function AuctionCard({ auction, currentUser, onBid, isCreator, onEnd }) {
   var [showBids, setShowBids] = useState(false);
   var [optimisticBid, setOptimisticBid] = useState(null); // { amount, winnerId }
   var [bidPending, setBidPending] = useState(false);
-  var isWinning = (optimisticBid?.winnerId ?? auction.current_winner_id) === currentUser?.id;
+  var isWinning = (optimisticBid?.winnerId || auction.current_winner_id) === currentUser?.id;
   var isEnded = auction.status === 'ended';
-  var displayBid = optimisticBid?.amount ?? (auction.current_bid || auction.starting_bid);
+  var displayBid = optimisticBid?.amount || (auction.current_bid || auction.starting_bid);
   var displayBidCount = optimisticBid ? (auction.bid_count || 0) + 1 : (auction.bid_count || 0);
   var displayWinnerName = optimisticBid ? (currentUser?.full_name || currentUser?.email) : auction.current_winner_name;
 

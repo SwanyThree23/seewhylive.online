@@ -31,9 +31,9 @@ export function useLocalMedia({
 
   // Acquire (or re-acquire) camera/mic stream
   var acquire = useCallback(async (opts = {}) => {
-    var vId  = opts.videoDeviceId ?? activeVideoId;
-    var aId  = opts.audioDeviceId ?? activeAudioId;
-    var res  = opts.resolution    ?? resolution;
+    var vId  = opts.videoDeviceId || activeVideoId;
+    var aId  = opts.audioDeviceId || activeAudioId;
+    var res  = opts.resolution    || resolution;
 
     var videoConstraint = video === false ? false : {
       ...(RESOLUTION_PRESETS[res] || RESOLUTION_PRESETS['720p']),

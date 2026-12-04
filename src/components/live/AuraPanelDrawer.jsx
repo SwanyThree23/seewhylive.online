@@ -154,9 +154,9 @@ export default function AuraPanelDrawer({ roomId, hostId, onClose }) {
                 <div style={{ fontFamily:'Barlow Condensed', fontSize:12, color:C.white }}>{label}</div>
                 <div style={{ fontSize:10, color:C.gray }}>{desc}</div>
               </div>
-              <button onClick={() => upd({[key]:!aura?.[key]})}
-                style={{ width:40, height:22, borderRadius:11, background:aura?.[key]?C.gold:'#333', border:'none', cursor:'pointer', position:'relative', transition:'background 0.2s' }}>
-                <div style={{ width:16, height:16, borderRadius:'50%', background:'#fff', position:'absolute', top:3, transition:'left 0.2s', left:aura?.[key]?'20px':'3px' }} />
+              <button onClick={function() { var _v = {}; _v[key] = !(aura && aura[key]); upd(_v); }}
+                style={{ width:40, height:22, borderRadius:11, background:(aura && aura[key])?C.gold:'#333', border:'none', cursor:'pointer', position:'relative', transition:'background 0.2s' }}>
+                <div style={{ width:16, height:16, borderRadius:'50%', background:'#fff', position:'absolute', top:3, transition:'left 0.2s', left:(aura && aura[key])?'20px':'3px' }} />
               </button>
             </div>
           ))}

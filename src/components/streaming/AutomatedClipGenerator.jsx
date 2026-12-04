@@ -144,9 +144,9 @@ export default function AutomatedClipGenerator({ streamSession, isLive }) {
                     {clip.status === 'generating' && <Loader2 className="w-3 h-3 animate-spin text-blue-400" />}
                   </div>
                   <div className="flex items-center gap-1 text-[11px] text-white/50 mb-1.5">
-                    <span>{clip.duration_seconds ?? '—'}s</span>
+                    <span>{clip.duration_seconds || '—'}s</span>
                     <span>•</span>
-                    <span>{clip.view_count ?? 0} views</span>
+                    <span>{clip.view_count || 0} views</span>
                   </div>
                   {clip.status === 'ready' && (
                     <button
