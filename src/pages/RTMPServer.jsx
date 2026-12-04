@@ -56,7 +56,6 @@ function CopyField(props) {
   var mono = props.mono !== undefined ? props.mono : true;
   var secret = props.secret !== undefined ? props.secret : false;
   var [shown, setShown] = useState(!secret);
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
 
   function copy() {
@@ -101,6 +100,7 @@ export default function RTMPServer() {
   });
   var activeRoom = activeRoomQuery.data;
   var activeRoomId = (activeRoom && activeRoom.id) || null;
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var [regenerating, setRegenerating] = useState(false);
   var [streamKey, setStreamKey] = useState('');
   var [activeTab, setActiveTab] = useState('setup');

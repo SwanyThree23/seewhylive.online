@@ -329,7 +329,6 @@ function SubscriberView({ user, creatorId, creatorName }) {
 
   var currentSub = userSubs.find(s => s.status === 'active');
   var [loadingId, setLoadingId] = useState(null);
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
 
   var displayTiers = tiers.length > 0 ? tiers : DEFAULT_TIERS;
@@ -560,6 +559,7 @@ export default function CreatorSubscriptionsPage() {
   var creatorParam = searchParams.get('creator');
 
   var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
   var isCreator = !creatorParam && ((user && user.role) === 'admin' || (user && user.role) === 'creator' || true);
 
   var TABS = [

@@ -12,6 +12,9 @@ import {
 import StageView from '../components/rooms/StageView';
 import ChatPanel from '../components/rooms/ChatPanel';
 import ParticipantsList from '../components/rooms/ParticipantsList';
+import RaisedHandsPanel from '../components/rooms/RaisedHandsPanel';
+import StageOrderPanel from '../components/rooms/StageOrderPanel';
+import ShareRoomLinkButton from '../components/rooms/ShareRoomLinkButton';
 import CollaborativeWhiteboard from '../components/collaboration/CollaborativeWhiteboard';
 import CoStreamPanel from '../components/collaboration/CoStreamPanel';
 import QuickTip from '../components/rooms/QuickTip';
@@ -113,6 +116,7 @@ import BitratePresets from '../components/streaming/BitratePresets';
 import GuestRTMPPanel from '../components/streaming/GuestRTMPPanel';
 import GuestDestinationsDashboard from '../components/streaming/GuestDestinationsDashboard';
 import LiveStage from '../components/live/LiveStage';
+import AIHostSuite from '../components/live/AIHostSuite';
 import { useZegoToken } from '../hooks/useZegoToken';
 import GuestStreamMonitor from '../components/streaming/GuestStreamMonitor';
 import TranscriptionPanel from '../components/streaming/TranscriptionPanel';
@@ -145,6 +149,7 @@ import PaywallGate from '../components/live/PaywallGate';
 import SubscriptionGate from '../components/live/SubscriptionGate';
 import ModerationAppealPanel from '../components/live/ModerationAppealPanel';
 import GuestDestinationsPanel from '../components/live/GuestDestinationsPanel';
+import CoStreamStudio from '../components/costream/CoStreamStudio';
 import GuestStreamingPermissions from '../components/live/GuestStreamingPermissions';
 import MultiStreamConfig from '../components/live/MultiStreamConfig';
 import VdoNinjaGuestLink from '../components/live/VdoNinjaGuestLink';
@@ -686,6 +691,13 @@ export default function RoomPage() {
             <>
               <GreenroomWaitlistPanel roomId={roomId} currentUser={user} />
               <RaidPanelButton room={room} currentUser={user} isHost={isHost} />
+              <AIHostSuite
+                roomId={roomId}
+                hostId={(user && user.id) || ''}
+                personaName="Aura"
+                personaStyle="hype"
+                streamTitle={(room && room.title) || ''}
+              />
               <button
                 onClick={function() { if (isRecording) stopRecordingMutation.mutate(); else startRecordingMutation.mutate(); }}
                 disabled={startRecordingMutation.isPending || stopRecordingMutation.isPending}
@@ -946,6 +958,42 @@ export default function RoomPage() {
               </TabsContent>
 
               <TabsContent value="participants" className="h-full mt-4">
+                <div className="mb-3 space-y-2">
+                  <RaisedHandsPanel
+                    participants={participants}
+                    isHost={isHost}
+                    onBringOnStage={function(p) {
+                      updateParticipantMutation.mutate({
+                        id: p.id,
+                        updates: {
+                          role: 'speaker',
+                          stage_id: (stages[0] && stages[0].id),
+                          hand_raised: false,
+                          hand_raised_at: null,
+                        },
+                      });
+                      toast.success((p.user_name || 'Guest') + ' brought on stage');
+                    }}
+                    onLowerHand={function(p) {
+                      updateParticipantMutation.mutate({
+                        id: p.id,
+                        updates: { hand_raised: false, hand_raised_at: null },
+                      });
+                    }}
+                  />
+                  <ShareRoomLinkButton roomId={roomId} roomTitle={(room && room.title) || ''} />
+                  {isHost && (
+                    <StageOrderPanel
+                      participants={participants}
+                      onReorder={function(ordered) {
+                        ordered.forEach(function(p, idx) {
+                          updateParticipantMutation.mutate({ id: p.id, updates: { stage_order: idx } });
+                        });
+                        toast.success('Stage order updated');
+                      }}
+                    />
+                  )}
+                </div>
                 <ParticipantsList
                   participants={participants}
                   currentUser={user}
@@ -1103,6 +1151,7 @@ export default function RoomPage() {
       {roomId && <SubscriptionGate creatorId={(room && room.host_id) || (user && user.id)} roomId={roomId} />}
       {showModerationAppeal && roomId && <ModerationAppealPanel flagId={null} messageId={null} roomId={roomId} onClose={function() { setShowModerationAppeal(false); }} />}
       {isHost && (user && user.id) && <GuestDestinationsPanel participantUserId={user.id} guestName={(user && user.full_name) || ''} />}
+      {isHost && roomId && (user && user.id) && <CoStreamStudio roomId={roomId} user={user} hostViewers={participants.length} />}
       {isHost && <GuestStreamingPermissions participant={null} isHost={isHost} onPermissionChange={function() { toast.success('Permissions updated'); }} />}
       {isHost && roomId && <MultiStreamConfig roomId={roomId} isHost={isHost} />}
       {roomId && <VdoNinjaGuestLink roomId={roomId} />}

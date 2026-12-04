@@ -253,6 +253,7 @@ export default function PayPerViewEventsPage() {
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
     queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),

@@ -268,7 +268,6 @@ function CreatorPanel({ data, chatMessages, onSendChat }) {
   var msgState = useState('');
   var msg = msgState[0];
   var setMsg = msgState[1];
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
   var stats = [
     { label:'Viewers', value: data.viewerCount.toLocaleString(), color:GOLD },
@@ -349,6 +348,7 @@ export default function TestMode() {
   var activeRoomId = roomId;
   var userQueryResult = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var user = userQueryResult.data;
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var scenarioKeyState = useState('panel');
   var scenarioKey = scenarioKeyState[0];
   var setScenarioKey = scenarioKeyState[1];

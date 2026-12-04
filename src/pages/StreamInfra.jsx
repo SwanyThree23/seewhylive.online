@@ -81,7 +81,6 @@ function StatusDot({ active, label, pulse }) {
 
 function CopyField({ label, value, mono }) {
   var [copied, setCopied] = useState(false);
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
   function handle() {
     copyText(value);
@@ -903,6 +902,7 @@ export default function StreamInfra() {
   });
   var activeRoom = activeRoomQuery.data || null;
   var activeRoomId = (activeRoom && activeRoom.id) || null;
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
   return (
     <div className="min-h-screen" style={{ background: '#0B0B18', fontFamily: 'Rajdhani, sans-serif' }}>

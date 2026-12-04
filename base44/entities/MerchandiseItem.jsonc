@@ -70,6 +70,21 @@
       "items": {
         "type": "string"
       }
+    },
+    "video_url": {
+      "type": "string",
+      "description": "Direct MP4 for this product's shoppable clip (overrides the video vendor lookup)"
+    },
+    "video_thumbnail_url": {
+      "type": "string",
+      "description": "Poster frame shown before the shoppable clip plays"
+    },
+    "video_hotspots": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Tappable product tags on the video frame: [{x, y, label}] with x/y as percentages"
     }
   },
   "required": [

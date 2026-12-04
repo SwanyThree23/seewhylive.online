@@ -432,7 +432,6 @@ function AnalyticsTab({ user }) {
 /* ═══════════════ CONTENT TAB ═══════════════ */
 function ContentTab({ user }) {
   var [filter, setFilter] = useState('all');
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
   var [sort, setSort] = useState('newest');
   var [showCreate, setShowCreate] = useState(false);
@@ -1360,6 +1359,7 @@ export default function DashboardPage() {
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var { data: profile } = useQuery({
     queryKey: ['db-profile', (user && user.id)],
     queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: (user && user.id) }).then(function(r) { return r[0]; }); },

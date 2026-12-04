@@ -72,6 +72,9 @@
           }
         },
         {
+          "data.user_id": "{{user.id}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }

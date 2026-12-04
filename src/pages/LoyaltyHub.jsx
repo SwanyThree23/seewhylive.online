@@ -118,7 +118,6 @@ function LoyaltyCard({ loyalty, isMain = false }) {
 
 function PointsBreakdownRow({ vp }) {
   var [expanded, setExpanded] = useState(false);
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(255,255,255,0.07)' }}>
@@ -170,6 +169,7 @@ export default function LoyaltyHubPage() {
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
   var { data: myLoyalties = [] } = useQuery({
     queryKey: ['lh-loyalties', (user && user.id)],

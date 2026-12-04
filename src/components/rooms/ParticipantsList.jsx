@@ -4,9 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { useNavigate } from 'react-router-dom';
 import { 
   Users, Hand, Mic, MicOff, Video, 
-  Crown, Shield, MoreVertical, DollarSign, Flag
+  Crown, Shield, MoreVertical, DollarSign, Flag, User
 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -169,6 +170,7 @@ export default function ParticipantsList({ participants, currentUser, onUpdatePa
 }
 
 function ParticipantItem({ participant, currentUser, onUpdateParticipant, onInviteToStage, setTippingUser, setReportingUser, setModeratingUser }) {
+  const navigate = useNavigate();
   const isCurrentUser = participant.user_id === currentUser.id;
   const isSpeaker = ['host', 'co-host', 'speaker', 'guest'].includes(participant.role);
 
@@ -232,6 +234,9 @@ function ParticipantItem({ participant, currentUser, onUpdateParticipant, onInvi
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => navigate('/PublicProfile?id=' + participant.user_id)}>
+            <User className="w-4 h-4 mr-2" /> View profile
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setTippingUser(participant)}>
             <DollarSign className="w-4 h-4 mr-2" />
             Send Tip

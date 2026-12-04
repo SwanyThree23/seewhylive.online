@@ -628,6 +628,7 @@ function CreatorCard({ creator }) {
 
 function EmptyState({ icon: Icon, title, desc }) {
   var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
   return (
     <div className="text-center py-20">
       <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" style={{ background: 'rgba(255,184,0,0.06)', border: '1px solid rgba(255,184,0,0.12)' }}>

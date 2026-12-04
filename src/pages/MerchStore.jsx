@@ -2,8 +2,12 @@ import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, Package, Plus, X, BarChart2, Truck } from 'lucide-react';
+import { ShoppingBag, Package, Plus, X, BarChart2, Truck, ShoppingCart } from 'lucide-react';
 import ShopDashboard from '../components/merch/ShopDashboard';
+import ShoppableReel from '../components/shoppable/ShoppableReel';
+import ShoppableVideoAnalytics from '../components/shoppable/ShoppableVideoAnalytics';
+import CartSheet from '../components/merch/CartSheet';
+import { useMerchCart } from '../hooks/useMerchCart';
 import { toast } from 'sonner';
 import SwanyBotWidget from '../components/guide/ARIAWidget';
 import NotificationBell from '../components/shared/NotificationBell';
@@ -271,6 +275,13 @@ export default function MerchStorePage() {
   var [activeTab, setActiveTab] = useState('store');
   var [selected, setSelected]   = useState(null);
   var [showAdd, setShowAdd]     = useState(false);
+  var [showCart, setShowCart]   = useState(false);
+  var cart = useMerchCart();
+
+  function addToCart(item) {
+    cart.add(item);
+    toast.success(item.name + ' added to cart');
+  }
 
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
@@ -343,13 +354,24 @@ export default function MerchStorePage() {
             </p>
           </div>
         </div>
-        {isOwnStore && (
-          <button onClick={function() { setShowAdd(true); }}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-black uppercase text-xs"
-            style={{ background: 'linear-gradient(90deg, ' + CRIMSON + ', ' + GOLD + ')', border: 'none', color: '#07050A', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif' }}>
-            <Plus className="w-3.5 h-3.5" /> Add Item
+        <div className="flex items-center gap-2">
+          <button onClick={function() { setShowCart(true); }} aria-label="Open cart"
+            className="relative flex items-center justify-center rounded-xl"
+            style={{ width: 40, height: 40, background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.3)', color: GOLD, cursor: 'pointer' }}>
+            <ShoppingCart className="w-4 h-4" />
+            {cart.count > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-black flex items-center justify-center"
+                style={{ background: GOLD, color: '#07050A' }}>{cart.count}</span>
+            )}
           </button>
-        )}
+          {isOwnStore && (
+            <button onClick={function() { setShowAdd(true); }}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-black uppercase text-xs"
+              style={{ background: 'linear-gradient(90deg, ' + CRIMSON + ', ' + GOLD + ')', border: 'none', color: '#07050A', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif' }}>
+              <Plus className="w-3.5 h-3.5" /> Add Item
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="max-w-5xl mx-auto px-4 md:px-6 pt-5">
@@ -392,6 +414,14 @@ export default function MerchStorePage() {
         {/* ── STORE TAB ─────────────────────────────────── */}
         {activeTab === 'store' && (
           <>
+            {!isLoading && items.length > 0 && (
+              <ShoppableReel
+                items={items}
+                isOwner={isOwnStore}
+                onAddToCart={addToCart}
+                onOpenProduct={function(item) { setSelected(item); }}
+              />
+            )}
             {isLoading ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {[...Array(8)].map(function(_, i) {
@@ -548,7 +578,10 @@ export default function MerchStorePage() {
 
         {/* ── DASHBOARD TAB ─────────────────────────────── */}
         {activeTab === 'dashboard' && isOwnStore && targetCreatorId && (
-          <ShopDashboard creatorId={targetCreatorId} />
+          <>
+            <ShopDashboard creatorId={targetCreatorId} />
+            <ShoppableVideoAnalytics items={allItems} orders={orders} />
+          </>
         )}
 
       </div>
@@ -566,6 +599,7 @@ export default function MerchStorePage() {
           <AddItemModal creatorId={targetCreatorId} onClose={function() { setShowAdd(false); }} />
         )}
       </AnimatePresence>
+      <CartSheet open={showCart} onClose={function() { setShowCart(false); }} cart={cart} user={user || null} />
       <SwanyBotWidget />
       <NotificationBell />
       <RewardShop creatorId={(user && user.id) || null} roomId={null} currentUser={user || null} />

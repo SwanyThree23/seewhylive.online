@@ -30,7 +30,14 @@ export function BackgroundProvider({ children }) {
 
   const backgrounds = {
     default: {
-      background: '#0B0B18',
+      backgroundColor: '#05050E',
+      backgroundImage: `radial-gradient(900px 620px at 10% -8%, rgba(255,184,0,0.20), transparent 62%),
+                        radial-gradient(760px 560px at 92% 4%, rgba(255,21,100,0.18), transparent 60%),
+                        radial-gradient(900px 720px at 50% 108%, rgba(139,92,246,0.24), transparent 66%),
+                        radial-gradient(700px 520px at 0% 78%, rgba(0,245,255,0.10), transparent 62%),
+                        linear-gradient(165deg, #05050E 0%, #0A0A1C 48%, #12081C 100%)`,
+      backgroundAttachment: 'fixed',
+      backgroundRepeat: 'no-repeat',
       overlay: 'none',
     },
     faded_dark: {

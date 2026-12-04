@@ -96,6 +96,16 @@
     "tokens_used": {
       "type": "number",
       "default": 0
+    },
+    "credits_used": {
+      "type": "number",
+      "default": 0,
+      "description": "AI Host credits spent this session (1 per generated reply)"
+    },
+    "armed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the host last armed the AI co-host"
     }
   },
   "required": [

@@ -54,12 +54,12 @@ export default function StageCleanupPage() {
 
   var { data: stages = [], isLoading, refetch } = useQuery({
     queryKey: ['all-stages'],
-    queryFn: () => base44.entities.Stage.list('-created_date', 500),
+    queryFn: () => base44.entities.Stage.list('-created_date', 200),
   });
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['all-rooms-cleanup'],
-    queryFn: () => base44.entities.Room.list('-created_date', 500),
+    queryFn: () => base44.entities.Room.list('-created_date', 200),
   });
 
   var roomMap = Object.fromEntries(rooms.map(r => [r.id, r]));
