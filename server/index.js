@@ -6297,18 +6297,39 @@ io.on('connection', function(socket) {
       } catch(_rsvpErr) { logger.warn('[go-live] rsvp notify: ' + _rsvpErr.message); }
     }
 
-    // Send push notifications to all subscribers (once per go-live, not on replay)
+    // Send push notifications to followers only (once per go-live, not on replay)
     if (wasAlreadyLive) return;
-    try {
-      var pushSubs = db.prepare('SELECT endpoint, p256dh, auth FROM push_subscriptions LIMIT 5000').all();
-      if (pushSubs && pushSubs.length > 0) {
-        var pushTitle = room.streamTitle || 'SeeWhy LIVE';
-        var pushPayload = JSON.stringify({ title: pushTitle + ' is LIVE!', body: 'Tap to watch now on SeeWhy LIVE', url: '/' });
-        var _notifyPromises = pushSubs.map(function(s) {
+    var _pushCreatorId = socket.data.userId;
+    var _pushStreamTitle = room.streamTitle || 'SeeWhy LIVE';
+    (async function() {
+      try {
+        // Get followers from PostgreSQL
+        var _followerRes = await pgDb.query(
+          'SELECT follower_id FROM follows WHERE following_id = $1 LIMIT 10000',
+          [_pushCreatorId]
+        );
+        var _followerIds = (_followerRes.rows || []).map(function(r) { return r.follower_id; });
+        if (_followerIds.length === 0) return;
+        // Get push subscriptions for those followers from SQLite (chunks of 999)
+        var _pushSubs = [];
+        var _CHUNK = 999;
+        for (var _fi = 0; _fi < _followerIds.length; _fi += _CHUNK) {
+          var _slice = _followerIds.slice(_fi, _fi + _CHUNK);
+          var _ph = _slice.map(function() { return '?'; }).join(',');
+          var _rows = db.prepare('SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id IN (' + _ph + ')').all(_slice);
+          _pushSubs = _pushSubs.concat(_rows);
+        }
+        if (_pushSubs.length === 0) return;
+        var _pushPayload = JSON.stringify({
+          title: _pushStreamTitle + ' is LIVE!',
+          body:  'Your creator is live — tap to watch now',
+          url:   '/',
+        });
+        var _notifyPromises = _pushSubs.map(function(s) {
           if (!s.endpoint) return Promise.resolve(null);
           if (webpush) {
             var sub = { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } };
-            return webpush.sendNotification(sub, pushPayload).then(
+            return webpush.sendNotification(sub, _pushPayload).then(
               function() { return null; },
               function(err) { return (err.statusCode === 410 || err.statusCode === 404) ? s.endpoint : null; }
             );
@@ -6321,22 +6342,20 @@ io.on('connection', function(socket) {
             .filter(function(r) { return r.status === 'fulfilled' && r.value; })
             .map(function(r) { return r.value; });
           if (expired.length === 0) return;
-          // SQLite max params is 999; chunk to stay under the limit.
           try {
-            var CHUNK = 999;
-            for (var _ei = 0; _ei < expired.length; _ei += CHUNK) {
-              var _chunk = expired.slice(_ei, _ei + CHUNK);
-              var ph = _chunk.map(function() { return '?'; }).join(',');
-              db.prepare('DELETE FROM push_subscriptions WHERE endpoint IN (' + ph + ')').run(_chunk);
+            for (var _ei = 0; _ei < expired.length; _ei += _CHUNK) {
+              var _ch = expired.slice(_ei, _ei + _CHUNK);
+              var _chPh = _ch.map(function() { return '?'; }).join(',');
+              db.prepare('DELETE FROM push_subscriptions WHERE endpoint IN (' + _chPh + ')').run(_ch);
             }
-          } catch(e) {
+          } catch (e) {
             logger.warn('[push] batch delete failed: ' + e.message);
           }
         });
+      } catch (pushErr) {
+        logger.warn('[push] send error: ' + pushErr.message);
       }
-    } catch(pushErr) {
-      logger.warn('[push] send error: ' + pushErr.message);
-    }
+    })();
   });
 
   // ── Audio Stage handlers ───────────────────────────────────────────────
