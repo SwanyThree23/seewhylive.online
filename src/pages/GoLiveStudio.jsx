@@ -211,7 +211,17 @@ export default function GoLiveStudio() {
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
-  var streamKey = (user && user.stream_key) || (user && user.id) || '';
+
+  var { data: ingestCred } = useQuery({
+    queryKey: ['ingestCred', (user && user.id)],
+    queryFn: function() {
+      return fetch('/api/ingest-credentials', { credentials: 'include' })
+        .then(function(r) { return r.json(); })
+        .catch(function() { return {}; });
+    },
+    enabled: !!(user && user.id),
+  });
+  var streamKey = (ingestCred && ingestCred.key) || (user && user.stream_key) || (user && user.id) || '';
 
   var prefCam = (function() { try { return localStorage.getItem('swl_pref_cam') || undefined; } catch(_) { return undefined; } })();
   var prefMic = (function() { try { return localStorage.getItem('swl_pref_mic') || undefined; } catch(_) { return undefined; } })();

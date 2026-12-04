@@ -450,6 +450,15 @@ if (giftCount.c === 0) {
 
 // Seed power play gift types (INSERT OR IGNORE — safe to re-run)
 db.exec(`CREATE TABLE IF NOT EXISTS power_play_gifts (id TEXT PRIMARY KEY)`);
+
+// ─── Keyless ingest credentials ──────────────────────────────────────────────
+db.exec(`CREATE TABLE IF NOT EXISTS ingest_credentials (
+  user_id    TEXT PRIMARY KEY,
+  stream_key TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  rotated_at INTEGER
+)`);
+db.prepare('CREATE INDEX IF NOT EXISTS idx_ingest_cred_key ON ingest_credentials(stream_key)').run();
 var _ppGiftStmt = db.prepare('INSERT OR IGNORE INTO gift_types (id, name, icon, amount_cents, aura_message, sort_order, is_active, play_type) VALUES (?, ?, ?, ?, ?, ?, 1, ?)');
 var _ppSeeds = [
   ['pp_tomato',   'Tomato Splat', '🍅',  99,  'Splat!',            20, 'tomato'],
@@ -2723,6 +2732,34 @@ app.get('/api/stream-status/:key', function(req, res) {
   try { var _ssSt1 = _ssFsM.statSync(_ssPaM.join(_ssHLS, key + '.m3u8')); if (_ssNow - _ssSt1.mtimeMs < 15000) return res.json({ connected: true }); } catch (_) {}
   try { var _ssSt2 = _ssFsM.statSync(_ssPaM.join(_ssHLS, key, 'index.m3u8')); if (_ssNow - _ssSt2.mtimeMs < 15000) return res.json({ connected: true }); } catch (_) {}
   return res.json({ connected: false });
+});
+
+// ─── Keyless ingest-credential issuer ────────────────────────────────────────
+function _genIngestKey() {
+  var _c = require('crypto');
+  return _c.randomBytes(20).toString('hex'); // 40-char hex, unguessable
+}
+
+// GET /api/ingest-credentials — returns (or auto-creates) the caller's key
+app.get('/api/ingest-credentials', requireAuth, function(req, res) {
+  var userId = req.user.userId || req.user.id;
+  if (!userId) return res.status(401).json({ ok: false, error: 'no user id' });
+  var row = db.prepare('SELECT stream_key, created_at FROM ingest_credentials WHERE user_id = ?').get(userId);
+  if (!row) {
+    var newKey = _genIngestKey();
+    db.prepare('INSERT INTO ingest_credentials (user_id, stream_key, created_at) VALUES (?, ?, ?)').run(userId, newKey, Date.now());
+    row = { stream_key: newKey, created_at: Date.now() };
+  }
+  return res.json({ ok: true, key: row.stream_key, rtmp_url: 'rtmp://ingest.seewhylive.online:1935/live', created_at: row.created_at });
+});
+
+// POST /api/ingest-credentials/rotate — generates a fresh key
+app.post('/api/ingest-credentials/rotate', requireAuth, function(req, res) {
+  var userId = req.user.userId || req.user.id;
+  if (!userId) return res.status(401).json({ ok: false, error: 'no user id' });
+  var newKey = _genIngestKey();
+  db.prepare('INSERT INTO ingest_credentials (user_id, stream_key, created_at, rotated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET stream_key = excluded.stream_key, rotated_at = excluded.rotated_at').run(userId, newKey, Date.now(), Date.now());
+  return res.json({ ok: true, key: newKey, rtmp_url: 'rtmp://ingest.seewhylive.online:1935/live' });
 });
 
 var _liveStreamsCache = { data: null, ts: 0 };
