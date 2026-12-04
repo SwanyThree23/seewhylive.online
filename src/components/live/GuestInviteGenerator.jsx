@@ -6,20 +6,22 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Check, QrCode, Link, Trash2, Plus, Clock, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
-const CRIMSON = '#FF1564';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var CRIMSON = '#FF1564';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-function makeid(len = 12) {
-  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-  let out = '';
-  for (let i = 0; i < len; i++) out += chars[Math.floor((crypto.getRandomValues(new Uint8Array(1))[0] / 256) * chars.length)];
+function makeid(len) {
+  if (len === undefined) len = 12;
+  var chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  var out = '';
+  for (var i = 0; i < len; i++) out += chars[Math.floor((crypto.getRandomValues(new Uint8Array(1))[0] / 256) * chars.length)];
   return out;
 }
 
-function CopyBtn({ value, label = 'Link' }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
+function CopyBtn({ value, label }) {
+  if (label === undefined) label = 'Link';
+  var [copied, setCopied] = useState(false);
+  var copy = function() {
     navigator.clipboard.writeText(value);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -38,12 +40,12 @@ function CopyBtn({ value, label = 'Link' }) {
 }
 
 function InviteCard({ invite, onRevoke, origin }) {
-  const [showQR, setShowQR] = useState(false);
-  const joinUrl = `${origin}/GuestJoin?room=${invite.room_id}&token=${invite.token}`;
-  const expires = invite.expires_at ? new Date(invite.expires_at) : null;
-  const isExpired = expires && expires < new Date();
+  var [showQR, setShowQR] = useState(false);
+  var joinUrl = origin + '/GuestJoin?room=' + invite.room_id + '&token=' + invite.token;
+  var expires = invite.expires_at ? new Date(invite.expires_at) : null;
+  var isExpired = expires && expires < new Date();
 
-  const downloadQR = () => {
+  var downloadQR = function() {
     const svg = document.getElementById(`qr-${invite.id}`);
     if (!svg) return;
     const xml = new XMLSerializer().serializeToString(svg);
@@ -156,28 +158,28 @@ const EXPIRY_OPTIONS = [
 ];
 
 export default function GuestInviteGenerator({ roomId, isHost }) {
-  const qc = useQueryClient();
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online';
+  var qc = useQueryClient();
+  var origin = typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online';
 
-  const [showForm, setShowForm] = useState(false);
-  const [label, setLabel] = useState('');
-  const [role, setRole] = useState(() => { try { return localStorage.getItem('invite_role') || 'guest'; } catch { return 'guest'; } });
-  const [expiryIdx, setExpiryIdx] = useState(() => { try { return parseInt(localStorage.getItem('invite_expiry_idx') || '0', 10) || 0; } catch { return 0; } });
+  var [showForm, setShowForm] = useState(false);
+  var [label, setLabel] = useState('');
+  var [role, setRole] = useState(function() { try { return localStorage.getItem('invite_role') || 'guest'; } catch(e) { return 'guest'; } });
+  var [expiryIdx, setExpiryIdx] = useState(function() { try { return parseInt(localStorage.getItem('invite_expiry_idx') || '0', 10) || 0; } catch(e) { return 0; } });
 
   // Store invites in entity (or fallback to local state if entity unavailable)
-  const [localInvites, setLocalInvites] = useState([]);
+  var [localInvites, setLocalInvites] = useState([]);
 
-  const { data: room } = useQuery({
+  var { data: room } = useQuery({
     queryKey: ['room-for-invites', roomId],
-    queryFn: () => base44.entities.Room.filter({ id: roomId }).then(r => r[0]),
+    queryFn: function() { return base44.entities.Room.filter({ id: roomId }).then(function(r) { return r[0]; }); },
     enabled: !!roomId,
   });
 
-  const createInvite = useCallback(() => {
+  var createInvite = useCallback(function() {
     if (!roomId) { toast.error('No room selected'); return; }
-    const expiryMs = EXPIRY_OPTIONS[expiryIdx].ms;
-    const invite = {
-      id: `inv_${Date.now()}`,
+    var expiryMs = EXPIRY_OPTIONS[expiryIdx].ms;
+    var invite = {
+      id: 'inv_' + Date.now(),
       room_id: roomId,
       token: makeid(16),
       label: label.trim() || undefined,
@@ -185,18 +187,18 @@ export default function GuestInviteGenerator({ roomId, isHost }) {
       created_at: new Date().toISOString(),
       expires_at: expiryMs ? new Date(Date.now() + expiryMs).toISOString() : null,
     };
-    setLocalInvites(prev => [invite, ...prev]);
+    setLocalInvites(function(prev) { return [invite, ...prev]; });
     setLabel('');
     setShowForm(false);
     toast.success('Invite link created');
     // Persist to room entity as metadata if possible
     base44.entities.Room.update(roomId, {
-      guest_invites: [...(room?.guest_invites || []), invite],
-    }).catch(() => {});
+      guest_invites: [...((room && room.guest_invites) || []), invite],
+    }).catch(function() {});
   }, [roomId, label, role, expiryIdx, room]);
 
-  const revokeInvite = useCallback((id) => {
-    setLocalInvites(prev => prev.filter(i => i.id !== id));
+  var revokeInvite = useCallback(function(id) {
+    setLocalInvites(function(prev) { return prev.filter(function(i) { return i.id !== id; }); });
     toast.success('Invite revoked');
   }, []);
 

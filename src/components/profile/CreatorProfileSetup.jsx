@@ -5,9 +5,9 @@ import { toast } from 'sonner';
 import { Sparkles } from 'lucide-react';
 import NativeSelect from '@/components/shared/NativeSelect';
 
-const CATEGORIES = ['gaming', 'music', 'education', 'talk', 'fitness', 'cooking', 'art', 'tech', 'other'];
+var CATEGORIES = ['gaming', 'music', 'education', 'talk', 'fitness', 'cooking', 'art', 'tech', 'other'];
 
-const inputStyle = {
+var inputStyle = {
   width: '100%',
   padding: '10px 14px',
   background: 'rgba(3,3,10,0.85)',
@@ -21,13 +21,13 @@ const inputStyle = {
 };
 
 export default function CreatorProfileSetup({ user, isOpen, onClose }) {
-  const qc = useQueryClient();
-  const [displayName, setDisplayName] = useState(user?.full_name || '');
-  const [bio, setBio] = useState('');
-  const [category, setCategory] = useState('other');
+  var qc = useQueryClient();
+  var [displayName, setDisplayName] = useState((user && user.full_name) || '');
+  var [bio, setBio] = useState('');
+  var [category, setCategory] = useState('other');
 
-  const createProfileMutation = useMutation({
-    mutationFn: async () => {
+  var createProfileMutation = useMutation({
+    mutationFn: async function() {
       await base44.entities.CreatorProfile.create({
         user_id: user.id,
         display_name: displayName.trim() || user.full_name,
@@ -39,20 +39,20 @@ export default function CreatorProfileSetup({ user, isOpen, onClose }) {
         is_verified: false,
       });
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['creatorProfile', user?.id] });
+    onSuccess: function() {
+      qc.invalidateQueries({ queryKey: ['creatorProfile', user && user.id] });
       toast.success('Creator profile created! Welcome to SeeWhy LIVE 🎉');
       onClose();
-      if (user?.id) {
+      if (user && user.id) {
         base44.entities.Activity.create({
           user_id: user.id,
           type: 'room_created',
           title: 'Creator profile set up',
           description: category,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
   if (!isOpen) return null;
@@ -60,7 +60,7 @@ export default function CreatorProfileSetup({ user, isOpen, onClose }) {
   return (
     <div
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={function(e) { if (e.target === e.currentTarget) onClose(); }}
     >
       <div style={{ width: '100%', maxWidth: 480, background: 'rgba(3,3,10,0.98)', border: '1px solid rgba(255,184,0,0.2)', borderRadius: 16, overflow: 'hidden' }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
@@ -77,7 +77,7 @@ export default function CreatorProfileSetup({ user, isOpen, onClose }) {
             <label style={{ fontSize: 14, fontWeight: 500, color: '#fff', display: 'block', marginBottom: 6, fontFamily: 'Barlow Condensed, sans-serif' }}>Display Name</label>
             <input
               value={displayName}
-              onChange={e => setDisplayName(e.target.value)}
+              onChange={function(e) { setDisplayName(e.target.value); }}
               placeholder="How should viewers know you?"
               maxLength={40}
               style={inputStyle}
@@ -90,7 +90,7 @@ export default function CreatorProfileSetup({ user, isOpen, onClose }) {
             </label>
             <textarea
               value={bio}
-              onChange={e => setBio(e.target.value)}
+              onChange={function(e) { setBio(e.target.value); }}
               placeholder="Tell your audience about yourself..."
               maxLength={500}
               style={{ ...inputStyle, resize: 'none', minHeight: 80, height: 96 }}
@@ -102,8 +102,8 @@ export default function CreatorProfileSetup({ user, isOpen, onClose }) {
             <label style={{ fontSize: 14, fontWeight: 500, color: '#fff', display: 'block', marginBottom: 6, fontFamily: 'Barlow Condensed, sans-serif' }}>Primary Category</label>
             <NativeSelect
               value={category}
-              onChange={(v) => setCategory(v)}
-              options={CATEGORIES.map(c => ({ value: c, label: c.charAt(0).toUpperCase() + c.slice(1) }))}
+              onChange={function(v) { setCategory(v); }}
+              options={CATEGORIES.map(function(c) { return { value: c, label: c.charAt(0).toUpperCase() + c.slice(1) }; })}
               style={{ width: '100%' }}
             />
           </div>
@@ -126,7 +126,7 @@ export default function CreatorProfileSetup({ user, isOpen, onClose }) {
               Skip for now
             </button>
             <button
-              onClick={() => createProfileMutation.mutate()}
+              onClick={function() { createProfileMutation.mutate(); }}
               disabled={createProfileMutation.isPending || !displayName.trim()}
               style={{ flex: 1, padding: '10px 0', background: '#FFB800', border: 'none', borderRadius: 8, color: '#000', fontSize: 14, fontWeight: 700, cursor: (createProfileMutation.isPending || !displayName.trim()) ? 'not-allowed' : 'pointer', opacity: (createProfileMutation.isPending || !displayName.trim()) ? 0.7 : 1, fontFamily: 'Barlow Condensed, sans-serif' }}
             >

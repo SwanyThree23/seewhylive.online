@@ -5,24 +5,24 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 
 /* ─── Brand tokens ─────────────────────────────────────── */
-const GOLD    = '#FFB800';
-const CRIMSON = '#FF1564';
-const PINK    = '#FF2040';
-const SHEET   = '#0E1120';
-const FONT    = { fontFamily: "'Barlow Condensed', sans-serif" };
+var GOLD    = '#FFB800';
+var CRIMSON = '#FF1564';
+var PINK    = '#FF2040';
+var SHEET   = '#0E1120';
+var FONT    = { fontFamily: "'Barlow Condensed', sans-serif" };
 
 /* ─── OCT clip-path ─────────────────────────────────────── */
-const OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
 
 // Deterministic avatar color from user id
 function avatarColor(str) {
-  let h = 0;
-  for (let i = 0; i < (str || '').length; i++) h = (h * 31 + str.charCodeAt(i)) & 0xffffff;
+  var h = 0;
+  for (var i = 0; i < (str || '').length; i++) h = (h * 31 + str.charCodeAt(i)) & 0xffffff;
   return '#' + h.toString(16).padStart(6, '0');
 }
 
 function participantToGuest(p) {
-  const name = p.user_name || p.display_name || `User ${(p.user_id || p.id || '').slice(0, 6)}`;
+  var name = p.user_name || p.display_name || ('User ' + (p.user_id || p.id || '').slice(0, 6));
   return {
     id: p.id,
     userId: p.user_id,
@@ -56,10 +56,11 @@ function OctTile({ size = 48, color, initials, fontSize = 14 }) {
 }
 
 /* ─── Invite pill button ─────────────────────────────────── */
-function InviteButton({ sent, onClick, small = false }) {
-  const px  = small ? '6px' : '8px';
-  const py  = small ? '2px' : '3px';
-  const fs  = small ? 9 : 10;
+function InviteButton({ sent, onClick, small }) {
+  if (small === undefined) small = false;
+  var px  = small ? '6px' : '8px';
+  var py  = small ? '2px' : '3px';
+  var fs  = small ? 9 : 10;
 
   return (
     <button
@@ -88,44 +89,46 @@ function InviteButton({ sent, onClick, small = false }) {
 
 /* ─── Main component ─────────────────────────────────────── */
 export default function InviteGuestsModal({ isOpen, onClose, roomId, roomTitle, currentUser }) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [invited, setInvited]         = useState(new Set());
-  const [linkCopied, setLinkCopied]   = useState(false);
+  var [searchQuery, setSearchQuery] = useState('');
+  var [invited, setInvited]         = useState(new Set());
+  var [linkCopied, setLinkCopied]   = useState(false);
 
   // Load recent room participants as "Recent Collabs"
-  const { data: participantData = [] } = useQuery({
+  var { data: participantData = [] } = useQuery({
     queryKey: ['invite-participants', roomId],
-    queryFn: () => base44.entities.Participant.filter({ room_id: roomId }, '-created_date', 20),
+    queryFn: function() { return base44.entities.Participant.filter({ room_id: roomId }, '-created_date', 20); },
     enabled: !!roomId && isOpen,
   });
 
-  const recentGuests = participantData
-    .filter(p => p.user_id && p.user_id !== currentUser?.id)
+  var recentGuests = participantData
+    .filter(function(p) { return p.user_id && p.user_id !== (currentUser && currentUser.id); })
     .map(participantToGuest);
 
   function handleInvite(id) {
-    setInvited(prev => new Set([...prev, id]));
+    setInvited(function(prev) { return new Set([...prev, id]); });
   }
 
   function handleCopyLink() {
-    const url = `${window.location.origin}/LiveRoom?id=${roomId}`;
-    navigator.clipboard.writeText(url).catch(() => {});
+    var url = window.location.origin + '/LiveRoom?id=' + roomId;
+    navigator.clipboard.writeText(url).catch(function() {});
     setLinkCopied(true);
-    setTimeout(() => setLinkCopied(false), 2000);
+    setTimeout(function() { setLinkCopied(false); }, 2000);
   }
 
-  const q = searchQuery.trim().toLowerCase();
+  var q = searchQuery.trim().toLowerCase();
 
-  const filteredRecent = useMemo(
-    () => q
-      ? recentGuests.filter(p => p.name.toLowerCase().includes(q) || p.handle.toLowerCase().includes(q))
-      : recentGuests,
+  var filteredRecent = useMemo(
+    function() {
+      return q
+        ? recentGuests.filter(function(p) { return p.name.toLowerCase().includes(q) || p.handle.toLowerCase().includes(q); })
+        : recentGuests;
+    },
     [q, recentGuests],
   );
 
   // Suggested guests: search within recent if query set, otherwise empty (no hardcoded mocks)
-  const filteredSuggested = useMemo(
-    () => [], // populated by future follower/contact integration
+  var filteredSuggested = useMemo(
+    function() { return []; }, // populated by future follower/contact integration
     [],
   );
 
@@ -285,7 +288,7 @@ export default function InviteGuestsModal({ isOpen, onClose, roomId, roomTitle, 
                     paddingBottom: 8,
                     scrollbarWidth: 'none',
                   }}>
-                    {filteredRecent.map(person => (
+                    {filteredRecent.map(function(person) { return (
                       <div
                         key={person.id}
                         style={{
@@ -317,7 +320,7 @@ export default function InviteGuestsModal({ isOpen, onClose, roomId, roomTitle, 
                           small
                         />
                       </div>
-                    ))}
+                    ); })}
                   </div>
                 </div>
               )}
@@ -340,7 +343,7 @@ export default function InviteGuestsModal({ isOpen, onClose, roomId, roomTitle, 
                   </span>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 16px' }}>
-                    {filteredSuggested.map(person => (
+                    {filteredSuggested.map(function(person) { return (
                       <div
                         key={person.id}
                         style={{
@@ -388,7 +391,7 @@ export default function InviteGuestsModal({ isOpen, onClose, roomId, roomTitle, 
                           onClick={() => handleInvite(person.id)}
                         />
                       </div>
-                    ))}
+                    ); })}
                   </div>
                 </div>
               )}

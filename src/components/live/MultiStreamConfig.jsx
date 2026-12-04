@@ -134,7 +134,19 @@ export default function MultiStreamConfig({ roomId, isHost }) {
 
         <div className="p-4 space-y-3 max-h-80 overflow-y-auto">
           {destinations.length === 0 ? (
-            <p className="text-xs text-white/40 text-center py-4">No destinations configured</p>
+            <div className="flex flex-col items-center gap-3 py-6">
+              <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.2)' }}>
+                <Radio className="w-6 h-6" style={{ color: '#FFB800' }} />
+              </div>
+              <p className="text-xs text-center" style={{ color: 'rgba(255,255,255,0.4)' }}>No co-stream destinations yet</p>
+              <button
+                onClick={function() { setShowForm(true); }}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg font-black uppercase text-xs"
+                style={{ background: 'rgba(255,184,0,0.12)', border: '1px solid rgba(255,184,0,0.3)', color: '#FFB800', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', cursor: 'pointer' }}
+              >
+                <Plus className="w-3.5 h-3.5" /> Add co-stream destination
+              </button>
+            </div>
           ) : (
             destinations.map(dest => (
               <div key={dest.id} className="bg-white/5 border border-white/10 rounded-lg p-3">

@@ -3,73 +3,75 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
-const GOLD = '#FFB800';
-const HEART_EMOJIS = ['❤️', '💛', '💜', '💙', '💚', '🧡'];
-const MILESTONES = [50, 100, 500, 1000];
+var GOLD = '#FFB800';
+var HEART_EMOJIS = ['❤️', '💛', '💜', '💙', '💚', '🧡'];
+var MILESTONES = [50, 100, 500, 1000];
 
 export default function LoveHearts({ roomId, currentUser, creatorId }) {
-  const [floaters, setFloaters] = useState([]);
-  const [popup, setPopup] = useState(null);
-  const [milestone, setMilestone] = useState(null);
-  const [tapStreak, setTapStreak] = useState(0);
-  const holdTimer = useRef(null);
-  const holdFired = useRef(false);
-  const streakTimer = useRef(null);
-  const prevTotal = useRef(0);
+  var [floaters, setFloaters] = useState([]);
+  var [popup, setPopup] = useState(null);
+  var [milestone, setMilestone] = useState(null);
+  var [tapStreak, setTapStreak] = useState(0);
+  var holdTimer = useRef(null);
+  var holdFired = useRef(false);
+  var streakTimer = useRef(null);
+  var prevTotal = useRef(0);
 
-  const { data: tips = [] } = useQuery({
+  var { data: tips = [] } = useQuery({
     queryKey: ['love-tips', roomId],
-    queryFn: () => base44.entities.TipAlert.filter({ room_id: roomId, message: 'love_tap' }),
+    queryFn: function() { return base44.entities.TipAlert.filter({ room_id: roomId, message: 'love_tap' }); },
     enabled: !!roomId,
     refetchInterval: 5000,
   });
 
-  const totalLove = tips.reduce((sum, t) => sum + (t.amount_usd || 1), 0);
+  var totalLove = tips.reduce(function(sum, t) { return sum + (t.amount_usd || 1); }, 0);
 
   // Milestone detection
-  useEffect(() => {
-    const prev = prevTotal.current;
-    const crossed = MILESTONES.find(m => prev < m && totalLove >= m);
+  useEffect(function() {
+    var prev = prevTotal.current;
+    var crossed = MILESTONES.find(function(m) { return prev < m && totalLove >= m; });
     if (crossed) {
       setMilestone(crossed);
-      setTimeout(() => setMilestone(null), 2500);
+      setTimeout(function() { setMilestone(null); }, 2500);
     }
     prevTotal.current = totalLove;
   }, [totalLove]);
 
-  const spawnHearts = useCallback((count) => {
-    const batch = Array.from({ length: count }, (_, i) => ({
-      id: Date.now() + i,
-      emoji: HEART_EMOJIS[Math.floor(Math.random() * HEART_EMOJIS.length)],
-      x: Math.random() * 80 - 40,
-    }));
-    setFloaters(prev => [...prev, ...batch]);
-    setTimeout(() => {
-      setFloaters(prev => prev.filter(f => !batch.find(b => b.id === f.id)));
+  var spawnHearts = useCallback(function(count) {
+    var batch = Array.from({ length: count }, function(_, i) {
+      return {
+        id: Date.now() + i,
+        emoji: HEART_EMOJIS[Math.floor(Math.random() * HEART_EMOJIS.length)],
+        x: Math.random() * 80 - 40,
+      };
+    });
+    setFloaters(function(prev) { return [...prev, ...batch]; });
+    setTimeout(function() {
+      setFloaters(function(prev) { return prev.filter(function(f) { return !batch.find(function(b) { return b.id === f.id; }); }); });
     }, 1300);
   }, []);
 
-  const sendLove = useCallback(async (amount) => {
+  var sendLove = useCallback(async function(amount) {
     spawnHearts(Math.min(amount === 10 ? 5 : 3, 5));
-    const id = Date.now();
+    var id = Date.now();
 
     // Tap streak tracking
     clearTimeout(streakTimer.current);
-    setTapStreak(c => c + 1);
-    streakTimer.current = setTimeout(() => setTapStreak(0), 2000);
+    setTapStreak(function(c) { return c + 1; });
+    streakTimer.current = setTimeout(function() { setTapStreak(0); }, 2000);
 
     setPopup({ id, text: amount === 10 ? '+10 💛' : '+1 💛' });
-    setTimeout(() => setPopup(p => p?.id === id ? null : p), 1000);
+    setTimeout(function() { setPopup(function(p) { return (p && p.id === id) ? null : p; }); }, 1000);
     if (!roomId || !currentUser) return;
     await base44.entities.TipAlert.create({
       room_id: roomId,
-      sender_id: currentUser?.id,
-      sender_name: currentUser?.full_name || currentUser?.email,
+      sender_id: currentUser && currentUser.id,
+      sender_name: (currentUser && currentUser.full_name) || (currentUser && currentUser.email),
       creator_id: creatorId,
       amount_usd: amount,
       message: 'love_tap',
       animation_type: 'hearts',
-    }).catch(() => {});
+    }).catch(function() {});
   }, [roomId, currentUser, creatorId, spawnHearts]);
 
   const handlePointerDown = () => {

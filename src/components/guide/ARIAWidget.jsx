@@ -327,19 +327,19 @@ export default function SwanyBotWidget({ pageName }) {
       var conv = convRef.current || await initConversation();
 
       // Optimistically show user message
-      setMessages(prev => [...prev, { role: 'user', content: trimmed }]);
+      setMessages(function(prev) { return [...prev, { role: 'user', content: trimmed }]; });
 
       await base44.agents.addMessage(conv, { role: 'user', content: trimmed });
     } catch {
       setLoading(false);
-      setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I couldn't connect right now. Sign in for the full SwanyBot experience!" }]);
+      setMessages(function(prev) { return [...prev, { role: 'assistant', content: "Sorry, I couldn't connect right now. Sign in for the full SwanyBot experience!" }]; });
       return;
     }
 
     // Auto-save conversation
     if (messages.length > 0) {
       saveConversationMutation.mutate({
-        title: messages[0]?.content?.substring(0, 50) || 'Chat',
+        title: (messages[0] && messages[0].content && messages[0].content.substring(0, 50)) || 'Chat',
         message_count: messages.length + 1,
         last_message: trimmed,
       });

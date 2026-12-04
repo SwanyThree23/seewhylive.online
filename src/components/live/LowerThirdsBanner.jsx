@@ -31,38 +31,38 @@ const inputStyle = {
 };
 
 export default function LowerThirdsBanner({ onBannerChange }) {
-  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('lt_collapsed') === 'true'; } catch { return false; } });
-  const [enabled, setEnabled] = useState(false);
-  const [text, setText] = useState(() => { try { return localStorage.getItem('lt_text') || '🔴 LIVE NOW — StreamSpace'; } catch { return '🔴 LIVE NOW — StreamSpace'; } });
-  const [style, setStyle] = useState(() => { try { return localStorage.getItem('lt_style') || 'gradient'; } catch { return 'gradient'; } });
-  const [color, setColor] = useState(() => { try { return localStorage.getItem('lt_color') || '#FFB800'; } catch { return '#FFB800'; } });
-  const [duration, setDuration] = useState(0);
-  const [progress, setProgress] = useState(100);
-  const [scroll, setScroll] = useState(false);
-  const [fontSize, setFontSize] = useState(() => { try { return localStorage.getItem('lt_fontsize') || 'medium'; } catch { return 'medium'; } });
-  const [position, setPosition] = useState(() => { try { return localStorage.getItem('lt_position') || 'bottom'; } catch { return 'bottom'; } });
+  var [collapsed, setCollapsed] = useState(function() { try { return localStorage.getItem('lt_collapsed') === 'true'; } catch(e) { return false; } });
+  var [enabled, setEnabled] = useState(false);
+  var [text, setText] = useState(function() { try { return localStorage.getItem('lt_text') || '🔴 LIVE NOW — StreamSpace'; } catch(e) { return '🔴 LIVE NOW — StreamSpace'; } });
+  var [style, setStyle] = useState(function() { try { return localStorage.getItem('lt_style') || 'gradient'; } catch(e) { return 'gradient'; } });
+  var [color, setColor] = useState(function() { try { return localStorage.getItem('lt_color') || '#FFB800'; } catch(e) { return '#FFB800'; } });
+  var [duration, setDuration] = useState(0);
+  var [progress, setProgress] = useState(100);
+  var [scroll, setScroll] = useState(false);
+  var [fontSize, setFontSize] = useState(function() { try { return localStorage.getItem('lt_fontsize') || 'medium'; } catch(e) { return 'medium'; } });
+  var [position, setPosition] = useState(function() { try { return localStorage.getItem('lt_position') || 'bottom'; } catch(e) { return 'bottom'; } });
 
-  const FONT_SIZES = { small: 11, medium: 14, large: 18 };
+  var FONT_SIZES = { small: 11, medium: 14, large: 18 };
 
-  useEffect(() => {
+  useEffect(function() {
     if (onBannerChange) onBannerChange({ enabled, text, style, color, scroll, fontSize, position });
   }, [enabled, text, style, color, scroll, fontSize, position]);
 
-  useEffect(() => {
+  useEffect(function() {
     if (!enabled || duration === 0) { setProgress(100); return; }
     setProgress(100);
-    const start = Date.now();
-    const total = duration * 1000;
-    const tick = setInterval(() => {
-      const elapsed = Date.now() - start;
-      const pct = Math.max(0, 100 - (elapsed / total) * 100);
+    var start = Date.now();
+    var total = duration * 1000;
+    var tick = setInterval(function() {
+      var elapsed = Date.now() - start;
+      var pct = Math.max(0, 100 - (elapsed / total) * 100);
       setProgress(pct);
       if (pct <= 0) { setEnabled(false); clearInterval(tick); }
     }, 100);
-    return () => clearInterval(tick);
+    return function() { clearInterval(tick); };
   }, [enabled, duration]);
 
-  const bgStyle = {
+  var bgStyle = {
     gradient: 'linear-gradient(90deg, rgba(255,21,100,0.9) 0%, rgba(255,184,0,0.9) 100%)',
     solid: 'rgba(3,3,10,0.95)',
     transparent: 'transparent',
