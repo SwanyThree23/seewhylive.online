@@ -98,14 +98,14 @@ export default function ShopDashboard({ creatorId }) {
           {showAdd && (
             <div style={{ background: C.card, border: "1px solid " + C.burgundy, borderRadius: 10, padding: 14, marginBottom: 10 }}>
               <div style={{ fontFamily: C.fOrb, fontSize: 10, color: C.gold, letterSpacing: 2, marginBottom: 12 }}>NEW ITEM</div>
-              {[{ key: "name", label: "Name", ph: "Item name" }, { key: "price_usd", label: "Price (USD)", ph: "9.99" }, { key: "description", label: "Description", ph: "Optional" }].map(f => (
+              {[{ key: "name", label: "Name", ph: "Item name" }, { key: "price_usd", label: "Price (USD)", ph: "9.99" }, { key: "description", label: "Description", ph: "Optional" }].map(function(f) { return (
                 <div key={f.key} style={{ marginBottom: 8 }}>
                   <div style={{ fontFamily: C.fMon, fontSize: 11, color: C.dim, letterSpacing: 1, marginBottom: 4 }}>{f.label}</div>
-                  <input value={newItem[f.key]} onChange={e => setNewItem(n => ({ ...n, [f.key]: e.target.value }))}
+                  <input value={newItem[f.key]} onChange={function(e) { setNewItem(function(n) { return ({ ...n, [f.key]: e.target.value }); }); }}
                     style={{ width: "100%", background: "#111", border: "1px solid #333", borderRadius: 6, color: C.white, fontFamily: C.fRaj, fontSize: 13, padding: "7px 10px", outline: "none" }}
                     placeholder={f.ph} />
                 </div>
-              ))}
+              ); })}
               <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
                 <button onClick={() => setShowAdd(false)} style={{ flex: 1, padding: "8px", borderRadius: 6, border: "1px solid #333", background: C.surface, color: C.gray, cursor: "pointer", fontFamily: C.fMon, fontSize: 11 }}>CANCEL</button>
                 <button onClick={() => addMutation.mutate()} style={{ flex: 1, padding: "8px", borderRadius: 6, border: "none", background: C.burgundy, color: C.gold, cursor: "pointer", fontFamily: C.fMon, fontSize: 11 }}>CREATE</button>
