@@ -48,14 +48,14 @@ export default function LiveAdTemplates({ user }) {
     null;
 
   var { data: templates = [], isLoading } = useQuery({
-    queryKey: ['ad-live-templates', user?.id],
+    queryKey: ['ad-live-templates', user && user.id],
     queryFn: function() { return base44.entities.AdTemplate.filter({ creator_id: user.id }, '-created_date', 20); },
-    enabled: !!user?.id,
+    enabled: !!(user && user.id),
     refetchInterval: 20000,
   });
 
-  var { value: armed, push } = useLiveSync('ad_armed_template', { roomId: liveParty?.id, user });
-  var armedTemplate = armed?.template_id ? templates.find(function(t) { return t.id === armed.template_id; }) : null;
+  var { value: armed, push } = useLiveSync('ad_armed_template', { roomId: liveParty && liveParty.id, user });
+  var armedTemplate = (armed && armed.template_id) ? templates.find(function(t) { return t.id === armed.template_id; }) : null;
 
   var launch = async function(tpl) {
     if (!liveParty) {
@@ -138,7 +138,7 @@ export default function LiveAdTemplates({ user }) {
             <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.45)', ...T }}>
               {armedTemplate.status === 'fired'
                 ? 'Fired — poll is live in the room'
-                : `Poll launches at ${fmtOffset(armed?.offset_seconds)}`}
+                : `Poll launches at ${fmtOffset(armed && armed.offset_seconds)}`}
             </p>
           </div>
           {armedTemplate.status !== 'fired' && (
@@ -158,7 +158,7 @@ export default function LiveAdTemplates({ user }) {
         </span>
         <input
           value={offset}
-          onChange={(e) => setOffset(e.target.value)}
+          onChange={function(e) { setOffset(e.target.value); }}
           placeholder="0:00"
           aria-label="Ad trigger offset in minutes and seconds"
           className="w-20 rounded-lg px-2 py-2 text-[12px] text-center"
@@ -179,7 +179,7 @@ export default function LiveAdTemplates({ user }) {
 
       <div className="space-y-1.5">
         {templates.map(function(tpl) {
-          var isArmed = armedTemplate?.id === tpl.id;
+          var isArmed = (armedTemplate && armedTemplate.id) === tpl.id;
           return (
             <div key={tpl.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
               style={{
@@ -201,7 +201,7 @@ export default function LiveAdTemplates({ user }) {
                 </p>
               </div>
               <button
-                onClick={() => launch(tpl)}
+                onClick={function() { launch(tpl); }}
                 disabled={busy || isArmed}
                 aria-label={`Put ${tpl.template_name} on air`}
                 className="flex items-center gap-1 px-3 py-2 rounded-lg text-[11px] font-black uppercase shrink-0 disabled:opacity-40"

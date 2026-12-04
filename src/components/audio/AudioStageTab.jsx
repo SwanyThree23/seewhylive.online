@@ -261,7 +261,7 @@ export default function AudioStageTab({
   function toggleMic() {
     var track = localStream && localStream.getAudioTracks()[0];
     if (track) track.enabled = isMuted;
-    setIsMuted(v => !v);
+    setIsMuted(function(v) { return !v; });
   }
 
   function toggleHand() {
@@ -421,7 +421,7 @@ export default function AudioStageTab({
                     onRemove={removeFromStage}
                   />
                 </div>
-              ))}
+              ); })}
             </div>
           ) : (
             <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', textAlign: 'center', padding: '12px 0' }}>
@@ -436,13 +436,13 @@ export default function AudioStageTab({
           </div>
           {listenerMembers.length > 0 ? (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              {listenerMembers.map(m => (
+              {listenerMembers.map(function(m) { return (
                 <ListenerTile
                   key={m.user_id}
                   member={m}
                   hasRaisedHand={raisedHands.has(m.user_id)}
                 />
-              ))}
+              ); })}
             </div>
           ) : (
             <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', textAlign: 'center', padding: '12px 0' }}>
@@ -468,7 +468,7 @@ export default function AudioStageTab({
                 Hand-raise queue
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {raisedHandQueue.map(m => (
+                {raisedHandQueue.map(function(m) { return (
                   <div
                     key={m.user_id}
                     style={{
@@ -481,7 +481,7 @@ export default function AudioStageTab({
                       {m.display_name || 'Guest'} wants to speak
                     </span>
                     <button
-                      onClick={() => promoteToStage(m.user_id)}
+                      onClick={function() { promoteToStage(m.user_id); }}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -500,7 +500,7 @@ export default function AudioStageTab({
                       <Check style={{ width: 12, height: 12 }} /> Bring up
                     </button>
                     <button
-                      onClick={() => dismissHand(m.user_id)}
+                      onClick={function() { dismissHand(m.user_id); }}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -519,7 +519,7 @@ export default function AudioStageTab({
                       <X style={{ width: 12, height: 12 }} />
                     </button>
                   </div>
-                ))}
+                ); })}
               </div>
             </motion.div>
           )}

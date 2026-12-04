@@ -127,8 +127,8 @@ export default function RecordingManager({ userId }) {
       return results;
     },
     onSuccess: function(results) {
-      var successful = results.filter(r => r.success).length;
-      var failed = results.filter(r => !r.success).length;
+      var successful = results.filter(function(r) { return r.success; }).length;
+      var failed = results.filter(function(r) { return !r.success; }).length;
 
       queryClient.invalidateQueries({ queryKey: ['recordings'] });
       setBatchUploadDialogOpen(false);
@@ -185,9 +185,9 @@ export default function RecordingManager({ userId }) {
     batchUploadMutation.mutate(batchFiles);
   };
 
-  var filteredRecordings = selectedCategory === 'all' 
-    ? recordings 
-    : recordings.filter(r => r.category === selectedCategory);
+  var filteredRecordings = selectedCategory === 'all'
+    ? recordings
+    : recordings.filter(function(r) { return r.category === selectedCategory; });
 
   var formatDuration = function(seconds) {
     var mins = Math.floor(seconds / 60);
@@ -205,11 +205,11 @@ export default function RecordingManager({ userId }) {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setBatchUploadDialogOpen(true)}>
+          <Button variant="outline" onClick={function() { setBatchUploadDialogOpen(true); }}>
             <Upload className="w-4 h-4 mr-2" />
             Batch Upload
           </Button>
-          <Button onClick={() => setUploadDialogOpen(true)}>
+          <Button onClick={function() { setUploadDialogOpen(true); }}>
             <Upload className="w-4 h-4 mr-2" />
             Upload Recording
           </Button>
@@ -223,7 +223,7 @@ export default function RecordingManager({ userId }) {
             key={cat}
             variant={selectedCategory === cat ? "default" : "outline"}
             size="sm"
-            onClick={() => setSelectedCategory(cat)}
+            onClick={function() { setSelectedCategory(cat); }}
             className="capitalize"
           >
             {cat}
@@ -238,7 +238,7 @@ export default function RecordingManager({ userId }) {
           <CardContent className="text-center py-12">
             <Video className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
             <p className="text-muted-foreground">No recordings yet</p>
-            <Button className="mt-4" onClick={() => setUploadDialogOpen(true)}>
+            <Button className="mt-4" onClick={function() { setUploadDialogOpen(true); }}>
               <Upload className="w-4 h-4 mr-2" />
               Upload Your First Recording
             </Button>
@@ -326,7 +326,7 @@ export default function RecordingManager({ userId }) {
                   <Button 
                     size="sm" 
                     variant="outline"
-                    onClick={() => deleteMutation.mutate(recording.id)}
+                    onClick={function() { deleteMutation.mutate(recording.id); }}
                   >
                     <Trash2 className="w-3 h-3" />
                   </Button>
@@ -349,14 +349,14 @@ export default function RecordingManager({ userId }) {
               <Input
                 type="file"
                 accept="video/*"
-                onChange={(e) => setUploadFile(e.target.files[0])}
+                onChange={function(e) { setUploadFile(e.target.files[0]); }}
               />
             </div>
             <div>
               <label className="text-sm font-medium">Title</label>
               <Input
                 value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                onChange={function(e) { setFormData({ ...formData, title: e.target.value }); }}
                 placeholder="Enter title"
               />
             </div>
@@ -364,7 +364,7 @@ export default function RecordingManager({ userId }) {
               <label className="text-sm font-medium">Description</label>
               <Textarea
                 value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                onChange={function(e) { setFormData({ ...formData, description: e.target.value }); }}
                 placeholder="Enter description"
               />
             </div>
@@ -372,9 +372,9 @@ export default function RecordingManager({ userId }) {
               <label className="text-sm font-medium">Category</label>
               <NativeSelect
                 value={formData.category}
-                onChange={(v) => setFormData({ ...formData, category: v })}
+                onChange={function(v) { setFormData({ ...formData, category: v }); }}
                 placeholder="Select category"
-                options={categories.filter(c => c !== 'all').map(cat => ({ value: cat, label: cat.charAt(0).toUpperCase() + cat.slice(1) }))}
+                options={categories.filter(function(c) { return c !== 'all'; }).map(function(cat) { return { value: cat, label: cat.charAt(0).toUpperCase() + cat.slice(1) }; })}
                 style={{ width: '100%' }}
               />
             </div>
@@ -402,7 +402,7 @@ export default function RecordingManager({ userId }) {
                 type="file"
                 accept="video/*"
                 multiple
-                onChange={(e) => setBatchFiles(Array.from(e.target.files))}
+                onChange={function(e) { setBatchFiles(Array.from(e.target.files)); }}
               />
               {batchFiles.length > 0 && (
                 <p className="text-sm text-muted-foreground mt-2">
