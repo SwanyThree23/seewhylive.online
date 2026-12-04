@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const INSIGHT_CONFIG = {
+var INSIGHT_CONFIG = {
   conversation_starter: { icon: MessageSquare, color: '#FFB800', label: 'Talk About',  bg: 'rgba(255,184,0,0.08)' },
   thank_you:            { icon: Heart,          color: '#FF2040', label: 'Thank You',   bg: 'rgba(255,32,64,0.08)' },
   chat_spike:           { icon: Zap,            color: '#FFB800', label: '⚡ Spike',    bg: 'rgba(255,184,0,0.08)' },
@@ -17,7 +17,7 @@ const INSIGHT_CONFIG = {
   sentiment_shift:      { icon: AlertTriangle,  color: '#FF8C00', label: 'Mood Shift',  bg: 'rgba(255,140,0,0.08)' },
 };
 
-const QUICK_RESPONSES = [
+var QUICK_RESPONSES = [
   { label: '🙏 Thanks',   text: 'Thank you all so much! You guys are the best! 🙏' },
   { label: '🔥 Hype',    text: 'LET\'S GOOO!! This is insane! 🔥🔥🔥' },
   { label: '📣 CTA',     text: 'If you\'re enjoying this, smash that follow button! It really helps! 💪' },
@@ -27,8 +27,8 @@ const QUICK_RESPONSES = [
 ];
 
 function SentimentMeter({ score }) {
-  const color = score >= 70 ? '#00FF88' : score >= 40 ? '#FFB800' : '#FF2040';
-  const label = score >= 70 ? 'Positive' : score >= 40 ? 'Neutral' : 'Negative';
+  var color = score >= 70 ? '#00FF88' : score >= 40 ? '#FFB800' : '#FF2040';
+  var label = score >= 70 ? 'Positive' : score >= 40 ? 'Neutral' : 'Negative';
   return (
     <div className="space-y-1.5">
       <div className="flex justify-between items-center">
@@ -48,8 +48,8 @@ function SentimentMeter({ score }) {
 }
 
 function InsightCard({ insight, onDismiss, onCopy, onPin, pinned }) {
-  const cfg = INSIGHT_CONFIG[insight.type] || INSIGHT_CONFIG.conversation_starter;
-  const Icon = cfg.icon;
+  var cfg = INSIGHT_CONFIG[insight.type] || INSIGHT_CONFIG.conversation_starter;
+  var Icon = cfg.icon;
   return (
     <motion.div
       initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 20 }}
@@ -93,30 +93,30 @@ function InsightCard({ insight, onDismiss, onCopy, onPin, pinned }) {
 }
 
 export default function AICopilotSidebar({ roomId, isHost, viewerCount, onSendToChat }) {
-  const [collapsed, setCollapsed]       = useState(() => { try { return localStorage.getItem('ai_copilot_collapsed') === 'true'; } catch { return false; } });
-  const [showResponses, setShowResponses] = useState(false);
-  const [customPrompt, setCustomPrompt] = useState('');
-  const [customAnswer, setCustomAnswer] = useState(null);
-  const [insights, setInsights]         = useState([]);
-  const [sentimentScore, setSentimentScore] = useState(65);
-  const [trendingTopics, setTrendingTopics] = useState([]);
-  const [retentionPrediction, setRetentionPrediction] = useState(null);
-  const [lastAnalyzed, setLastAnalyzed] = useState(null);
-  const [dismissed, setDismissed]       = useState(new Set());
-  const [pinned, setPinned]             = useState(new Set());
-  const [autoAnalyze, setAutoAnalyze]   = useState(() => { try { return localStorage.getItem('ai_copilot_auto_analyze') !== 'false'; } catch { return true; } });
-  const analyzeIntervalRef = useRef(null);
+  var [collapsed, setCollapsed]       = useState(function() { try { return localStorage.getItem('ai_copilot_collapsed') === 'true'; } catch { return false; } });
+  var [showResponses, setShowResponses] = useState(false);
+  var [customPrompt, setCustomPrompt] = useState('');
+  var [customAnswer, setCustomAnswer] = useState(null);
+  var [insights, setInsights]         = useState([]);
+  var [sentimentScore, setSentimentScore] = useState(65);
+  var [trendingTopics, setTrendingTopics] = useState([]);
+  var [retentionPrediction, setRetentionPrediction] = useState(null);
+  var [lastAnalyzed, setLastAnalyzed] = useState(null);
+  var [dismissed, setDismissed]       = useState(new Set());
+  var [pinned, setPinned]             = useState(new Set());
+  var [autoAnalyze, setAutoAnalyze]   = useState(function() { try { return localStorage.getItem('ai_copilot_auto_analyze') !== 'false'; } catch { return true; } });
+  var analyzeIntervalRef = useRef(null);
 
-  const { data: recentMessages = [] } = useQuery({
+  var { data: recentMessages = [] } = useQuery({
     queryKey: ['copilot-messages', roomId],
     queryFn: () => base44.entities.Message.filter({ room_id: roomId }, '-created_date', 40),
     enabled: !!roomId && isHost,
     refetchInterval: 15000,
   });
 
-  const analyzeMutation = useMutation({
-    mutationFn: () => {
-      const msgLines = recentMessages
+  var analyzeMutation = useMutation({
+    mutationFn: function() {
+      var msgLines = recentMessages
         .map(m => `${m.user_name || 'User'}: ${m.content}`)
         .join('\n');
       return base44.integrations.Core.InvokeLLM({
@@ -148,48 +148,48 @@ Messages:\n${msgLines}`,
         },
       });
     },
-    onSuccess: (data) => {
+    onSuccess: function(data) {
       if (!data) return;
-      setSentimentScore(data.sentiment_score ?? 65);
+      setSentimentScore((data.sentiment_score != null ? data.sentiment_score : 65));
       setTrendingTopics(data.trending_topics || []);
       if (data.retention_prediction != null) setRetentionPrediction(data.retention_prediction);
-      const newInsights = (data.insights || []).map((ins, i) => ({ ...ins, id: `${Date.now()}-${i}` }));
+      var newInsights = (data.insights || []).map((ins, i) => ({ ...ins, id: `${Date.now()}-${i}` }));
       setInsights(prev => [...newInsights, ...prev].slice(0, 6));
       setLastAnalyzed(new Date());
     },
     onError: () => toast.error('Failed to analyze chat.'),
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if (!isHost || !roomId) return;
-    analyzeIntervalRef.current = setInterval(() => {
+    analyzeIntervalRef.current = setInterval(function() {
       if (autoAnalyze && recentMessages.length >= 3) analyzeMutation.mutate();
     }, 45000);
     return () => clearInterval(analyzeIntervalRef.current);
   }, [isHost, roomId, autoAnalyze, recentMessages.length]);
 
-  const customMutation = useMutation({
+  var customMutation = useMutation({
     mutationFn: (prompt) => base44.integrations.Core.InvokeLLM({
       prompt: `You are a live stream AI copilot. The host asks: "${prompt}"\nContext: ${viewerCount} viewers, recent messages: ${recentMessages.slice(0,10).map(m => m.content).join(' | ')}\nRespond in 1-2 concise sentences.`,
     }),
-    onSuccess: (data) => {
-      setCustomAnswer(typeof data === 'string' ? data : data?.content || JSON.stringify(data));
+    onSuccess: function(data) {
+      setCustomAnswer(typeof data === 'string' ? data : (data && data.content) || JSON.stringify(data));
     },
     onError: () => toast.error('AI query failed'),
   });
 
-  const handleDismiss = (id) => {
+  var handleDismiss = function(id) {
     setDismissed(prev => new Set([...prev, id]));
-    setPinned(prev => { const n = new Set(prev); n.delete(id); return n; });
+    setPinned(function(prev) { var n = new Set(prev); n.delete(id); return n; });
   };
-  const handleCopy = (text) => navigator.clipboard.writeText(text).then(() => toast.success('Copied!')).catch(() => toast.error('Copy failed.'));
-  const handlePin  = (id) => setPinned(prev => {
-    const n = new Set(prev);
+  var handleCopy = (text) => navigator.clipboard.writeText(text).then(() => toast.success('Copied!')).catch(() => toast.error('Copy failed.'));
+  var handlePin  = (id) => setPinned(function(prev) {
+    var n = new Set(prev);
     n.has(id) ? n.delete(id) : n.add(id);
     return n;
   });
 
-  const handleQuickResponse = (text) => {
+  var handleQuickResponse = function(text) {
     if (onSendToChat) {
       onSendToChat(text);
       toast.success('Sent to chat!');
@@ -198,20 +198,20 @@ Messages:\n${msgLines}`,
     }
   };
 
-  const visibleInsights = insights.filter(i => !dismissed.has(i.id));
-  const pinnedInsights  = visibleInsights.filter(i => pinned.has(i.id));
-  const otherInsights   = visibleInsights.filter(i => !pinned.has(i.id));
-  const sortedInsights  = [...pinnedInsights, ...otherInsights];
+  var visibleInsights = insights.filter(i => !dismissed.has(i.id));
+  var pinnedInsights  = visibleInsights.filter(i => pinned.has(i.id));
+  var otherInsights   = visibleInsights.filter(i => !pinned.has(i.id));
+  var sortedInsights  = [...pinnedInsights, ...otherInsights];
 
   // Word cloud: top-5 topics rendered as sized pills
-  const topicBubbles = trendingTopics.slice(0, 5);
+  var topicBubbles = trendingTopics.slice(0, 5);
 
   if (!isHost) return null;
 
   return (
     <div className="rounded-2xl overflow-hidden" style={{ background: 'rgba(11,11,24,0.95)', border: '1px solid rgba(255,184,0,0.2)' }}>
       {/* Header */}
-      <button onClick={() => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem('ai_copilot_collapsed', String(n)); } catch {} }}
+      <button onClick={function() { var n = !collapsed; setCollapsed(n); try { localStorage.setItem('ai_copilot_collapsed', String(n)); } catch {} }}
         className="w-full flex items-center justify-between px-3 py-2.5 transition-all hover:bg-white/5">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-lg flex items-center justify-center"
@@ -230,7 +230,7 @@ Messages:\n${msgLines}`,
         <div className="flex items-center gap-2">
           {/* Auto-analyze toggle */}
           <button
-            onClick={(e) => { e.stopPropagation(); const n = !autoAnalyze; setAutoAnalyze(n); try { localStorage.setItem('ai_copilot_auto_analyze', String(n)); } catch {}; }}
+            onClick={function(e) { e.stopPropagation(); var n = !autoAnalyze; setAutoAnalyze(n); try { localStorage.setItem('ai_copilot_auto_analyze', String(n)); } catch {}; }}
             className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold transition-all"
             style={{ color: autoAnalyze ? '#00FF88' : 'rgba(255,255,255,0.25)' }}
             title={autoAnalyze ? 'Auto-analyze ON' : 'Auto-analyze OFF'}
@@ -239,7 +239,7 @@ Messages:\n${msgLines}`,
             Auto
           </button>
           <button
-            onClick={(e) => { e.stopPropagation(); analyzeMutation.mutate(); }}
+            onClick={function(e) { e.stopPropagation(); analyzeMutation.mutate(); }}
             disabled={analyzeMutation.isPending || recentMessages.length < 3}
             className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all disabled:opacity-40"
             style={{ background: 'rgba(255,184,0,0.15)', color: '#FFB800', border: '1px solid rgba(255,184,0,0.2)' }}>

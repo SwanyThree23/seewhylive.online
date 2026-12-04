@@ -5,10 +5,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Radio, Plus, Trash2, Wifi, WifiOff, Settings, Eye, EyeOff, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const PLATFORM_DEFS = [
+var PLATFORM_DEFS = [
   { key: 'youtube',    label: 'YouTube Live',    color: '#FF2040',   rtmp: 'rtmp://a.rtmp.youtube.com/live2' },
   { key: 'twitch',     label: 'Twitch',          color: '#9146ff',   rtmp: 'rtmp://live.twitch.tv/live' },
   { key: 'facebook',   label: 'Facebook Live',   color: '#1877f2',   rtmp: 'rtmps://live-api-s.facebook.com:443/rtmp' },
@@ -22,7 +22,7 @@ const PLATFORM_DEFS = [
   { key: 'custom',     label: 'Custom RTMP',     color: G,           rtmp: '' },
 ];
 
-const STATUS_CFG = {
+var STATUS_CFG = {
   live:        { color: '#00FF88', dot: true,  label: 'LIVE' },
   connecting:  { color: G,         dot: true,  label: 'Connecting' },
   error:       { color: '#FF2040', dot: false, label: 'Error' },
@@ -30,13 +30,13 @@ const STATUS_CFG = {
 };
 
 function PlatformRow({ dest, onRemove, onToggle, onStatusChange, fanoutActive }) {
-  const [expanded, setExpanded] = useState(false);
-  const [showKey, setShowKey] = useState(false);
-  const [copiedKey, setCopiedKey] = useState(false);
-  const def = PLATFORM_DEFS.find(p => p.key === dest.platform) || PLATFORM_DEFS.find(p => p.key === 'custom');
-  const sCfg = STATUS_CFG[dest.status] || STATUS_CFG.offline;
+  var [expanded, setExpanded] = useState(false);
+  var [showKey, setShowKey] = useState(false);
+  var [copiedKey, setCopiedKey] = useState(false);
+  var def = PLATFORM_DEFS.find(function(p) { return p.key === dest.platform; }) || PLATFORM_DEFS.find(function(p) { return p.key === 'custom'; });
+  var sCfg = STATUS_CFG[dest.status] || STATUS_CFG.offline;
 
-  const copyKey = () => {
+  var copyKey = function() {
     if (!dest.stream_key) return;
     navigator.clipboard.writeText(dest.stream_key);
     setCopiedKey(true);
@@ -153,23 +153,23 @@ function PlatformRow({ dest, onRemove, onToggle, onStatusChange, fanoutActive })
 }
 
 export default function RTMPFanoutPanel({ roomId, isHost }) {
-  const qc = useQueryClient();
-  const [destinations, setDestinations] = useState([]);
-  const [fanoutActive, setFanoutActive] = useState(false);
-  const [showAdd, setShowAdd] = useState(false);
-  const [selectedPlatform, setSelectedPlatform] = useState(() => { try { return localStorage.getItem('rtmp_platform') || 'youtube'; } catch { return 'youtube'; } });
-  const [customLabel, setCustomLabel] = useState('');
+  var qc = useQueryClient();
+  var [destinations, setDestinations] = useState([]);
+  var [fanoutActive, setFanoutActive] = useState(false);
+  var [showAdd, setShowAdd] = useState(false);
+  var [selectedPlatform, setSelectedPlatform] = useState(function() { try { return localStorage.getItem('rtmp_platform') || 'youtube'; } catch { return 'youtube'; } });
+  var [customLabel, setCustomLabel] = useState('');
 
   // Load existing RTMP destinations from room entity
-  const { data: room } = useQuery({
+  var { data: room } = useQuery({
     queryKey: ['room-fanout', roomId],
     queryFn: () => base44.entities.Room.filter({ id: roomId }).then(r => r[0]),
     enabled: !!roomId,
     refetchInterval: fanoutActive ? 8000 : false,
   });
 
-  useEffect(() => {
-    if (room?.rtmp_destinations?.length && destinations.length === 0) {
+  useEffect(function() {
+    if ((room && room.rtmp_destinations)?.length && destinations.length === 0) {
       setDestinations(room.rtmp_destinations.map(d => ({
         id: d.id || `dest_${Date.now()}_${Math.random().toString(36).slice(2)}`,
         platform: d.platform || 'custom',
@@ -180,15 +180,15 @@ export default function RTMPFanoutPanel({ roomId, isHost }) {
         status: 'offline',
       })));
     }
-    if (room?.multi_streaming_enabled !== undefined) {
+    if ((room && room.multi_streaming_enabled) !== undefined) {
       setFanoutActive(room.multi_streaming_enabled);
     }
   }, [room]);
 
-  const addDestination = () => {
-    const def = PLATFORM_DEFS.find(p => p.key === selectedPlatform);
-    const id = `dest_${Date.now()}`;
-    const newDest = {
+  var addDestination = function() {
+    var def = PLATFORM_DEFS.find(function(p) { return p.key === selectedPlatform; });
+    var id = `dest_${Date.now()}`;
+    var newDest = {
       id,
       platform: selectedPlatform,
       label: customLabel.trim() || def.label,
@@ -197,7 +197,7 @@ export default function RTMPFanoutPanel({ roomId, isHost }) {
       enabled: false,
       status: 'offline',
     };
-    const updated = [newDest, ...destinations];
+    var updated = [newDest, ...destinations];
     setDestinations(updated);
     persistDestinations(updated);
     setCustomLabel('');
@@ -205,19 +205,19 @@ export default function RTMPFanoutPanel({ roomId, isHost }) {
     toast.success(`${def.label} added`);
   };
 
-  const removeDestination = (id) => {
-    const updated = destinations.filter(d => d.id !== id);
+  var removeDestination = function(id) {
+    var updated = destinations.filter(function(d) { return d.id !== id; });
     setDestinations(updated);
     persistDestinations(updated);
   };
 
-  const toggleDestination = (id, enabled, patch = {}) => {
-    const updated = destinations.map(d => d.id === id ? { ...d, enabled, ...patch } : d);
+  var toggleDestination = function(id, enabled, patch = {}) {
+    var updated = destinations.map(d => d.id === id ? { ...d, enabled, ...patch } : d);
     setDestinations(updated);
     persistDestinations(updated);
   };
 
-  const persistDestinations = (dests) => {
+  var persistDestinations = function(dests) {
     if (!roomId) return;
     base44.entities.Room.update(roomId, {
       rtmp_destinations: dests.map(d => ({
@@ -228,11 +228,11 @@ export default function RTMPFanoutPanel({ roomId, isHost }) {
         stream_key: d.stream_key,
         isActive: d.enabled,
       })),
-    }).catch(() => {});
+    }).catch(function() {});
   };
 
-  const toggleFanout = async () => {
-    const next = !fanoutActive;
+  var toggleFanout = async function() {
+    var next = !fanoutActive;
     setFanoutActive(next);
     if (next) {
       // Mark all enabled destinations as connecting
@@ -242,14 +242,14 @@ export default function RTMPFanoutPanel({ roomId, isHost }) {
       setDestinations(prev => prev.map(d => ({ ...d, status: 'offline' })));
     }
     if (roomId) {
-      await base44.entities.Room.update(roomId, { multi_streaming_enabled: next }).catch(() => {});
+      await base44.entities.Room.update(roomId, { multi_streaming_enabled: next }).catch(function() {});
     }
     toast.success(next ? 'Fanout started' : 'Fanout stopped');
   };
 
   if (!isHost) return null;
 
-  const enabledCount = destinations.filter(d => d.enabled).length;
+  var enabledCount = destinations.filter(function(d) { return d.enabled; }).length;
 
   return (
     <div className="space-y-2">
@@ -314,7 +314,7 @@ export default function RTMPFanoutPanel({ roomId, isHost }) {
                 {PLATFORM_DEFS.map(p => (
                   <button
                     key={p.key}
-                    onClick={() => { setSelectedPlatform(p.key); try { localStorage.setItem('rtmp_platform', p.key); } catch {} }}
+                    onClick={function() { setSelectedPlatform(p.key); try { localStorage.setItem('rtmp_platform', p.key); } catch {} }}
                     className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all"
                     style={{
                       background: selectedPlatform === p.key ? `${p.color}15` : 'rgba(255,255,255,0.04)',
@@ -339,7 +339,7 @@ export default function RTMPFanoutPanel({ roomId, isHost }) {
                 className="w-full py-1.5 rounded text-[11px] font-black uppercase transition-all"
                 style={{ background: G, color: '#000', ...T }}
               >
-                Add {PLATFORM_DEFS.find(p => p.key === selectedPlatform)?.label}
+                Add {PLATFORM_DEFS.find(function(p) { return p.key === selectedPlatform; })?.label}
               </button>
             </div>
           </motion.div>
@@ -379,7 +379,7 @@ export default function RTMPFanoutPanel({ roomId, isHost }) {
         >
           <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse flex-shrink-0" />
           <span className="text-[10px] font-black uppercase text-red-400" style={T}>
-            Streaming to {destinations.filter(d => d.enabled && d.status === 'live').length}/{enabledCount} platforms
+            Streaming to {destinations.filter(function(d) { return d.enabled && d.status === 'live'; }).length}/{enabledCount} platforms
           </span>
         </motion.div>
       )}

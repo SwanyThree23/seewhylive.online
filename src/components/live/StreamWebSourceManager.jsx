@@ -3,10 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Globe, Plus, Trash2, Eye, EyeOff, X, Monitor } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const PRESETS = [
+var PRESETS = [
   { name: 'Countdown Timer', url: 'https://www.timeanddate.com/countdown/generic?iso=20261231T000000&p0=0&msg=New+Year&font=slab' },
   { name: 'Lower Third Graphics', url: 'https://publicfiles.evmux.com/static/websources/websource-demo.v7.html' },
   { name: 'Chat Overlay', url: '' },
@@ -14,7 +14,7 @@ const PRESETS = [
 ];
 
 function WebSourceTile({ source, onRemove, onToggle }) {
-  const [loading, setLoading] = useState(true);
+  var [loading, setLoading] = useState(true);
 
   return (
     <motion.div
@@ -54,47 +54,47 @@ function WebSourceTile({ source, onRemove, onToggle }) {
 }
 
 export default function StreamWebSourceManager({ isStreamActive = false }) {
-  const [sources, setSources] = useState(() => { try { const s = localStorage.getItem('web_sources_list'); return s ? JSON.parse(s).map(src => ({ ...src, active: false })) : []; } catch { return []; } });
-  const [activeSourceId, setActiveSourceId] = useState(null);
-  const [adding, setAdding] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newUrl, setNewUrl] = useState('');
-  const [showPreview, setShowPreview] = useState(false);
+  var [sources, setSources] = useState(function() { try { var s = localStorage.getItem('web_sources_list'); return s ? JSON.parse(s).map(src => ({ ...src, active: false })) : []; } catch { return []; } });
+  var [activeSourceId, setActiveSourceId] = useState(null);
+  var [adding, setAdding] = useState(false);
+  var [newName, setNewName] = useState('');
+  var [newUrl, setNewUrl] = useState('');
+  var [showPreview, setShowPreview] = useState(false);
 
-  const activeSource = sources.find(s => s.id === activeSourceId && s.active);
+  var activeSource = sources.find(function(s) { return s.id === activeSourceId && s.active; });
 
-  const addSource = () => {
-    const url = newUrl.trim();
-    const name = newName.trim() || 'Web Source';
+  var addSource = function() {
+    var url = newUrl.trim();
+    var name = newName.trim() || 'Web Source';
     if (!url) { toast.error('Enter a URL'); return; }
     if (!url.startsWith('http')) { toast.error('URL must start with http:// or https://'); return; }
-    const id = `ws_${Date.now()}`;
-    setSources(prev => { const next = [...prev, { id, name, url, active: false }]; try { localStorage.setItem('web_sources_list', JSON.stringify(next)); } catch {} return next; });
+    var id = `ws_${Date.now()}`;
+    setSources(function(prev) { var next = [...prev, { id, name, url, active: false }]; try { localStorage.setItem('web_sources_list', JSON.stringify(next)); } catch {} return next; });
     setNewName('');
     setNewUrl('');
     setAdding(false);
     toast.success('Web source added');
   };
 
-  const toggleSource = (id) => {
-    setSources(prev => prev.map(s => {
+  var toggleSource = function(id) {
+    setSources(prev => prev.map(function(s) {
       if (s.id !== id) return s;
-      const nextActive = !s.active;
+      var nextActive = !s.active;
       if (nextActive) setActiveSourceId(id);
       else if (activeSourceId === id) setActiveSourceId(null);
       return { ...s, active: nextActive };
     }));
   };
 
-  const removeSource = (id) => {
-    setSources(prev => { const next = prev.filter(s => s.id !== id); try { localStorage.setItem('web_sources_list', JSON.stringify(next)); } catch {} return next; });
+  var removeSource = function(id) {
+    setSources(function(prev) { var next = prev.filter(function(s) { return s.id !== id; }); try { localStorage.setItem('web_sources_list', JSON.stringify(next)); } catch {} return next; });
     if (activeSourceId === id) setActiveSourceId(null);
   };
 
-  const applyPreset = (preset) => {
+  var applyPreset = function(preset) {
     if (!preset.url) { toast.error('Preset URL not configured'); return; }
-    const id = `ws_${Date.now()}`;
-    setSources(prev => { const next = [...prev, { id, name: preset.name, url: preset.url, active: false }]; try { localStorage.setItem('web_sources_list', JSON.stringify(next)); } catch {} return next; });
+    var id = `ws_${Date.now()}`;
+    setSources(function(prev) { var next = [...prev, { id, name: preset.name, url: preset.url, active: false }]; try { localStorage.setItem('web_sources_list', JSON.stringify(next)); } catch {} return next; });
     toast.success(`${preset.name} added`);
   };
 
@@ -107,9 +107,9 @@ export default function StreamWebSourceManager({ isStreamActive = false }) {
           <span className="text-[11px] font-black uppercase tracking-wider" style={{ ...T, color: G }}>
             Web Sources
           </span>
-          {sources.filter(s => s.active).length > 0 && (
+          {sources.filter(function(s) { return s.active; }).length > 0 && (
             <span className="px-1.5 py-0.5 rounded text-[9px] font-black" style={{ background: `${G}22`, color: G, ...T }}>
-              {sources.filter(s => s.active).length} active
+              {sources.filter(function(s) { return s.active; }).length} active
             </span>
           )}
         </div>

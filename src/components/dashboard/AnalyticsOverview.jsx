@@ -8,15 +8,15 @@ import {
   ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tooltip,
 } from 'recharts';
 
-const G = '#FFB800';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
 export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
-  const { data: analytics } = useQuery({
+  var { data: analytics } = useQuery({
     queryKey: ['creatorAnalytics', creatorId, timeRange],
-    queryFn: async () => {
-      const metrics = await base44.entities.RoomAnalytics.filter(
+    queryFn: async function() {
+      var metrics = await base44.entities.RoomAnalytics.filter(
         { creator_id: creatorId },
         '-timestamp',
         timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 365
@@ -26,52 +26,52 @@ export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
     enabled: !!creatorId,
   });
 
-  const { data: tips = [] } = useQuery({
+  var { data: tips = [] } = useQuery({
     queryKey: ['creatorTips', creatorId, timeRange],
-    queryFn: () => base44.entities.TipAlert.filter({ creator_id: creatorId }, '-created_date', 50),
+    queryFn: function() { return base44.entities.TipAlert.filter({ creator_id: creatorId }, '-created_date', 50); },
     enabled: !!creatorId,
   });
 
-  const { data: subs = [] } = useQuery({
+  var { data: subs = [] } = useQuery({
     queryKey: ['creatorSubs', creatorId, timeRange],
-    queryFn: () => base44.entities.Subscription.filter({ creator_id: creatorId }, '-created_date', 100),
+    queryFn: function() { return base44.entities.Subscription.filter({ creator_id: creatorId }, '-created_date', 100); },
     enabled: !!creatorId,
   });
 
-  const stats = {
-    totalViewers: analytics?.reduce((sum, a) => sum + (a.total_viewers || 0), 0) || 0,
-    avgViewers: analytics?.length ? Math.round(analytics.reduce((sum, a) => sum + (a.viewer_count || 0), 0) / analytics.length) : 0,
-    totalRevenue: (tips.reduce((s, t) => s + (t.amount_usd || 0), 0) + subs.reduce((s, sub) => s + (sub.amount || 0), 0)).toFixed(2),
-    avgEngagement: analytics?.length ? Math.round(analytics.reduce((sum, a) => sum + (a.engagement_rate || 0), 0) / analytics.length) : 0,
+  var stats = {
+    totalViewers: (analytics && analytics.reduce(function(sum, a) { return sum + (a.total_viewers || 0); }, 0)) || 0,
+    avgViewers: (analytics && analytics.length) ? Math.round(analytics.reduce(function(sum, a) { return sum + (a.viewer_count || 0); }, 0) / analytics.length) : 0,
+    totalRevenue: (tips.reduce(function(s, t) { return s + (t.amount_usd || 0); }, 0) + subs.reduce(function(s, sub) { return s + (sub.amount || 0); }, 0)).toFixed(2),
+    avgEngagement: (analytics && analytics.length) ? Math.round(analytics.reduce(function(sum, a) { return sum + (a.engagement_rate || 0); }, 0) / analytics.length) : 0,
   };
 
-  const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
-  const buckets = Array.from({ length: days }, (_, i) => {
-    const d = new Date();
+  var days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
+  var buckets = Array.from({ length: days }, function(_, i) {
+    var d = new Date();
     d.setDate(d.getDate() - (days - 1 - i));
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   });
 
-  const chartData = buckets.map(date => {
-    const a = analytics?.find(r => new Date(r.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date);
+  var chartData = buckets.map(function(date) {
+    var a = analytics?.find(r => new Date(r.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date);
     return { date, viewers: a?.viewer_count || 0 };
   });
 
-  const earningsData = buckets.map(date => {
-    const dayTips = tips.filter(t => new Date(t.created_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date);
-    const daySubs = subs.filter(s => new Date(s.created_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date);
-    const tipTotal = dayTips.reduce((s, t) => s + (t.amount_usd || 0), 0);
-    const subTotal = daySubs.reduce((s, sub) => s + (sub.amount || 0), 0);
+  var earningsData = buckets.map(function(date) {
+    var dayTips = tips.filter(t => new Date(t.created_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date);
+    var daySubs = subs.filter(s => new Date(s.created_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date);
+    var tipTotal = dayTips.reduce(function(s, t) { return s + (t.amount_usd || 0); }, 0);
+    var subTotal = daySubs.reduce(function(s, sub) { return s + (sub.amount || 0); }, 0);
     return { date, tips: +tipTotal.toFixed(2), subs: +subTotal.toFixed(2), total: +(tipTotal + subTotal).toFixed(2) };
   });
 
-  const followerData = buckets.map((date, i) => {
-    const activeSubs = subs.filter(s => new Date(s.created_date) <= new Date()).length;
-    const cumulative = Math.round((activeSubs / days) * (i + 1));
+  var followerData = buckets.map(function(date, i) {
+    var activeSubs = subs.filter(s => new Date(s.created_date) <= new Date()).length;
+    var cumulative = Math.round((activeSubs / days) * (i + 1));
     return { date, subscribers: cumulative };
   });
 
-  const StatCard = ({ icon: Icon, label, value, unit, color }) => (
+  var StatCard = function({ icon: Icon, label, value, unit, color }) { return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -145,12 +145,12 @@ export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
           </AreaChart>
         </ResponsiveContainer>
         <div className="flex gap-4 mt-2">
-          {[['Tips', G], ['Subscriptions', '#00FF88']].map(([label, color]) => (
+          {[['Tips', G], ['Subscriptions', '#00FF88']].map(function([label, color]) { return (
             <div key={label} className="flex items-center gap-1.5">
               <div className="w-2 h-2 rounded-full" style={{ background: color }} />
               <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>{label}</span>
             </div>
-          ))}
+          ); })}
         </div>
       </motion.div>
 
@@ -172,4 +172,5 @@ export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
       </motion.div>
     </div>
   );
+}
 }

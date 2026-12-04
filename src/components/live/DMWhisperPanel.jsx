@@ -12,7 +12,7 @@ var C = {
 
 // Whisper toast shown inside room
 export function WhisperToast({ whisper, onDismiss }) {
-  useEffect(() => {
+  useEffect(function() {
     if (!whisper) return;
     var t = setTimeout(onDismiss, 4000);
     return () => clearTimeout(t);
@@ -30,7 +30,7 @@ export function WhisperToast({ whisper, onDismiss }) {
         🤫 WHISPER FROM {(whisper.sender_name || "").toUpperCase()}
       </div>
       <div style={{ fontFamily: C.fRaj, fontSize: 13, color: C.white }}>
-        {whisper.content?.slice(0, 80)}{whisper.content?.length > 80 ? "…" : ""}
+        {whisper.content && whisper.content.slice(0, 80)}{whisper.content && whisper.content.length > 80 ? "…" : ""}
       </div>
     </div>
   );
@@ -49,21 +49,21 @@ export function WhisperPanel({ roomId, currentUser, recipientId, recipientName, 
   });
 
   var thread = messages.filter(m =>
-    (m.sender_id === currentUser?.id && m.recipient_id === recipientId) ||
-    (m.sender_id === recipientId && m.recipient_id === currentUser?.id)
+    (m.sender_id === (currentUser && currentUser.id) && m.recipient_id === recipientId) ||
+    (m.sender_id === recipientId && m.recipient_id === (currentUser && currentUser.id))
   );
 
   var sendMutation = useMutation({
     mutationFn: (content) => base44.entities.DirectMessage.create({
-      room_id: roomId, sender_id: currentUser?.id, sender_name: currentUser?.full_name || "You",
+      room_id: roomId, sender_id: (currentUser && currentUser.id), sender_name: (currentUser && currentUser.full_name) || "You",
       recipient_id: recipientId, recipient_name: recipientName,
       content, is_whisper: true,
     }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["whispers", roomId, recipientId] }); setInput(""); },
+    onSuccess: function() { qc.invalidateQueries({ queryKey: ["whispers", roomId, recipientId] }); setInput(""); },
     onError: () => toast.error('Failed to send message.'),
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if (msgRef.current) msgRef.current.scrollTop = msgRef.current.scrollHeight;
   }, [thread]);
 
@@ -83,8 +83,8 @@ export function WhisperPanel({ roomId, currentUser, recipientId, recipientName, 
         {thread.length === 0 && (
           <div style={{ color: C.dim, fontFamily: C.fMon, fontSize: 10, textAlign: "center", marginTop: 24 }}>No whispers yet</div>
         )}
-        {thread.map(m => {
-          var isMe = m.sender_id === currentUser?.id;
+        {thread.map(function(m) {
+          var isMe = m.sender_id === (currentUser && currentUser.id);
           return (
             <div key={m.id} style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
               <div style={{
@@ -107,7 +107,7 @@ export function WhisperPanel({ roomId, currentUser, recipientId, recipientName, 
             maxLength={120}
             style={{ flex: 1, background: "#111", border: "1px solid #333", borderRadius: 6, color: C.white, fontFamily: C.fMon, fontSize: 11, padding: "6px 10px", outline: "none" }}
             placeholder="Whisper…" value={input} onChange={e => setInput(e.target.value)}
-            onKeyDown={e => { if (e.key === "Enter" && input.trim()) sendMutation.mutate(input.trim()); }}
+            onKeyDown={function(e) { if (e.key === "Enter" && input.trim()) sendMutation.mutate(input.trim()); }}
           />
           <button
             onClick={() => input.trim() && sendMutation.mutate(input.trim())}

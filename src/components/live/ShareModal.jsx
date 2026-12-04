@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Copy, Check, ExternalLink, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const PLATFORMS = [
+var PLATFORMS = [
   {
     name: 'Instagram',
     color: 'from-[#FF1564] to-[#FF8C00]',
@@ -62,21 +62,21 @@ const PLATFORMS = [
 ];
 
 export default function ShareModal({ isOpen, onClose, url, title }) {
-  const [copied, setCopied] = useState(false);
-  const [copyCount, setCopyCount] = useState(0);
-  const shareUrl = url || window.location.href;
-  const shareTitle = title || 'Join me LIVE on SeeWhy!';
-  const canNativeShare = typeof navigator !== 'undefined' && !!navigator.share;
+  var [copied, setCopied] = useState(false);
+  var [copyCount, setCopyCount] = useState(0);
+  var shareUrl = url || window.location.href;
+  var shareTitle = title || 'Join me LIVE on SeeWhy!';
+  var canNativeShare = typeof navigator !== 'undefined' && !!navigator.share;
 
-  useEffect(() => {
+  useEffect(function() {
     if (!isOpen) return;
-    const handler = (e) => { if (e.key === 'Escape') onClose(); };
+    var handler = function(e) { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [isOpen, onClose]);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(shareUrl).then(() => {
+  var handleCopy = function() {
+    navigator.clipboard.writeText(shareUrl).then(function() {
       setCopied(true);
       setCopyCount(c => c + 1);
       toast.success(copyCount > 0 ? 'Copied again!' : 'Link copied!');
@@ -84,12 +84,12 @@ export default function ShareModal({ isOpen, onClose, url, title }) {
     }).catch(() => toast.error('Copy failed.'));
   };
 
-  const handleNativeShare = () => {
-    navigator.share({ url: shareUrl, title: shareTitle }).catch(() => {});
+  var handleNativeShare = function() {
+    navigator.share({ url: shareUrl, title: shareTitle }).catch(function() {});
   };
 
-  const handleShare = (platform) => {
-    const shareLink = platform.action(shareUrl, shareTitle);
+  var handleShare = function(platform) {
+    var shareLink = platform.action(shareUrl, shareTitle);
     if (platform.name === 'Instagram' || platform.name === 'TikTok' || platform.name === 'YouTube') {
       navigator.clipboard.writeText(shareUrl).then(() => toast.success(`Link copied — paste it in ${platform.name}!`)).catch(() => toast.error('Copy failed.'));
     } else {

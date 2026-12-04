@@ -1,22 +1,22 @@
 import React, { useEffect, useRef } from 'react';
 
 export default function StarField({ count = 120 }) {
-  const canvasRef = useRef(null);
+  var canvasRef = useRef(null);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
+  useEffect(function() {
+    var canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    let raf;
+    var ctx = canvas.getContext('2d');
+    var raf;
 
-    const resize = () => {
+    var resize = function() {
       canvas.width = canvas.offsetWidth;
       canvas.height = canvas.offsetHeight;
     };
     resize();
     window.addEventListener('resize', resize);
 
-    const stars = Array.from({ length: count }, () => ({
+    var stars = Array.from({ length: count }, function() { return ({
       x: Math.random(),
       y: Math.random(),
       r: Math.random() * 1.4 + 0.2,
@@ -24,15 +24,15 @@ export default function StarField({ count = 120 }) {
       opacity: Math.random() * 0.7 + 0.2,
       pulse: Math.random() * Math.PI * 2,
       pulseSpeed: Math.random() * 0.02 + 0.005,
-    }));
+    }); });
 
-    const draw = () => {
-      const { width: w, height: h } = canvas;
+    var draw = function() {
+      var { width: w, height: h } = canvas;
       ctx.clearRect(0, 0, w, h);
 
-      stars.forEach(s => {
+      stars.forEach(function(s) {
         s.pulse += s.pulseSpeed;
-        const opacity = s.opacity * (0.6 + 0.4 * Math.sin(s.pulse));
+        var opacity = s.opacity * (0.6 + 0.4 * Math.sin(s.pulse));
         ctx.beginPath();
         ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(255,255,255,${opacity})`;
@@ -51,7 +51,7 @@ export default function StarField({ count = 120 }) {
     };
     draw();
 
-    return () => {
+    return function() {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
     };

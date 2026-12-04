@@ -16,36 +16,36 @@ var PAYMENT_PLATFORMS = [
   { id: 'custom', name: 'Pay Link', emoji: '🔗', baseUrl: '' },
 ];
 
-const PREVIEW_SECONDS = 120;
+var PREVIEW_SECONDS = 120;
 
-const TIERS = [
+var TIERS = [
   { label: 'Basic Access', price: 0.99,  icon: '🔓', desc: 'Full stream access' },
   { label: 'VIP Access',   price: 2.99,  icon: '👑', desc: 'Stream + private chat + replay' },
   { label: 'Backstage',    price: 4.99,  icon: '⭐', desc: 'All access + 1-on-1 time' },
 ];
 
-const HOST_TIERS = [
+var HOST_TIERS = [
   { label: 'Free Preview (2 min)', price: 0,    icon: '👁️', desc: 'Then paywall triggers' },
   ...TIERS,
 ];
 
 function fmtSeconds(s) {
-  const m = Math.floor(s / 60);
-  const sec = s % 60;
+  var m = Math.floor(s / 60);
+  var sec = s % 60;
   return `${m}:${String(sec).padStart(2, '0')}`;
 }
 
 export default function PaywallGate({ isHost, streamTitle, onUnlock, isUnlocked, creatorId }) {
-  const [secondsLeft, setSecondsLeft] = useState(PREVIEW_SECONDS);
-  const [previewExpired, setPreviewExpired] = useState(false);
-  const [selectedTier, setSelectedTier] = useState(null);
-  const [processing, setProcessing] = useState(false);
-  const [payStep, setPayStep] = useState(null);
-  const [creatorPayLinks, setCreatorPayLinks] = useState({});
+  var [secondsLeft, setSecondsLeft] = useState(PREVIEW_SECONDS);
+  var [previewExpired, setPreviewExpired] = useState(false);
+  var [selectedTier, setSelectedTier] = useState(null);
+  var [processing, setProcessing] = useState(false);
+  var [payStep, setPayStep] = useState(null);
+  var [creatorPayLinks, setCreatorPayLinks] = useState({});
 
   // Host-side state
-  const [hostPaywallEnabled, setHostPaywallEnabled] = useState(() => { try { return localStorage.getItem('paywall_enabled') === 'true'; } catch { return false; } });
-  const [customPrice, setCustomPrice] = useState('');
+  var [hostPaywallEnabled, setHostPaywallEnabled] = useState(function() { try { return localStorage.getItem('paywall_enabled') === 'true'; } catch { return false; } });
+  var [customPrice, setCustomPrice] = useState('');
 
   // Load creator's payment links for the payment step
   useEffect(function() {
@@ -57,7 +57,7 @@ export default function PaywallGate({ isHost, streamTitle, onUnlock, isUnlocked,
   }, [creatorId]);
 
   // Paywall/countdown disabled — all viewers have free access during launch
-  useEffect(() => { if (!isHost && !isUnlocked) onUnlock?.(); }, []);
+  useEffect(function() { if (!isHost && !isUnlocked && onUnlock) onUnlock(); }, []);
 
   // ── Host panel ───────────────────────────────────────────────────────────
   if (isHost) {
@@ -71,8 +71,8 @@ export default function PaywallGate({ isHost, streamTitle, onUnlock, isUnlocked,
             </span>
           </div>
           <button
-            onClick={() => {
-              const next = !hostPaywallEnabled;
+            onClick={function() {
+              var next = !hostPaywallEnabled;
               setHostPaywallEnabled(next);
               try { localStorage.setItem('paywall_enabled', String(next)); } catch {}
               toast.success(next ? '120s free preview paywall enabled' : 'Paywall disabled');
@@ -136,7 +136,7 @@ export default function PaywallGate({ isHost, streamTitle, onUnlock, isUnlocked,
 
   // ── Floating countdown badge (preview in progress) ───────────────────────
   // Rendered via portal-style fixed positioning so it floats over the stream
-  const urgentColor = secondsLeft <= 30 ? '#FF2040' : secondsLeft <= 60 ? '#FFB800' : '#00FF88';
+  var urgentColor = secondsLeft <= 30 ? '#FF2040' : secondsLeft <= 60 ? '#FFB800' : '#00FF88';
 
   return (
     <>
@@ -207,9 +207,9 @@ export default function PaywallGate({ isHost, streamTitle, onUnlock, isUnlocked,
                     onClick={() => setSelectedTier(tier)}
                     className="w-full flex items-center gap-3 p-3 rounded-xl border transition-all"
                     style={{
-                      background: selectedTier?.label === tier.label
+                      background: (selectedTier && selectedTier.label) === tier.label
                         ? 'rgba(255,184,0,0.12)' : 'rgba(255,255,255,0.04)',
-                      border: `1px solid ${selectedTier?.label === tier.label ? '#FFB800' : 'rgba(255,255,255,0.08)'}`,
+                      border: `1px solid ${(selectedTier && selectedTier.label) === tier.label ? '#FFB800' : 'rgba(255,255,255,0.08)'}`,
                     }}
                   >
                     <span className="text-2xl">{tier.icon}</span>

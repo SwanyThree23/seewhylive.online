@@ -4,10 +4,10 @@ import { Drawer } from 'vaul';
 import { toast } from 'sonner';
 import { Trash2, X } from 'lucide-react';
 
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const DANGER = '#EF4444';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var DANGER = '#EF4444';
 
-const REASONS = [
+var REASONS = [
   'I no longer use this service',
   'Privacy concerns',
   'Found a better platform',
@@ -15,7 +15,7 @@ const REASONS = [
   'Other reason',
 ];
 
-const OUTCOMES = [
+var OUTCOMES = [
   'Your profile details and personal data are cleared right away.',
   'You are signed out immediately and lose access.',
   'Your account and remaining content are queued for permanent removal.',
@@ -26,11 +26,11 @@ const OUTCOMES = [
  * Used from the Profile settings tab and the Settings page.
  */
 export default function AccountDeletionFlow({ user }) {
-  const [open, setOpen] = useState(false);
-  const [step, setStep] = useState(1);
-  const [reason, setReason] = useState('');
-  const [confirmText, setConfirmText] = useState('');
-  const [isDeleting, setIsDeleting] = useState(false);
+  var [open, setOpen] = useState(false);
+  var [step, setStep] = useState(1);
+  var [reason, setReason] = useState('');
+  var [confirmText, setConfirmText] = useState('');
+  var [isDeleting, setIsDeleting] = useState(false);
 
   function close() {
     setOpen(false);
@@ -40,7 +40,7 @@ export default function AccountDeletionFlow({ user }) {
   }
 
   async function handleDelete() {
-    if (confirmText !== 'DELETE' || !user?.id) return;
+    if (confirmText !== 'DELETE' || !(user && user.id)) return;
     setIsDeleting(true);
     try {
       await base44.entities.DeletionRequest.create({
@@ -69,7 +69,7 @@ export default function AccountDeletionFlow({ user }) {
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
+        onClick={function() { setOpen(true); }}
         className="w-full px-4 py-2.5 rounded-xl font-black uppercase text-[11px] text-left flex items-center gap-2"
         style={{
           background: 'rgba(255,32,64,0.04)',
@@ -82,7 +82,7 @@ export default function AccountDeletionFlow({ user }) {
         Delete My Account
       </button>
 
-      <Drawer.Root open={open} onOpenChange={(o) => { if (!o) close(); }}>
+      <Drawer.Root open={open} onOpenChange={function(o) { if (!o) close(); }}>
         <Drawer.Portal>
           <Drawer.Overlay className="fixed inset-0 z-[200]" style={{ background: 'rgba(0,0,0,0.75)' }} />
           <Drawer.Content
@@ -107,10 +107,10 @@ export default function AccountDeletionFlow({ user }) {
                 Removing your account is permanent and cannot be undone.
               </p>
               <div className="flex items-center justify-center gap-2 mt-3">
-                {[1, 2].map(s => (
+                {[1, 2].map(function(s) { return (
                   <div key={s} className="rounded-full transition-all"
                     style={{ width: step >= s ? 20 : 8, height: 8, background: step >= s ? DANGER : 'rgba(255,32,64,0.2)' }} />
-                ))}
+                ); })}
               </div>
             </div>
 
@@ -121,12 +121,12 @@ export default function AccountDeletionFlow({ user }) {
                   <p className="text-[10px] font-black uppercase" style={{ color: 'rgba(239,68,68,0.7)', ...T }}>
                     What happens next
                   </p>
-                  {OUTCOMES.map(line => (
+                  {OUTCOMES.map(function(line) { return (
                     <p key={line} className="text-xs flex gap-2" style={{ color: 'rgba(255,255,255,0.55)', ...T }}>
                       <span style={{ color: DANGER }}>•</span>
                       <span>{line}</span>
                     </p>
-                  ))}
+                  ); })}
                   <p className="text-[10px] pt-1" style={{ color: 'rgba(255,255,255,0.35)', ...T }}>
                     Want a copy first? Download your data before continuing.
                   </p>
@@ -136,8 +136,8 @@ export default function AccountDeletionFlow({ user }) {
                   Why are you leaving? (required)
                 </p>
                 <div className="space-y-2">
-                  {REASONS.map(r => (
-                    <button key={r} onClick={() => setReason(r)}
+                  {REASONS.map(function(r) { return (
+                    <button key={r} onClick={function() { setReason(r); }}
                       className="w-full px-3 py-2.5 rounded-xl text-left text-xs font-bold transition-all"
                       style={{
                         background: reason === r ? 'rgba(239,68,68,0.15)' : 'rgba(255,255,255,0.04)',
@@ -148,10 +148,10 @@ export default function AccountDeletionFlow({ user }) {
                       }}>
                       {reason === r ? '● ' : '○ '}{r}
                     </button>
-                  ))}
+                  ); })}
                 </div>
 
-                <button onClick={() => setStep(2)} disabled={!reason}
+                <button onClick={function() { setStep(2); }} disabled={!reason}
                   className="w-full py-3 rounded-xl font-black uppercase text-sm transition-all"
                   style={{
                     background: reason ? 'rgba(239,68,68,0.2)' : 'rgba(239,68,68,0.06)',
@@ -170,7 +170,7 @@ export default function AccountDeletionFlow({ user }) {
                   style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.15)' }}>
                   <p className="text-[10px] font-bold" style={{ color: 'rgba(255,255,255,0.35)', ...T }}>Reason</p>
                   <p className="text-xs font-black" style={{ color: DANGER, ...T }}>{reason}</p>
-                  {user?.email && (
+                  {(user && user.email) && (
                     <p className="text-[11px] mt-1" style={{ color: 'rgba(255,255,255,0.4)', ...T }}>
                       Account: {user.email}
                     </p>
@@ -184,7 +184,7 @@ export default function AccountDeletionFlow({ user }) {
                   </label>
                   <input
                     value={confirmText}
-                    onChange={(e) => setConfirmText(e.target.value.toUpperCase())}
+                    onChange={function(e) { setConfirmText(e.target.value.toUpperCase()); }}
                     placeholder="DELETE"
                     autoFocus
                     className="w-full px-3 py-2.5 rounded-xl text-sm text-center outline-none font-black"
@@ -207,7 +207,7 @@ export default function AccountDeletionFlow({ user }) {
                   }}>
                   {isDeleting ? 'Deleting…' : 'Permanently Delete Account'}
                 </button>
-                <button onClick={() => { setStep(1); setConfirmText(''); }} disabled={isDeleting}
+                <button onClick={function() { setStep(1); setConfirmText(''); }} disabled={isDeleting}
                   className="w-full py-2.5 rounded-xl font-black uppercase text-xs"
                   style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.4)', userSelect: 'none', ...T }}>
                   ← Back

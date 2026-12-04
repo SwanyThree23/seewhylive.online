@@ -84,8 +84,8 @@ import ShareToSocial from '../social/ShareToSocial';
 import RTMPFanoutPanel from '../live/RTMPFanoutPanel';
 import AccessibilityPanel from '../live/AccessibilityPanel';
 
-const GOLD = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 /**
  * Right-hand tool panel contents for the Broadcast Studio — one block per tab.
@@ -93,7 +93,7 @@ const T = { fontFamily: 'Barlow Condensed, sans-serif' };
  * Everything it needs is handed over in the single `s` (studio) object.
  */
 export default function StudioTabContent({ s }) {
-  const {
+  var {
     activeTab, setActiveTab, hostSettings, pinnedMessage, setPinnedMessage, partyId, user,
     canManage, canStream, isHost, isCoHost, members, party, qc, setStudioMode,
     chatMessages, setChatMessages, slowMode, slowModeCooldown,
@@ -133,13 +133,13 @@ export default function StudioTabContent({ s }) {
               <div className="shrink-0 px-2 pb-2">
                 <LiveTranslationWidget
                   chatMessage={chatMessages[chatMessages.length - 1]}
-                  onTranslation={() => {}}
+                  onTranslation={function() {}}
                 />
               </div>
             )}
             <UnifiedChat roomId={partyId} currentUser={user} isHost={canManage} />
             <ChatOverlay roomId={partyId} isVisible />
-            {user?.id && (
+            {(user && user.id) && (
               <EnhancedStreamChat
                 roomId={partyId}
                 userId={user.id}
@@ -164,7 +164,7 @@ export default function StudioTabContent({ s }) {
               <span className="text-[10px] font-black uppercase" style={{ color: GOLD, ...T }}>PK Battle Tiers</span>
             </div>
             <BattleTiers partyId={partyId} currentUser={user} members={members} hostId={party.host_id} />
-            <BattleMode roomId={partyId} isHost={isHost} hostName={party?.host_name || ''} participants={members} />
+            <BattleMode roomId={partyId} isHost={isHost} hostName={(party && party.host_name) || ''} participants={members} />
             <div className="rounded-xl p-3 mt-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
               <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
                 Award tiers to panelists in real time. Points accumulate during the broadcast and reset each session.
@@ -184,11 +184,11 @@ export default function StudioTabContent({ s }) {
           <LivePollWidget roomId={partyId} currentUser={user} isHost={canManage} />
           <InteractivePollWidget roomId={partyId} isHost={canManage} />
           {partyId && (
-            <EnhancedPollingSystem roomId={partyId} hostId={party?.host_id} isHost={canManage} />
+            <EnhancedPollingSystem roomId={partyId} hostId={(party && party.host_id)} isHost={canManage} />
           )}
           <InteractivePollingSystem roomId={partyId} isHost={canManage} currentUser={user} />
-          <PollLaunchBar roomId={partyId} hostId={party?.host_id} activePoll={activePoll} isHost={canManage} />
-          <QuickPollLauncher roomId={partyId} hostId={party?.host_id} isHost={canManage} />
+          <PollLaunchBar roomId={partyId} hostId={(party && party.host_id)} activePoll={activePoll} isHost={canManage} />
+          <QuickPollLauncher roomId={partyId} hostId={(party && party.host_id)} isHost={canManage} />
           <LivePollOverlay roomId={partyId} currentUser={user} isHost={canManage} position="bottom-left" />
         </div>
       )}
@@ -215,21 +215,21 @@ export default function StudioTabContent({ s }) {
                   Raised Hands ({raisedHands.size})
                 </span>
               </div>
-              {[...raisedHands].map(uid => {
-                const mem = members.find(m => m.user_id === uid);
+              {[...raisedHands].map(function(uid) {
+                var mem = members.find(function(m) { return m.user_id === uid; });
                 return (
                   <div key={uid} className="flex items-center gap-2 py-1">
                     <div className="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black"
                       style={{ background: 'rgba(255,184,0,0.2)', color: GOLD }}>
-                      {(mem?.user_name || '?')[0].toUpperCase()}
+                      {((mem && mem.user_name) || '?')[0].toUpperCase()}
                     </div>
-                    <span className="flex-1 text-[11px] truncate" style={{ color: 'rgba(255,255,255,0.7)' }}>{mem?.user_name || uid}</span>
-                    <button onClick={() => { if (mem) promoteSpeaker(mem); dismissRaisedHand(uid); }}
+                    <span className="flex-1 text-[11px] truncate" style={{ color: 'rgba(255,255,255,0.7)' }}>{(mem && mem.user_name) || uid}</span>
+                    <button onClick={function() { if (mem) promoteSpeaker(mem); dismissRaisedHand(uid); }}
                       className="text-[11px] px-1.5 py-0.5 rounded"
                       style={{ background: 'rgba(255,140,0,0.1)', color: '#FF8C00', border: '1px solid rgba(255,140,0,0.25)', ...T }}>
                       ✓ Panel
                     </button>
-                    <button onClick={() => { if (mem) promoteCoHost(mem); dismissRaisedHand(uid); }}
+                    <button onClick={function() { if (mem) promoteCoHost(mem); dismissRaisedHand(uid); }}
                       className="text-[11px] px-1.5 py-0.5 rounded"
                       style={{ background: 'rgba(255,184,0,0.08)', color: GOLD, border: '1px solid rgba(255,184,0,0.2)', ...T }}>
                       Co-host
@@ -245,15 +245,15 @@ export default function StudioTabContent({ s }) {
             </div>
           )}
 
-          {members.map(mem => {
-            const isMe = mem.user_id === user?.id;
-            const isHostMem = mem.user_id === party.host_id;
-            const isCoHostMem = mem.role === 'cohost';
-            const isSpeakerMem = mem.role === 'speaker';
-            const isOnStage = isHostMem || isCoHostMem || isSpeakerMem;
-            const hasHand = raisedHands.has(mem.user_id);
-            const avatarBg = isHostMem ? 'rgba(255,184,0,0.2)' : isCoHostMem ? 'rgba(255,184,0,0.12)' : isSpeakerMem ? 'rgba(255,140,0,0.18)' : 'rgba(255,255,255,0.08)';
-            const avatarColor = isHostMem ? GOLD : isCoHostMem ? GOLD : isSpeakerMem ? '#FF8C00' : 'rgba(255,255,255,0.4)';
+          {members.map(function(mem) {
+            var isMe = mem.user_id === (user && user.id);
+            var isHostMem = mem.user_id === party.host_id;
+            var isCoHostMem = mem.role === 'cohost';
+            var isSpeakerMem = mem.role === 'speaker';
+            var isOnStage = isHostMem || isCoHostMem || isSpeakerMem;
+            var hasHand = raisedHands.has(mem.user_id);
+            var avatarBg = isHostMem ? 'rgba(255,184,0,0.2)' : isCoHostMem ? 'rgba(255,184,0,0.12)' : isSpeakerMem ? 'rgba(255,140,0,0.18)' : 'rgba(255,255,255,0.08)';
+            var avatarColor = isHostMem ? GOLD : isCoHostMem ? GOLD : isSpeakerMem ? '#FF8C00' : 'rgba(255,255,255,0.4)';
             return (
               <div key={mem.id} className="flex items-center gap-2 p-2 rounded-lg"
                 style={{ background: 'rgba(255,255,255,0.03)', border: hasHand ? '1px solid rgba(255,184,0,0.25)' : '1px solid rgba(255,255,255,0.05)' }}>
@@ -330,9 +330,9 @@ export default function StudioTabContent({ s }) {
           )}
 
           {/* Engagement badges */}
-          {partyId && user?.id && (
+          {partyId && (user && user.id) && (
             <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,184,0,0.1)' }}>
-              <EngagementBadgesDisplay roomId={partyId} userId={user.id} creatorId={party?.host_id || user.id} />
+              <EngagementBadgesDisplay roomId={partyId} userId={user.id} creatorId={(party && party.host_id) || user.id} />
             </div>
           )}
 
@@ -358,11 +358,11 @@ export default function StudioTabContent({ s }) {
               <input
                 placeholder="Pin a message for all viewers…"
                 maxLength={200}
-                onKeyDown={e => { if (e.key === 'Enter' && e.currentTarget.value.trim()) { setPinnedMessage(e.currentTarget.value.trim()); e.currentTarget.value = ''; } }}
+                onKeyDown={function(e) { if (e.key === 'Enter' && e.currentTarget.value.trim()) { setPinnedMessage(e.currentTarget.value.trim()); e.currentTarget.value = ''; } }}
                 style={{ flex: 1, height: 28, padding: '0 8px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, color: '#fff', fontSize: 11, outline: 'none', fontFamily: 'Barlow Condensed, sans-serif' }}
               />
               <button
-                onClick={e => { const inp = e.currentTarget.previousSibling; if (inp?.value?.trim()) { setPinnedMessage(inp.value.trim()); inp.value = ''; } }}
+                onClick={function(e) { var inp = e.currentTarget.previousSibling; if (inp && inp.value && inp.value.trim()) { setPinnedMessage(inp.value.trim()); inp.value = ''; } }}
                 style={{ height: 28, padding: '0 10px', background: 'rgba(255,184,0,0.15)', border: '1px solid rgba(255,184,0,0.3)', borderRadius: 6, color: GOLD, fontSize: 10, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 900, cursor: 'pointer' }}>
                 📌
               </button>
@@ -375,15 +375,15 @@ export default function StudioTabContent({ s }) {
             <VideoSourcePicker
               isHost={isHost}
               isCoHost={isCoHost}
-              onSelect={src => {
-                const safeManageUrl = isSafeUrl(src.url) ? src.url : '';
+              onSelect={function(src) {
+                var safeManageUrl = isSafeUrl(src.url) ? src.url : '';
                 base44.entities.WatchParty.update(party.id, {
                   video_url: safeManageUrl,
                   video_type: src.type === 'youtube' ? 'youtube' : 'direct',
                   current_time: 0,
                   playback_state: 'paused',
                   updated_at_ms: Date.now(),
-                }).then(() => {
+                }).then(function() {
                   qc.invalidateQueries({ queryKey: ['broadcast-party', partyId] });
                   setStudioMode('watch');
                   toast.success('Video updated!');
@@ -393,7 +393,7 @@ export default function StudioTabContent({ s }) {
           </div>
 
           {/* Reward redemption queue */}
-          {isHost && user?.id && (
+          {isHost && (user && user.id) && (
             <div className="rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
               <p className="text-[11px] font-black uppercase mb-2" style={{ color: 'rgba(255,255,255,0.3)', ...T }}>🔔 Reward Queue</p>
               <RedemptionQueue creatorId={user.id} roomId={partyId} />
@@ -401,9 +401,9 @@ export default function StudioTabContent({ s }) {
           )}
 
           {/* Points earn widget */}
-          {user?.id && partyId && (
+          {(user && user.id) && partyId && (
             <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,184,0,0.1)' }}>
-              <PointsEarnWidget userId={user.id} creatorId={party?.host_id || user.id} roomId={partyId} isHost={isHost} />
+              <PointsEarnWidget userId={user.id} creatorId={(party && party.host_id) || user.id} roomId={partyId} isHost={isHost} />
             </div>
           )}
 
@@ -429,8 +429,8 @@ export default function StudioTabContent({ s }) {
                 roomData={party}
                 micMuted={!audioEnabled}
                 onMicToggle={toggleAudio}
-                onAudioSettingsChange={(s2) => { if (s2.noiseSuppression !== undefined) setNoiseSupp(s2.noiseSuppression); if (s2.echoCancellation !== undefined) setEchoCan(s2.echoCancellation); }}
-                onBrandingChange={(b) => { if (party?.id) base44.entities.WatchParty.update(party.id, b).catch(() => {}); }}
+                onAudioSettingsChange={function(s2) { if (s2.noiseSuppression !== undefined) setNoiseSupp(s2.noiseSuppression); if (s2.echoCancellation !== undefined) setEchoCan(s2.echoCancellation); }}
+                onBrandingChange={function(b) { if ((party && party.id)) base44.entities.WatchParty.update(party.id, b).catch(function() {}); }}
               />
             </div>
           )}
@@ -460,14 +460,14 @@ export default function StudioTabContent({ s }) {
           {/* Evmux web source */}
           {isHost && (
             <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
-              <EvmuxWebSource isActive={party?.status === 'live'} onClose={() => setShowEvmux(false)} />
+              <EvmuxWebSource isActive={(party && party.status) === 'live'} onClose={() => setShowEvmux(false)} />
             </div>
           )}
 
           {/* Local video tile */}
           {localStream && (
             <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
-              <LocalVideoTile stream={localStream} audioEnabled={audioEnabled} videoEnabled={videoEnabled} userName={user?.full_name || 'You'} isHost={isHost} />
+              <LocalVideoTile stream={localStream} audioEnabled={audioEnabled} videoEnabled={videoEnabled} userName={(user && user.full_name) || 'You'} isHost={isHost} />
             </div>
           )}
 
@@ -476,7 +476,7 @@ export default function StudioTabContent({ s }) {
             <div className="rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
               <DualStreamManager
                 localStream={localStream}
-                isActive={party?.status === 'live'}
+                isActive={(party && party.status) === 'live'}
               />
             </div>
           )}
@@ -484,15 +484,15 @@ export default function StudioTabContent({ s }) {
           {/* Octagonal video window — live host feed */}
           {isHost && (
             <OctagonalVideoWindow
-              title={party?.title || 'Live'}
+              title={(party && party.title) || 'Live'}
               isMuted={!audioEnabled}
               isVideoOff={!videoEnabled}
               onMicToggle={toggleAudio}
               onVideoToggle={toggleVideo}
               onShareScreen={() => setScreenSharing(v => !v)}
               stream={localStream}
-              userName={user?.full_name || 'Host'}
-              avatarUrl={user?.avatar_url}
+              userName={(user && user.full_name) || 'Host'}
+              avatarUrl={(user && user.avatar_url)}
               label="Host"
               isLocal
             />
@@ -522,7 +522,7 @@ export default function StudioTabContent({ s }) {
           {isHost && party && (
             <div className="rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
               <p className="text-[11px] font-black uppercase mb-2" style={{ color: 'rgba(255,255,255,0.3)', ...T }}>🎨 Branding</p>
-              <RoomBrandingEditor roomData={party} onBrandingChange={(b) => { if (party?.id) base44.entities.WatchParty.update(party.id, b).catch(() => {}); }} isHost={isHost} />
+              <RoomBrandingEditor roomData={party} onBrandingChange={function(b) { if ((party && party.id)) base44.entities.WatchParty.update(party.id, b).catch(function() {}); }} isHost={isHost} />
             </div>
           )}
 
@@ -552,7 +552,7 @@ export default function StudioTabContent({ s }) {
           {isHost && (
             <div className="rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
               <p className="text-[11px] font-black uppercase mb-2" style={{ color: 'rgba(255,255,255,0.3)', ...T }}>⚡ Stream Presets</p>
-              <StreamingPresets onApply={preset => toast.success(`Preset "${preset?.label || preset}" applied`)} />
+              <StreamingPresets onApply={preset => toast.success(`Preset "${(preset && preset.label) || preset}" applied`)} />
               <div className="mt-3">
                 <BitratePresets selected={bitratePreset} onChange={setBitratePreset} />
               </div>
@@ -576,26 +576,26 @@ export default function StudioTabContent({ s }) {
       {/* ❤️ HEALTH TAB */}
       {activeTab === 'health' && (
         <div className="p-2 space-y-3">
-          <StreamHealthDashboard isLive={party?.status === 'live'} />
+          <StreamHealthDashboard isLive={(party && party.status) === 'live'} />
           {partyId && (
             <LiveAudiencePulse roomId={partyId} isHost={isHost} viewerCount={liveViewers || members.length} />
           )}
           {partyId && (
             <BroadcastAnalyticsDashboard
-              streamSession={{ id: partyId, title: party?.title }}
-              isLive={party?.status === 'live'}
+              streamSession={{ id: partyId, title: (party && party.title) }}
+              isLive={(party && party.status) === 'live'}
             />
           )}
-          {partyId && user?.id && (
+          {partyId && (user && user.id) && (
             <ZEGOLiveRoom
               roomId={partyId}
               userId={user.id}
               userName={user.full_name || user.email || 'Host'}
               isHost={isHost}
-              onStreamHealth={() => {}}
+              onStreamHealth={function() {}}
             />
           )}
-          {isHost && partyId && user?.id && (
+          {isHost && partyId && (user && user.id) && (
             <VideoShortRecorder roomId={partyId} creatorId={user.id} />
           )}
         </div>
@@ -605,7 +605,7 @@ export default function StudioTabContent({ s }) {
       {activeTab === 'queue' && canManage && (
         <div className="p-2 space-y-3">
           <GuestQueue roomId={partyId} isHost={canManage} />
-          {user?.id && (
+          {(user && user.id) && (
             <GuestDestinationsDashboard
               userId={user.id}
               roomId={partyId}
@@ -614,40 +614,40 @@ export default function StudioTabContent({ s }) {
             />
           )}
           <ZEGOGuestApprovalPanel roomId={partyId} isHost={canManage} />
-          <GuestStreamMonitor guestName={user?.full_name || 'Host'} isStreaming={party?.status === 'live'} />
+          <GuestStreamMonitor guestName={(user && user.full_name) || 'Host'} isStreaming={(party && party.status) === 'live'} />
           {members.length > 0 && (
-            <GuestStreamingPermissions participant={members[0]} isHost={isHost} onUpdate={() => {}} />
+            <GuestStreamingPermissions participant={members[0]} isHost={isHost} onUpdate={function() {}} />
           )}
           <GuestGrid
             participants={members}
             isHost={isHost}
             onInvite={copyLink}
-            hostId={party?.host_id}
+            hostId={(party && party.host_id)}
             remoteStreams={remoteStreams}
             peerUserIds={peerUserIds}
             localStream={localStream}
-            currentUserId={user?.id}
+            currentUserId={(user && user.id)}
           />
           <GuestControls
             participants={members}
-            onMuteGuest={(guestId) => {
-              const m = members.find(x => x.id === guestId);
+            onMuteGuest={function(guestId) {
+              var m = members.find(function(x) { return x.id === guestId; });
               if (m) toast(`${m.user_name} muted (local)`);
             }}
-            onRemoveGuest={(guestId) => {
-              const m = members.find(x => x.id === guestId);
+            onRemoveGuest={function(guestId) {
+              var m = members.find(function(x) { return x.id === guestId; });
               if (m) kickMember(m);
             }}
           />
-          <GuestConnector roomId={partyId} roomName={party?.title || 'SeeWhy Studio'} />
+          <GuestConnector roomId={partyId} roomName={(party && party.title) || 'SeeWhy Studio'} />
           <VdoNinjaGuestLink roomId={partyId} />
-          {user?.id && (
+          {(user && user.id) && (
             <GuestInviteGenerator userId={user.id} roomId={partyId} streamId={partyId} />
           )}
           <LiveDestinationEditor
             roomId={partyId}
             isHost={isHost}
-            isLive={party?.status === 'live'}
+            isLive={(party && party.status) === 'live'}
           />
           <StreamWebSourceManager />
         </div>
@@ -663,8 +663,8 @@ export default function StudioTabContent({ s }) {
               compact
               currentVideoId={activeVideoId}
               currentAudioId={activeAudioId}
-              onVideoChange={(id) => { replaceVideoDevice(id); try { if (id) localStorage.setItem('swl_pref_cam', id); } catch {} }}
-              onAudioChange={(id) => { replaceAudioDevice(id); try { if (id) localStorage.setItem('swl_pref_mic', id); } catch {} }}
+              onVideoChange={function(id) { replaceVideoDevice(id); try { if (id) localStorage.setItem('swl_pref_cam', id); } catch {} }}
+              onAudioChange={function(id) { replaceAudioDevice(id); try { if (id) localStorage.setItem('swl_pref_mic', id); } catch {} }}
               onScreenShare={toggleScreenShare}
               isSharingScreen={screenEnabled}
             />
@@ -673,7 +673,7 @@ export default function StudioTabContent({ s }) {
               <div className="mt-2">
                 <MobileSelect
                   value={prefSpeaker || ''}
-                  onChange={(id) => {
+                  onChange={function(id) {
                     setPrefSpeaker(id);
                     try { if (id) localStorage.setItem('swl_pref_speaker', id); } catch {}
                   }}
@@ -710,7 +710,7 @@ export default function StudioTabContent({ s }) {
           <EnhancedAudioMixer
             micMuted={!audioEnabled}
             onMicToggle={toggleAudio}
-            onAudioSettingsChange={(s2) => { if (s2.noiseSuppression !== undefined) setNoiseSupp(s2.noiseSuppression); if (s2.echoCancellation !== undefined) setEchoCan(s2.echoCancellation); }}
+            onAudioSettingsChange={function(s2) { if (s2.noiseSuppression !== undefined) setNoiseSupp(s2.noiseSuppression); if (s2.echoCancellation !== undefined) setEchoCan(s2.echoCancellation); }}
             stream={localStream}
           />
           <SoundboardWidget isVisible={true} disabled={false} />
@@ -844,7 +844,7 @@ export default function StudioTabContent({ s }) {
                 )}
 
                 {/* Tags row */}
-                {aiMusicTrack?.tags?.length > 0 && (
+                {(aiMusicTrack && aiMusicTrack.tags)?.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {aiMusicTrack.tags.map(tag => (
                       <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded-full"
@@ -924,7 +924,7 @@ export default function StudioTabContent({ s }) {
                   )}
                 </div>
                 {/* Stream chatbot */}
-                <StreamChatbot roomId={partyId} isHost={canManage} elapsedSeconds={elapsed} hostName={party?.host_name || ''} room={party} />
+                <StreamChatbot roomId={partyId} isHost={canManage} elapsedSeconds={elapsed} hostName={(party && party.host_name) || ''} room={party} />
               </div>
             )}
 
@@ -936,8 +936,8 @@ export default function StudioTabContent({ s }) {
                   <AIModeration
                     roomId={partyId}
                     isHost={canManage}
-                    moderatorId={user?.id}
-                    thresholds={user?.guardian_thresholds}
+                    moderatorId={(user && user.id)}
+                    thresholds={(user && user.guardian_thresholds)}
                   />
                 </div>
 
@@ -975,7 +975,7 @@ export default function StudioTabContent({ s }) {
                             <span key={w} className="flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full"
                               style={{ background: 'rgba(107,191,126,0.12)', color: '#00FF88', border: '1px solid rgba(107,191,126,0.25)', fontFamily: 'Barlow Condensed, sans-serif' }}>
                               {w}
-                              <button onClick={() => setGuardianWords(ws => ws.filter(x => x !== w))} style={{ lineHeight: 1 }}>×</button>
+                              <button onClick={() => setGuardianWords(ws => ws.filter(function(x) { return x !== w; }))} style={{ lineHeight: 1 }}>×</button>
                             </span>
                           ))}
                           {guardianWords.length === 0 && (
@@ -986,7 +986,7 @@ export default function StudioTabContent({ s }) {
                           <input
                             value={guardianWordInput}
                             onChange={e => setGuardianWordInput(e.target.value)}
-                            onKeyDown={e => {
+                            onKeyDown={function(e) {
                               if (e.key === 'Enter' && guardianWordInput.trim()) {
                                 setGuardianWords(ws => [...new Set([...ws, guardianWordInput.trim().toLowerCase()])]);
                                 setGuardianWordInput('');
@@ -997,7 +997,7 @@ export default function StudioTabContent({ s }) {
                             style={{ flex: 1, padding: '4px 8px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(107,191,126,0.2)', borderRadius: 6, color: '#fff', fontSize: 11, outline: 'none', fontFamily: 'Barlow Condensed, sans-serif' }}
                           />
                           <button
-                            onClick={() => {
+                            onClick={function() {
                               if (guardianWordInput.trim()) {
                                 setGuardianWords(ws => [...new Set([...ws, guardianWordInput.trim().toLowerCase()])]);
                                 setGuardianWordInput('');
@@ -1018,7 +1018,7 @@ export default function StudioTabContent({ s }) {
             {aiSubTab === 'director' && (
               <div className="space-y-3">
                 <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,140,0,0.2)' }}>
-                  <SwanDirectorHUD roomId={partyId} hostId={party?.host_id} onOpenPanel={() => setActiveTab('manage')} />
+                  <SwanDirectorHUD roomId={partyId} hostId={(party && party.host_id)} onOpenPanel={() => setActiveTab('manage')} />
                 </div>
                 <div className="rounded-xl p-3" style={{ background: 'rgba(255,140,0,0.06)', border: '1px solid rgba(255,140,0,0.15)' }}>
                   <p className="text-[11px] font-black uppercase mb-1" style={{ color: '#FF8C00', fontFamily: 'Barlow Condensed, sans-serif' }}>Director Mode</p>
@@ -1034,13 +1034,13 @@ export default function StudioTabContent({ s }) {
                   <AIStreamSummary
                     roomId={partyId}
                     isHost={canManage}
-                    streamTitle={party?.title}
+                    streamTitle={(party && party.title)}
                     viewerCount={members.length}
                     elapsedSeconds={elapsed}
                   />
                 </div>
                 <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,184,0,0.1)' }}>
-                  <LiveTranscription isLive={party?.status === 'live'} roomId={partyId} />
+                  <LiveTranscription isLive={(party && party.status) === 'live'} roomId={partyId} />
                 </div>
               </div>
             )}
@@ -1049,9 +1049,9 @@ export default function StudioTabContent({ s }) {
             {aiSubTab === 'clips' && (
               <div className="space-y-3">
                 <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,140,0,0.2)' }}>
-                  <ClipGeneratorAI sessionId={partyId} roomId={partyId} creatorId={user?.id} />
+                  <ClipGeneratorAI sessionId={partyId} roomId={partyId} creatorId={(user && user.id)} />
                 </div>
-                {partyId && user?.id && (
+                {partyId && (user && user.id) && (
                   <StreamHighlightCapture
                     roomId={partyId}
                     sessionId={partyId}
@@ -1070,7 +1070,7 @@ export default function StudioTabContent({ s }) {
             {/* ── AI PERSONA ── */}
             {aiSubTab === 'persona' && (
               <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,184,0,0.15)' }}>
-                <AIPersonaCustomizer roomId={partyId} sessionId={partyId} onCustomized={() => {}} />
+                <AIPersonaCustomizer roomId={partyId} sessionId={partyId} onCustomized={function() {}} />
               </div>
             )}
 
@@ -1088,9 +1088,9 @@ export default function StudioTabContent({ s }) {
                 <AuraPanel
                   roomId={partyId}
                   isHost={isHost}
-                  streamTitle={party?.title}
+                  streamTitle={(party && party.title)}
                   viewerCount={members.length}
-                  isLive={party?.status === 'live'}
+                  isLive={(party && party.status) === 'live'}
                   userTier="creator"
                 />
                 <AuraEmotionDisplay
@@ -1115,7 +1115,7 @@ export default function StudioTabContent({ s }) {
                 <EnhancedAudioMixer
                   micMuted={!audioEnabled}
                   onMicToggle={toggleAudio}
-                  onAudioSettingsChange={(s2) => { if (s2.noiseSuppression !== undefined) setNoiseSupp(s2.noiseSuppression); if (s2.echoCancellation !== undefined) setEchoCan(s2.echoCancellation); }}
+                  onAudioSettingsChange={function(s2) { if (s2.noiseSuppression !== undefined) setNoiseSupp(s2.noiseSuppression); if (s2.echoCancellation !== undefined) setEchoCan(s2.echoCancellation); }}
                 />
               </div>
             )}
@@ -1137,7 +1137,7 @@ export default function StudioTabContent({ s }) {
           <div className="text-[10px] font-black uppercase mb-2" style={{ color: 'rgba(255,255,255,0.3)', fontFamily: 'Barlow Condensed, sans-serif' }}>Share Your Live Session</div>
 
           {/* ShareToSocial quick-share widget */}
-          <ShareToSocial content={{ url: window.location.href, title: party?.title ? `🔴 ${party.title} — Join me LIVE on SeeWhy!` : '🔴 Join me LIVE on SeeWhy!' }} />
+          <ShareToSocial content={{ url: window.location.href, title: (party && party.title) ? `🔴 ${party.title} — Join me LIVE on SeeWhy!` : '🔴 Join me LIVE on SeeWhy!' }} />
 
           {/* Copy link */}
           <div className="flex gap-2">
@@ -1178,7 +1178,7 @@ export default function StudioTabContent({ s }) {
           {/* Native share if available */}
           {navigator.share && (
             <button
-              onClick={() => navigator.share({ title: 'Join me LIVE on SeeWhy!', url: window.location.href }).catch(() => {})}
+              onClick={() => navigator.share({ title: 'Join me LIVE on SeeWhy!', url: window.location.href }).catch(function() {})}
               className="w-full py-2.5 rounded-xl text-[11px] font-black uppercase"
               style={{ background: 'linear-gradient(135deg, #FF1564, #A0003A)', color: '#FFB800', border: '1px solid rgba(255,184,0,0.2)', fontFamily: 'Barlow Condensed, sans-serif' }}>
               📱 Share via Phone
@@ -1191,7 +1191,7 @@ export default function StudioTabContent({ s }) {
             <code className="text-[11px] break-all" style={{ color: 'rgba(255,255,255,0.3)' }}>
               {`<iframe src="${window.location.href}" width="100%" height="600" frameborder="0" allow="camera;microphone"></iframe>`}
             </code>
-            <button onClick={() => { navigator.clipboard.writeText(`<iframe src="${window.location.href}" width="100%" height="600" frameborder="0" allow="camera;microphone"></iframe>`).catch(() => {}); }}
+            <button onClick={function() { navigator.clipboard.writeText(`<iframe src="${window.location.href}" width="100%" height="600" frameborder="0" allow="camera;microphone"></iframe>`).catch(function() {}); }}
               className="mt-1.5 text-[11px] px-2 py-0.5 rounded"
               style={{ background: 'rgba(255,184,0,0.08)', color: '#FFB800', border: '1px solid rgba(255,184,0,0.15)', fontFamily: 'Barlow Condensed, sans-serif' }}>
               Copy Embed

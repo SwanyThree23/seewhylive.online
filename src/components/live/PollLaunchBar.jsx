@@ -5,10 +5,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BarChart2, Plus, X, Zap, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const QUICK_TEMPLATES = [
+var QUICK_TEMPLATES = [
   { q: 'How is the stream so far?', opts: ['🔥 Fire', '👍 Good', '😐 Okay', '💤 Boring'] },
   { q: 'What should we do next?', opts: ['Keep going', 'Switch topics', 'Viewer Q&A', 'Take a break'] },
   { q: 'Rate the vibe right now', opts: ['🔥 10/10', '💯 8/10', '👍 6/10', '😕 4/10'] },
@@ -17,14 +17,14 @@ const QUICK_TEMPLATES = [
 ];
 
 export default function PollLaunchBar({ roomId, hostId, activePoll, isHost }) {
-  const [open, setOpen] = useState(false);
-  const [custom, setCustom] = useState(false);
-  const [question, setQuestion] = useState('');
-  const [options, setOptions] = useState(['', '', '']);
-  const [duration, setDuration] = useState(() => { try { const s = localStorage.getItem('poll_duration'); return s ? Number(s) : 60; } catch { return 60; } });
-  const qc = useQueryClient();
+  var [open, setOpen] = useState(false);
+  var [custom, setCustom] = useState(false);
+  var [question, setQuestion] = useState('');
+  var [options, setOptions] = useState(['', '', '']);
+  var [duration, setDuration] = useState(function() { try { var s = localStorage.getItem('poll_duration'); return s ? Number(s) : 60; } catch { return 60; } });
+  var qc = useQueryClient();
 
-  const launchMutation = useMutation({
+  var launchMutation = useMutation({
     mutationFn: ({ q, opts, dur }) => base44.entities.Poll.create({
       room_id: roomId,
       host_id: hostId,
@@ -36,7 +36,7 @@ export default function PollLaunchBar({ roomId, hostId, activePoll, isHost }) {
       ends_at: new Date(Date.now() + dur * 1000).toISOString(),
       created_at: new Date().toISOString(),
     }),
-    onSuccess: (poll) => {
+    onSuccess: function(poll) {
       toast.success('Poll launched! 📊');
       setOpen(false);
       setCustom(false);
@@ -48,16 +48,16 @@ export default function PollLaunchBar({ roomId, hostId, activePoll, isHost }) {
         base44.entities.Activity.create({
           user_id: hostId,
           type: 'milestone',
-          title: `Launched live poll: ${poll?.question || question || 'Poll'}`,
-        }).catch(() => {});
+          title: `Launched live poll: ${(poll && poll.question) || question || 'Poll'}`,
+        }).catch(function() {});
       }
     },
     onError: () => toast.error('Action failed.'),
   });
 
-  const endPollMutation = useMutation({
+  var endPollMutation = useMutation({
     mutationFn: (id) => base44.entities.Poll.update(id, { status: 'ended' }),
-    onSuccess: () => {
+    onSuccess: function() {
       toast.success('Poll ended');
       qc.invalidateQueries({ queryKey: ['livepoll', roomId] });
       qc.invalidateQueries({ queryKey: ['polls', roomId] });
@@ -171,8 +171,8 @@ export default function PollLaunchBar({ roomId, hostId, activePoll, isHost }) {
                           <input
                             placeholder={`Option ${i + 1}`}
                             value={opt}
-                            onChange={e => {
-                              const next = [...options];
+                            onChange={function(e) {
+                              var next = [...options];
                               next[i] = e.target.value;
                               setOptions(next);
                             }}
@@ -199,7 +199,7 @@ export default function PollLaunchBar({ roomId, hostId, activePoll, isHost }) {
                         <div className="flex gap-1">
                           {[30, 60, 120, 300].map(d => (
                             <button key={d}
-                              onClick={() => { setDuration(d); try { localStorage.setItem('poll_duration', String(d)); } catch {} }}
+                              onClick={function() { setDuration(d); try { localStorage.setItem('poll_duration', String(d)); } catch {} }}
                               className="px-2 py-0.5 rounded text-[11px] font-black"
                               style={{
                                 ...T,

@@ -3,12 +3,12 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Gift, Users, TrendingUp, Award, DollarSign } from 'lucide-react';
 
-const CARD = { background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:12, overflow:'hidden' };
-const CARD_HEADER = { padding:'16px 20px 12px' };
-const CARD_CONTENT = { padding:'0 20px 20px' };
-const INPUT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
-const SELECT_STYLE = { ...INPUT_STYLE };
-const LABEL_STYLE = { fontSize:13, fontWeight:600, display:'block', marginBottom:6, color:'rgba(255,255,255,0.8)' };
+var CARD = { background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:12, overflow:'hidden' };
+var CARD_HEADER = { padding:'16px 20px 12px' };
+var CARD_CONTENT = { padding:'0 20px 20px' };
+var INPUT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
+var SELECT_STYLE = { ...INPUT_STYLE };
+var LABEL_STYLE = { fontSize:13, fontWeight:600, display:'block', marginBottom:6, color:'rgba(255,255,255,0.8)' };
 
 function StatCard({ label, value, color, icon: Icon, sub }) {
   return (
@@ -28,30 +28,30 @@ function StatCard({ label, value, color, icon: Icon, sub }) {
 }
 
 export default function ReferralConfig({ communityId }) {
-  const [rewardType, setRewardType] = useState('points');
-  const [rewardValue, setRewardValue] = useState('100');
+  var [rewardType, setRewardType] = useState('points');
+  var [rewardValue, setRewardValue] = useState('100');
 
-  const { data: referrals = [] } = useQuery({
+  var { data: referrals = [] } = useQuery({
     queryKey: ['communityReferrals', communityId],
-    queryFn: () => base44.entities.Referral.filter({ community_id: communityId }),
+    queryFn: function() { return base44.entities.Referral.filter({ community_id: communityId }); },
   });
 
-  const totalReferrals = referrals.length;
-  const completedReferrals = referrals.filter(r => r.status === 'completed').length;
-  const pendingReferrals = referrals.filter(r => r.status === 'pending').length;
-  const conversionRate = totalReferrals > 0 ? ((completedReferrals / totalReferrals) * 100).toFixed(1) : 0;
+  var totalReferrals = referrals.length;
+  var completedReferrals = referrals.filter(r => r.status === 'completed').length;
+  var pendingReferrals = referrals.filter(r => r.status === 'pending').length;
+  var conversionRate = totalReferrals > 0 ? ((completedReferrals / totalReferrals) * 100).toFixed(1) : 0;
 
-  const topReferrers = referrals.reduce((acc, ref) => {
-    const userId = ref.referrer_id;
+  var topReferrers = referrals.reduce(function(acc, ref) {
+    var userId = ref.referrer_id;
     if (!acc[userId]) acc[userId] = { count: 0, completed: 0 };
     acc[userId].count++;
     if (ref.status === 'completed') acc[userId].completed++;
     return acc;
   }, {});
 
-  const sortedReferrers = Object.entries(topReferrers)
-    .map(([userId, data]) => ({ userId, ...data }))
-    .sort((a, b) => b.completed - a.completed)
+  var sortedReferrers = Object.entries(topReferrers)
+    .map(function(entry) { var userId = entry[0]; var data = entry[1]; return Object.assign({ userId: userId }, data); })
+    .sort(function(a, b) { return b.completed - a.completed; })
     .slice(0, 10);
 
   return (
@@ -126,7 +126,7 @@ export default function ReferralConfig({ communityId }) {
             </div>
           ) : (
             <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-              {sortedReferrers.map((referrer, idx) => (
+              {sortedReferrers.map(function(referrer, idx) { return (
                 <div key={referrer.userId} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:12, background:'rgba(255,255,255,0.03)', borderRadius:8 }}>
                   <div style={{ display:'flex', alignItems:'center', gap:12 }}>
                     <div style={{ width:32, height:32, borderRadius:'50%', background:'linear-gradient(135deg,#800020,#C0392B)', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:12 }}>
@@ -143,7 +143,7 @@ export default function ReferralConfig({ communityId }) {
                     {referrer.completed} successful
                   </span>
                 </div>
-              ))}
+              ); })}
             </div>
           )}
         </div>

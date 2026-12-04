@@ -3,14 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Trophy, Medal, Award } from 'lucide-react';
 
-const GOLD = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function ChallengeLeaderboard({ challengeId }) {
-  const { data: participants = [], isLoading } = useQuery({
+  var { data: participants = [], isLoading } = useQuery({
     queryKey: ['leaderboard', challengeId],
-    queryFn: async () => {
-      const data = await base44.entities.ChallengeParticipant.filter(
+    queryFn: async function() {
+      var data = await base44.entities.ChallengeParticipant.filter(
         { challenge_id: challengeId },
         '-score'
       );
@@ -18,7 +18,7 @@ export default function ChallengeLeaderboard({ challengeId }) {
     },
   });
 
-  const getRankIcon = (rank) => {
+  var getRankIcon = function(rank) {
     switch(rank) {
       case 1: return <Trophy className="w-5 h-5" style={{ color: '#FFB800' }} />;
       case 2: return <Medal className="w-5 h-5" style={{ color: '#9ca3af' }} />;
@@ -27,7 +27,7 @@ export default function ChallengeLeaderboard({ challengeId }) {
     }
   };
 
-  const getRankBadgeStyle = (rank) => {
+  var getRankBadgeStyle = function(rank) {
     if (rank === 1) return { background: 'rgba(255,184,0,0.2)', color: '#FFB800', border: '1px solid rgba(255,184,0,0.3)' };
     if (rank === 2) return { background: 'rgba(156,163,175,0.2)', color: '#9ca3af', border: '1px solid rgba(156,163,175,0.3)' };
     if (rank === 3) return { background: 'rgba(255,140,0,0.2)', color: '#FF8C00', border: '1px solid rgba(255,140,0,0.3)' };
@@ -54,9 +54,9 @@ export default function ChallengeLeaderboard({ challengeId }) {
       </div>
 
       <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {participants.slice(0, 10).map((participant, index) => {
-          const rank = index + 1;
-          const initials = participant.user_id.slice(0, 2).toUpperCase();
+        {participants.slice(0, 10).map(function(participant, index) {
+          var rank = index + 1;
+          var initials = participant.user_id.slice(0, 2).toUpperCase();
           return (
             <div
               key={participant.id}

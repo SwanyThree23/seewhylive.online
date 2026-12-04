@@ -20,7 +20,7 @@ var RARITY = {
 var GIFT_CATEGORIES = ['All','Hearts','Celebration','Appreciation','Humor','Special'];
 
 function FullScreenAnimation({ gift, senderName, onDone }) {
-  useEffect(() => {
+  useEffect(function() {
     var t = setTimeout(onDone, 4000);
     return () => clearTimeout(t);
   }, []);
@@ -31,7 +31,7 @@ function FullScreenAnimation({ gift, senderName, onDone }) {
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}>
       <motion.div initial={{ scale: 0.3, rotate: -20 }} animate={{ scale: [0.3, 1.3, 1], rotate: ['-20deg', '5deg', '0deg'] }}
         transition={{ duration: 0.7, times: [0, 0.6, 1] }}>
-        <div className="text-[80px] leading-none">{gift.animation_url || gift.name?.charAt(0) || '🎁'}</div>
+        <div className="text-[80px] leading-none">{gift.animation_url || gift.name && gift.name.charAt(0) || '🎁'}</div>
       </motion.div>
       <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
         className="mt-4 font-black uppercase text-xl"
@@ -82,7 +82,7 @@ function GiftLeaderboard({ roomId }) {
   });
 
   var senders = Object.entries(
-    txns.reduce((acc, t) => {
+    txns.reduce(function(acc, t) {
       var k = t.sender_name || t.sender_id || 'Anonymous';
       acc[k] = (acc[k] || 0) + (t.creator_payout || 0) + (t.platform_cut || 0);
       return acc;
@@ -108,7 +108,7 @@ function GiftLeaderboard({ roomId }) {
 
 export default function GiftShopTray({ roomId, currentUser }) {
   var [open, setOpen] = useState(false);
-  var [category, setCategory] = useState(() => { try { return localStorage.getItem('gift_shop_tray_cat') || 'All'; } catch { return 'All'; } });
+  var [category, setCategory] = useState(function() { try { return localStorage.getItem('gift_shop_tray_cat') || 'All'; } catch { return 'All'; } });
   var [anim, setAnim] = useState(null);
   var qc = useQueryClient();
 
@@ -118,7 +118,7 @@ export default function GiftShopTray({ roomId, currentUser }) {
     enabled: !!roomId,
     staleTime: 60000,
   });
-  var recipientId = room?.host_id;
+  var recipientId = (room && room.host_id);
 
   var { data: gifts = [] } = useQuery({
     queryKey: ['gifts-active'],
@@ -127,11 +127,11 @@ export default function GiftShopTray({ roomId, currentUser }) {
   });
 
   var sendMut = useMutation({
-    mutationFn: async (gift) => {
+    mutationFn: async function(gift) {
       await base44.entities.Transaction.create({
         room_id: roomId,
-        sender_id: currentUser?.id,
-        sender_name: currentUser?.full_name || currentUser?.email,
+        sender_id: (currentUser && currentUser.id),
+        sender_name: (currentUser && currentUser.full_name) || (currentUser && currentUser.email),
         type: 'virtual_good',
         amount: gift.price,
         creator_amount: Math.floor(gift.price * 0.90),
@@ -141,19 +141,19 @@ export default function GiftShopTray({ roomId, currentUser }) {
       });
       await base44.entities.AnimatedGift.update(gift.id, {
         times_sent: (gift.times_sent || 0) + 1,
-      }).catch(() => {});
+      }).catch(function() {});
     },
-    onSuccess: (_, gift) => {
+    onSuccess: function(_, gift) {
       qc.invalidateQueries({ queryKey: ['gift-lb', roomId] });
-      setAnim({ gift, sender: currentUser?.full_name || 'Someone' });
+      setAnim({ gift, sender: (currentUser && currentUser.full_name) || 'Someone' });
       setOpen(false);
-      if (currentUser?.id) {
+      if ((currentUser && currentUser.id)) {
         base44.entities.Activity.create({
           user_id: currentUser.id,
           type: 'gift_sent',
           title: `Sent ${gift.name || 'gift'}`,
           amount: gift.price,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
     onError: () => toast.error('Could not send gift'),
@@ -195,7 +195,7 @@ export default function GiftShopTray({ roomId, currentUser }) {
                 {/* Category filter */}
                 <div className="flex gap-1.5 px-4 py-2 overflow-x-auto scrollbar-hide">
                   {GIFT_CATEGORIES.map(c => (
-                    <button key={c} onClick={() => { setCategory(c); try { localStorage.setItem('gift_shop_tray_cat', c); } catch {}; }}
+                    <button key={c} onClick={function() { setCategory(c); try { localStorage.setItem('gift_shop_tray_cat', c); } catch {}; }}
                       className="px-3 py-1 rounded-full text-[11px] font-black uppercase shrink-0"
                       style={{ background: category === c ? GOLD : 'rgba(255,255,255,0.07)', color: category === c ? '#000' : CREAM + '50', ...T }}>
                       {c}

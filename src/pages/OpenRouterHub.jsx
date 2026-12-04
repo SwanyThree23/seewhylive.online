@@ -65,7 +65,7 @@ var inp = {
 };
 
 export default function OpenRouterHub() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
 
   var [providerFilter, setProviderFilter] = useState('All');
   var [selectedModels, setSelectedModels] = useState(['anthropic/claude-haiku-4-5']);
@@ -80,13 +80,13 @@ export default function OpenRouterHub() {
   var [tab, setTab] = useState('chat');
   var hasKey = !!getKey();
 
-  var filtered = providerFilter === 'All' ? MODELS : MODELS.filter(m => m.provider === providerFilter);
+  var filtered = providerFilter === 'All' ? MODELS : MODELS.filter(function(m) { return m.provider === providerFilter; });
 
   function toggleModel(id) {
     if (compareMode) {
-      setSelectedModels(prev =>
-        prev.includes(id) ? (prev.length > 1 ? prev.filter(m => m !== id) : prev) : [...prev, id].slice(0, 3)
-      );
+      setSelectedModels(function(prev) {
+        return prev.includes(id) ? (prev.length > 1 ? prev.filter(function(m) { return m !== id; }) : prev) : prev.concat([id]).slice(0, 3);
+      });
     } else {
       setSelectedModels([id]);
     }

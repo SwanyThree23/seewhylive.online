@@ -2,22 +2,22 @@ import { useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { fireAlert } from './HostAlertCenter';
 
-const handledEvents = new Set();
+var handledEvents = new Set();
 
 export default function StreamEventBus({ roomId, isHost, sessionId, onViewerUpdate, onTipReceived, onMessageReceived }) {
-  const viewerCountRef = useRef(0);
-  const tipStormRef = useRef({ count: 0, lastReset: Date.now() });
+  var viewerCountRef = useRef(0);
+  var tipStormRef = useRef({ count: 0, lastReset: Date.now() });
 
-  useEffect(() => {
+  useEffect(function() {
     if (!roomId) return;
 
     // Subscribe to messages (tips, chat, Q&A)
-    const unsub1 = base44.entities.Message.subscribe((event) => {
-      if (event.data?.room_id !== roomId) return;
+    var unsub1 = base44.entities.Message.subscribe(function(event) {
+      if (event.data && event.data.room_id !== roomId) return;
       if (handledEvents.has(event.id + event.type)) return;
       handledEvents.add(event.id + event.type);
 
-      const msg = event.data;
+      var msg = event.data;
       if (event.type === 'create') {
         onMessageReceived?.(msg);
 
@@ -29,8 +29,8 @@ export default function StreamEventBus({ roomId, isHost, sessionId, onViewerUpda
               title: `💰 $${msg.tip_amount} tip from ${msg.user_name || 'Someone'}!`,
               body: msg.content || '',
             });
-            const now = Date.now();
-            const storm = tipStormRef.current;
+            var now = Date.now();
+            var storm = tipStormRef.current;
             if (now - storm.lastReset > 60000) {
               storm.count = 0; storm.lastReset = now;
             }
@@ -53,8 +53,8 @@ export default function StreamEventBus({ roomId, isHost, sessionId, onViewerUpda
     });
 
     // Subscribe to participants (viewer count)
-    const unsub2 = base44.entities.Participant.subscribe((event) => {
-      if (event.data?.room_id !== roomId) return;
+    var unsub2 = base44.entities.Participant.subscribe(function(event) {
+      if (event.data && event.data.room_id !== roomId) return;
       if (event.type === 'create') {
         viewerCountRef.current++;
         onViewerUpdate?.(viewerCountRef.current);
@@ -65,12 +65,12 @@ export default function StreamEventBus({ roomId, isHost, sessionId, onViewerUpda
     });
 
     // Subscribe to reactions (burst detection)
-    const unsub3 = base44.entities.Reaction.subscribe((event) => {
-      if (event.data?.room_id !== roomId) return;
+    var unsub3 = base44.entities.Reaction.subscribe(function(event) {
+      if (event.data && event.data.room_id !== roomId) return;
       // Reaction burst handled by room-level state
     });
 
-    return () => {
+    return function() {
       unsub1?.();
       unsub2?.();
       unsub3?.();

@@ -6,14 +6,14 @@ import { base44 } from '@/api/base44Client';
 import { fireAlert } from './HostAlertCenter';
 import confetti from 'canvas-confetti';
 
-const GOAL_TYPES = [
+var GOAL_TYPES = [
   { id: 'tips',    label: '💰 Tip Goal',    unit: '$',      prefix: '$' },
   { id: 'subs',    label: '⭐ Sub Goal',    unit: 'subs',   prefix: '' },
   { id: 'viewers', label: '👁 Viewer Goal', unit: 'viewers',prefix: '' },
   { id: 'custom',  label: '🎯 Custom Goal', unit: 'total',  prefix: '' },
 ];
 
-const QUICK_PRESETS = [
+var QUICK_PRESETS = [
   { goal_type: 'tips',    title: 'First $50 Tips',   target_amount: 50,   reward_text: 'Shoutout to every tipper!' },
   { goal_type: 'tips',    title: 'Tip $100',          target_amount: 100,  reward_text: "I'll do a dance!" },
   { goal_type: 'tips',    title: 'Tip $500',          target_amount: 500,  reward_text: 'Face reveal at goal!' },
@@ -24,16 +24,16 @@ const QUICK_PRESETS = [
 
 function estimateMinutesLeft(current, target, ratePerMin) {
   if (!ratePerMin || ratePerMin <= 0) return null;
-  const remaining = target - current;
+  var remaining = target - current;
   if (remaining <= 0) return 0;
   return Math.ceil(remaining / ratePerMin);
 }
 
 export default function StreamGoals({ isHost, roomId, creatorId, currentTips = 0, currentSubs = 0, currentViewers = 0 }) {
-  const qc = useQueryClient();
-  const [showForm, setShowForm]         = useState(false);
-  const [showPresets, setShowPresets]   = useState(false);
-  const [form, setForm]                 = useState(() => {
+  var qc = useQueryClient();
+  var [showForm, setShowForm]         = useState(false);
+  var [showPresets, setShowPresets]   = useState(false);
+  var [form, setForm]                 = useState(function() {
     try {
       return {
         goal_type: localStorage.getItem('sg_goal_type') || 'tips',
@@ -43,14 +43,14 @@ export default function StreamGoals({ isHost, roomId, creatorId, currentTips = 0
       };
     } catch { return { goal_type: 'tips', title: '', target_amount: 100, reward_text: '' }; }
   });
-  const [completed, setCompleted]       = useState(new Set());
-  const prevTipsRef                     = React.useRef(currentTips);
-  const [tipRate, setTipRate]           = React.useState(0);
-  const [viewerRate, setViewerRate]     = React.useState(0);
+  var [completed, setCompleted]       = useState(new Set());
+  var prevTipsRef                     = React.useRef(currentTips);
+  var [tipRate, setTipRate]           = React.useState(0);
+  var [viewerRate, setViewerRate]     = React.useState(0);
 
-  const enabled = !!creatorId;
+  var enabled = !!creatorId;
 
-  const { data: goals = [] } = useQuery({
+  var { data: goals = [] } = useQuery({
     queryKey: ['stream-goals', creatorId, roomId],
     queryFn: () => base44.entities.StreamerGoal.filter(
       roomId
@@ -62,9 +62,9 @@ export default function StreamGoals({ isHost, roomId, creatorId, currentTips = 0
     refetchInterval: 5000,
   });
 
-  const createMut = useMutation({
+  var createMut = useMutation({
     mutationFn: (data) => base44.entities.StreamerGoal.create(data),
-    onSuccess: () => {
+    onSuccess: function() {
       qc.invalidateQueries({ queryKey: ['stream-goals', creatorId, roomId] });
       setForm({ goal_type: 'tips', title: '', target_amount: 100, reward_text: '' });
       setShowForm(false);
@@ -72,57 +72,57 @@ export default function StreamGoals({ isHost, roomId, creatorId, currentTips = 0
     },
   });
 
-  const deleteMut = useMutation({
+  var deleteMut = useMutation({
     mutationFn: (id) => base44.entities.StreamerGoal.delete(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['stream-goals', creatorId, roomId] }),
   });
 
-  const completeMut = useMutation({
+  var completeMut = useMutation({
     mutationFn: (id) => base44.entities.StreamerGoal.update(id, { status: 'completed' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['stream-goals', creatorId, roomId] }),
   });
 
-  const shareGoalMut = useMutation({
-    mutationFn: async (goal) => {
-      const current = getCurrentValue(goal.goal_type);
-      const gt = GOAL_TYPES.find(g => g.id === goal.goal_type);
-      const pct = goal.target_amount > 0 ? Math.min(100, Math.round((current / goal.target_amount) * 100)) : 0;
-      const bar = '█'.repeat(Math.floor(pct / 10)) + '░'.repeat(10 - Math.floor(pct / 10));
+  var shareGoalMut = useMutation({
+    mutationFn: async function(goal) {
+      var current = getCurrentValue(goal.goal_type);
+      var gt = GOAL_TYPES.find(function(g) { return g.id === goal.goal_type; });
+      var pct = goal.target_amount > 0 ? Math.min(100, Math.round((current / goal.target_amount) * 100)) : 0;
+      var bar = '█'.repeat(Math.floor(pct / 10)) + '░'.repeat(10 - Math.floor(pct / 10));
       await base44.entities.Message.create({
         room_id: roomId,
         user_id: creatorId,
         user_name: 'System',
-        content: `🎯 Goal: ${goal.title} — ${bar} ${pct}% (${gt?.prefix}${current}/${gt?.prefix}${goal.target_amount})${goal.reward_text ? ` · ${goal.reward_text}` : ''}`,
+        content: `🎯 Goal: ${goal.title} — ${bar} ${pct}% (${(gt && gt.prefix)}${current}/${(gt && gt.prefix)}${goal.target_amount})${goal.reward_text ? ` · ${goal.reward_text}` : ''}`,
         type: 'system',
       });
     },
   });
 
   // Track tip rate ($/min) from tip changes
-  useEffect(() => {
-    const diff = currentTips - prevTipsRef.current;
+  useEffect(function() {
+    var diff = currentTips - prevTipsRef.current;
     if (diff > 0) setTipRate(diff);
     prevTipsRef.current = currentTips;
   }, [currentTips]);
 
-  const getCurrentValue = (type) => {
+  var getCurrentValue = function(type) {
     if (type === 'tips')    return currentTips;
     if (type === 'subs')    return currentSubs;
     if (type === 'viewers') return currentViewers;
     return 0;
   };
 
-  const getRateForType = (type) => {
+  var getRateForType = function(type) {
     if (type === 'tips')    return tipRate;
     if (type === 'viewers') return viewerRate;
     return null;
   };
 
-  useEffect(() => {
-    goals.forEach(goal => {
+  useEffect(function() {
+    goals.forEach(function(goal) {
       if (completed.has(goal.id)) return;
-      const current = getCurrentValue(goal.goal_type);
-      const target  = goal.target_amount;
+      var current = getCurrentValue(goal.goal_type);
+      var target  = goal.target_amount;
       if (target > 0 && current >= target) {
         setCompleted(prev => new Set([...prev, goal.id]));
         completeMut.mutate(goal.id);
@@ -132,9 +132,9 @@ export default function StreamGoals({ isHost, roomId, creatorId, currentTips = 0
     });
   }, [currentTips, currentSubs, currentViewers, goals]);
 
-  const addGoal = (preset = null) => {
-    const data = preset || form;
-    if (!data.title?.trim() || data.target_amount <= 0 || !creatorId) return;
+  var addGoal = function(preset = null) {
+    var data = preset || form;
+    if (!(data.title && data.title.trim()) || data.target_amount <= 0 || !creatorId) return;
     createMut.mutate({
       ...data,
       creator_id: creatorId,
@@ -153,13 +153,13 @@ export default function StreamGoals({ isHost, roomId, creatorId, currentTips = 0
         </div>
         {isHost && creatorId && (
           <div className="flex gap-1">
-            <button onClick={() => { setShowPresets(v => !v); setShowForm(false); }}
+            <button onClick={function() { setShowPresets(v => !v); setShowForm(false); }}
               className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold transition-all"
               style={{ background: 'rgba(255,184,0,0.12)', border: '1px solid rgba(255,184,0,0.25)', color: '#FFB800' }}
               title="Quick presets">
               <Zap className="w-3 h-3" /> Quick
             </button>
-            <button onClick={() => { setShowForm(v => !v); setShowPresets(false); }}
+            <button onClick={function() { setShowForm(v => !v); setShowPresets(false); }}
               className="w-7 h-7 rounded-lg bg-[#00FF88]/10 border border-[#00FF88]/30 flex items-center justify-center text-[#00FF88] hover:bg-[#00FF88]/20">
               <Plus className="w-3.5 h-3.5" />
             </button>
@@ -196,7 +196,7 @@ export default function StreamGoals({ isHost, roomId, creatorId, currentTips = 0
             <div className="bg-white/5 border border-[#00FF88]/20 rounded-xl p-4 space-y-3">
               <div className="grid grid-cols-2 gap-1.5">
                 {GOAL_TYPES.map(gt => (
-                  <button key={gt.id} onClick={() => { setForm(f => ({ ...f, goal_type: gt.id })); try { localStorage.setItem('sg_goal_type', gt.id); } catch {} }}
+                  <button key={gt.id} onClick={function() { setForm(f => ({ ...f, goal_type: gt.id })); try { localStorage.setItem('sg_goal_type', gt.id); } catch {} }}
                     className={`text-xs py-1.5 px-2 rounded-lg border transition-all text-left ${
                       form.goal_type === gt.id ? 'border-[#00FF88] bg-[#00FF88]/10 text-white' : 'border-white/10 text-white/40'
                     }`}>
@@ -208,10 +208,10 @@ export default function StreamGoals({ isHost, roomId, creatorId, currentTips = 0
                 placeholder="Goal title (e.g. New Mic Fund!)"
                 style={{ width:'100%', padding:'10px 14px', background:'rgba(7,7,15,0.85)', border:'1px solid rgba(255,255,255,0.2)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' }} />
               <div className="flex gap-2">
-                <input type="number" value={form.target_amount} onChange={e => { const v = Number(e.target.value); setForm(f => ({ ...f, target_amount: v })); try { localStorage.setItem('sg_target_amount', String(v)); } catch {} }}
+                <input type="number" value={form.target_amount} onChange={function(e) { var v = Number(e.target.value); setForm(f => ({ ...f, target_amount: v })); try { localStorage.setItem('sg_target_amount', String(v)); } catch {} }}
                   placeholder="Target"
                   style={{ flex:1, padding:'10px 14px', background:'rgba(7,7,15,0.85)', border:'1px solid rgba(255,255,255,0.2)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' }} />
-                <span className="text-sm text-white/40 flex items-center">{GOAL_TYPES.find(g => g.id === form.goal_type)?.unit}</span>
+                <span className="text-sm text-white/40 flex items-center">{GOAL_TYPES.find(function(g) { return g.id === form.goal_type; })?.unit}</span>
               </div>
               <input value={form.reward_text} onChange={e => setForm(f => ({ ...f, reward_text: e.target.value }))}
                 placeholder="Reward: I'll dance at goal! 🎉"
@@ -233,14 +233,14 @@ export default function StreamGoals({ isHost, roomId, creatorId, currentTips = 0
           <Target className="w-10 h-10 mx-auto mb-2 opacity-30" />
           <p className="text-sm">{isHost ? 'Add a goal to motivate viewers' : 'No goals set yet'}</p>
         </div>
-      ) : goals.map(goal => {
-        const current     = getCurrentValue(goal.goal_type);
-        const target      = goal.target_amount;
-        const pct         = target > 0 ? Math.min(100, (current / target) * 100) : 0;
-        const gt          = GOAL_TYPES.find(g => g.id === goal.goal_type);
-        const isCompleted = completed.has(goal.id) || goal.status === 'completed';
-        const remaining   = Math.max(0, target - current);
-        const minsLeft    = !isCompleted ? estimateMinutesLeft(current, target, getRateForType(goal.goal_type)) : null;
+      ) : goals.map(function(goal) {
+        var current     = getCurrentValue(goal.goal_type);
+        var target      = goal.target_amount;
+        var pct         = target > 0 ? Math.min(100, (current / target) * 100) : 0;
+        var gt          = GOAL_TYPES.find(function(g) { return g.id === goal.goal_type; });
+        var isCompleted = completed.has(goal.id) || goal.status === 'completed';
+        var remaining   = Math.max(0, target - current);
+        var minsLeft    = !isCompleted ? estimateMinutesLeft(current, target, getRateForType(goal.goal_type)) : null;
 
         return (
           <motion.div key={goal.id} layout
@@ -270,9 +270,9 @@ export default function StreamGoals({ isHost, roomId, creatorId, currentTips = 0
             {/* Progress bar */}
             <div>
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-white/50">{gt?.prefix}{current.toLocaleString()}</span>
+                <span className="text-white/50">{(gt && gt.prefix)}{current.toLocaleString()}</span>
                 <span className="text-[#00FF88]">{pct.toFixed(0)}%</span>
-                <span className="text-white/50">{gt?.prefix}{target.toLocaleString()}</span>
+                <span className="text-white/50">{(gt && gt.prefix)}{target.toLocaleString()}</span>
               </div>
               <div className="h-4 bg-white/5 rounded-full overflow-hidden relative">
                 <motion.div
@@ -299,7 +299,7 @@ export default function StreamGoals({ isHost, roomId, creatorId, currentTips = 0
             {!isCompleted && remaining > 0 && (
               <div className="flex items-center justify-between">
                 <p className="text-[10px] font-bold" style={{ color: '#FFB800' }}>
-                  Just {gt?.prefix}{remaining.toLocaleString()} more!
+                  Just {(gt && gt.prefix)}{remaining.toLocaleString()} more!
                 </p>
                 {minsLeft != null && minsLeft > 0 && (
                   <p className="text-[10px] text-white/30 flex items-center gap-0.5">

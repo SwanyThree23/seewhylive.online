@@ -16,38 +16,38 @@ import { Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function CreatePollModal({ isOpen, onClose, communityId }) {
-  const [question, setQuestion] = useState('');
-  const [options, setOptions] = useState(['', '']);
-  const [allowMultiple, setAllowMultiple] = useState(false);
-  const [duration, setDuration] = useState(24);
-  const queryClient = useQueryClient();
+  var [question, setQuestion] = useState('');
+  var [options, setOptions] = useState(['', '']);
+  var [allowMultiple, setAllowMultiple] = useState(false);
+  var [duration, setDuration] = useState(24);
+  var queryClient = useQueryClient();
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
 
-  const createPollMutation = useMutation({
-    mutationFn: (pollData) => {
-      if (!user?.id) throw new Error('Not authenticated');
+  var createPollMutation = useMutation({
+    mutationFn: function(pollData) {
+      if (!(user && user.id)) throw new Error('Not authenticated');
       return base44.entities.Poll.create(pollData);
     },
-    onError: () => toast.error('Failed to create poll. Please try again.'),
-    onSuccess: (poll) => {
+    onError: function() { toast.error('Failed to create poll. Please try again.'); },
+    onSuccess: function(poll) {
       queryClient.invalidateQueries({ queryKey: ['polls'] });
       toast.success('Poll created!');
-      if (user?.id) {
+      if (user && user.id) {
         base44.entities.Activity.create({
           user_id: user.id,
           type: 'milestone',
-          title: `Created poll: ${poll?.question || 'Community Poll'}`,
-        }).catch(() => {});
+          title: 'Created poll: ' + ((poll && poll.question) || 'Community Poll'),
+        }).catch(function() {});
       }
       handleClose();
     },
   });
 
-  const handleClose = () => {
+  var handleClose = function() {
     setQuestion('');
     setOptions(['', '']);
     setAllowMultiple(false);
@@ -55,45 +55,45 @@ export default function CreatePollModal({ isOpen, onClose, communityId }) {
     onClose();
   };
 
-  const addOption = () => {
+  var addOption = function() {
     if (options.length < 10) {
       setOptions([...options, '']);
     }
   };
 
-  const removeOption = (index) => {
+  var removeOption = function(index) {
     if (options.length > 2) {
-      setOptions(options.filter((_, i) => i !== index));
+      setOptions(options.filter(function(_, i) { return i !== index; }));
     }
   };
 
-  const updateOption = (index, value) => {
-    const newOptions = [...options];
+  var updateOption = function(index, value) {
+    var newOptions = [...options];
     newOptions[index] = value;
     setOptions(newOptions);
   };
 
-  const handleSubmit = () => {
-    const validOptions = options.filter(opt => opt.trim());
+  var handleSubmit = function() {
+    var validOptions = options.filter(opt => opt.trim());
     
     if (!question.trim() || validOptions.length < 2) {
       toast.error('Please enter a question and at least 2 options');
       return;
     }
 
-    const endsAt = new Date();
+    var endsAt = new Date();
     endsAt.setHours(endsAt.getHours() + duration);
 
     createPollMutation.mutate({
       community_id: communityId,
-      created_by: user?.id,
-      creator_name: user?.full_name,
+      created_by: user && user.id,
+      creator_name: user && user.full_name,
       question: question.trim(),
-      options: validOptions.map((text, index) => ({
+      options: validOptions.map(function(text, index) { return ({
         id: `opt_${Date.now()}_${index}`,
         text: text.trim(),
         votes: 0,
-      })),
+      }); }),
       allow_multiple: allowMultiple,
       ends_at: endsAt.toISOString(),
     });
@@ -123,7 +123,7 @@ export default function CreatePollModal({ isOpen, onClose, communityId }) {
           <div>
             <Label>Options</Label>
             <div className="space-y-2 mt-1">
-              {options.map((option, index) => (
+              {options.map(function(option, index) { return (
                 <div key={index} className="flex gap-2">
                   <Input
                     placeholder={`Option ${index + 1}`}
@@ -140,7 +140,7 @@ export default function CreatePollModal({ isOpen, onClose, communityId }) {
                     </Button>
                   )}
                 </div>
-              ))}
+              ); })}
             </div>
             {options.length < 10 && (
               <Button

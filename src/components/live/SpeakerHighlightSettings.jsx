@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Settings2, Check } from 'lucide-react';
 
-const GOLD = '#FFB800';
+var GOLD = '#FFB800';
 
 // ── Active-speaker highlight styles (creator-selectable) ───────────────
 // Each id maps to rendering rules consumed by PanelGrid's OctCell.
-export const HIGHLIGHT_STYLES = [
+export var HIGHLIGHT_STYLES = [
   { id: 'glow',  name: 'Gold Glow',     desc: 'Border glow + zoom' },
   { id: 'zoom',  name: 'Zoom In',       desc: 'Subtle scale-up' },
   { id: 'pulse', name: 'Pulse Ring',    desc: 'Animated gold ring' },
@@ -15,14 +15,14 @@ export const HIGHLIGHT_STYLES = [
 ];
 
 export default function SpeakerHighlightSettings({ value, onChange }) {
-  const [open, setOpen] = useState(false);
-  const active = HIGHLIGHT_STYLES.find(s => s.id === value) || HIGHLIGHT_STYLES[0];
+  var [open, setOpen] = useState(false);
+  var active = HIGHLIGHT_STYLES.find(function(s) { return s.id === value; }) || HIGHLIGHT_STYLES[0];
 
-  useEffect(() => {
+  useEffect(function() {
     if (!value) {
       try {
-        const saved = localStorage.getItem('speaker_highlight');
-        if (saved && HIGHLIGHT_STYLES.some(s => s.id === saved)) onChange(saved);
+        var saved = localStorage.getItem('speaker_highlight');
+        if (saved && HIGHLIGHT_STYLES.some(function(s) { return s.id === saved; })) onChange(saved);
       } catch {}
     }
   }, []);
@@ -59,12 +59,12 @@ export default function SpeakerHighlightSettings({ value, onChange }) {
                 Active Speaker Highlight
               </p>
               <div className="space-y-1">
-                {HIGHLIGHT_STYLES.map(s => {
-                  const isActive = (value || 'glow') === s.id;
+                {HIGHLIGHT_STYLES.map(function(s) {
+                  var isActive = (value || 'glow') === s.id;
                   return (
                     <button
                       key={s.id}
-                      onClick={() => { onChange(s.id); setOpen(false); try { localStorage.setItem('speaker_highlight', s.id); } catch {} }}
+                      onClick={function() { onChange(s.id); setOpen(false); try { localStorage.setItem('speaker_highlight', s.id); } catch {} }}
                       className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg transition-all text-left"
                       style={{ background: isActive ? 'rgba(255,184,0,0.15)' : 'transparent', border: `1px solid ${isActive ? GOLD + '66' : 'transparent'}` }}
                     >

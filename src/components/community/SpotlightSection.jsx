@@ -4,13 +4,13 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
 
-const G = '#FFB800';
-const BG = '#03030A';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var BG = '#03030A';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
 export default function SpotlightSection({ communityId }) {
-  const { data: spotlights } = useQuery({
+  var { data: spotlights } = useQuery({
     queryKey: ['communitySpotlights', communityId],
     queryFn: () =>
       base44.entities.CommunitySpotlight.filter(
@@ -33,7 +33,7 @@ export default function SpotlightSection({ communityId }) {
 
       {/* Content */}
       <div className="p-4 space-y-3">
-        {spotlights?.map((spotlight, idx) => (
+        {spotlights?.map(function(spotlight, idx) { return (
           <motion.div
             key={spotlight.id}
             initial={{ opacity: 0, x: -10 }}
@@ -53,7 +53,7 @@ export default function SpotlightSection({ communityId }) {
               </span>
             </div>
           </motion.div>
-        ))}
+        ); })}
       </div>
 
       {!spotlights || spotlights.length === 0 && (

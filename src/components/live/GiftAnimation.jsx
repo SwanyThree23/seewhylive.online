@@ -8,7 +8,7 @@ function randomBetween(a, b) {
 }
 
 function Particle({ color, count }) {
-  var particles = Array.from({ length: count }, (_, i) => {
+  var particles = Array.from({ length: count }, function(_, i) {
     var angle  = (i / count) * 360 + randomBetween(-15, 15);
     var dist   = randomBetween(80, 220);
     var rad    = (angle * Math.PI) / 180;
@@ -44,7 +44,7 @@ function Particle({ color, count }) {
 }
 
 function StreamParticles({ color, count }) {
-  var streams = Array.from({ length: Math.min(count, 80) }, (_, i) => {
+  var streams = Array.from({ length: Math.min(count, 80) }, function(_, i) {
     var startX = randomBetween(-40, 40);
     var endX   = randomBetween(-180, 180);
     var endY   = randomBetween(-300, -80);
@@ -88,12 +88,12 @@ export default function GiftAnimation({ event, onDone }) {
     setTimeout(() => onDone?.(), 400);
   }
 
-  useEffect(() => {
+  useEffect(function() {
     if (!event) return;
     setVisible(true);
     timerRef.current = setTimeout(dismiss, 2800);
     return () => clearTimeout(timerRef.current);
-  }, [event?.id]);
+  }, [(event && event.id)]);
 
   if (!event) return null;
 

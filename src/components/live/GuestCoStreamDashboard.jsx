@@ -99,10 +99,10 @@ function GuestCard({ participant, isHost, roomId, onSpotlight, spotlitId, raised
       to_user_id: participant.user_id,
       amount: tipAmount,
       sender_name: 'Host',
-    }).then(() => {
-      toast.success(`💰 $${tipAmount} tip sent to ${participant.user_name}!`);
+    }).then(function() {
+      toast.success('💰 $' + tipAmount + ' tip sent to ' + participant.user_name + '!');
       setShowTip(false);
-    }).catch(() => toast.error('Tip failed'));
+    }).catch(function() { toast.error('Tip failed'); });
   };
 
   return (
@@ -188,7 +188,7 @@ function GuestCard({ participant, isHost, roomId, onSpotlight, spotlitId, raised
 
         {participant.is_streaming && health.destinations > 0 && (
           <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
-            {platforms.map(pl => (
+            {platforms.map(function(pl) { return (
               <div key={pl} style={{
                 width: 16, height: 16, borderRadius: '50%',
                 background: PLATFORM_COLORS[pl],
@@ -198,15 +198,15 @@ function GuestCard({ participant, isHost, roomId, onSpotlight, spotlitId, raised
               }}>
                 {pl[0]}
               </div>
-            ))}
+            ); })}
           </div>
         )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
           <CBtn icon={muted ? MicOff : Mic} color={muted ? '#FF2040' : 'rgba(255,255,255,0.4)'}
-            active={muted} onClick={() => muteToggle.mutate()} />
+            active={muted} onClick={function() { muteToggle.mutate(); }} />
           <CBtn icon={vidOff ? VideoOff : Video} color={vidOff ? '#FF2040' : 'rgba(255,255,255,0.4)'}
-            active={vidOff} onClick={() => setVidOff(v => !v)} />
+            active={vidOff} onClick={function() { setVidOff(function(v) { return !v; }); }} />
           <CBtn icon={Pin} color={isSpotlit ? G : 'rgba(255,255,255,0.35)'} active={isSpotlit}
             onClick={function() { if (onSpotlight) onSpotlight(isSpotlit ? null : participant.id); }} />
           {!isHostP && isHost && (
@@ -274,8 +274,8 @@ function GuestCard({ participant, isHost, roomId, onSpotlight, spotlitId, raised
               borderTop: '1px solid rgba(255,255,255,0.05)',
               background: 'rgba(0,0,0,0.2)',
             }}>
-              {[1, 5, 10, 25].map(amt => (
-                <button key={amt} onClick={() => setTipAmount(amt)} style={{
+              {[1, 5, 10, 25].map(function(amt) { return (
+                <button key={amt} onClick={function() { setTipAmount(amt); }} style={{
                   ...T, padding: '3px 9px', borderRadius: 99, fontSize: 10, fontWeight: 900, cursor: 'pointer',
                   background: tipAmount === amt ? `${G}25` : 'rgba(255,255,255,0.05)',
                   color: tipAmount === amt ? G : 'rgba(255,255,255,0.5)',
@@ -283,7 +283,7 @@ function GuestCard({ participant, isHost, roomId, onSpotlight, spotlitId, raised
                 }}>
                   ${amt}
                 </button>
-              ))}
+              ); })}
               <button onClick={sendTip} style={{
                 ...T, padding: '3px 12px', borderRadius: 99, fontSize: 10, fontWeight: 900, cursor: 'pointer',
                 background: `linear-gradient(90deg, ${CRIMSON}, ${G})`, color: '#fff', border: 'none',
@@ -398,7 +398,7 @@ function ScenesTab({ guests, roomId }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-        {sceneSlots.map((slot, idx) => (
+        {sceneSlots.map(function(slot, idx) { return (
           <div key={idx} style={{
             background: 'rgba(255,255,255,0.03)',
             border: slot ? `1px solid ${G}30` : '1px dashed rgba(255,255,255,0.1)',
@@ -419,7 +419,7 @@ function ScenesTab({ guests, roomId }) {
                 <p style={{ ...T, color: '#fff', fontSize: 9, fontWeight: 700, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>
                   {(slot.user_name || 'Guest').split(' ')[0]}
                 </p>
-                <button onClick={() => unassignSlot(idx)} style={{
+                <button onClick={function() { unassignSlot(idx); }} style={{
                   position: 'absolute', top: 3, right: 3,
                   width: 14, height: 14, borderRadius: '50%', background: 'rgba(239,68,68,0.7)',
                   border: 'none', cursor: 'pointer', color: '#fff',
@@ -450,13 +450,13 @@ function ScenesTab({ guests, roomId }) {
               </>
             )}
           </div>
-        ))}
+        ); })}
       </div>
 
       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <input
           value={presetName}
-          onChange={e => setPresetName(e.target.value)}
+          onChange={function(e) { setPresetName(e.target.value); }}
           placeholder="Preset name..."
           style={{
             flex: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
@@ -595,11 +595,11 @@ export default function GuestCoStreamDashboard({
         <div style={{ display: 'flex', gap: 5, padding: '8px 12px', borderBottom: '1px solid rgba(255,255,255,0.04)', flexShrink: 0 }}>
           <BulkBtn icon={MicOff} label="Mute All" color="#FF2040" onClick={muteAll} />
           <BulkBtn icon={Mic} label="Unmute All" color="#00FF88"
-            onClick={() => { guests.forEach(p => base44.entities.Participant.update(p.id, { is_muted: false }).catch(() => {})); toast.success('All unmuted'); }} />
+            onClick={function() { guests.forEach(function(p) { base44.entities.Participant.update(p.id, { is_muted: false }).catch(function() {}); }); toast.success('All unmuted'); }} />
           <BulkBtn icon={X} label="Remove Guests" color="#FF2040"
             onClick={removeAllGuests} confirm="Remove all guests?" />
           <BulkBtn icon={BarChart2} label={showHealth ? 'Hide Stats' : 'Show Stats'} color={G}
-            onClick={() => setShowHealth(v => !v)} />
+            onClick={function() { setShowHealth(function(v) { return !v; }); }} />
         </div>
       )}
 
@@ -607,8 +607,8 @@ export default function GuestCoStreamDashboard({
         {[
           { id: 'guests', label: 'Guests' },
           { id: 'scenes', label: 'Scenes' },
-        ].map(t => (
-          <button key={t.id} onClick={() => { setDashTab(t.id); try { localStorage.setItem('gcsd_dash_tab', t.id); } catch {}; }} style={{
+        ].map(function(t) { return (
+          <button key={t.id} onClick={function() { setDashTab(t.id); try { localStorage.setItem('gcsd_dash_tab', t.id); } catch(e) {}; }} style={{
             ...T, fontSize: 10, padding: '4px 12px', borderRadius: 6,
             background: dashTab === t.id ? `${G}15` : 'transparent',
             color: dashTab === t.id ? G : 'rgba(255,255,255,0.35)',
@@ -617,7 +617,7 @@ export default function GuestCoStreamDashboard({
           }}>
             {t.id === 'scenes' ? 'Scenes' : t.label}
           </button>
-        ))}
+        ); })}
       </div>
 
       {dashTab === 'scenes' ? (
@@ -627,7 +627,7 @@ export default function GuestCoStreamDashboard({
       ) : (
         <>
           <div style={{ display: 'flex', gap: 6, padding: '8px 12px', borderBottom: '1px solid rgba(255,255,255,0.04)', flexShrink: 0 }}>
-            <button onClick={() => { const n = sortBy === 'role' ? 'name' : 'role'; setSortBy(n); try { localStorage.setItem('gcsd_sort_by', n); } catch {}; }} style={{
+            <button onClick={function() { var n = sortBy === 'role' ? 'name' : 'role'; setSortBy(n); try { localStorage.setItem('gcsd_sort_by', n); } catch(e) {}; }} style={{
               ...T, fontSize: 9, padding: '4px 8px', borderRadius: 5, cursor: 'pointer',
               background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
               color: 'rgba(255,255,255,0.4)', fontWeight: 900, whiteSpace: 'nowrap', flexShrink: 0,
@@ -635,7 +635,7 @@ export default function GuestCoStreamDashboard({
               {sortBy === 'role' ? '⬍ Role' : '⬍ Name'}
             </button>
             <input
-              value={search} onChange={e => setSearch(e.target.value)}
+              value={search} onChange={function(e) { setSearch(e.target.value); }}
               placeholder="Search guests..."
               style={{
                 flex: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
@@ -646,9 +646,9 @@ export default function GuestCoStreamDashboard({
               { id: 'all', label: 'All' },
               { id: 'live', label: 'Live' },
               { id: 'cohost', label: 'Co-hosts' },
-              ...(raisedCount > 0 ? [{ id: 'hands', label: `Raised ${raisedCount}` }] : []),
-            ].map(f => (
-              <button key={f.id} onClick={() => { setFilter(f.id); try { localStorage.setItem('gcsd_filter', f.id); } catch {}; }} style={{
+              ...(raisedCount > 0 ? [{ id: 'hands', label: 'Raised ' + raisedCount }] : []),
+            ].map(function(f) { return (
+              <button key={f.id} onClick={function() { setFilter(f.id); try { localStorage.setItem('gcsd_filter', f.id); } catch(e) {}; }} style={{
                 ...T, fontSize: 9, padding: '4px 8px', borderRadius: 5, cursor: 'pointer',
                 background: filter === f.id ? `${G}18` : 'rgba(255,255,255,0.04)',
                 color: filter === f.id ? G : 'rgba(255,255,255,0.35)',
@@ -657,7 +657,7 @@ export default function GuestCoStreamDashboard({
               }}>
                 {f.label}
               </button>
-            ))}
+            ); })}
           </div>
 
           <div style={{ flex: 1, overflowY: 'auto', padding: 10, display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -667,7 +667,7 @@ export default function GuestCoStreamDashboard({
                   {guests.length === 0 ? 'No panel members yet — share your guest join link' : 'No guests match your filter'}
                 </motion.div>
               ) : (
-                filtered.map((p, idx) => (
+                filtered.map(function(p, idx) { return (
                   <GuestCard
                     key={p.id}
                     participant={p}
@@ -678,7 +678,7 @@ export default function GuestCoStreamDashboard({
                     spotlitId={spotlitId}
                     raisedHands={raisedHands}
                   />
-                ))
+                ); })
               )}
             </AnimatePresence>
 
@@ -700,9 +700,9 @@ export default function GuestCoStreamDashboard({
 }
 
 function BulkBtn({ icon: Icon, label, color, onClick, confirm: confirmMsg }) {
-  const handleClick = () => {
+  var handleClick = function() {
     if (confirmMsg && !window.confirm(confirmMsg)) return;
-    onClick?.();
+    if (onClick) onClick();
   };
   return (
     <button onClick={handleClick} style={{

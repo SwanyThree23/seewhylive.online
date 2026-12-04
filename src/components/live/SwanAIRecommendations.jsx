@@ -3,18 +3,18 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Lightbulb, CheckCircle } from 'lucide-react';
 
-const G = '#ffb800';
+var G = '#ffb800';
 
 export default function SwanAIRecommendations({ roomId, currentLayout, viewerCount }) {
-  const [recommendation, setRecommendation] = useState(null);
-  const [dismissed, setDismissed] = useState(false);
-  const [applying, setApplying] = useState(false);
+  var [recommendation, setRecommendation] = useState(null);
+  var [dismissed, setDismissed] = useState(false);
+  var [applying, setApplying] = useState(false);
 
-  useEffect(() => {
+  useEffect(function() {
     if (!roomId) return;
-    const getRecommendation = async () => {
+    var getRecommendation = async function() {
       try {
-        const result = await base44.integrations.Core.InvokeLLM({
+        var result = await base44.integrations.Core.InvokeLLM({
           prompt: `You are an AI stream layout advisor. Given ${viewerCount} viewers, current layout "${currentLayout}", and 30 minutes of streaming, suggest the optimal layout. Return JSON: { "recommended_layout": string, "reason": string, "confidence": 0.0-1.0 }`,
           response_json_schema: {
             type: 'object',
@@ -25,7 +25,7 @@ export default function SwanAIRecommendations({ roomId, currentLayout, viewerCou
             },
           },
         });
-        if (result?.recommended_layout && result.recommended_layout !== currentLayout) {
+        if ((result && result.recommended_layout) && result.recommended_layout !== currentLayout) {
           setRecommendation(result);
           setDismissed(false);
         }
@@ -33,15 +33,15 @@ export default function SwanAIRecommendations({ roomId, currentLayout, viewerCou
       }
     };
 
-    const interval = setInterval(getRecommendation, 60000);
+    var interval = setInterval(getRecommendation, 60000);
     getRecommendation();
     return () => clearInterval(interval);
   }, [roomId, currentLayout, viewerCount]);
 
-  const handleApply = async () => {
+  var handleApply = async function() {
     setApplying(true);
     // In actual implementation, call scene change function
-    setTimeout(() => {
+    setTimeout(function() {
       setApplying(false);
       setDismissed(true);
     }, 1000);

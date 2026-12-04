@@ -3,8 +3,8 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { DollarSign, Package, Radio, Wallet } from 'lucide-react';
 
-const GOLD = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 /**
  * PayoutSummary — admin view of total platform cuts and pending creator
@@ -19,32 +19,32 @@ const T = { fontFamily: 'Barlow Condensed, sans-serif' };
  * Pending balance (per creator) = max(0, earned − paidOut)
  */
 export default function PayoutSummary() {
-  const admin = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
-  const isAdmin = admin.data?.role === 'admin';
+  var admin = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var isAdmin = admin.data?.role === 'admin';
 
-  const orders = useQuery({
+  var orders = useQuery({
     queryKey: ['payoutSummary-orders'],
-    queryFn: () => base44.entities.MerchandiseOrder.list('-created_date', 200),
+    queryFn: function() { return base44.entities.MerchandiseOrder.list('-created_date', 200); },
     enabled: isAdmin,
   });
-  const txns = useQuery({
+  var txns = useQuery({
     queryKey: ['payoutSummary-txns'],
-    queryFn: () => base44.entities.Transaction.list('-created_date', 200),
+    queryFn: function() { return base44.entities.Transaction.list('-created_date', 200); },
     enabled: isAdmin,
   });
-  const gems = useQuery({
+  var gems = useQuery({
     queryKey: ['payoutSummary-gems'],
-    queryFn: () => base44.entities.GemTransaction.list('-created_date', 200),
+    queryFn: function() { return base44.entities.GemTransaction.list('-created_date', 200); },
     enabled: isAdmin,
   });
-  const payouts = useQuery({
+  var payouts = useQuery({
     queryKey: ['payoutSummary-payouts'],
-    queryFn: () => base44.entities.PayoutRecord.list('-created_date', 200),
+    queryFn: function() { return base44.entities.PayoutRecord.list('-created_date', 200); },
     enabled: isAdmin,
   });
-  const users = useQuery({
+  var users = useQuery({
     queryKey: ['payoutSummary-users'],
-    queryFn: () => base44.entities.User.list('-created_date', 200),
+    queryFn: function() { return base44.entities.User.list('-created_date', 200); },
     enabled: isAdmin,
   });
 
@@ -56,7 +56,7 @@ export default function PayoutSummary() {
     );
   }
 
-  const loading = orders.isLoading || txns.isLoading || gems.isLoading || payouts.isLoading;
+  var loading = orders.isLoading || txns.isLoading || gems.isLoading || payouts.isLoading;
   if (loading) {
     return (
       <div style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.1)', borderRadius: 16, padding: 20 }}>
@@ -65,54 +65,54 @@ export default function PayoutSummary() {
     );
   }
 
-  const oList = orders.data || [];
-  const tList = txns.data || [];
-  const gList = gems.data || [];
-  const pList = payouts.data || [];
-  const uList = users.data || [];
-  const nameFor = (id) => {
-    const u = uList.find((x) => x.id === id);
+  var oList = orders.data || [];
+  var tList = txns.data || [];
+  var gList = gems.data || [];
+  var pList = payouts.data || [];
+  var uList = users.data || [];
+  var nameFor = function(id) {
+    var u = uList.find(function(x) { return x.id === id; });
     return u ? (u.full_name || u.email || id) : (id ? id.slice(0, 8) : '—');
   };
 
   // ── Platform cuts (total, all-time recent window) ───────────────────────
-  const merchPlatformCut = oList.reduce((s, o) => s + (o.platform_cut || 0), 0);
-  const streamPlatformCut = tList.reduce((s, t) => s + (t.platform_cut || 0), 0)
-                          + gList.reduce((s, g) => s + (g.platform_fee || 0), 0);
-  const totalPlatformCut = merchPlatformCut + streamPlatformCut;
+  var merchPlatformCut = oList.reduce(function(s, o) { return s + (o.platform_cut || 0); }, 0);
+  var streamPlatformCut = tList.reduce(function(s, t) { return s + (t.platform_cut || 0); }, 0)
+                          + gList.reduce(function(s, g) { return s + (g.platform_fee || 0); }, 0);
+  var totalPlatformCut = merchPlatformCut + streamPlatformCut;
 
   // ── Per-creator earned + paid ──────────────────────────────────────────
-  const earned = {}; // creatorId -> number
-  const add = (id, amt) => { if (!id || !amt) return; earned[id] = (earned[id] || 0) + amt; };
+  var earned = {}; // creatorId -> number
+  var add = function(id, amt) { if (!id || !amt) return; earned[id] = (earned[id] || 0) + amt; };
 
-  oList.forEach((o) => {
+  oList.forEach(function(o) {
     if (o.status === 'cancelled' || o.status === 'refunded') return;
     add(o.creator_id, o.creator_payout);
   });
-  tList.forEach((t) => {
+  tList.forEach(function(t) {
     if (t.status !== 'completed') return;
     add(t.recipient_id, t.creator_payout);
   });
-  gList.forEach((g) => add(g.recipient_id, g.creator_cut));
+  gList.forEach(function(g) { add(g.recipient_id, g.creator_cut); });
 
-  const paidOut = {};
-  pList.forEach((p) => {
+  var paidOut = {};
+  pList.forEach(function(p) {
     if (p.status !== 'paid') return;
     paidOut[p.creator_id] = (paidOut[p.creator_id] || 0) + (p.creator_amount || 0);
   });
 
-  const totalEarned = Object.values(earned).reduce((s, v) => s + v, 0);
-  const totalPaid = Object.values(paidOut).reduce((s, v) => s + v, 0);
-  const totalPending = Math.max(0, totalEarned - totalPaid);
+  var totalEarned = Object.values(earned).reduce(function(s, v) { return s + v; }, 0);
+  var totalPaid = Object.values(paidOut).reduce(function(s, v) { return s + v; }, 0);
+  var totalPending = Math.max(0, totalEarned - totalPaid);
 
-  const rows = Object.keys(earned)
-    .map((id) => {
-      const e = earned[id] || 0;
-      const p = paidOut[id] || 0;
+  var rows = Object.keys(earned)
+    .map(function(id) {
+      var e = earned[id] || 0;
+      var p = paidOut[id] || 0;
       return { id, name: nameFor(id), earned: e, paid: p, pending: Math.max(0, e - p) };
     })
-    .filter((r) => r.earned > 0)
-    .sort((a, b) => b.pending - a.pending);
+    .filter(function(r) { return r.earned > 0; })
+    .sort(function(a, b) { return b.pending - a.pending; });
 
   function Stat({ label, value, sub, icon: Icon, color }) {
     return (
@@ -153,7 +153,7 @@ export default function PayoutSummary() {
           <p className="text-center py-8 text-sm" style={{ color: 'rgba(255,255,255,0.25)' }}>No creator earnings in the recent window yet.</p>
         ) : (
           <div className="max-h-72 overflow-y-auto space-y-1">
-            {rows.map((r) => (
+            {rows.map(function(r) { return (
               <div key={r.id} className="flex items-center justify-between px-3 py-2.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>
                 <div className="min-w-0">
                   <p className="font-black text-xs text-white truncate" style={T}>{r.name}</p>
@@ -161,7 +161,7 @@ export default function PayoutSummary() {
                 </div>
                 <span className="font-black text-sm shrink-0" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}>${r.pending.toFixed(2)}</span>
               </div>
-            ))}
+            ); })}
           </div>
         )}
       </div>

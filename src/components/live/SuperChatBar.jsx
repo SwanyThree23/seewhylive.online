@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Gift, X, Star, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
-const SUPER_AMOUNTS = [
+var SUPER_AMOUNTS = [
   { value: 2,   label: '$2',   color: '#FFB800', emoji: '💬' },
   { value: 5,   label: '$5',   color: '#FFB800', emoji: '💙' },
   { value: 10,  label: '$10',  color: '#00FF88', emoji: '💚' },
@@ -14,7 +14,7 @@ const SUPER_AMOUNTS = [
   { value: 100, label: '$100', color: '#FF2040', emoji: '👑' },
 ];
 
-const GIFTS = [
+var GIFTS = [
   { id: 'rose',      emoji: '🌹', name: 'Rose',      price: 1  },
   { id: 'heart',     emoji: '❤️', name: 'Heart',     price: 2  },
   { id: 'fire',      emoji: '🔥', name: 'Fire',      price: 5  },
@@ -23,7 +23,7 @@ const GIFTS = [
   { id: 'lightning', emoji: '⚡', name: 'Lightning', price: 50 },
 ];
 
-const QUICK_MESSAGES = [
+var QUICK_MESSAGES = [
   "You're amazing! 🔥",
   'Best stream ever! 👑',
   'Keep it up! 💪',
@@ -32,47 +32,47 @@ const QUICK_MESSAGES = [
   'First time here! 👋',
 ];
 
-const MSG_STYLES = [
+var MSG_STYLES = [
   { id: 'normal', label: 'Normal' },
   { id: 'bold',   label: 'Bold'   },
   { id: 'hype',   label: '🎉 Hype' },
 ];
 
 export default function SuperChatBar({ roomId, currentUser, recipientId, recipientName }) {
-  const [mode, setMode]                   = useState(null);
-  const [selectedAmount, setSelectedAmount] = useState(() => { try { const i = localStorage.getItem('superchat_amount_idx'); return SUPER_AMOUNTS[i !== null ? Number(i) : 1] || SUPER_AMOUNTS[1]; } catch { return SUPER_AMOUNTS[1]; } });
-  const [customAmount, setCustomAmount]   = useState('');
-  const [message, setMessage]             = useState('');
-  const [msgStyle, setMsgStyle]           = useState(() => { try { return localStorage.getItem('superchat_msg_style') || 'normal'; } catch { return 'normal'; } });
-  const [selectedGift, setSelectedGift]   = useState(null);
-  const [confirming, setConfirming]       = useState(false);
-  const [sentHistory, setSentHistory]     = useState([]);
+  var [mode, setMode]                   = useState(null);
+  var [selectedAmount, setSelectedAmount] = useState(function() { try { var i = localStorage.getItem('superchat_amount_idx'); return SUPER_AMOUNTS[i !== null ? Number(i) : 1] || SUPER_AMOUNTS[1]; } catch { return SUPER_AMOUNTS[1]; } });
+  var [customAmount, setCustomAmount]   = useState('');
+  var [message, setMessage]             = useState('');
+  var [msgStyle, setMsgStyle]           = useState(function() { try { return localStorage.getItem('superchat_msg_style') || 'normal'; } catch { return 'normal'; } });
+  var [selectedGift, setSelectedGift]   = useState(null);
+  var [confirming, setConfirming]       = useState(false);
+  var [sentHistory, setSentHistory]     = useState([]);
 
   // Expire sent-history entries after 30s
-  useEffect(() => {
+  useEffect(function() {
     if (sentHistory.length === 0) return;
-    const t = setTimeout(() => {
+    var t = setTimeout(function() {
       setSentHistory(prev => prev.filter(h => Date.now() - h.ts < 30000));
     }, 30000);
     return () => clearTimeout(t);
   }, [sentHistory]);
 
-  const effectiveAmount = customAmount
+  var effectiveAmount = customAmount
     ? { value: Math.min(500, Math.max(1, Number(customAmount))), label: `$${customAmount}`, color: '#FFB800', emoji: '💫' }
     : selectedAmount;
 
-  const buildMessage = () => {
+  var buildMessage = function() {
     if (!message) return '';
     if (msgStyle === 'bold') return `**${message}**`;
     if (msgStyle === 'hype') return `${message} 🎉🎉🎉`;
     return message;
   };
 
-  const sendMutation = useMutation({
-    mutationFn: async (data) => {
-      const amount = data.amount;
+  var sendMutation = useMutation({
+    mutationFn: async function(data) {
+      var amount = data.amount;
       await base44.entities.Transaction.create({
-        sender_id: currentUser?.id,
+        sender_id: (currentUser && currentUser.id),
         recipient_id: recipientId,
         room_id: roomId,
         creator_payout: Math.floor(amount * 90) / 100,
@@ -84,41 +84,41 @@ export default function SuperChatBar({ roomId, currentUser, recipientId, recipie
       });
 
       if (data.type === 'gift' && data.giftType) {
-        const gemTypeMap = { diamond: 'diamond', crown: 'gold', lightning: 'diamond', fire: 'ruby', heart: 'ruby', rose: 'gold' };
+        var gemTypeMap = { diamond: 'diamond', crown: 'gold', lightning: 'diamond', fire: 'ruby', heart: 'ruby', rose: 'gold' };
         base44.entities.GemTransaction?.create({
-          sender_id: currentUser?.id,
+          sender_id: (currentUser && currentUser.id),
           recipient_id: recipientId,
           stream_id: roomId,
           gem_type: gemTypeMap[data.giftType] || 'gold',
           quantity: 1,
           usd_value: amount,
-        }).catch(() => {});
+        }).catch(function() {});
       }
 
       await base44.entities.Message.create({
         room_id: roomId,
-        user_id: currentUser?.id,
-        user_name: currentUser?.full_name || 'Anonymous',
+        user_id: (currentUser && currentUser.id),
+        user_name: (currentUser && currentUser.full_name) || 'Anonymous',
         content: data.type === 'gift'
-          ? `${GIFTS.find(g => g.id === data.giftType)?.emoji || '🎁'} sent a ${data.giftType} gift!`
+          ? `${GIFTS.find(function(g) { return g.id === data.giftType; })?.emoji || '🎁'} sent a ${data.giftType} gift!`
           : `💬 [Super Chat $${amount}] ${data.finalMessage || ''}`,
         message_type: data.type === 'gift' ? 'gift' : 'super_chat',
         amount,
       });
     },
-    onSuccess: (_, vars) => {
-      const isGift = vars.type === 'gift';
+    onSuccess: function(_, vars) {
+      var isGift = vars.type === 'gift';
       toast.success(isGift ? '🎁 Gift sent!' : '⭐ Super Chat sent!');
       setSentHistory(prev => [
-        { id: Date.now(), emoji: isGift ? (GIFTS.find(g => g.id === vars.giftType)?.emoji || '🎁') : effectiveAmount.emoji, amount: vars.amount, ts: Date.now() },
+        { id: Date.now(), emoji: isGift ? (GIFTS.find(function(g) { return g.id === vars.giftType; })?.emoji || '🎁') : effectiveAmount.emoji, amount: vars.amount, ts: Date.now() },
         ...prev.slice(0, 2),
       ]);
       setMode(null);
       setMessage('');
       setCustomAmount('');
       setConfirming(false);
-      if (currentUser?.id) {
-        const giftName = isGift ? GIFTS.find(g => g.id === vars.giftType)?.name || 'Gift' : null;
+      if ((currentUser && currentUser.id)) {
+        var giftName = isGift ? GIFTS.find(function(g) { return g.id === vars.giftType; })?.name || 'Gift' : null;
         Promise.allSettled([
           base44.entities.Activity.create({
             user_id: currentUser.id,
@@ -137,15 +137,15 @@ export default function SuperChatBar({ roomId, currentUser, recipientId, recipie
         ]);
       }
     },
-    onError: () => { toast.error('Failed to send'); setConfirming(false); },
+    onError: function() { toast.error('Failed to send'); setConfirming(false); },
   });
 
-  const handleSuperChat = () => {
+  var handleSuperChat = function() {
     if (!currentUser) { toast.error('Sign in to send'); return; }
     setConfirming(true);
   };
 
-  const confirmSend = () => {
+  var confirmSend = function() {
     sendMutation.mutate({
       type: 'super_chat',
       amount: effectiveAmount.value,
@@ -153,7 +153,7 @@ export default function SuperChatBar({ roomId, currentUser, recipientId, recipie
     });
   };
 
-  const handleGift = (gift) => {
+  var handleGift = function(gift) {
     if (!currentUser) { toast.error('Sign in to send'); return; }
     sendMutation.mutate({
       type: 'gift',
@@ -188,7 +188,7 @@ export default function SuperChatBar({ roomId, currentUser, recipientId, recipie
           <Gift className="w-3 h-3" /> Gift
         </button>
         {mode && (
-          <button onClick={() => { setMode(null); setConfirming(false); }} className="ml-auto text-white/20 hover:text-white/50">
+          <button onClick={function() { setMode(null); setConfirming(false); }} className="ml-auto text-white/20 hover:text-white/50">
             <X className="w-3.5 h-3.5" />
           </button>
         )}
@@ -228,7 +228,7 @@ export default function SuperChatBar({ roomId, currentUser, recipientId, recipie
                 {SUPER_AMOUNTS.map(a => (
                   <button
                     key={a.value}
-                    onClick={() => { setSelectedAmount(a); setCustomAmount(''); try { localStorage.setItem('superchat_amount_idx', String(SUPER_AMOUNTS.indexOf(a))); } catch {} }}
+                    onClick={function() { setSelectedAmount(a); setCustomAmount(''); try { localStorage.setItem('superchat_amount_idx', String(SUPER_AMOUNTS.indexOf(a))); } catch {} }}
                     className={`py-1.5 rounded text-[11px] font-bold transition-all border ${
                       !customAmount && selectedAmount.value === a.value
                         ? 'border-current'
@@ -257,7 +257,7 @@ export default function SuperChatBar({ roomId, currentUser, recipientId, recipie
                 {MSG_STYLES.map(s => (
                   <button
                     key={s.id}
-                    onClick={() => { setMsgStyle(s.id); try { localStorage.setItem('superchat_msg_style', s.id); } catch {} }}
+                    onClick={function() { setMsgStyle(s.id); try { localStorage.setItem('superchat_msg_style', s.id); } catch {} }}
                     className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all border ${
                       msgStyle === s.id
                         ? 'border-[#FFB800] text-[#FFB800] bg-[#FFB800]/10'

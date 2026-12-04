@@ -6,7 +6,7 @@ import { Scissors, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import ClipThisButton from './ClipThisButton';
 
-const MOMENTS = [
+var MOMENTS = [
   { id: 'fire',    icon: '🔥', label: 'Fire Moment',  color: '#FF8C00' },
   { id: 'epic',    icon: '⚡', label: 'Epic',          color: '#FFB800' },
   { id: 'funny',   icon: '😂', label: 'LOL Moment',   color: '#00FF88' },
@@ -15,26 +15,26 @@ const MOMENTS = [
 ];
 
 function fmtTs(secs) {
-  const m = Math.floor(secs / 60), s = secs % 60;
+  var m = Math.floor(secs / 60), s = secs % 60;
   return `${m}:${String(s).padStart(2,'0')}`;
 }
 
 export default function StreamHighlightCapture({ roomId, sessionId, creatorId, elapsedSeconds, isHost }) {
-  const [captured, setCaptured] = useState(null);
-  const [open, setOpen] = useState(false);
-  const [captureCount, setCaptureCount] = useState(0);
+  var [captured, setCaptured] = useState(null);
+  var [open, setOpen] = useState(false);
+  var [captureCount, setCaptureCount] = useState(0);
 
-  const captureMutation = useMutation({
+  var captureMutation = useMutation({
     mutationFn: (momentType) => base44.entities.StreamHighlight.create({
       room_id: roomId,
       session_id: sessionId,
       creator_id: creatorId,
       timestamp_seconds: elapsedSeconds,
       moment_type: momentType,
-      title: `${MOMENTS.find(m => m.id === momentType)?.label} @ ${Math.floor(elapsedSeconds / 60)}m`,
+      title: `${MOMENTS.find(function(m) { return m.id === momentType; })?.label} @ ${Math.floor(elapsedSeconds / 60)}m`,
       upvotes: 0,
     }),
-    onSuccess: (highlight, momentType) => {
+    onSuccess: function(highlight, momentType) {
       setCaptured(momentType);
       setCaptureCount(c => c + 1);
       toast.success('Moment captured! ⚡');
@@ -44,8 +44,8 @@ export default function StreamHighlightCapture({ roomId, sessionId, creatorId, e
         base44.entities.Activity.create({
           user_id: creatorId,
           type: 'clip_created',
-          title: `Captured ${MOMENTS.find(m => m.id === momentType)?.label || 'moment'}`,
-        }).catch(() => {});
+          title: `Captured ${MOMENTS.find(function(m) { return m.id === momentType; })?.label || 'moment'}`,
+        }).catch(function() {});
       }
     },
     onError: () => toast.error('Action failed.'),

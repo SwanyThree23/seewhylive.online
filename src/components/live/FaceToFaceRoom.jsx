@@ -24,7 +24,7 @@ var GIFTS = [
 
 function useCountdown(startedAt, durationMinutes) {
   var [remaining, setRemaining] = useState(null);
-  useEffect(() => {
+  useEffect(function() {
     if (!startedAt || !durationMinutes) return;
     var end = new Date(startedAt).getTime() + durationMinutes * 60_000;
     var tick = () => setRemaining(Math.max(0, Math.round((end - Date.now()) / 1000)));
@@ -45,11 +45,11 @@ function formatTime(seconds) {
 function VideoPane({ stream, label, mirrored, isLocal, score, side, noVideo, connState }) {
   var ref = useRef(null);
 
-  useEffect(() => {
+  useEffect(function() {
     if (!ref.current) return;
-    if (ref.current.srcObject !== (stream ?? null)) {
-      ref.current.srcObject = stream ?? null;
-      if (stream) ref.current.play?.().catch(() => {});
+    if (ref.current.srcObject !== ((stream != null ? stream : null))) {
+      ref.current.srcObject = (stream != null ? stream : null);
+      if (stream) ref.current.play?.().catch(function() {});
     }
   }, [stream]);
 
@@ -212,7 +212,7 @@ export default function FaceToFaceRoom({
     announceJoin,
     leaveRoom,
   } = useWebRTCPeers(roomId, localStream, {
-    onPeerStateChange: () => {},
+    onPeerStateChange: function() {},
   });
 
   // First remote peer is the opponent
@@ -232,18 +232,18 @@ export default function FaceToFaceRoom({
     refetchInterval: 3000,
   });
 
-  var remaining = useCountdown(battle?.started_at, battle?.duration_minutes);
+  var remaining = useCountdown((battle && battle.started_at), (battle && battle.duration_minutes));
 
   // Announce join on mount
-  useEffect(() => {
+  useEffect(function() {
     if (roomId) announceJoin(currentUserId);
-    return () => { leaveRoom(); };
+    return function() { leaveRoom(); };
      
   }, [roomId]);
 
   // Gift mutation — increments the relevant tips counter
   var giftMutation = useMutation({
-    mutationFn: ({ targetSide, pts }) => {
+    mutationFn: function({ targetSide, pts }) {
       if (!battleId || !battle) return Promise.resolve();
       var field = targetSide === 'creator' ? 'creator_tips' : 'challenger_tips';
       return base44.entities.PKBattle.update(battleId, {
@@ -253,34 +253,34 @@ export default function FaceToFaceRoom({
     onSuccess: () => qc.invalidateQueries(['battle', battleId]),
   });
 
-  var sendGift = useCallback((gift, targetSide) => {
+  var sendGift = useCallback(function(gift, targetSide) {
     giftMutation.mutate({ targetSide, pts: gift.pts });
   }, [giftMutation]);
 
-  var handleLeave = () => {
+  var handleLeave = function() {
     leaveRoom();
     onLeave?.();
   };
 
   // Scores
-  var creatorScore     = (battle?.creator_tips     || 0) + (battle?.creator_subs     || 0) * 10;
-  var challengerScore  = (battle?.challenger_tips  || 0) + (battle?.challenger_subs  || 0) * 10;
+  var creatorScore     = ((battle && battle.creator_tips)     || 0) + ((battle && battle.creator_subs)     || 0) * 10;
+  var challengerScore  = ((battle && battle.challenger_tips)  || 0) + ((battle && battle.challenger_subs)  || 0) * 10;
   var myScore          = side === 'creator' ? creatorScore : challengerScore;
   var opponentScore    = side === 'creator' ? challengerScore : creatorScore;
   var myName           = battle ? (side === 'creator' ? battle.creator_name : battle.challenger_name) ?? currentUserName : currentUserName;
   var theirName        = battle ? (side === 'creator' ? battle.challenger_name : battle.creator_name) ?? opponentName : opponentName;
   var hasBattle        = !!battleId;
-  var isEnded          = battle?.status === 'ended';
+  var isEnded          = (battle && battle.status) === 'ended';
   var isLobby          = !opponentConnected && !isEnded;
   var opponentSide     = side === 'creator' ? 'challenger' : 'creator';
 
   // Winner
   var winner = isEnded
-    ? (creatorScore >= challengerScore ? battle?.creator_name : battle?.challenger_name) || 'Unknown'
+    ? (creatorScore >= challengerScore ? (battle && battle.creator_name) : (battle && battle.challenger_name)) || 'Unknown'
     : null;
 
   var [showWinner, setShowWinner] = useState(false);
-  useEffect(() => { if (isEnded) setShowWinner(true); }, [isEnded]);
+  useEffect(function() { if (isEnded) setShowWinner(true); }, [isEnded]);
 
   var peerSignal = opponentConnState === 'connected'   ? { icon: <Wifi className="w-3 h-3" style={{ color: '#00FF88' }} />, label: 'Connected' }
                    : opponentConnState === 'connecting'
@@ -297,13 +297,13 @@ export default function FaceToFaceRoom({
         style={{ background: 'rgba(0,0,0,0.4)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         <Swords className="w-4 h-4" style={{ color: SCAR }} />
         <span className="font-black text-sm uppercase flex-1" style={{ ...T, color: GOLD }}>
-          {hasBattle ? (battle?.creator_name && battle?.challenger_name
+          {hasBattle ? ((battle && battle.creator_name) && (battle && battle.challenger_name)
             ? `${battle.creator_name} vs ${battle.challenger_name}`
             : 'PK Battle') : '1v1 Face-to-Face'}
         </span>
 
         {/* Timer */}
-        {hasBattle && battle?.status === 'active' && (
+        {hasBattle && (battle && battle.status) === 'active' && (
           <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg"
             style={{ background: remaining !== null && remaining < 60 ? `${SCAR}33` : 'rgba(255,255,255,0.05)', border: `1px solid ${remaining !== null && remaining < 60 ? SCAR : 'rgba(255,255,255,0.1)'}` }}>
             <Clock className="w-3 h-3" style={{ color: remaining !== null && remaining < 60 ? SCAR : GOLD }} />
@@ -336,7 +336,7 @@ export default function FaceToFaceRoom({
             noVideo={!videoEnabled}
           />
           {/* Gifts to send to opponent */}
-          {hasBattle && battle?.status === 'active' && (
+          {hasBattle && (battle && battle.status) === 'active' && (
             <GiftPanel side={opponentSide} onGift={g => sendGift(g, opponentSide)} />
           )}
         </div>
@@ -358,7 +358,7 @@ export default function FaceToFaceRoom({
             connState={opponentConnState}
           />
           {/* Gifts to send to opponent — same panel, mirrors left */}
-          {hasBattle && battle?.status === 'active' && (
+          {hasBattle && (battle && battle.status) === 'active' && (
             <GiftPanel side={side} onGift={g => sendGift(g, side)} />
           )}
         </div>
@@ -369,8 +369,8 @@ export default function FaceToFaceRoom({
         <ScoreBar
           creatorScore={creatorScore}
           challengerScore={challengerScore}
-          creatorName={battle?.creator_name || 'Creator'}
-          challengerName={battle?.challenger_name || 'Challenger'}
+          creatorName={(battle && battle.creator_name) || 'Creator'}
+          challengerName={(battle && battle.challenger_name) || 'Challenger'}
         />
       )}
 

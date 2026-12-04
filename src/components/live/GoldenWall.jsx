@@ -62,7 +62,7 @@ function GoldenWallItem({ item }) {
           </div>
           <div className="flex items-center gap-1">
             <span className="text-sm font-black font-mono" style={{ color: accentColor }}>
-              ${item.amount?.toFixed(2)}
+              ${item.amount && item.amount.toFixed(2)}
             </span>
             {item.message && (
               <span className="text-[10px] text-white/50 truncate">{item.message}</span>
@@ -85,22 +85,22 @@ var FILTER_TABS = [
 
 export default function GoldenWall({ roomId, isExpanded = true }) {
   var [wallItems, setWallItems]   = useState([]);
-  var [filter, setFilter]         = useState(() => {
+  var [filter, setFilter]         = useState(function() {
     try { return localStorage.getItem('golden_wall_filter') || 'all'; } catch { return 'all'; }
   });
   var [sessionTotal, setSessionTotal] = useState(0);
   var qc = useQueryClient();
 
-  useEffect(() => {
+  useEffect(function() {
     if (!roomId) return;
-    var unsub = base44.entities.Transaction.subscribe((event) => {
+    var unsub = base44.entities.Transaction.subscribe(function(event) {
       if (event.type !== 'create') return;
       var t = event.data;
       if (t.room_id !== roomId) return;
       if (!['tip', 'gift', 'super_chat'].includes(t.transaction_type)) return;
       var gross = (t.creator_payout || 0) + (t.platform_cut || 0);
       setSessionTotal(prev => +(prev + gross).toFixed(2));
-      setWallItems(prev => {
+      setWallItems(function(prev) {
         var maxAmount = Math.max(...prev.map(i => i.amount), gross);
         var newItem = {
           id:           event.id || Date.now(),
@@ -124,11 +124,11 @@ export default function GoldenWall({ roomId, isExpanded = true }) {
 
   useQuery({
     queryKey: ['golden-wall', roomId],
-    queryFn: async () => {
+    queryFn: async function() {
       var txns = await base44.entities.Transaction.filter({ room_id: roomId }, '-created_date', 10);
       var items = txns
         .filter(t => ['tip', 'gift', 'super_chat'].includes(t.transaction_type))
-        .map(t => {
+        .map(function(t) {
           var gross = (t.creator_payout || 0) + (t.platform_cut || 0);
           return {
             id:           t.id,
@@ -150,7 +150,7 @@ export default function GoldenWall({ roomId, isExpanded = true }) {
     enabled: !!roomId,
   });
 
-  var filteredItems = wallItems.filter(item => {
+  var filteredItems = wallItems.filter(function(item) {
     if (filter === 'tips')  return item.type === 'tip';
     if (filter === 'gifts') return item.type === 'gift';
     if (filter === 'super') return item.is_super_chat;
@@ -192,7 +192,7 @@ export default function GoldenWall({ roomId, isExpanded = true }) {
           {FILTER_TABS.map(tab => (
             <button
               key={tab.id}
-              onClick={() => { setFilter(tab.id); try { localStorage.setItem('golden_wall_filter', tab.id); } catch {} }}
+              onClick={function() { setFilter(tab.id); try { localStorage.setItem('golden_wall_filter', tab.id); } catch {} }}
               className="flex-1 py-1 rounded text-[10px] font-bold transition-all"
               style={filter === tab.id
                 ? { background: `${G}20`, color: G, border: `1px solid ${G}30` }

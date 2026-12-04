@@ -11,10 +11,10 @@ export function buildDirectorUrl(roomId) {
 }
 
 export default function VdoNinjaGuestLink({ roomId }) {
-  const [copied, setCopied] = useState(false);
+  var [copied, setCopied] = useState(false);
 
   // vdo.ninja guest join links
-  const links = [
+  var links = [
     {
       name: 'Main Scene',
       url: 'https://vdo.ninja/?view=Swan23&room=SCN&solo',
@@ -27,11 +27,11 @@ export default function VdoNinjaGuestLink({ roomId }) {
     }
   ];
 
-  const handleCopy = (url) => {
-    navigator.clipboard.writeText(url).then(() => {
+  var handleCopy = function(url) {
+    navigator.clipboard.writeText(url).then(function() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {});
+    }).catch(function() {});
   };
 
   return (

@@ -14,9 +14,9 @@ const TIER_CONFIG = {
 const TIER_THRESHOLDS = { bronze: 0, silver: 500, gold: 2000, platinum: 7500, diamond: 20000 };
 
 export default function ViewerLoyaltyCard({ userId, creatorId, compact = false }) {
-  const { data: loyalty } = useQuery({
+  var { data: loyalty } = useQuery({
     queryKey: ['viewer-loyalty', userId, creatorId],
-    queryFn: () => base44.entities.ViewerLoyalty.filter({ user_id: userId, creator_id: creatorId }).then(r => r[0]),
+    queryFn: function() { return base44.entities.ViewerLoyalty.filter({ user_id: userId, creator_id: creatorId }).then(function(r) { return r[0]; }); },
     enabled: !!userId && !!creatorId,
     refetchInterval: 15000,
   });
@@ -28,12 +28,12 @@ export default function ViewerLoyaltyCard({ userId, creatorId, compact = false }
     </div>
   );
 
-  const tier = loyalty.loyalty_tier || 'bronze';
-  const cfg = TIER_CONFIG[tier] || TIER_CONFIG.bronze;
-  const pts = loyalty.loyalty_points || 0;
-  const nextThreshold = cfg.next;
-  const currentThreshold = TIER_THRESHOLDS[tier] || 0;
-  const progress = nextThreshold
+  var tier = loyalty.loyalty_tier || 'bronze';
+  var cfg = TIER_CONFIG[tier] || TIER_CONFIG.bronze;
+  var pts = loyalty.loyalty_points || 0;
+  var nextThreshold = cfg.next;
+  var currentThreshold = TIER_THRESHOLDS[tier] || 0;
+  var progress = nextThreshold
     ? Math.min(100, ((pts - currentThreshold) / (nextThreshold - currentThreshold)) * 100)
     : 100;
 
@@ -83,12 +83,12 @@ export default function ViewerLoyaltyCard({ userId, creatorId, compact = false }
           { label: 'Messages', value: loyalty.messages_sent || 0 },
           { label: 'Tips Sent', value: `$${(loyalty.total_tips_sent || 0).toFixed(0)}` },
           { label: 'Day Streak', value: loyalty.streak_days || 0 },
-        ].map(s => (
+        ].map(function(s) { return (
           <div key={s.label} className="rounded-lg p-2" style={{ background: 'rgba(0,0,0,0.2)' }}>
             <p className="text-[11px] font-bold text-white/80">{s.value}</p>
             <p className="text-[11px] text-white/30 uppercase">{s.label}</p>
           </div>
-        ))}
+        ); })}
       </div>
     </div>
   );

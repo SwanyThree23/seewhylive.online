@@ -5,9 +5,9 @@ import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { getRecentContext } from '../../hooks/useCaptionBuffer';
 
-const C = { burg:'#FF1564', gold:'#FFB800', volt:'#FFB800', obs:'#0D0D0D', gray:'#666', white:'#F5F0E8' };
+var C = { burg:'#FF1564', gold:'#FFB800', volt:'#FFB800', obs:'#0D0D0D', gray:'#666', white:'#F5F0E8' };
 
-const PERSONAS = [
+var PERSONAS = [
   { key:'hype', label:'Hype', emoji:'🔥', desc:'High energy, celebrates every moment' },
   { key:'professional', label:'Professional', emoji:'💼', desc:'Formal, informative, brand-safe' },
   { key:'comedian', label:'Comedian', emoji:'😂', desc:'Witty remarks and playful banter' },
@@ -15,74 +15,74 @@ const PERSONAS = [
   { key:'analyst', label:'Analyst', emoji:'📊', desc:'Data-focused, real-time insights' },
   { key:'custom', label:'Custom', emoji:'⚙️', desc:'Define your own behavior' },
 ];
-const LANGS = ['EN','ES','PT','FR','HT','TL','DE','JA'];
+var LANGS = ['EN','ES','PT','FR','HT','TL','DE','JA'];
 
 export default function AuraPanelDrawer({ roomId, hostId, onClose }) {
-  const qc = useQueryClient();
-  const [askInput, setAskInput] = useState('');
-  const [showAsk, setShowAsk] = useState(false);
-  const [aiResponse, setAiResponse] = useState('');
-  const [loading, setLoading] = useState(false);
+  var qc = useQueryClient();
+  var [askInput, setAskInput] = useState('');
+  var [showAsk, setShowAsk] = useState(false);
+  var [aiResponse, setAiResponse] = useState('');
+  var [loading, setLoading] = useState(false);
 
-  const { data: aura } = useQuery({
+  var { data: aura } = useQuery({
     queryKey: ['aura', roomId],
-    queryFn: async () => {
-      const list = await base44.entities.AuraAICoHost.filter({ room_id: roomId });
+    queryFn: async function() {
+      var list = await base44.entities.AuraAICoHost.filter({ room_id: roomId });
       return list[0] || null;
     },
     refetchInterval: 8000,
   });
 
-  const mut = useMutation({
-    mutationFn: (data) => {
-      if (aura?.id) return base44.entities.AuraAICoHost.update(aura.id, data);
+  var mut = useMutation({
+    mutationFn: function(data) {
+      if ((aura && aura.id)) return base44.entities.AuraAICoHost.update(aura.id, data);
       return base44.entities.AuraAICoHost.create({ room_id: roomId, host_id: hostId, ...data });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey:['aura', roomId] }),
     onError: () => toast.error('Failed to update settings.'),
   });
 
-  const upd = (data) => mut.mutate(data);
+  var upd = (data) => mut.mutate(data);
 
-  const toggleLang = (lang) => {
-    const langs = aura?.languages_supported || ['EN'];
-    const next = langs.includes(lang) ? langs.filter(l=>l!==lang) : [...langs, lang];
+  var toggleLang = function(lang) {
+    var langs = (aura && aura.languages_supported) || ['EN'];
+    var next = langs.includes(lang) ? langs.filter(l=>l!==lang) : [...langs, lang];
     upd({ languages_supported: next });
   };
 
-  const askAura = async () => {
+  var askAura = async function() {
     if (!askInput.trim()) return;
     setLoading(true);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({ prompt: `You are Aura, a ${aura?.persona_style||'hype'} AI co-host. Answer this host question concisely: "${askInput}"`, model:'claude_sonnet_4_6' });
+      var res = await base44.integrations.Core.InvokeLLM({ prompt: `You are Aura, a ${(aura && aura.persona_style)||'hype'} AI co-host. Answer this host question concisely: "${askInput}"`, model:'claude_sonnet_4_6' });
       setAiResponse(res);
-      upd({ last_message: res, last_message_at: new Date().toISOString(), interventions_count: (aura?.interventions_count||0)+1 });
+      upd({ last_message: res, last_message_at: new Date().toISOString(), interventions_count: ((aura && aura.interventions_count)||0)+1 });
       setAskInput('');
       setShowAsk(false);
     } catch { toast.error('Aura is unavailable right now.'); }
     finally { setLoading(false); }
   };
 
-  const hypeRoom = async () => {
+  var hypeRoom = async function() {
     try {
-      const captionCtx = getRecentContext();
-      const contextClause = captionCtx
+      var captionCtx = getRecentContext();
+      var contextClause = captionCtx
         ? ` The host has been saying:\n${captionCtx}\nReact specifically to what was just said.`
         : ' Energize the room right now!';
-      const res = await base44.integrations.Core.InvokeLLM({ prompt:`You are Aura, a ${aura?.persona_style||'hype'} live stream AI co-host. Generate ONE short line (max 15 words) reacting to the stream.${contextClause}` });
-      upd({ last_message: res, last_message_at: new Date().toISOString(), hype_moments:(aura?.hype_moments||0)+1, interventions_count:(aura?.interventions_count||0)+1 });
+      var res = await base44.integrations.Core.InvokeLLM({ prompt:`You are Aura, a ${(aura && aura.persona_style)||'hype'} live stream AI co-host. Generate ONE short line (max 15 words) reacting to the stream.${contextClause}` });
+      upd({ last_message: res, last_message_at: new Date().toISOString(), hype_moments:((aura && aura.hype_moments)||0)+1, interventions_count:((aura && aura.interventions_count)||0)+1 });
     } catch { toast.error('Aura is unavailable right now.'); }
   };
 
-  const summarize = async () => {
+  var summarize = async function() {
     try {
-      const res = await base44.integrations.Core.InvokeLLM({ prompt:`You are Aura. Give a 2-sentence summary of what's happening in this live stream room: "${roomId}". Make it exciting and relevant.`, model:'claude_sonnet_4_6' });
-      upd({ last_message: res, last_message_at: new Date().toISOString(), interventions_count:(aura?.interventions_count||0)+1 });
+      var res = await base44.integrations.Core.InvokeLLM({ prompt:`You are Aura. Give a 2-sentence summary of what's happening in this live stream room: "${roomId}". Make it exciting and relevant.`, model:'claude_sonnet_4_6' });
+      upd({ last_message: res, last_message_at: new Date().toISOString(), interventions_count:((aura && aura.interventions_count)||0)+1 });
     } catch { toast.error('Aura is unavailable right now.'); }
   };
 
-  const statusColor = { active:'#00FF88', idle:'#666', paused:'#FFB800', ended:'#FF2040' };
-  const st = aura?.status || 'idle';
+  var statusColor = { active:'#00FF88', idle:'#666', paused:'#FFB800', ended:'#FF2040' };
+  var st = (aura && aura.status) || 'idle';
 
   return (
     <motion.div initial={{x:'100%'}} animate={{x:0}} exit={{x:'100%'}} transition={{type:'spring',damping:28,stiffness:300}}
@@ -94,7 +94,7 @@ export default function AuraPanelDrawer({ roomId, hostId, onClose }) {
           <div style={{ display:'flex', gap:8, alignItems:'center', marginTop:4 }}>
             <div style={{ width:7, height:7, borderRadius:'50%', background:statusColor[st], animation:st==='active'?'pulse 1.5s ease-in-out infinite':'none' }} />
             <span style={{ fontFamily:'Barlow Condensed', fontSize:10, color:statusColor[st], letterSpacing:1 }}>{st.toUpperCase()}</span>
-            {aura?.persona_style && <span style={{ padding:'1px 6px', background:'rgba(255,184,0,0.1)', borderRadius:4, fontSize:11, color:C.gold, fontFamily:'Barlow Condensed' }}>{aura.persona_style.toUpperCase()}</span>}
+            {(aura && aura.persona_style) && <span style={{ padding:'1px 6px', background:'rgba(255,184,0,0.1)', borderRadius:4, fontSize:11, color:C.gold, fontFamily:'Barlow Condensed' }}>{aura.persona_style.toUpperCase()}</span>}
           </div>
         </div>
         <button onClick={onClose} style={{ background:'transparent', border:'none', color:C.gray, fontSize:18, cursor:'pointer' }}>✕</button>
@@ -102,7 +102,7 @@ export default function AuraPanelDrawer({ roomId, hostId, onClose }) {
       <div style={{ flex:1, overflow:'auto', padding:'14px 16px' }}>
         {/* Stats */}
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:8, marginBottom:16 }}>
-          {[['Interventions', aura?.interventions_count||0], ['Hype Moments', aura?.hype_moments||0], ['Tokens Used', (aura?.tokens_used||0).toLocaleString()]].map(([l,v]) => (
+          {[['Interventions', (aura && aura.interventions_count)||0], ['Hype Moments', (aura && aura.hype_moments)||0], ['Tokens Used', ((aura && aura.tokens_used)||0).toLocaleString()]].map(([l,v]) => (
             <div key={l} style={{ padding:'8px', borderRadius:6, background:'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.06)' }}>
               <div style={{ fontFamily:'Barlow Condensed', fontSize:11, color:C.gray, letterSpacing:1 }}>{l.toUpperCase()}</div>
               <div style={{ fontFamily:'Barlow Condensed', fontSize:18, color:C.gold }}>{v}</div>
@@ -113,8 +113,8 @@ export default function AuraPanelDrawer({ roomId, hostId, onClose }) {
         <div style={{ marginBottom:14 }}>
           <div style={{ fontFamily:'Barlow Condensed', fontSize:11, color:C.gray, letterSpacing:1, marginBottom:8 }}>PERSONA</div>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:6 }}>
-            {PERSONAS.map(p => {
-              const active = (aura?.persona_style||'hype')===p.key;
+            {PERSONAS.map(function(p) {
+              var active = ((aura && aura.persona_style)||'hype')===p.key;
               return (
                 <button key={p.key} onClick={() => upd({persona_style:p.key})}
                   style={{ padding:'8px', borderRadius:7, border:`1px solid ${active?C.gold:'#2a2a2a'}`, background:active?'rgba(255,184,0,0.08)':'transparent', cursor:'pointer', textAlign:'left' }}>
@@ -127,10 +127,10 @@ export default function AuraPanelDrawer({ roomId, hostId, onClose }) {
           </div>
         </div>
         {/* Custom instructions */}
-        {aura?.persona_style === 'custom' && (
+        {(aura && aura.persona_style) === 'custom' && (
           <div style={{ marginBottom:14 }}>
             <div style={{ fontFamily:'Barlow Condensed', fontSize:11, color:C.gray, letterSpacing:1, marginBottom:4 }}>CUSTOM INSTRUCTIONS</div>
-            <textarea maxLength={500} value={aura?.custom_instructions||''} onChange={e => upd({custom_instructions:e.target.value})}
+            <textarea maxLength={500} value={(aura && aura.custom_instructions)||''} onChange={e => upd({custom_instructions:e.target.value})}
               placeholder="Tell Aura how to behave on your channel…" rows={4}
               style={{ width:'100%', padding:'8px', background:'#0d0d0d', border:'1px solid #2a2a2a', borderRadius:6, color:C.white, fontSize:12, resize:'none', outline:'none', fontFamily:'inherit', boxSizing:'border-box' }} />
           </div>
@@ -139,8 +139,8 @@ export default function AuraPanelDrawer({ roomId, hostId, onClose }) {
         <div style={{ marginBottom:14 }}>
           <div style={{ fontFamily:'Barlow Condensed', fontSize:11, color:C.gray, letterSpacing:1, marginBottom:6 }}>LANGUAGES</div>
           <div style={{ display:'flex', flexWrap:'wrap', gap:5 }}>
-            {LANGS.map(l => {
-              const on = (aura?.languages_supported||['EN']).includes(l);
+            {LANGS.map(function(l) {
+              var on = ((aura && aura.languages_supported)||['EN']).includes(l);
               return <button key={l} onClick={()=>toggleLang(l)} style={{ padding:'3px 10px', borderRadius:20, border:`1px solid ${on?C.gold:'#333'}`, background:on?'rgba(255,184,0,0.1)':'transparent', color:on?C.gold:C.gray, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11 }}>{l}</button>;
             })}
           </div>
@@ -162,7 +162,7 @@ export default function AuraPanelDrawer({ roomId, hostId, onClose }) {
           ))}
         </div>
         {/* Last message */}
-        {aura?.last_message && (
+        {(aura && aura.last_message) && (
           <div style={{ marginBottom:14, padding:10, borderRadius:8, background:'rgba(255,184,0,0.06)', border:`1px solid rgba(255,184,0,0.15)`, fontStyle:'italic', fontSize:12, color:C.gold, lineHeight:1.5 }}>
             "{aura.last_message}"
           </div>
@@ -176,7 +176,7 @@ export default function AuraPanelDrawer({ roomId, hostId, onClose }) {
               style={{ width:'100%', padding:'8px 10px', background:'#0d0d0d', border:`1px solid ${C.gold}44`, borderRadius:6, color:C.white, fontSize:12, outline:'none', boxSizing:'border-box' }} />
             <div style={{ display:'flex', gap:6, marginTop:6 }}>
               <button onClick={askAura} disabled={loading} style={{ flex:1, padding:'6px', background:`rgba(255,184,0,0.1)`, border:`1px solid rgba(255,184,0,0.3)`, borderRadius:5, color:C.gold, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11 }}>{loading?'ASKING…':'ASK AURA'}</button>
-              <button onClick={()=>{setShowAsk(false);setAskInput('');}} style={{ padding:'6px 10px', background:'transparent', border:'1px solid #333', borderRadius:5, color:C.gray, cursor:'pointer', fontSize:11 }}>✕</button>
+              <button onClick={function() {setShowAsk(false);setAskInput('');}} style={{ padding:'6px 10px', background:'transparent', border:'1px solid #333', borderRadius:5, color:C.gray, cursor:'pointer', fontSize:11 }}>✕</button>
             </div>
           </div>
         )}
@@ -191,7 +191,7 @@ export default function AuraPanelDrawer({ roomId, hostId, onClose }) {
       <div style={{ padding:'12px 16px', borderTop:'1px solid rgba(255,255,255,0.06)', display:'flex', gap:6, flexShrink:0 }}>
         <button onClick={()=>upd({status:'active'})} style={{ flex:1, padding:'8px', background:st==='active'?'rgba(0,255,136,0.1)':'rgba(255,255,255,0.03)', border:`1px solid ${st==='active'?'#00FF88':'#333'}`, borderRadius:6, color:st==='active'?'#00FF88':C.gray, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>▶ START</button>
         <button onClick={()=>upd({status:'paused'})} style={{ flex:1, padding:'8px', background:'rgba(255,255,255,0.03)', border:'1px solid #333', borderRadius:6, color:C.gray, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>⏸ PAUSE</button>
-        <button onClick={()=>{upd({status:'ended'});onClose();}} style={{ flex:1, padding:'8px', background:'rgba(255,21,100,0.1)', border:`1px solid rgba(255,21,100,0.3)`, borderRadius:6, color:C.burg, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>■ END</button>
+        <button onClick={function() {upd({status:'ended'});onClose();}} style={{ flex:1, padding:'8px', background:'rgba(255,21,100,0.1)', border:`1px solid rgba(255,21,100,0.3)`, borderRadius:6, color:C.burg, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>■ END</button>
       </div>
       <style>{`@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}`}</style>
     </motion.div>

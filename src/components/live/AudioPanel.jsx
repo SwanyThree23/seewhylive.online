@@ -3,7 +3,7 @@ import { Mic, MicOff, Volume2, VolumeX, Music, Radio, Headphones, Settings2 } fr
 import { motion, AnimatePresence } from 'framer-motion';
 import SoundboardWidget from './SoundboardWidget';
 
-const AUDIO_PRESETS = [
+var AUDIO_PRESETS = [
   { id: 'normal',    label: 'Normal',    icon: '🎙️', eq: [0,0,0,0,0,0,0,0] },
   { id: 'music',     label: 'Music',     icon: '🎵', eq: [2,1,0,0,0,1,2,3] },
   { id: 'podcast',   label: 'Podcast',   icon: '🎧', eq: [-1,0,2,3,2,1,0,-1] },
@@ -13,7 +13,7 @@ const AUDIO_PRESETS = [
   { id: 'gaming',    label: 'Gaming',    icon: '🎮', eq: [2,1,0,0,1,2,1,0] },
 ];
 
-const BG_MUSIC_GENRES = [
+var BG_MUSIC_GENRES = [
   { id: 'none',      label: 'Off' },
   { id: 'lofi',      label: '🎵 Lo-Fi' },
   { id: 'upbeat',    label: '🎶 Pop' },
@@ -25,17 +25,17 @@ const BG_MUSIC_GENRES = [
 ];
 
 export default function AudioPanel({ micMuted, onMicToggle, participants = [] }) {
-  const [preset, setPreset] = useState(() => { try { return localStorage.getItem('audiopanel_preset') || 'normal'; } catch { return 'normal'; } });
-  const [bgMusicGenre, setBgMusicGenre] = useState(() => { try { return localStorage.getItem('audiopanel_bgmusic') || 'none'; } catch { return 'none'; } });
-  const [volumes, setVolumes] = useState({});
-  const [masterVolume, setMasterVolume] = useState(() => { try { const v = localStorage.getItem('audiopanel_mastervol'); return [v ? parseInt(v, 10) : 80]; } catch { return [80]; } });
-  const [noiseCancel, setNoiseCancel] = useState(() => { try { const v = localStorage.getItem('audiopanel_noise'); return v === null ? true : v === 'true'; } catch { return true; } });
-  const [expanded, setExpanded] = useState(false);
+  var [preset, setPreset] = useState(function() { try { return localStorage.getItem('audiopanel_preset') || 'normal'; } catch { return 'normal'; } });
+  var [bgMusicGenre, setBgMusicGenre] = useState(function() { try { return localStorage.getItem('audiopanel_bgmusic') || 'none'; } catch { return 'none'; } });
+  var [volumes, setVolumes] = useState({});
+  var [masterVolume, setMasterVolume] = useState(function() { try { var v = localStorage.getItem('audiopanel_mastervol'); return [v ? parseInt(v, 10) : 80]; } catch { return [80]; } });
+  var [noiseCancel, setNoiseCancel] = useState(function() { try { var v = localStorage.getItem('audiopanel_noise'); return v === null ? true : v === 'true'; } catch { return true; } });
+  var [expanded, setExpanded] = useState(false);
 
-  const bgMusic = bgMusicGenre !== 'none';
-  const activeEq = AUDIO_PRESETS.find(p => p.id === preset)?.eq || Array(8).fill(0);
+  var bgMusic = bgMusicGenre !== 'none';
+  var activeEq = AUDIO_PRESETS.find(p => p.id === preset)?.eq || Array(8).fill(0);
 
-  const audioOnlyParticipants = participants.filter(p =>
+  var audioOnlyParticipants = participants.filter(p =>
     ['host', 'co-host', 'speaker'].includes(p.role)
   );
 
@@ -86,7 +86,7 @@ export default function AudioPanel({ micMuted, onMicToggle, participants = [] })
 
                 {/* Noise cancel toggle */}
                 <button
-                  onClick={() => { const n = !noiseCancel; setNoiseCancel(n); try { localStorage.setItem('audiopanel_noise', String(n)); } catch {}; }}
+                  onClick={function() { var n = !noiseCancel; setNoiseCancel(n); try { localStorage.setItem('audiopanel_noise', String(n)); } catch {}; }}
                   className={`flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg border transition-all ${
                     noiseCancel
                       ? 'border-[#FFB800]/40 text-[#FFB800] bg-[#FFB800]/10'
@@ -106,7 +106,7 @@ export default function AudioPanel({ micMuted, onMicToggle, participants = [] })
                 </div>
                 <div className="flex items-center gap-2">
                   <VolumeX className="w-3 h-3 text-white/30 shrink-0" />
-                  <input type="range" value={masterVolume[0]} onChange={e => { const v = +e.target.value; setMasterVolume([v]); try { localStorage.setItem('audiopanel_mastervol', String(v)); } catch {} }} min={0} max={100} step={1} style={{ flex: 1, accentColor: '#FFB800' }} />
+                  <input type="range" value={masterVolume[0]} onChange={function(e) { var v = +e.target.value; setMasterVolume([v]); try { localStorage.setItem('audiopanel_mastervol', String(v)); } catch {} }} min={0} max={100} step={1} style={{ flex: 1, accentColor: '#FFB800' }} />
                   <Volume2 className="w-3 h-3 text-[#FFB800] shrink-0" />
                 </div>
               </div>
@@ -118,7 +118,7 @@ export default function AudioPanel({ micMuted, onMicToggle, participants = [] })
                   {AUDIO_PRESETS.map(p => (
                     <button
                       key={p.id}
-                      onClick={() => { setPreset(p.id); try { localStorage.setItem('audiopanel_preset', p.id); } catch {} }}
+                      onClick={function() { setPreset(p.id); try { localStorage.setItem('audiopanel_preset', p.id); } catch {} }}
                       className={`flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg border transition-all ${
                         preset === p.id
                           ? 'border-[#FFB800] text-[#FFB800] bg-[#FFB800]/10'
@@ -135,8 +135,8 @@ export default function AudioPanel({ micMuted, onMicToggle, participants = [] })
               <div className="space-y-1">
                 <p className="text-[10px] text-white/40 uppercase tracking-wider">EQ Preview</p>
                 <div className="flex items-end gap-0.5 h-8 bg-black/20 rounded px-2 py-1">
-                  {activeEq.map((v, i) => {
-                    const pct = Math.max(0, (v + 4) / 8);
+                  {activeEq.map(function(v, i) {
+                    var pct = Math.max(0, (v + 4) / 8);
                     return (
                       <div key={i} className="flex-1 rounded-sm transition-all duration-200" style={{ height: `${pct * 100}%`, minHeight: 2, background: v > 2 ? '#FF2040' : v > 0 ? '#FFB800' : '#00FF88' }} />
                     );
@@ -153,7 +153,7 @@ export default function AudioPanel({ micMuted, onMicToggle, participants = [] })
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {BG_MUSIC_GENRES.map(g => (
-                    <button key={g.id} onClick={() => { setBgMusicGenre(g.id); try { localStorage.setItem('audiopanel_bgmusic', g.id); } catch {} }}
+                    <button key={g.id} onClick={function() { setBgMusicGenre(g.id); try { localStorage.setItem('audiopanel_bgmusic', g.id); } catch {} }}
                       className={`text-[10px] px-2 py-0.5 rounded border transition-all ${
                         bgMusicGenre === g.id ? 'border-[#FFB800] text-[#FFB800] bg-[#FFB800]/10' : 'border-white/10 text-white/40 hover:border-white/20'
                       }`}>
@@ -170,7 +170,7 @@ export default function AudioPanel({ micMuted, onMicToggle, participants = [] })
                   {audioOnlyParticipants.map(p => (
                     <div key={p.id} className="flex items-center gap-2">
                       <div className="w-5 h-5 rounded-full bg-gradient-to-br from-[#FF1564] to-[#FFB800] flex items-center justify-center text-[11px] font-bold text-white shrink-0">
-                        {p.user_name?.charAt(0)?.toUpperCase()}
+                        {p.user_name && p.user_name.charAt(0)?.toUpperCase()}
                       </div>
                       <span className="text-[10px] text-white/60 w-16 truncate">{p.user_name}</span>
                       <input type="range" value={volumes[p.id] ?? 80} onChange={e => setVolumes(prev => ({ ...prev, [p.id]: +e.target.value }))} min={0} max={100} step={5} style={{ flex: 1, accentColor: '#FFB800' }} />

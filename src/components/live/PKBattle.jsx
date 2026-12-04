@@ -5,17 +5,17 @@ import { Swords, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 
-const DURATION_OPTIONS = [
+var DURATION_OPTIONS = [
   { secs: 60,  label: '1 min' },
   { secs: 120, label: '2 min' },
   { secs: 180, label: '3 min' },
   { secs: 300, label: '5 min' },
 ];
-const GOLD = '#FFB800';
-const BURG = '#FF1564';
-const RED  = '#FF2040';
-const BLUE = '#1A73E8';
-const FONT = 'Barlow Condensed, sans-serif';
+var GOLD = '#FFB800';
+var BURG = '#FF1564';
+var RED  = '#FF2040';
+var BLUE = '#1A73E8';
+var FONT = 'Barlow Condensed, sans-serif';
 
 // Format large numbers: 4710 → "4.7K", 1200000 → "1.2M"
 function formatK(n) {
@@ -25,23 +25,23 @@ function formatK(n) {
 }
 
 export default function PKBattle({ roomId, isHost, hostName, viewerCount }) {
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(false);
-  const [opponentName, setOpponentName] = useState('');
-  const [opponentUrl, setOpponentUrl] = useState('');
-  const [selectedDuration, setSelectedDuration] = useState(() => { try { const s = localStorage.getItem('pk_battle_duration'); return s ? Number(s) : 120; } catch { return 120; } });
-  const [timeLeft, setTimeLeft] = useState(120);
-  const [myScore, setMyScore] = useState(0);
-  const [theirScore, setTheirScore] = useState(0);
-  const [comebackFlash, setComebackFlash] = useState(null);
-  const timerRef = useRef(null);
-  const prevGapRef = useRef(0);
+  var [open, setOpen] = useState(false);
+  var [active, setActive] = useState(false);
+  var [opponentName, setOpponentName] = useState('');
+  var [opponentUrl, setOpponentUrl] = useState('');
+  var [selectedDuration, setSelectedDuration] = useState(function() { try { var s = localStorage.getItem('pk_battle_duration'); return s ? Number(s) : 120; } catch { return 120; } });
+  var [timeLeft, setTimeLeft] = useState(120);
+  var [myScore, setMyScore] = useState(0);
+  var [theirScore, setTheirScore] = useState(0);
+  var [comebackFlash, setComebackFlash] = useState(null);
+  var timerRef = useRef(null);
+  var prevGapRef = useRef(0);
 
   useEffect(() => () => clearInterval(timerRef.current), []);
 
-  const { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
-  const startBattle = () => {
+  var startBattle = function() {
     if (!opponentName) { toast.error('Enter opponent name'); return; }
     setActive(true);
     setMyScore(0);
@@ -56,15 +56,15 @@ export default function PKBattle({ roomId, isHost, hostName, viewerCount }) {
       content: `⚔️ PK BATTLE STARTED! ${hostName} vs ${opponentName}! Send gifts to support your favorite! Battle ends in ${selectedDuration / 60} minutes!`,
       message_type: 'cohost',
     });
-    if (currentUser?.id) {
+    if ((currentUser && currentUser.id)) {
       base44.entities.Activity.create({
         user_id: currentUser.id,
         type: 'milestone',
         title: `Started PK Battle vs ${opponentName}`,
-      }).catch(() => {});
+      }).catch(function() {});
     }
-    timerRef.current = setInterval(() => {
-      setTimeLeft(t => {
+    timerRef.current = setInterval(function() {
+      setTimeLeft(function(t) {
         if (t <= 1) {
           clearInterval(timerRef.current);
           endBattle();
@@ -75,10 +75,10 @@ export default function PKBattle({ roomId, isHost, hostName, viewerCount }) {
     }, 1000);
   };
 
-  const endBattle = () => {
+  var endBattle = function() {
     setActive(false);
     setTimeLeft(selectedDuration);
-    const winner = myScore >= theirScore ? hostName : opponentName;
+    var winner = myScore >= theirScore ? hostName : opponentName;
     base44.entities.Message.create({
       room_id: roomId,
       user_id: 'bot',
@@ -89,11 +89,11 @@ export default function PKBattle({ roomId, isHost, hostName, viewerCount }) {
     toast.success(`Battle over! Winner: ${winner}`);
   };
 
-  const addPoint = (pts = 1) => {
-    setMyScore(s => {
-      const next = s + pts;
-      const gap = Math.abs(next - theirScore);
-      const prevGap = prevGapRef.current;
+  var addPoint = function(pts = 1) {
+    setMyScore(function(s) {
+      var next = s + pts;
+      var gap = Math.abs(next - theirScore);
+      var prevGap = prevGapRef.current;
       if (prevGap > 20 && gap <= 10 && theirScore > next) {
         setComebackFlash(hostName);
         setTimeout(() => setComebackFlash(null), 2500);
@@ -102,11 +102,11 @@ export default function PKBattle({ roomId, isHost, hostName, viewerCount }) {
       return next;
     });
   };
-  const addOpponentPoint = (pts = 1) => {
-    setTheirScore(s => {
-      const next = s + pts;
-      const gap = Math.abs(myScore - next);
-      const prevGap = prevGapRef.current;
+  var addOpponentPoint = function(pts = 1) {
+    setTheirScore(function(s) {
+      var next = s + pts;
+      var gap = Math.abs(myScore - next);
+      var prevGap = prevGapRef.current;
       if (prevGap > 20 && gap <= 10 && myScore > next) {
         setComebackFlash(opponentName);
         setTimeout(() => setComebackFlash(null), 2500);
@@ -116,14 +116,14 @@ export default function PKBattle({ roomId, isHost, hostName, viewerCount }) {
     });
   };
 
-  const formatTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  var formatTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-  const total  = myScore + theirScore || 1;
-  const myPct  = Math.round((myScore / total) * 100);
-  const theirPct = 100 - myPct;
+  var total  = myScore + theirScore || 1;
+  var myPct  = Math.round((myScore / total) * 100);
+  var theirPct = 100 - myPct;
 
   // Urgency pulse when <30s remain
-  const urgent = active && timeLeft <= 30;
+  var urgent = active && timeLeft <= 30;
 
   if (!isHost && !active) return null;
 
@@ -355,7 +355,7 @@ export default function PKBattle({ roomId, isHost, hostName, viewerCount }) {
                   <p className="text-[11px] text-white/50">⏱ Duration</p>
                   <div className="flex gap-1.5 flex-wrap">
                     {DURATION_OPTIONS.map(d => (
-                      <button key={d.secs} onClick={() => { setSelectedDuration(d.secs); try { localStorage.setItem('pk_battle_duration', String(d.secs)); } catch {} }}
+                      <button key={d.secs} onClick={function() { setSelectedDuration(d.secs); try { localStorage.setItem('pk_battle_duration', String(d.secs)); } catch {} }}
                         className="px-3 py-1 rounded-lg text-[11px] font-black uppercase transition-all"
                         style={{
                           background: selectedDuration === d.secs ? `rgba(255,184,0,0.2)` : 'rgba(255,255,255,0.05)',

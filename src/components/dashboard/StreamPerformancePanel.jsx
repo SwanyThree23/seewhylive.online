@@ -4,21 +4,21 @@ import { base44 } from '@/api/base44Client';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Trophy, Timer, Eye } from 'lucide-react';
 
-const GOLD = '#FFB800';
-const CYAN = '#00F5FF';
-const COND = { fontFamily: 'Barlow Condensed, sans-serif' };
-const MONO = { fontFamily: 'DM Mono, monospace' };
+var GOLD = '#FFB800';
+var CYAN = '#00F5FF';
+var COND = { fontFamily: 'Barlow Condensed, sans-serif' };
+var MONO = { fontFamily: 'DM Mono, monospace' };
 
 function minuteLabel(seconds) {
-  const m = Math.round((seconds || 0) / 60);
+  var m = Math.round((seconds || 0) / 60);
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
 }
 
 export default function StreamPerformancePanel({ creatorId }) {
-  const { data: sessions = [], isLoading } = useQuery({
+  var { data: sessions = [], isLoading } = useQuery({
     queryKey: ['session-performance', creatorId],
-    queryFn: async () => {
-      const res = await base44.entities.StreamSession.filter(
+    queryFn: async function() {
+      var res = await base44.entities.StreamSession.filter(
         { host_id: creatorId },
         { sort: '-started_at', limit: 40 }
       );
@@ -27,38 +27,38 @@ export default function StreamPerformancePanel({ creatorId }) {
     enabled: !!creatorId,
   });
 
-  const ended = React.useMemo(
-    () => sessions.filter(s => s.ended_at || s.duration_seconds),
+  var ended = React.useMemo(
+    function() { return sessions.filter(function(s) { return s.ended_at || s.duration_seconds; }); },
     [sessions]
   );
 
-  const best = React.useMemo(() => {
+  var best = React.useMemo(function() {
     if (!ended.length) return null;
-    return [...ended].sort((a, b) => {
-      const diff = (b.total_tips || 0) - (a.total_tips || 0);
+    return [...ended].sort(function(a, b) {
+      var diff = (b.total_tips || 0) - (a.total_tips || 0);
       return diff !== 0 ? diff : (b.peak_viewers || 0) - (a.peak_viewers || 0);
     })[0];
   }, [ended]);
 
-  const { data: bestRoom } = useQuery({
+  var { data: bestRoom } = useQuery({
     queryKey: ['best-room', best?.room_id],
-    queryFn: () => base44.entities.Room.get(best.room_id),
+    queryFn: function() { return base44.entities.Room.get(best.room_id); },
     enabled: !!best?.room_id,
   });
 
-  const trend = React.useMemo(() => {
+  var trend = React.useMemo(function() {
     return [...ended]
-      .sort((a, b) => new Date(a.started_at || a.created_date) - new Date(b.started_at || b.created_date))
+      .sort(function(a, b) { return new Date(a.started_at || a.created_date) - new Date(b.started_at || b.created_date); })
       .slice(-14)
-      .map(s => ({
+      .map(function(s) { return ({
         label: new Date(s.started_at || s.created_date).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }),
         minutes: Math.round((s.duration_seconds || 0) / 60),
-      }))
-      .filter(p => p.minutes > 0);
+      }); })
+      .filter(function(p) { return p.minutes > 0; });
   }, [ended]);
 
-  const avgMinutes = trend.length
-    ? Math.round(trend.reduce((sum, p) => sum + p.minutes, 0) / trend.length)
+  var avgMinutes = trend.length
+    ? Math.round(trend.reduce(function(sum, p) { return sum + p.minutes; }, 0) / trend.length)
     : 0;
 
   return (

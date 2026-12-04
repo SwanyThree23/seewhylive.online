@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Scissors, X, Check, Share2, Tag, Film, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 
-const CLIP_TAGS = [
+var CLIP_TAGS = [
   { id: 'funny',    label: '😂 Funny'  },
   { id: 'hype',     label: '🔥 Hype'   },
   { id: 'fail',     label: '💀 Fail'   },
@@ -15,58 +15,58 @@ const CLIP_TAGS = [
 ];
 
 export default function ClipCreator({ roomId, creatorId, streamTitle, elapsedSeconds, currentUser }) {
-  const [open, setOpen]           = useState(false);
-  const [startPct, setStartPct]   = useState(0.33);
-  const [endPct, setEndPct]       = useState(1.0);
-  const [title, setTitle]         = useState('');
-  const [selectedTag, setSelectedTag] = useState(null);
-  const [createdClipUrl, setCreatedClipUrl] = useState(null);
-  const [showRecent, setShowRecent]   = useState(false);
-  const draggingRef = useRef(null);
-  const trackRef    = useRef(null);
+  var [open, setOpen]           = useState(false);
+  var [startPct, setStartPct]   = useState(0.33);
+  var [endPct, setEndPct]       = useState(1.0);
+  var [title, setTitle]         = useState('');
+  var [selectedTag, setSelectedTag] = useState(null);
+  var [createdClipUrl, setCreatedClipUrl] = useState(null);
+  var [showRecent, setShowRecent]   = useState(false);
+  var draggingRef = useRef(null);
+  var trackRef    = useRef(null);
 
-  const maxWindow   = Math.max(1, Math.min(elapsedSeconds, 60));
-  const trimStartSec = Math.round(startPct * maxWindow);
-  const trimEndSec   = Math.round(endPct   * maxWindow);
-  const duration     = Math.max(1, trimEndSec - trimStartSec);
-  const absStartSec  = elapsedSeconds - maxWindow + trimStartSec;
-  const absEndSec    = elapsedSeconds - maxWindow + trimEndSec;
+  var maxWindow   = Math.max(1, Math.min(elapsedSeconds, 60));
+  var trimStartSec = Math.round(startPct * maxWindow);
+  var trimEndSec   = Math.round(endPct   * maxWindow);
+  var duration     = Math.max(1, trimEndSec - trimStartSec);
+  var absStartSec  = elapsedSeconds - maxWindow + trimStartSec;
+  var absEndSec    = elapsedSeconds - maxWindow + trimEndSec;
 
-  const { data: recentClips = [] } = useQuery({
+  var { data: recentClips = [] } = useQuery({
     queryKey: ['recentClips', roomId],
     queryFn: () => base44.entities.StreamClip.filter({ room_id: roomId }, '-created_date', 5),
     enabled: !!roomId && showRecent,
   });
 
-  const createClipMutation = useMutation({
+  var createClipMutation = useMutation({
     mutationFn: (data) => base44.entities.StreamClip.create(data),
-    onSuccess: (clip) => {
-      const url = clip?.share_url || clip?.url || null;
+    onSuccess: function(clip) {
+      var url = (clip && clip.share_url) || (clip && clip.url) || null;
       setCreatedClipUrl(url);
       toast.success('Clip saved!');
-      const userId = currentUser?.id || creatorId;
+      var userId = (currentUser && currentUser.id) || creatorId;
       if (userId) {
         base44.entities.Activity.create({
           user_id: userId,
           type: 'clip_created',
-          title: `Clipped: ${clip?.title || title || 'Stream clip'}`,
-        }).catch(() => {});
+          title: `Clipped: ${(clip && clip.title) || title || 'Stream clip'}`,
+        }).catch(function() {});
       }
     },
     onError: () => toast.error('Failed to save clip.'),
   });
 
-  const handleTrackMouseDown = useCallback((handle) => (e) => {
+  var handleTrackMouseDown = useCallback((handle) => function(e) {
     draggingRef.current = handle;
     e.preventDefault();
-    const onMove = (ev) => {
+    var onMove = function(ev) {
       if (!trackRef.current) return;
-      const rect = trackRef.current.getBoundingClientRect();
-      const pct  = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      var rect = trackRef.current.getBoundingClientRect();
+      var pct  = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
       if (draggingRef.current === 'start') setStartPct(Math.min(pct, endPct - 0.1));
       else                                  setEndPct(Math.max(pct, startPct + 0.1));
     };
-    const onUp = () => {
+    var onUp = function() {
       draggingRef.current = null;
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
@@ -75,13 +75,13 @@ export default function ClipCreator({ roomId, creatorId, streamTitle, elapsedSec
     window.addEventListener('mouseup', onUp);
   }, [startPct, endPct]);
 
-  const handleSave = () => {
-    const clipTitle = title.trim() || `${streamTitle} — ${selectedTag ? CLIP_TAGS.find(t => t.id === selectedTag)?.label.split(' ')[1] : 'Clip'}`;
+  var handleSave = function() {
+    var clipTitle = title.trim() || `${streamTitle} — ${selectedTag ? CLIP_TAGS.find(t => t.id === selectedTag)?.label.split(' ')[1] : 'Clip'}`;
     createClipMutation.mutate({
       room_id:                  roomId,
       creator_id:               creatorId,
-      clipped_by_id:            currentUser?.id,
-      clipped_by_username:      currentUser?.full_name || currentUser?.email,
+      clipped_by_id:            (currentUser && currentUser.id),
+      clipped_by_username:      (currentUser && currentUser.full_name) || (currentUser && currentUser.email),
       title:                    clipTitle,
       tag:                      selectedTag,
       start_timestamp_seconds:  absStartSec,
@@ -90,23 +90,23 @@ export default function ClipCreator({ roomId, creatorId, streamTitle, elapsedSec
     });
   };
 
-  const handleShare = () => {
+  var handleShare = function() {
     if (!createdClipUrl) return;
     navigator.clipboard.writeText(createdClipUrl)
       .then(() => toast.success('Clip link copied!'))
       .catch(() => toast.error('Copy failed'));
   };
 
-  const handleOpen = () => {
+  var handleOpen = function() {
     setTitle(`${streamTitle} Clip`);
     setCreatedClipUrl(null);
     setSelectedTag(null);
     setOpen(true);
   };
 
-  const handleClose = () => { setOpen(false); setCreatedClipUrl(null); };
+  var handleClose = function() { setOpen(false); setCreatedClipUrl(null); };
 
-  const formatSec = (s) => { const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
+  var formatSec = function(s) { var m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
 
   return (
     <>
@@ -149,7 +149,7 @@ export default function ClipCreator({ roomId, creatorId, streamTitle, elapsedSec
                 </div>
                 {clip.share_url && (
                   <button
-                    onClick={() => { navigator.clipboard.writeText(clip.share_url).then(() => toast.success('Copied!')); }}
+                    onClick={function() { navigator.clipboard.writeText(clip.share_url).then(() => toast.success('Copied!')); }}
                     className="text-white/20 hover:text-[#8B5CF6] transition-colors"
                   >
                     <Share2 className="w-3 h-3" />

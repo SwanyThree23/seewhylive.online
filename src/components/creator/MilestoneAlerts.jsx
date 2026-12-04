@@ -4,14 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, X, Star, Users, DollarSign, Radio } from 'lucide-react';
 
-const MILESTONES = [
+var MILESTONES = [
   { type: 'subscribers', thresholds: [1, 5, 10, 25, 50, 100, 250, 500, 1000], icon: Users, label: 'subscribers', color: 'from-[#FF1564] to-[#FF2040]' },
   { type: 'rooms', thresholds: [1, 5, 10, 25, 50], icon: Radio, label: 'streams', color: 'from-[#FF2040] to-[#FF8C00]' },
   { type: 'revenue', thresholds: [10, 50, 100, 500, 1000, 5000], icon: DollarSign, label: 'earned', color: 'from-[#4A9B5E] to-[#00FF88]' },
 ];
 
 function MilestoneToast({ milestone, onDismiss }) {
-  const Icon = milestone.icon;
+  var Icon = milestone.icon;
   return (
     <motion.div
       initial={{ opacity: 0, y: 60, scale: 0.9 }}
@@ -28,7 +28,7 @@ function MilestoneToast({ milestone, onDismiss }) {
           {milestone.value} {milestone.label}
         </p>
         <div className="flex items-center gap-1 mt-0.5">
-          {[...Array(5)].map((_, i) => <Star key={i} className="w-3 h-3 fill-white/80 text-white/80" />)}
+          {[...Array(5)].map(function(_, i) { return <Star key={i} className="w-3 h-3 fill-white/80 text-white/80" />; })}
         </div>
       </div>
       <button
@@ -43,44 +43,44 @@ function MilestoneToast({ milestone, onDismiss }) {
 
 export default function MilestoneAlerts({ creatorId, userId, roomId }) {
   creatorId = creatorId || userId;
-  const [shown, setShown] = useState(() => {
+  var [shown, setShown] = useState(function() {
     try { return JSON.parse(localStorage.getItem('shownMilestones') || '[]'); } catch { return []; }
   });
-  const [queue, setQueue] = useState([]);
-  const [current, setCurrent] = useState(null);
+  var [queue, setQueue] = useState([]);
+  var [current, setCurrent] = useState(null);
 
-  const { data: subscriptions = [] } = useQuery({
+  var { data: subscriptions = [] } = useQuery({
     queryKey: ['milestone-subs', creatorId],
-    queryFn: () => base44.entities.Subscription.filter({ creator_id: creatorId, status: 'active' }),
+    queryFn: function() { return base44.entities.Subscription.filter({ creator_id: creatorId, status: 'active' }); },
     enabled: !!creatorId,
     refetchInterval: 60000,
   });
 
-  const { data: rooms = [] } = useQuery({
+  var { data: rooms = [] } = useQuery({
     queryKey: ['milestone-rooms', creatorId],
-    queryFn: () => base44.entities.Room.filter({ host_id: creatorId }),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: creatorId }); },
     enabled: !!creatorId,
     refetchInterval: 60000,
   });
 
-  const { data: transactions = [] } = useQuery({
+  var { data: transactions = [] } = useQuery({
     queryKey: ['milestone-txns', creatorId],
-    queryFn: () => base44.entities.Transaction.filter({ recipient_id: creatorId }),
+    queryFn: function() { return base44.entities.Transaction.filter({ recipient_id: creatorId }); },
     enabled: !!creatorId,
     refetchInterval: 60000,
   });
 
-  useEffect(() => {
-    const counts = {
+  useEffect(function() {
+    var counts = {
       subscribers: subscriptions.length,
       rooms: rooms.length,
-      revenue: transactions.reduce((s, t) => s + (t.creator_payout || t.amount || 0), 0),
+      revenue: transactions.reduce(function(s, t) { return s + (t.creator_payout || t.amount || 0); }, 0),
     };
 
-    const newMilestones = [];
-    MILESTONES.forEach(({ type, thresholds, icon, label, color }) => {
-      thresholds.forEach(threshold => {
-        const key = `${type}_${threshold}`;
+    var newMilestones = [];
+    MILESTONES.forEach(function({ type, thresholds, icon, label, color }) {
+      thresholds.forEach(function(threshold) {
+        var key = `${type}_${threshold}`;
         if (counts[type] >= threshold && !shown.includes(key)) {
           newMilestones.push({ key, value: type === 'revenue' ? `$${threshold}` : threshold, icon, label, color });
         }
@@ -88,28 +88,28 @@ export default function MilestoneAlerts({ creatorId, userId, roomId }) {
     });
 
     if (newMilestones.length > 0) {
-      const newKeys = newMilestones.map(m => m.key);
-      const updatedShown = [...shown, ...newKeys];
+      var newKeys = newMilestones.map(m => m.key);
+      var updatedShown = [...shown, ...newKeys];
       setShown(updatedShown);
       localStorage.setItem('shownMilestones', JSON.stringify(updatedShown));
       setQueue(prev => [...prev, ...newMilestones]);
-      newMilestones.forEach(m => {
+      newMilestones.forEach(function(m) {
         base44.entities.Activity.create({
           user_id: creatorId,
           type: 'milestone',
           title: `Reached ${m.value} ${m.label}!`,
-        }).catch(() => {});
+        }).catch(function() {});
       });
     }
   }, [subscriptions, rooms, transactions]);
 
   // Process queue one at a time
-  useEffect(() => {
+  useEffect(function() {
     if (!current && queue.length > 0) {
-      const [next, ...rest] = queue;
+      var [next, ...rest] = queue;
       setCurrent(next);
       setQueue(rest);
-      setTimeout(() => setCurrent(null), 6000);
+      setTimeout(function() { setCurrent(null); }, 6000);
     }
   }, [queue, current]);
 

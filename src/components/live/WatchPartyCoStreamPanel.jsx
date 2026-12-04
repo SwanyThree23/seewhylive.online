@@ -10,13 +10,13 @@ import { toast } from 'sonner';
 import NativeSelect from '@/components/shared/NativeSelect';
 
 // ── Brand tokens ──────────────────────────────────────────────────────────────
-const G       = '#FFB800';
-const CRIMSON = '#FF1564';
-const PINK    = '#FF2040';
-const BG      = '#03030A';
-const T       = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G       = '#FFB800';
+var CRIMSON = '#FF1564';
+var PINK    = '#FF2040';
+var BG      = '#03030A';
+var T       = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const C = {
+var C = {
   card:    'rgba(3,3,10,0.98)',
   border:  'rgba(255,184,0,0.15)',
   text:    '#e8e8e8',
@@ -24,12 +24,12 @@ const C = {
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-const YT_REGEX = /(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+var YT_REGEX = /(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
 
 function parseQueueItem(url) {
-  const ytMatch = url.match(YT_REGEX);
+  var ytMatch = url.match(YT_REGEX);
   if (ytMatch) {
-    const id = ytMatch[1];
+    var id = ytMatch[1];
     return {
       id: `yt-${id}-${Date.now()}`,
       title: 'YouTube Video',
@@ -38,7 +38,7 @@ function parseQueueItem(url) {
       thumb: `https://img.youtube.com/vi/${id}/mqdefault.jpg`,
     };
   }
-  const isRtmp = url.startsWith('rtmp://') || url.startsWith('rtmps://');
+  var isRtmp = url.startsWith('rtmp://') || url.startsWith('rtmps://');
   return {
     id: `custom-${Date.now()}`,
     title: isRtmp ? 'RTMP Stream' : 'Custom Source',
@@ -49,8 +49,8 @@ function parseQueueItem(url) {
 }
 
 function fmt(s) {
-  const m = Math.floor(s / 60).toString().padStart(2, '0');
-  const sec = (s % 60).toString().padStart(2, '0');
+  var m = Math.floor(s / 60).toString().padStart(2, '0');
+  var sec = (s % 60).toString().padStart(2, '0');
   return `${m}:${sec}`;
 }
 
@@ -113,31 +113,31 @@ function IcoBtn({ disabled, onClick, children }) {
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function WatchPartyCoStreamPanel({ roomId, isHost: _isHost, participants = [], currentUser }) {
   // ── Queue state ──────────────────────────────────────────────────────────────
-  const [queue, setQueue]             = useState([]);
-  const [urlInput, setUrlInput]       = useState('');
-  const [nowPlaying, setNowPlaying]   = useState(null);
-  const [queueHistory, setQueueHistory] = useState([]);
+  var [queue, setQueue]             = useState([]);
+  var [urlInput, setUrlInput]       = useState('');
+  var [nowPlaying, setNowPlaying]   = useState(null);
+  var [queueHistory, setQueueHistory] = useState([]);
 
   // ── Playback ─────────────────────────────────────────────────────────────────
-  const [playing, setPlaying] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
-  const [volume, setVolume]   = useState(() => { try { const s = localStorage.getItem('watchparty_volume'); return s ? Number(s) : 75; } catch { return 75; } });
-  const intervalRef           = useRef(null);
+  var [playing, setPlaying] = useState(false);
+  var [elapsed, setElapsed] = useState(0);
+  var [volume, setVolume]   = useState(function() { try { var s = localStorage.getItem('watchparty_volume'); return s ? Number(s) : 75; } catch { return 75; } });
+  var intervalRef           = useRef(null);
 
   // ── Sync ─────────────────────────────────────────────────────────────────────
-  const [syncOffsets, setSyncOffsets] = useState({});
+  var [syncOffsets, setSyncOffsets] = useState({});
 
   // ── Co-host control ──────────────────────────────────────────────────────────
-  const [coHostControlEnabled, setCoHostControlEnabled] = useState(() => { try { return localStorage.getItem('watch_party_cohost_ctrl') === 'true'; } catch { return false; } });
-  const [coHostControllerId, setCoHostControllerId]     = useState('');
+  var [coHostControlEnabled, setCoHostControlEnabled] = useState(function() { try { return localStorage.getItem('watch_party_cohost_ctrl') === 'true'; } catch { return false; } });
+  var [coHostControllerId, setCoHostControllerId]     = useState('');
 
   // ── Reactions ────────────────────────────────────────────────────────────────
-  const [flyReactions, setFlyReactions]       = useState([]);
-  const [recentReactions, setRecentReactions] = useState([]);
-  const reactionIdRef = useRef(0);
+  var [flyReactions, setFlyReactions]       = useState([]);
+  var [recentReactions, setRecentReactions] = useState([]);
+  var reactionIdRef = useRef(0);
 
   // ── Playback timer ───────────────────────────────────────────────────────────
-  useEffect(() => {
+  useEffect(function() {
     if (playing) {
       intervalRef.current = setInterval(() => setElapsed(e => e + 1), 1000);
     } else {
@@ -147,46 +147,46 @@ export default function WatchPartyCoStreamPanel({ roomId, isHost: _isHost, parti
   }, [playing]);
 
   // Initialize all sync offsets to 0; users can adjust manually per participant
-  useEffect(() => {
-    const map = {};
-    participants.forEach(p => { map[p.id] = 0; });
+  useEffect(function() {
+    var map = {};
+    participants.forEach(function(p) { map[p.id] = 0; });
     setSyncOffsets(map);
   }, [participants.length]);
 
   // ── Entity mutation ──────────────────────────────────────────────────────────
-  const syncMutation = useMutation({
+  var syncMutation = useMutation({
     mutationFn: (payload) =>
       base44.entities.WatchPartySync
         ? base44.entities.WatchPartySync.create(payload)
         : Promise.resolve(payload),
-    onError: () => {},
+    onError: function() {},
   });
 
   // ── Queue actions ────────────────────────────────────────────────────────────
-  const addToQueue = useCallback(() => {
-    const url = urlInput.trim();
+  var addToQueue = useCallback(function() {
+    var url = urlInput.trim();
     if (!url) return;
     if (queue.length >= 10) { toast.error('Queue limit is 10 items'); return; }
-    const item = parseQueueItem(url);
+    var item = parseQueueItem(url);
     setQueue(q => [...q, item]);
     setUrlInput('');
   }, [urlInput, queue.length]);
 
-  const removeFromQueue = useCallback((id) => {
-    setQueue(q => q.filter(i => i.id !== id));
-    if (nowPlaying?.id === id) setNowPlaying(null);
+  var removeFromQueue = useCallback(function(id) {
+    setQueue(q => q.filter(function(i) { return i.id !== id; }));
+    if ((nowPlaying && nowPlaying.id) === id) setNowPlaying(null);
   }, [nowPlaying]);
 
-  const playNow = useCallback((item) => {
+  var playNow = useCallback(function(item) {
     if (nowPlaying) setQueueHistory(h => [...h, nowPlaying]);
     setNowPlaying(item);
     setElapsed(0);
     setPlaying(true);
   }, [nowPlaying]);
 
-  const playPrev = useCallback(() => {
+  var playPrev = useCallback(function() {
     if (!queueHistory.length) return;
-    const prev = queueHistory[queueHistory.length - 1];
+    var prev = queueHistory[queueHistory.length - 1];
     if (nowPlaying) setQueue(q => [nowPlaying, ...q]);
     setQueueHistory(h => h.slice(0, -1));
     setNowPlaying(prev);
@@ -194,9 +194,9 @@ export default function WatchPartyCoStreamPanel({ roomId, isHost: _isHost, parti
     setPlaying(true);
   }, [queueHistory, nowPlaying]);
 
-  const playNext = useCallback(() => {
+  var playNext = useCallback(function() {
     if (!queue.length) return;
-    const [next, ...rest] = queue;
+    var [next, ...rest] = queue;
     if (nowPlaying) setQueueHistory(h => [...h, nowPlaying]);
     setNowPlaying(next);
     setQueue(rest);
@@ -204,34 +204,34 @@ export default function WatchPartyCoStreamPanel({ roomId, isHost: _isHost, parti
     setPlaying(true);
   }, [queue, nowPlaying]);
 
-  const syncAll = useCallback(() => {
+  var syncAll = useCallback(function() {
     toast.success('Syncing all guests to current timestamp…');
-    setSyncOffsets(o => {
-      const reset = {};
-      Object.keys(o).forEach(k => { reset[k] = 0; });
+    setSyncOffsets(function(o) {
+      var reset = {};
+      Object.keys(o).forEach(function(k) { reset[k] = 0; });
       return reset;
     });
     syncMutation.mutate({ roomId, action: 'syncAll', timestamp: elapsed });
   }, [elapsed, roomId, syncMutation]);
 
-  const syncGuest = useCallback((guestId) => {
+  var syncGuest = useCallback(function(guestId) {
     toast.success('Guest synced to current timestamp');
     setSyncOffsets(o => ({ ...o, [guestId]: 0 }));
   }, []);
 
   // ── Reactions ────────────────────────────────────────────────────────────────
-  const fireReaction = useCallback((emoji) => {
-    const id = ++reactionIdRef.current;
+  var fireReaction = useCallback(function(emoji) {
+    var id = ++reactionIdRef.current;
     setFlyReactions(r => [...r, { id, emoji }]);
     setRecentReactions(r => [...r.slice(-4), emoji]);
   }, []);
 
-  const removeFlyReaction = useCallback((id) => {
-    setFlyReactions(r => r.filter(x => x.id !== id));
+  var removeFlyReaction = useCallback(function(id) {
+    setFlyReactions(r => r.filter(function(x) { return x.id !== id; }));
   }, []);
 
-  const streamingParticipants = participants.filter(p => p.id !== currentUser?.id);
-  const coHostController = streamingParticipants.find(p => p.id === coHostControllerId);
+  var streamingParticipants = participants.filter(p => p.id !== (currentUser && currentUser.id));
+  var coHostController = streamingParticipants.find(function(p) { return p.id === coHostControllerId; });
 
   // ── Render ───────────────────────────────────────────────────────────────────
   return (
@@ -339,10 +339,10 @@ export default function WatchPartyCoStreamPanel({ roomId, isHost: _isHost, parti
                     display: 'flex',
                     alignItems: 'center',
                     gap: 8,
-                    background: nowPlaying?.id === item.id ? 'rgba(255,184,0,0.08)' : 'rgba(255,255,255,0.03)',
+                    background: (nowPlaying && nowPlaying.id) === item.id ? 'rgba(255,184,0,0.08)' : 'rgba(255,255,255,0.03)',
                     borderRadius: 8,
                     padding: '6px 8px',
-                    border: nowPlaying?.id === item.id ? `1px solid ${G}30` : '1px solid transparent',
+                    border: (nowPlaying && nowPlaying.id) === item.id ? `1px solid ${G}30` : '1px solid transparent',
                   }}
                 >
                   {item.thumb ? (
@@ -442,7 +442,7 @@ export default function WatchPartyCoStreamPanel({ roomId, isHost: _isHost, parti
               <Volume2 size={14} color={C.muted} style={{ marginLeft: 6 }} />
               <input
                 type="range" min={0} max={100} value={volume}
-                onChange={e => { const v = Number(e.target.value); setVolume(v); try { localStorage.setItem('watchparty_volume', String(v)); } catch {} }}
+                onChange={function(e) { var v = Number(e.target.value); setVolume(v); try { localStorage.setItem('watchparty_volume', String(v)); } catch {} }}
                 style={{ flex: 1, accentColor: G, height: 4 }}
               />
               <span style={{ fontSize: 11, color: C.muted, width: 26, textAlign: 'right' }}>{volume}</span>
@@ -482,12 +482,12 @@ export default function WatchPartyCoStreamPanel({ roomId, isHost: _isHost, parti
           </SectionHeader>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            {streamingParticipants.map(p => {
-              const offset = syncOffsets[p.id] ?? 0;
-              const abs    = Math.abs(offset);
-              let badgeColor = '#00FF88';
-              let badgeText  = 'IN SYNC';
-              let showSync   = false;
+            {streamingParticipants.map(function(p) {
+              var offset = syncOffsets[p.id] ?? 0;
+              var abs    = Math.abs(offset);
+              var badgeColor = '#00FF88';
+              var badgeText  = 'IN SYNC';
+              var showSync   = false;
               if (abs >= 2 && abs <= 5) {
                 badgeColor = '#FFB800';
                 badgeText  = `${offset > 0 ? '+' : ''}${offset.toFixed(1)}s`;
@@ -496,8 +496,8 @@ export default function WatchPartyCoStreamPanel({ roomId, isHost: _isHost, parti
                 badgeText  = `${offset > 0 ? '+' : ''}${offset.toFixed(1)}s`;
                 showSync   = true;
               }
-              const name    = p.name || p.user_name || p.id;
-              const initial = (name[0] || '?').toUpperCase();
+              var name    = p.name || p.user_name || p.id;
+              var initial = (name[0] || '?').toUpperCase();
 
               return (
                 <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -542,7 +542,7 @@ export default function WatchPartyCoStreamPanel({ roomId, isHost: _isHost, parti
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
           <div
-            onClick={() => setCoHostControlEnabled(v => { const n = !v; try { localStorage.setItem('watch_party_cohost_ctrl', String(n)); } catch {} return n; })}
+            onClick={() => setCoHostControlEnabled(function(v) { var n = !v; try { localStorage.setItem('watch_party_cohost_ctrl', String(n)); } catch {} return n; })}
             style={{
               width: 38, height: 20, borderRadius: 10,
               background: coHostControlEnabled ? G : 'rgba(255,255,255,0.15)',
@@ -613,8 +613,8 @@ export default function WatchPartyCoStreamPanel({ roomId, isHost: _isHost, parti
                 cursor: 'pointer',
                 transition: 'background 0.15s',
               }}
-              onMouseEnter={e => { e.currentTarget.style.background = `${G}20`; }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; }}
+              onMouseEnter={function(e) { e.currentTarget.style.background = `${G}20`; }}
+              onMouseLeave={function(e) { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; }}
             >
               {emoji}
             </button>

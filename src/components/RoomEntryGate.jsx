@@ -8,19 +8,19 @@ import { createPageUrl } from '../utils';
 import CameraDeviceSelector from './live/CameraDeviceSelector';
 
 // ── Design tokens ──────────────────────────────────────────────────────────────
-const GOLD    = '#D4AF37';
-const CRIMSON = '#800020';
-const BG      = '#080B18';
-const T       = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD    = '#D4AF37';
+var CRIMSON = '#800020';
+var BG      = '#080B18';
+var T       = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const cardSty = {
+var cardSty = {
   background: 'rgba(255,255,255,0.04)',
   border: '1px solid rgba(212,175,55,0.2)',
   borderRadius: 20,
   padding: '28px 26px',
 };
 
-const primaryBtn = (enabled) => ({
+var primaryBtn = function(enabled) { return ({
   ...T,
   width: '100%',
   height: 46,
@@ -33,13 +33,13 @@ const primaryBtn = (enabled) => ({
   letterSpacing: '0.06em',
   textTransform: 'uppercase',
   cursor: enabled ? 'pointer' : 'not-allowed',
-});
+}); };
 
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const DAYS   = Array.from({ length: 31 }, (_, i) => i + 1);
-const YEARS  = Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i);
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var DAYS   = Array.from({ length: 31 }, function(_, i) { return i + 1; });
+var YEARS  = Array.from({ length: 100 }, function(_, i) { return new Date().getFullYear() - i; });
 
-const selSty = {
+var selSty = {
   flex: 1,
   height: 46,
   background: 'rgba(255,255,255,0.06)',
@@ -73,9 +73,9 @@ function StepIcon({ icon: Icon }) {
 function ProgressDots({ total, current }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 24 }}>
-      {Array.from({ length: total }).map((_, i) => {
-        const done    = i < current;
-        const active  = i === current;
+      {Array.from({ length: total }).map(function(_, i) {
+        var done    = i < current;
+        var active  = i === current;
         return (
           <div key={i} style={{
             width: active ? 20 : 8,
@@ -94,17 +94,17 @@ function ProgressDots({ total, current }) {
 
 // ── Step 1: Age Verification ───────────────────────────────────────────────────
 function AgeStep({ minAge, onPass, onBlockedUnder18, onDowngrade }) {
-  const [month, setMonth] = useState('');
-  const [day,   setDay]   = useState('');
-  const [year,  setYear]  = useState('');
-  const [status, setStatus] = useState('idle'); // idle | blocked | downgrade
+  var [month, setMonth] = useState('');
+  var [day,   setDay]   = useState('');
+  var [year,  setYear]  = useState('');
+  var [status, setStatus] = useState('idle'); // idle | blocked | downgrade
 
-  const ready = month && day && year;
+  var ready = month && day && year;
 
   function handleConfirm() {
     if (!ready) return;
-    const dob = `${year}-${String(Number(month)).padStart(2,'0')}-${String(Number(day)).padStart(2,'0')}`;
-    const age = calcAge(dob);
+    var dob = `${year}-${String(Number(month)).padStart(2,'0')}-${String(Number(day)).padStart(2,'0')}`;
+    var age = calcAge(dob);
     if (age === null || age < 0) return;
 
     if (age < 18) {
@@ -167,7 +167,7 @@ function AgeStep({ minAge, onPass, onBlockedUnder18, onDowngrade }) {
       </p>
       <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
         <NativeSelect value={month} onChange={val => setMonth(val)} style={selSty}
-          options={[{value: '', label: 'Month'}, ...MONTHS.map((m, i) => ({value: i + 1, label: m}))]} />
+          options={[{value: '', label: 'Month'}, ...MONTHS.map(function(m, i) { return ({value: i + 1, label: m}); })]} />
         <NativeSelect value={day} onChange={val => setDay(val)} style={{ ...selSty, flex: '0 0 70px' }}
           options={[{value: '', label: 'Day'}, ...DAYS.map(d => ({value: d, label: d}))]} />
         <NativeSelect value={year} onChange={val => setYear(val)} style={selSty}
@@ -185,10 +185,10 @@ function AgeStep({ minAge, onPass, onBlockedUnder18, onDowngrade }) {
 
 // ── Step 2: Platform Agreements ────────────────────────────────────────────────
 function AgreementsStep({ onPass }) {
-  const [tos, setTos]      = useState(false);
-  const [pp, setPp]        = useState(false);
-  const [mature, setMature] = useState(false);
-  const allChecked = tos && pp && mature;
+  var [tos, setTos]      = useState(false);
+  var [pp, setPp]        = useState(false);
+  var [mature, setMature] = useState(false);
+  var allChecked = tos && pp && mature;
 
   function handleContinue() {
     if (!allChecked) return;
@@ -196,13 +196,13 @@ function AgreementsStep({ onPass }) {
     onPass();
   }
 
-  const checkStyle = { display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 16, cursor: 'pointer' };
-  const boxStyle = (checked) => ({
+  var checkStyle = { display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 16, cursor: 'pointer' };
+  var boxStyle = function(checked) { return ({
     width: 20, height: 20, borderRadius: 5, border: `2px solid ${checked ? GOLD : 'rgba(255,255,255,0.25)'}`,
     background: checked ? `${GOLD}22` : 'transparent', flexShrink: 0, marginTop: 1,
     display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-  });
-  const checkMark = <span style={{ color: GOLD, fontSize: 12, fontWeight: 900 }}>✓</span>;
+  }); };
+  var checkMark = <span style={{ color: GOLD, fontSize: 12, fontWeight: 900 }}>✓</span>;
 
   return (
     <>
@@ -260,12 +260,12 @@ function AgreementsStep({ onPass }) {
 
 // ── Step 3: Display Name ───────────────────────────────────────────────────────
 function DisplayNameStep({ user, onPass }) {
-  const defaultName = user?.email?.split('@')[0] || '';
-  const [name, setName] = useState(defaultName);
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
+  var defaultName = user?.email?.split('@')[0] || '';
+  var [name, setName] = useState(defaultName);
+  var [error, setError] = useState('');
+  var [saving, setSaving] = useState(false);
 
-  const NAME_RE = /^[a-zA-Z0-9 '\-]+$/;
+  var NAME_RE = /^[a-zA-Z0-9 '\-]+$/;
 
   function validate(val) {
     if (val.trim().length < 2) return 'Name must be at least 2 characters.';
@@ -274,7 +274,7 @@ function DisplayNameStep({ user, onPass }) {
   }
 
   async function handleSave() {
-    const err = validate(name);
+    var err = validate(name);
     if (err) { setError(err); return; }
     setSaving(true);
     try {
@@ -284,7 +284,7 @@ function DisplayNameStep({ user, onPass }) {
     onPass();
   }
 
-  const valid = !validate(name);
+  var valid = !validate(name);
 
   return (
     <>
@@ -327,34 +327,34 @@ function DisplayNameStep({ user, onPass }) {
 
 // ── Step 4: Device Permissions ─────────────────────────────────────────────────
 function PermissionsStep({ onPass }) {
-  const [permError, setPermError] = useState('');
-  const [loading, setLoading]     = useState(null); // null | 'cam' | 'mic'
-  const [granted, setGranted]     = useState(null); // null | 'cam+mic' | 'mic'
-  const [selectedCam, setSelectedCam] = useState('');
-  const [selectedMic, setSelectedMic] = useState('');
-  const previewVideoRef = useRef(null);
-  const previewStreamRef = useRef(null);
+  var [permError, setPermError] = useState('');
+  var [loading, setLoading]     = useState(null); // null | 'cam' | 'mic'
+  var [granted, setGranted]     = useState(null); // null | 'cam+mic' | 'mic'
+  var [selectedCam, setSelectedCam] = useState('');
+  var [selectedMic, setSelectedMic] = useState('');
+  var previewVideoRef = useRef(null);
+  var previewStreamRef = useRef(null);
 
   // Start/restart live preview when camera selection changes (cam+mic only)
-  useEffect(() => {
+  useEffect(function() {
     if (granted !== 'cam+mic') return;
-    let cancelled = false;
-    (async () => {
+    var cancelled = false;
+    (async function() {
       try {
-        previewStreamRef.current?.getTracks().forEach(t => t.stop());
-        const stream = await navigator.mediaDevices.getUserMedia({
+        if (previewStreamRef.current) previewStreamRef.current.getTracks().forEach(function(t) { t.stop(); });
+        var stream = await navigator.mediaDevices.getUserMedia({
           video: selectedCam ? { deviceId: { ideal: selectedCam } } : true,
           audio: false,
         });
-        if (cancelled) { stream.getTracks().forEach(t => t.stop()); return; }
+        if (cancelled) { stream.getTracks().forEach(function(t) { t.stop(); }); return; }
         previewStreamRef.current = stream;
         if (previewVideoRef.current) {
           previewVideoRef.current.srcObject = stream;
-          previewVideoRef.current.play().catch(() => {});
+          previewVideoRef.current.play().catch(function() {});
         }
-      } catch {}
+      } catch (e) {}
     })();
-    return () => {
+    return function() {
       cancelled = true;
       previewStreamRef.current?.getTracks().forEach(t => t.stop());
       previewStreamRef.current = null;
@@ -362,16 +362,16 @@ function PermissionsStep({ onPass }) {
   }, [granted, selectedCam]);
 
   // Stop preview stream when component unmounts
-  useEffect(() => () => {
-    previewStreamRef.current?.getTracks().forEach(t => t.stop());
+  useEffect(function() { return function() {
+    if (previewStreamRef.current) previewStreamRef.current.getTracks().forEach(function(t) { t.stop(); });
     previewStreamRef.current = null;
-  }, []);
+  }; }, []);
 
   async function handleCamMic() {
     setLoading('cam');
     setPermError('');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+      var stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
       stream.getTracks().forEach(t => t.stop());
       try { localStorage.setItem('swl_perms_granted_v1', 'cam+mic'); } catch {}
       setGranted('cam+mic');
@@ -386,7 +386,7 @@ function PermissionsStep({ onPass }) {
     setLoading('mic');
     setPermError('');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach(t => t.stop());
       try { localStorage.setItem('swl_perms_granted_v1', 'mic'); } catch {}
       setGranted('mic');
@@ -551,23 +551,23 @@ function PermissionsStep({ onPass }) {
 
 // ── Main RoomEntryGate ─────────────────────────────────────────────────────────
 export default function RoomEntryGate({ role, user, onPass, onRoleDowngrade, onExit }) {
-  const isHostRole = role === 'host' || role === 'co-host';
-  const minAge     = isHostRole ? 21 : 18;
-  const needsPerms = isHostRole || role === 'speaker';
+  var isHostRole = role === 'host' || role === 'co-host';
+  var minAge     = isHostRole ? 21 : 18;
+  var needsPerms = isHostRole || role === 'speaker';
 
   // Determine which steps are needed upfront
-  const steps = useMemo(() => {
-    const list = [];
+  var steps = useMemo(function() {
+    var list = [];
 
     // Step 1 — Age
-    const storedDob = getStoredDob();
-    const storedAge = storedDob ? calcAge(storedDob) : null;
+    var storedDob = getStoredDob();
+    var storedAge = storedDob ? calcAge(storedDob) : null;
     if (storedAge === null || storedAge < minAge) {
       list.push('age');
     }
 
     // Step 2 — Agreements
-    let agreementsOk = false;
+    var agreementsOk = false;
     try { agreementsOk = !!localStorage.getItem('swl_agreements_v1'); } catch {}
     if (!agreementsOk) list.push('agreements');
 
@@ -576,7 +576,7 @@ export default function RoomEntryGate({ role, user, onPass, onRoleDowngrade, onE
 
     // Step 4 — Device permissions (only for active roles)
     if (needsPerms) {
-      let permsOk = false;
+      var permsOk = false;
       try { permsOk = !!localStorage.getItem('swl_perms_granted_v1'); } catch {}
       if (!permsOk) list.push('permissions');
     }
@@ -584,16 +584,16 @@ export default function RoomEntryGate({ role, user, onPass, onRoleDowngrade, onE
     return list;
   }, [minAge, needsPerms, user?.full_name]);
 
-  const [stepIndex, setStepIndex] = useState(0);
+  var [stepIndex, setStepIndex] = useState(0);
 
   // If no steps needed, pass immediately after mount (not during render)
-  const noSteps = steps.length === 0;
-  useEffect(() => {
+  var noSteps = steps.length === 0;
+  useEffect(function() {
     if (noSteps) onPass();
   }, []);  
   if (noSteps) return null;
 
-  const currentStep = steps[stepIndex];
+  var currentStep = steps[stepIndex];
 
   function advance() {
     if (stepIndex + 1 >= steps.length) {
@@ -607,7 +607,7 @@ export default function RoomEntryGate({ role, user, onPass, onRoleDowngrade, onE
     if (stepIndex > 0) setStepIndex(i => i - 1);
   }
 
-  const totalSteps = steps.length;
+  var totalSteps = steps.length;
 
   return (
     <motion.div
@@ -645,8 +645,8 @@ export default function RoomEntryGate({ role, user, onPass, onRoleDowngrade, onE
             <AgeStep
               minAge={minAge}
               onPass={advance}
-              onBlockedUnder18={() => {}}
-              onDowngrade={(newRole) => {
+              onBlockedUnder18={function() {}}
+              onDowngrade={function(newRole) {
                 onRoleDowngrade(newRole);
               }}
             />

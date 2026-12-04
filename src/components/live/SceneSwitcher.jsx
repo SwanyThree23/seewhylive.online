@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Camera, Monitor, Layout, Pause, Sunrise, Sunset, ChevronDown, ChevronUp } from 'lucide-react';
 
-const SCENES = [
+var SCENES = [
   { id: 'camera', label: 'Camera Only', icon: Camera, desc: 'Webcam full view' },
   { id: 'screen', label: 'Screen Share', icon: Monitor, desc: 'Desktop/app share' },
   { id: 'pip', label: 'Cam + Screen', icon: Layout, desc: 'Picture-in-picture' },
@@ -12,19 +12,19 @@ const SCENES = [
 ];
 
 export default function SceneSwitcher({ activeScene, onSceneChange }) {
-  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('scene_switcher_collapsed') === 'true'; } catch { return false; } });
-  const [brbMessage, setBrbMessage] = useState(() => {
+  var [collapsed, setCollapsed] = useState(function() { try { return localStorage.getItem('scene_switcher_collapsed') === 'true'; } catch { return false; } });
+  var [brbMessage, setBrbMessage] = useState(function() {
     try { return localStorage.getItem('swl_brb_msg') || 'Be Right Back!'; } catch { return 'Be Right Back!'; }
   });
 
-  useEffect(() => {
+  useEffect(function() {
     try { localStorage.setItem('swl_scene', activeScene || ''); } catch {}
   }, [activeScene]);
 
   return (
     <div className="bg-[rgba(3,3,10,0.9)] border border-[rgba(255,184,0,0.2)] rounded-xl overflow-hidden" style={{ backdropFilter: 'blur(12px)' }}>
       <button
-        onClick={() => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem('scene_switcher_collapsed', String(n)); } catch {} }}
+        onClick={function() { var n = !collapsed; setCollapsed(n); try { localStorage.setItem('scene_switcher_collapsed', String(n)); } catch {} }}
         className="w-full px-3 py-2 flex items-center justify-between hover:bg-white/5"
       >
         <span className="text-xs font-semibold text-[#FFB800] uppercase tracking-wider">Scene Switcher</span>
@@ -34,9 +34,9 @@ export default function SceneSwitcher({ activeScene, onSceneChange }) {
       {!collapsed && (
         <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} className="overflow-hidden px-3 pb-3 space-y-2">
           <div className="grid grid-cols-2 gap-1.5">
-            {SCENES.map((scene) => {
-              const Icon = scene.icon;
-              const isActive = activeScene === scene.id;
+            {SCENES.map(function(scene) {
+              var Icon = scene.icon;
+              var isActive = activeScene === scene.id;
               return (
                 <motion.button
                   key={scene.id}
@@ -71,7 +71,7 @@ export default function SceneSwitcher({ activeScene, onSceneChange }) {
                 <p className="text-[10px] text-white/50">BRB Message</p>
                 <input
                   value={brbMessage}
-                  onChange={(e) => {
+                  onChange={function(e) {
                     setBrbMessage(e.target.value);
                     try { localStorage.setItem('swl_brb_msg', e.target.value); } catch {}
                   }}

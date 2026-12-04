@@ -30,25 +30,25 @@ var AUDIO_PRESETS = [
 ];
 
 export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSettingsChange, stream }) {
-  var [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('eam_collapsed') === 'true'; } catch { return false; } });
-  var [preset, setPreset] = useState(() => { try { return localStorage.getItem('eam_preset') || 'normal'; } catch { return 'normal'; } });
-  var [gain, setGain] = useState(() => { try { const s = localStorage.getItem('eam_gain'); return s ? [Number(s)] : [100]; } catch { return [100]; } });
-  var [noiseSuppression, setNoiseSuppression] = useState(() => { try { return localStorage.getItem('eam_noise') !== 'false'; } catch { return true; } });
-  var [echoCancellation, setEchoCancellation] = useState(() => { try { return localStorage.getItem('eam_echo') !== 'false'; } catch { return true; } });
-  var [speakerMuted,   setSpeakerMuted]   = useState(() => { try { return localStorage.getItem('eam_speaker_muted') === 'true'; } catch { return false; } });
-  var [bgMusic,        setBgMusic]        = useState(() => { try { return localStorage.getItem('eam_bg_music') || 'none'; } catch { return 'none'; } });
-  var [bgMusicVol,     setBgMusicVol]     = useState(() => { try { const s = localStorage.getItem('eam_bg_vol'); return s ? [Number(s)] : [70]; } catch { return [70]; } });
+  var [collapsed, setCollapsed] = useState(function() { try { return localStorage.getItem('eam_collapsed') === 'true'; } catch { return false; } });
+  var [preset, setPreset] = useState(function() { try { return localStorage.getItem('eam_preset') || 'normal'; } catch { return 'normal'; } });
+  var [gain, setGain] = useState(function() { try { var s = localStorage.getItem('eam_gain'); return s ? [Number(s)] : [100]; } catch { return [100]; } });
+  var [noiseSuppression, setNoiseSuppression] = useState(function() { try { return localStorage.getItem('eam_noise') !== 'false'; } catch { return true; } });
+  var [echoCancellation, setEchoCancellation] = useState(function() { try { return localStorage.getItem('eam_echo') !== 'false'; } catch { return true; } });
+  var [speakerMuted,   setSpeakerMuted]   = useState(function() { try { return localStorage.getItem('eam_speaker_muted') === 'true'; } catch { return false; } });
+  var [bgMusic,        setBgMusic]        = useState(function() { try { return localStorage.getItem('eam_bg_music') || 'none'; } catch { return 'none'; } });
+  var [bgMusicVol,     setBgMusicVol]     = useState(function() { try { var s = localStorage.getItem('eam_bg_vol'); return s ? [Number(s)] : [70]; } catch { return [70]; } });
   var [vuLevels,       setVuLevels]       = useState([0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02]);
-  var [mono,           setMono]           = useState(() => { try { return localStorage.getItem('eam_mono') === 'true'; } catch { return false; } });
-  var [reverb,         setReverb]         = useState(() => { try { return localStorage.getItem('eam_reverb') === 'true'; } catch { return false; } });
-  var [stereoEnhance,  setStereoEnhance]  = useState(() => { try { return localStorage.getItem('eam_stereo') === 'true'; } catch { return false; } });
-  var [showAdvanced,   setShowAdvanced]   = useState(() => { try { return localStorage.getItem('eam_show_adv') === 'true'; } catch { return false; } });
+  var [mono,           setMono]           = useState(function() { try { return localStorage.getItem('eam_mono') === 'true'; } catch { return false; } });
+  var [reverb,         setReverb]         = useState(function() { try { return localStorage.getItem('eam_reverb') === 'true'; } catch { return false; } });
+  var [stereoEnhance,  setStereoEnhance]  = useState(function() { try { return localStorage.getItem('eam_stereo') === 'true'; } catch { return false; } });
+  var [showAdvanced,   setShowAdvanced]   = useState(function() { try { return localStorage.getItem('eam_show_adv') === 'true'; } catch { return false; } });
   var [peakLevel,      setPeakLevel]      = useState(0);
-  var [bass,           setBass]           = useState(() => { try { const s = localStorage.getItem('eam_bass'); return s ? Number(s) : 0; } catch { return 0; } });
-  var [treble,         setTreble]         = useState(() => { try { const s = localStorage.getItem('eam_treble'); return s ? Number(s) : 0; } catch { return 0; } });
+  var [bass,           setBass]           = useState(function() { try { var s = localStorage.getItem('eam_bass'); return s ? Number(s) : 0; } catch { return 0; } });
+  var [treble,         setTreble]         = useState(function() { try { var s = localStorage.getItem('eam_treble'); return s ? Number(s) : 0; } catch { return 0; } });
 
   // Real AudioContext VU analysis from the mic stream
-  useEffect(() => {
+  useEffect(function() {
     if (!stream || micMuted) {
       setVuLevels(Array(8).fill(0.02));
       return;
@@ -61,11 +61,11 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
       analyser.fftSize = 256;
       src.connect(analyser);
       var buf = new Uint8Array(analyser.frequencyBinCount);
-      var tick = () => {
+      var tick = function() {
         analyser.getByteFrequencyData(buf);
         var bands = 8;
         var size = Math.floor(buf.length / bands);
-        setVuLevels(Array.from({ length: bands }, (_, i) => {
+        setVuLevels(Array.from({ length: bands }, function(_, i) {
           var slice = buf.slice(i * size, i * size + size);
           return slice.reduce((a, b) => a + b, 0) / (size * 255);
         }));
@@ -73,10 +73,10 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
       };
       tick();
     } catch {}
-    return () => { cancelAnimationFrame(raf); ctx?.close().catch(() => {}); };
+    return function() { cancelAnimationFrame(raf); (ctx && ctx.close)().catch(function() {}); };
   }, [stream, micMuted]);
 
-  var handlePresetChange = (presetId) => {
+  var handlePresetChange = function(presetId) {
     setPreset(presetId);
     try { localStorage.setItem('eam_preset', presetId); } catch {}
     var p = AUDIO_PRESETS.find(x => x.id === presetId);
@@ -87,7 +87,7 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
     }
   };
 
-  useEffect(() => {
+  useEffect(function() {
     onAudioSettingsChange?.({
       gain: gain[0],
       noiseSuppression,
@@ -107,14 +107,14 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
   var isClipping = avgLevel > 0.9;
 
   // Peak hold: update peak upward immediately, decay slowly
-  useEffect(() => {
+  useEffect(function() {
     setPeakLevel(prev => avgLevel > prev ? avgLevel : Math.max(0, prev - 0.015));
   }, [avgLevel]);
 
   return (
     <div className="bg-[rgba(3,3,10,0.9)] border border-[rgba(255,184,0,0.2)] rounded-xl overflow-hidden" style={{ backdropFilter: 'blur(12px)' }}>
       <button
-        onClick={() => { const next = !collapsed; setCollapsed(next); try { localStorage.setItem('eam_collapsed', String(next)); } catch {} }}
+        onClick={function() { var next = !collapsed; setCollapsed(next); try { localStorage.setItem('eam_collapsed', String(next)); } catch {} }}
         className="w-full px-3 py-2 flex items-center justify-between hover:bg-white/5"
       >
         <div className="flex items-center gap-2">
@@ -182,7 +182,7 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
               {micMuted ? 'Unmute' : 'Live'} (M)
             </button>
             <button
-              onClick={() => { const n = !speakerMuted; setSpeakerMuted(n); try { localStorage.setItem('eam_speaker_muted', String(n)); } catch {} }}
+              onClick={function() { var n = !speakerMuted; setSpeakerMuted(n); try { localStorage.setItem('eam_speaker_muted', String(n)); } catch {} }}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all ${
                 speakerMuted
                   ? 'bg-gray-800 border border-gray-600 text-gray-400'
@@ -220,22 +220,22 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
               <p className="text-[10px] text-white/40">Input Gain</p>
               <p className="text-[10px] font-mono text-[#FFB800]">{gain[0]}%</p>
             </div>
-            <input type="range" value={gain[0]} onChange={e => { const v = +e.target.value; setGain([v]); try { localStorage.setItem('eam_gain', String(v)); } catch {} }} min={0} max={200} step={5} style={{ width: '100%', accentColor: '#FFB800' }} />
+            <input type="range" value={gain[0]} onChange={function(e) { var v = +e.target.value; setGain([v]); try { localStorage.setItem('eam_gain', String(v)); } catch {} }} min={0} max={200} step={5} style={{ width: '100%', accentColor: '#FFB800' }} />
           </div>
 
           {/* Smart Toggles */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-white/60">Smart Noise Filter</span>
-              <div onClick={() => { const n = !noiseSuppression; setNoiseSuppression(n); try { localStorage.setItem('eam_noise', String(n)); } catch {} }} style={{ width: 40, height: 22, borderRadius: 99, background: noiseSuppression ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: noiseSuppression ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
+              <div onClick={function() { var n = !noiseSuppression; setNoiseSuppression(n); try { localStorage.setItem('eam_noise', String(n)); } catch {} }} style={{ width: 40, height: 22, borderRadius: 99, background: noiseSuppression ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: noiseSuppression ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-white/60">Echo Cancellation</span>
-              <div onClick={() => { const n = !echoCancellation; setEchoCancellation(n); try { localStorage.setItem('eam_echo', String(n)); } catch {} }} style={{ width: 40, height: 22, borderRadius: 99, background: echoCancellation ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: echoCancellation ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
+              <div onClick={function() { var n = !echoCancellation; setEchoCancellation(n); try { localStorage.setItem('eam_echo', String(n)); } catch {} }} style={{ width: 40, height: 22, borderRadius: 99, background: echoCancellation ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: echoCancellation ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-white/60">Mono Mode (Bandwidth Saver)</span>
-              <div onClick={() => { const n = !mono; setMono(n); try { localStorage.setItem('eam_mono', String(n)); } catch {} }} style={{ width: 40, height: 22, borderRadius: 99, background: mono ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: mono ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
+              <div onClick={function() { var n = !mono; setMono(n); try { localStorage.setItem('eam_mono', String(n)); } catch {} }} style={{ width: 40, height: 22, borderRadius: 99, background: mono ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: mono ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
             </div>
           </div>
 
@@ -244,7 +244,7 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
             <p className="text-[10px] text-white/40 flex items-center gap-1"><Music className="w-3 h-3" /> Background Music</p>
             <MobileSelect
               value={bgMusic}
-              onChange={(v) => { setBgMusic(v); try { localStorage.setItem('eam_bg_music', v); } catch {} }}
+              onChange={function(v) { setBgMusic(v); try { localStorage.setItem('eam_bg_music', v); } catch {} }}
               options={BG_MUSIC.map(m => ({ value: m.id, label: m.label }))}
               placeholder="Select music"
             />
@@ -254,14 +254,14 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
                   <p className="text-[10px] text-white/40">Music Volume</p>
                   <p className="text-[10px] font-mono text-[#FFB800]">{bgMusicVol[0]}%</p>
                 </div>
-                <input type="range" value={bgMusicVol[0]} onChange={e => { const v = +e.target.value; setBgMusicVol([v]); try { localStorage.setItem('eam_bg_vol', String(v)); } catch {} }} min={0} max={100} step={5} style={{ width: '100%', accentColor: '#FFB800' }} />
+                <input type="range" value={bgMusicVol[0]} onChange={function(e) { var v = +e.target.value; setBgMusicVol([v]); try { localStorage.setItem('eam_bg_vol', String(v)); } catch {} }} min={0} max={100} step={5} style={{ width: '100%', accentColor: '#FFB800' }} />
               </div>
             )}
           </div>
 
           {/* Advanced section toggle */}
           <button
-            onClick={() => { const n = !showAdvanced; setShowAdvanced(n); try { localStorage.setItem('eam_show_adv', String(n)); } catch {} }}
+            onClick={function() { var n = !showAdvanced; setShowAdvanced(n); try { localStorage.setItem('eam_show_adv', String(n)); } catch {} }}
             className="w-full text-left text-[10px] text-white/30 flex items-center gap-1 hover:text-white/50 transition-colors"
           >
             <Zap className="w-3 h-3" />
@@ -273,23 +273,23 @@ export default function EnhancedAudioMixer({ micMuted, onMicToggle, onAudioSetti
             <div className="space-y-2 border-t border-white/5 pt-2">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-white/60 flex items-center gap-1"><Radio className="w-3 h-3" /> Reverb</span>
-                <div onClick={() => { const n = !reverb; setReverb(n); try { localStorage.setItem('eam_reverb', String(n)); } catch {} }} style={{ width: 40, height: 22, borderRadius: 99, background: reverb ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: reverb ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
+                <div onClick={function() { var n = !reverb; setReverb(n); try { localStorage.setItem('eam_reverb', String(n)); } catch {} }} style={{ width: 40, height: 22, borderRadius: 99, background: reverb ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: reverb ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-white/60 flex items-center gap-1"><Headphones className="w-3 h-3" /> Stereo Enhance</span>
-                <div onClick={() => { const n = !stereoEnhance; setStereoEnhance(n); try { localStorage.setItem('eam_stereo', String(n)); } catch {} }} style={{ width: 40, height: 22, borderRadius: 99, background: stereoEnhance ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: stereoEnhance ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
+                <div onClick={function() { var n = !stereoEnhance; setStereoEnhance(n); try { localStorage.setItem('eam_stereo', String(n)); } catch {} }} style={{ width: 40, height: 22, borderRadius: 99, background: stereoEnhance ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: stereoEnhance ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
               </div>
               {/* EQ sliders */}
               <div className="space-y-1 pt-1">
                 <p className="text-[9px] text-white/30 uppercase tracking-wider">Equalizer</p>
                 <div className="flex justify-between items-center">
                   <span className="text-[10px] text-white/50 w-10">Bass</span>
-                  <input type="range" value={bass} onChange={e => { const v = +e.target.value; setBass(v); try { localStorage.setItem('eam_bass', String(v)); } catch {} }} min={-12} max={12} step={1} style={{ flex: 1, accentColor: '#FF8C00', margin: '0 8px' }} />
+                  <input type="range" value={bass} onChange={function(e) { var v = +e.target.value; setBass(v); try { localStorage.setItem('eam_bass', String(v)); } catch {} }} min={-12} max={12} step={1} style={{ flex: 1, accentColor: '#FF8C00', margin: '0 8px' }} />
                   <span className="text-[9px] font-mono text-[#FF8C00] w-7 text-right">{bass > 0 ? '+' : ''}{bass}dB</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-[10px] text-white/50 w-10">Treble</span>
-                  <input type="range" value={treble} onChange={e => { const v = +e.target.value; setTreble(v); try { localStorage.setItem('eam_treble', String(v)); } catch {} }} min={-12} max={12} step={1} style={{ flex: 1, accentColor: '#FFB800', margin: '0 8px' }} />
+                  <input type="range" value={treble} onChange={function(e) { var v = +e.target.value; setTreble(v); try { localStorage.setItem('eam_treble', String(v)); } catch {} }} min={-12} max={12} step={1} style={{ flex: 1, accentColor: '#FFB800', margin: '0 8px' }} />
                   <span className="text-[9px] font-mono text-[#FFB800] w-7 text-right">{treble > 0 ? '+' : ''}{treble}dB</span>
                 </div>
               </div>

@@ -50,20 +50,20 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
   });
 
   var { data: pollVotes } = useQuery({
-    queryKey: ['pollVotes', activePoll?.id],
+    queryKey: ['pollVotes', (activePoll && activePoll.id)],
     queryFn: () => activePoll ? base44.entities.PollVote.filter({ poll_id: activePoll.id }) : Promise.resolve([]),
     refetchInterval: 1000,
     enabled: !!activePoll,
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if (polls && polls.length > 0) setActivePoll(polls[0]);
   }, [polls]);
 
   // Countdown timer
-  useEffect(() => {
-    if (!activePoll?.expires_at) return;
-    var interval = setInterval(() => {
+  useEffect(function() {
+    if (!(activePoll && activePoll.expires_at)) return;
+    var interval = setInterval(function() {
       var remaining = Math.max(0, Math.floor((new Date(activePoll.expires_at) - Date.now()) / 1000));
       setTimeRemaining(remaining);
       if (remaining === 0) { closePoll(); clearInterval(interval); }
@@ -72,14 +72,14 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
   }, [activePoll]);
 
   // Auto-dismiss winner banner after 4s
-  useEffect(() => {
+  useEffect(function() {
     if (!winner) return;
     var t = setTimeout(() => setWinner(null), 4000);
     return () => clearTimeout(t);
   }, [winner]);
 
-  var computeWinner = (poll, votes) => {
-    if (!poll?.options || !votes?.length) return null;
+  var computeWinner = function(poll, votes) {
+    if (!(poll && poll.options) || !(votes && votes.length)) return null;
     var counts = poll.options.map((opt, idx) => ({
       label: opt,
       count: votes.filter(v => v.option_index === idx).length,
@@ -89,7 +89,7 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
   };
 
   var createPollMutation = useMutation({
-    mutationFn: async (pollData) => {
+    mutationFn: async function(pollData) {
       var isScheduled = !!pollData.scheduled_at;
       var expiresAt = pollData.timeout_seconds && !isScheduled
         ? new Date(Date.now() + pollData.timeout_seconds * 1000).toISOString()
@@ -113,26 +113,26 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
       });
     },
     onError: () => toast.error('Failed to create poll'),
-    onSuccess: (poll) => {
+    onSuccess: function(poll) {
       queryClient.invalidateQueries({ queryKey: ['polls', roomId] });
       setShowCreate(false);
       setForm(DEFAULT_FORM);
       setSessionPollCount(c => c + 1);
-      toast.success(poll?.status === 'scheduled' ? '📅 Poll scheduled!' : '📊 Poll launched!');
+      toast.success((poll && poll.status) === 'scheduled' ? '📅 Poll scheduled!' : '📊 Poll launched!');
       if (hostId) {
         base44.entities.Activity.create({
           user_id: hostId,
           type: 'milestone',
-          title: `Launched live poll: ${poll?.question || 'Poll'}`,
-        }).catch(() => {});
+          title: `Launched live poll: ${(poll && poll.question) || 'Poll'}`,
+        }).catch(function() {});
       }
     },
   });
 
   var voteMutation = useMutation({
-    mutationFn: async ({ pollId, optionIndex }) => {
+    mutationFn: async function({ pollId, optionIndex }) {
       var user = await base44.auth.me();
-      var existingVote = pollVotes?.find(v => v.poll_id === pollId && v.user_id === user.id);
+      var existingVote = (pollVotes && pollVotes.find)(v => v.poll_id === pollId && v.user_id === user.id);
       if (existingVote && !activePoll.allow_re_vote) return;
       if (existingVote) {
         await base44.entities.PollVote.update(existingVote.id, { option_index: optionIndex });
@@ -142,13 +142,13 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
       setUserVotes(prev => ({ ...prev, [pollId]: optionIndex }));
     },
     onError: () => toast.error('Failed to submit vote'),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pollVotes', activePoll?.id] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pollVotes', (activePoll && activePoll.id)] }),
   });
 
   var closePollMutation = useMutation({
     mutationFn: (pollId) => base44.entities.Poll.update(pollId, { status: 'closed' }),
     onError: () => toast.error('Failed to close poll'),
-    onSuccess: () => {
+    onSuccess: function() {
       var w = computeWinner(activePoll, pollVotes);
       if (w) setWinner(w);
       queryClient.invalidateQueries({ queryKey: ['polls', roomId] });
@@ -156,12 +156,12 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
     },
   });
 
-  var closePoll = () => { if (activePoll) closePollMutation.mutate(activePoll.id); };
+  var closePoll = function() { if (activePoll) closePollMutation.mutate(activePoll.id); };
 
-  var copyResults = () => {
+  var copyResults = function() {
     if (!activePoll || !pollVotes) return;
     var total = pollVotes.length;
-    var lines = activePoll.options.map((opt, idx) => {
+    var lines = activePoll.options.map(function(opt, idx) {
       var count = pollVotes.filter(v => v.option_index === idx).length;
       var pct = total > 0 ? Math.round((count / total) * 100) : 0;
       return `${opt}: ${count} votes (${pct}%)`;
@@ -170,25 +170,25 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
     navigator.clipboard.writeText(text).then(() => toast.success('Results copied!')).catch(() => toast.error('Copy failed'));
   };
 
-  var applyTemplate = (tpl) => {
+  var applyTemplate = function(tpl) {
     setForm({ ...DEFAULT_FORM, ...tpl });
     setShowCreate(true);
   };
 
-  var voteStats = activePoll?.options.map((opt, idx) => {
-    var count = pollVotes?.filter(v => v.option_index === idx).length || 0;
-    var total = pollVotes?.length || 0;
+  var voteStats = (activePoll && activePoll.options).map(function(opt, idx) {
+    var count = (pollVotes && pollVotes.filter)(v => v.option_index === idx).length || 0;
+    var total = (pollVotes && pollVotes.length) || 0;
     return { name: opt, value: count, percentage: total > 0 ? (count / total) * 100 : 0 };
   }) || [];
 
-  var formatTime = (seconds) => {
+  var formatTime = function(seconds) {
     if (!seconds && seconds !== 0) return 'No limit';
     var mins = Math.floor(seconds / 60);
     var secs = seconds % 60;
     return mins > 0 ? `${mins}:${secs.toString().padStart(2, '0')}` : `${secs}s`;
   };
 
-  var renderVoteOptions = () => {
+  var renderVoteOptions = function() {
     if (activePoll.type === 'rating') {
       return (
         <div className="flex gap-2 justify-center py-2">
@@ -209,7 +209,7 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
     if (activePoll.type === 'reaction') {
       return (
         <div className="flex gap-3 justify-center py-2">
-          {activePoll.options.map((emoji, idx) => {
+          {activePoll.options.map(function(emoji, idx) {
             var count = voteStats[idx]?.value || 0;
             var selected = userVotes[activePoll.id] === idx;
             return (
@@ -444,7 +444,7 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
                 </label>
 
                 <button
-                  onClick={() => {
+                  onClick={function() {
                     if (!form.question.trim()) { toast.error('Add a question'); return; }
                     if (form.type === 'choice' && form.options.filter(Boolean).length < 2) { toast.error('Need at least 2 options'); return; }
                     createPollMutation.mutate(form);
@@ -527,7 +527,7 @@ export default function EnhancedPollingSystem({ roomId, hostId, isHost }) {
           )}
 
           {/* Total votes */}
-          <p className="text-[10px] text-white/30 text-right">{pollVotes?.length || 0} votes</p>
+          <p className="text-[10px] text-white/30 text-right">{(pollVotes && pollVotes.length) || 0} votes</p>
         </motion.div>
       )}
     </div>

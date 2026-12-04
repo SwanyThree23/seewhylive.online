@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlignLeft, Plus, X, Eye, EyeOff, ChevronDown, ChevronUp, Rss } from 'lucide-react';
 
-const G = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const LAYER_STYLES = [
+var LAYER_STYLES = [
   { id: 'breaking',  label: 'Breaking News',  hint: 'Red badge + gold text bar' },
   { id: 'nametag',   label: 'Name Tag',        hint: 'Identity box (Name | Title)' },
   { id: 'ticker',    label: 'Scroll Ticker',   hint: 'Continuous bottom scroll' },
@@ -13,7 +13,7 @@ const LAYER_STYLES = [
   { id: 'subtitle',  label: 'Subtitle',        hint: 'Centered caption bar' },
 ];
 
-const PRESETS = [
+var PRESETS = [
   { label: 'Breaking Live',    style: 'breaking', text: '🔴 LIVE NOW — SeeWhyLIVE Broadcasting',                     color: '#FFB800' },
   { label: 'Guest Intro',      style: 'nametag',  text: 'Guest Name | Creator & Influencer',                         color: '#FFB800' },
   { label: 'News Ticker',      style: 'ticker',   text: '📢 Follow for more content • Join the community • Like & Share • Subscribe for exclusives', color: '#FFB800' },
@@ -21,8 +21,8 @@ const PRESETS = [
   { label: 'Q&A Session',      style: 'subtitle', text: 'Drop your questions in the chat 👇',                        color: '#FFB800' },
 ];
 
-let _layerId = 0;
-const nextId = () => `layer_${++_layerId}_${Date.now()}`;
+var _layerId = 0;
+var nextId = () => `layer_${++_layerId}_${Date.now()}`;
 
 // ── Overlay renderers ────────────────────────────────────────────────────────
 
@@ -44,7 +44,7 @@ function BreakingNewsBanner({ text, color }) {
 }
 
 function NameTagBanner({ text, color }) {
-  const [name, title] = text.split('|').map(s => s.trim());
+  var [name, title] = text.split('|').map(s => s.trim());
   return (
     <div style={{
       position: 'absolute', bottom: '12%', left: 28,
@@ -125,7 +125,7 @@ function SubtitleBanner({ text, color }) {
 
 // Render the correct banner type
 function LayerRenderer({ layer }) {
-  const props = { text: layer.text, color: layer.color };
+  var props = { text: layer.text, color: layer.color };
   return (
     <AnimatePresence>
       {layer.visible && (
@@ -151,7 +151,7 @@ function LayerRenderer({ layer }) {
 // ── Mini preview (scaled 16:9 box) ──────────────────────────────────────────
 
 function MiniPreview({ layers }) {
-  const visible = layers.filter(l => l.visible);
+  var visible = layers.filter(function(l) { return l.visible; });
   if (!visible.length) return null;
   return (
     <div style={{
@@ -172,8 +172,8 @@ function MiniPreview({ layers }) {
 // ── Layer row in control panel ───────────────────────────────────────────────
 
 function LayerRow({ layer, onUpdate, onRemove }) {
-  const [editing, setEditing] = useState(false);
-  const styleDef = LAYER_STYLES.find(s => s.id === layer.style);
+  var [editing, setEditing] = useState(false);
+  var styleDef = LAYER_STYLES.find(function(s) { return s.id === layer.style; });
 
   return (
     <div className="rounded-lg overflow-hidden" style={{ border: `1px solid ${layer.visible ? `${layer.color}35` : 'rgba(255,255,255,0.07)'}`, background: 'rgba(3,3,10,0.7)' }}>
@@ -181,7 +181,7 @@ function LayerRow({ layer, onUpdate, onRemove }) {
       <div className="flex items-center gap-2 px-2.5 py-2">
         <div className="w-2 h-2 rounded-full flex-shrink-0 transition-colors" style={{ background: layer.visible ? layer.color : 'rgba(255,255,255,0.2)' }} />
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] font-black truncate" style={{ ...T, color: layer.visible ? '#fff' : 'rgba(255,255,255,0.35)' }}>{styleDef?.label}</p>
+          <p className="text-[11px] font-black truncate" style={{ ...T, color: layer.visible ? '#fff' : 'rgba(255,255,255,0.35)' }}>{(styleDef && styleDef.label)}</p>
           <p className="text-[9px] text-white/25 truncate" style={T}>{layer.text}</p>
         </div>
         <button onClick={() => setEditing(e => !e)}
@@ -272,53 +272,53 @@ function Overlay({ layers = [] }) {
 }
 
 export default function NewsBlockOverlay({ onLayersChange, collapsed: initCollapsed = false }) {
-  const [collapsed, setCollapsed]   = useState(() => { try { return localStorage.getItem('newsblock_collapsed') === 'true'; } catch { return initCollapsed; } });
-  const [layers, setLayers]         = useState([]);
-  const [showPresets, setShowPresets] = useState(false);
+  var [collapsed, setCollapsed]   = useState(function() { try { return localStorage.getItem('newsblock_collapsed') === 'true'; } catch { return initCollapsed; } });
+  var [layers, setLayers]         = useState([]);
+  var [showPresets, setShowPresets] = useState(false);
 
-  const update = (id, patch) => {
-    setLayers(prev => {
-      const next = prev.map(l => l.id === id ? { ...l, ...patch } : l);
+  var update = function(id, patch) {
+    setLayers(function(prev) {
+      var next = prev.map(l => l.id === id ? { ...l, ...patch } : l);
       onLayersChange?.(next);
       return next;
     });
   };
 
-  const remove = (id) => {
-    setLayers(prev => {
-      const next = prev.filter(l => l.id !== id);
+  var remove = function(id) {
+    setLayers(function(prev) {
+      var next = prev.filter(function(l) { return l.id !== id; });
       onLayersChange?.(next);
       return next;
     });
   };
 
-  const addFromPreset = (preset) => {
+  var addFromPreset = function(preset) {
     if (layers.length >= 3) return;
-    const layer = { id: nextId(), style: preset.style, text: preset.text, color: preset.color, visible: true };
-    setLayers(prev => {
-      const next = [...prev, layer];
+    var layer = { id: nextId(), style: preset.style, text: preset.text, color: preset.color, visible: true };
+    setLayers(function(prev) {
+      var next = [...prev, layer];
       onLayersChange?.(next);
       return next;
     });
     setShowPresets(false);
   };
 
-  const addBlank = () => {
+  var addBlank = function() {
     if (layers.length >= 3) return;
-    const layer = { id: nextId(), style: 'nametag', text: 'Name | Title', color: G, visible: true };
-    setLayers(prev => {
-      const next = [...prev, layer];
+    var layer = { id: nextId(), style: 'nametag', text: 'Name | Title', color: G, visible: true };
+    setLayers(function(prev) {
+      var next = [...prev, layer];
       onLayersChange?.(next);
       return next;
     });
   };
 
-  const visibleCount = layers.filter(l => l.visible).length;
+  var visibleCount = layers.filter(function(l) { return l.visible; }).length;
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ background: 'rgba(3,3,10,0.9)', border: '1px solid rgba(255,184,0,0.18)', backdropFilter: 'blur(12px)' }}>
       {/* Header */}
-      <button onClick={() => setCollapsed(c => { const n = !c; try { localStorage.setItem('newsblock_collapsed', String(n)); } catch {} return n; })} className="w-full px-3 py-2 flex items-center justify-between hover:bg-white/5 transition-colors">
+      <button onClick={() => setCollapsed(function(c) { var n = !c; try { localStorage.setItem('newsblock_collapsed', String(n)); } catch {} return n; })} className="w-full px-3 py-2 flex items-center justify-between hover:bg-white/5 transition-colors">
         <div className="flex items-center gap-2">
           <AlignLeft className="w-3 h-3" style={{ color: G }} />
           <span className="text-[11px] font-black uppercase tracking-wider" style={{ ...T, color: G }}>News Block</span>
@@ -377,7 +377,7 @@ export default function NewsBlockOverlay({ onLayersChange, collapsed: initCollap
                           <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: p.color }} />
                           <div className="flex-1 min-w-0">
                             <p className="text-[10px] font-black text-white/80" style={T}>{p.label}</p>
-                            <p className="text-[9px] text-white/30 truncate">{LAYER_STYLES.find(s => s.id === p.style)?.hint}</p>
+                            <p className="text-[9px] text-white/30 truncate">{LAYER_STYLES.find(function(s) { return s.id === p.style; })?.hint}</p>
                           </div>
                         </button>
                       ))}

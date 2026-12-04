@@ -29,7 +29,7 @@ export default function GlobalChatWidget() {
   var [minimized, setMinimized] = useState(false);
   var [messages, setMessages] = useState([]);
   var [input, setInput] = useState('');
-  var [lang, setLang] = useState(() => { try { return localStorage.getItem('gcw_lang') || 'en'; } catch { return 'en'; } });
+  var [lang, setLang] = useState(function() { try { return localStorage.getItem('gcw_lang') || 'en'; } catch { return 'en'; } });
   var [showLangPicker, setShowLangPicker] = useState(false);
   var [showEmoji, setShowEmoji] = useState(false);
   var [translating, setTranslating] = useState(false);
@@ -50,11 +50,11 @@ export default function GlobalChatWidget() {
     refetchInterval: open ? 8000 : false,
   });
 
-  useEffect(() => { setMessages((rawMessages || []).slice(-100)); }, [rawMessages]);
+  useEffect(function() { setMessages((rawMessages || []).slice(-100)); }, [rawMessages]);
 
-  useEffect(() => {
-    var unsub = base44.entities.Message.subscribe((event) => {
-      if (event.data?.room_id !== GLOBAL_ROOM) return;
+  useEffect(function() {
+    var unsub = base44.entities.Message.subscribe(function(event) {
+      if (event.data && event.data.room_id !== GLOBAL_ROOM) return;
       if (event.type === 'create') {
         setMessages(prev => [...prev.slice(-99), event.data]);
         if (!open) setUnread(u => u + 1);
@@ -63,10 +63,10 @@ export default function GlobalChatWidget() {
     return unsub;
   }, [open]);
 
-  useEffect(() => {
+  useEffect(function() {
     if (open) {
       setUnread(0);
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+      setTimeout(() => bottomRef.current && bottomRef.current.scrollIntoView({ behavior: 'smooth' }), 100);
     }
   }, [open, messages]);
 
@@ -75,7 +75,7 @@ export default function GlobalChatWidget() {
     onError: () => toast.error('Failed to send message.'),
   });
 
-  var sendMessage = useCallback(async () => {
+  var sendMessage = useCallback(async function() {
     var trimmed = input.trim();
     if (!trimmed || !user) return;
 
@@ -101,10 +101,10 @@ export default function GlobalChatWidget() {
       metadata: { lang },
     });
     setInput('');
-    inputRef.current?.focus();
+    inputRef.current && inputRef.current.focus();
   }, [input, user, lang]);
 
-  var translateMessage = async (msg) => {
+  var translateMessage = async function(msg) {
     if (lang === 'en') return;
     setTranslating(true);
     try {
@@ -125,7 +125,7 @@ export default function GlobalChatWidget() {
       <motion.button
         initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1, type: 'spring' }}
         whileTap={{ scale: 0.9 }}
-        onClick={() => { setOpen(true); setMinimized(false); }}
+        onClick={function() { setOpen(true); setMinimized(false); }}
         aria-label="Open global chat"
         className="fixed bottom-32 left-4 z-40 w-13 h-13 flex items-center justify-center rounded-2xl shadow-xl md:bottom-10"
         style={{ width: 52, height: 52, background: 'linear-gradient(135deg, #2C1810, #B37F00)', border: '1px solid rgba(255,184,0,0.35)', boxShadow: '0 4px 20px rgba(0,0,0,0.5)' }}>
@@ -185,7 +185,7 @@ export default function GlobalChatWidget() {
                         className="absolute right-0 top-9 z-10 rounded-2xl overflow-hidden shadow-2xl"
                         style={{ background: 'rgba(7,7,15,0.99)', border: '1px solid rgba(255,184,0,0.2)', width: 180, maxHeight: 280, overflowY: 'auto' }}>
                         {LANGUAGES.map(l => (
-                          <button key={l.code} onClick={() => { setLang(l.code); setShowLangPicker(false); try { localStorage.setItem('gcw_lang', l.code); } catch {} }}
+                          <button key={l.code} onClick={function() { setLang(l.code); setShowLangPicker(false); try { localStorage.setItem('gcw_lang', l.code); } catch {} }}
                             className="w-full flex items-center gap-2 px-3 py-2 text-xs transition-all"
                             style={{ background: lang === l.code ? 'rgba(255,184,0,0.1)' : 'transparent', color: lang === l.code ? '#FFB800' : 'rgba(255,255,255,0.6)' }}>
                             <span className="text-base">{l.flag}</span>
@@ -225,9 +225,9 @@ export default function GlobalChatWidget() {
                       </p>
                     </div>
                   )}
-                  {messages.map((msg) => {
-                    var isMe = msg.user_id === user?.id;
-                    var msgLang = msg.metadata?.lang;
+                  {messages.map(function(msg) {
+                    var isMe = msg.user_id === (user && user.id);
+                    var msgLang = msg.metadata && msg.metadata.lang;
                     return (
                       <div key={msg.id} className={`flex gap-2 ${isMe ? 'flex-row-reverse' : ''}`}>
                         <div className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-black mt-1"
@@ -272,7 +272,7 @@ export default function GlobalChatWidget() {
                       className="px-3 pb-1 grid grid-cols-6 gap-1"
                       style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                       {EMOJIS.map(e => (
-                        <button key={e} onClick={() => { setInput(p => p + e); setShowEmoji(false); }}
+                        <button key={e} onClick={function() { setInput(p => p + e); setShowEmoji(false); }}
                           className="text-xl py-1 rounded-xl text-center active:scale-90 transition-transform hover:bg-white/5">
                           {e}
                         </button>
@@ -295,7 +295,7 @@ export default function GlobalChatWidget() {
                         ref={inputRef}
                         value={input}
                         onChange={e => setInput(e.target.value.slice(0, 200))}
-                        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); sendMessage(); } }}
+                        onKeyDown={function(e) { if (e.key === 'Enter') { e.preventDefault(); sendMessage(); } }}
                         placeholder={`Chat in ${selectedLang.label}…`}
                         className="w-full rounded-xl px-3 h-10 text-sm text-white placeholder:text-white/25 outline-none"
                         style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', fontSize: 14 }}

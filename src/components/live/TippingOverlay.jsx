@@ -3,9 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Gift } from 'lucide-react';
 
-const G = '#FFB800';
+var G = '#FFB800';
 
-const TIP_TIERS = [
+var TIP_TIERS = [
   { amount: 5, label: '$5', emoji: '🍕' },
   { amount: 10, label: '$10', emoji: '🎁' },
   { amount: 25, label: '$25', emoji: '🌟' },
@@ -14,12 +14,12 @@ const TIP_TIERS = [
 ];
 
 export default function TippingOverlay({ roomId, creatorId, isVisible = true }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [selectedAmount, setSelectedAmount] = useState(null);
-  const [customAmount, setCustomAmount] = useState('');
-  const [processing, setProcessing] = useState(false);
+  var [isOpen, setIsOpen] = useState(false);
+  var [selectedAmount, setSelectedAmount] = useState(null);
+  var [customAmount, setCustomAmount] = useState('');
+  var [processing, setProcessing] = useState(false);
 
-  const handleTip = async (amount) => {
+  var handleTip = async function(amount) {
     setProcessing(true);
     try {
       await base44.entities.Transaction.create({
@@ -36,7 +36,7 @@ export default function TippingOverlay({ roomId, creatorId, isVisible = true }) 
       
       // Show celebration
       setSelectedAmount(amount);
-      setTimeout(() => {
+      setTimeout(function() {
         setIsOpen(false);
         setSelectedAmount(null);
       }, 2000);

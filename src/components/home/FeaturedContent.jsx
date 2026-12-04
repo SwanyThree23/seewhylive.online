@@ -4,14 +4,14 @@ import { Link } from 'react-router-dom';
 import { Play, ExternalLink, Users, Mic, Tv2, ChevronRight } from 'lucide-react';
 import { createPageUrl } from '../../utils';
 
-const G       = '#FFB800';
-const CRIMSON = '#FF1564';
-const PINK    = '#FF2040';
-const TEAL    = '#FF8C00';
-const T       = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G       = '#FFB800';
+var CRIMSON = '#FF1564';
+var PINK    = '#FF2040';
+var TEAL    = '#FF8C00';
+var T       = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 /* ─── Partner channel definitions ───────────────────────────────────────── */
-export const PARTNER_CHANNELS = [
+export var PARTNER_CHANNELS = [
   {
     id: 'aiversepodcast',
     name: 'A.I. Verse Podcast',
@@ -34,7 +34,7 @@ export const PARTNER_CHANNELS = [
 ];
 
 /* ─── Curated featured videos ───────────────────────────────────────────── */
-export const FEATURED_VIDEOS = [
+export var FEATURED_VIDEOS = [
   {
     id: 'cDkr2u40oJc',
     title: 'Talking Social Audio & Livestream',
@@ -93,7 +93,7 @@ export const FEATURED_VIDEOS = [
 
 /* ─── PartnerChannelChip ─────────────────────────────────────────────────── */
 function PartnerChannelChip({ channel }) {
-  const Icon = channel.icon;
+  var Icon = channel.icon;
   return (
     <a
       href={channel.url}
@@ -130,12 +130,12 @@ function PartnerChannelChip({ channel }) {
 
 /* ─── FeaturedVideoCard ──────────────────────────────────────────────────── */
 function FeaturedVideoCard({ video }) {
-  const [imgErr, setImgErr] = useState(false);
-  const thumb = imgErr
+  var [imgErr, setImgErr] = useState(false);
+  var thumb = imgErr
     ? null
     : `https://img.youtube.com/vi/${video.id}/hqdefault.jpg`;
-  const ytUrl = `https://www.youtube.com/watch?v=${video.id}`;
-  const wpUrl = `${createPageUrl('WatchParty')}?videoUrl=${encodeURIComponent(ytUrl)}&title=${encodeURIComponent(video.title + ' — Watch Party')}`;
+  var ytUrl = `https://www.youtube.com/watch?v=${video.id}`;
+  var wpUrl = `${createPageUrl('WatchParty')}?videoUrl=${encodeURIComponent(ytUrl)}&title=${encodeURIComponent(video.title + ' — Watch Party')}`;
 
   return (
     <motion.div
@@ -227,9 +227,9 @@ function FeaturedVideoCard({ video }) {
 
 /* ─── FeaturedContentSection — exported default ──────────────────────────── */
 export default function FeaturedContentSection() {
-  const [activeChannel, setActiveChannel] = useState('all');
+  var [activeChannel, setActiveChannel] = useState('all');
 
-  const filtered = activeChannel === 'all'
+  var filtered = activeChannel === 'all'
     ? FEATURED_VIDEOS
     : FEATURED_VIDEOS.filter(v => v.channelId === activeChannel);
 
@@ -261,8 +261,8 @@ export default function FeaturedContentSection() {
           { id: 'all', label: 'All' },
           { id: 'aiversepodcast', label: 'A.I. Verse' },
           { id: 'dominoentertainment', label: 'Domino' },
-        ].map(tab => {
-          const isActive = activeChannel === tab.id;
+        ].map(function(tab) {
+          var isActive = activeChannel === tab.id;
           return (
             <button
               key={tab.id}
@@ -282,7 +282,7 @@ export default function FeaturedContentSection() {
       {/* Horizontal video scroll */}
       <div style={{ display: 'flex', gap: 12, paddingLeft: 16, paddingRight: 16, overflowX: 'auto' }}
         className="scrollbar-hide">
-        {filtered.map((video, i) => (
+        {filtered.map(function(video, i) { return (
           <motion.div
             key={video.id}
             initial={{ opacity: 0, x: 20 }}
@@ -291,7 +291,7 @@ export default function FeaturedContentSection() {
           >
             <FeaturedVideoCard video={video} />
           </motion.div>
-        ))}
+        ); })}
       </div>
     </div>
   );

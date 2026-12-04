@@ -9,13 +9,13 @@ const BG = 'rgba(3,3,10,0.95)';
 const T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function CopyBtn({ value, label }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    navigator.clipboard.writeText(value).then(() => {
+  var [copied, setCopied] = useState(false);
+  var copy = function() {
+    navigator.clipboard.writeText(value).then(function() {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      toast.success(`${label} copied!`);
-    }).catch(() => toast.error('Copy failed.'));
+      setTimeout(function() { setCopied(false); }, 2000);
+      toast.success(label + ' copied!');
+    }).catch(function() { toast.error('Copy failed.'); });
   };
   return (
     <button
@@ -31,10 +31,10 @@ function CopyBtn({ value, label }) {
 }
 
 export default function GuestConnector({ roomId, roomName = 'SeeWhy Studio' }) {
-  const [showPanel, setShowPanel] = useState(false);
-  const [tab, setTab] = useState(() => { try { return localStorage.getItem('connector_tab') || 'invite'; } catch { return 'invite'; } });
+  var [showPanel, setShowPanel] = useState(false);
+  var [tab, setTab] = useState(function() { try { return localStorage.getItem('connector_tab') || 'invite'; } catch(e) { return 'invite'; } });
 
-  const rSlug = roomId?.slice(0, 8) || 'DEMO';
+  var rSlug = (roomId ? roomId.slice(0, 8) : null) || 'DEMO';
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online';
 
   // Native SeeWhy guest join URL (the primary invite link guests click)

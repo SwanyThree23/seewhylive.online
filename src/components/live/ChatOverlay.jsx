@@ -4,11 +4,11 @@ import { Send, SmilePlus, X, Shield, User, Star } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
-const EMOJI_REACTIONS = ['👍', '❤️', '🔥', '😂', '🤔', '✨', '🎉', '💯'];
-const MAX_CHARS = 200;
+var EMOJI_REACTIONS = ['👍', '❤️', '🔥', '😂', '🤔', '✨', '🎉', '💯'];
+var MAX_CHARS = 200;
 
 function highlightMentions(text) {
-  const parts = text.split(/(@\w+)/g);
+  var parts = text.split(/(@\w+)/g);
   return parts.map((part, i) =>
     part.startsWith('@')
       ? <span key={i} className="font-bold" style={{ color: '#FFB800' }}>{part}</span>
@@ -45,9 +45,9 @@ function MessageTypeBadge({ msg }) {
 }
 
 function ChatMessage({ msg, i }) {
-  const isSuperChat  = msg.is_super_chat || msg.transaction_type === 'super_chat';
-  const isSystem     = msg.type === 'system';
-  const hasMention   = msg.content?.includes('@');
+  var isSuperChat  = msg.is_super_chat || msg.transaction_type === 'super_chat';
+  var isSystem     = msg.type === 'system';
+  var hasMention   = msg.content && msg.content.includes('@');
 
   return (
     <motion.div
@@ -87,7 +87,7 @@ function ChatMessage({ msg, i }) {
             <MessageTypeBadge msg={msg} />
             {isSuperChat && msg.amount > 0 && (
               <span className="text-[10px] font-black font-mono" style={{ color: '#00FF88' }}>
-                ${msg.amount?.toFixed(2)}
+                ${msg.amount && msg.amount.toFixed(2)}
               </span>
             )}
           </div>
@@ -101,36 +101,36 @@ function ChatMessage({ msg, i }) {
 }
 
 export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
-  const [messages, setMessages]         = useState([]);
-  const [inputValue, setInputValue]     = useState('');
-  const [showEmojis, setShowEmojis]     = useState(false);
-  const [recentReactions, setRecentReactions] = useState({});
-  const [charWarning, setCharWarning]   = useState(false);
-  const messagesEndRef = useRef(null);
+  var [messages, setMessages]         = useState([]);
+  var [inputValue, setInputValue]     = useState('');
+  var [showEmojis, setShowEmojis]     = useState(false);
+  var [recentReactions, setRecentReactions] = useState({});
+  var [charWarning, setCharWarning]   = useState(false);
+  var messagesEndRef = useRef(null);
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
-  const { data: roomMessages } = useQuery({
+  var { data: roomMessages } = useQuery({
     queryKey: ['roomMessages', roomId],
     queryFn: () => base44.entities.Message.filter({ room_id: roomId }, '-created_date', 50),
     refetchInterval: 3000,
     enabled: !!roomId,
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if (roomMessages) setMessages(roomMessages);
   }, [roomMessages]);
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  useEffect(function() {
+    messagesEndRef.current && messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSendMessage = async () => {
+  var handleSendMessage = async function() {
     if (!inputValue.trim() || !user) return;
-    const trimmed = inputValue.slice(0, MAX_CHARS);
+    var trimmed = inputValue.slice(0, MAX_CHARS);
     try {
       await base44.entities.Message.create({
         room_id: roomId,
@@ -145,8 +145,8 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
     }
   };
 
-  const handleInputChange = (e) => {
-    const val = e.target.value;
+  var handleInputChange = function(e) {
+    var val = e.target.value;
     if (val.length > MAX_CHARS) {
       setCharWarning(true);
       return;
@@ -155,13 +155,13 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
     setInputValue(val);
   };
 
-  const handleEmoji = (emoji) => {
+  var handleEmoji = function(emoji) {
     if (!user) return;
-    const reactionKey = `${user.id}-${Date.now()}`;
+    var reactionKey = `${user.id}-${Date.now()}`;
     setRecentReactions(prev => ({ ...prev, [reactionKey]: emoji }));
-    setTimeout(() => {
-      setRecentReactions(prev => {
-        const next = { ...prev };
+    setTimeout(function() {
+      setRecentReactions(function(prev) {
+        var next = { ...prev };
         delete next[reactionKey];
         return next;
       });
@@ -169,7 +169,7 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
     setShowEmojis(false);
   };
 
-  const charsLeft = MAX_CHARS - inputValue.length;
+  var charsLeft = MAX_CHARS - inputValue.length;
 
   if (!isVisible) return null;
 
@@ -190,7 +190,7 @@ export default function ChatOverlay({ roomId, isVisible = true, onClose }) {
             </span>
           )}
         </div>
-        <button onClick={onClose || (() => {})} className="text-white/40 hover:text-white/70 transition-colors">
+        <button onClick={onClose || (function() {})} className="text-white/40 hover:text-white/70 transition-colors">
           <X className="w-4 h-4" />
         </button>
       </div>

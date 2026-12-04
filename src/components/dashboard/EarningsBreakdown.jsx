@@ -4,12 +4,12 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp } from 'lucide-react';
 
-const G = '#FFB800';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
 export default function EarningsBreakdown({ creatorId }) {
-  const { data: transactions } = useQuery({
+  var { data: transactions } = useQuery({
     queryKey: ['creatorTransactions', creatorId],
     queryFn: () =>
       base44.entities.Transaction.filter(
@@ -20,15 +20,15 @@ export default function EarningsBreakdown({ creatorId }) {
     enabled: !!creatorId,
   });
 
-  const gross = (t) => (t.creator_payout || 0) + (t.platform_cut || 0);
-  const breakdown = {
-    tips: transactions?.filter(t => t.transaction_type === 'tip').reduce((sum, t) => sum + gross(t), 0) || 0,
-    subscriptions: transactions?.filter(t => t.transaction_type === 'subscription').reduce((sum, t) => sum + gross(t), 0) || 0,
-    ppv: transactions?.filter(t => t.transaction_type === 'ppv').reduce((sum, t) => sum + gross(t), 0) || 0,
-    total: transactions?.reduce((sum, t) => sum + gross(t), 0) || 0,
+  var gross = function(t) { return (t.creator_payout || 0) + (t.platform_cut || 0); };
+  var breakdown = {
+    tips: (transactions && transactions.filter(function(t) { return t.transaction_type === 'tip'; }).reduce(function(sum, t) { return sum + gross(t); }, 0)) || 0,
+    subscriptions: (transactions && transactions.filter(function(t) { return t.transaction_type === 'subscription'; }).reduce(function(sum, t) { return sum + gross(t); }, 0)) || 0,
+    ppv: (transactions && transactions.filter(function(t) { return t.transaction_type === 'ppv'; }).reduce(function(sum, t) { return sum + gross(t); }, 0)) || 0,
+    total: (transactions && transactions.reduce(function(sum, t) { return sum + gross(t); }, 0)) || 0,
   };
 
-  const categories = [
+  var categories = [
     { label: 'Tips', value: breakdown.tips, icon: '💎', color: G },
     { label: 'Subscriptions', value: breakdown.subscriptions, icon: '👑', color: '#FFB800' },
     { label: 'PPV Events', value: breakdown.ppv, icon: '🎫', color: '#00FF88' },
@@ -58,8 +58,8 @@ export default function EarningsBreakdown({ creatorId }) {
 
       {/* Categories */}
       <div className="space-y-2">
-        {categories.map((cat, idx) => {
-          const percentage = breakdown.total > 0 ? Math.round((cat.value / breakdown.total) * 100) : 0;
+        {categories.map(function(cat, idx) {
+          var percentage = breakdown.total > 0 ? Math.round((cat.value / breakdown.total) * 100) : 0;
           return (
             <motion.div
               key={cat.label}

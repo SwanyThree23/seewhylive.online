@@ -3,38 +3,38 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Users, Plus, ChevronDown, Trash2, Shuffle } from 'lucide-react';
 
 // ─── Brand tokens ──────────────────────────────────────────────────────────
-const BG      = '#03030A';
-const GOLD    = '#FFB800';
-const CRIMSON = '#FF1564';
-const PINK    = '#FF2040';
-const SHEET   = '#0E1120';
-const SURFACE = '#141729';
-const BORDER  = 'rgba(255,184,0,0.18)';
-const OCT     = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
-const FONT    = { fontFamily: "'Barlow Condensed', sans-serif" };
+var BG      = '#03030A';
+var GOLD    = '#FFB800';
+var CRIMSON = '#FF1564';
+var PINK    = '#FF2040';
+var SHEET   = '#0E1120';
+var SURFACE = '#141729';
+var BORDER  = 'rgba(255,184,0,0.18)';
+var OCT     = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
+var FONT    = { fontFamily: "'Barlow Condensed', sans-serif" };
 
 // Palette for auto-coloring participant tiles
-const TILE_COLORS = [
+var TILE_COLORS = [
   '#8B4513', '#6B4A9A', '#4A7A9B', '#6B8B4A', '#9B6B4A',
   '#4A6B8B', '#8B4A6B', '#6B8B4A', '#4A8B6B', '#9B8B4A',
   '#4A4A8B', '#8B4A4A', '#4A8B8B',
 ];
 
 function getInitials(name = '') {
-  const parts = name.trim().split(/\s+/);
+  var parts = name.trim().split(/\s+/);
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
   return (name.slice(0, 2)).toUpperCase();
 }
 
 function getTileColor(id) {
-  const idx = typeof id === 'number' ? id : String(id).charCodeAt(0);
+  var idx = typeof id === 'number' ? id : String(id).charCodeAt(0);
   return TILE_COLORS[idx % TILE_COLORS.length];
 }
 
 // ─── Octagonal avatar tile ──────────────────────────────────────────────────
 function OctTile({ size = 40, participant, fontSize = 13 }) {
-  const name  = participant?.full_name || participant?.name || '?';
-  const color = getTileColor(participant?.id ?? 0);
+  var name  = (participant && participant.full_name) || (participant && participant.name) || '?';
+  var color = getTileColor((participant && participant.id) ?? 0);
   return (
     <div
       title={name}
@@ -58,7 +58,7 @@ function OctTile({ size = 40, participant, fontSize = 13 }) {
 
 // ─── Capacity pill selector ─────────────────────────────────────────────────
 function CapacityPills({ value, onChange }) {
-  const options = [2, 4, 6, 8];
+  var options = [2, 4, 6, 8];
   return (
     <div style={{ display: 'flex', gap: 8 }}>
       {options.map((n) => (
@@ -87,14 +87,14 @@ function CapacityPills({ value, onChange }) {
 
 // ─── Countdown badge shown after room creation ──────────────────────────────
 function CountdownBadge({ roomId, onDone }) {
-  const [secs, setSecs] = useState(5);
+  var [secs, setSecs] = useState(5);
 
-  useEffect(() => {
+  useEffect(function() {
     if (secs <= 0) {
       onDone(roomId);
       return;
     }
-    const t = setTimeout(() => setSecs((s) => s - 1), 1000);
+    var t = setTimeout(() => setSecs((s) => s - 1), 1000);
     return () => clearTimeout(t);
   }, [secs, roomId, onDone]);
 
@@ -121,9 +121,9 @@ function CountdownBadge({ roomId, onDone }) {
 
 // ─── Assign dropdown ────────────────────────────────────────────────────────
 function AssignDropdown({ unassigned, onAssign, onClose }) {
-  const ref = useRef(null);
+  var ref = useRef(null);
 
-  useEffect(() => {
+  useEffect(function() {
     function handler(e) {
       if (ref.current && !ref.current.contains(e.target)) onClose();
     }
@@ -159,7 +159,7 @@ function AssignDropdown({ unassigned, onAssign, onClose }) {
         unassigned.map((p) => (
           <button
             key={p.id}
-            onClick={() => { onAssign(p); onClose(); }}
+            onClick={function() { onAssign(p); onClose(); }}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -171,8 +171,8 @@ function AssignDropdown({ unassigned, onAssign, onClose }) {
               cursor: 'pointer',
               transition: 'background 0.15s',
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,184,0,0.1)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+            onMouseEnter={function(e) { e.currentTarget.style.background = 'rgba(255,184,0,0.1)'; }}
+            onMouseLeave={function(e) { e.currentTarget.style.background = 'transparent'; }}
           >
             <OctTile size={30} participant={p} fontSize={11} />
             <span style={{ ...FONT, fontSize: 14, fontWeight: 600, color: '#fff' }}>
@@ -187,9 +187,9 @@ function AssignDropdown({ unassigned, onAssign, onClose }) {
 
 // ─── Room card ──────────────────────────────────────────────────────────────
 function RoomCard({ room, unassigned, onAssign, onRemoveParticipant, onDelete, isNew, onCountdownDone }) {
-  const [dropOpen, setDropOpen] = useState(false);
-  const isActive = room.participants.length > 0;
-  const isFull   = room.participants.length >= room.capacity;
+  var [dropOpen, setDropOpen] = useState(false);
+  var isActive = room.participants.length > 0;
+  var isFull   = room.participants.length >= room.capacity;
 
   return (
     <motion.div
@@ -275,7 +275,7 @@ function RoomCard({ room, unassigned, onAssign, onRemoveParticipant, onDelete, i
           </span>
 
           <button
-            onClick={(e) => { e.stopPropagation(); onDelete(room.id); }}
+            onClick={function(e) { e.stopPropagation(); onDelete(room.id); }}
             style={{
               background: 'none',
               border: 'none',
@@ -284,8 +284,8 @@ function RoomCard({ room, unassigned, onAssign, onRemoveParticipant, onDelete, i
               padding: 2,
               transition: 'color 0.15s',
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.color = '#ff6b6b'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.color = 'rgba(255,255,255,0.3)'; }}
+            onMouseEnter={function(e) { e.currentTarget.style.color = '#ff6b6b'; }}
+            onMouseLeave={function(e) { e.currentTarget.style.color = 'rgba(255,255,255,0.3)'; }}
             title="Delete room"
           >
             <Trash2 size={14} />
@@ -309,7 +309,7 @@ function RoomCard({ room, unassigned, onAssign, onRemoveParticipant, onDelete, i
                 exit={{ scale: 0 }}
                 transition={{ duration: 0.18 }}
                 style={{ position: 'relative', cursor: 'pointer' }}
-                onClick={(e) => { e.stopPropagation(); onRemoveParticipant(room.id, p.id); }}
+                onClick={function(e) { e.stopPropagation(); onRemoveParticipant(room.id, p.id); }}
                 title={`Remove ${p.full_name || p.name}`}
               >
                 <OctTile size={40} participant={p} />
@@ -338,7 +338,7 @@ function RoomCard({ room, unassigned, onAssign, onRemoveParticipant, onDelete, i
         <div style={{ position: 'relative', marginLeft: 'auto' }}>
           <button
             disabled={isFull}
-            onClick={(e) => { e.stopPropagation(); setDropOpen((v) => !v); }}
+            onClick={function(e) { e.stopPropagation(); setDropOpen((v) => !v); }}
             style={{
               ...FONT,
               display: 'flex',
@@ -386,32 +386,32 @@ export default function BreakoutRoomsModal({
   currentUser,
   participants = [],
 }) {
-  const isHost = currentUser?.role === 'host' || currentUser?.isHost;
+  var isHost = (currentUser && currentUser.role) === 'host' || (currentUser && currentUser.isHost);
 
   // ── Form state ──
-  const [roomName, setRoomName] = useState('');
-  const [capacity, setCapacity] = useState(4);
-  const [purpose, setPurpose]   = useState('');
+  var [roomName, setRoomName] = useState('');
+  var [capacity, setCapacity] = useState(4);
+  var [purpose, setPurpose]   = useState('');
 
   // ── Breakout rooms state ──
-  const [breakoutRooms, setBreakoutRooms] = useState([]);
-  const [newRoomIds, setNewRoomIds]       = useState(new Set());
-  const nextId = useRef(1);
+  var [breakoutRooms, setBreakoutRooms] = useState([]);
+  var [newRoomIds, setNewRoomIds]       = useState(new Set());
+  var nextId = useRef(1);
 
   // ── Focused room for click-to-assign from unassigned section ──
-  const [focusedRoomId, setFocusedRoomId] = useState(null);
+  var [focusedRoomId, setFocusedRoomId] = useState(null);
 
   // ── Derived: set of all assigned participant IDs ──
-  const assignedIds = new Set(
+  var assignedIds = new Set(
     breakoutRooms.flatMap((r) => r.participants.map((p) => p.id))
   );
-  const unassigned = participants.filter((p) => !assignedIds.has(p.id));
+  var unassigned = participants.filter((p) => !assignedIds.has(p.id));
 
   // ── Handlers ──
   function handleCreate() {
-    const name = roomName.trim() || `Breakout Group ${breakoutRooms.length + 1}`;
-    const id   = nextId.current++;
-    const room = { id, name, capacity, participants: [], purpose: purpose.trim() };
+    var name = roomName.trim() || `Breakout Group ${breakoutRooms.length + 1}`;
+    var id   = nextId.current++;
+    var room = { id, name, capacity, participants: [], purpose: purpose.trim() };
     setBreakoutRooms((prev) => [...prev, room]);
     setNewRoomIds((prev) => new Set([...prev, id]));
     setRoomName('');
@@ -420,9 +420,9 @@ export default function BreakoutRoomsModal({
     setFocusedRoomId(id);
   }
 
-  const handleCountdownDone = useCallback((id) => {
-    setNewRoomIds((prev) => {
-      const next = new Set(prev);
+  var handleCountdownDone = useCallback(function(id) {
+    setNewRoomIds(function(prev) {
+      var next = new Set(prev);
       next.delete(id);
       return next;
     });
@@ -430,7 +430,7 @@ export default function BreakoutRoomsModal({
 
   function handleAssign(targetRoomId, participant) {
     setBreakoutRooms((prev) =>
-      prev.map((r) => {
+      prev.map(function(r) {
         if (r.id !== targetRoomId) return r;
         if (r.participants.find((p) => p.id === participant.id)) return r;
         if (r.participants.length >= r.capacity) return r;
@@ -451,8 +451,8 @@ export default function BreakoutRoomsModal({
 
   function handleDeleteRoom(id) {
     setBreakoutRooms((prev) => prev.filter((r) => r.id !== id));
-    setNewRoomIds((prev) => {
-      const next = new Set(prev);
+    setNewRoomIds(function(prev) {
+      var next = new Set(prev);
       next.delete(id);
       return next;
     });
@@ -467,11 +467,11 @@ export default function BreakoutRoomsModal({
 
   function handleShuffleAll() {
     if (breakoutRooms.length === 0 || unassigned.length === 0) return;
-    const shuffled = [...unassigned].sort(() => Math.random() - 0.5);
-    let i = 0;
-    setBreakoutRooms(prev => prev.map(room => {
-      const available = room.capacity - room.participants.length;
-      const toAdd = shuffled.slice(i, i + available);
+    var shuffled = [...unassigned].sort(() => Math.random() - 0.5);
+    var i = 0;
+    setBreakoutRooms(prev => prev.map(function(room) {
+      var available = room.capacity - room.participants.length;
+      var toAdd = shuffled.slice(i, i + available);
       i += toAdd.length;
       return { ...room, participants: [...room.participants, ...toAdd] };
     }));
@@ -479,7 +479,7 @@ export default function BreakoutRoomsModal({
 
   function handleUnassignedClick(participant) {
     if (!focusedRoomId) return;
-    const room = breakoutRooms.find((r) => r.id === focusedRoomId);
+    var room = breakoutRooms.find((r) => r.id === focusedRoomId);
     if (!room || room.participants.length >= room.capacity) return;
     handleAssign(focusedRoomId, participant);
   }
@@ -489,19 +489,19 @@ export default function BreakoutRoomsModal({
   }
 
   // Lock body scroll while open
-  useEffect(() => {
+  useEffect(function() {
     if (isOpen) document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
+    return function() { document.body.style.overflow = ''; };
   }, [isOpen]);
 
   // Reset state when modal is closed
-  useEffect(() => {
+  useEffect(function() {
     if (!isOpen) {
       setFocusedRoomId(null);
     }
   }, [isOpen]);
 
-  const focusedRoom = breakoutRooms.find((r) => r.id === focusedRoomId);
+  var focusedRoom = breakoutRooms.find((r) => r.id === focusedRoomId);
 
   return (
     <AnimatePresence>
@@ -593,8 +593,8 @@ export default function BreakoutRoomsModal({
                   transition: 'background 0.15s',
                   flexShrink: 0,
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.14)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; }}
+                onMouseEnter={function(e) { e.currentTarget.style.background = 'rgba(255,255,255,0.14)'; }}
+                onMouseLeave={function(e) { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; }}
               >
                 <X size={17} />
               </button>
@@ -634,7 +634,7 @@ export default function BreakoutRoomsModal({
                     value={roomName}
                     onChange={(e) => setRoomName(e.target.value)}
                     placeholder={`Breakout Group ${breakoutRooms.length + 1}`}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleCreate(); }}
+                    onKeyDown={function(e) { if (e.key === 'Enter') handleCreate(); }}
                     style={{
                       ...FONT,
                       width: '100%',
@@ -649,8 +649,8 @@ export default function BreakoutRoomsModal({
                       marginBottom: 12,
                       boxSizing: 'border-box',
                     }}
-                    onFocus={(e) => { e.currentTarget.style.borderColor = `${GOLD}66`; }}
-                    onBlur={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'; }}
+                    onFocus={function(e) { e.currentTarget.style.borderColor = `${GOLD}66`; }}
+                    onBlur={function(e) { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'; }}
                   />
 
                   {/* Capacity pills */}
@@ -687,8 +687,8 @@ export default function BreakoutRoomsModal({
                       marginBottom: 14,
                       boxSizing: 'border-box',
                     }}
-                    onFocus={(e) => { e.currentTarget.style.borderColor = `${GOLD}66`; }}
-                    onBlur={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'; }}
+                    onFocus={function(e) { e.currentTarget.style.borderColor = `${GOLD}66`; }}
+                    onBlur={function(e) { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'; }}
                   />
 
                   {/* Create button */}
@@ -770,8 +770,8 @@ export default function BreakoutRoomsModal({
                     scrollbarWidth: 'none',
                   }}>
                     <AnimatePresence>
-                      {unassigned.map((p) => {
-                        const canAssign = !!focusedRoom && focusedRoom.participants.length < focusedRoom.capacity;
+                      {unassigned.map(function(p) {
+                        var canAssign = !!focusedRoom && focusedRoom.participants.length < focusedRoom.capacity;
                         return (
                           <motion.div
                             key={p.id}

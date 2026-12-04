@@ -11,7 +11,7 @@ var PINK    = '#FF2040';
 var BG      = '#03030A';
 var GREEN   = '#00FF88';
 
-export const GIFTS = [
+export var GIFTS = [
   { id: 'rose',     emoji: '🌹', name: 'Rose',      price: 0.99,   color: '#E8003D', particles: 12, rarity: 'common' },
   { id: 'confetti', emoji: '🎉', name: 'Confetti',  price: 1.99,   color: '#FF8C00', particles: 20, rarity: 'common' },
   { id: 'rocket',   emoji: '🚀', name: 'Rocket',    price: 4.99,   color: '#FFB800', particles: 24, rarity: 'rare' },
@@ -111,7 +111,7 @@ function TopGifters({ roomId }) {
   });
 
   var totals = {};
-  tips.forEach(t => {
+  tips.forEach(function(t) {
     var key = t.sender_name || t.sender_id || 'Guest';
     totals[key] = (totals[key] || 0) + (t.amount_usd || 0);
   });
@@ -173,9 +173,9 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
   var [sending,        setSending]        = useState(false);
   var [sendingBundle,  setSendingBundle]  = useState(null);
   var [qty,            setQty]            = useState(1);
-  var [activeTab,  setActiveTab]  = useState(() => { try { return localStorage.getItem('gift_shop_tab') || 'gifts'; } catch { return 'gifts'; } }); // 'gifts' | 'bundles'
+  var [activeTab,  setActiveTab]  = useState(function() { try { return localStorage.getItem('gift_shop_tab') || 'gifts'; } catch { return 'gifts'; } }); // 'gifts' | 'bundles'
   var [recentSent, setRecentSent] = useState([]);
-  var [rarityFilter, setRarityFilter] = useState(() => { try { return localStorage.getItem('gift_shop_rarity') || 'all'; } catch { return 'all'; } });
+  var [rarityFilter, setRarityFilter] = useState(function() { try { return localStorage.getItem('gift_shop_rarity') || 'all'; } catch { return 'all'; } });
   var [giftMessage, setGiftMessage] = useState('');
 
   var featuredGift = GIFTS.find(g => g.featured);
@@ -183,7 +183,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
 
   async function handleBundleBuy(bundle) {
     if (sendingBundle) return;
-    if (!user?.id) { toast.error('Sign in to send gifts'); return; }
+    if (!(user && user.id)) { toast.error('Sign in to send gifts'); return; }
     setSendingBundle(bundle.id);
     try {
       var bundleGifts = bundle.gifts.map(gid => GIFTS.find(x => x.id === gid)).filter(Boolean);
@@ -210,7 +210,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
 
   async function handleSend() {
     if (!selected || sending) return;
-    if (!user?.id) {
+    if (!(user && user.id)) {
       toast.error('Sign in to send gifts');
       return;
     }
@@ -226,14 +226,14 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
           amount_usd:  selected.price,
           message:     giftMessage.trim() ? `${selected.emoji} ${selected.name} — ${giftMessage.trim()}` : `${selected.emoji} ${selected.name}`,
         }),
-        base44.entities.GemTransaction?.create({
+        base44.entities.GemTransaction && entities.GemTransaction.create({
           sender_id:    user.id,
           recipient_id: creatorId,
           stream_id:    roomId,
           gem_type:     gemTypeMap[selected.id] || 'gold',
           quantity:     1,
           usd_value:    selected.price,
-        }).catch(() => {}),
+        }).catch(function() {}),
       ]);
       toast.success(`${selected.emoji} ${qty > 1 ? `x${qty} ` : ''}${selected.name} sent to ${creatorName}!`);
       onGiftSent?.(selected, user);
@@ -337,7 +337,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
               {/* Tab bar: Gifts / Bundles */}
               <div style={{ display: 'flex', gap: 4, padding: '10px 16px 0' }}>
                 {[{ id: 'gifts', label: '🎁 Gifts' }, { id: 'bundles', label: '📦 Bundles' }].map(tab => (
-                  <button key={tab.id} onClick={() => { setActiveTab(tab.id); try { localStorage.setItem('gift_shop_tab', tab.id); } catch {} }}
+                  <button key={tab.id} onClick={function() { setActiveTab(tab.id); try { localStorage.setItem('gift_shop_tab', tab.id); } catch {} }}
                     style={{ flex: 1, padding: '7px 0', borderRadius: 8, fontFamily: 'Barlow Condensed, sans-serif',
                       fontSize: 12, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em', border: 'none',
                       cursor: 'pointer', background: activeTab === tab.id ? `${GOLD}22` : 'rgba(255,255,255,0.05)',
@@ -375,7 +375,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
                       { id: 'epic',      label: 'Epic',      color: '#FF8C00' },
                       { id: 'legendary', label: 'Legendary', color: '#C084FC' },
                     ].map(f => (
-                      <button key={f.id} onClick={() => { setRarityFilter(f.id); try { localStorage.setItem('gift_shop_rarity', f.id); } catch {} }}
+                      <button key={f.id} onClick={function() { setRarityFilter(f.id); try { localStorage.setItem('gift_shop_rarity', f.id); } catch {} }}
                         style={{ padding: '3px 9px', borderRadius: 99, fontFamily: 'Barlow Condensed, sans-serif',
                           fontSize: 10, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em',
                           border: `1px solid ${rarityFilter === f.id ? f.color : 'rgba(255,255,255,0.1)'}`,
@@ -389,7 +389,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, padding: 16 }}>
                     {GIFTS.filter(g => rarityFilter === 'all' || g.rarity === rarityFilter).map(gift => (
-                      <GiftCard key={gift.id} gift={gift} selected={selected?.id === gift.id} onSelect={setSelected} />
+                      <GiftCard key={gift.id} gift={gift} selected={(selected && selected.id) === gift.id} onSelect={setSelected} />
                     ))}
                   </div>
                 </>
@@ -406,7 +406,7 @@ export default function GiftShop({ isOpen, onClose, roomId, user, creatorId, cre
                           {bundle.label}
                         </div>
                         <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
-                          {bundle.gifts.map(gid => {
+                          {bundle.gifts.map(function(gid) {
                             var g = GIFTS.find(x => x.id === gid);
                             return g ? <span key={gid} style={{ fontSize: 18 }}>{g.emoji}</span> : null;
                           })}

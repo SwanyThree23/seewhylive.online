@@ -13,41 +13,41 @@ import AIHighlightGenerator from './AIHighlightGenerator';
 import NativeSelect from '@/components/shared/NativeSelect';
 
 export default function RecordingManager({ userId }) {
-  const [selectedRecording, setSelectedRecording] = useState(null);
-  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
-  const [batchUploadDialogOpen, setBatchUploadDialogOpen] = useState(false);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [highlightDialogOpen, setHighlightDialogOpen] = useState(false);
-  const [uploadFile, setUploadFile] = useState(null);
-  const [batchFiles, setBatchFiles] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [formData, setFormData] = useState({
+  var [selectedRecording, setSelectedRecording] = useState(null);
+  var [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+  var [batchUploadDialogOpen, setBatchUploadDialogOpen] = useState(false);
+  var [editDialogOpen, setEditDialogOpen] = useState(false);
+  var [highlightDialogOpen, setHighlightDialogOpen] = useState(false);
+  var [uploadFile, setUploadFile] = useState(null);
+  var [batchFiles, setBatchFiles] = useState([]);
+  var [selectedCategory, setSelectedCategory] = useState('all');
+  var [formData, setFormData] = useState({
     title: '',
     description: '',
     tags: [],
     category: '',
     is_public: true,
   });
-  const queryClient = useQueryClient();
+  var queryClient = useQueryClient();
 
-  const categories = ['all', 'gaming', 'music', 'tech', 'education', 'entertainment', 'other'];
+  var categories = ['all', 'gaming', 'music', 'tech', 'education', 'entertainment', 'other'];
 
-  const { data: recordings = [], isLoading } = useQuery({
+  var { data: recordings = [], isLoading } = useQuery({
     queryKey: ['recordings', userId],
-    queryFn: () => base44.entities.StreamRecording.filter(
+    queryFn: function() { return base44.entities.StreamRecording.filter(
       { creator_id: userId },
       '-recorded_at'
-    ),
+    ); },
     enabled: !!userId,
   });
 
-  const uploadMutation = useMutation({
-    mutationFn: async (data) => {
+  var uploadMutation = useMutation({
+    mutationFn: async function(data) {
       // Upload video file
-      const { file_url } = await base44.integrations.Core.UploadFile({ file: uploadFile });
+      var { file_url } = await base44.integrations.Core.UploadFile({ file: uploadFile });
       
       // Generate AI summary
-      const aiResult = await base44.integrations.Core.InvokeLLM({
+      var aiResult = await base44.integrations.Core.InvokeLLM({
         prompt: `Generate a concise summary and 5 relevant keywords for a stream recording titled "${data.title}" with description: ${data.description}`,
         response_json_schema: {
           type: 'object',
@@ -67,7 +67,7 @@ export default function RecordingManager({ userId }) {
         ai_keywords: aiResult.keywords,
       });
     },
-    onSuccess: (recording) => {
+    onSuccess: function(recording) {
       queryClient.invalidateQueries({ queryKey: ['recordings'] });
       setUploadDialogOpen(false);
       setUploadFile(null);
@@ -78,23 +78,23 @@ export default function RecordingManager({ userId }) {
           user_id: userId,
           type: 'clip_created',
           title: `Uploaded recording: ${recording?.title || 'New Recording'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  const batchUploadMutation = useMutation({
-    mutationFn: async (files) => {
-      const results = [];
-      for (const file of files) {
+  var batchUploadMutation = useMutation({
+    mutationFn: async function(files) {
+      var results = [];
+      for (var file of files) {
         try {
           // Upload file
-          const { file_url } = await base44.integrations.Core.UploadFile({ file });
+          var { file_url } = await base44.integrations.Core.UploadFile({ file });
           
           // Auto-generate metadata
-          const fileName = file.name.replace(/\.[^/.]+$/, '');
-          const aiResult = await base44.integrations.Core.InvokeLLM({
+          var fileName = file.name.replace(/\.[^/.]+$/, '');
+          var aiResult = await base44.integrations.Core.InvokeLLM({
             prompt: `Based on the filename "${fileName}", generate a title, description, category, and 3-5 keywords for this stream recording.`,
             response_json_schema: {
               type: 'object',
@@ -107,7 +107,7 @@ export default function RecordingManager({ userId }) {
             }
           });
 
-          const recording = await base44.entities.StreamRecording.create({
+          var recording = await base44.entities.StreamRecording.create({
             creator_id: userId,
             title: aiResult.title,
             description: aiResult.description,
@@ -126,9 +126,9 @@ export default function RecordingManager({ userId }) {
       }
       return results;
     },
-    onSuccess: (results) => {
-      const successful = results.filter(r => r.success).length;
-      const failed = results.filter(r => !r.success).length;
+    onSuccess: function(results) {
+      var successful = results.filter(r => r.success).length;
+      var failed = results.filter(r => !r.success).length;
 
       queryClient.invalidateQueries({ queryKey: ['recordings'] });
       setBatchUploadDialogOpen(false);
@@ -144,32 +144,32 @@ export default function RecordingManager({ userId }) {
           user_id: userId,
           type: 'clip_created',
           title: `Batch uploaded ${successful} recording${successful !== 1 ? 's' : ''}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  const updateMutation = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.StreamRecording.update(id, data),
-    onSuccess: () => {
+  var updateMutation = useMutation({
+    mutationFn: function(args) { var id = args.id; var data = args.data; return base44.entities.StreamRecording.update(id, data); },
+    onSuccess: function() {
       queryClient.invalidateQueries({ queryKey: ['recordings'] });
       setEditDialogOpen(false);
       toast.success('Recording updated!');
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.StreamRecording.delete(id),
-    onSuccess: () => {
+  var deleteMutation = useMutation({
+    mutationFn: function(id) { return base44.entities.StreamRecording.delete(id); },
+    onSuccess: function() {
       queryClient.invalidateQueries({ queryKey: ['recordings'] });
       toast.success('Recording deleted');
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  const handleUpload = () => {
+  var handleUpload = function() {
     if (!uploadFile || !formData.title) {
       toast.error('Please select a file and enter a title');
       return;
@@ -177,7 +177,7 @@ export default function RecordingManager({ userId }) {
     uploadMutation.mutate(formData);
   };
 
-  const handleBatchUpload = () => {
+  var handleBatchUpload = function() {
     if (batchFiles.length === 0) {
       toast.error('Please select files to upload');
       return;
@@ -185,13 +185,13 @@ export default function RecordingManager({ userId }) {
     batchUploadMutation.mutate(batchFiles);
   };
 
-  const filteredRecordings = selectedCategory === 'all' 
+  var filteredRecordings = selectedCategory === 'all' 
     ? recordings 
     : recordings.filter(r => r.category === selectedCategory);
 
-  const formatDuration = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
+  var formatDuration = function(seconds) {
+    var mins = Math.floor(seconds / 60);
+    var secs = Math.floor(seconds % 60);
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
@@ -218,7 +218,7 @@ export default function RecordingManager({ userId }) {
 
       {/* Category Filters */}
       <div className="flex gap-2 overflow-x-auto pb-2">
-        {categories.map((cat) => (
+        {categories.map(function(cat) { return (
           <Button
             key={cat}
             variant={selectedCategory === cat ? "default" : "outline"}
@@ -228,7 +228,7 @@ export default function RecordingManager({ userId }) {
           >
             {cat}
           </Button>
-        ))}
+        ); })}
       </div>
 
       {isLoading ? (
@@ -246,7 +246,7 @@ export default function RecordingManager({ userId }) {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredRecordings.map((recording) => (
+          {filteredRecordings.map(function(recording) { return (
             <Card key={recording.id}>
               <CardContent className="p-4 space-y-3">
                 {recording.thumbnail_url && (
@@ -305,7 +305,7 @@ export default function RecordingManager({ userId }) {
                   <Button 
                     size="sm" 
                     variant="outline"
-                    onClick={() => {
+                    onClick={function() {
                       setSelectedRecording(recording);
                       setHighlightDialogOpen(true);
                     }}
@@ -315,7 +315,7 @@ export default function RecordingManager({ userId }) {
                   <Button 
                     size="sm" 
                     variant="outline"
-                    onClick={() => {
+                    onClick={function() {
                       setSelectedRecording(recording);
                       setFormData(recording);
                       setEditDialogOpen(true);
@@ -333,7 +333,7 @@ export default function RecordingManager({ userId }) {
                 </div>
               </CardContent>
             </Card>
-          ))}
+          ); })}
         </div>
       )}
 

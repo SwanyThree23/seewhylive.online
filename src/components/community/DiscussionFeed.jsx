@@ -5,20 +5,20 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Heart, MessageCircle, Pin } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
 export default function DiscussionFeed({ communityId }) {
-  const [newPost, setNewPost] = useState('');
-  const queryClient = useQueryClient();
+  var [newPost, setNewPost] = useState('');
+  var queryClient = useQueryClient();
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
 
-  const { data: discussions } = useQuery({
+  var { data: discussions } = useQuery({
     queryKey: ['communityDiscussions', communityId],
     queryFn: () =>
       base44.entities.Discussion.filter(
@@ -29,8 +29,8 @@ export default function DiscussionFeed({ communityId }) {
     enabled: !!communityId,
   });
 
-  const createPostMutation = useMutation({
-    mutationFn: async (content) => {
+  var createPostMutation = useMutation({
+    mutationFn: async function(content) {
       if (!user?.id) throw new Error('Not authenticated');
       return base44.entities.Discussion.create({
         community_id: communityId,
@@ -39,8 +39,8 @@ export default function DiscussionFeed({ communityId }) {
         content,
       });
     },
-    onError: () => toast.error('Failed to post. Please try again.'),
-    onSuccess: (post) => {
+    onError: function() { toast.error('Failed to post. Please try again.'); },
+    onSuccess: function(post) {
       queryClient.invalidateQueries({ queryKey: ['communityDiscussions', communityId] });
       setNewPost('');
       if (user?.id) {
@@ -48,7 +48,7 @@ export default function DiscussionFeed({ communityId }) {
           user_id: user.id,
           type: 'milestone',
           title: `Posted in community discussion`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
   });
@@ -97,7 +97,7 @@ export default function DiscussionFeed({ communityId }) {
 
       {/* Discussions */}
       <div className="space-y-3">
-        {discussions?.map((post, idx) => (
+        {discussions?.map(function(post, idx) { return (
           <motion.div
             key={post.id}
             initial={{ opacity: 0, y: 10 }}
@@ -133,7 +133,7 @@ export default function DiscussionFeed({ communityId }) {
               </button>
             </div>
           </motion.div>
-        ))}
+        ); })}
       </div>
 
       {!discussions || discussions.length === 0 && (

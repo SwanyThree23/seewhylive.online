@@ -5,17 +5,17 @@ import { Trophy, Target, Calendar, Users, Award, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
-const GOLD = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function ChallengeCard({ challenge, userParticipation, userId }) {
-  const queryClient = useQueryClient();
-  const [joining, setJoining] = useState(false);
+  var queryClient = useQueryClient();
+  var [joining, setJoining] = useState(false);
   // Optimistic local state: flips true immediately on join click, rolls back on error
-  const [optimisticJoined, setOptimisticJoined] = useState(false);
+  var [optimisticJoined, setOptimisticJoined] = useState(false);
 
-  const joinChallengeMutation = useMutation({
-    mutationFn: async () => {
+  var joinChallengeMutation = useMutation({
+    mutationFn: async function() {
       return await base44.entities.ChallengeParticipant.create({
         challenge_id: challenge.id,
         user_id: userId,
@@ -23,14 +23,14 @@ export default function ChallengeCard({ challenge, userParticipation, userId }) 
         score: 0,
       });
     },
-    onMutate: async () => {
+    onMutate: async function() {
       setOptimisticJoined(true);
       // Also cancel + snapshot any in-flight participation queries
       await queryClient.cancelQueries({ queryKey: ['challengeParticipation'] });
-      const prevData = queryClient.getQueryData(['challengeParticipation']);
+      var prevData = queryClient.getQueryData(['challengeParticipation']);
       return { prevData };
     },
-    onSuccess: () => {
+    onSuccess: function() {
       setJoining(false);
       queryClient.invalidateQueries({ queryKey: ['challenges'] });
       queryClient.invalidateQueries({ queryKey: ['challengeParticipation'] });
@@ -40,10 +40,10 @@ export default function ChallengeCard({ challenge, userParticipation, userId }) 
           user_id: userId,
           type: 'challenge_joined',
           title: `Joined challenge: ${challenge?.title || 'Challenge'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: (err, vars, context) => {
+    onError: function(err, vars, context) {
       setOptimisticJoined(false);
       setJoining(false);
       if (context?.prevData !== undefined) {
@@ -53,17 +53,17 @@ export default function ChallengeCard({ challenge, userParticipation, userId }) 
     },
   });
 
-  const isParticipating = !!userParticipation || optimisticJoined;
-  const progress = userParticipation ? (userParticipation.progress / challenge.goal_value) * 100 : 0;
-  const isCompleted = userParticipation?.completed;
+  var isParticipating = !!userParticipation || optimisticJoined;
+  var progress = userParticipation ? (userParticipation.progress / challenge.goal_value) * 100 : 0;
+  var isCompleted = userParticipation?.completed;
 
-  const statusBadgeStyle = {
+  var statusBadgeStyle = {
     upcoming: { background: 'rgba(212,175,55,0.2)', color: '#D4AF37' },
     active:   { background: 'rgba(109,191,126,0.2)',  color: '#6DBF7E' },
     completed:{ background: 'rgba(156,163,175,0.2)', color: '#9ca3af' },
   };
 
-  const typeIcons = {
+  var typeIcons = {
     attendance: Calendar,
     engagement: Users,
     content: Trophy,
@@ -71,9 +71,9 @@ export default function ChallengeCard({ challenge, userParticipation, userId }) 
     custom: Target,
   };
 
-  const Icon = typeIcons[challenge.type] || Target;
+  var Icon = typeIcons[challenge.type] || Target;
 
-  const btnBase = {
+  var btnBase = {
     width: '100%', padding: '10px 0', borderRadius: 8, fontWeight: 700, fontSize: 13,
     cursor: 'pointer', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
     ...T,
@@ -158,7 +158,7 @@ export default function ChallengeCard({ challenge, userParticipation, userId }) 
         {challenge.status === 'active' && (
           <>
             {!isParticipating ? (
-              <button onClick={() => { setJoining(true); joinChallengeMutation.mutate(); }} disabled={joining} style={{ ...btnBase, background: '#800020', color: '#fff', opacity: joining ? 0.7 : 1 }}>
+              <button onClick={function() { setJoining(true); joinChallengeMutation.mutate(); }} disabled={joining} style={{ ...btnBase, background: '#800020', color: '#fff', opacity: joining ? 0.7 : 1 }}>
                 {joining ? <><Loader2 className="w-4 h-4 animate-spin" /> Joining…</> : 'Join Challenge'}
               </button>
             ) : isCompleted ? (

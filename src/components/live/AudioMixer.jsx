@@ -4,7 +4,7 @@ import { Mic, MicOff, Volume2, VolumeX, ChevronDown, ChevronUp, Music } from 'lu
 import SoundboardWidget from './SoundboardWidget';
 import { MobileSelect } from '@/components/ui/MobileSelect';
 
-const BG_MUSIC = [
+var BG_MUSIC = [
   { id: 'none',      label: 'No Music' },
   { id: 'lofi',      label: '🎵 Lo-Fi Chill' },
   { id: 'upbeat',    label: '🎶 Upbeat Pop' },
@@ -20,7 +20,7 @@ const BG_MUSIC = [
   { id: 'deephouse', label: '🏠 Deep House' },
 ];
 
-const AUDIO_PRESETS = [
+var AUDIO_PRESETS = [
   { id: 'normal',    label: 'Normal',    icon: '🎙',  gain: 100, noise: true,  echo: true  },
   { id: 'music',     label: 'Music',     icon: '🎵',  gain: 120, noise: false, echo: true  },
   { id: 'podcast',   label: 'Podcast',   icon: '🎧',  gain: 110, noise: true,  echo: false },
@@ -30,22 +30,22 @@ const AUDIO_PRESETS = [
 ];
 
 export default function AudioMixer({ micMuted, onMicToggle, stream }) {
-  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('audiomixer_collapsed') === 'true'; } catch { return false; } });
-  const [preset, setPreset] = useState(() => {
+  var [collapsed, setCollapsed] = useState(function() { try { return localStorage.getItem('audiomixer_collapsed') === 'true'; } catch { return false; } });
+  var [preset, setPreset] = useState(function() {
     try { return localStorage.getItem('audiomixer_preset') || 'normal'; } catch { return 'normal'; }
   });
-  const savedPreset = AUDIO_PRESETS.find(p => p.id === preset) || AUDIO_PRESETS[0];
-  const [gain, setGain] = useState(() => { try { const v = localStorage.getItem('audiomixer_gain'); return [v ? parseInt(v, 10) : savedPreset.gain]; } catch { return [savedPreset.gain]; } });
-  const [noiseSuppression, setNoiseSuppression] = useState(() => { try { const v = localStorage.getItem('audiomixer_noise'); return v === null ? savedPreset.noise : v === 'true'; } catch { return savedPreset.noise; } });
-  const [echoCancellation, setEchoCancellation] = useState(() => { try { const v = localStorage.getItem('audiomixer_echo'); return v === null ? savedPreset.echo : v === 'true'; } catch { return savedPreset.echo; } });
-  const [speakerMuted, setSpeakerMuted] = useState(false);
-  const [bgMusic, setBgMusic] = useState(() => { try { return localStorage.getItem('audiomixer_bgmusic') || 'none'; } catch { return 'none'; } });
-  const [mono, setMono] = useState(() => { try { return localStorage.getItem('audiomixer_mono') === 'true'; } catch { return false; } });
-  const [vuLevels, setVuLevels] = useState(Array(8).fill(0.02));
-  const [clipping, setClipping] = useState(false);
-  const clipTimer = useRef(null);
+  var savedPreset = AUDIO_PRESETS.find(p => p.id === preset) || AUDIO_PRESETS[0];
+  var [gain, setGain] = useState(function() { try { var v = localStorage.getItem('audiomixer_gain'); return [v ? parseInt(v, 10) : savedPreset.gain]; } catch { return [savedPreset.gain]; } });
+  var [noiseSuppression, setNoiseSuppression] = useState(function() { try { var v = localStorage.getItem('audiomixer_noise'); return v === null ? savedPreset.noise : v === 'true'; } catch { return savedPreset.noise; } });
+  var [echoCancellation, setEchoCancellation] = useState(function() { try { var v = localStorage.getItem('audiomixer_echo'); return v === null ? savedPreset.echo : v === 'true'; } catch { return savedPreset.echo; } });
+  var [speakerMuted, setSpeakerMuted] = useState(false);
+  var [bgMusic, setBgMusic] = useState(function() { try { return localStorage.getItem('audiomixer_bgmusic') || 'none'; } catch { return 'none'; } });
+  var [mono, setMono] = useState(function() { try { return localStorage.getItem('audiomixer_mono') === 'true'; } catch { return false; } });
+  var [vuLevels, setVuLevels] = useState(Array(8).fill(0.02));
+  var [clipping, setClipping] = useState(false);
+  var clipTimer = useRef(null);
 
-  const handlePresetChange = (p) => {
+  var handlePresetChange = function(p) {
     setPreset(p.id);
     setGain([p.gain]);
     setNoiseSuppression(p.noise);
@@ -53,22 +53,22 @@ export default function AudioMixer({ micMuted, onMicToggle, stream }) {
     try { localStorage.setItem('audiomixer_preset', p.id); } catch {}
   };
 
-  useEffect(() => {
+  useEffect(function() {
     if (!stream || micMuted) { setVuLevels(Array(8).fill(0.02)); return; }
-    let ctx, raf;
+    var ctx, raf;
     try {
       ctx = new AudioContext();
-      const src = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
+      var src = ctx.createMediaStreamSource(stream);
+      var analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       src.connect(analyser);
-      const buf = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
+      var buf = new Uint8Array(analyser.frequencyBinCount);
+      var tick = function() {
         analyser.getByteFrequencyData(buf);
-        const bands = 8;
-        const size = Math.floor(buf.length / bands);
-        const levels = Array.from({ length: bands }, (_, i) => {
-          const slice = buf.slice(i * size, i * size + size);
+        var bands = 8;
+        var size = Math.floor(buf.length / bands);
+        var levels = Array.from({ length: bands }, function(_, i) {
+          var slice = buf.slice(i * size, i * size + size);
           return slice.reduce((a, b) => a + b, 0) / (size * 255);
         });
         setVuLevels(levels);
@@ -81,13 +81,13 @@ export default function AudioMixer({ micMuted, onMicToggle, stream }) {
       };
       tick();
     } catch {}
-    return () => { cancelAnimationFrame(raf); ctx?.close().catch(() => {}); };
+    return function() { cancelAnimationFrame(raf); (ctx && ctx.close)().catch(function() {}); };
   }, [stream, micMuted]);
 
   return (
     <div className="bg-[rgba(3,3,10,0.9)] border border-[rgba(255,184,0,0.2)] rounded-xl overflow-hidden" style={{ backdropFilter: 'blur(12px)' }}>
       <button
-        onClick={() => { const next = !collapsed; setCollapsed(next); try { localStorage.setItem('audiomixer_collapsed', String(next)); } catch {} }}
+        onClick={function() { var next = !collapsed; setCollapsed(next); try { localStorage.setItem('audiomixer_collapsed', String(next)); } catch {} }}
         className="w-full px-3 py-2 flex items-center justify-between hover:bg-white/5"
       >
         <div className="flex items-center gap-2">
@@ -156,7 +156,7 @@ export default function AudioMixer({ micMuted, onMicToggle, stream }) {
               <p className="text-[10px] text-white/40">Input Gain</p>
               <p className="text-[10px] font-mono text-[#FFB800]">{gain[0]}%</p>
             </div>
-            <input type="range" value={gain[0]} onChange={e => { const v = +e.target.value; setGain([v]); try { localStorage.setItem('audiomixer_gain', String(v)); } catch {} }} min={0} max={200} step={5} style={{ width: '100%', accentColor: '#FFB800' }} />
+            <input type="range" value={gain[0]} onChange={function(e) { var v = +e.target.value; setGain([v]); try { localStorage.setItem('audiomixer_gain', String(v)); } catch {} }} min={0} max={200} step={5} style={{ width: '100%', accentColor: '#FFB800' }} />
           </div>
 
           {/* Audio Presets */}
@@ -178,15 +178,15 @@ export default function AudioMixer({ micMuted, onMicToggle, stream }) {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-white/60">Smart Noise Filter</span>
-              <div onClick={() => { setNoiseSuppression(v => { const n = !v; try { localStorage.setItem('audiomixer_noise', String(n)); } catch {} return n; }); }} style={{ width: 40, height: 22, borderRadius: 99, background: noiseSuppression ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: noiseSuppression ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
+              <div onClick={function() { setNoiseSuppression(function(v) { var n = !v; try { localStorage.setItem('audiomixer_noise', String(n)); } catch {} return n; }); }} style={{ width: 40, height: 22, borderRadius: 99, background: noiseSuppression ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: noiseSuppression ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-white/60">Echo Cancellation</span>
-              <div onClick={() => { setEchoCancellation(v => { const n = !v; try { localStorage.setItem('audiomixer_echo', String(n)); } catch {} return n; }); }} style={{ width: 40, height: 22, borderRadius: 99, background: echoCancellation ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: echoCancellation ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
+              <div onClick={function() { setEchoCancellation(function(v) { var n = !v; try { localStorage.setItem('audiomixer_echo', String(n)); } catch {} return n; }); }} style={{ width: 40, height: 22, borderRadius: 99, background: echoCancellation ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: echoCancellation ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-white/60">Mono Mode</span>
-              <div onClick={() => { setMono(v => { const n = !v; try { localStorage.setItem('audiomixer_mono', String(n)); } catch {} return n; }); }} style={{ width: 40, height: 22, borderRadius: 99, background: mono ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: mono ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
+              <div onClick={function() { setMono(function(v) { var n = !v; try { localStorage.setItem('audiomixer_mono', String(n)); } catch {} return n; }); }} style={{ width: 40, height: 22, borderRadius: 99, background: mono ? '#FF1564' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}><div style={{ position: 'absolute', top: 3, left: mono ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} /></div>
             </div>
           </div>
 
@@ -195,7 +195,7 @@ export default function AudioMixer({ micMuted, onMicToggle, stream }) {
             <p className="text-[10px] text-white/40 flex items-center gap-1"><Music className="w-3 h-3" /> Background Music</p>
             <MobileSelect
               value={bgMusic}
-              onChange={(v) => { setBgMusic(v); try { localStorage.setItem('audiomixer_bgmusic', v); } catch {} }}
+              onChange={function(v) { setBgMusic(v); try { localStorage.setItem('audiomixer_bgmusic', v); } catch {} }}
               options={BG_MUSIC.map(m => ({ value: m.id, label: m.label }))}
               placeholder="Select music"
             />

@@ -4,12 +4,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Scissors, X, Copy, Check } from 'lucide-react';
 
-const GOLD = '#FFB800';
-const COND = { fontFamily: 'Barlow Condensed, sans-serif' };
-const MONO = { fontFamily: 'DM Mono, monospace' };
+var GOLD = '#FFB800';
+var COND = { fontFamily: 'Barlow Condensed, sans-serif' };
+var MONO = { fontFamily: 'DM Mono, monospace' };
 
 function fmt(sec) {
-  const s = Math.max(0, Math.round(sec || 0));
+  var s = Math.max(0, Math.round(sec || 0));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
@@ -18,15 +18,15 @@ function fmt(sec) {
  * to their library as a new, already-approved clip of their own.
  */
 export default function AddFromMyClips({ creatorId, onClose }) {
-  const qc = useQueryClient();
-  const [selected, setSelected] = useState(null);
-  const [title, setTitle] = useState('');
-  const [saving, setSaving] = useState(false);
+  var qc = useQueryClient();
+  var [selected, setSelected] = useState(null);
+  var [title, setTitle] = useState('');
+  var [saving, setSaving] = useState(false);
 
-  const { data: myClips = [], isLoading } = useQuery({
+  var { data: myClips = [], isLoading } = useQuery({
     queryKey: ['my-clips-for-add', creatorId],
-    queryFn: async () => {
-      const res = await base44.entities.StreamClip.filter(
+    queryFn: async function() {
+      var res = await base44.entities.StreamClip.filter(
         { clipped_by_id: creatorId },
         { sort: '-created_date', limit: 40 }
       );
@@ -35,9 +35,9 @@ export default function AddFromMyClips({ creatorId, onClose }) {
     enabled: !!creatorId,
   });
 
-  const mut = useMutation({
-    mutationFn: async (source) => {
-      const user = await base44.auth.me();
+  var mut = useMutation({
+    mutationFn: async function(source) {
+      var user = await base44.auth.me();
       return base44.entities.StreamClip.create({
         room_id: source.room_id,
         stream_session_id: source.stream_session_id,
@@ -56,20 +56,20 @@ export default function AddFromMyClips({ creatorId, onClose }) {
         derived_from_clip_id: source.id,
       });
     },
-    onSuccess: () => {
+    onSuccess: function() {
       qc.invalidateQueries({ queryKey: ['clip-approvals', creatorId] });
       qc.invalidateQueries({ queryKey: ['my-clips-for-add', creatorId] });
       qc.invalidateQueries({ queryKey: ['clips'] });
       toast.success('Clip added to your library');
       onClose();
     },
-    onError: () => toast.error('Could not add that clip'),
+    onError: function() { toast.error('Could not add that clip'); },
   });
 
-  const submit = () => {
+  var submit = function() {
     if (!selected) return;
     setSaving(true);
-    mut.mutate(selected, { onSettled: () => setSaving(false) });
+    mut.mutate(selected, { onSettled: function() { setSaving(false); } });
   };
 
   return (
@@ -98,10 +98,10 @@ export default function AddFromMyClips({ creatorId, onClose }) {
       ) : (
         <>
           <div className="max-h-64 overflow-y-auto divide-y" style={{ borderColor: 'var(--bd)' }}>
-            {myClips.map(c => {
-              const active = selected?.id === c.id;
+            {myClips.map(function(c) {
+              var active = selected?.id === c.id;
               return (
-                <button key={c.id} onClick={() => { setSelected(c); setTitle(c.title || ''); }}
+                <button key={c.id} onClick={function() { setSelected(c); setTitle(c.title || ''); }}
                   className="w-full flex items-center gap-3 px-4 py-2.5 text-left"
                   style={{ background: active ? 'rgba(255,184,0,0.07)' : 'transparent' }}>
                   <span className="flex items-center justify-center rounded-lg shrink-0"

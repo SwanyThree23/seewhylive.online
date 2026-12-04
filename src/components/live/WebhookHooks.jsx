@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 
-const EVENTS = [
+var EVENTS = [
   { id: 'stream.start', label: 'Stream Started', color: 'text-[#00FF88]' },
   { id: 'stream.end', label: 'Stream Ended', color: 'text-[#FF2040]' },
   { id: 'viewer.join', label: 'Viewer Joined', color: 'text-blue-400' },
@@ -16,21 +16,21 @@ const EVENTS = [
 ];
 
 export default function WebhookHooks({ roomId, isHost }) {
-  const [expanded, setExpanded] = useState(() => { try { return localStorage.getItem('webhook_expanded') === 'true'; } catch { return false; } });
-  const [hooks, setHooks] = useState(() => { try { const s = localStorage.getItem('webhook_hooks'); return s ? JSON.parse(s) : []; } catch { return []; } });
-  const [newUrl, setNewUrl] = useState('');
-  const [selectedEvents, setSelectedEvents] = useState(() => { try { const s = localStorage.getItem('webhook_selected_events'); return s ? JSON.parse(s) : ['stream.start', 'stream.end', 'tip.received']; } catch { return ['stream.start', 'stream.end', 'tip.received']; } });
-  const [testing, setTesting] = useState(null);
+  var [expanded, setExpanded] = useState(function() { try { return localStorage.getItem('webhook_expanded') === 'true'; } catch { return false; } });
+  var [hooks, setHooks] = useState(function() { try { var s = localStorage.getItem('webhook_hooks'); return s ? JSON.parse(s) : []; } catch { return []; } });
+  var [newUrl, setNewUrl] = useState('');
+  var [selectedEvents, setSelectedEvents] = useState(function() { try { var s = localStorage.getItem('webhook_selected_events'); return s ? JSON.parse(s) : ['stream.start', 'stream.end', 'tip.received']; } catch { return ['stream.start', 'stream.end', 'tip.received']; } });
+  var [testing, setTesting] = useState(null);
 
   if (!isHost) return null;
 
-  const addHook = () => {
+  var addHook = function() {
     if (!newUrl.trim() || !newUrl.startsWith('http')) {
       toast.error('Enter a valid webhook URL');
       return;
     }
-    setHooks(p => {
-      const next = [...p, { id: Date.now(), url: newUrl, events: [...selectedEvents], active: true }];
+    setHooks(function(p) {
+      var next = [...p, { id: Date.now(), url: newUrl, events: [...selectedEvents], active: true }];
       try { localStorage.setItem('webhook_hooks', JSON.stringify(next)); } catch {}
       return next;
     });
@@ -38,10 +38,10 @@ export default function WebhookHooks({ roomId, isHost }) {
     toast.success('Webhook added');
   };
 
-  const removeHook = (id) => setHooks(p => { const next = p.filter(h => h.id !== id); try { localStorage.setItem('webhook_hooks', JSON.stringify(next)); } catch {} return next; });
-  const toggleHook = (id) => setHooks(p => { const next = p.map(h => h.id === id ? { ...h, active: !h.active } : h); try { localStorage.setItem('webhook_hooks', JSON.stringify(next)); } catch {} return next; });
+  var removeHook = (id) => setHooks(function(p) { var next = p.filter(function(h) { return h.id !== id; }); try { localStorage.setItem('webhook_hooks', JSON.stringify(next)); } catch {} return next; });
+  var toggleHook = (id) => setHooks(function(p) { var next = p.map(h => h.id === id ? { ...h, active: !h.active } : h); try { localStorage.setItem('webhook_hooks', JSON.stringify(next)); } catch {} return next; });
 
-  const testHook = async (hook) => {
+  var testHook = async function(hook) {
     setTesting(hook.id);
     try {
       // We fire the test call via a message (simulated — real impl needs backend function)
@@ -52,12 +52,12 @@ export default function WebhookHooks({ roomId, isHost }) {
         content: `🔌 Webhook test fired to: ${hook.url.slice(0, 40)}...`,
         message_type: 'cohost',
       });
-      setTimeout(() => { setTesting(null); toast.success('Test event sent to webhook'); }, 800);
+      setTimeout(function() { setTesting(null); toast.success('Test event sent to webhook'); }, 800);
     } catch { setTesting(null); toast.error('Webhook test failed.'); }
   };
 
-  const toggleEvent = (ev) => setSelectedEvents(p => {
-    const next = p.includes(ev) ? p.filter(e => e !== ev) : [...p, ev];
+  var toggleEvent = (ev) => setSelectedEvents(function(p) {
+    var next = p.includes(ev) ? p.filter(function(e) { return e !== ev; }) : [...p, ev];
     try { localStorage.setItem('webhook_selected_events', JSON.stringify(next)); } catch {}
     return next;
   });
@@ -65,15 +65,15 @@ export default function WebhookHooks({ roomId, isHost }) {
   return (
     <div className="bg-[rgba(255,184,0,0.04)] border border-[#FFB800]/15 rounded-xl overflow-hidden">
       <button
-        onClick={() => { const n = !expanded; setExpanded(n); try { localStorage.setItem('webhook_expanded', String(n)); } catch {} }}
+        onClick={function() { var n = !expanded; setExpanded(n); try { localStorage.setItem('webhook_expanded', String(n)); } catch {} }}
         className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-white/5 transition-colors"
       >
         <div className="flex items-center gap-2">
-          <Webhook className={`w-4 h-4 ${hooks.filter(h => h.active).length > 0 ? 'text-[#FFB800]' : 'text-white/40'}`} />
+          <Webhook className={`w-4 h-4 ${hooks.filter(function(h) { return h.active; }).length > 0 ? 'text-[#FFB800]' : 'text-white/40'}`} />
           <span className="text-xs font-semibold text-white/70">Stream Webhooks</span>
-          {hooks.filter(h => h.active).length > 0 && (
+          {hooks.filter(function(h) { return h.active; }).length > 0 && (
             <span className="text-[11px] bg-[#FF1564]/30 text-[#FFB800] border border-[#FFB800]/30/30 px-1.5 py-0.5 rounded-full font-bold">
-              {hooks.filter(h => h.active).length} ACTIVE
+              {hooks.filter(function(h) { return h.active; }).length} ACTIVE
             </span>
           )}
         </div>

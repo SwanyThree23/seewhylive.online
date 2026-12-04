@@ -1,8 +1,8 @@
 import React from 'react';
 import { Pin, Eye, EyeOff, X } from 'lucide-react';
 
-const FONT = 'Barlow Condensed, sans-serif';
-const GOLD = '#FFB800';
+var FONT = 'Barlow Condensed, sans-serif';
+var GOLD = '#FFB800';
 
 /**
  * PinnedChatOverlay — renders host-pinned chat messages directly on top of the

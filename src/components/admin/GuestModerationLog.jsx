@@ -4,10 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { MicOff, Mic, Pin, X, Shield } from 'lucide-react';
 
-const G = '#D4AF37';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#D4AF37';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
-const ACTIONS = [
+var ACTIONS = [
   { id: 'all', label: 'All', icon: Shield, color: G },
   { id: 'mute', label: 'Mute', icon: MicOff, color: '#ef4444' },
   { id: 'unmute', label: 'Unmute', icon: Mic, color: '#6DBF7E' },
@@ -16,12 +16,12 @@ const ACTIONS = [
 ];
 
 export default function GuestModerationLog() {
-  const [filter, setFilter] = useState('all');
-  const { data: logs = [], isLoading } = useQuery({
+  var [filter, setFilter] = useState('all');
+  var { data: logs = [], isLoading } = useQuery({
     queryKey: ['guestModerationLogs'],
-    queryFn: () => base44.entities.GuestModerationLog.list('-created_date', 100),
+    queryFn: function() { return base44.entities.GuestModerationLog.list('-created_date', 100); },
   });
-  const filtered = filter === 'all' ? logs : logs.filter(l => l.action === filter);
+  var filtered = filter === 'all' ? logs : logs.filter(l => l.action === filter);
 
   return (
     <div className="rounded-2xl p-4" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.1)' }}>
@@ -33,9 +33,9 @@ export default function GuestModerationLog() {
         <span className="text-[10px] font-black px-2 py-0.5 rounded-full" style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.2)', color: G, ...T }}>{logs.length}</span>
       </div>
       <div className="flex flex-wrap gap-1.5 mb-3">
-        {ACTIONS.map(a => {
-          const active = filter === a.id;
-          const Ico = a.icon;
+        {ACTIONS.map(function(a) {
+          var active = filter === a.id;
+          var Ico = a.icon;
           return (
             <button key={a.id} onClick={() => setFilter(a.id)}
               className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center gap-1"
@@ -51,9 +51,9 @@ export default function GuestModerationLog() {
         <p className="text-center py-8 text-xs" style={{ color: 'rgba(255,255,255,0.25)' }}>No guest moderation actions recorded yet.</p>
       ) : (
         <div className="space-y-1 max-h-96 overflow-y-auto">
-          {filtered.map(l => {
-            const a = ACTIONS.find(x => x.id === l.action) || { color: 'rgba(255,255,255,0.5)', icon: Shield };
-            const Ico = a.icon;
+          {filtered.map(function(l) {
+            var a = ACTIONS.find(x => x.id === l.action) || { color: 'rgba(255,255,255,0.5)', icon: Shield };
+            var Ico = a.icon;
             return (
               <div key={l.id} className="flex items-center gap-2.5 px-3 py-2 rounded-xl" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>
                 <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: (a.color || G) + '18', border: '1px solid ' + (a.color || G) + '33' }}>

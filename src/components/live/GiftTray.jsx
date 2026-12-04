@@ -22,7 +22,7 @@ var CATS = ['All', 'Hearts', 'Celebration', 'Appreciation', 'Humor', 'Special'];
 var MULTIPLIERS = [1, 3, 5];
 
 function GiftAnimation({ gift, senderName, combo, onDone }) {
-  useEffect(() => {
+  useEffect(function() {
     var t = setTimeout(onDone, 4000);
     return () => clearTimeout(t);
   }, []);
@@ -60,9 +60,9 @@ function GiftAnimation({ gift, senderName, combo, onDone }) {
 
 export default function GiftTray({ roomId, currentUser, recipientId }) {
   var [open, setOpen] = useState(false);
-  var [cat, setCat] = useState(() => { try { return localStorage.getItem('gift_tray_cat') || 'All'; } catch { return 'All'; } });
+  var [cat, setCat] = useState(function() { try { return localStorage.getItem('gift_tray_cat') || 'All'; } catch { return 'All'; } });
   var [sending, setSending] = useState(null);
-  var [multiplier, setMultiplier] = useState(() => {
+  var [multiplier, setMultiplier] = useState(function() {
     try { return parseInt(localStorage.getItem('gift_tray_multiplier') || '1', 10) || 1; } catch { return 1; }
   });
   var [giftStreak, setGiftStreak] = useState(0);
@@ -86,7 +86,7 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
     refetchInterval: 10000,
   });
 
-  var filtered = cat === 'All' ? gifts : gifts.filter(g => g.category?.toLowerCase() === cat.toLowerCase());
+  var filtered = cat === 'All' ? gifts : gifts.filter(g => g.category && g.category.toLowerCase() === cat.toLowerCase());
 
   // Find most popular gift
   var mostPopularId = gifts.length > 0
@@ -95,13 +95,13 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
 
   // Aggregate senders for leaderboard
   var senderMap = {};
-  topSenders.forEach(t => {
+  topSenders.forEach(function(t) {
     senderMap[t.sender_name || 'Anon'] = (senderMap[t.sender_name || 'Anon'] || 0) + (t.creator_payout || 0) + (t.platform_cut || 0);
   });
   var senderRank = Object.entries(senderMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
   var sendGift = useMutation({
-    mutationFn: async (gift) => {
+    mutationFn: async function(gift) {
       var sends = Array.from({ length: multiplier }, () =>
         base44.entities.Transaction.create({
           room_id: roomId,
@@ -117,9 +117,9 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
         })
       );
       await Promise.all(sends);
-      await base44.entities.AnimatedGift.update(gift.id, { times_sent: (gift.times_sent || 0) + multiplier }).catch(() => {});
+      await base44.entities.AnimatedGift.update(gift.id, { times_sent: (gift.times_sent || 0) + multiplier }).catch(function() {});
     },
-    onSuccess: (_, gift) => {
+    onSuccess: function(_, gift) {
       navigator.vibrate?.([40, 20, 60, 20, 100]);
 
       // Combo detection: same gift within 8 seconds
@@ -167,9 +167,9 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
         {sending && (
           <GiftAnimation
             gift={sending}
-            senderName={currentUser?.full_name || 'You'}
+            senderName={(currentUser && currentUser.full_name) || 'You'}
             combo={showCombo}
-            onDone={() => { setSending(null); setShowCombo(false); }}
+            onDone={function() { setSending(null); setShowCombo(false); }}
           />
         )}
       </AnimatePresence>
@@ -232,7 +232,7 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
               <div className="flex items-center gap-2 px-4 py-2 shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                 <span className="text-[10px] uppercase tracking-wider font-bold" style={{ color: 'rgba(255,255,255,0.3)', fontFamily: 'Barlow Condensed, sans-serif' }}>Send:</span>
                 {MULTIPLIERS.map(m => (
-                  <button key={m} onClick={() => { setMultiplier(m); try { localStorage.setItem('gift_tray_multiplier', String(m)); } catch {} }}
+                  <button key={m} onClick={function() { setMultiplier(m); try { localStorage.setItem('gift_tray_multiplier', String(m)); } catch {} }}
                     className="px-3 py-1 rounded-lg text-[11px] font-black uppercase"
                     style={{
                       background: multiplier === m ? `${G}20` : 'rgba(255,255,255,0.04)',
@@ -264,7 +264,7 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
               {/* Category filter */}
               <div className="flex overflow-x-auto gap-1.5 px-4 py-2 shrink-0 scrollbar-hide" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                 {CATS.map(c => (
-                  <button key={c} onClick={() => { setCat(c); try { localStorage.setItem('gift_tray_cat', c); } catch {} }}
+                  <button key={c} onClick={function() { setCat(c); try { localStorage.setItem('gift_tray_cat', c); } catch {} }}
                     className="shrink-0 px-3 py-1 rounded-full text-[11px] font-black uppercase"
                     style={{ background: cat === c ? `${G}20` : 'rgba(255,255,255,0.05)', color: cat === c ? G : 'rgba(255,255,255,0.35)', border: cat === c ? `1px solid ${G}40` : '1px solid rgba(255,255,255,0.08)', fontFamily: 'Barlow Condensed, sans-serif' }}>
                     {c}
@@ -278,7 +278,7 @@ export default function GiftTray({ roomId, currentUser, recipientId }) {
                   ? <p className="text-center py-6 text-[11px]" style={{ color: 'rgba(255,255,255,0.2)' }}>No gifts available</p>
                   : (
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                      {filtered.map(gift => {
+                      {filtered.map(function(gift) {
                         var rarity = RARITY_STYLE[gift.rarity] || RARITY_STYLE.common;
                         var isHot = gift.id === mostPopularId && (gift.times_sent || 0) > 0;
                         return (

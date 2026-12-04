@@ -5,20 +5,20 @@ import { toast } from 'sonner';
 import { Scissors, Check, Trash2, RotateCcw, Plus, Clock } from 'lucide-react';
 import AddFromMyClips from '@/components/clips/AddFromMyClips';
 
-const GOLD = '#FFB800';
-const GREEN = '#00FF88';
-const RED = '#FF2040';
-const COND = { fontFamily: 'Barlow Condensed, sans-serif' };
-const MONO = { fontFamily: 'DM Mono, monospace' };
+var GOLD = '#FFB800';
+var GREEN = '#00FF88';
+var RED = '#FF2040';
+var COND = { fontFamily: 'Barlow Condensed, sans-serif' };
+var MONO = { fontFamily: 'DM Mono, monospace' };
 
-const TABS = [
+var TABS = [
   { id: 'pending', label: 'Pending' },
   { id: 'approved', label: 'Approved' },
   { id: 'removed', label: 'Removed' },
 ];
 
 function fmt(sec) {
-  const s = Math.max(0, Math.round(sec || 0));
+  var s = Math.max(0, Math.round(sec || 0));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
@@ -27,14 +27,14 @@ function statusOf(clip) {
 }
 
 export default function ClipApprovalPanel({ creatorId }) {
-  const qc = useQueryClient();
-  const [tab, setTab] = useState('pending');
-  const [adding, setAdding] = useState(false);
+  var qc = useQueryClient();
+  var [tab, setTab] = useState('pending');
+  var [adding, setAdding] = useState(false);
 
-  const { data: clips = [], isLoading } = useQuery({
+  var { data: clips = [], isLoading } = useQuery({
     queryKey: ['clip-approvals', creatorId],
-    queryFn: async () => {
-      const res = await base44.entities.StreamClip.filter(
+    queryFn: async function() {
+      var res = await base44.entities.StreamClip.filter(
         { creator_id: creatorId },
         { sort: '-created_date', limit: 80 }
       );
@@ -43,27 +43,27 @@ export default function ClipApprovalPanel({ creatorId }) {
     enabled: !!creatorId,
   });
 
-  const moderate = useMutation({
+  var moderate = useMutation({
     mutationFn: ({ id, status }) =>
       base44.entities.StreamClip.update(id, {
         approval_status: status,
         reviewed_at: new Date().toISOString(),
       }),
-    onSuccess: (_, vars) => {
+    onSuccess: function(_, vars) {
       qc.invalidateQueries({ queryKey: ['clip-approvals', creatorId] });
       qc.invalidateQueries({ queryKey: ['clips'] });
       toast.success(vars.status === 'approved' ? 'Clip approved' : 'Clip removed');
     },
-    onError: () => toast.error('Could not update that clip'),
+    onError: function() { toast.error('Could not update that clip'); },
   });
 
-  const grouped = React.useMemo(() => ({
-    pending: clips.filter(c => statusOf(c) === 'pending'),
-    approved: clips.filter(c => statusOf(c) === 'approved'),
-    removed: clips.filter(c => statusOf(c) === 'removed'),
-  }), [clips]);
+  var grouped = React.useMemo(function() { return ({
+    pending: clips.filter(function(c) { return statusOf(c) === 'pending'; }),
+    approved: clips.filter(function(c) { return statusOf(c) === 'approved'; }),
+    removed: clips.filter(function(c) { return statusOf(c) === 'removed'; }),
+  }); }, [clips]);
 
-  const visible = grouped[tab] || [];
+  var visible = grouped[tab] || [];
 
   return (
     <div className="space-y-3">
@@ -89,8 +89,8 @@ export default function ClipApprovalPanel({ creatorId }) {
         </div>
 
         <div className="flex" style={{ borderBottom: '1px solid var(--bd)' }}>
-          {TABS.map(t => {
-            const active = tab === t.id;
+          {TABS.map(function(t) {
+            var active = tab === t.id;
             return (
               <button key={t.id} onClick={() => setTab(t.id)}
                 className="flex-1 py-2.5 tap-44"
@@ -117,9 +117,9 @@ export default function ClipApprovalPanel({ creatorId }) {
           </div>
         ) : (
           <div className="divide-y" style={{ borderColor: 'var(--bd)' }}>
-            {visible.map(clip => {
-              const mine = clip.clipped_by_id === creatorId;
-              const busy = moderate.isPending && moderate.variables?.id === clip.id;
+            {visible.map(function(clip) {
+              var mine = clip.clipped_by_id === creatorId;
+              var busy = moderate.isPending && moderate.variables?.id === clip.id;
               return (
                 <div key={clip.id} className="px-4 py-3">
                   <div className="flex items-start justify-between gap-2">

@@ -19,7 +19,7 @@ export default function EmojiReactionBar({ roomId, userId, userName }) {
   var streakCounts = useRef({});             // consecutive tap counter per emoji
   var sessionTotals = useRef({});            // all-time session counts
 
-  var spawnFloaters = useCallback((emoji, count = 1) => {
+  var spawnFloaters = useCallback(function(emoji, count = 1) {
     var ids = Array.from({ length: count }, () => ++idRef.current);
     setFloaters(prev => [
       ...prev,
@@ -28,7 +28,7 @@ export default function EmojiReactionBar({ roomId, userId, userName }) {
     ids.forEach(id => setTimeout(() => setFloaters(prev => prev.filter(f => f.id !== id)), 1200));
   }, []);
 
-  var send = useCallback(async (emoji) => {
+  var send = useCallback(async function(emoji) {
     if (cooldown[emoji]) return;
 
     // Set cooldown
@@ -38,7 +38,7 @@ export default function EmojiReactionBar({ roomId, userId, userName }) {
     // Track streak — reset timer on each tap
     streakCounts.current[emoji] = (streakCounts.current[emoji] || 0) + 1;
     if (streakTimers.current[emoji]) clearTimeout(streakTimers.current[emoji]);
-    streakTimers.current[emoji] = setTimeout(() => { streakCounts.current[emoji] = 0; }, 1800);
+    streakTimers.current[emoji] = setTimeout(function() { streakCounts.current[emoji] = 0; }, 1800);
 
     var streak = streakCounts.current[emoji];
     var isBurst = streak >= STREAK_THRESHOLD && streak % STREAK_THRESHOLD === 0;
@@ -58,8 +58,8 @@ export default function EmojiReactionBar({ roomId, userId, userName }) {
     // Bump recent count, clear after TTL
     setRecentCounts(prev => ({ ...prev, [emoji]: (prev[emoji] || 0) + 1 }));
     if (countTimers.current[emoji]) clearTimeout(countTimers.current[emoji]);
-    countTimers.current[emoji] = setTimeout(() => {
-      setRecentCounts(prev => { const next = { ...prev }; delete next[emoji]; return next; });
+    countTimers.current[emoji] = setTimeout(function() {
+      setRecentCounts(function(prev) { var next = { ...prev }; delete next[emoji]; return next; });
     }, COUNT_TTL_MS);
 
     if (roomId && userId) {
@@ -194,8 +194,8 @@ function EmojiButton({ emoji, count, disabled, onSend, isHot }) {
           cursor: disabled ? 'not-allowed' : 'pointer',
           boxShadow: isHot ? '0 0 8px rgba(255,184,0,0.3)' : undefined,
         }}
-        onMouseEnter={e => { if (!disabled) e.currentTarget.style.borderColor = 'rgba(255,184,0,0.5)'; }}
-        onMouseLeave={e => { e.currentTarget.style.borderColor = disabled ? 'rgba(255,255,255,0.04)' : isHot ? 'rgba(255,184,0,0.5)' : 'rgba(255,255,255,0.08)'; }}
+        onMouseEnter={function(e) { if (!disabled) e.currentTarget.style.borderColor = 'rgba(255,184,0,0.5)'; }}
+        onMouseLeave={function(e) { e.currentTarget.style.borderColor = disabled ? 'rgba(255,255,255,0.04)' : isHot ? 'rgba(255,184,0,0.5)' : 'rgba(255,255,255,0.08)'; }}
       >
         {emoji}
       </motion.button>

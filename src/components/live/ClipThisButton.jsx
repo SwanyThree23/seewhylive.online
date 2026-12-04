@@ -5,11 +5,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Zap, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 
-const G = '#FFB800';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
-const CLIP_SECONDS = 30;
+var G = '#FFB800';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var CLIP_SECONDS = 30;
 
-const SOCIALS = [
+var SOCIALS = [
   { id: 'instagram', label: 'Instagram', emoji: '📸' },
   { id: 'tiktok',    label: 'TikTok',    emoji: '🎵' },
   { id: 'x',         label: 'X',         emoji: '𝕏' },
@@ -17,34 +17,34 @@ const SOCIALS = [
 ];
 
 export default function ClipThisButton({ roomId, sessionId, creatorId, elapsedSeconds = 0 }) {
-  const [savedClip, setSavedClip] = useState(null);
-  const [tags, setTags] = useState([]);
-  const [editTitle, setEditTitle] = useState('');
-  const [editingTitle, setEditingTitle] = useState(false);
+  var [savedClip, setSavedClip] = useState(null);
+  var [tags, setTags] = useState([]);
+  var [editTitle, setEditTitle] = useState('');
+  var [editingTitle, setEditingTitle] = useState(false);
 
-  const { data: currentUser } = useQuery({
+  var { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
-  const startSec = Math.max(0, Math.round(elapsedSeconds) - CLIP_SECONDS);
-  const endSec = Math.max(CLIP_SECONDS, Math.round(elapsedSeconds));
+  var startSec = Math.max(0, Math.round(elapsedSeconds) - CLIP_SECONDS);
+  var endSec = Math.max(CLIP_SECONDS, Math.round(elapsedSeconds));
 
-  const autoTitle = `Quick clip — ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  var autoTitle = `Quick clip — ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
 
   function fmtSec(s) {
-    const m = Math.floor(s / 60);
-    const sec = s % 60;
+    var m = Math.floor(s / 60);
+    var sec = s % 60;
     return `${m}:${String(sec).padStart(2, '0')}`;
   }
 
-  const saveClip = useMutation({
+  var saveClip = useMutation({
     mutationFn: () => base44.entities.StreamClip.create({
       room_id: roomId,
       stream_session_id: sessionId || roomId,
       creator_id: creatorId,
-      clipped_by_id: currentUser?.id,
-      clipped_by_username: currentUser?.full_name || currentUser?.email,
+      clipped_by_id: (currentUser && currentUser.id),
+      clipped_by_username: (currentUser && currentUser.full_name) || (currentUser && currentUser.email),
       title: autoTitle,
       start_timestamp_seconds: startSec,
       end_timestamp_seconds: endSec,
@@ -52,7 +52,7 @@ export default function ClipThisButton({ roomId, sessionId, creatorId, elapsedSe
       is_vault: true,
       social_tags: [],
     }),
-    onSuccess: (clip) => {
+    onSuccess: function(clip) {
       setSavedClip(clip);
       setEditTitle(clip.title || autoTitle);
       setTags([]);
@@ -62,25 +62,25 @@ export default function ClipThisButton({ roomId, sessionId, creatorId, elapsedSe
     onError: () => toast.error('Could not save clip'),
   });
 
-  const renameClip = useMutation({
+  var renameClip = useMutation({
     mutationFn: (title) => base44.entities.StreamClip.update(savedClip.id, { title }),
-    onSuccess: (_r, title) => { setSavedClip(c => ({ ...c, title })); setEditingTitle(false); },
+    onSuccess: function(_r, title) { setSavedClip(c => ({ ...c, title })); setEditingTitle(false); },
     onError: () => toast.error('Could not rename clip'),
   });
 
-  const tagMutation = useMutation({
+  var tagMutation = useMutation({
     mutationFn: (next) => base44.entities.StreamClip.update(savedClip.id, { social_tags: next }),
     onSuccess: (_r, next) => setTags(next),
     onError: () => toast.error('Could not tag clip'),
   });
 
-  const toggleTag = (id) => {
+  var toggleTag = function(id) {
     if (!savedClip) return;
-    const next = tags.includes(id) ? tags.filter(t => t !== id) : [...tags, id];
+    var next = tags.includes(id) ? tags.filter(t => t !== id) : [...tags, id];
     tagMutation.mutate(next);
   };
 
-  const close = () => { setSavedClip(null); setTags([]); };
+  var close = function() { setSavedClip(null); setTags([]); };
 
   return (
     <div className="relative">
@@ -131,7 +131,7 @@ export default function ClipThisButton({ roomId, sessionId, creatorId, elapsedSe
                   autoFocus
                   value={editTitle}
                   onChange={e => setEditTitle(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') renameClip.mutate(editTitle); if (e.key === 'Escape') setEditingTitle(false); }}
+                  onKeyDown={function(e) { if (e.key === 'Enter') renameClip.mutate(editTitle); if (e.key === 'Escape') setEditingTitle(false); }}
                   className="flex-1 text-[11px] bg-white/5 border border-white/15 rounded px-2 py-1 text-white outline-none"
                   style={T}
                 />
@@ -156,8 +156,8 @@ export default function ClipThisButton({ roomId, sessionId, creatorId, elapsedSe
             </p>
 
             <div className="grid grid-cols-2 gap-1.5">
-              {SOCIALS.map(s => {
-                const active = tags.includes(s.id);
+              {SOCIALS.map(function(s) {
+                var active = tags.includes(s.id);
                 return (
                   <button
                     key={s.id}

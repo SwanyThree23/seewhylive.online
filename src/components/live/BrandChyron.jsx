@@ -11,23 +11,23 @@ import SignalBars from './SignalBars';
  * NEVER remove, hide, or conditionally render this component.
  */
 export default function BrandChyron() {
-  const [time, setTime] = useState(new Date());
+  var [time, setTime] = useState(new Date());
 
-  const { data: liveRooms = [] } = useQuery({
+  var { data: liveRooms = [] } = useQuery({
     queryKey: ['chyron-live'],
     queryFn: () => base44.entities.Room.filter({ status: 'live' }, '-viewer_count', 5),
     refetchInterval: 15000,
   });
 
-  useEffect(() => {
-    const t = setInterval(() => setTime(new Date()), 1000);
+  useEffect(function() {
+    var t = setInterval(() => setTime(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
 
-  const totalViewers = liveRooms.reduce((s, r) => s + (r.viewer_count || 0), 0);
-  const liveCount    = liveRooms.length;
+  var totalViewers = liveRooms.reduce((s, r) => s + (r.viewer_count || 0), 0);
+  var liveCount    = liveRooms.length;
 
-  const tickerItems = [
+  var tickerItems = [
     liveCount > 0 && `${liveCount} stream${liveCount !== 1 ? 's' : ''} live now`,
     totalViewers > 0 && `${totalViewers.toLocaleString()} viewers online`,
     ...liveRooms.map(r => `🔴 ${r.title}`),
@@ -35,9 +35,9 @@ export default function BrandChyron() {
     '90% Creator Payouts · Multi-Panel Streaming · AURA AI',
   ].filter(Boolean);
 
-  const tickerText = tickerItems.join('   ·   ');
+  var tickerText = tickerItems.join('   ·   ');
   // Speed scales with content length: ~40s base, +1s per 10 extra chars
-  const tickerDuration = Math.max(30, 40 + Math.floor((tickerText.length - 60) / 10));
+  var tickerDuration = Math.max(30, 40 + Math.floor((tickerText.length - 60) / 10));
 
   return (
     <div

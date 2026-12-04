@@ -25,23 +25,23 @@ export default function TipNowModal({ roomId, currentUser, hostId, onClose }) {
   var sendMutation = useMutation({
     mutationFn: () => Promise.all([
       base44.entities.Transaction.create({
-        sender_id: currentUser?.id, sender_name: currentUser?.full_name || "Viewer",
+        sender_id: (currentUser && currentUser.id), sender_name: (currentUser && currentUser.full_name) || "Viewer",
         recipient_id: hostId, room_id: roomId,
         amount: finalAmount, platform_cut: finalAmount - Math.floor(finalAmount * 90) / 100, creator_payout: Math.floor(finalAmount * 90) / 100,
         payment_method: method.toLowerCase(), transaction_type: "direct_support", status: "completed",
       }),
       base44.entities.TipAlert.create({
         creator_id: hostId, room_id: roomId,
-        sender_id: currentUser?.id, sender_name: currentUser?.full_name || "Viewer",
+        sender_id: (currentUser && currentUser.id), sender_name: (currentUser && currentUser.full_name) || "Viewer",
         amount_usd: finalAmount, message,
         animation_type: finalAmount >= 50 ? "fireworks" : finalAmount >= 10 ? "confetti" : "slide_in",
         is_displayed: false,
       }),
     ]),
-    onSuccess: () => {
+    onSuccess: function() {
       setSuccess(true);
       qc.invalidateQueries({ queryKey: ["tip-alerts", roomId] });
-      if (currentUser?.id) {
+      if ((currentUser && currentUser.id)) {
         Promise.allSettled([
           base44.entities.Activity.create({
             user_id: currentUser.id,
@@ -91,7 +91,7 @@ export default function TipNowModal({ roomId, currentUser, hostId, onClose }) {
             <div style={{ fontFamily: C.fMon, fontSize: 11, color: C.dim, letterSpacing: 1, marginBottom: 8 }}>AMOUNT</div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {[1, 2, 5, 10, 20].map(v => (
-                <button key={v} onClick={() => { setAmount(v); setCustom(""); }} style={{
+                <button key={v} onClick={function() { setAmount(v); setCustom(""); }} style={{
                   padding: "7px 14px", borderRadius: 6,
                   border: "1px solid " + (amount === v ? C.gold : "#333"),
                   background: amount === v ? "rgba(255,184,0,0.15)" : C.surface,
@@ -100,7 +100,7 @@ export default function TipNowModal({ roomId, currentUser, hostId, onClose }) {
                 }}>${v}</button>
               ))}
               <input placeholder="Custom" value={custom}
-                onChange={e => { setCustom(e.target.value); setAmount(null); }}
+                onChange={function(e) { setCustom(e.target.value); setAmount(null); }}
                 style={{ width: 70, background: "#111", border: "1px solid #333", borderRadius: 6, color: C.white, fontFamily: C.fMon, fontSize: 11, padding: "7px 8px", outline: "none" }} />
             </div>
           </div>
@@ -118,7 +118,7 @@ export default function TipNowModal({ roomId, currentUser, hostId, onClose }) {
             <div style={{ fontFamily: C.fMon, fontSize: 11, color: C.dim, letterSpacing: 1, marginBottom: 8 }}>PAYMENT METHOD</div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {["Card", "CashApp", "PayPal", "Venmo", "Zelle", "SeeGems"].map(m => (
-                <button key={m} onClick={() => { setMethod(m); try { localStorage.setItem('tipnow_method', m); } catch {} }} style={{
+                <button key={m} onClick={function() { setMethod(m); try { localStorage.setItem('tipnow_method', m); } catch {} }} style={{
                   padding: "5px 10px", borderRadius: 6,
                   border: "1px solid " + (method === m ? C.gold : "#333"),
                   background: method === m ? "rgba(255,184,0,0.1)" : C.surface,
@@ -158,11 +158,11 @@ export function SubscribeButton({ creatorId, roomId, currentUser }) {
 
   var subMutation = useMutation({
     mutationFn: (tier) => base44.entities.ViewerSubscription.create({
-      viewer_id: currentUser?.id, creator_id: creatorId, room_id: roomId,
+      viewer_id: (currentUser && currentUser.id), creator_id: creatorId, room_id: roomId,
       tier_name: tier.name, price_usd: tier.price_usd, status: "active",
     }),
     onError: () => toast.error('Subscription failed. Please try again.'),
-    onSuccess: () => { setSuccess(true); setTimeout(() => { setOpen(false); setSuccess(false); }, 2000); },
+    onSuccess: function() { setSuccess(true); setTimeout(function() { setOpen(false); setSuccess(false); }, 2000); },
   });
 
   return (

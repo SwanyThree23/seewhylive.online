@@ -4,19 +4,19 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Share2, Copy, Gift } from 'lucide-react';
 
-const G = '#D4AF37';
-const PANEL = '#0D1022';
-const BORDER = 'rgba(212,175,55,0.18)';
+var G = '#D4AF37';
+var PANEL = '#0D1022';
+var BORDER = 'rgba(212,175,55,0.18)';
 
 export default function ReferralProgram({ communityId }) {
-  const [copied, setCopied] = useState(false);
+  var [copied, setCopied] = useState(false);
 
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
 
-  const { data: referrals } = useQuery({
+  var { data: referrals } = useQuery({
     queryKey: ['userReferrals', user?.id],
     queryFn: () =>
       base44.entities.Referral.filter(
@@ -26,15 +26,15 @@ export default function ReferralProgram({ communityId }) {
     enabled: !!user?.id,
   });
 
-  const referralCode = user?.id ? `REF-${user.id.slice(0, 8).toUpperCase()}` : '';
-  const referralLink = `${window.location.origin}?ref=${referralCode}`;
-  const completedReferrals = referrals?.filter(r => r.status === 'completed' || r.status === 'rewarded') || [];
+  var referralCode = user?.id ? `REF-${user.id.slice(0, 8).toUpperCase()}` : '';
+  var referralLink = `${window.location.origin}?ref=${referralCode}`;
+  var completedReferrals = referrals?.filter(r => r.status === 'completed' || r.status === 'rewarded') || [];
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(referralLink).then(() => {
+  var handleCopy = function() {
+    navigator.clipboard.writeText(referralLink).then(function() {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {});
+      setTimeout(function() { setCopied(false); }, 2000);
+    }).catch(function() {});
   };
 
   return (
@@ -106,12 +106,12 @@ export default function ReferralProgram({ communityId }) {
         <div className="mt-4 pt-4 border-t" style={{ borderColor: BORDER }}>
           <p className="text-[10px] text-white/60 mb-2">Recent Referrals</p>
           <div className="space-y-1">
-            {completedReferrals.slice(0, 3).map((ref, idx) => (
+            {completedReferrals.slice(0, 3).map(function(ref, idx) { return (
               <div key={ref.id} className="flex items-center justify-between text-[10px]">
                 <span className="text-white/70">User referred</span>
                 <span style={{ color: G }}>+{ref.reward_value || 100} pts</span>
               </div>
-            ))}
+            ); })}
           </div>
         </div>
       )}

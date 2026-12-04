@@ -19,7 +19,7 @@ var SPAM_PATTERNS = [
 
 function userHue(id = '') {
   var h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 0xffff;
+  for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 0xffff;
   return h % 360;
 }
 
@@ -39,7 +39,7 @@ var EMOTES = {
 // Stable per-user color derived from userId — same user always same hue
 function userColor(uid = '') {
   var h = 0;
-  for (let i = 0; i < uid.length; i++) h = (h * 31 + uid.charCodeAt(i)) & 0xffff;
+  for (var i = 0; i < uid.length; i++) h = (h * 31 + uid.charCodeAt(i)) & 0xffff;
   return `hsl(${h % 360}, 70%, 60%)`;
 }
 
@@ -50,32 +50,32 @@ var BADGE_TYPES = {
   verified: { color: '#FFB800', label: 'VIP', icon: '✓' }
 };
 
-var filterMessage = (text) => {
+var filterMessage = function(text) {
   var filtered = text;
 
   // Check for offensive words
-  OFFENSIVE_WORDS.forEach(word => {
+  OFFENSIVE_WORDS.forEach(function(word) {
     var regex = new RegExp(`\\b${word}\\b`, 'gi');
     filtered = filtered.replace(regex, '***');
   });
 
   // Check spam patterns
-  SPAM_PATTERNS.forEach(pattern => {
+  SPAM_PATTERNS.forEach(function(pattern) {
     filtered = filtered.replace(pattern, '');
   });
 
   return filtered.trim();
 };
 
-var processEmotes = (text) => {
+var processEmotes = function(text) {
   var result = text;
-  Object.entries(EMOTES).forEach(([emote, emoji]) => {
+  Object.entries(EMOTES).forEach(function([emote, emoji]) {
     result = result.replace(new RegExp(`\\${emote}`, 'g'), emoji);
   });
   return result;
 };
 
-var ChatMessage = ({ message, isOwn, flagged }) => {
+var ChatMessage = function({ message, isOwn, flagged }) {
   var badges = message.user_badges || [];
   var processedText = processEmotes(message.content);
 
@@ -104,7 +104,7 @@ var ChatMessage = ({ message, isOwn, flagged }) => {
               ⚠️
             </span>
           )}
-          {badges.map(badge => {
+          {badges.map(function(badge) {
             var badgeInfo = BADGE_TYPES[badge];
             return badgeInfo ? (
               <div
@@ -177,7 +177,7 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
   // Fetch existing messages
   useQuery({
     queryKey: ['chat-messages', roomId],
-    queryFn: async () => {
+    queryFn: async function() {
       var msgs = await base44.entities.Message.filter(
         { room_id: roomId },
         '-created_date',
@@ -193,9 +193,9 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
   // The host's watched-word list drives live moderation for this room
   var { data: hostWords = [] } = useQuery({
     queryKey: ['blocked-words-room', roomId],
-    queryFn: async () => {
+    queryFn: async function() {
       var room = await base44.entities.Room.get(roomId);
-      var hostId = room?.host_id || room?.created_by_id;
+      var hostId = (room && room.host_id) || (room && room.created_by_id);
       if (!hostId) return [];
       return base44.entities.BlockedWord.filter({ creator_id: hostId }, '-created_date', 200);
     },
@@ -204,8 +204,8 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
   });
 
   // Subscribe to real-time messages
-  useEffect(() => {
-    var unsubscribe = base44.entities.Message.subscribe((event) => {
+  useEffect(function() {
+    var unsubscribe = base44.entities.Message.subscribe(function(event) {
       if (event.data.room_id === roomId && event.type === 'create') {
         setMessages(prev => [...prev, event.data].slice(-50));
       }
@@ -214,11 +214,11 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
   }, [roomId]);
 
   // Auto-scroll to latest — but not if user has scrolled up to read history
-  useEffect(() => {
+  useEffect(function() {
     if (!scrolledUp) {
       unreadCount.current = 0;
       setUnreadDisplay(0);
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      messagesEndRef.current && messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     } else {
       unreadCount.current++;
       setUnreadDisplay(unreadCount.current);
@@ -226,13 +226,13 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
   }, [messages, scrolledUp]);
 
   var sendMessageMutation = useMutation({
-    mutationFn: async (content) => {
+    mutationFn: async function(content) {
       var scan = scanMessage(content, hostWords);
 
       // A watched word set to "hide" — the message never reaches chat
       if (scan.shouldHide) {
         setModAlerts(prev => [...prev, `Blocked — "${scan.matched[0]}" is on the watch list`]);
-        setTimeout(() => {
+        setTimeout(function() {
           setModAlerts(prev => prev.slice(1));
         }, 3000);
         return null;
@@ -243,7 +243,7 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
       // Check if moderation filtered the message significantly
       if (filtered.length < content.length * 0.5) {
         setModAlerts(prev => [...prev, 'Message filtered for spam/offensive content']);
-        setTimeout(() => {
+        setTimeout(function() {
           setModAlerts(prev => prev.slice(1));
         }, 3000);
         return null;
@@ -259,14 +259,14 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
       });
     },
     onError: () => toast.error('Message failed to send.'),
-    onSuccess: (data) => {
+    onSuccess: function(data) {
       if (data) {
         setInput('');
       }
     }
   });
 
-  var handleSend = () => {
+  var handleSend = function() {
     if (!input.trim()) return;
     setLoading(true);
     sendMessageMutation.mutate(input, {
@@ -274,7 +274,7 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
     });
   };
 
-  var handleKeyDown = (e) => {
+  var handleKeyDown = function(e) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
@@ -313,7 +313,7 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
       <div
         ref={scrollBoxRef}
         className="flex-1 overflow-y-auto space-y-1 px-2 py-2 min-h-0 relative"
-        onScroll={() => {
+        onScroll={function() {
           var el = scrollBoxRef.current;
           if (!el) return;
           var atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
@@ -321,7 +321,7 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
         }}
       >
         <AnimatePresence>
-          {messages.map((msg, i) => {
+          {messages.map(function(msg, i) {
             var scan = scanMessage(msg.content, hostWords);
             if (scan.shouldHide) return <HiddenMessage key={i} />;
             return (
@@ -340,11 +340,11 @@ export default function EnhancedStreamChat({ roomId, userId, userName, userRole 
       {/* "Scroll to bottom" pill — shown when user has scrolled up */}
       {scrolledUp && (
         <button
-          onClick={() => {
+          onClick={function() {
             unreadCount.current = 0;
             setUnreadDisplay(0);
             setScrolledUp(false);
-            messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+            messagesEndRef.current && messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
           }}
           className="mx-auto mb-1 flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-bold uppercase transition-all"
           style={{ background: 'rgba(255,184,0,0.18)', border: '1px solid rgba(255,184,0,0.35)', color: '#FFB800' }}

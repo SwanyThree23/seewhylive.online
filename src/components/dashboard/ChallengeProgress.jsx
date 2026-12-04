@@ -3,22 +3,22 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Trophy, Check } from 'lucide-react';
 
-const G = '#FFB800';
+var G = '#FFB800';
 
 export default function ChallengeProgress({ user }) {
-  const { data: entries = [], isLoading } = useQuery({
-    queryKey: ['my-challenges', user?.id],
-    queryFn: () => base44.entities.ChallengeParticipant.filter({ user_id: user.id }),
-    enabled: !!user?.id,
+  var { data: entries = [], isLoading } = useQuery({
+    queryKey: ['my-challenges', user && user.id],
+    queryFn: function() { return base44.entities.ChallengeParticipant.filter({ user_id: user.id }); },
+    enabled: !!(user && user.id),
   });
 
-  const { data: challenges = [] } = useQuery({
+  var { data: challenges = [] } = useQuery({
     queryKey: ['challenges-for-progress'],
-    queryFn: () => base44.entities.Challenge.list('-created_date', 100),
-    enabled: !!user?.id,
+    queryFn: function() { return base44.entities.Challenge.list('-created_date', 100); },
+    enabled: !!(user && user.id),
   });
 
-  const byId = Object.fromEntries(challenges.map((c) => [c.id, c]));
+  var byId = Object.fromEntries(challenges.map(function(c) { return [c.id, c]; }));
 
   return (
     <section
@@ -42,16 +42,16 @@ export default function ChallengeProgress({ user }) {
       )}
 
       <div className="space-y-2">
-        {entries.map((entry) => {
-          const challenge = byId[entry.challenge_id];
-          const goal = challenge?.goal_value || 0;
-          const pct = goal > 0 ? Math.min(100, Math.round(((entry.progress || 0) / goal) * 100)) : 0;
+        {entries.map(function(entry) {
+          var challenge = byId[entry.challenge_id];
+          var goal = (challenge && challenge.goal_value) || 0;
+          var pct = goal > 0 ? Math.min(100, Math.round(((entry.progress || 0) / goal) * 100)) : 0;
 
           return (
             <div key={entry.id} className="px-3 py-3 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)' }}>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm text-white/85 leading-tight truncate">
-                  {challenge?.title || 'Challenge'}
+                  {(challenge && challenge.title) || 'Challenge'}
                 </p>
                 {entry.completed ? (
                   <span className="flex items-center gap-1 text-xs font-bold shrink-0" style={{ color: '#00FF88' }}>

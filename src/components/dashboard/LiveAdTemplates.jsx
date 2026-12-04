@@ -5,20 +5,20 @@ import { Megaphone, Radio, Play, Square, Clock, Loader2, Vote } from 'lucide-rea
 import { toast } from 'sonner';
 import { useLiveSync } from '@/hooks/useLiveSync';
 
-const G = '#FFB800';
-const EM = '#00FF88';
-const OR = '#FF8C00';
-const BORDER = 'rgba(255,184,0,0.15)';
-const T = { fontFamily: 'Barlow Condensed, sans-serif' };
+var G = '#FFB800';
+var EM = '#00FF88';
+var OR = '#FF8C00';
+var BORDER = 'rgba(255,184,0,0.15)';
+var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function fmtOffset(sec) {
-  const m = Math.floor((sec || 0) / 60);
-  const s = Math.floor((sec || 0) % 60);
+  var m = Math.floor((sec || 0) / 60);
+  var s = Math.floor((sec || 0) % 60);
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 function parseOffset(str) {
-  const parts = String(str || '').split(':').map(Number);
+  var parts = String(str || '').split(':').map(Number);
   return (parts[0] || 0) * 60 + (parts[1] || 0);
 }
 
@@ -31,40 +31,40 @@ function parseOffset(str) {
  * shows exactly what the desktop just did.
  */
 export default function LiveAdTemplates({ user }) {
-  const qc = useQueryClient();
-  const [offset, setOffset] = useState('0:00');
-  const [busy, setBusy] = useState(false);
+  var qc = useQueryClient();
+  var [offset, setOffset] = useState('0:00');
+  var [busy, setBusy] = useState(false);
 
-  const { data: parties = [] } = useQuery({
+  var { data: parties = [] } = useQuery({
     queryKey: ['ad-live-parties', user?.id],
-    queryFn: () => base44.entities.WatchParty.filter({ host_id: user.id }, '-created_date', 5),
+    queryFn: function() { return base44.entities.WatchParty.filter({ host_id: user.id }, '-created_date', 5); },
     enabled: !!user?.id,
     refetchInterval: 20000,
   });
 
-  const liveParty =
-    parties.find((p) => p.status === 'live') ||
-    parties.find((p) => p.status === 'active') ||
+  var liveParty =
+    parties.find(function(p) { return p.status === 'live'; }) ||
+    parties.find(function(p) { return p.status === 'active'; }) ||
     null;
 
-  const { data: templates = [], isLoading } = useQuery({
+  var { data: templates = [], isLoading } = useQuery({
     queryKey: ['ad-live-templates', user?.id],
-    queryFn: () => base44.entities.AdTemplate.filter({ creator_id: user.id }, '-created_date', 20),
+    queryFn: function() { return base44.entities.AdTemplate.filter({ creator_id: user.id }, '-created_date', 20); },
     enabled: !!user?.id,
     refetchInterval: 20000,
   });
 
-  const { value: armed, push } = useLiveSync('ad_armed_template', { roomId: liveParty?.id, user });
-  const armedTemplate = armed?.template_id ? templates.find((t) => t.id === armed.template_id) : null;
+  var { value: armed, push } = useLiveSync('ad_armed_template', { roomId: liveParty?.id, user });
+  var armedTemplate = armed?.template_id ? templates.find(function(t) { return t.id === armed.template_id; }) : null;
 
-  const launch = async (tpl) => {
+  var launch = async function(tpl) {
     if (!liveParty) {
       toast.error('No live broadcast running', { description: 'Start a broadcast first, then arm the ad.' });
       return;
     }
     setBusy(true);
     try {
-      const seconds = parseOffset(offset);
+      var seconds = parseOffset(offset);
       await base44.entities.AdTemplate.update(tpl.id, {
         room_id: liveParty.id,
         trigger_offset_seconds: seconds,
@@ -89,7 +89,7 @@ export default function LiveAdTemplates({ user }) {
     }
   };
 
-  const standDown = async () => {
+  var standDown = async function() {
     if (!armedTemplate) return;
     setBusy(true);
     try {
@@ -178,8 +178,8 @@ export default function LiveAdTemplates({ user }) {
       )}
 
       <div className="space-y-1.5">
-        {templates.map((tpl) => {
-          const isArmed = armedTemplate?.id === tpl.id;
+        {templates.map(function(tpl) {
+          var isArmed = armedTemplate?.id === tpl.id;
           return (
             <div key={tpl.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
               style={{

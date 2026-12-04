@@ -6,12 +6,12 @@ import { toast } from 'sonner';
 import { X, Bell, CheckCircle2, Zap, Users, Target, Trophy, Gift, Heart, Star, Radio, Check } from 'lucide-react';
 import { isSafeUrl } from '@/lib/security';
 
-const G = '#FFB800';
-const BG = '#03030A';
-const PANEL = '#07070F';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G = '#FFB800';
+var BG = '#03030A';
+var PANEL = '#07070F';
+var BORDER = 'rgba(255,184,0,0.18)';
 
-const ICON_MAP = {
+var ICON_MAP = {
   poll_created:          <Target className="w-4 h-4" />,
   poll_closed:           <CheckCircle2 className="w-4 h-4" />,
   raid_incoming:         <Users className="w-4 h-4" />,
@@ -25,21 +25,21 @@ const ICON_MAP = {
   system:                <Bell className="w-4 h-4" />,
 };
 
-const CATEGORY_TYPES = {
+var CATEGORY_TYPES = {
   tips:   ['tip', 'love_tap', 'gift'],
   subs:   ['subscription'],
   live:   ['live_started', 'raid_incoming', 'raid_outgoing'],
   system: ['poll_created', 'poll_closed', 'engagement_milestone', 'system'],
 };
 
-const PRIORITY_COLORS = {
+var PRIORITY_COLORS = {
   low: 'rgba(100,116,139,0.1)',
   normal: 'rgba(255,184,0,0.1)',
   high: 'rgba(255,140,0,0.15)',
   urgent: 'rgba(255,32,64,0.15)',
 };
 
-const PRIORITY_BORDERS = {
+var PRIORITY_BORDERS = {
   low: 'rgba(100,116,139,0.2)',
   normal: `${G}20`,
   high: 'rgba(255,140,0,0.3)',
@@ -48,7 +48,7 @@ const PRIORITY_BORDERS = {
 
 function timeAgo(dateStr) {
   if (!dateStr) return '';
-  const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+  var diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
   if (diff < 60) return 'just now';
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
@@ -56,21 +56,21 @@ function timeAgo(dateStr) {
 }
 
 export default function NotificationHub() {
-  const [open, setOpen] = useState(false);
-  const [category, setCategory] = useState(() => { try { return localStorage.getItem('notif_category') || 'all'; } catch { return 'all'; } });
-  const [ringing, setRinging] = useState(false);
-  const prevUnread = useRef(0);
-  const queryClient = useQueryClient();
+  var [open, setOpen] = useState(false);
+  var [category, setCategory] = useState(function() { try { return localStorage.getItem('notif_category') || 'all'; } catch { return 'all'; } });
+  var [ringing, setRinging] = useState(false);
+  var prevUnread = useRef(0);
+  var queryClient = useQueryClient();
 
   // Fetch current user
-  const { data: user } = useQuery({
+  var { data: user } = useQuery({
     queryKey: ['currentUser'],
     queryFn: () => base44.auth.me(),
   });
 
   // Fetch unread notifications
-  const { data: notifications } = useQuery({
-    queryKey: ['notifications', user?.id],
+  var { data: notifications } = useQuery({
+    queryKey: ['notifications', (user && user.id)],
     queryFn: () =>
       user
         ? base44.entities.Notification.filter(
@@ -84,57 +84,57 @@ export default function NotificationHub() {
   });
 
   // Mark as read
-  const markReadMutation = useMutation({
+  var markReadMutation = useMutation({
     mutationFn: (id) => base44.entities.Notification.update(id, { is_read: true }),
-    onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: ['notifications', user?.id] });
-      const prev = queryClient.getQueryData(['notifications', user?.id]);
-      queryClient.setQueryData(['notifications', user?.id], (old) =>
+    onMutate: async function(id) {
+      await queryClient.cancelQueries({ queryKey: ['notifications', (user && user.id)] });
+      var prev = queryClient.getQueryData(['notifications', (user && user.id)]);
+      queryClient.setQueryData(['notifications', (user && user.id)], (old) =>
         (old || []).map(n => n.id === id ? { ...n, is_read: true } : n)
       );
       return { prev };
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications', user?.id] }),
-    onError: (_err, _id, context) => {
-      if (context?.prev !== undefined) queryClient.setQueryData(['notifications', user?.id], context.prev);
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications', (user && user.id)] }),
+    onError: function(_err, _id, context) {
+      if ((context && context.prev) !== undefined) queryClient.setQueryData(['notifications', (user && user.id)], context.prev);
       toast.error('Failed to mark notification as read.');
     },
   });
 
   // Delete notification
-  const deleteMutation = useMutation({
-    mutationFn: async (id) => {
+  var deleteMutation = useMutation({
+    mutationFn: async function(id) {
       await base44.entities.Notification.delete(id);
-      queryClient.invalidateQueries({ queryKey: ['notifications', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['notifications', (user && user.id)] });
     },
     onError: () => toast.error('Failed to delete notification.'),
   });
 
   // Mark all read
-  const markAllMutation = useMutation({
-    mutationFn: async () => {
-      const unread = notifications?.filter(n => !n.is_read) || [];
+  var markAllMutation = useMutation({
+    mutationFn: async function() {
+      var unread = notifications?.filter(function(n) { return !n.is_read; }) || [];
       await Promise.all(unread.map(n => base44.entities.Notification.update(n.id, { is_read: true })));
     },
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: ['notifications', user?.id] });
-      const prev = queryClient.getQueryData(['notifications', user?.id]);
-      queryClient.setQueryData(['notifications', user?.id], (old) =>
+    onMutate: async function() {
+      await queryClient.cancelQueries({ queryKey: ['notifications', (user && user.id)] });
+      var prev = queryClient.getQueryData(['notifications', (user && user.id)]);
+      queryClient.setQueryData(['notifications', (user && user.id)], (old) =>
         (old || []).map(n => ({ ...n, is_read: true }))
       );
       return { prev };
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications', user?.id] }),
-    onError: (_err, _vars, context) => {
-      if (context?.prev !== undefined) queryClient.setQueryData(['notifications', user?.id], context.prev);
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications', (user && user.id)] }),
+    onError: function(_err, _vars, context) {
+      if ((context && context.prev) !== undefined) queryClient.setQueryData(['notifications', (user && user.id)], context.prev);
       toast.error('Failed to mark all as read.');
     },
   });
 
-  const unreadCount = notifications?.filter(n => !n.is_read).length || 0;
+  var unreadCount = notifications?.filter(function(n) { return !n.is_read; }).length || 0;
 
   // Bell shake on new notifications
-  useEffect(() => {
+  useEffect(function() {
     if ((unreadCount || 0) > (prevUnread.current || 0) && !open) {
       setRinging(true);
       setTimeout(() => setRinging(false), 800);
@@ -142,13 +142,13 @@ export default function NotificationHub() {
     prevUnread.current = unreadCount || 0;
   }, [unreadCount, open]);
 
-  const filtered = notifications?.filter(n => {
+  var filtered = notifications?.filter(function(n) {
     if (category === 'all') return true;
-    const types = CATEGORY_TYPES[category] || [];
+    var types = CATEGORY_TYPES[category] || [];
     return types.includes(n.type);
   }) || [];
 
-  const handleNotificationClick = (notif) => {
+  var handleNotificationClick = function(notif) {
     if (!notif.is_read) {
       markReadMutation.mutate(notif.id);
     }
@@ -222,7 +222,7 @@ export default function NotificationHub() {
             {/* Category filter tabs */}
             <div className="flex border-b" style={{ borderColor: BORDER, background: '#07070F' }}>
               {[['all','All'], ['tips','Tips'], ['subs','Subs'], ['live','Live'], ['system','System']].map(([id, label]) => (
-                <button key={id} onClick={() => { setCategory(id); try { localStorage.setItem('notif_category', id); } catch {} }}
+                <button key={id} onClick={function() { setCategory(id); try { localStorage.setItem('notif_category', id); } catch {} }}
                   className="flex-1 py-1.5 text-[11px] font-black uppercase transition-all"
                   style={{
                     fontFamily: 'Barlow Condensed, sans-serif',
@@ -264,14 +264,14 @@ export default function NotificationHub() {
                         <p className="text-xs font-bold text-white">{notif.title}</p>
                         <p className="text-[10px] text-white/60 mt-0.5 leading-snug">{notif.message}</p>
                         <p className="text-[9px] mt-0.5" style={{ color: 'rgba(255,255,255,0.25)' }}>{timeAgo(notif.created_date)}</p>
-                        {notif.metadata?.amount && (
+                        {notif.metadata && notif.metadata.amount && (
                           <p className="text-[10px] text-[#FFB800]/80 mt-1">
                             {notif.metadata.amount}
                           </p>
                         )}
                       </div>
                       <button
-                        onClick={(e) => {
+                        onClick={function(e) {
                           e.stopPropagation();
                           deleteMutation.mutate(notif.id);
                         }}

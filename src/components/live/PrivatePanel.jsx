@@ -2,31 +2,31 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Lock, Users, Plus, X, MessageSquare, Send } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const PANEL_TYPES = [
+var PANEL_TYPES = [
   { id: 'vip', label: 'VIP Room', icon: '👑', desc: 'Invite-only private chat & stage', color: '#FFB800' },
   { id: 'backstage', label: 'Backstage', icon: '🎭', desc: 'Host + guests only', color: '#FF1564' },
   { id: 'subscriber', label: 'Subscribers', icon: '⭐', desc: 'Paid subscribers only', color: '#8B5CF6' },
   { id: 'custom', label: 'Custom Group', icon: '🔒', desc: 'Manually invite users', color: '#FFB800' },
 ];
 
-const PANEL_CAPS = { vip: 5, backstage: 10, subscriber: 20, custom: 15 };
+var PANEL_CAPS = { vip: 5, backstage: 10, subscriber: 20, custom: 15 };
 
 function PanelChat({ panel, currentUser, onSend }) {
-  const [text, setText] = useState('');
-  const bottomRef = useRef(null);
+  var [text, setText] = useState('');
+  var bottomRef = useRef(null);
 
-  useEffect(() => {
+  useEffect(function() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [panel.messages.length]);
 
-  const send = () => {
-    const trimmed = text.trim();
+  var send = function() {
+    var trimmed = text.trim();
     if (!trimmed) return;
-    onSend(panel.id, trimmed, currentUser?.full_name || 'You');
+    onSend(panel.id, trimmed, (currentUser && currentUser.full_name) || 'You');
     setText('');
   };
 
-  const handleKey = (e) => {
+  var handleKey = function(e) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
   };
 
@@ -100,25 +100,25 @@ function PanelChat({ panel, currentUser, onSend }) {
 }
 
 export default function PrivatePanel({ isHost, currentUser }) {
-  const [activePanels, setActivePanels] = useState([]);
-  const [showCreate, setShowCreate] = useState(false);
-  const [selectedType, setSelectedType] = useState(null);
-  const [panelName, setPanelName] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
-  const [expandedPanel, setExpandedPanel] = useState(null);
-  const [membersOpenId, setMembersOpenId] = useState(null);
+  var [activePanels, setActivePanels] = useState([]);
+  var [showCreate, setShowCreate] = useState(false);
+  var [selectedType, setSelectedType] = useState(null);
+  var [panelName, setPanelName] = useState('');
+  var [inviteCode, setInviteCode] = useState('');
+  var [expandedPanel, setExpandedPanel] = useState(null);
+  var [membersOpenId, setMembersOpenId] = useState(null);
 
-  const createPanel = () => {
+  var createPanel = function() {
     if (!selectedType || !panelName.trim()) return;
-    const arr = new Uint8Array(4);
+    var arr = new Uint8Array(4);
     crypto.getRandomValues(arr);
-    const code = Array.from(arr).map(b => b.toString(36)).join('').toUpperCase().slice(0, 6);
-    const newPanel = {
+    var code = Array.from(arr).map(b => b.toString(36)).join('').toUpperCase().slice(0, 6);
+    var newPanel = {
       id: Date.now(),
       type: selectedType,
       name: panelName,
       code,
-      members: [currentUser?.full_name || 'You'],
+      members: [(currentUser && currentUser.full_name) || 'You'],
       messages: [],
     };
     setActivePanels(prev => [...prev, newPanel]);
@@ -128,12 +128,12 @@ export default function PrivatePanel({ isHost, currentUser }) {
     setShowCreate(false);
   };
 
-  const joinPanel = () => {
-    const panel = activePanels.find(p => p.code === inviteCode.toUpperCase());
+  var joinPanel = function() {
+    var panel = activePanels.find(p => p.code === inviteCode.toUpperCase());
     if (!panel) return;
-    const cap = PANEL_CAPS[panel.type?.id || panel.type] || 10;
+    var cap = PANEL_CAPS[panel.type && panel.type.id || panel.type] || 10;
     if (panel.members.length >= cap) return;
-    const name = currentUser?.full_name || 'Guest';
+    var name = (currentUser && currentUser.full_name) || 'Guest';
     setActivePanels(prev => prev.map(p =>
       p.id === panel.id && !p.members.includes(name)
         ? { ...p, members: [...p.members, name], lastJoined: name }
@@ -143,7 +143,7 @@ export default function PrivatePanel({ isHost, currentUser }) {
     setInviteCode('');
   };
 
-  const sendMessage = (panelId, text, sender) => {
+  var sendMessage = function(panelId, text, sender) {
     setActivePanels(prev => prev.map(p =>
       p.id === panelId
         ? { ...p, messages: [...p.messages, { id: Date.now(), sender, text, ts: Date.now() }] }
@@ -151,8 +151,8 @@ export default function PrivatePanel({ isHost, currentUser }) {
     ));
   };
 
-  const removePanel = (id) => {
-    setActivePanels(prev => prev.filter(p => p.id !== id));
+  var removePanel = function(id) {
+    setActivePanels(prev => prev.filter(function(p) { return p.id !== id; }));
     if (expandedPanel === id) setExpandedPanel(null);
   };
 
@@ -196,7 +196,7 @@ export default function PrivatePanel({ isHost, currentUser }) {
                     key={type.id}
                     onClick={() => setSelectedType(type)}
                     className={`p-2 rounded-lg border text-left transition-all ${
-                      selectedType?.id === type.id
+                      (selectedType && selectedType.id) === type.id
                         ? 'border-[#FFB800] bg-[#FFB800]/10'
                         : 'border-white/10 hover:border-white/20 bg-white/5'
                     }`}
@@ -250,17 +250,17 @@ export default function PrivatePanel({ isHost, currentUser }) {
 
       {/* Active panels */}
       <div className="space-y-2">
-        {activePanels.map(panel => {
-          const typeInfo = PANEL_TYPES.find(t => t.id === panel.type?.id) || PANEL_TYPES[0];
-          const isExpanded = expandedPanel === panel.id;
-          const unread = !isExpanded ? panel.messages.length : 0;
+        {activePanels.map(function(panel) {
+          var typeInfo = PANEL_TYPES.find(t => t.id === panel.type && panel.type.id) || PANEL_TYPES[0];
+          var isExpanded = expandedPanel === panel.id;
+          var unread = !isExpanded ? panel.messages.length : 0;
           return (
             <div key={panel.id} className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
               <div
                 className="flex items-center gap-2 px-3 py-2 cursor-pointer hover:bg-white/5"
                 onClick={() => setExpandedPanel(isExpanded ? null : panel.id)}
               >
-                <span className="text-sm">{typeInfo?.icon || '🔒'}</span>
+                <span className="text-sm">{(typeInfo && typeInfo.icon) || '🔒'}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <p className="text-xs font-semibold text-white truncate">{panel.name}</p>
@@ -272,12 +272,12 @@ export default function PrivatePanel({ isHost, currentUser }) {
                   </div>
                   <div className="flex items-center gap-1 flex-wrap">
                     <button
-                      onClick={e => { e.stopPropagation(); setMembersOpenId(membersOpenId === panel.id ? null : panel.id); }}
+                      onClick={function(e) { e.stopPropagation(); setMembersOpenId(membersOpenId === panel.id ? null : panel.id); }}
                       className="text-[10px] text-white/40 flex items-center gap-1 hover:text-white/60"
                     >
                       <Users className="w-2.5 h-2.5" />
-                      {panel.members.length}/{PANEL_CAPS[panel.type?.id || panel.type] || 10}
-                      {panel.members.length >= (PANEL_CAPS[panel.type?.id || panel.type] || 10) && (
+                      {panel.members.length}/{PANEL_CAPS[panel.type && panel.type.id || panel.type] || 10}
+                      {panel.members.length >= (PANEL_CAPS[panel.type && panel.type.id || panel.type] || 10) && (
                         <span className="ml-1 text-[9px] text-[#FF2040]">FULL</span>
                       )}
                     </button>
@@ -288,7 +288,7 @@ export default function PrivatePanel({ isHost, currentUser }) {
                   </div>
                 </div>
                 {isHost && (
-                  <button onClick={e => { e.stopPropagation(); removePanel(panel.id); }}>
+                  <button onClick={function(e) { e.stopPropagation(); removePanel(panel.id); }}>
                     <X className="w-3.5 h-3.5 text-white/30 hover:text-[#FF2040]" />
                   </button>
                 )}

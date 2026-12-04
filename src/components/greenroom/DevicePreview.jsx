@@ -5,23 +5,23 @@ import { useCameraDevices } from '../../hooks/useCameraDevices';
 import CameraDeviceSelector from '../live/CameraDeviceSelector';
 import { useConnectionQuality } from '../../hooks/useConnectionQuality';
 
-const GOLD = '#D4AF37';
-const BURGUNDY = '#800020';
+var GOLD = '#D4AF37';
+var BURGUNDY = '#800020';
 
 function SignalBarsIcon({ quality }) {
-  const bars = [
+  var bars = [
     { h: 'h-2', threshold: 0 },
     { h: 'h-3', threshold: 1 },
     { h: 'h-4', threshold: 2 },
     { h: 'h-5', threshold: 3 },
   ];
-  const color = quality >= 3 ? '#6DBF7E' : quality >= 2 ? '#D4AF37' : '#FF4444';
+  var color = quality >= 3 ? '#6DBF7E' : quality >= 2 ? '#D4AF37' : '#FF4444';
   return (
     <div className="flex items-end gap-0.5">
-      {bars.map((b, i) => (
+      {bars.map(function(b, i) { return (
         <div key={i} className={`w-1.5 rounded-sm ${b.h}`}
           style={{ background: i < quality ? color : 'rgba(255,255,255,0.15)' }} />
-      ))}
+      ); })}
     </div>
   );
 }
@@ -58,58 +58,58 @@ function SimulatedCamera({ user }) {
 }
 
 export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
-  const analyserRef = useRef(null);
-  const animFrameRef = useRef(null);
+  var videoRef = useRef(null);
+  var streamRef = useRef(null);
+  var analyserRef = useRef(null);
+  var animFrameRef = useRef(null);
 
-  const [cameraOn, setCameraOn] = useState(false);
-  const [micOn, setMicOn] = useState(false);
-  const [micLevel, setMicLevel] = useState(0);
-  const [isSim, setIsSim] = useState(false);
-  const [permDenied, setPermDenied] = useState(false);
-  const [selectedCam, setSelectedCam] = useState(() => { try { return localStorage.getItem('swl_pref_cam') || ''; } catch { return ''; } });
-  const [selectedMic, setSelectedMic] = useState(() => { try { return localStorage.getItem('swl_pref_mic') || ''; } catch { return ''; } });
-  const [resolution, setResolution] = useState(() => { try { return localStorage.getItem('swl_pref_resolution') || '720p'; } catch { return '720p'; } });
+  var [cameraOn, setCameraOn] = useState(false);
+  var [micOn, setMicOn] = useState(false);
+  var [micLevel, setMicLevel] = useState(0);
+  var [isSim, setIsSim] = useState(false);
+  var [permDenied, setPermDenied] = useState(false);
+  var [selectedCam, setSelectedCam] = useState(function() { try { return localStorage.getItem('swl_pref_cam') || ''; } catch { return ''; } });
+  var [selectedMic, setSelectedMic] = useState(function() { try { return localStorage.getItem('swl_pref_mic') || ''; } catch { return ''; } });
+  var [resolution, setResolution] = useState(function() { try { return localStorage.getItem('swl_pref_resolution') || '720p'; } catch { return '720p'; } });
 
   // Real connection quality via navigator.connection / RTCPeerConnection stats
-  const { bars: networkQuality, label: netLabel, rtt } = useConnectionQuality(null, 4000);
+  var { bars: networkQuality, label: netLabel, rtt } = useConnectionQuality(null, 4000);
 
   // Use the shared hook for device enumeration with live hot-plug support
-  const { cameras, mics } = useCameraDevices();
+  var { cameras, mics } = useCameraDevices();
 
   // micLevel is driven by the real AnalyserNode below; reset to 0 when mic is off
-  useEffect(() => {
+  useEffect(function() {
     if (!micOn) setMicLevel(0);
   }, [micOn]);
 
-  const RES = { '360p': { width: 640, height: 360 }, '480p': { width: 854, height: 480 }, '720p': { width: 1280, height: 720 }, '1080p': { width: 1920, height: 1080 } };
+  var RES = { '360p': { width: 640, height: 360 }, '480p': { width: 854, height: 480 }, '720p': { width: 1280, height: 720 }, '1080p': { width: 1920, height: 1080 } };
 
-  const startCamera = async (opts = {}) => {
+  var startCamera = async function(opts = {}) {
     if (!navigator.mediaDevices?.getUserMedia) { setIsSim(true); setCameraOn(true); setMicOn(true); return; }
-    const camId = opts.camId ?? selectedCam;
-    const micId = opts.micId ?? selectedMic;
-    const res = RES[opts.resolution ?? resolution] || RES['720p'];
+    var camId = opts.camId  || selectedCam;
+    var micId = opts.micId  || selectedMic;
+    var res = RES[opts.resolution  || resolution] || RES['720p'];
     try {
       streamRef.current?.getTracks().forEach(t => t.stop());
-      const stream = await navigator.mediaDevices.getUserMedia({
+      var stream = await navigator.mediaDevices.getUserMedia({
         video: { ...res, ...(camId ? { deviceId: { ideal: camId } } : {}) },
         audio: { echoCancellation: true, noiseSuppression: true, ...(micId ? { deviceId: { ideal: micId } } : {}) },
       });
       streamRef.current = stream;
-      if (videoRef.current) { videoRef.current.srcObject = stream; videoRef.current.play().catch(() => {}); }
+      if (videoRef.current) { videoRef.current.srcObject = stream; videoRef.current.play().catch(function() {}); }
       // Mic analyser
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-      const ctx = new AudioContext();
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
+      var ctx = new AudioContext();
+      var source = ctx.createMediaStreamSource(stream);
+      var analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       source.connect(analyser);
       analyserRef.current = analyser;
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
+      var data = new Uint8Array(analyser.frequencyBinCount);
+      var tick = function() {
         analyser.getByteFrequencyData(data);
-        const avg = data.reduce((a, b) => a + b, 0) / data.length;
+        var avg = data.reduce(function(a, b) { return a + b; }, 0) / data.length;
         setMicLevel(Math.round((avg / 128) * 100));
         animFrameRef.current = requestAnimationFrame(tick);
       };
@@ -124,19 +124,19 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
     }
   };
 
-  const handleVideoChange = (id) => { setSelectedCam(id); try { if (id) localStorage.setItem('swl_pref_cam', id); } catch {} if (cameraOn) startCamera({ camId: id }); };
-  const handleAudioChange = (id) => { setSelectedMic(id); try { if (id) localStorage.setItem('swl_pref_mic', id); } catch {} if (cameraOn) startCamera({ micId: id }); };
-  const handleResolutionChange = (r) => { setResolution(r); try { if (r) localStorage.setItem('swl_pref_resolution', r); } catch {} if (cameraOn) startCamera({ resolution: r }); };
+  var handleVideoChange = function(id) { setSelectedCam(id); try { if (id) localStorage.setItem('swl_pref_cam', id); } catch {} if (cameraOn) startCamera({ camId: id }); };
+  var handleAudioChange = function(id) { setSelectedMic(id); try { if (id) localStorage.setItem('swl_pref_mic', id); } catch {} if (cameraOn) startCamera({ micId: id }); };
+  var handleResolutionChange = function(r) { setResolution(r); try { if (r) localStorage.setItem('swl_pref_resolution', r); } catch {} if (cameraOn) startCamera({ resolution: r }); };
 
-  const flipCamera = () => {
+  var flipCamera = function() {
     if (cameras.length < 2) { startCamera(); return; }
-    const idx = cameras.findIndex(c => c.deviceId === selectedCam);
-    const next = cameras[(idx + 1) % cameras.length];
+    var idx = cameras.findIndex(c => c.deviceId === selectedCam);
+    var next = cameras[(idx + 1) % cameras.length];
     setSelectedCam(next.deviceId);
     startCamera({ camId: next.deviceId });
   };
 
-  const stopCamera = () => {
+  var stopCamera = function() {
     streamRef.current?.getTracks().forEach(t => t.stop());
     streamRef.current = null;
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
@@ -149,23 +149,23 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
 
 
   // Auto-start camera on mount so the preview isn't stuck black
-  useEffect(() => {
+  useEffect(function() {
     startCamera();
-    return () => { streamRef.current?.getTracks().forEach(t => t.stop()); };
+    return function() { streamRef.current?.getTracks().forEach(t => t.stop()); };
    
   }, []);
-  const toggleCamera = () => { cameraOn ? stopCamera() : startCamera(); };
-  const toggleMic = () => {
+  var toggleCamera = function() { cameraOn ? stopCamera() : startCamera(); };
+  var toggleMic = function() {
     if (isSim) { setMicOn(m => !m); return; }
-    const tracks = streamRef.current?.getAudioTracks() || [];
-    tracks.forEach(t => { t.enabled = !micOn; });
+    var tracks = streamRef.current?.getAudioTracks() || [];
+    tracks.forEach(function(t) { t.enabled = !micOn; });
     setMicOn(m => !m);
   };
 
-  const testSpeaker = () => {
-    const ctx = new AudioContext();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+  var testSpeaker = function() {
+    var ctx = new AudioContext();
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
     osc.connect(gain); gain.connect(ctx.destination);
     osc.frequency.setValueAtTime(880, ctx.currentTime);
     gain.gain.setValueAtTime(0.2, ctx.currentTime);
@@ -173,11 +173,11 @@ export default function DevicePreview({ user, onDeviceState, onStreamReady }) {
     osc.start(); osc.stop(ctx.currentTime + 0.4);
   };
 
-  useEffect(() => {
+  useEffect(function() {
     onDeviceState?.({ cameraOn, micOn, networkQuality, netLabel, isSim });
   }, [cameraOn, micOn, networkQuality, netLabel]);
 
-  useEffect(() => () => stopCamera(), []);
+  useEffect(function() { return function() { stopCamera(); }; }, []);
 
   return (
     <div className="space-y-3">

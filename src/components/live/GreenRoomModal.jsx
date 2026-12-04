@@ -116,25 +116,25 @@ export default function GreenRoomModal({
   var timerRefs             = useRef([]);
 
   // clear all pending timers
-  var clearTimers = () => {
+  var clearTimers = function() {
     timerRefs.current.forEach(id => clearTimeout(id));
     timerRefs.current = [];
   };
 
-  var schedule = (fn, delay) => {
+  var schedule = function(fn, delay) {
     var id = setTimeout(fn, delay);
     timerRefs.current.push(id);
     return id;
   };
 
   // ── run a specific step ──────────────────────────────────────────────────────
-  var runStep = (s) => {
+  var runStep = function(s) {
     setStep(s);
 
     if (s === 0) {
       // Mic check
       setResults(r => ({ ...r, mic: null }));
-      schedule(() => {
+      schedule(function() {
         var pass = audioEnabled;
         setResults(r => ({ ...r, mic: pass }));
         if (pass) schedule(() => runStep(1), 1500);
@@ -144,7 +144,7 @@ export default function GreenRoomModal({
     if (s === 1) {
       // Camera check
       setResults(r => ({ ...r, cam: null }));
-      schedule(() => {
+      schedule(function() {
         var pass = videoEnabled;
         setResults(r => ({ ...r, cam: pass }));
         if (pass) schedule(() => runStep(2), 1500);
@@ -154,7 +154,7 @@ export default function GreenRoomModal({
     if (s === 2) {
       // Network check — always passes after 2 s
       setResults(r => ({ ...r, net: null }));
-      schedule(() => {
+      schedule(function() {
         setResults(r => ({ ...r, net: true }));
         schedule(() => setStep(3), 800);
       }, 2000);
@@ -162,7 +162,7 @@ export default function GreenRoomModal({
   };
 
   // ── kick off when modal opens ────────────────────────────────────────────────
-  useEffect(() => {
+  useEffect(function() {
     if (!isOpen) return;
     clearTimers();
     setStep(0);

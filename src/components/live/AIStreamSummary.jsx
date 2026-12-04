@@ -7,30 +7,30 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 
 export default function AIStreamSummary({ roomId, isHost, streamTitle, viewerCount, elapsedSeconds, creatorId }) {
-  const [summary, setSummary] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [copied, setCopied] = useState(false);
+  var [summary, setSummary] = useState(null);
+  var [loading, setLoading] = useState(false);
+  var [copied, setCopied] = useState(false);
 
-  const shareMutation = useMutation({
+  var shareMutation = useMutation({
     mutationFn: () => base44.entities.Message.create({ room_id: roomId, user_id: creatorId, user_name: 'Host', content: `📊 Stream Summary: ${summary}` }),
     onSuccess: () => toast.success('Summary shared to chat!'),
     onError: () => toast.error('Could not share to chat.'),
   });
 
-  const { data: recentMessages = [] } = useQuery({
+  var { data: recentMessages = [] } = useQuery({
     queryKey: ['summary-messages', roomId],
     queryFn: () => base44.entities.Message.filter({ room_id: roomId }, '-created_date', 30),
     enabled: !!roomId,
   });
 
-  const generateSummary = async () => {
+  var generateSummary = async function() {
     setLoading(true);
-    const elapsed = elapsedSeconds || 0;
-    const mins = Math.floor(elapsed / 60);
-    const chatSnippet = recentMessages.slice(0, 20).map(m => `${m.user_name}: ${m.content}`).join('\n');
+    var elapsed = elapsedSeconds || 0;
+    var mins = Math.floor(elapsed / 60);
+    var chatSnippet = recentMessages.slice(0, 20).map(m => `${m.user_name}: ${m.content}`).join('\n');
 
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
+      var result = await base44.integrations.Core.InvokeLLM({
         prompt: `You are a live stream summarizer. Summarize this stream session in 3-4 punchy sentences suitable for social sharing.
 
 Stream: "${streamTitle || 'Live Stream'}"
@@ -49,9 +49,9 @@ Write an engaging summary that captures the energy of the stream. Include highli
     }
   };
 
-  const copyToClipboard = () => {
+  var copyToClipboard = function() {
     if (!summary) return;
-    navigator.clipboard.writeText(summary).then(() => {
+    navigator.clipboard.writeText(summary).then(function() {
       setCopied(true);
       toast.success('Summary copied!');
       setTimeout(() => setCopied(false), 2000);

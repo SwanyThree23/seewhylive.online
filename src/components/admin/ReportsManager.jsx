@@ -5,21 +5,21 @@ import { Flag, CheckCircle, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
-const CARD = { background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:12, overflow:'hidden' };
-const CARD_HEADER = { padding:'16px 20px 12px' };
-const CARD_CONTENT = { padding:'0 20px 20px' };
-const TEXTAREA_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif', resize:'none', minHeight:80 };
-const SELECT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
-const LABEL_STYLE = { fontSize:13, fontWeight:600, display:'block', marginBottom:6, color:'rgba(255,255,255,0.8)' };
+var CARD = { background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:12, overflow:'hidden' };
+var CARD_HEADER = { padding:'16px 20px 12px' };
+var CARD_CONTENT = { padding:'0 20px 20px' };
+var TEXTAREA_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif', resize:'none', minHeight:80 };
+var SELECT_STYLE = { width:'100%', padding:'10px 14px', background:'rgba(8,11,24,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
+var LABEL_STYLE = { fontSize:13, fontWeight:600, display:'block', marginBottom:6, color:'rgba(255,255,255,0.8)' };
 
-const priorityBadge = {
+var priorityBadge = {
   low:    { background:'rgba(156,163,175,0.15)', color:'#9ca3af' },
   medium: { background:'rgba(212,175,55,0.15)',  color:'#D4AF37' },
   high:   { background:'rgba(212,133,74,0.15)',  color:'#D4854A' },
   urgent: { background:'rgba(192,57,43,0.15)',   color:'#FF4444' },
 };
 
-const statusBadge = {
+var statusBadge = {
   pending:      { background:'rgba(212,175,55,0.15)',   color:'#D4AF37' },
   under_review: { background:'rgba(212,175,55,0.15)',  color:'#D4AF37' },
   resolved:     { background:'rgba(109,191,126,0.15)',   color:'#6DBF7E' },
@@ -52,31 +52,31 @@ function StatCard({ label, value, color, icon: Icon, sub }) {
 }
 
 export default function ReportsManager({ communityId, userId }) {
-  const [selectedReport, setSelectedReport] = useState(null);
-  const [resolutionNotes, setResolutionNotes] = useState('');
-  const [actionTaken, setActionTaken] = useState('');
-  const queryClient = useQueryClient();
+  var [selectedReport, setSelectedReport] = useState(null);
+  var [resolutionNotes, setResolutionNotes] = useState('');
+  var [actionTaken, setActionTaken] = useState('');
+  var queryClient = useQueryClient();
 
-  const { data: reports = [] } = useQuery({
+  var { data: reports = [] } = useQuery({
     queryKey: ['communityReports', communityId],
-    queryFn: () => base44.entities.Report.filter({ community_id: communityId }, '-created_date'),
+    queryFn: function() { return base44.entities.Report.filter({ community_id: communityId }, '-created_date'); },
   });
 
-  const updateReportMutation = useMutation({
-    mutationFn: async ({ reportId, data }) => {
+  var updateReportMutation = useMutation({
+    mutationFn: async function({ reportId, data }) {
       return await base44.entities.Report.update(reportId, data);
     },
-    onSuccess: () => {
+    onSuccess: function() {
       toast.success('Report updated');
       queryClient.invalidateQueries({ queryKey: ['communityReports'] });
       setSelectedReport(null);
       setResolutionNotes('');
       setActionTaken('');
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  const handleResolve = (report, status) => {
+  var handleResolve = function(report, status) {
     updateReportMutation.mutate({
       reportId: report.id,
       data: {
@@ -89,17 +89,17 @@ export default function ReportsManager({ communityId, userId }) {
     });
   };
 
-  const pendingReports = reports.filter(r => r.status === 'pending' || r.status === 'under_review');
-  const resolvedReports = reports.filter(r => r.status === 'resolved' || r.status === 'dismissed');
+  var pendingReports = reports.filter(r => r.status === 'pending' || r.status === 'under_review');
+  var resolvedReports = reports.filter(r => r.status === 'resolved' || r.status === 'dismissed');
 
-  const resolvedTodayCount = resolvedReports.filter(r => {
-    const date = r.reviewed_at ? new Date(r.reviewed_at) : null;
+  var resolvedTodayCount = resolvedReports.filter(function(r) {
+    var date = r.reviewed_at ? new Date(r.reviewed_at) : null;
     return date && date.toDateString() === new Date().toDateString();
   }).length;
 
-  const btnPrimary = { padding:'6px 14px', background:'#D4AF37', color:'#000', border:'none', borderRadius:8, fontWeight:700, cursor:'pointer', fontSize:12, fontFamily:'Barlow Condensed, sans-serif' };
-  const btnOutline = { padding:'6px 14px', background:'transparent', color:'rgba(255,255,255,0.7)', border:'1px solid rgba(255,255,255,0.2)', borderRadius:8, fontWeight:700, cursor:'pointer', fontSize:12, fontFamily:'Barlow Condensed, sans-serif' };
-  const btnGhost  = { padding:'6px 14px', background:'transparent', color:'rgba(255,255,255,0.4)', border:'none', borderRadius:8, fontWeight:600, cursor:'pointer', fontSize:12, fontFamily:'Barlow Condensed, sans-serif' };
+  var btnPrimary = { padding:'6px 14px', background:'#D4AF37', color:'#000', border:'none', borderRadius:8, fontWeight:700, cursor:'pointer', fontSize:12, fontFamily:'Barlow Condensed, sans-serif' };
+  var btnOutline = { padding:'6px 14px', background:'transparent', color:'rgba(255,255,255,0.7)', border:'1px solid rgba(255,255,255,0.2)', borderRadius:8, fontWeight:700, cursor:'pointer', fontSize:12, fontFamily:'Barlow Condensed, sans-serif' };
+  var btnGhost  = { padding:'6px 14px', background:'transparent', color:'rgba(255,255,255,0.4)', border:'none', borderRadius:8, fontWeight:600, cursor:'pointer', fontSize:12, fontFamily:'Barlow Condensed, sans-serif' };
 
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:24 }}>
@@ -123,7 +123,8 @@ export default function ReportsManager({ communityId, userId }) {
               <p style={{ color:'rgba(255,255,255,0.4)' }}>All caught up! No pending reports.</p>
             </div>
           ) : (
-            pendingReports.map((report) => (
+            pendingReports.map(function(report) {
+              return (
               <div key={report.id} style={{ border:'1px solid rgba(255,255,255,0.08)', borderRadius:8, padding:16, display:'flex', flexDirection:'column', gap:12 }}>
                 <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between' }}>
                   <div style={{ flex:1 }}>
@@ -179,7 +180,7 @@ export default function ReportsManager({ communityId, userId }) {
                   <button style={btnPrimary} onClick={() => setSelectedReport(report)}>Review Report</button>
                 )}
               </div>
-            ))
+            ); })
           )}
         </div>
       </div>

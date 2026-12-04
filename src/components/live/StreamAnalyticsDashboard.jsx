@@ -6,15 +6,15 @@ import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, A
 import SafeResponsiveContainer from '@/components/shared/SafeChart';
 import { TrendingUp, TrendingDown, Users, MessageSquare, Heart, Eye, Download, RefreshCw, DollarSign } from 'lucide-react';
 
-const G      = '#FFB800';
-const BG     = '#03030A';
-const PANEL  = '#0D1022';
-const BORDER = 'rgba(255,184,0,0.18)';
+var G      = '#FFB800';
+var BG     = '#03030A';
+var PANEL  = '#0D1022';
+var BORDER = 'rgba(255,184,0,0.18)';
 
 function exportCSV(chartData, latestAnalytics) {
-  const rows = [
+  var rows = [
     ['Time', 'Viewers', 'Engagement%', 'Tips$', 'Messages'],
-    ...chartData.map(r => [r.time, r.viewers, r.engagement, r.tips, r.messages]),
+    ...chartData.map(function(r) { return [r.time, r.viewers, r.engagement, r.tips, r.messages]; }),
   ];
   if (latestAnalytics) {
     rows.push([]);
@@ -24,10 +24,10 @@ function exportCSV(chartData, latestAnalytics) {
     rows.push(['New Followers', latestAnalytics.new_followers || 0]);
     rows.push(['Engagement%', Math.round(latestAnalytics.engagement_rate || 0)]);
   }
-  const csv = rows.map(r => r.join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+  var csv = rows.map(r => r.join(',')).join('\n');
+  var blob = new Blob([csv], { type: 'text/csv' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
   a.href = url;
   a.download = `stream-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
@@ -36,10 +36,10 @@ function exportCSV(chartData, latestAnalytics) {
 
 function Trend({ current, previous, unit = '' }) {
   if (previous == null || previous === 0) return null;
-  const delta = ((current - previous) / previous) * 100;
-  const up = delta >= 0;
-  const Icon = up ? TrendingUp : TrendingDown;
-  const color = up ? '#00FF88' : '#FF2040';
+  var delta = ((current - previous) / previous) * 100;
+  var up = delta >= 0;
+  var Icon = up ? TrendingUp : TrendingDown;
+  var color = up ? '#00FF88' : '#FF2040';
   return (
     <span className="flex items-center gap-0.5 text-[9px] font-bold" style={{ color }}>
       <Icon className="w-3 h-3" />
@@ -70,16 +70,16 @@ function StatCard({ icon: Icon, label, value, unit, color, previous }) {
   );
 }
 
-const CREATOR_SPLIT = 0.90;
-const PLATFORM_FEE  = 0.10;
+var CREATOR_SPLIT = 0.90;
+var PLATFORM_FEE  = 0.10;
 
-const CHART_TABS = ['viewers', 'chat', 'revenue', 'engagement'];
+var CHART_TABS = ['viewers', 'chat', 'revenue', 'engagement'];
 
 export default function StreamAnalyticsDashboard({ roomId }) {
-  const [chartTab, setChartTab] = useState(() => { try { return localStorage.getItem('analytics_tab') || 'viewers'; } catch { return 'viewers'; } });
-  const [lastRefresh, setLastRefresh] = useState(null);
+  var [chartTab, setChartTab] = useState(function() { try { return localStorage.getItem('analytics_tab') || 'viewers'; } catch { return 'viewers'; } });
+  var [lastRefresh, setLastRefresh] = useState(null);
 
-  const { data: analytics, refetch: refetchAnalytics } = useQuery({
+  var { data: analytics, refetch: refetchAnalytics } = useQuery({
     queryKey: ['roomAnalytics', roomId],
     queryFn: () => base44.entities.RoomAnalytics.filter({ room_id: roomId }, '-timestamp', 24),
     enabled: !!roomId,
@@ -87,21 +87,21 @@ export default function StreamAnalyticsDashboard({ roomId }) {
     onSuccess: () => setLastRefresh(new Date()),
   });
 
-  const { data: metrics } = useQuery({
+  var { data: metrics } = useQuery({
     queryKey: ['performanceMetrics', roomId],
     queryFn: () => base44.entities.PerformanceMetric.filter({ entity_id: roomId }, '-timestamp', 50),
     enabled: !!roomId,
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if (analytics) setLastRefresh(new Date());
   }, [analytics]);
 
-  const sorted = [...(analytics || [])].reverse();
-  const latestAnalytics  = sorted[sorted.length - 1];
-  const prevAnalytics    = sorted[sorted.length - 2];
+  var sorted = [...(analytics || [])].reverse();
+  var latestAnalytics  = sorted[sorted.length - 1];
+  var prevAnalytics    = sorted[sorted.length - 2];
 
-  const chartData = sorted.map(a => ({
+  var chartData = sorted.map(a => ({
     time:        new Date(a.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
     viewers:     a.viewer_count       || 0,
     engagement:  a.engagement_rate    || 0,
@@ -109,18 +109,18 @@ export default function StreamAnalyticsDashboard({ roomId }) {
     messages:    a.chat_messages      || 0,
   }));
 
-  const totalTips       = sorted.reduce((s, a) => s + (a.tips_received || 0), 0);
-  const avgWatch        = sorted.length ? Math.round(sorted.reduce((s, a) => s + (a.average_watch_time || 0), 0) / sorted.length) : 0;
-  const totalMessages   = sorted.reduce((s, a) => s + (a.chat_messages || 0), 0);
-  const durationMinutes = sorted.length;
-  const chatRatePerMin  = durationMinutes > 0 ? (totalMessages / durationMinutes).toFixed(1) : 0;
-  const creatorPayout   = Math.floor(totalTips * CREATOR_SPLIT * 100) / 100;
-  const platformCut     = Math.floor(totalTips * PLATFORM_FEE * 100) / 100;
-  const retentionRate = latestAnalytics && latestAnalytics.peak_viewers
+  var totalTips       = sorted.reduce((s, a) => s + (a.tips_received || 0), 0);
+  var avgWatch        = sorted.length ? Math.round(sorted.reduce((s, a) => s + (a.average_watch_time || 0), 0) / sorted.length) : 0;
+  var totalMessages   = sorted.reduce((s, a) => s + (a.chat_messages || 0), 0);
+  var durationMinutes = sorted.length;
+  var chatRatePerMin  = durationMinutes > 0 ? (totalMessages / durationMinutes).toFixed(1) : 0;
+  var creatorPayout   = Math.floor(totalTips * CREATOR_SPLIT * 100) / 100;
+  var platformCut     = Math.floor(totalTips * PLATFORM_FEE * 100) / 100;
+  var retentionRate = latestAnalytics && latestAnalytics.peak_viewers
     ? Math.round(((latestAnalytics.viewer_count || 0) / latestAnalytics.peak_viewers) * 100)
     : null;
 
-  const tooltipStyle = { contentStyle: { background: PANEL, border: `1px solid ${BORDER}`, borderRadius: 8 }, labelStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } };
+  var tooltipStyle = { contentStyle: { background: PANEL, border: `1px solid ${BORDER}`, borderRadius: 8 }, labelStyle: { color: 'rgba(255,255,255,0.5)', fontSize: 10 } };
 
   return (
     <div className="space-y-4">
@@ -154,11 +154,11 @@ export default function StreamAnalyticsDashboard({ roomId }) {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-        <StatCard icon={Eye}          label="Viewers"    value={latestAnalytics?.viewer_count  || 0} unit=""  color={G}          previous={prevAnalytics?.viewer_count} />
-        <StatCard icon={Users}        label="Peak"       value={latestAnalytics?.peak_viewers  || 0} unit=""  color="#FFB800"     previous={prevAnalytics?.peak_viewers} />
-        <StatCard icon={MessageSquare}label="Chat"       value={latestAnalytics?.chat_messages || 0} unit=""  color="#FFB800"     previous={prevAnalytics?.chat_messages} />
+        <StatCard icon={Eye}          label="Viewers"    value={(latestAnalytics && latestAnalytics.viewer_count)  || 0} unit=""  color={G}          previous={(prevAnalytics && prevAnalytics.viewer_count)} />
+        <StatCard icon={Users}        label="Peak"       value={(latestAnalytics && latestAnalytics.peak_viewers)  || 0} unit=""  color="#FFB800"     previous={(prevAnalytics && prevAnalytics.peak_viewers)} />
+        <StatCard icon={MessageSquare}label="Chat"       value={(latestAnalytics && latestAnalytics.chat_messages) || 0} unit=""  color="#FFB800"     previous={(prevAnalytics && prevAnalytics.chat_messages)} />
         <StatCard icon={DollarSign}   label="Tips"       value={totalTips}                            unit="$" color="#FF8C00"     previous={null} />
-        <StatCard icon={Heart}        label="Engagement" value={latestAnalytics?.engagement_rate || 0} unit="%" color="#00FF88"   previous={prevAnalytics?.engagement_rate} />
+        <StatCard icon={Heart}        label="Engagement" value={(latestAnalytics && latestAnalytics.engagement_rate) || 0} unit="%" color="#00FF88"   previous={(prevAnalytics && prevAnalytics.engagement_rate)} />
       </div>
 
       {/* Chart tab switcher */}
@@ -166,7 +166,7 @@ export default function StreamAnalyticsDashboard({ roomId }) {
         {CHART_TABS.map(tab => (
           <button
             key={tab}
-            onClick={() => { setChartTab(tab); try { localStorage.setItem('analytics_tab', tab); } catch {} }}
+            onClick={function() { setChartTab(tab); try { localStorage.setItem('analytics_tab', tab); } catch {} }}
             className="px-3 py-1 rounded-lg text-[11px] font-bold uppercase transition-all"
             style={chartTab === tab
               ? { background: `${G}20`, color: G, border: `1px solid ${G}40` }
@@ -276,10 +276,10 @@ export default function StreamAnalyticsDashboard({ roomId }) {
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-[10px]">
           {[
-            { label: 'Total Unique',    value: (latestAnalytics?.total_viewers || 0).toLocaleString(), color: G },
+            { label: 'Total Unique',    value: ((latestAnalytics && latestAnalytics.total_viewers) || 0).toLocaleString(), color: G },
             { label: 'Avg Watch',       value: `${avgWatch}m`,                                         color: '#FFB800' },
-            { label: 'New Followers',   value: (latestAnalytics?.new_followers || 0).toLocaleString(), color: '#00FF88' },
-            { label: 'Engagement',      value: `${Math.round(latestAnalytics?.engagement_rate || 0)}%`,color: '#FF8C00' },
+            { label: 'New Followers',   value: ((latestAnalytics && latestAnalytics.new_followers) || 0).toLocaleString(), color: '#00FF88' },
+            { label: 'Engagement',      value: `${Math.round((latestAnalytics && latestAnalytics.engagement_rate) || 0)}%`,color: '#FF8C00' },
             { label: 'Retention',       value: retentionRate != null ? `${retentionRate}%` : '—',       color: retentionRate >= 60 ? '#00FF88' : retentionRate >= 30 ? '#FFB800' : '#FF2040' },
             { label: 'Chat/min',        value: chatRatePerMin,                                          color: '#8B5CF6' },
             { label: 'Your Payout',     value: `$${creatorPayout.toFixed(2)}`,                         color: '#00FF88' },

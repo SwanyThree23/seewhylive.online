@@ -5,10 +5,10 @@ import { toast } from 'sonner';
 import { Scissors, Zap, Share2, Check, Sparkles, Eye } from 'lucide-react';
 import { Drawer } from 'vaul';
 
-const GOLD   = '#FFB800';
-const BURG   = '#FF1564';
+var GOLD   = '#FFB800';
+var BURG   = '#FF1564';
 
-const CLIP_TAGS = [
+var CLIP_TAGS = [
   { id: 'hype',   emoji: '🔥', label: 'Hype' },
   { id: 'funny',  emoji: '😂', label: 'Funny' },
   { id: 'wow',    emoji: '😱', label: 'Wow' },
@@ -18,7 +18,7 @@ const CLIP_TAGS = [
 ];
 
 function autoTitle(roomTitle) {
-  const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  var t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   return `${roomTitle || 'Stream'} · ${t}`;
 }
 
@@ -27,41 +27,41 @@ function clipUrl(clip) {
 }
 
 async function shareClip(clip) {
-  const url = clipUrl(clip);
-  const text = `Check out this moment: ${clip.title}`;
+  var url = clipUrl(clip);
+  var text = `Check out this moment: ${clip.title}`;
   if (navigator.share) {
     try {
       await navigator.share({ title: clip.title, text, url });
       return;
     } catch { /* user cancelled or API unavailable */ }
   }
-  await navigator.clipboard.writeText(url).catch(() => {});
+  await navigator.clipboard.writeText(url).catch(function() {});
   toast.success('Link copied to clipboard');
 }
 
 export default function ClipCreatorSheet({
   roomId, sessionId, creatorId, elapsedSeconds, roomTitle, onClose,
 }) {
-  const [title, setTitle]         = useState(autoTitle(roomTitle));
-  const [duration, setDuration]   = useState(() => { try { const s = localStorage.getItem('clip_duration'); return s ? Number(s) : 30; } catch { return 30; } });
-  const [savedClip, setSavedClip] = useState(null);
-  const [tags, setTags]           = useState([]);
-  const [aiGenerating, setAiGenerating] = useState(false);
-  const qc = useQueryClient();
+  var [title, setTitle]         = useState(autoTitle(roomTitle));
+  var [duration, setDuration]   = useState(function() { try { var s = localStorage.getItem('clip_duration'); return s ? Number(s) : 30; } catch { return 30; } });
+  var [savedClip, setSavedClip] = useState(null);
+  var [tags, setTags]           = useState([]);
+  var [aiGenerating, setAiGenerating] = useState(false);
+  var qc = useQueryClient();
 
-  const { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
-  const { data: recentClips = [] } = useQuery({
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: recentClips = [] } = useQuery({
     queryKey: ['room-clips', roomId],
     queryFn: () => base44.entities.StreamClip.filter({ room_id: roomId }, '-created_date', 3),
   });
 
-  const mut = useMutation({
+  var mut = useMutation({
     mutationFn: (secs) => base44.entities.StreamClip.create({
       room_id: roomId,
       stream_session_id: sessionId || roomId,
-      creator_id: creatorId || user?.id,
-      clipped_by_id: user?.id,
-      clipped_by_username: user?.full_name || 'Anonymous',
+      creator_id: creatorId || (user && user.id),
+      clipped_by_id: (user && user.id),
+      clipped_by_username: (user && user.full_name) || 'Anonymous',
       title,
       tags: tags.join(','),
       start_timestamp_seconds: Math.max(0, (elapsedSeconds || 0) - secs),
@@ -70,27 +70,27 @@ export default function ClipCreatorSheet({
       view_count: 0,
       share_count: 0,
     }),
-    onSuccess: (clip) => {
+    onSuccess: function(clip) {
       qc.invalidateQueries({ queryKey: ['room-clips', roomId] });
       qc.invalidateQueries({ queryKey: ['clips'] });
       setSavedClip(clip);
       base44.entities.Activity.create({
-        user_id: user?.id,
+        user_id: (user && user.id),
         type: 'clip_created',
-        title: `Clipped: ${clip?.title || title}`,
-      }).catch(() => {});
+        title: `Clipped: ${(clip && clip.title) || title}`,
+      }).catch(function() {});
     },
     onError: () => toast.error('Failed to save clip'),
   });
 
-  const quickMoment = () => {
+  var quickMoment = function() {
     setTitle(autoTitle(roomTitle));
     setDuration(30);
     mut.mutate(30);
   };
 
   return (
-    <Drawer.Root defaultOpen onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Drawer.Root defaultOpen onOpenChange={function(open) { if (!open) onClose(); }}>
       <Drawer.Portal>
         <Drawer.Overlay
           className="fixed inset-0 z-[230]"
@@ -189,7 +189,7 @@ export default function ClipCreatorSheet({
                 <p className="text-[10px] text-white/40 uppercase tracking-wider mb-2">Clip last</p>
                 <div className="flex gap-2">
                   {[15, 30, 60, 90, 120].map(s => (
-                    <button key={s} onClick={() => { setDuration(s); try { localStorage.setItem('clip_duration', String(s)); } catch {}; }}
+                    <button key={s} onClick={function() { setDuration(s); try { localStorage.setItem('clip_duration', String(s)); } catch {}; }}
                       className="flex-1 py-2.5 rounded-xl text-sm font-black transition-all"
                       style={{
                         fontFamily: 'Barlow Condensed, sans-serif',
@@ -209,10 +209,10 @@ export default function ClipCreatorSheet({
                   <p className="text-[10px] text-white/40 uppercase tracking-wider">Title</p>
                   <button
                     disabled={aiGenerating}
-                    onClick={async () => {
+                    onClick={async function() {
                       setAiGenerating(true);
                       try {
-                        const res = await base44.integrations.Core.InvokeLLM({
+                        var res = await base44.integrations.Core.InvokeLLM({
                           prompt: `Generate a short, punchy, exciting clip title (max 60 chars) for a live stream moment. Room: "${roomTitle || 'Stream'}". Tags: ${tags.join(', ') || 'none'}. Duration: ${duration}s. Return only the title, no quotes.`,
                           add_context_from_internet: false,
                         });
@@ -242,8 +242,8 @@ export default function ClipCreatorSheet({
               <div>
                 <p className="text-[10px] text-white/40 uppercase tracking-wider mb-2">Tags</p>
                 <div className="flex gap-2 flex-wrap">
-                  {CLIP_TAGS.map(t => {
-                    const active = tags.includes(t.id);
+                  {CLIP_TAGS.map(function(t) {
+                    var active = tags.includes(t.id);
                     return (
                       <button
                         key={t.id}

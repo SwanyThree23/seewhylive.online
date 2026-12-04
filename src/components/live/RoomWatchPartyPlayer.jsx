@@ -4,59 +4,59 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Tv2, Search, X, Volume2, VolumeX } from 'lucide-react';
 import { toast } from 'sonner';
 
-const REACTIONS = ['👏', '❤️', '😂', '🔥', '😮'];
-let ytApiLoading = false;
+var REACTIONS = ['👏', '❤️', '😂', '🔥', '😮'];
+var ytApiLoading = false;
 
 function extractYouTubeId(input) {
   if (!input) return null;
-  const patterns = [
+  var patterns = [
     /[?&]v=([a-zA-Z0-9_-]{11})/,
     /\/embed\/([a-zA-Z0-9_-]{11})/,
     /\/shorts\/([a-zA-Z0-9_-]{11})/,
     /youtu\.be\/([a-zA-Z0-9_-]{11})/,
     /^([a-zA-Z0-9_-]{11})$/,
   ];
-  for (const p of patterns) {
-    const m = input.match(p);
+  for (var p of patterns) {
+    var m = input.match(p);
     if (m) return m[1];
   }
   return null;
 }
 
 function loadYTApi() {
-  if (window.YT?.Player || ytApiLoading) return;
+  if (window.YT && window.YT.Player || ytApiLoading) return;
   ytApiLoading = true;
-  const tag = document.createElement('script');
+  var tag = document.createElement('script');
   tag.src = 'https://www.youtube.com/iframe_api';
   document.head.appendChild(tag);
 }
 
 export default function RoomWatchPartyPlayer({ roomId, isHost, currentUser }) {
-  const [videoId, setVideoId] = useState(null);
-  const [urlInput, setUrlInput] = useState('');
-  const [showInput, setShowInput] = useState(false);
-  const [muted, setMuted] = useState(!isHost);
-  const [reactions, setReactions] = useState([]);
-  const [connected, setConnectedState] = useState(false);
+  var [videoId, setVideoId] = useState(null);
+  var [urlInput, setUrlInput] = useState('');
+  var [showInput, setShowInput] = useState(false);
+  var [muted, setMuted] = useState(!isHost);
+  var [reactions, setReactions] = useState([]);
+  var [connected, setConnectedState] = useState(false);
 
-  const playerDivRef = useRef(null);
-  const ytPlayerRef = useRef(null);
-  const isHostRef = useRef(isHost);
+  var playerDivRef = useRef(null);
+  var ytPlayerRef = useRef(null);
+  var isHostRef = useRef(isHost);
   isHostRef.current = isHost;
 
   // Emit helpers are set after the hook initialises
-  const emitRef = useRef({});
+  var emitRef = useRef({});
 
-  const destroyPlayer = useCallback(() => {
-    try { ytPlayerRef.current?.destroy(); } catch {}
+  var destroyPlayer = useCallback(function() {
+    try { ytPlayerRef.current && ytPlayerRef.current.destroy(); } catch {}
     ytPlayerRef.current = null;
   }, []);
 
-  const createYTPlayer = useCallback((vid) => {
+  var createYTPlayer = useCallback(function(vid) {
     destroyPlayer();
 
-    const tryCreate = () => {
-      if (!playerDivRef.current || !window.YT?.Player) return false;
+    var tryCreate = function() {
+      if (!playerDivRef.current || !window.YT && window.YT.Player) return false;
       ytPlayerRef.current = new window.YT.Player(playerDivRef.current, {
         videoId: vid,
         width: '100%',
@@ -75,7 +75,7 @@ export default function RoomWatchPartyPlayer({ roomId, isHost, currentUser }) {
           },
           onStateChange(e) {
             if (!isHostRef.current) return;
-            const pos = e.target.getCurrentTime();
+            var pos = e.target.getCurrentTime();
             if (e.data === window.YT.PlayerState.PLAYING) {
               emitRef.current.emitPlay?.(pos);
             } else if (e.data === window.YT.PlayerState.PAUSED) {
@@ -88,20 +88,20 @@ export default function RoomWatchPartyPlayer({ roomId, isHost, currentUser }) {
     };
 
     if (!tryCreate()) {
-      const poll = setInterval(() => {
+      var poll = setInterval(function() {
         if (tryCreate()) clearInterval(poll);
       }, 150);
     }
   }, [destroyPlayer]);
 
   // Wire up the socket
-  const socketControls = useWatchPartySocket({
+  var socketControls = useWatchPartySocket({
     partyId: roomId,
-    userId: currentUser?.id,
-    userName: currentUser?.full_name,
+    userId: (currentUser && currentUser.id),
+    userName: (currentUser && currentUser.full_name),
     isHost,
     onPlay({ position, lag }) {
-      const p = ytPlayerRef.current;
+      var p = ytPlayerRef.current;
       if (!p) return;
       p.seekTo(position + lag, true);
       p.unMute();
@@ -109,7 +109,7 @@ export default function RoomWatchPartyPlayer({ roomId, isHost, currentUser }) {
       setMuted(false);
     },
     onPause({ position }) {
-      const p = ytPlayerRef.current;
+      var p = ytPlayerRef.current;
       if (!p) return;
       p.seekTo(position, true);
       p.pauseVideo();
@@ -118,50 +118,50 @@ export default function RoomWatchPartyPlayer({ roomId, isHost, currentUser }) {
       ytPlayerRef.current?.seekTo(position, true);
     },
     onUrl({ videoId: vid, url }) {
-      const id = vid || extractYouTubeId(url);
+      var id = vid || extractYouTubeId(url);
       if (!id) return;
       setVideoId(id);
       createYTPlayer(id);
     },
     onSync(state) {
-      const id = state?.videoId || extractYouTubeId(state?.url);
+      var id = (state && state.videoId) || extractYouTubeId((state && state.url));
       if (!id) return;
       setVideoId(id);
       createYTPlayer(id);
-      if (state?.playing) {
-        setTimeout(() => {
+      if ((state && state.playing)) {
+        setTimeout(function() {
           ytPlayerRef.current?.seekTo(state.position || 0, true);
-          ytPlayerRef.current?.unMute();
-          ytPlayerRef.current?.playVideo();
+          ytPlayerRef.current && ytPlayerRef.current.unMute();
+          ytPlayerRef.current && ytPlayerRef.current.playVideo();
         }, 600);
       }
     },
   });
 
   // Keep emit refs current
-  useEffect(() => {
+  useEffect(function() {
     emitRef.current = socketControls;
     setConnectedState(socketControls.connected);
   }, [socketControls]);
 
   // Load YT API on mount
-  useEffect(() => {
+  useEffect(function() {
     loadYTApi();
     return destroyPlayer;
   }, [destroyPlayer]);
 
   // Heartbeat: host syncs state every 5s
-  useEffect(() => {
+  useEffect(function() {
     if (!isHost || !videoId) return;
-    const id = setInterval(() => {
-      const p = ytPlayerRef.current;
+    var id = setInterval(function() {
+      var p = ytPlayerRef.current;
       if (!p) return;
       try {
         emitRef.current.emitSync?.({
           videoId,
           url: `https://www.youtube.com/watch?v=${videoId}`,
           type: 'youtube',
-          playing: p.getPlayerState() === window.YT?.PlayerState?.PLAYING,
+          playing: p.getPlayerState() === window.YT && window.YT.PlayerState?.PLAYING,
           position: p.getCurrentTime(),
         });
       } catch {}
@@ -169,8 +169,8 @@ export default function RoomWatchPartyPlayer({ roomId, isHost, currentUser }) {
     return () => clearInterval(id);
   }, [isHost, videoId]);
 
-  const handleLoadUrl = () => {
-    const vid = extractYouTubeId(urlInput.trim());
+  var handleLoadUrl = function() {
+    var vid = extractYouTubeId(urlInput.trim());
     if (!vid) { toast.error('Could not parse a YouTube video ID from that URL'); return; }
     setVideoId(vid);
     setUrlInput('');
@@ -184,11 +184,11 @@ export default function RoomWatchPartyPlayer({ roomId, isHost, currentUser }) {
     toast.success('Watch Party video set — viewers are syncing');
   };
 
-  const addReaction = (emoji) => {
-    const id = crypto.randomUUID?.() || Date.now() + Math.random();
-    const x = Math.random() * 75 + 5;
+  var addReaction = function(emoji) {
+    var id = crypto.randomUUID?.() || Date.now() + Math.random();
+    var x = Math.random() * 75 + 5;
     setReactions(r => [...r, { id, emoji, x }]);
-    setTimeout(() => setReactions(r => r.filter(rx => rx.id !== id)), 3200);
+    setTimeout(() => setReactions(r => r.filter(function(rx) { return rx.id !== id; })), 3200);
   };
 
   // ── No video loaded ──────────────────────────────────────────────────────
@@ -348,8 +348,8 @@ export default function RoomWatchPartyPlayer({ roomId, isHost, currentUser }) {
           ))}
         </div>
         <button
-          onClick={() => {
-            const p = ytPlayerRef.current;
+          onClick={function() {
+            var p = ytPlayerRef.current;
             if (!p) return;
             if (muted) { p.unMute(); setMuted(false); }
             else { p.mute(); setMuted(true); }

@@ -6,32 +6,32 @@ import { Check, Tag, Globe, X, Plus } from 'lucide-react';
 import { MobileSelect } from '@/components/ui/MobileSelect';
 import { toast } from 'sonner';
 
-const CATEGORIES = ['gaming','music','education','talk','fitness','cooking','art','tech','irl','other'];
-const LANGUAGES = ['English','Spanish','French','German','Portuguese','Japanese','Korean','Chinese','Arabic','Hindi','Russian','Italian','Dutch','Polish','Turkish','Vietnamese','Thai','Indonesian','Swedish','Norwegian'];
-const RATINGS = [
+var CATEGORIES = ['gaming','music','education','talk','fitness','cooking','art','tech','irl','other'];
+var LANGUAGES = ['English','Spanish','French','German','Portuguese','Japanese','Korean','Chinese','Arabic','Hindi','Russian','Italian','Dutch','Polish','Turkish','Vietnamese','Thai','Indonesian','Swedish','Norwegian'];
+var RATINGS = [
   { id: 'all', label: '👶 All Ages' },
   { id: 'teen', label: '🧑 Teen (13+)' },
   { id: 'mature', label: '🔞 Mature (17+)' },
 ];
 
 export default function StreamMetadata({ room, isHost }) {
-  const qc = useQueryClient();
-  const [title, setTitle] = useState(room?.title || '');
-  const [category, setCategory] = useState(room?.type || 'gaming');
-  const [language, setLanguage] = useState(() => { try { return localStorage.getItem('stream_language') || 'English'; } catch { return 'English'; } });
-  const [rating, setRating] = useState(() => { try { return localStorage.getItem('stream_rating') || 'all'; } catch { return 'all'; } });
-  const [tags, setTags] = useState(room?.tags || []);
-  const [tagInput, setTagInput] = useState('');
-  const [saved, setSaved] = useState(false);
+  var qc = useQueryClient();
+  var [title, setTitle] = useState((room && room.title) || '');
+  var [category, setCategory] = useState((room && room.type) || 'gaming');
+  var [language, setLanguage] = useState(function() { try { return localStorage.getItem('stream_language') || 'English'; } catch { return 'English'; } });
+  var [rating, setRating] = useState(function() { try { return localStorage.getItem('stream_rating') || 'all'; } catch { return 'all'; } });
+  var [tags, setTags] = useState((room && room.tags) || []);
+  var [tagInput, setTagInput] = useState('');
+  var [saved, setSaved] = useState(false);
 
-  useEffect(() => {
-    setTitle(room?.title || '');
-    setTags(room?.tags || []);
-  }, [room?.id]);
+  useEffect(function() {
+    setTitle((room && room.title) || '');
+    setTags((room && room.tags) || []);
+  }, [(room && room.id)]);
 
-  const updateMutation = useMutation({
+  var updateMutation = useMutation({
     mutationFn: (data) => base44.entities.Room.update(room.id, data),
-    onSuccess: () => {
+    onSuccess: function() {
       qc.invalidateQueries({ queryKey: ['room', room.id] });
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
@@ -39,13 +39,13 @@ export default function StreamMetadata({ room, isHost }) {
     onError: () => toast.error('Action failed.'),
   });
 
-  const handleSave = () => {
+  var handleSave = function() {
     updateMutation.mutate({ title, tags });
     toast.success('Stream info updated');
   };
 
-  const addTag = () => {
-    const t = tagInput.trim().toLowerCase().replace(/\s+/g, '-');
+  var addTag = function() {
+    var t = tagInput.trim().toLowerCase().replace(/\s+/g, '-');
     if (t && !tags.includes(t) && tags.length < 10) {
       setTags(prev => [...prev, t]);
       setTagInput('');
@@ -124,7 +124,7 @@ export default function StreamMetadata({ room, isHost }) {
             {tags.map(t => (
               <span key={t} style={{ fontSize:10, fontWeight:900, padding:'2px 8px', borderRadius:99, background:'rgba(255,255,255,0.05)', color:'rgba(255,255,255,0.6)', border:'1px solid rgba(255,255,255,0.1)', display:'inline-flex', alignItems:'center', gap:4 }}>
                 #{t}
-                <button onClick={() => setTags(prev => prev.filter(x => x !== t))} style={{ background:'none', border:'none', cursor:'pointer', color:'inherit', padding:0, display:'flex' }}>
+                <button onClick={() => setTags(prev => prev.filter(function(x) { return x !== t; }))} style={{ background:'none', border:'none', cursor:'pointer', color:'inherit', padding:0, display:'flex' }}>
                   <X className="w-2.5 h-2.5" />
                 </button>
               </span>
@@ -138,7 +138,7 @@ export default function StreamMetadata({ room, isHost }) {
         <label className="text-xs text-white/50">Content Rating</label>
         <div className="flex gap-1.5">
           {RATINGS.map(r => (
-            <button key={r.id} onClick={() => { setRating(r.id); try { localStorage.setItem('stream_rating', r.id); } catch {} }}
+            <button key={r.id} onClick={function() { setRating(r.id); try { localStorage.setItem('stream_rating', r.id); } catch {} }}
               className={`flex-1 text-[10px] py-1.5 rounded-lg border transition-all ${
                 rating === r.id ? 'border-[#FFB800] bg-[#FFB800]/10 text-white' : 'border-white/10 text-white/40'
               }`}>
@@ -153,7 +153,7 @@ export default function StreamMetadata({ room, isHost }) {
         <label className="text-xs text-white/50">Stream Language</label>
         <MobileSelect
           value={language}
-          onChange={(v) => { setLanguage(v); try { localStorage.setItem('stream_language', v); } catch {} }}
+          onChange={function(v) { setLanguage(v); try { localStorage.setItem('stream_language', v); } catch {} }}
           options={LANGUAGES.map(l => ({ value: l, label: l }))}
           placeholder="Select language"
         />

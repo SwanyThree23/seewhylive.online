@@ -22,18 +22,18 @@ export default function GreenRoomPreflight({ isOpen, onClose, onGoLive, party, u
   var [checks, setChecks] = useState({ mic: 'idle', camera: 'idle', network: 'idle' });
   var [networkMs, setNetworkMs] = useState(null);
   var [copied, setCopied]   = useState(null);
-  var rtmpKey = user?.stream_key || 'SW_XXXXXXXX_XXXXXXXX';
-  var [sessionToken]        = useState(() => (user?.id ? genToken(user.id) : ''));
+  var rtmpKey = (user && user.stream_key) || 'SW_XXXXXXXX_XXXXXXXX';
+  var [sessionToken]        = useState(() => ((user && user.id) ? genToken(user.id) : ''));
 
-  var vdoLink = party?.id ? `https://vdo.ninja/?push=${party.id}&label=${encodeURIComponent(user?.full_name || 'Guest')}` : 'https://vdo.ninja/?push=...';
+  var vdoLink = (party && party.id) ? `https://vdo.ninja/?push=${party.id}&label=${encodeURIComponent((user && user.full_name) || 'Guest')}` : 'https://vdo.ninja/?push=...';
   var ingestUrl = 'rtmp://ingest.seewhylive.online:1935/live';
 
-  var runChecks = useCallback(async () => {
+  var runChecks = useCallback(async function() {
     setChecks({ mic: 'testing', camera: 'testing', network: 'testing' });
 
     // Mic test
     try {
-      var prefMic = (() => { try { return localStorage.getItem('swl_pref_mic') || null; } catch { return null; } })();
+      var prefMic = (function() { try { return localStorage.getItem('swl_pref_mic') || null; } catch { return null; } })();
       var s = await navigator.mediaDevices.getUserMedia({ audio: prefMic ? { deviceId: { ideal: prefMic } } : true, video: false });
       s.getTracks().forEach(t => t.stop());
       setChecks(c => ({ ...c, mic: 'ready' }));
@@ -43,7 +43,7 @@ export default function GreenRoomPreflight({ isOpen, onClose, onGoLive, party, u
 
     // Camera test
     try {
-      var prefCam = (() => { try { return localStorage.getItem('swl_pref_cam') || null; } catch { return null; } })();
+      var prefCam = (function() { try { return localStorage.getItem('swl_pref_cam') || null; } catch { return null; } })();
       var s = await navigator.mediaDevices.getUserMedia({ audio: false, video: prefCam ? { deviceId: { ideal: prefCam } } : true });
       s.getTracks().forEach(t => t.stop());
       setChecks(c => ({ ...c, camera: 'ready' }));
@@ -63,19 +63,19 @@ export default function GreenRoomPreflight({ isOpen, onClose, onGoLive, party, u
     }
   }, []);
 
-  useEffect(() => {
+  useEffect(function() {
     if (isOpen) runChecks();
   }, [isOpen, runChecks]);
 
   function copyText(text, key) {
-    navigator.clipboard?.writeText(text).catch(() => {});
+    navigator.clipboard && navigator.clipboard.writeText(text).catch(function() {});
     setCopied(key);
     setTimeout(() => setCopied(null), 2000);
   }
 
   var allReady = checks.mic === 'ready' && checks.camera === 'ready' && (checks.network === 'ready' || checks.network === 'warn');
 
-  var checkLabel = (state, key) => {
+  var checkLabel = function(state, key) {
     if (state === 'idle' || state === 'testing') return { label: 'TESTING…', color: 'rgba(255,255,255,0.3)' };
     if (state === 'ready') return { label: key === 'network' && networkMs ? `✓ ${networkMs}ms` : '✓ READY', color: '#00FF88' };
     if (state === 'warn')  return { label: key === 'network' && networkMs ? `⚠ ${networkMs}ms` : '⚠ SLOW', color: '#FFB800' };
@@ -120,7 +120,7 @@ export default function GreenRoomPreflight({ isOpen, onClose, onGoLive, party, u
               <p className="text-sm text-white/50" style={T}>Complete all checks before going live. Your JWT session token is active.</p>
 
               {/* Check rows */}
-              {ROWS.map(row => {
+              {ROWS.map(function(row) {
                 var { label, color } = checkLabel(checks[row.key], row.key);
                 return (
                   <div key={row.key} className="flex items-center justify-between px-4 py-3 rounded-xl"
@@ -184,7 +184,7 @@ export default function GreenRoomPreflight({ isOpen, onClose, onGoLive, party, u
 
               {/* Go Live button */}
               <button
-                onClick={() => { onClose(); onGoLive?.(); }}
+                onClick={function() { onClose(); onGoLive?.(); }}
                 disabled={!allReady}
                 className="w-full py-4 rounded-2xl font-black uppercase text-base transition-all disabled:opacity-40"
                 style={{ background: allReady ? 'linear-gradient(135deg, #FF1564, #A0003A)' : 'rgba(255,255,255,0.08)', color: allReady ? G : 'rgba(255,255,255,0.3)', letterSpacing: 2, border: allReady ? '1px solid rgba(255,184,0,0.35)' : '1px solid transparent', ...T }}>

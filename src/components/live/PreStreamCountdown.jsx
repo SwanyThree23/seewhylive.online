@@ -23,7 +23,7 @@ function FlipUnit({ value, label }) {
 
 // CSS particles background
 function Particles() {
-  const dots = Array.from({ length: 30 }, (_, i) => ({
+  var dots = Array.from({ length: 30 }, (_, i) => ({
     x: Math.random() * 100, y: Math.random() * 100,
     size: Math.random() * 3 + 1, delay: Math.random() * 4,
     duration: Math.random() * 6 + 4,
@@ -45,28 +45,28 @@ function Particles() {
 }
 
 export default function PreStreamCountdown({ room, currentUser, onGoLive }) {
-  const qc = useQueryClient();
-  const [timeLeft, setTimeLeft] = useState(null);
-  const [reminderSet, setReminderSet] = useState(false);
+  var qc = useQueryClient();
+  var [timeLeft, setTimeLeft] = useState(null);
+  var [reminderSet, setReminderSet] = useState(false);
 
-  useEffect(() => {
-    if (!room?.scheduled_start) return;
-    const tick = () => {
-      const diff = new Date(room.scheduled_start) - new Date();
+  useEffect(function() {
+    if (!(room && room.scheduled_start)) return;
+    var tick = function() {
+      var diff = new Date(room.scheduled_start) - new Date();
       if (diff <= 0) { setTimeLeft(null); onGoLive?.(); return; }
       setTimeLeft(diff);
     };
     tick();
-    const interval = setInterval(tick, 1000);
+    var interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [room?.scheduled_start]);
+  }, [(room && room.scheduled_start)]);
 
-  const reminderMutation = useMutation({
+  var reminderMutation = useMutation({
     mutationFn: () => base44.entities.Notification.create({
-      user_id: currentUser?.id,
+      user_id: (currentUser && currentUser.id),
       type: 'room_invite',
-      title: `${room?.title} starts soon!`,
-      message: `Your stream reminder for "${room?.title}" is set.`,
+      title: `${(room && room.title)} starts soon!`,
+      message: `Your stream reminder for "${(room && room.title)}" is set.`,
     }),
     onSuccess: () => setReminderSet(true),
     onError: () => toast.error('Failed to set reminder.'),
@@ -74,10 +74,10 @@ export default function PreStreamCountdown({ room, currentUser, onGoLive }) {
 
   if (!timeLeft && timeLeft !== 0) return null;
 
-  const days = Math.floor(timeLeft / 86400000);
-  const hours = Math.floor((timeLeft % 86400000) / 3600000);
-  const minutes = Math.floor((timeLeft % 3600000) / 60000);
-  const seconds = Math.floor((timeLeft % 60000) / 1000);
+  var days = Math.floor(timeLeft / 86400000);
+  var hours = Math.floor((timeLeft % 86400000) / 3600000);
+  var minutes = Math.floor((timeLeft % 3600000) / 60000);
+  var seconds = Math.floor((timeLeft % 60000) / 1000);
 
   return (
     <div className="absolute inset-0 z-20 bg-[#03030A] flex flex-col items-center justify-center overflow-hidden">
@@ -96,10 +96,10 @@ export default function PreStreamCountdown({ room, currentUser, onGoLive }) {
         {/* Creator info */}
         <div>
           <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#FF1564] to-[#FFB800] flex items-center justify-center text-3xl font-bold text-white mx-auto mb-3 shadow-[0_0_40px_rgba(255,184,0,0.4)]">
-            {room?.title?.charAt(0)?.toUpperCase()}
+            {(room && room.title)?.charAt(0)?.toUpperCase()}
           </div>
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-1">{room?.title}</h2>
-          {room?.description && <p className="text-white/50 text-sm max-w-md mx-auto">{room.description}</p>}
+          <h2 className="text-2xl md:text-3xl font-bold text-white mb-1">{(room && room.title)}</h2>
+          {(room && room.description) && <p className="text-white/50 text-sm max-w-md mx-auto">{room.description}</p>}
         </div>
 
         {/* Countdown */}
@@ -113,7 +113,7 @@ export default function PreStreamCountdown({ room, currentUser, onGoLive }) {
         </div>
 
         {/* Viewer queue */}
-        {(room?.viewer_count > 0) && (
+        {((room && room.viewer_count) > 0) && (
           <div className="flex items-center gap-1.5 text-xs text-white/50">
             <Users className="w-3.5 h-3.5" />
             <span><span style={{ color: '#FFB800', fontWeight: 700 }}>{room.viewer_count}</span> viewers waiting</span>
@@ -133,7 +133,7 @@ export default function PreStreamCountdown({ room, currentUser, onGoLive }) {
             </button>
           )}
           <button
-            onClick={() => {
+            onClick={function() {
               navigator.clipboard?.writeText(window.location.href)
                 .then(() => toast.success('Link copied!'))
                 .catch(() => toast.error('Copy failed.'));

@@ -4,61 +4,61 @@ import { base44 } from '@/api/base44Client';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { TrendingUp, DollarSign } from 'lucide-react';
 
-const GOLD = '#FFB800';
-const CYAN = '#00F5FF';
-const GREEN = '#00FF88';
-const WARN = '#FF8C00';
-const COND = { fontFamily: 'Barlow Condensed, sans-serif' };
-const MONO = { fontFamily: 'DM Mono, monospace' };
+var GOLD = '#FFB800';
+var CYAN = '#00F5FF';
+var GREEN = '#00FF88';
+var WARN = '#FF8C00';
+var COND = { fontFamily: 'Barlow Condensed, sans-serif' };
+var MONO = { fontFamily: 'DM Mono, monospace' };
 
-const DAYS = { '7d': 7, '30d': 30, '1y': 365 };
-const SERIES = [
+var DAYS = { '7d': 7, '30d': 30, '1y': 365 };
+var SERIES = [
   { key: 'tips', label: 'Tips', color: GOLD },
   { key: 'subs', label: 'Subs', color: CYAN },
   { key: 'paywalls', label: 'Paywalls', color: GREEN },
   { key: 'gifts', label: 'Gifts', color: WARN },
 ];
 
-const TYPE_MAP = { tip: 'tips', subscription: 'subs', sub: 'subs', ppv: 'paywalls', paywall: 'paywalls', gift: 'gifts' };
+var TYPE_MAP = { tip: 'tips', subscription: 'subs', sub: 'subs', ppv: 'paywalls', paywall: 'paywalls', gift: 'gifts' };
 
 function dayKey(d) { return new Date(d).toISOString().slice(0, 10); }
 
 function buildBuckets(timeRange, txRows, giftRows) {
-  const days = DAYS[timeRange] || 30;
-  const monthly = days > 90;
-  const buckets = [];
-  const index = new Map();
-  const now = new Date();
+  var days = DAYS[timeRange] || 30;
+  var monthly = days > 90;
+  var buckets = [];
+  var index = new Map();
+  var now = new Date();
 
-  const count = monthly ? 12 : days;
-  for (let i = count - 1; i >= 0; i--) {
-    const d = new Date(now);
+  var count = monthly ? 12 : days;
+  for (var i = count - 1; i >= 0; i--) {
+    var d = new Date(now);
     if (monthly) {
       d.setDate(1);
       d.setMonth(d.getMonth() - i);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      var key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       index.set(key, buckets.length);
       buckets.push({ key, label: d.toLocaleDateString(undefined, { month: 'short' }), tips: 0, subs: 0, paywalls: 0, gifts: 0 });
     } else {
       d.setDate(d.getDate() - i);
-      const key = dayKey(d);
+      var key = dayKey(d);
       index.set(key, buckets.length);
       buckets.push({ key, label: `${d.getMonth() + 1}/${d.getDate()}`, tips: 0, subs: 0, paywalls: 0, gifts: 0 });
     }
   }
 
-  const add = (dateValue, type, amount) => {
+  var add = function(dateValue, type, amount) {
     if (!dateValue || !amount) return;
-    const d = new Date(dateValue);
-    const key = monthly
+    var d = new Date(dateValue);
+    var key = monthly
       ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
       : dayKey(d);
-    const i = index.get(key);
+    var i = index.get(key);
     if (i === undefined) return;
     buckets[i][type] += amount;
   };
 
-  txRows.forEach(t => {
+  txRows.forEach(function(t) {
     add(t.processed_at || t.created_date, TYPE_MAP[t.transaction_type] || null, (t.creator_payout || t.amount || 0));
   });
   giftRows.forEach(g => add(g.created_date, 'gifts', g.creator_cut || g.usd_value || 0));
@@ -74,7 +74,7 @@ function buildBuckets(timeRange, txRows, giftRows) {
 
 function ChartTip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
-  const total = payload.reduce((s, p) => s + (p.value || 0), 0);
+  var total = payload.reduce(function(s, p) { return s + (p.value || 0); }, 0);
   return (
     <div className="px-2.5 py-2 rounded-lg" style={{ background: 'var(--cd)', border: '1px solid var(--bd)' }}>
       <p style={{ ...MONO, fontSize: 11, color: 'var(--mu)' }}>{label}</p>
@@ -89,10 +89,10 @@ function ChartTip({ active, payload, label }) {
 }
 
 export default function CreatorRevenueChart({ creatorId, timeRange = '30d' }) {
-  const { data: txRows = [], isLoading: txLoading } = useQuery({
+  var { data: txRows = [], isLoading: txLoading } = useQuery({
     queryKey: ['rev-transactions', creatorId, timeRange],
-    queryFn: async () => {
-      const res = await base44.entities.Transaction.filter(
+    queryFn: async function() {
+      var res = await base44.entities.Transaction.filter(
         { recipient_id: creatorId },
         { sort: '-created_date', limit: 400 }
       );
@@ -101,10 +101,10 @@ export default function CreatorRevenueChart({ creatorId, timeRange = '30d' }) {
     enabled: !!creatorId,
   });
 
-  const { data: giftRows = [], isLoading: giftLoading } = useQuery({
+  var { data: giftRows = [], isLoading: giftLoading } = useQuery({
     queryKey: ['rev-gifts', creatorId, timeRange],
-    queryFn: async () => {
-      const res = await base44.entities.GemTransaction.filter(
+    queryFn: async function() {
+      var res = await base44.entities.GemTransaction.filter(
         { recipient_id: creatorId },
         { sort: '-created_date', limit: 300 }
       );
@@ -113,17 +113,17 @@ export default function CreatorRevenueChart({ creatorId, timeRange = '30d' }) {
     enabled: !!creatorId,
   });
 
-  const buckets = React.useMemo(
-    () => buildBuckets(timeRange, txRows, giftRows),
+  var buckets = React.useMemo(
+    function() { return buildBuckets(timeRange, txRows, giftRows); },
     [timeRange, txRows, giftRows]
   );
 
-  const totals = SERIES.reduce((acc, s) => {
-    acc[s.key] = buckets.reduce((sum, b) => sum + b[s.key], 0);
+  var totals = SERIES.reduce(function(acc, s) {
+    acc[s.key] = buckets.reduce(function(sum, b) { return sum + b[s.key]; }, 0);
     return acc;
   }, {});
-  const grand = Object.values(totals).reduce((a, b) => a + b, 0);
-  const isLoading = txLoading || giftLoading;
+  var grand = Object.values(totals).reduce(function(a, b) { return a + b; }, 0);
+  var isLoading = txLoading || giftLoading;
 
   return (
     <div className="rounded-2xl overflow-hidden"

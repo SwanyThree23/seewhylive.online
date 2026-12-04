@@ -53,61 +53,61 @@ export default function NotificationsPage() {
 
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
   var { data: notifications = [] } = useQuery({
     queryKey: ['notifications', (user && user.id)],
-    queryFn: () => base44.entities.Notification.filter({ user_id: (user && user.id) }, '-created_date', 50),
+    queryFn: function() { return base44.entities.Notification.filter({ user_id: (user && user.id) }, '-created_date', 50); },
     enabled: !!user,
   });
 
   var markReadMutation = useMutation({
-    mutationFn: (id) => base44.entities.Notification.update(id, { is_read: true }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
-    onError: () => toast.error('Action failed.'),
+    mutationFn: function(id) { return base44.entities.Notification.update(id, { is_read: true }); },
+    onSuccess: function() { queryClient.invalidateQueries({ queryKey: ['notifications'] }); },
+    onError: function() { toast.error('Action failed.'); },
   });
 
   var markAllReadMutation = useMutation({
-    mutationFn: async () => {
-      var unread = notifications.filter(n => !n.is_read);
-      await Promise.all(unread.map(n => base44.entities.Notification.update(n.id, { is_read: true })));
+    mutationFn: async function() {
+      var unread = notifications.filter(function(n) { return !n.is_read; });
+      await Promise.all(unread.map(function(n) { return base44.entities.Notification.update(n.id, { is_read: true }); }));
     },
-    onSuccess: () => {
+    onSuccess: function() {
       toast.success('All marked as read');
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
   var deleteMutation = useMutation({
-    mutationFn: (id) => base44.entities.Notification.delete(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),
-    onError: () => toast.error('Action failed.'),
+    mutationFn: function(id) { return base44.entities.Notification.delete(id); },
+    onSuccess: function() { queryClient.invalidateQueries({ queryKey: ['notifications'] }); },
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  var unreadCount = notifications.filter(n => !n.is_read).length;
+  var unreadCount = notifications.filter(function(n) { return !n.is_read; }).length;
 
-  var handleNotifClick = (notif) => {
+  var handleNotifClick = function(notif) {
     if (!notif.is_read) markReadMutation.mutate(notif.id);
     if (notif.link) navigate(notif.link);
   };
 
   return (
-    <PullToRefresh onRefresh={async () => { await queryClient.invalidateQueries({ queryKey: ['notifications'] }); }}>
+    <PullToRefresh onRefresh={async function() { await queryClient.invalidateQueries({ queryKey: ['notifications'] }); }}>
     <div className="min-h-screen pb-8" style={{ background: '#03030A', ...T }}>
 
       {/* ── sticky header ── */}
@@ -123,7 +123,7 @@ export default function NotificationsPage() {
         </div>
         {unreadCount > 0 && (
           <button
-            onClick={() => markAllReadMutation.mutate()}
+            onClick={function() { markAllReadMutation.mutate(); }}
             disabled={markAllReadMutation.isPending}
             className="font-black text-[10px] uppercase transition-opacity hover:opacity-80"
             style={{ color: GOLD, ...T }}>
@@ -150,7 +150,7 @@ export default function NotificationsPage() {
           </div>
         ) : (
           <div className="space-y-2">
-            {notifications.map((notif) => {
+            {notifications.map(function(notif) {
               var cfg  = TYPE_CONFIG[notif.type] || { icon: Bell, color: GOLD };
               var Icon = cfg.icon;
               return (
@@ -159,13 +159,13 @@ export default function NotificationsPage() {
                   className="rounded-2xl flex items-start gap-3 p-4 transition-all cursor-pointer hover:brightness-110"
                   style={{
                     background: notif.is_read ? 'rgba(7,7,15,0.6)' : 'rgba(7,7,15,0.95)',
-                    border: `1px solid ${notif.is_read ? 'rgba(255,255,255,0.06)' : `${cfg.color}35`}`,
+                    border: '1px solid ' + (notif.is_read ? 'rgba(255,255,255,0.06)' : cfg.color+'35'),
                   }}
-                  onClick={() => handleNotifClick(notif)}
+                  onClick={function() { handleNotifClick(notif); }}
                 >
                   {/* ── left: colored icon circle (40px) ── */}
                   <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                    style={{ background: `${cfg.color}20`, border: `1px solid ${cfg.color}40` }}>
+                    style={{ background: cfg.color+'20', border: '1px solid '+cfg.color+'40' }}>
                     <Icon className="w-5 h-5" style={{ color: cfg.color }} />
                   </div>
 
@@ -185,7 +185,7 @@ export default function NotificationsPage() {
                         <span
                           className="text-[10px] font-black cursor-pointer hover:underline"
                           style={{ color: GOLD, ...T }}
-                          onClick={(e) => { e.stopPropagation(); navigate(notif.link); }}>
+                          onClick={function(e) { e.stopPropagation(); navigate(notif.link); }}>
                           View →
                         </span>
                       )}
@@ -198,7 +198,7 @@ export default function NotificationsPage() {
                       <span className="w-2 h-2 rounded-full" style={{ background: PINK }} />
                     )}
                     <button
-                      onClick={(e) => { e.stopPropagation(); deleteMutation.mutate(notif.id); }}
+                      onClick={function(e) { e.stopPropagation(); deleteMutation.mutate(notif.id); }}
                       className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:brightness-125"
                       style={{ background: 'rgba(255,32,64,0.15)', color: 'rgba(255,140,0,0.8)', border: '1px solid rgba(255,32,64,0.3)' }}
                       title="Delete notification">
@@ -206,7 +206,7 @@ export default function NotificationsPage() {
                     </button>
                     {!notif.is_read && (
                       <button
-                        onClick={(e) => { e.stopPropagation(); markReadMutation.mutate(notif.id); }}
+                        onClick={function(e) { e.stopPropagation(); markReadMutation.mutate(notif.id); }}
                         className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors hover:brightness-125"
                         style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.4)', border: '1px solid rgba(255,255,255,0.1)' }}
                         title="Mark as read">
