@@ -29,7 +29,7 @@ import ShareToSocial from '../components/social/ShareToSocial';
 import {
   Radio, Mic, Shield, ChevronRight,
   AlertTriangle, Square, Volume2, Activity, Youtube, Twitch, Facebook,
-  ToggleLeft, ToggleRight, Eye, Settings
+  ToggleLeft, ToggleRight, Eye, Settings, Download
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
@@ -127,7 +127,7 @@ function CheckRow({ label, checked, onCheck, onUncheck }) {
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
       <span style={{ color: checked ? '#d4af37' : 'rgba(255,255,255,0.5)', fontSize: 13, fontFamily: 'Barlow Condensed, sans-serif' }}>{label}</span>
       <button
-        onClick={() => checked ? onUncheck() : onCheck()}
+        onClick={function() { if (checked) { onUncheck(); } else { onCheck(); } }}
         style={{ width: 28, height: 28, borderRadius: 6, border: checked ? '1px solid #d4af37' : '1px solid rgba(255,255,255,0.2)', background: checked ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.05)', cursor: 'pointer', color: checked ? '#d4af37' : 'rgba(255,255,255,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}
       >
         {checked ? '✓' : ''}
@@ -145,6 +145,56 @@ function StatBox({ label, value, unit, color, warn }) {
   );
 }
 
+function IngressPill(props) {
+  var streamKey = props.streamKey;
+  var [connected, setConnected] = useState(false);
+  useEffect(function() {
+    if (!streamKey) return;
+    function poll() {
+      fetch('/api/stream-status/' + encodeURIComponent(streamKey))
+        .then(function(r) { return r.json(); })
+        .then(function(d) { setConnected(!!(d && d.connected)); })
+        .catch(function() { setConnected(false); });
+    }
+    poll();
+    var id = setInterval(poll, 5000);
+    return function() { clearInterval(id); };
+  }, [streamKey]);
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '3px 8px', borderRadius: 20, border: '1px solid ' + (connected ? 'rgba(109,191,126,0.4)' : 'rgba(255,255,255,0.15)'), background: connected ? 'rgba(109,191,126,0.1)' : 'rgba(255,255,255,0.05)' }}>
+      <div style={{ width: 7, height: 7, borderRadius: '50%', background: connected ? '#6DBF7E' : 'rgba(255,255,255,0.3)', boxShadow: connected ? '0 0 6px #6DBF7E' : 'none' }} />
+      <span style={{ fontSize: 10, fontWeight: 700, color: connected ? '#6DBF7E' : 'rgba(255,255,255,0.3)', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em' }}>{connected ? 'INGRESS ACTIVE' : 'NOT STREAMING'}</span>
+    </div>
+  );
+}
+
+function CopyField(props) {
+  var label = props.label;
+  var value = props.value;
+  var secret = props.secret;
+  var [copied, setCopied] = useState(false);
+  var [revealed, setRevealed] = useState(false);
+  function handleCopy() {
+    if (!value || value === 'Loading…') return;
+    try { navigator.clipboard.writeText(value); } catch (_) {}
+    setCopied(true);
+    setTimeout(function() { setCopied(false); }, 2000);
+  }
+  var display = (secret && !revealed) ? '••••••••••••••••' : value;
+  return (
+    <div style={{ marginBottom: 6 }}>
+      <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.1em', marginBottom: 2 }}>{label}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        <div style={{ flex: 1, fontSize: 11, color: '#d4af37', background: 'rgba(0,0,0,0.3)', borderRadius: 6, padding: '6px 10px', fontFamily: 'Share Tech Mono, monospace', letterSpacing: '0.03em', wordBreak: 'break-all' }}>{display}</div>
+        {secret && (
+          <button onClick={function() { setRevealed(!revealed); }} style={{ padding: '5px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.4)', fontSize: 11, cursor: 'pointer' }}>{revealed ? '🙈' : '👁'}</button>
+        )}
+        <button onClick={handleCopy} style={{ padding: '5px 10px', borderRadius: 6, border: '1px solid ' + (copied ? 'rgba(109,191,126,0.4)' : 'rgba(212,175,55,0.3)'), background: copied ? 'rgba(109,191,126,0.1)' : 'rgba(212,175,55,0.08)', color: copied ? '#6DBF7E' : '#d4af37', fontSize: 11, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700, whiteSpace: 'nowrap' }}>{copied ? '✓ Copied' : 'Copy'}</button>
+      </div>
+    </div>
+  );
+}
+
 export default function GoLiveStudio() {
   var [state, dispatch] = useReducer(reducer, initState);
   var uptimeRef = useRef(null);
@@ -153,17 +203,18 @@ export default function GoLiveStudio() {
   var [showCamSettings, setShowCamSettings] = useState(false);
   var [wizardStep, setWizardStep] = useState(1);
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
+  var streamKey = (user && user.stream_key) || (user && user.id) || '';
 
-  var prefCam = (() => { try { return localStorage.getItem('swl_pref_cam') || undefined; } catch { return undefined; } })();
-  var prefMic = (() => { try { return localStorage.getItem('swl_pref_mic') || undefined; } catch { return undefined; } })();
+  var prefCam = (function() { try { return localStorage.getItem('swl_pref_cam') || undefined; } catch(_) { return undefined; } })();
+  var prefMic = (function() { try { return localStorage.getItem('swl_pref_mic') || undefined; } catch(_) { return undefined; } })();
   var { localStream, videoEnabled, reacquire: reacquireMedia } = useLocalMedia({ audio: true, video: true, videoDeviceId: prefCam, audioDeviceId: prefMic });
 
   function handleCamChange(deviceId) {
@@ -174,24 +225,24 @@ export default function GoLiveStudio() {
   var allChecked = Object.values(state.checklist).every(Boolean);
 
   // Tick uptime while live
-  useEffect(() => {
+  useEffect(function() {
     if (state.phase !== 'live') return;
-    uptimeRef.current = setInterval(() => dispatch({ type: 'TICK_UPTIME' }), 1000);
-    return () => clearInterval(uptimeRef.current);
+    uptimeRef.current = setInterval(function() { dispatch({ type: 'TICK_UPTIME' }); }, 1000);
+    return function() { clearInterval(uptimeRef.current); };
   }, [state.phase]);
 
   // Sync viewer count from Room entity every 30s
-  useEffect(() => {
+  useEffect(function() {
     if (state.phase !== 'live' || !activeRoomId) return;
     function syncViewers() {
-      base44.entities.Room.filter({ id: activeRoomId }).then(rooms => {
+      base44.entities.Room.filter({ id: activeRoomId }).then(function(rooms) {
         var count = (rooms[0] && rooms[0].viewer_count) || 0;
         dispatch({ type: 'UPDATE_HEALTH', payload: { viewerCount: count } });
-      }).catch(() => {});
+      }).catch(function() {});
     }
     syncViewers();
     healthRef.current = setInterval(syncViewers, 30000);
-    return () => clearInterval(healthRef.current);
+    return function() { clearInterval(healthRef.current); };
   }, [state.phase, activeRoomId]);
 
   function startGoLive() {
@@ -215,6 +266,19 @@ export default function GoLiveStudio() {
     clearInterval(uptimeRef.current);
     clearInterval(healthRef.current);
     dispatch({ type: 'SET_PHASE', payload: 'ended' });
+  }
+
+  function sendToOBS() {
+    var config = JSON.stringify({ settings: { server: RTMP_URL, key: streamKey }, type: 'rtmp_custom' }, null, 2);
+    var blob = new Blob([config], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'seewhy-obs-profile.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   var isLive = state.phase === 'live';
@@ -255,7 +319,7 @@ export default function GoLiveStudio() {
           </div>
         )}
         <button
-          onClick={() => setShowCamSettings(true)}
+          onClick={function() { setShowCamSettings(true); }}
           style={{ marginLeft: 'auto', width: 34, height: 34, borderRadius: 8, border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.05)', cursor: 'pointer', color: 'rgba(255,255,255,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           title="Camera & mic settings"
         >
@@ -287,10 +351,10 @@ export default function GoLiveStudio() {
           <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 14 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.15em', marginBottom: 10, fontFamily: 'Barlow Condensed, sans-serif' }}>SCENE SWITCHER</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {SCENES.map(scene => (
+              {SCENES.map(function(scene) { return (
                 <button
                   key={scene.id}
-                  onClick={() => dispatch({ type: 'SET_SCENE', payload: scene.id })}
+                  onClick={function() { dispatch({ type: 'SET_SCENE', payload: scene.id }); }}
                   style={{
                     padding: '6px 14px', borderRadius: 8, border: state.scene === scene.id ? '1px solid #d4af37' : '1px solid rgba(255,255,255,0.12)',
                     background: state.scene === scene.id ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)',
@@ -301,7 +365,7 @@ export default function GoLiveStudio() {
                 >
                   <span>{scene.icon}</span> {scene.label}
                 </button>
-              ))}
+              ); })}
             </div>
           </div>
 
@@ -309,14 +373,14 @@ export default function GoLiveStudio() {
           <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.15em', fontFamily: 'Barlow Condensed, sans-serif' }}>LOWER THIRD BANNER</div>
-              <button onClick={() => dispatch({ type: 'TOGGLE_LOWER_THIRD' })} style={{ background: 'none', border: 'none', cursor: 'pointer', color: state.showLowerThird ? '#d4af37' : 'rgba(255,255,255,0.3)', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
+              <button onClick={function() { dispatch({ type: 'TOGGLE_LOWER_THIRD' }); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: state.showLowerThird ? '#d4af37' : 'rgba(255,255,255,0.3)', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
                 {state.showLowerThird ? <ToggleRight size={20} /> : <ToggleLeft size={20} />}
                 {state.showLowerThird ? 'ON' : 'OFF'}
               </button>
             </div>
             <input
               value={state.lowerThirdText}
-              onChange={e => dispatch({ type: 'SET_LOWER_THIRD_TEXT', payload: e.target.value })}
+              onChange={function(e) { dispatch({ type: 'SET_LOWER_THIRD_TEXT', payload: e.target.value }); }}
               placeholder="Banner text..."
               style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '8px 12px', color: '#fff', fontSize: 14, outline: 'none', boxSizing: 'border-box' }}
             />
@@ -329,7 +393,7 @@ export default function GoLiveStudio() {
               {[
                 { label: 'Host Mic', value: state.micVol, action: 'SET_MIC_VOL', icon: Mic, color: '#d4af37' },
                 { label: 'Stream Audio', value: state.streamVol, action: 'SET_STREAM_VOL', icon: Volume2, color: '#D4854A' },
-              ].map(ctrl => {
+              ].map(function(ctrl) {
                 var Icon = ctrl.icon;
                 return (
                   <div key={ctrl.action} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -337,7 +401,7 @@ export default function GoLiveStudio() {
                     <span style={{ fontSize: 13, fontFamily: 'Barlow Condensed, sans-serif', color: 'rgba(255,255,255,0.6)', width: 90, flexShrink: 0 }}>{ctrl.label}</span>
                     <input
                       type="range" min={0} max={100} value={ctrl.value}
-                      onChange={e => dispatch({ type: ctrl.action, payload: Number(e.target.value) })}
+                      onChange={function(e) { dispatch({ type: ctrl.action, payload: Number(e.target.value) }); }}
                       style={{ flex: 1, accentColor: ctrl.color }}
                     />
                     <span style={{ fontSize: 13, fontWeight: 700, color: ctrl.color, fontFamily: 'Barlow Condensed, sans-serif', width: 32, textAlign: 'right' }}>{ctrl.value}%</span>
@@ -370,13 +434,13 @@ export default function GoLiveStudio() {
           {isLive && (
             <div style={{ display: 'flex', gap: 10 }}>
               <button
-                onClick={() => dispatch({ type: 'PANIC' })}
+                onClick={function() { dispatch({ type: 'PANIC' }); }}
                 style={{ flex: 1, padding: '12px', background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', borderRadius: 10, color: '#ef4444', fontWeight: 900, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
               >
                 <AlertTriangle size={16} /> PANIC CUT
               </button>
               <button
-                onClick={() => dispatch({ type: 'SET_SCENE', payload: 'brb' })}
+                onClick={function() { dispatch({ type: 'SET_SCENE', payload: 'brb' }); }}
                 style={{ flex: 1, padding: '12px', background: 'rgba(212,133,74,0.15)', border: '1px solid rgba(212,133,74,0.4)', borderRadius: 10, color: '#D4854A', fontWeight: 900, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
               >
                 ☕ BREAK CARD
@@ -600,15 +664,15 @@ export default function GoLiveStudio() {
       </div>
       <div style={{ maxWidth: 480, margin: '0 auto', paddingBottom: 32 }}>
         <StreamHealthDashboard isLive={isLive} />
-        <BitratePresets selected={null} onChange={() => {}} />
+        <BitratePresets selected={null} onChange={function() {}} />
         <DestinationsManager userId={(user && user.id)} />
         <ChatModeration />
-        <CameraSourcePicker onSourceSelected={() => {}} currentDeviceId={null} />
+        <CameraSourcePicker onSourceSelected={function() {}} currentDeviceId={null} />
         <StreamMetadataEditor />
         <EnhancedIngestPanel roomId={activeRoomId} isHost={true} />
         <GreenroomQueue roomId={activeRoomId} isHost={true} />
-        <MultiGuestPanel participants={[]} spotlightId={null} onSpotlight={() => {}} roomId={activeRoomId} isHost={true} />
-        <StreamingPresets onApply={() => {}} />
+        <MultiGuestPanel participants={[]} spotlightId={null} onSpotlight={function() {}} roomId={activeRoomId} isHost={true} />
+        <StreamingPresets onApply={function() {}} />
         <StreamAnalyticsDashboard roomId={activeRoomId} isHost={true} isLive={isLive} />
         <VoiceModulator isHost={true} />
         <CueSoundboard isHost={true} />
@@ -650,7 +714,7 @@ export default function GoLiveStudio() {
         </div>
       </div>
       {activeRoomId && <PipCameraTile localStream={localStream} videoEnabled={videoEnabled} roomId={activeRoomId} tipTotal={0} />}
-      <PreJoinSettingsModal open={showCamSettings} onClose={() => setShowCamSettings(false)} stream={localStream} devices={{ cameras: [] }} onCameraChange={handleCamChange} onResolutionChange={(res) => reacquireMedia({ resolution: res })} />
+      <PreJoinSettingsModal open={showCamSettings} onClose={function() { setShowCamSettings(false); }} stream={localStream} devices={{ cameras: [] }} onCameraChange={handleCamChange} onResolutionChange={function(res) { reacquireMedia({ resolution: res }); }} />
       {state.phase === 'live' && <LiveCaptionOverlay stream={localStream} />}
     </div>
   );

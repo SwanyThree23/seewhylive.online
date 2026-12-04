@@ -12,19 +12,20 @@ var BORDER = 'rgba(255,184,0,0.18)';
 export default function SpotlightSection({ communityId }) {
   var { data: spotlights } = useQuery({
     queryKey: ['communitySpotlights', communityId],
-    queryFn: () =>
-      base44.entities.CommunitySpotlight.filter(
+    queryFn: function() {
+      return base44.entities.CommunitySpotlight.filter(
         { community_id: communityId, is_active: true },
         '-start_date',
         5
-      ),
+      );
+    },
     enabled: !!communityId,
   });
 
   return (
-    <div className="rounded-lg overflow-hidden" style={{ background: BG, border: `1px solid ${BORDER}` }}>
+    <div className="rounded-lg overflow-hidden" style={{ background: BG, border: '1px solid ' + BORDER }}>
       {/* Header */}
-      <div className="px-4 py-3 flex items-center gap-2" style={{ background: PANEL, borderBottom: `1px solid ${BORDER}` }}>
+      <div className="px-4 py-3 flex items-center gap-2" style={{ background: PANEL, borderBottom: '1px solid ' + BORDER }}>
         <Star className="w-4 h-4" style={{ color: G }} />
         <h3 className="text-xs font-bold uppercase" style={{ color: G, fontFamily: 'Barlow Condensed, sans-serif' }}>
           Community Spotlight
@@ -48,7 +49,7 @@ export default function SpotlightSection({ communityId }) {
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold text-white truncate">{spotlight.user_name}</p>
               <p className="text-[10px] text-white/60 line-clamp-2 mb-1">{spotlight.title}</p>
-              <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold" style={{ background: `${G}20`, color: G }}>
+              <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold" style={{ background: G + '20', color: G }}>
                 {spotlight.spotlight_type}
               </span>
             </div>

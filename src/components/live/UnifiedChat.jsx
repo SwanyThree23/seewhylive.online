@@ -168,7 +168,7 @@ export default function UnifiedChat({ roomId, currentUser, isHost }) {
     return unsub;
   }, [roomId]);
 
-  useEffect(function() { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+  useEffect(function() { bottomRef.current && bottomRef.current.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   // Auto-translate new messages when a target language is selected
   useEffect(function() {

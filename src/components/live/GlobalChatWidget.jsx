@@ -108,7 +108,8 @@ export default function GlobalChatWidget() {
     if (lang === 'en') return;
     setTranslating(true);
     try {
-      var langLabel = LANGUAGES.find(l => l.code === lang)?.label || lang;
+      var _langObj = LANGUAGES.find(function(l) { return l.code === lang; });
+      var langLabel = (_langObj && _langObj.label) || lang;
       var res = await base44.integrations.Core.InvokeLLM({
         prompt: `Translate the following message to ${langLabel}. Return ONLY the translation, no extra text.\n\nMessage: "${msg.content}"`,
       });
@@ -237,7 +238,7 @@ export default function GlobalChatWidget() {
                         <div className={`max-w-[75%] ${isMe ? 'items-end' : 'items-start'} flex flex-col gap-0.5`}>
                           <div className="flex items-center gap-1.5">
                             {msgLang && msgLang !== 'en' && (
-                              <span className="text-[11px]">{LANGUAGES.find(l => l.code === msgLang)?.flag}</span>
+                              <span className="text-[11px]">{(function() { var _lo = LANGUAGES.find(function(l) { return l.code === msgLang; }); return _lo && _lo.flag; })()}</span>
                             )}
                             <span className="text-[10px] font-bold" style={{ color: isMe ? '#FFB800' : '#FFB800' }}>
                               {msg.user_name}

@@ -18,7 +18,7 @@ function MomentCard({ clip, currentUserId, onLike }) {
   var dur = clip.duration_seconds || 30;
   var minutes = Math.floor(dur / 60);
   var seconds = String(dur % 60).padStart(2, '0');
-  var liked = clip.liked_by?.includes?.(currentUserId);
+  var liked = clip.liked_by && clip.liked_by.includes?.(currentUserId);
 
   return (
     <motion.div
@@ -161,7 +161,7 @@ export default function MomentsFeed({ currentUserId, followingIds = [] }) {
   // Atomic like via optimistic update + RPC
   var likeMutation = useMutation({
     mutationFn: async (clip) => {
-      var alreadyLiked = clip.liked_by?.includes?.(currentUserId);
+      var alreadyLiked = clip.liked_by && clip.liked_by.includes?.(currentUserId);
       var newLikedBy = alreadyLiked
         ? (clip.liked_by || []).filter(id => id !== currentUserId)
         : [...(clip.liked_by || []), currentUserId];
@@ -174,7 +174,7 @@ export default function MomentsFeed({ currentUserId, followingIds = [] }) {
     onMutate: async (clip) => {
       await qc.cancelQueries({ queryKey: ['moments-all'] });
       var prev = qc.getQueryData(['moments-all']);
-      var alreadyLiked = clip.liked_by?.includes?.(currentUserId);
+      var alreadyLiked = clip.liked_by && clip.liked_by.includes?.(currentUserId);
       qc.setQueryData(['moments-all'], (old) =>
         (old || []).map(c => c.id !== clip.id ? c : {
           ...c,
@@ -185,7 +185,7 @@ export default function MomentsFeed({ currentUserId, followingIds = [] }) {
       return { prev };
     },
     onError: (_err, _clip, ctx) => {
-      qc.setQueryData(['moments-all'], ctx?.prev);
+      qc.setQueryData(['moments-all'], ctx && ctx.prev);
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['moments-all'] }),
   });

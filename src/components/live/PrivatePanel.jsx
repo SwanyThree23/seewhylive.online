@@ -16,7 +16,7 @@ function PanelChat({ panel, currentUser, onSend }) {
   var bottomRef = useRef(null);
 
   useEffect(function() {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    bottomRef.current && bottomRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [panel.messages.length]);
 
   var send = function() {

@@ -53,7 +53,7 @@ export default function PreStreamCountdown({ room, currentUser, onGoLive }) {
     if (!(room && room.scheduled_start)) return;
     var tick = function() {
       var diff = new Date(room.scheduled_start) - new Date();
-      if (diff <= 0) { setTimeLeft(null); onGoLive?.(); return; }
+      if (diff <= 0) { setTimeLeft(null); onGoLive && onGoLive(); return; }
       setTimeLeft(diff);
     };
     tick();
@@ -134,7 +134,7 @@ export default function PreStreamCountdown({ room, currentUser, onGoLive }) {
           )}
           <button
             onClick={function() {
-              navigator.clipboard?.writeText(window.location.href)
+              navigator.clipboard && navigator.clipboard.writeText(window.location.href)
                 .then(() => toast.success('Link copied!'))
                 .catch(() => toast.error('Copy failed.'));
             }}

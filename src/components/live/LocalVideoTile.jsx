@@ -83,7 +83,7 @@ export default function LocalVideoTile({
       ) : (
         <div className="w-full h-full flex items-center justify-center">
           <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#FF1564] to-[#FFB800] flex items-center justify-center text-3xl font-bold text-white">
-            {userName?.charAt(0)?.toUpperCase()}
+            {userName && userName.charAt(0)?.toUpperCase()}
           </div>
         </div>
       )}

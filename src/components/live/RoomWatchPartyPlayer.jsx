@@ -115,7 +115,7 @@ export default function RoomWatchPartyPlayer({ roomId, isHost, currentUser }) {
       p.pauseVideo();
     },
     onSeek({ position }) {
-      ytPlayerRef.current?.seekTo(position, true);
+      ytPlayerRef.current && ytPlayerRef.current.seekTo(position, true);
     },
     onUrl({ videoId: vid, url }) {
       var id = vid || extractYouTubeId(url);
@@ -130,7 +130,7 @@ export default function RoomWatchPartyPlayer({ roomId, isHost, currentUser }) {
       createYTPlayer(id);
       if ((state && state.playing)) {
         setTimeout(function() {
-          ytPlayerRef.current?.seekTo(state.position || 0, true);
+          ytPlayerRef.current && ytPlayerRef.current.seekTo(state.position || 0, true);
           ytPlayerRef.current && ytPlayerRef.current.unMute();
           ytPlayerRef.current && ytPlayerRef.current.playVideo();
         }, 600);
@@ -161,7 +161,7 @@ export default function RoomWatchPartyPlayer({ roomId, isHost, currentUser }) {
           videoId,
           url: `https://www.youtube.com/watch?v=${videoId}`,
           type: 'youtube',
-          playing: p.getPlayerState() === window.YT && window.YT.PlayerState?.PLAYING,
+          playing: p.getPlayerState() === window.YT && window.YT.PlayerState && YT.PlayerState.PLAYING,
           position: p.getCurrentTime(),
         });
       } catch {}

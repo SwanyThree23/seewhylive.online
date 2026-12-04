@@ -279,7 +279,7 @@ export default function NewsBlockOverlay({ onLayersChange, collapsed: initCollap
   var update = function(id, patch) {
     setLayers(function(prev) {
       var next = prev.map(l => l.id === id ? { ...l, ...patch } : l);
-      onLayersChange?.(next);
+      onLayersChange && onLayersChange(next);
       return next;
     });
   };
@@ -287,7 +287,7 @@ export default function NewsBlockOverlay({ onLayersChange, collapsed: initCollap
   var remove = function(id) {
     setLayers(function(prev) {
       var next = prev.filter(function(l) { return l.id !== id; });
-      onLayersChange?.(next);
+      onLayersChange && onLayersChange(next);
       return next;
     });
   };
@@ -297,7 +297,7 @@ export default function NewsBlockOverlay({ onLayersChange, collapsed: initCollap
     var layer = { id: nextId(), style: preset.style, text: preset.text, color: preset.color, visible: true };
     setLayers(function(prev) {
       var next = [...prev, layer];
-      onLayersChange?.(next);
+      onLayersChange && onLayersChange(next);
       return next;
     });
     setShowPresets(false);
@@ -308,7 +308,7 @@ export default function NewsBlockOverlay({ onLayersChange, collapsed: initCollap
     var layer = { id: nextId(), style: 'nametag', text: 'Name | Title', color: G, visible: true };
     setLayers(function(prev) {
       var next = [...prev, layer];
-      onLayersChange?.(next);
+      onLayersChange && onLayersChange(next);
       return next;
     });
   };

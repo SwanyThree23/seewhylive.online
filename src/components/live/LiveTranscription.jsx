@@ -123,7 +123,7 @@ export default function LiveTranscription({
       onError: () => {
         // Web Speech errored — fall through to server transcription
         if (!cancelled) {
-          stopWS?.();
+          stopWS && stopWS();
           setUsingWebSpeech(false);
           launchServerTranscription();
         }
@@ -166,7 +166,7 @@ export default function LiveTranscription({
         chunksBufferRef.current = [];
 
         mr.ondataavailable = (e) => {
-          if (e.data?.size > 0) chunksBufferRef.current.push(e.data);
+          if (e.data && e.data.size > 0) chunksBufferRef.current.push(e.data);
         };
 
         // Start with 1s timeslices — ondataavailable fires every second, no stop/start
@@ -182,7 +182,7 @@ export default function LiveTranscription({
           try {
             var up = await base44.integrations.Core.UploadFile({ file: blob });
             var res = await base44.functions.invoke('transcribeAudio', { audio_url: up.file_url });
-            if (res?.data?.text && !cancelled) addCaption(res.data.text);
+            if (res && res.data && res.data.text && !cancelled) addCaption(res.data.text);
           } catch {}
         }, CHUNK_INTERVAL_S * 1000);
       } catch {
@@ -196,11 +196,11 @@ export default function LiveTranscription({
       cancelled = true;
       clearInterval(intervalRef.current);
       intervalRef.current = null;
-      if (mediaRecorderRef.current?.state !== 'inactive') {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         try { mediaRecorderRef.current.stop(); } catch {}
       }
       mediaRecorderRef.current = null;
-      ownedStreamRef.current?.getTracks().forEach(t => t.stop());
+      ownedStreamRef.current && ownedStreamRef.current.getTracks().forEach(t => t.stop());
       ownedStreamRef.current = null;
       setIsTranscribing(false);
       setInterimText('');
@@ -272,7 +272,7 @@ export default function LiveTranscription({
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={() => {
-              navigator.clipboard?.writeText(allTextRef.current.join(' ')).catch(() => {});
+              navigator.clipboard && navigator.clipboard.writeText(allTextRef.current.join(' ')).catch(() => {});
               setCopied(true);
               setTimeout(() => setCopied(false), 2000);
             }}

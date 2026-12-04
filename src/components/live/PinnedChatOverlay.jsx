@@ -72,7 +72,7 @@ export default function PinnedChatOverlay({ pins = [], visible = true, onToggleV
             </span>
           </div>
           <button
-            onClick={() => onUnpin?.(pin.id)}
+            onClick={() => onUnpin && onUnpin(pin.id)}
             aria-label="Unpin message"
             className="tap-44 shrink-0 flex items-center justify-center rounded-md"
             style={{ width: 28, height: 28, color: 'rgba(255,255,255,0.4)' }}

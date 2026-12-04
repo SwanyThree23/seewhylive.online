@@ -104,7 +104,7 @@ function GuestTile({ participant, isSpotlight, compact, isHost: isHostUser, isHo
           {/* Avatar shown when no video */}
           {!hasVideo && (
           <div style={{ width: isSpotlight ? 96 : compact ? 40 : 56, height: isSpotlight ? 96 : compact ? 40 : 56, borderRadius: '50%', overflow: 'hidden', background: 'linear-gradient(to bottom right, #FF1564, #FFB800)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: isSpotlight ? 32 : compact ? 14 : 20, fontWeight: 700, color: '#fff' }}>
-            {participant.user_name?.charAt(0)?.toUpperCase()}
+            {participant.user_name && participant.user_name.charAt(0)?.toUpperCase()}
           </div>
           )}
           {speaking && !compact && (
@@ -148,7 +148,7 @@ function GuestTile({ participant, isSpotlight, compact, isHost: isHostUser, isHo
         {!compact && (
           <div className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
             <button
-              onClick={() => onSpotlight?.(participant.id)}
+              onClick={() => onSpotlight && onSpotlight(participant.id)}
               aria-label={isSpotlight ? 'Remove from spotlight' : 'Spotlight guest'}
               className="rounded bg-black/60 hover:bg-[#FFB800]/20 flex items-center justify-center"
               style={{ minWidth: 44, minHeight: 44 }}
@@ -166,7 +166,7 @@ function GuestTile({ participant, isSpotlight, compact, isHost: isHostUser, isHo
         )}
 
         {/* Live badge */}
-        {participant?.is_streaming && (
+        {participant && participant.is_streaming && (
           <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1 px-1.5 py-px rounded-full"
             style={{ background: '#FF2040', border: '1px solid rgba(255,184,0,0.5)' }}>
             <div className="w-1 h-1 rounded-full bg-white animate-pulse" />
@@ -175,7 +175,7 @@ function GuestTile({ participant, isSpotlight, compact, isHost: isHostUser, isHo
         )}
 
         {/* Muted indicator */}
-        {participant?.is_audio_enabled === false && !compact && (
+        {participant && participant.is_audio_enabled === false && !compact && (
           <div className="absolute bottom-2 right-2 w-5 h-5 rounded-full flex items-center justify-center"
             style={{ background: 'rgba(200,50,50,0.85)' }}>
             <MicOff className="w-2.5 h-2.5 text-white" />
@@ -186,7 +186,7 @@ function GuestTile({ participant, isSpotlight, compact, isHost: isHostUser, isHo
         {!compact && (
           <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
             <button
-              onClick={e => { e.stopPropagation(); onSpotlight?.(participant.id); }}
+              onClick={e => { e.stopPropagation(); onSpotlight && onSpotlight(participant.id); }}
               aria-label={isSpotlight ? 'Remove from spotlight' : 'Spotlight guest'}
               className="rounded flex items-center justify-center"
               style={{ minWidth: 44, minHeight: 44, background: 'rgba(0,0,0,0.7)', border: 'none', cursor: 'pointer' }}>

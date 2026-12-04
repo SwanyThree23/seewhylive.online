@@ -89,7 +89,7 @@ function SeatTile({
       )}
 
       {/* Octagonal cell */}
-      <div onClick={() => onSpotlight?.(participant.id)}
+      <div onClick={() => onSpotlight && onSpotlight(participant.id)}
         style={{
           clipPath: OCT, width: size, height: size,
           background: BG, overflow: 'hidden', position: 'relative',
@@ -135,13 +135,13 @@ function SeatTile({
         {isHost && !isLocal && (
           <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5"
             style={{ background: 'rgba(0,0,0,0.7)' }}>
-            <button onClick={function(e) { e.stopPropagation(); onMute?.(participant); }}
+            <button onClick={function(e) { e.stopPropagation(); onMute && onMute(participant); }}
               className="flex items-center gap-1 px-2 py-1 rounded-lg text-[9px] font-black uppercase"
               style={{ ...T, background: 'rgba(0,255,136,0.2)', border: '1px solid #00FF8855', color: '#00FF88', cursor: 'pointer' }}>
               <MicOff className="w-2.5 h-2.5" />
               Mute
             </button>
-            <button onClick={function(e) { e.stopPropagation(); onKick?.(participant); }}
+            <button onClick={function(e) { e.stopPropagation(); onKick && onKick(participant); }}
               className="flex items-center gap-1 px-2 py-1 rounded-lg text-[9px] font-black uppercase"
               style={{ ...T, background: 'rgba(239,68,68,0.2)', border: '1px solid #ef444455', color: '#ef4444', cursor: 'pointer' }}>
               <UserX className="w-2.5 h-2.5" />
@@ -319,7 +319,7 @@ export default function MultiGuestCoStreamPanel({
     kickMutation.mutate({ participantId: participant.id });
   }, [kickMutation]);
 
-  var handleLeave = function() { leaveRoom(); onLeave?.(); };
+  var handleLeave = function() { leaveRoom(); onLeave && onLeave(); };
 
   // Build speaker list with streams attached
   var speakers = useMemo(function() {
@@ -446,7 +446,7 @@ export default function MultiGuestCoStreamPanel({
                 <div key={v.id} title={v.user_name}
                   className="w-5 h-5 rounded-full shrink-0 flex items-center justify-center text-[7px] font-black text-white"
                   style={{ background: `linear-gradient(135deg, ${CRIM}, ${GOLD})` }}>
-                  {v.user_name?.charAt(0)?.toUpperCase()}
+                  {v.user_name && v.user_name.charAt(0)?.toUpperCase()}
                 </div>
               ))}
               {viewers.length > 20 && (
@@ -481,7 +481,7 @@ export default function MultiGuestCoStreamPanel({
                       style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
                       <div className="w-5 h-5 rounded-full shrink-0 flex items-center justify-center text-[8px] font-black"
                         style={{ background: `linear-gradient(135deg, ${CRIM}, ${GOLD})`, color: '#fff' }}>
-                        {p.user_name?.charAt(0)?.toUpperCase()}
+                        {p.user_name && p.user_name.charAt(0)?.toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-white truncate font-black" style={{ ...T, fontSize: 9 }}>

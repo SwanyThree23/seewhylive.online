@@ -24,7 +24,7 @@ export default function MobileStreamControls({ micMuted, onMicToggle, onReact, o
     var x = (Math.random() * 120) - 60;
     setFloatEmojis(prev => [...prev.slice(-14), { id, emoji, x }]);
     setTimeout(() => setFloatEmojis(prev => prev.filter(r => r.id !== id)), 2400);
-    onReact?.(emoji);
+    onReact && onReact(emoji);
   };
 
   var REACT_EMOJIS = ['❤️', '🔥', '😍', '🎉', '💯', '👏'];
@@ -143,12 +143,12 @@ export default function MobileStreamControls({ micMuted, onMicToggle, onReact, o
               <p className="text-sm font-semibold text-white/60 mb-3">Quick Actions</p>
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { icon: '🎯', label: 'Goals',      action: () => onGoal?.() },
-                  { icon: '✂️', label: 'Clip',       action: () => onClip?.() },
-                  { icon: '🚀', label: 'Raid',       action: () => onRaid?.() },
-                  { icon: '📊', label: 'Poll',       action: () => onPoll?.() },
-                  { icon: '❓', label: 'Q&A',        action: () => onQA?.() },
-                  { icon: '🌐', label: 'Web Source', action: () => onWebSource?.() },
+                  { icon: '🎯', label: 'Goals',      action: () => onGoal && onGoal() },
+                  { icon: '✂️', label: 'Clip',       action: () => onClip && onClip() },
+                  { icon: '🚀', label: 'Raid',       action: () => onRaid && onRaid() },
+                  { icon: '📊', label: 'Poll',       action: () => onPoll && onPoll() },
+                  { icon: '❓', label: 'Q&A',        action: () => onQA && onQA() },
+                  { icon: '🌐', label: 'Web Source', action: () => onWebSource && onWebSource() },
                 ].map(item => (
                   <button key={item.label} onClick={() => { item.action(); setShowMore(false); }}
                     className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5">

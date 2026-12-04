@@ -14,7 +14,7 @@ function PollCountdown({ endsAt, onExpire }) {
     var tick = () => {
       var r = Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000));
       setRem(r);
-      if (r === 0) onExpire?.();
+      if (r === 0 && onExpire) onExpire();
     };
     tick();
     var iv = setInterval(tick, 1000);
@@ -63,13 +63,13 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
   useEffect(() => {
     if (!roomId) return;
     var unsub = base44.entities.Poll.subscribe((event) => {
-      if (event.data?.room_id !== roomId) return;
-      if (event.type === 'create' && event.data?.status === 'active') {
+      if (!event.data || event.data.room_id !== roomId) return;
+      if (event.type === 'create' && event.data.status === 'active') {
         setActivePoll(event.data);
         setIsVisible(true);
         setMyVote(null);
       } else if (event.type === 'update') {
-        if (event.data?.status !== 'active') {
+        if (event.data.status !== 'active') {
           // Poll ended — show results briefly then hide
           setActivePoll(event.data);
           setTimeout(() => setIsVisible(false), 5000);
@@ -80,7 +80,7 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
               var flashes = {};
               (event.data.options || []).forEach((opt, i) => {
                 var newVotes = typeof opt === 'object' ? (opt.votes || 0) : 0;
-                var oldVotes = typeof prev.options?.[i] === 'object' ? (prev.options[i].votes || 0) : 0;
+                var oldVotes = (prev.options && typeof prev.options[i] === 'object') ? (prev.options[i].votes || 0) : 0;
                 if (newVotes > oldVotes) flashes[i] = true;
               });
               if (Object.keys(flashes).length) setPrevVotes(flashes);
@@ -103,7 +103,7 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
     }).catch(() => {});
 
     // Load my existing vote
-    if (currentUser?.id) {
+    if (currentUser && currentUser.id) {
       base44.entities.PollVote.filter({ room_id: roomId, user_id: currentUser.id }, '-created_date', 20).then(votes => {
         if (votes.length > 0 && activePoll) {
           var v = votes.find(v => v.poll_id === activePoll.id);
@@ -117,12 +117,12 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
 
   // Keep myVote in sync when activePoll changes
   useEffect(() => {
-    if (!currentUser?.id || !activePoll) return;
+    if (!currentUser && currentUser.id || !activePoll) return;
     base44.entities.PollVote.filter({ poll_id: activePoll.id, user_id: currentUser.id }, '-created_date', 1).then(votes => {
       if (votes.length > 0) setMyVote(votes[0].option_index);
       else setMyVote(null);
     }).catch(() => {});
-  }, [activePoll?.id, currentUser?.id]);
+  }, [activePoll && activePoll.id, currentUser && currentUser.id]);
 
   var voteMut = useMutation({
     mutationFn: async (optionIndex) => {
@@ -130,7 +130,7 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
       await base44.entities.PollVote.create({
         poll_id: activePoll.id,
         room_id: roomId,
-        user_id: currentUser?.id,
+        user_id: currentUser && currentUser.id,
         option_index: optionIndex,
       });
       var opts = [...(activePoll.options || [])];
@@ -161,7 +161,7 @@ export default function LivePollOverlay({ roomId, currentUser, isHost, position 
 
   var winnerIdx = opts.reduce((max, o, i) => {
     var v = typeof o === 'object' ? (o.votes || 0) : 0;
-    var mv = typeof opts[max] === 'object' ? (opts[max]?.votes || 0) : 0;
+    var mv = typeof opts[max] === 'object' ? ((opts[max] && opts[max].votes) || 0) : 0;
     return v > mv ? i : max;
   }, 0);
 

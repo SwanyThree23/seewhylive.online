@@ -97,7 +97,7 @@ export default function OverlayThemeBuilder({ creatorId }) {
   });
 
   var applyLayout = function(layout) {
-    var saved = layout.elements?.find(function(e) { return e.type === 'colors'; })?.data;
+    var saved = layout.elements && layout.elements.find(function(e) { return e.type === 'colors'; })?.data;
     if (saved) setColors({ ...PRESETS[0].colors, ...saved });
     toast.success(`Applied "${layout.name}"`);
   };
@@ -207,7 +207,7 @@ export default function OverlayThemeBuilder({ creatorId }) {
               >
                 {/* Color swatch */}
                 <div className="flex gap-0.5 shrink-0">
-                  {(layout.elements?.[0]?.data
+                  {(layout.elements && layout.elements[0]?.data
                     ? [layout.elements[0].data.primary, layout.elements[0].data.secondary, layout.elements[0].data.accent]
                     : [G, '#FF8C00', '#FFB800']
                   ).map((c, i) => (

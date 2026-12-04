@@ -19,10 +19,10 @@ export default function StreamEventBus({ roomId, isHost, sessionId, onViewerUpda
 
       var msg = event.data;
       if (event.type === 'create') {
-        onMessageReceived?.(msg);
+        onMessageReceived && onMessageReceived(msg);
 
         if (msg.message_type === 'tip' && msg.tip_amount) {
-          onTipReceived?.(msg);
+          onTipReceived && onTipReceived(msg);
           if (isHost) {
             fireAlert({
               type: 'tip', duration: 6000, progress: true,
@@ -45,7 +45,7 @@ export default function StreamEventBus({ roomId, isHost, sessionId, onViewerUpda
         if (msg.message_type === 'qa' && (msg.upvotes || 0) >= 5 && isHost) {
           fireAlert({
             type: 'stage', persistent: true,
-            title: `❓ Hot Q&A: "${msg.content?.slice(0, 60)}..."`,
+            title: `❓ Hot Q&A: "${msg.content && msg.content.slice(0, 60)}..."`,
             body: '5+ upvotes — consider answering',
           });
         }
@@ -57,10 +57,10 @@ export default function StreamEventBus({ roomId, isHost, sessionId, onViewerUpda
       if (event.data && event.data.room_id !== roomId) return;
       if (event.type === 'create') {
         viewerCountRef.current++;
-        onViewerUpdate?.(viewerCountRef.current);
+        onViewerUpdate && onViewerUpdate(viewerCountRef.current);
       } else if (event.type === 'delete') {
         viewerCountRef.current = Math.max(0, viewerCountRef.current - 1);
-        onViewerUpdate?.(viewerCountRef.current);
+        onViewerUpdate && onViewerUpdate(viewerCountRef.current);
       }
     });
 
@@ -71,9 +71,9 @@ export default function StreamEventBus({ roomId, isHost, sessionId, onViewerUpda
     });
 
     return function() {
-      unsub1?.();
-      unsub2?.();
-      unsub3?.();
+      unsub1 && unsub1();
+      unsub2 && unsub2();
+      unsub3 && unsub3();
     };
   }, [roomId, isHost]);
 

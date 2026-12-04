@@ -147,7 +147,7 @@ export function useLiveStage({ roomId, userId, userName, role, token }) {
           for (var s of streamList) {
             engine.stopPlayingStream(s.streamID);
             setRemoteStreams(prev => prev.filter(r => r.streamId !== s.streamID));
-            setScreenShare(prev => prev?.streamId === s.streamID ? null : prev);
+            setScreenShare(prev => prev && prev.streamId === s.streamID ? null : prev);
           }
         }
       });
@@ -487,7 +487,7 @@ function ChatPanel({ messages, onSend, onClose, onPin, pinnedIds = [] }) {
 
   // Auto-scroll to latest message
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    bottomRef.current && bottomRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
   function handleSend() {
@@ -533,7 +533,7 @@ function ChatPanel({ messages, onSend, onClose, onPin, pinnedIds = [] }) {
                   {msg.userName}
                 </span>
                 <button
-                  onClick={() => onPin?.(msg)}
+                  onClick={() => onPin && onPin(msg)}
                   aria-label={pinned ? 'Unpin this message from the video' : 'Pin this message to the video'}
                   aria-pressed={pinned}
                   className="tap-44 flex items-center justify-center rounded"
@@ -606,7 +606,7 @@ export default function LiveStage({ roomId, userId, userName, role = 'viewer', t
   var [showPinned,        setShowPinned]        = useState(true);
 
   var togglePinnedMessage = useCallback((msg) => {
-    if (!msg?.id) return;
+    if (!msg && msg.id) return;
     setPinnedMsgs(prev => prev.some(m => m.id === msg.id)
       ? prev.filter(m => m.id !== msg.id)
       : [...prev, msg].slice(-3));
@@ -935,7 +935,7 @@ export default function LiveStage({ roomId, userId, userName, role = 'viewer', t
             <>
               <StageBtn icon="mic"    active={micOn} danger={!micOn} label={micOn ? 'Mute' : 'Unmute'} onClick={toggleMic} />
               <StageBtn icon="cam"    active={camOn} danger={!camOn} label={camOn ? 'Stop Cam' : 'Start Cam'} onClick={toggleCam} />
-              {screenShare?.local
+              {screenShare && screenShare.local
                 ? <StageBtn icon="screen-off" danger label="Stop Share" onClick={stopScreenShare} />
                 : <StageBtn icon="screen"            label="Share Screen" onClick={startScreenShare} />
               }

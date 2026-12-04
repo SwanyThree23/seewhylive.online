@@ -8,20 +8,20 @@ export default function GuestControls({ participants = [], onMuteGuest, onRemove
   var [volumes, setVolumes] = useState({});
   var [openVolume, setOpenVolume] = useState(null);
 
-  var handleMute = (guestId) => {
-    setMutedGuests(prev => ({ ...prev, [guestId]: !prev[guestId] }));
-    onMuteGuest?.(guestId);
+  var handleMute = function(guestId) {
+    setMutedGuests(function(prev) { return { ...prev, [guestId]: !prev[guestId] }; });
+    if (onMuteGuest) onMuteGuest(guestId);
   };
 
-  var handleMuteAll = () => {
+  var handleMuteAll = function() {
     var allMuted = {};
-    participants.forEach(g => { allMuted[g.id] = true; });
+    participants.forEach(function(g) { allMuted[g.id] = true; });
     setMutedGuests(allMuted);
-    participants.forEach(g => onMuteGuest?.(g.id));
+    participants.forEach(function(g) { if (onMuteGuest) onMuteGuest(g.id); });
   };
 
-  var handleRemove = (guestId) => {
-    onRemoveGuest?.(guestId);
+  var handleRemove = function(guestId) {
+    if (onRemoveGuest) onRemoveGuest(guestId);
   };
 
   return (

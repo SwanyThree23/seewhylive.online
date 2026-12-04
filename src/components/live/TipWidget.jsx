@@ -333,7 +333,7 @@ export default function TipWidget({ roomId, hostId, recipient, currentUser }) {
                       </p>
                     </div>
                     <button
-                      onClick={function() { navigator.clipboard?.writeText(tipHandle); toast.success('Handle copied'); }}
+                      onClick={function() { navigator.clipboard && navigator.clipboard.writeText(tipHandle); toast.success('Handle copied'); }}
                       className="shrink-0 px-3 py-2 rounded-xl text-[10px] font-black uppercase"
                       style={{ ...T, background: `${G}1a`, color: G, border: `1px solid ${G}40` }}>
                       Copy

@@ -93,7 +93,7 @@ function AuctionCard({ auction, currentUser, isHost, onEnd }) {
   var [showBids, setShowBids] = useState(false);
   var qc = useQueryClient();
   var minBid = (auction.current_bid || auction.starting_bid || 0) + (auction.bid_increment || 1);
-  var typeCfg = TYPE_COLORS[auction.auction_type] || { color: GOLD, label: auction.auction_type?.toUpperCase() };
+  var typeCfg = TYPE_COLORS[auction.auction_type] || { color: GOLD, label: auction.auction_type && auction.auction_type.toUpperCase() };
   var isEndingSoon = auction.status === 'ending_soon';
 
   var bidMut = useMutation({
@@ -413,7 +413,7 @@ export default function LiveAuctionWidget({ roomId, currentUser, isHost }) {
                 {isHost && (
                   <div className="pt-2">
                     {showCreate
-                      ? <CreateAuctionForm roomId={roomId} creatorId={currentUser?.id} onClose={() => setShowCreate(false)} />
+                      ? <CreateAuctionForm roomId={roomId} creatorId={currentUser && currentUser.id} onClose={() => setShowCreate(false)} />
                       : <button onClick={() => setShowCreate(true)}
                           className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-[10px] font-black uppercase mt-1"
                           style={{ background: `rgba(255,184,0,0.08)`, border: `1px solid rgba(255,184,0,0.2)`, color: GOLD, fontFamily: 'Barlow Condensed, sans-serif' }}>

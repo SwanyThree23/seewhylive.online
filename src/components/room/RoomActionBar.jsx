@@ -14,13 +14,14 @@ var ACTIONS = [
   { key: 'panel', label: 'Host', icon: Shield, color: GOLD },
 ];
 
-export default function RoomActionBar({ onAction, visible = true }) {
+export default function RoomActionBar({ onAction, visible }) {
+  if (visible === undefined) visible = true;
   if (!visible) return null;
 
   return (
     <div className="px-4 py-3">
       <div className="grid grid-cols-6 gap-2">
-        {ACTIONS.map((action, i) => {
+        {ACTIONS.map(function(action, i) {
           var Icon = action.icon;
           return (
             <motion.button
@@ -29,14 +30,14 @@ export default function RoomActionBar({ onAction, visible = true }) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
               whileTap={{ scale: 0.9 }}
-              onClick={() => onAction?.(action.key)}
+              onClick={function() { if (onAction) onAction(action.key); }}
               className="flex flex-col items-center gap-1.5"
             >
               <div className="flex items-center justify-center rounded-full transition-all"
                 style={{
                   width: 44, height: 44,
                   background: BG,
-                  border: `1px solid ${action.color}33`,
+                  border: '1px solid ' + action.color + '33',
                 }}>
                 <Icon className="w-4 h-4" style={{ color: action.color }} />
               </div>

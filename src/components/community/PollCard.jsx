@@ -33,18 +33,15 @@ export default function PollCard({ poll }) {
   var voteMutation = useMutation({
     mutationFn: async function() {
       if (!user || !user.id) throw new Error('Not authenticated');
-      // Create vote record
       await base44.entities.PollVote.create({
         poll_id: poll.id,
         user_id: user.id,
         option_ids: selectedOptions,
       });
 
-      // Update poll with new vote counts
-      var updatedOptions = poll.options.map(opt => ({
-        ...opt,
-        votes: selectedOptions.includes(opt.id) ? opt.votes + 1 : opt.votes,
-      }));
+      var updatedOptions = poll.options.map(function(opt) {
+        return { id: opt.id, text: opt.text, votes: selectedOptions.includes(opt.id) ? opt.votes + 1 : opt.votes };
+      });
 
       await base44.entities.Poll.update(poll.id, {
         options: updatedOptions,
@@ -78,22 +75,21 @@ export default function PollCard({ poll }) {
   var hasVoted = !!userVote;
   var isEnded = poll.status === 'ended' || (poll.ends_at && new Date(poll.ends_at) < new Date());
 
-  // Optimistic: reflect the user's selection instantly before the server confirms
   var optimisticVoted = submitting || hasVoted;
   var displayOptions = submitting
-    ? poll.options.map(opt => ({ ...opt, votes: selectedOptions.includes(opt.id) ? opt.votes + 1 : opt.votes }))
+    ? poll.options.map(function(opt) { return { id: opt.id, text: opt.text, votes: selectedOptions.includes(opt.id) ? opt.votes + 1 : opt.votes }; })
     : poll.options;
   var displayTotal = submitting ? poll.total_votes + 1 : poll.total_votes;
 
   var toggleOption = function(optionId) {
     if (hasVoted || isEnded) return;
-    
+
     if (poll.allow_multiple) {
-      setSelectedOptions(prev =>
-        prev.includes(optionId)
-          ? prev.filter(id => id !== optionId)
-          : [...prev, optionId]
-      );
+      setSelectedOptions(function(prev) {
+        return prev.includes(optionId)
+          ? prev.filter(function(id) { return id !== optionId; })
+          : prev.concat([optionId]);
+      });
     } else {
       setSelectedOptions([optionId]);
     }
@@ -129,17 +125,16 @@ export default function PollCard({ poll }) {
               <Button
                 variant={isSelected ? "default" : "outline"}
                 className="w-full justify-start relative overflow-hidden"
-                onClick={() => toggleOption(option.id)}
+                onClick={function() { toggleOption(option.id); }}
                 disabled={optimisticVoted || isEnded}
               >
-                {/* Progress bar background */}
                 {optimisticVoted && (
                   <div
                     className="absolute inset-0 bg-primary/10"
-                    style={{ width: `${percentage}%` }}
+                    style={{ width: percentage + '%' }}
                   />
                 )}
-                
+
                 <div className="relative flex items-center justify-between w-full">
                   <div className="flex items-center gap-2">
                     {hasUserVoted && <CheckCircle2 className="w-4 h-4" />}
