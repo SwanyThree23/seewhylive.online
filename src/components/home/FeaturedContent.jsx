@@ -154,7 +154,7 @@ function FeaturedVideoCard({ video }) {
           <img
             src={thumb}
             alt={video.title}
-            onError={() => setImgErr(true)}
+            onError={function() { setImgErr(true); }}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         ) : (
@@ -231,7 +231,7 @@ export default function FeaturedContentSection() {
 
   var filtered = activeChannel === 'all'
     ? FEATURED_VIDEOS
-    : FEATURED_VIDEOS.filter(v => v.channelId === activeChannel);
+    : FEATURED_VIDEOS.filter(function(v) { return v.channelId === activeChannel; });
 
   return (
     <div style={{ paddingBottom: 4 }}>
@@ -250,9 +250,9 @@ export default function FeaturedContentSection() {
       {/* Partner channel chips */}
       <div style={{ display: 'flex', gap: 8, paddingLeft: 16, overflowX: 'auto', paddingBottom: 10 }}
         className="scrollbar-hide">
-        {PARTNER_CHANNELS.map(ch => (
+        {PARTNER_CHANNELS.map(function(ch) { return (
           <PartnerChannelChip key={ch.id} channel={ch} />
-        ))}
+        ); })}
       </div>
 
       {/* Filter tabs */}
@@ -266,7 +266,7 @@ export default function FeaturedContentSection() {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveChannel(tab.id)}
+              onClick={function() { setActiveChannel(tab.id); }}
               style={{
                 fontSize: 10, fontWeight: 700, padding: '4px 12px', borderRadius: 99,
                 border: `1px solid ${isActive ? G + '50' : 'rgba(255,255,255,0.08)'}`,

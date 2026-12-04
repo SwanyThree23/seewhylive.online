@@ -140,9 +140,9 @@ function ProductSheet({ item, roomId, currentUser, hostId, onClose }) {
             {/* Qty */}
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
               <span style={{ fontFamily: C.fMon, fontSize: 11, color: C.dim, letterSpacing: 1 }}>QTY</span>
-              <button onClick={() => setQty(q => Math.max(1, q - 1))} style={{ width: 28, height: 28, borderRadius: "50%", border: "1px solid #333", background: C.surface, color: C.white, cursor: "pointer" }}>−</button>
+              <button onClick={function() { setQty(function(q) { return Math.max(1, q - 1); }); }} style={{ width: 28, height: 28, borderRadius: "50%", border: "1px solid #333", background: C.surface, color: C.white, cursor: "pointer" }}>−</button>
               <span style={{ fontFamily: C.fBeb, fontSize: 20, color: C.white, minWidth: 24, textAlign: "center" }}>{qty}</span>
-              <button onClick={() => setQty(q => q + 1)} style={{ width: 28, height: 28, borderRadius: "50%", border: "1px solid #333", background: C.surface, color: C.white, cursor: "pointer" }}>+</button>
+              <button onClick={function() { setQty(function(q) { return q + 1; }); }} style={{ width: 28, height: 28, borderRadius: "50%", border: "1px solid #333", background: C.surface, color: C.white, cursor: "pointer" }}>+</button>
             </div>
 
             {/* Split note */}
@@ -150,7 +150,7 @@ function ProductSheet({ item, roomId, currentUser, hostId, onClose }) {
               Creator receives <span style={{ color: C.gold }}>${creatorGets}</span> (90%) · Total: <span style={{ color: C.white }}>${total.toFixed(2)}</span>
             </div>
 
-            <button onClick={() => orderMutation.mutate()} style={{ width: "100%", padding: "14px", borderRadius: 8, border: "none", background: "linear-gradient(135deg," + C.burgundy + "," + C.gold + ")", color: "#000", fontFamily: C.fBeb, fontSize: 20, cursor: "pointer", letterSpacing: 2 }}>
+            <button onClick={function() { orderMutation.mutate(); }} style={{ width: "100%", padding: "14px", borderRadius: 8, border: "none", background: "linear-gradient(135deg," + C.burgundy + "," + C.gold + ")", color: "#000", fontFamily: C.fBeb, fontSize: 20, cursor: "pointer", letterSpacing: 2 }}>
               BUY NOW
             </button>
           </div>

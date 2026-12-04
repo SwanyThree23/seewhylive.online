@@ -348,7 +348,7 @@ export default function VideoPost() {
 
       <ShareModal
         isOpen={shareOpen}
-        onClose={() => setShareOpen(false)}
+        onClose={function() { return setShareOpen(false); }}
         url={publishedUrl}
         title={form.title}
       />

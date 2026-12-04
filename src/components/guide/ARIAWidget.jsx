@@ -63,7 +63,7 @@ var TOPIC_PILLS = [
 var getQuickPrompts = function(prefs, pageName) {
   var pageSpecific = PAGE_PROMPTS[pageName] || [];
   var personalized = [];
-  prefs?.forEach(function(pref) {
+  prefs && prefs.forEach(function(pref) {
     if (pref.preference_type === 'favorite_topic') {
       personalized.push(`🌟 Tell me more about ${pref.preference_value}`);
     }
@@ -74,7 +74,7 @@ var getQuickPrompts = function(prefs, pageName) {
 function TypingDots() {
   return (
     <div className="flex items-center gap-1 px-3 py-2">
-      {[0, 1, 2].map(i => (
+      {[0, 1, 2].map(function(i) { return (
         <motion.div
           key={i}
           className="w-1.5 h-1.5 rounded-full"
@@ -82,7 +82,7 @@ function TypingDots() {
           animate={{ opacity: [0.3, 1, 0.3], y: [0, -4, 0] }}
           transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.18 }}
         />
-      ))}
+      ); })}
     </div>
   );
 }
@@ -119,14 +119,14 @@ export default function SwanyBotWidget({ pageName }) {
 
   // Fetch user preferences
   var { data: userPreferences } = useQuery({
-    queryKey: ['swanyBotPreferences', user?.id],
+    queryKey: ['swanyBotPreferences', user && user.id],
     queryFn: function() { return user ? base44.entities.SwanyBotPreference.filter({ user_id: user.id }) : Promise.resolve([]); },
     enabled: !!user,
   });
 
   // Fetch conversation history
   var { data: conversationHistory } = useQuery({
-    queryKey: ['swanyBotHistory', user?.id],
+    queryKey: ['swanyBotHistory', user && user.id],
     queryFn: function() { return user ? base44.entities.SwanyBotConversation.filter({ user_id: user.id }, '-last_interaction', 5) : Promise.resolve([]); },
     enabled: !!user,
   });
@@ -135,7 +135,7 @@ export default function SwanyBotWidget({ pageName }) {
   var savePreferenceMutation = useMutation({
     mutationFn: async function(pref) {
       if (!user) return;
-      var existing = userPreferences?.find(p => p.preference_type === pref.preference_type);
+      var existing = (userPreferences && userPreferences.find(function(p) { return p.preference_type === pref.preference_type; }));
       if (existing) {
         await base44.entities.SwanyBotPreference.update(existing.id, { preference_value: pref.preference_value });
       } else {
@@ -145,7 +145,7 @@ export default function SwanyBotWidget({ pageName }) {
           created_at: new Date().toISOString(),
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['swanyBotPreferences', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['swanyBotPreferences', user && user.id] });
     },
     onError: function() { toast.error('Action failed.'); },
   });
@@ -154,7 +154,7 @@ export default function SwanyBotWidget({ pageName }) {
   var saveConversationMutation = useMutation({
     mutationFn: async function(convData) {
       if (!user || !convRef.current) return;
-      var existing = conversationHistory?.find(c => c.conversation_id === convRef.current.id);
+      var existing = (conversationHistory && conversationHistory.find(function(c) { return c.conversation_id === convRef.current.id; }));
       if (existing) {
         await base44.entities.SwanyBotConversation.update(existing.id, {
           message_count: convData.message_count,
@@ -169,7 +169,7 @@ export default function SwanyBotWidget({ pageName }) {
           last_interaction: new Date().toISOString(),
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['swanyBotHistory', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['swanyBotHistory', user && user.id] });
     },
     onError: function() { toast.error('Action failed.'); },
   });
@@ -229,12 +229,12 @@ export default function SwanyBotWidget({ pageName }) {
       utterance.lang = 'en-US';
 
       // Pick best available voice — prefer a natural US English voice
-      var preferred = voices.find(v =>
-        v.name.includes('Google US English') ||
-        v.name.includes('Samantha') ||
-        v.name.includes('Alex') ||
-        (v.lang === 'en-US' && v.localService)
-      ) || voices.find(v => v.lang?.startsWith('en')) || voices[0];
+      var preferred = voices.find(function(v) {
+        return v.name.includes('Google US English') ||
+          v.name.includes('Samantha') ||
+          v.name.includes('Alex') ||
+          (v.lang === 'en-US' && v.localService);
+      }) || voices.find(function(v) { return v.lang && v.lang.startsWith('en'); }) || voices[0];
 
       if (preferred) utterance.voice = preferred;
 
@@ -462,7 +462,7 @@ export default function SwanyBotWidget({ pageName }) {
             <div
               className="flex items-center justify-between px-4 py-3 shrink-0 cursor-pointer select-none"
               style={{ borderBottom: minimized ? 'none' : `1px solid ${BORDER}`, background: PANEL }}
-              onClick={() => setMinimized(v => !v)}
+              onClick={function() { setMinimized(function(v) { return !v; }); }}
             >
               <div className="flex items-center gap-2.5">
                 <div className="relative w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
@@ -482,7 +482,7 @@ export default function SwanyBotWidget({ pageName }) {
               <div className="flex items-center gap-1">
                 {/* Audio toggle */}
                 <button
-                  onClick={e => {
+                  onClick={function(e) {
                     e.stopPropagation();
                     setAudioEnabled(!audioEnabled);
                     if (audioEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
@@ -495,7 +495,7 @@ export default function SwanyBotWidget({ pageName }) {
                 {/* Clear conversation */}
                 {messages.length > 0 && (
                   <button
-                    onClick={e => { e.stopPropagation(); if (window.confirm('Clear this conversation?')) clearConversation(); }}
+                    onClick={function(e) { e.stopPropagation(); if (window.confirm('Clear this conversation?')) clearConversation(); }}
                     className="w-8 h-8 flex items-center justify-center rounded-lg transition-all hover:bg-white/10"
                     title="Clear conversation"
                   >
@@ -507,7 +507,7 @@ export default function SwanyBotWidget({ pageName }) {
                   style={{ color: 'rgba(255,255,255,0.35)', transform: minimized ? 'rotate(180deg)' : 'rotate(0deg)' }}
                 />
                 <button
-                  onClick={e => { e.stopPropagation(); setOpen(false); setMinimized(false); if (window.speechSynthesis) window.speechSynthesis.cancel(); }}
+                  onClick={function(e) { e.stopPropagation(); setOpen(false); setMinimized(false); if (window.speechSynthesis) window.speechSynthesis.cancel(); }}
                   className="w-8 h-8 flex items-center justify-center rounded-lg transition-all hover:bg-white/10"
                   aria-label="Close chat"
                 >
@@ -555,7 +555,7 @@ export default function SwanyBotWidget({ pageName }) {
                        {conversationHistory && conversationHistory.length > 0 && (
                          <div>
                            <button
-                             onClick={() => setShowHistory(!showHistory)}
+                             onClick={function() { setShowHistory(!showHistory); }}
                              className="w-full flex items-center gap-2 text-xs font-bold px-2 py-1.5 rounded-lg"
                              style={{ background: `${G}18`, color: G, fontFamily: 'Barlow Condensed, sans-serif' }}
                            >
@@ -563,14 +563,14 @@ export default function SwanyBotWidget({ pageName }) {
                            </button>
                            {showHistory && (
                              <div className="space-y-1 mt-2">
-                               {conversationHistory.slice(0, 3).map(conv => (
+                               {conversationHistory.slice(0, 3).map(function(conv) { return (
                                  <div key={conv.id} className="text-xs p-2 rounded-lg" style={{ background: 'rgba(255,255,255,0.04)' }}>
                                    <p className="text-white/70 truncate">{conv.title}</p>
                                    <p className="text-white/30 text-[11px] mt-0.5">
                                      {new Date(conv.last_interaction).toLocaleDateString()}
                                    </p>
                                  </div>
-                               ))}
+                               ); })}
                              </div>
                            )}
                          </div>
@@ -578,27 +578,27 @@ export default function SwanyBotWidget({ pageName }) {
 
                        {/* Topic pills */}
                        <div>
-                         <button onClick={() => setShowTopics(t => !t)}
+                         <button onClick={function() { setShowTopics(function(t) { return !t; }); }}
                            className="text-[10px] font-bold px-2 py-1 rounded-lg mb-2 flex items-center gap-1"
                            style={{ color: showTopics ? G : 'rgba(255,255,255,0.3)', background: showTopics ? `${G}12` : 'transparent', border: `1px solid ${showTopics ? G + '30' : 'transparent'}` }}>
                            🗂 Topics {showTopics ? '▲' : '▼'}
                          </button>
                          {showTopics && (
                            <div className="flex flex-wrap gap-1.5 mb-2">
-                             {TOPIC_PILLS.map(tp => (
+                             {TOPIC_PILLS.map(function(tp) { return (
                                <button key={tp.label} onClick={function() { quickAsk(tp.q); setShowTopics(false); }}
                                  className="text-[10px] font-bold px-2.5 py-1 rounded-full transition-all active:scale-95"
                                  style={{ background: `${G}10`, border: `1px solid ${G}25`, color: 'rgba(255,255,255,0.6)', fontFamily: 'Barlow Condensed, sans-serif' }}>
                                  {tp.label}
                                </button>
-                             ))}
+                             ); })}
                            </div>
                          )}
                        </div>
 
                        <div className="grid grid-cols-2 gap-1.5">
-                         {getQuickPrompts(userPreferences, pageName).map(q => (
-                           <button key={q} onClick={() => quickAsk(q)}
+                         {getQuickPrompts(userPreferences, pageName).map(function(q) { return (
+                           <button key={q} onClick={function() { quickAsk(q); }}
                              className="text-left px-2.5 py-2 rounded-lg text-[10px] font-bold transition-all active:scale-95 leading-tight"
                              style={{
                                background: 'rgba(255,184,0,0.06)',
@@ -608,13 +608,13 @@ export default function SwanyBotWidget({ pageName }) {
                              }}>
                              {q}
                            </button>
-                         ))}
+                         ); })}
                        </div>
                      </div>
                    )}
 
                   {/* Messages */}
-                  {messages.filter(m => m.role === 'user' || m.role === 'assistant').map(function(msg, i) {
+                  {messages.filter(function(m) { return m.role === 'user' || m.role === 'assistant'; }).map(function(msg, i) {
                     var isUser = msg.role === 'user';
                     return (
                       <motion.div
@@ -654,17 +654,17 @@ export default function SwanyBotWidget({ pageName }) {
                           {/* Per-message actions for AI replies */}
                           {!isUser && (
                             <div className="flex items-center gap-1 px-1">
-                              <button onClick={() => copyMessage(msg.content, i)}
+                              <button onClick={function() { copyMessage(msg.content, i); }}
                                 className="w-6 h-6 rounded-lg flex items-center justify-center transition-all hover:bg-white/10"
                                 title="Copy response">
                                 {copiedIdx === i ? <Check className="w-3 h-3" style={{ color: G }} /> : <Copy className="w-3 h-3" style={{ color: 'rgba(255,255,255,0.25)' }} />}
                               </button>
-                              <button onClick={() => setFeedback(prev => ({ ...prev, [i]: prev[i] === 'up' ? null : 'up' }))}
+                              <button onClick={function() { setFeedback(function(prev) { return Object.assign({}, prev, { [i]: prev[i] === 'up' ? null : 'up' }); }); }}
                                 className="w-6 h-6 rounded-lg flex items-center justify-center transition-all hover:bg-white/10"
                                 title="Helpful">
                                 <ThumbsUp className="w-3 h-3" style={{ color: feedback[i] === 'up' ? G : 'rgba(255,255,255,0.25)' }} />
                               </button>
-                              <button onClick={() => setFeedback(prev => ({ ...prev, [i]: prev[i] === 'down' ? null : 'down' }))}
+                              <button onClick={function() { setFeedback(function(prev) { return Object.assign({}, prev, { [i]: prev[i] === 'down' ? null : 'down' }); }); }}
                                 className="w-6 h-6 rounded-lg flex items-center justify-center transition-all hover:bg-white/10"
                                 title="Not helpful">
                                 <ThumbsDown className="w-3 h-3" style={{ color: feedback[i] === 'down' ? '#FF2040' : 'rgba(255,255,255,0.25)' }} />
@@ -717,7 +717,7 @@ export default function SwanyBotWidget({ pageName }) {
                     <input
                       ref={inputRef}
                       value={input}
-                      onChange={e => setInput(e.target.value)}
+                      onChange={function(e) { setInput(e.target.value); }}
                       onKeyDown={handleKeyDown}
                       placeholder={listening ? '🎙 Listening…' : 'Ask SwanyBot anything…'}
                       className="flex-1 bg-transparent text-[11px] outline-none placeholder:text-white/25 min-w-0"
@@ -725,7 +725,7 @@ export default function SwanyBotWidget({ pageName }) {
                     />
 
                     <button
-                      onClick={() => sendMessage()}
+                      onClick={function() { sendMessage(); }}
                       disabled={!input.trim() || loading}
                       className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all active:scale-90 disabled:opacity-30"
                       style={{ background: input.trim() ? G : 'rgba(255,184,0,0.15)', border: `1px solid ${G}30` }}

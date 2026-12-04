@@ -93,7 +93,7 @@ export default function ShopDashboard({ creatorId }) {
 
       {view === "items" && (
         <div>
-          <button onClick={() => setShowAdd(true)} style={{ width: "100%", padding: "10px", background: "rgba(255,21,100,0.3)", border: "1px dashed " + C.burgundy, borderRadius: 8, color: C.gold, fontFamily: C.fMon, fontSize: 10, cursor: "pointer", marginBottom: 10 }}>+ ADD ITEM</button>
+          <button onClick={function() { setShowAdd(true); }} style={{ width: "100%", padding: "10px", background: "rgba(255,21,100,0.3)", border: "1px dashed " + C.burgundy, borderRadius: 8, color: C.gold, fontFamily: C.fMon, fontSize: 10, cursor: "pointer", marginBottom: 10 }}>+ ADD ITEM</button>
 
           {showAdd && (
             <div style={{ background: C.card, border: "1px solid " + C.burgundy, borderRadius: 10, padding: 14, marginBottom: 10 }}>
@@ -107,8 +107,8 @@ export default function ShopDashboard({ creatorId }) {
                 </div>
               ); })}
               <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                <button onClick={() => setShowAdd(false)} style={{ flex: 1, padding: "8px", borderRadius: 6, border: "1px solid #333", background: C.surface, color: C.gray, cursor: "pointer", fontFamily: C.fMon, fontSize: 11 }}>CANCEL</button>
-                <button onClick={() => addMutation.mutate()} style={{ flex: 1, padding: "8px", borderRadius: 6, border: "none", background: C.burgundy, color: C.gold, cursor: "pointer", fontFamily: C.fMon, fontSize: 11 }}>CREATE</button>
+                <button onClick={function() { setShowAdd(false); }} style={{ flex: 1, padding: "8px", borderRadius: 6, border: "1px solid #333", background: C.surface, color: C.gray, cursor: "pointer", fontFamily: C.fMon, fontSize: 11 }}>CANCEL</button>
+                <button onClick={function() { addMutation.mutate(); }} style={{ flex: 1, padding: "8px", borderRadius: 6, border: "none", background: C.burgundy, color: C.gold, cursor: "pointer", fontFamily: C.fMon, fontSize: 11 }}>CREATE</button>
               </div>
             </div>
           )}

@@ -30,7 +30,7 @@ function WaitlistEntry({ entry, onAdmit, onDeny }) {
           style={{ border: `1px solid rgba(212,175,55,0.25)` }}>
           {safeSrc(entry.avatar_url)
             ? <img src={safeSrc(entry.avatar_url)} className="w-full h-full object-cover" alt=""
-                onError={e => { e.currentTarget.style.display = 'none'; }} />
+                onError={function(e) { e.currentTarget.style.display = 'none'; }} />
             : <div className="w-full h-full flex items-center justify-center font-black text-sm"
                 style={{ background: BURGUNDY, color: GOLD }}>{(entry.user_name || 'U')[0]}</div>}
         </div>
@@ -57,17 +57,17 @@ function WaitlistEntry({ entry, onAdmit, onDeny }) {
 
       {denying ? (
         <div className="flex gap-1.5">
-          <input placeholder="Reason (optional)" value={denyReason} onChange={e => setDenyReason(e.target.value)}
+          <input placeholder="Reason (optional)" value={denyReason} onChange={function(e) { setDenyReason(e.target.value); }}
             className="flex-1 h-7 px-2 rounded text-[10px]"
             style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'white' }}
             maxLength={LIMITS.DENY_REASON}
-            onKeyDown={e => { if (e.key === 'Enter') onDeny(entry, clampStr(denyReason, LIMITS.DENY_REASON)); }} />
-          <button onClick={() => onDeny(entry, clampStr(denyReason, LIMITS.DENY_REASON))}
+            onKeyDown={function(e) { if (e.key === 'Enter') onDeny(entry, clampStr(denyReason, LIMITS.DENY_REASON)); }} />
+          <button onClick={function() { onDeny(entry, clampStr(denyReason, LIMITS.DENY_REASON)); }}
             className="h-7 px-3 rounded text-[11px] font-black uppercase"
             style={{ background: `rgba(128,0,32,0.4)`, color: '#C0392B', border: '1px solid rgba(128,0,32,0.5)', fontFamily: 'Barlow Condensed, sans-serif' }}>
             Deny
           </button>
-          <button onClick={() => setDenying(false)}
+          <button onClick={function() { setDenying(false); }}
             className="w-7 h-7 rounded flex items-center justify-center"
             style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
             <X className="w-3 h-3 text-white/40" />
@@ -75,12 +75,12 @@ function WaitlistEntry({ entry, onAdmit, onDeny }) {
         </div>
       ) : (
         <div className="flex gap-1.5">
-          <button onClick={() => onAdmit(entry)}
+          <button onClick={function() { onAdmit(entry); }}
             className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg font-black uppercase text-[11px] transition-all hover:brightness-110"
             style={{ background: 'rgba(109,191,126,0.1)', border: '1px solid rgba(109,191,126,0.25)', color: '#6DBF7E', fontFamily: 'Barlow Condensed, sans-serif' }}>
             <CheckCircle className="w-3 h-3" /> Admit
           </button>
-          <button onClick={() => setDenying(true)}
+          <button onClick={function() { setDenying(true); }}
             className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg font-black uppercase text-[11px] transition-all"
             style={{ background: 'rgba(128,0,32,0.1)', border: '1px solid rgba(128,0,32,0.25)', color: '#C0392B', fontFamily: 'Barlow Condensed, sans-serif' }}>
             <XCircle className="w-3 h-3" /> Deny
@@ -147,7 +147,7 @@ export default function GreenroomWaitlistPanel({ roomId, currentUser, onAdmit })
     admittingRef.current = true;
     for (var e of waitlist) {
       admitMut.mutate(e);
-      await new Promise(r => setTimeout(r, 150));
+      await new Promise(function(r) { setTimeout(r, 150); });
     }
     admittingRef.current = false;
   };
@@ -157,7 +157,7 @@ export default function GreenroomWaitlistPanel({ roomId, currentUser, onAdmit })
   return (
     <>
       {/* Badge button (for host control bar) */}
-      <button onClick={() => setOpen(true)}
+      <button onClick={function() { setOpen(true); }}
         className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-black uppercase text-[10px] transition-all"
         style={{
           background: count > 0 ? `rgba(212,175,55,0.12)` : 'rgba(255,255,255,0.05)',
@@ -181,7 +181,7 @@ export default function GreenroomWaitlistPanel({ roomId, currentUser, onAdmit })
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 z-40" style={{ background: 'rgba(0,0,0,0.6)' }}
-              onClick={() => setOpen(false)} />
+              onClick={function() { setOpen(false); }} />
             <motion.div
               initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
@@ -207,7 +207,7 @@ export default function GreenroomWaitlistPanel({ roomId, currentUser, onAdmit })
                       <CheckCheck className="w-3 h-3" /> Admit All
                     </button>
                   )}
-                  <button onClick={() => setOpen(false)}
+                  <button onClick={function() { setOpen(false); }}
                     className="w-8 h-8 rounded-lg flex items-center justify-center"
                     style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
                     <X className="w-4 h-4 text-white/50" />
@@ -218,14 +218,14 @@ export default function GreenroomWaitlistPanel({ roomId, currentUser, onAdmit })
               {/* List */}
               <div className="flex-1 overflow-y-auto p-3 space-y-2">
                 <AnimatePresence>
-                  {waitlist.map(entry => (
+                  {waitlist.map(function(entry) { return (
                     <WaitlistEntry
                       key={entry.id}
                       entry={entry}
-                      onAdmit={(e) => admitMut.mutate(e)}
-                      onDeny={(e, reason) => denyMut.mutate({ entry: e, reason })}
+                      onAdmit={function(e) { admitMut.mutate(e); }}
+                      onDeny={function(e, reason) { denyMut.mutate({ entry: e, reason }); }}
                     />
-                  ))}
+                  ); })}
                 </AnimatePresence>
                 {count === 0 && (
                   <div className="flex flex-col items-center justify-center h-40 gap-2">
