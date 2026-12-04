@@ -37,7 +37,14 @@ export default function GreenRoomPreflight({
   });
   var [networkMs, setNetworkMs] = useState(null);
   var [copied, setCopied] = useState(null);
-  var rtmpKey = user && user.stream_key || 'SW_XXXXXXXX_XXXXXXXX';
+  var [rtmpKey, setRtmpKey] = useState('Loading…');
+  useEffect(function() {
+    if (!user || !user.id) return;
+    fetch('/api/ingest-credentials', { credentials: 'include' })
+      .then(function(r) { return r.json(); })
+      .then(function(d) { if (d && d.key) setRtmpKey(d.key); })
+      .catch(function() {});
+  }, [user && user.id]);
   var [sessionToken] = useState(function () {
     return user && user.id ? genToken(user.id) : '';
   });
