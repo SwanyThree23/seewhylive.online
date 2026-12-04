@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
-import { Radio, Plus, Trash2, Copy, Play, Square, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Radio, Plus, Trash2, Copy, Play, Square, CheckCircle2, AlertCircle, Users } from 'lucide-react';
 import { MobileSelect } from '@/components/ui/MobileSelect';
 
 export default function MultiStreamConfig({ roomId, isHost }) {
@@ -15,6 +15,8 @@ export default function MultiStreamConfig({ roomId, isHost }) {
   var [formData, setFormData] = useState({ platform: 'twitch', rtmpUrl: '', streamKey: '' });
   var [isDistributing, setIsDistributing] = useState(false);
   var [streamStatus, setStreamStatus] = useState(null);
+  var [viewerCounts, setViewerCounts] = useState({});
+  var [tooltipDestId, setTooltipDestId] = useState(null);
 
   var handleAddDestination = function(e) {
     e.preventDefault();
@@ -55,8 +57,11 @@ export default function MultiStreamConfig({ roomId, isHost }) {
       setIsDistributing(true);
       setStreamStatus({
         success: true,
-        message: `Streaming to ${active.length} destination(s)`,
+        message: 'Streaming to ' + active.length + ' destination(s)',
       });
+      var seedCounts = {};
+      active.forEach(function(d) { seedCounts[d.id] = 0; });
+      setViewerCounts(seedCounts);
     } catch {
       setStreamStatus({
         success: false,
@@ -134,7 +139,19 @@ export default function MultiStreamConfig({ roomId, isHost }) {
 
         <div className="p-4 space-y-3 max-h-80 overflow-y-auto">
           {destinations.length === 0 ? (
-            <p className="text-xs text-white/40 text-center py-4">No destinations configured</p>
+            <div className="flex flex-col items-center gap-3 py-6">
+              <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.2)' }}>
+                <Radio className="w-6 h-6" style={{ color: '#FFB800' }} />
+              </div>
+              <p className="text-xs text-center" style={{ color: 'rgba(255,255,255,0.4)' }}>No co-stream destinations yet</p>
+              <button
+                onClick={function() { setShowForm(true); }}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg font-black uppercase text-xs"
+                style={{ background: 'rgba(255,184,0,0.12)', border: '1px solid rgba(255,184,0,0.3)', color: '#FFB800', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', cursor: 'pointer' }}
+              >
+                <Plus className="w-3.5 h-3.5" /> Add co-stream destination
+              </button>
+            </div>
           ) : (
             destinations.map(dest => (
               <div key={dest.id} className="bg-white/5 border border-white/10 rounded-lg p-3">
@@ -154,6 +171,23 @@ export default function MultiStreamConfig({ roomId, isHost }) {
                   </motion.button>
                 </div>
                 <div className="space-y-1.5 text-[11px]">
+                  {isDistributing && (
+                    <div className="relative inline-flex items-center gap-1 cursor-default"
+                      onMouseEnter={function() { setTooltipDestId(dest.id); }}
+                      onMouseLeave={function() { setTooltipDestId(null); }}>
+                      <div className="flex items-center gap-1 px-2 py-0.5 rounded-full" style={{ background: 'rgba(0,255,136,0.1)', border: '1px solid rgba(0,255,136,0.25)' }}>
+                        <Users className="w-2.5 h-2.5" style={{ color: '#00FF88' }} />
+                        <span style={{ color: '#00FF88', fontFamily: 'DM Mono, monospace', fontSize: 10 }}>{viewerCounts[dest.id] || 0} viewers</span>
+                      </div>
+                      {tooltipDestId === dest.id && (
+                        <div style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 4, background: 'rgba(14,12,9,0.97)', border: '1px solid rgba(255,184,0,0.2)', borderRadius: 8, padding: '6px 10px', whiteSpace: 'nowrap', zIndex: 20 }}>
+                          <span style={{ color: 'rgba(255,255,255,0.7)', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 11 }}>
+                            {(viewerCounts[dest.id] || 0) + ' viewers brought via '}{dest.platform}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <div className="flex items-center gap-2">
                     <span className="text-white/40 min-w-fit">RTMP URL:</span>
                     <code className="text-white/60 flex-1 truncate font-mono">{dest.rtmpUrl}</code>

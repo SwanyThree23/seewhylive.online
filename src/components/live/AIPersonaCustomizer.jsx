@@ -40,7 +40,7 @@ Return JSON: { "persona_name": string, "style": string, "tone": string, "greetin
         },
       });
       if (result) {
-        onCustomized?.(result);
+        if (onCustomized) { onCustomized(result); }
         setSavedPersona(result);
         try { localStorage.setItem('persona_name', personaName); localStorage.setItem('persona_style', personaStyle); } catch {}
         toast.success(`${personaName} AI persona saved!`);

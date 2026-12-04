@@ -86,12 +86,12 @@ export default function GiftLeaderboard({ roomId }) {
       });
       // Derive top_gift per sender
       return Object.values(map)
-        .map(e => ({
+        .map(function(e) { return ({
           ...e,
           total_value: +e.total_value.toFixed(2),
-          top_gift: Object.entries(e.gift_types).sort((a, b) => b[1] - a[1])[0]?.[0] || null,
-        }))
-        .sort((a, b) => b.total_value - a.total_value)
+          top_gift: (function() { var sorted = Object.entries(e.gift_types).sort(function(a, b) { return b[1] - a[1]; }); return (sorted[0] && sorted[0][0]) || null; })(),
+        }); })
+        .sort(function(a, b) { return b.total_value - a.total_value; })
         .slice(0, 10);
     },
     enabled: !!roomId,
@@ -124,7 +124,7 @@ export default function GiftLeaderboard({ roomId }) {
 
         {/* Time tabs */}
         <div className="flex gap-1 pb-0.5">
-          {TIME_TABS.map(tab => (
+          {TIME_TABS.map(function(tab) { return (
             <button key={tab.id} onClick={function() { setTimeTab(tab.id); try { localStorage.setItem('gift_lb_tab', tab.id); } catch {} }}
               className="px-2 py-1 rounded-t text-[10px] font-bold transition-all"
               style={{
@@ -134,7 +134,7 @@ export default function GiftLeaderboard({ roomId }) {
               }}>
               {tab.label}
             </button>
-          ))}
+          ); })}
         </div>
       </div>
 
@@ -147,9 +147,9 @@ export default function GiftLeaderboard({ roomId }) {
           </div>
         ) : (
           <AnimatePresence mode="wait">
-            {transactions.map((entry, i) => (
+            {transactions.map(function(entry, i) { return (
               <GiftRow key={entry.sender_id} entry={entry} rank={i} />
-            ))}
+            ); })}
           </AnimatePresence>
         )}
       </div>

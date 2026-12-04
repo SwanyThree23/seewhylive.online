@@ -362,7 +362,7 @@ export default function HybridStreamRoom() {
       </div>
 
       {/* Main Layout */}
-      <div className="flex" style={{ height: 'calc(100vh - 72px)' }}>
+      <div className="flex" style={{ height: 'calc(100dvh - 72px)' }}>
         {/* Left: Content Area */}
         <div className="flex-1 flex flex-col p-3 gap-3 overflow-hidden">
           <div className="h-1/2 rounded-xl overflow-hidden" style={{ border: '1px solid rgba(212,175,55,0.08)' }}>

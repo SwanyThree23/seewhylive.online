@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ExternalLink, Play, Users } from 'lucide-react';
 
-const YOUTUBE_CONTENT = [
+var YOUTUBE_CONTENT = [
   {
     id: 'hjwyNnSWfnI',
     type: 'video',
@@ -86,7 +86,7 @@ const YOUTUBE_CONTENT = [
   },
 ];
 
-const YOUTUBE_CHANNELS = [
+var YOUTUBE_CHANNELS = [
   {
     id: 'aiversepodcast',
     name: 'AI Verse Podcast',
@@ -133,7 +133,7 @@ export default function YouTubeDiscovery() {
           Trending Channels
         </p>
         <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-2">
-          {YOUTUBE_CHANNELS.map(channel => (
+          {YOUTUBE_CHANNELS.map(function(channel) { return (
             <a
               key={channel.id}
               href={channel.url}
@@ -155,7 +155,7 @@ export default function YouTubeDiscovery() {
                 </div>
               </motion.div>
             </a>
-          ))}
+          ); })}
         </div>
       </div>
 
@@ -165,7 +165,7 @@ export default function YouTubeDiscovery() {
           Latest Videos
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {YOUTUBE_CONTENT.map((video, i) => (
+          {YOUTUBE_CONTENT.map(function(video, i) { return (
             <a
               key={video.id}
               href={video.url}
@@ -213,7 +213,7 @@ export default function YouTubeDiscovery() {
                 </div>
               </motion.div>
             </a>
-          ))}
+          ); })}
         </div>
       </div>
     </motion.div>

@@ -85,7 +85,7 @@ export default function GiftAnimation({ event, onDone }) {
   function dismiss() {
     clearTimeout(timerRef.current);
     setVisible(false);
-    setTimeout(() => onDone?.(), 400);
+    setTimeout(function() { if (onDone) onDone(); }, 400);
   }
 
   useEffect(function() {

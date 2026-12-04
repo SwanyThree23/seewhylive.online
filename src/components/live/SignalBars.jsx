@@ -50,7 +50,7 @@ export default function SignalBars({
       {Array.from({ length: count }).map(function(_, i) {
         var isFilled = i < lit;
         var barColor = isFilled
-          ? (qualityColor ?? `hsl(${100 + i * 10}, 100%, 55%)`)
+          ? (qualityColor !== undefined && qualityColor !== null ? qualityColor : ('hsl(' + (100 + i * 10) + ', 100%, 55%)'))
           : 'rgba(255,255,255,0.12)';
 
         return (

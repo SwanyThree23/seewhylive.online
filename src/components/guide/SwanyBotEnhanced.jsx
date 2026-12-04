@@ -25,7 +25,7 @@ export default function SwanyBotContextEnhancer({ userId, conversationId, onCont
         if (result) {
           setContextState(result);
           setPersonalizationLevel(result.personalization_level  || 0.8);
-          onContextReady?.(result);
+          if (onContextReady) { onContextReady(result); }
         }
       } catch (error) {
       }

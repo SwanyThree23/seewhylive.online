@@ -4,46 +4,46 @@ import { X, Copy, Share2, UserCheck, Users, Eye, Check, KeyRound, RefreshCw } fr
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 
-const GOLD    = '#FFB800';
-const CRIMSON = '#FF1564';
-const BG3     = '#03030A';
-const T       = { fontFamily: 'Barlow Condensed, sans-serif' };
+var GOLD    = '#FFB800';
+var CRIMSON = '#FF1564';
+var BG3     = '#03030A';
+var T       = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function genToken() {
-  const arr = new Uint8Array(6);
+  var arr = new Uint8Array(6);
   crypto.getRandomValues(arr);
-  return Array.from(arr).map(b => b.toString(36)).join('').toUpperCase().slice(0, 8);
+  return Array.from(arr).map(function(b) { return b.toString(36); }).join('').toUpperCase().slice(0, 8);
 }
 
 export default function InviteSheet({ isOpen, onClose, roomId, roomTitle, isHost, isCoHost }) {
-  const [copiedKey, setCopiedKey]           = useState(null);
-  const [coHostToken]                       = useState(() => {
+  var [copiedKey, setCopiedKey]           = useState(null);
+  var [coHostToken]                       = useState(function() {
     try {
-      const k = `invite_cohost_${roomId}`;
-      const s = localStorage.getItem(k);
+      var k = 'invite_cohost_' + roomId;
+      var s = localStorage.getItem(k);
       if (s) return s;
-      const t = genToken();
+      var t = genToken();
       localStorage.setItem(k, t);
       return t;
-    } catch { return genToken(); }
+    } catch(e) { return genToken(); }
   });
-  const [guestToken]                        = useState(() => {
+  var [guestToken]                        = useState(function() {
     try {
-      const k = `invite_guest_${roomId}`;
-      const s = localStorage.getItem(k);
+      var k = 'invite_guest_' + roomId;
+      var s = localStorage.getItem(k);
       if (s) return s;
-      const t = genToken();
+      var t = genToken();
       localStorage.setItem(k, t);
       return t;
-    } catch { return genToken(); }
+    } catch(e) { return genToken(); }
   });
-  const [regCode, setRegCode]               = useState('');
-  const [generatingCode, setGeneratingCode] = useState(false);
+  var [regCode, setRegCode]               = useState('');
+  var [generatingCode, setGeneratingCode] = useState(false);
 
-  const base    = typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online';
-  const roomUrl = `${base}/LiveRoom?id=${roomId}`;
+  var base    = typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online';
+  var roomUrl = base + '/LiveRoom?id=' + roomId;
 
-  const INVITE_TYPES = [
+  var INVITE_TYPES = [
     {
       key:        'viewer',
       label:      'Viewer Link',
@@ -73,52 +73,52 @@ export default function InviteSheet({ isOpen, onClose, roomId, roomTitle, isHost
     }] : []),
   ];
 
-  const generateRegCode = async () => {
+  var generateRegCode = async function() {
     setGeneratingCode(true);
-    const code = genToken();
+    var code = genToken();
     try {
       await base44.entities.InviteCode.create({ code, used: false, created_by_room: roomId || '' });
-    } catch {
+    } catch(e) {
       // entity may not exist yet — use locally generated code
     }
     setRegCode(code);
     setGeneratingCode(false);
   };
 
-  const copyRegCode = async () => {
-    const loginUrl = `${base}/login?invite=${regCode}`;
+  var copyRegCode = async function() {
+    var loginUrl = base + '/login?invite=' + regCode;
     try {
       await navigator.clipboard.writeText(loginUrl);
       toast.success('Registration invite link copied!');
-    } catch {
+    } catch(e) {
       toast.error('Copy failed');
     }
   };
 
-  const copyLink = async (type) => {
+  var copyLink = async function(type) {
     try {
       await navigator.clipboard.writeText(type.url);
       setCopiedKey(type.key);
-      setTimeout(() => setCopiedKey(null), 2000);
-      toast.success(`${type.label} link copied!`);
-    } catch {
+      setTimeout(function() { setCopiedKey(null); }, 2000);
+      toast.success(type.label + ' link copied!');
+    } catch(e) {
       toast.error('Copy failed — try long-pressing the link');
     }
   };
 
-  const shareLink = async (type) => {
+  var shareLink = async function(type) {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: roomTitle ? `Join: ${roomTitle}` : 'SeeWhy LIVE',
+          title: roomTitle ? ('Join: ' + roomTitle) : 'SeeWhy LIVE',
           text: type.key === 'cohost'
-            ? `You've been invited as Co-Host on SeeWhy LIVE. Join now!`
+            ? "You've been invited as Co-Host on SeeWhy LIVE. Join now!"
             : type.key === 'guest'
-            ? `You've been invited as a Guest Speaker on SeeWhy LIVE. Join the stage!`
-            : `Watch ${roomTitle || 'this stream'} live on SeeWhy LIVE — no account needed!`,
+            ? "You've been invited as a Guest Speaker on SeeWhy LIVE. Join the stage!"
+            : ('Watch ' + (roomTitle || 'this stream') + ' live on SeeWhy LIVE — no account needed!'),
           url: type.url,
         });
-      } catch {}
+      } catch(e) {}
     } else {
       copyLink(type);
     }
