@@ -143,7 +143,7 @@ export function useCanvasCompositor({ slots = [], overlayConfig = {} }) {
     ctx.fillRect(0, 0, W, H);
 
     if (layout === 'spotlight') {
-      drawSpotlightLayout(ctx, slots, videoCache, overlayConfig.spotlightIndex ?? 0);
+      drawSpotlightLayout(ctx, slots, videoCache, overlayConfig.spotlightIndex || 0);
     } else if (layout === 'panel') {
       drawPanelLayout(ctx, slots, videoCache);
     } else if (layout === 'battle') {

@@ -134,7 +134,7 @@ export default function PartyReactionsOverlay({ partyId, currentUser, currentTim
       setRecentReactions(prev => [r, ...prev].slice(0, 5));
       // Spawn floater for others' reactions
       if (r.user_id !== currentUser?.id) {
-        spawnFloater(r.emoji, r.screen_x ?? Math.random(), r.animation_style || 'float_up');
+        spawnFloater(r.emoji, r.screen_x || Math.random(), r.animation_style || 'float_up');
       }
     });
     return unsub;

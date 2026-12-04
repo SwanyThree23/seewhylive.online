@@ -26,7 +26,7 @@ function Waveform({ color }) {
 function HexTile({ participant, isHost, isSpeaking }) {
   var name = participant?.name || participant?.full_name || 'Guest';
   var avatarUrl = participant?.avatar_url || participant?.thumbnail_url;
-  var isMuted = participant?.is_muted ?? false;
+  var isMuted = participant?.is_muted || false;
   var role = participant?.role || (isHost ? 'Host' : 'Member');
   var borderColor = isHost ? GOLD : isSpeaking ? CYAN : MAROON;
   var initial = name.charAt(0).toUpperCase();

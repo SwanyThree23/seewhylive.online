@@ -62,7 +62,7 @@ export function useLiveSync(syncKey, { roomId = '', user = null } = {}) {
     var payload = {
       sync_key: syncKey,
       room_id: scope,
-      value: JSON.stringify(next ?? null),
+      value: JSON.stringify(next || null),
       updated_by: user?.id || '',
       updated_by_name: user?.full_name || user?.email || '',
       updated_at: new Date().toISOString(),

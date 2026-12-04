@@ -97,7 +97,8 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
   }, [webrtcStats]);
 
   // Push alert if a threshold is crossed
-  var pushAlert = useCallback(function(message, level = 'warn') {
+  var pushAlert = useCallback(function(message, level) {
+    if (level === undefined) level = 'warn';
     setAlerts(function(prev) {
       var now = Date.now();
       if (prev.some(function(a) { return a.message === message && now - a.ts < 30000; })) return prev;
@@ -262,7 +263,7 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
                   `Resolution: ${resolution}`,
                 ];
                 if (isLive && uptime > 0) lines.push(`Uptime: ${fmtUptime(uptime)}`);
-                navigator.clipboard?.writeText(lines.join('\n')).then(() => toast.success('Stats copied!'));
+                navigator.clipboard && navigator.clipboard.writeText(lines.join('\n')).then(function() { toast.success('Stats copied!'); });
               }}
               className="w-full text-[10px] py-1 rounded transition-all"
               style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
@@ -273,7 +274,7 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
             {/* Alerts toggle */}
             {alerts.length > 0 && (
               <button
-                onClick={() => setShowAlerts(v => !v)}
+                onClick={function() { setShowAlerts(function(v) { return !v; }); }}
                 className="w-full flex items-center justify-between text-[10px] px-2 py-1 rounded"
                 style={{ background: 'rgba(255,32,64,0.08)', border: '1px solid rgba(255,32,64,0.2)', color: '#FF2040' }}
               >
@@ -289,7 +290,7 @@ export default React.memo(function StreamHealthMonitor({ isLive, webrtcStats }) 
                   className="overflow-hidden rounded px-2 py-1"
                   style={{ background: 'rgba(12,8,18,0.7)', border: '1px solid rgba(255,255,255,0.06)' }}
                 >
-                  {alerts.map(a => <AlertRow key={a.id} alert={a} />)}
+                  {alerts.map(function(a) { return <AlertRow key={a.id} alert={a} />; })}
                 </motion.div>
               )}
             </AnimatePresence>

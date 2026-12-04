@@ -7,8 +7,8 @@ export function speakReply(text) {
 
   window.speechSynthesis.cancel();
   var utt = new SpeechSynthesisUtterance(String(text).substring(0, 300));
-  utt.volume = vs.volume ?? 0.8;
-  utt.rate = vs.speed ?? 1.0;
+  utt.volume = vs.volume || 0.8;
+  utt.rate = vs.speed || 1.0;
 
   if (vs.voice) {
     var voices = window.speechSynthesis.getVoices();

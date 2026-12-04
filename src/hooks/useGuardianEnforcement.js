@@ -50,7 +50,7 @@ export function useGuardianEnforcement({ roomId, moderatorId, thresholds = DEFAU
         });
         if (result && result.status !== 'safe') {
           violationType = result.status;
-          confidence = result.severity ?? 0;
+          confidence = result.severity || 0;
           explanation = result.explanation || null;
         }
       } catch {

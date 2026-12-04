@@ -23,11 +23,11 @@ export function MobileSelect({ value, onChange, options = [], placeholder = 'Sel
 
   var normalize = (o) => typeof o === 'string' || typeof o === 'number'
     ? { value: o, label: String(o) }
-    : { value: o.value, label: o.label ?? String(o.value) };
+    : { value: o.value, label: o.label || String(o.value) };
 
   var normalized = options.map(normalize);
   var selected   = normalized.find((o) => o.value === value);
-  var display    = selected?.label ?? placeholder;
+  var display    = selected?.label || placeholder;
 
   // ── Trigger button (shared appearance) ────────────────────────────────────
   var triggerStyle = {
@@ -54,7 +54,7 @@ export function MobileSelect({ value, onChange, options = [], placeholder = 'Sel
       <div className="hidden md:block">
         <div style={{ position: 'relative', width: '100%' }}>
           <select
-            value={value ?? ''}
+            value={value || ''}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
             style={{ ...triggerStyle, paddingRight: 36, appearance: 'none', WebkitAppearance: 'none', cursor: disabled ? 'not-allowed' : 'pointer' }}>

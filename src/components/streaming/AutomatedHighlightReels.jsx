@@ -34,7 +34,7 @@ var HighlightCard = ({ highlight, onDelete, onShare }) => (
     <div className="p-3 space-y-2">
       <div>
         <h3 className="text-[10px] font-bold text-white truncate">{highlight.title}</h3>
-        <p className="text-[11px] text-white/50">{highlight.duration_seconds ?? '—'}s • {highlight.view_count ?? 0} views</p>
+        <p className="text-[11px] text-white/50">{highlight.duration_seconds || '—'}s • {highlight.view_count || 0} views</p>
       </div>
 
       <div className="flex items-center gap-1.5 flex-wrap">

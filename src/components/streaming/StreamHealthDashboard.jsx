@@ -152,7 +152,7 @@ export default function StreamHealthDashboard({ isLive, peerConnection, viewerCo
           latency:    { value: rttMs || null,           unit: 'ms',   status: rttMs     ? rttStatus(rttMs)       : 'offline', trend: null, label: 'RTT' },
           resolution: { value: resolution,              unit: '',     status: resolution ? 'good'                : 'offline', trend: null, label: 'Resolution' },
           packetLoss: { value: lossPercent,             unit: '%',    status: lossStatus(lossPercent),                        trend: null, label: 'Pkt Loss' },
-          viewers:    { value: viewerCount ?? null,     unit: 'live', status: viewerCount != null ? (viewerCount > 0 ? 'excellent' : 'good') : 'offline', trend: null, label: 'Viewers' },
+          viewers:    { value: viewerCount || null,     unit: 'live', status: viewerCount != null ? (viewerCount > 0 ? 'excellent' : 'good') : 'offline', trend: null, label: 'Viewers' },
         });
       } catch {
         // PC closed or stats unavailable
