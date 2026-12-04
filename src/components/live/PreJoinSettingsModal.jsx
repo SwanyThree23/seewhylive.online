@@ -112,7 +112,7 @@ export default function PreJoinSettingsModal(props) {
         <div style={{ marginBottom: '14px' }}>
           <div style={rowLabel}>Camera</div>
           <MobileSelect
-            value={cameras[0]?.deviceId || ''}
+            value={(cameras[0] && cameras[0].deviceId) || ''}
             onChange={function (v) { props.onCameraChange && props.onCameraChange(v); }}
             options={cameras.map(function (cam, i) { return { value: cam.deviceId || String(i), label: cam.label || 'Camera ' + (i + 1) }; })}
             placeholder="Select camera"

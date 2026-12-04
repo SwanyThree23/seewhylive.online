@@ -21,23 +21,23 @@ export default function ShopDashboard({ creatorId }) {
 
   var { data: items = [] } = useQuery({
     queryKey: ["shop-items", creatorId],
-    queryFn: () => base44.entities.MerchandiseItem.filter({ creator_id: creatorId }),
+    queryFn: function() { return base44.entities.MerchandiseItem.filter({ creator_id: creatorId }); },
     enabled: !!creatorId,
   });
 
   var { data: orders = [] } = useQuery({
     queryKey: ["merch-orders", creatorId],
-    queryFn: () => base44.entities.MerchandiseOrder.filter({ creator_id: creatorId }, "-created_date", 50),
+    queryFn: function() { return base44.entities.MerchandiseOrder.filter({ creator_id: creatorId }, "-created_date", 50); },
     enabled: !!creatorId,
   });
 
   var addMutation = useMutation({
-    mutationFn: () => base44.entities.MerchandiseItem.create({
+    mutationFn: function() { return base44.entities.MerchandiseItem.create({
       ...newItem, creator_id: creatorId,
       price_usd: parseFloat(newItem.price_usd) || 0,
       is_active: true, times_sold: 0,
-    }),
-    onSuccess: (item) => {
+    }); },
+    onSuccess: function(item) {
       qc.invalidateQueries({ queryKey: ["shop-items", creatorId] });
       setShowAdd(false);
       setNewItem({ name: "", price_usd: "", description: "", sizes_available: [] });
@@ -45,28 +45,28 @@ export default function ShopDashboard({ creatorId }) {
         base44.entities.Activity.create({
           user_id: creatorId,
           type: 'milestone',
-          title: `Added merch item: ${item?.name || 'New Item'}`,
-          amount: item?.price_usd,
-        }).catch(() => {});
+          title: 'Added merch item: ' + ((item && item.name) || 'New Item'),
+          amount: item && item.price_usd,
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { toast.error('Action failed.'); },
   });
 
   var toggleMutation = useMutation({
-    mutationFn: ({ id, field, val }) => base44.entities.MerchandiseItem.update(id, { [field]: val }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["shop-items", creatorId] }),
-    onError: () => toast.error('Action failed.'),
+    mutationFn: function(args) { var id = args.id; var field = args.field; var val = args.val; return base44.entities.MerchandiseItem.update(id, { [field]: val }); },
+    onSuccess: function() { qc.invalidateQueries({ queryKey: ["shop-items", creatorId] }); },
+    onError: function() { toast.error('Action failed.'); },
   });
 
   var updateOrderMutation = useMutation({
-    mutationFn: ({ id, status }) => base44.entities.MerchandiseOrder.update(id, { status }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["merch-orders", creatorId] }),
-    onError: () => toast.error('Action failed.'),
+    mutationFn: function(args) { var id = args.id; var status = args.status; return base44.entities.MerchandiseOrder.update(id, { status: status }); },
+    onSuccess: function() { qc.invalidateQueries({ queryKey: ["merch-orders", creatorId] }); },
+    onError: function() { toast.error('Action failed.'); },
   });
 
-  var totalSold = items.reduce((s, i) => s + (i.times_sold || 0), 0);
-  var totalRevenue = orders.filter(o => o.status !== "cancelled" && o.status !== "refunded").reduce((s, o) => s + (o.creator_payout || 0), 0);
+  var totalSold = items.reduce(function(s, i) { return s + (i.times_sold || 0); }, 0);
+  var totalRevenue = orders.filter(function(o) { return o.status !== "cancelled" && o.status !== "refunded"; }).reduce(function(s, o) { return s + (o.creator_payout || 0); }, 0);
 
   return (
     <div style={{ background: C.bg, minHeight: 300 }}>
@@ -76,19 +76,19 @@ export default function ShopDashboard({ creatorId }) {
           { label: "ITEMS", value: items.length, color: "#00FF88" },
           { label: "SOLD", value: totalSold, color: C.volt },
           { label: "REVENUE", value: "$" + totalRevenue.toFixed(0), color: C.gold },
-        ].map(s => (
+        ].map(function(s) { return (
           <div key={s.label} style={{ background: C.card, borderRadius: 8, padding: "10px", textAlign: "center", border: "1px solid #2a2a2a" }}>
             <div style={{ fontFamily: C.fBeb, fontSize: 22, color: s.color }}>{s.value}</div>
             <div style={{ fontFamily: C.fMon, fontSize: 11, color: C.dim, letterSpacing: 1 }}>{s.label}</div>
           </div>
-        ))}
+        ); })}
       </div>
 
       {/* Tabs */}
       <div style={{ display: "flex", borderBottom: "1px solid #2a2a2a", marginBottom: 12 }}>
-        {["items", "orders"].map(v => (
-          <button key={v} onClick={() => setView(v)} style={{ flex: 1, padding: "8px", background: "none", border: "none", borderBottom: "2px solid " + (view === v ? C.gold : "transparent"), cursor: "pointer", fontFamily: C.fMon, fontSize: 11, letterSpacing: 1, color: view === v ? C.gold : C.gray }}>{v.toUpperCase()}</button>
-        ))}
+        {["items", "orders"].map(function(v) { return (
+          <button key={v} onClick={function() { setView(v); }} style={{ flex: 1, padding: "8px", background: "none", border: "none", borderBottom: "2px solid " + (view === v ? C.gold : "transparent"), cursor: "pointer", fontFamily: C.fMon, fontSize: 11, letterSpacing: 1, color: view === v ? C.gold : C.gray }}>{v.toUpperCase()}</button>
+        ); })}
       </div>
 
       {view === "items" && (

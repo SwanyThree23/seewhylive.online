@@ -57,6 +57,41 @@ var REACTIONS = [
   { emoji: '👏', color: C.bronze  },
 ];
 
+var CONFETTI_COLORS = ['#FFB800','#FF1564','#00FF88','#FF8C00','#C9A84C','#00BFFF','#FF2040','#ADFF2F'];
+
+function ConfettiBurst({ onDone }) {
+  var pieces = [];
+  for (var i = 0; i < 20; i++) {
+    pieces.push(i);
+  }
+  return (
+    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 60, overflow: 'hidden' }}>
+      <style>{'\
+        @keyframes confettiFall{0%{opacity:1;transform:translateY(0) rotate(0deg)}100%{opacity:0;transform:translateY(-120px) rotate(360deg)}}\
+      '}</style>
+      {pieces.map(function(i) {
+        var left = 20 + (i * 3.2) % 60;
+        var delay = (i * 0.07) % 0.9;
+        var dur = 0.8 + (i % 4) * 0.15;
+        var color = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+        var size = 6 + (i % 3) * 3;
+        return (
+          <div key={i} style={{
+            position: 'absolute',
+            bottom: 60,
+            left: left + '%',
+            width: size,
+            height: size,
+            borderRadius: i % 2 === 0 ? '50%' : 2,
+            background: color,
+            animation: 'confettiFall ' + dur + 's ' + delay + 's ease-out forwards',
+          }} />
+        );
+      })}
+    </div>
+  );
+}
+
 function Floater({ emoji, id, onDone }) {
   return (
     <motion.div key={id}
@@ -592,6 +627,7 @@ export default function CoStreamHub({ roomId, isHost, isCoHost, currentUser, com
   var [floaters, setFloaters] = useState([]);
   var [showLaunchSheet, setShowLaunchSheet] = useState(false);
   var [lastActivity, setLastActivity] = useState(null);
+  var [showConfetti, setShowConfetti] = useState(false);
   var canControl = isHost || isCoHost;
 
   var participantsQuery = useQuery({
@@ -625,6 +661,8 @@ export default function CoStreamHub({ roomId, isHost, isCoHost, currentUser, com
       var admitted = participants.filter(function(p) { return p.status === 'admitted'; });
       var joined = admitted[admitted.length - 1];
       setLastActivity((joined && joined.user_name ? joined.user_name.split(' ')[0] : 'Guest') + ' joined the stage');
+      setShowConfetti(true);
+      setTimeout(function() { setShowConfetti(false); }, 1500);
     } else if (liveCount < prev) {
       setLastActivity('Guest left the stage');
     }
@@ -656,6 +694,9 @@ export default function CoStreamHub({ roomId, isHost, isCoHost, currentUser, com
 
   return (
     <div style={{ background: C.bg, border: '1px solid ' + C.border, borderRadius: compact ? 10 : 14, overflow: 'hidden', display: 'flex', flexDirection: 'column', position: 'relative' }}>
+
+      {/* Confetti burst when a new co-streamer goes live */}
+      {showConfetti && <ConfettiBurst onDone={function() { setShowConfetti(false); }} />}
 
       {/* Floating reactions */}
       {floaters.map(function(f) {
