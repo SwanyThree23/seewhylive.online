@@ -202,19 +202,19 @@ function GuestTile({ participant, isSpotlight, compact, isHost: isHostUser, isHo
           <div className="flex items-center gap-1">
             {isHostBadge && <Crown className="w-2.5 h-2.5" style={{ color: GOLD }} />}
             <p className="text-white font-black truncate"
-              style={{ ...T, fontSize: 9, maxWidth: px, textShadow: `0 0 6px ${glow}` }}>
-              {participant?.user_name}
+              style={{ fontFamily: T.fontFamily, fontSize: 9, maxWidth: px, textShadow: '0 0 6px ' + glow }}>
+              {participant && participant.user_name}
             </p>
           </div>
           <div className="flex items-center gap-1">
             <span className="px-1 py-px rounded text-[7px] font-black uppercase"
-              style={{ background: `${glow}22`, color: glow, border: `1px solid ${glow}44`, ...T }}>
-              {participant?.role}
+              style={{ background: glow + '22', color: glow, border: '1px solid ' + glow + '44', fontFamily: T.fontFamily }}>
+              {participant && participant.role}
             </span>
-            {participant?.is_audio_enabled !== false
+            {(participant && participant.is_audio_enabled) !== false
               ? <Mic className="w-2 h-2 text-[#00FF88]" />
               : <MicOff className="w-2 h-2 text-red-400" />}
-            {participant?.is_video_enabled
+            {(participant && participant.is_video_enabled)
               ? <Video className="w-2 h-2" style={{ color: GOLD }} />
               : <VideoOff className="w-2 h-2 text-red-400" />}
           </div>
@@ -224,7 +224,7 @@ function GuestTile({ participant, isSpotlight, compact, isHost: isHostUser, isHo
               <GuestStreamingPermissions
                 participant={participant}
                 isHost={isHostUser}
-                onPermissionChange={() => {}}
+                onPermissionChange={function() {}}
               />
             </div>
           )}
@@ -235,7 +235,9 @@ function GuestTile({ participant, isSpotlight, compact, isHost: isHostUser, isHo
   );
 }
 
-function EmptySlot({ onInvite, isHost }) {
+function EmptySlot(props) {
+  var onInvite = props.onInvite;
+  var isHost = props.isHost;
   return (
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 0.4 }}
@@ -244,7 +246,7 @@ function EmptySlot({ onInvite, isHost }) {
       aria-label="Invite a guest to the stage"
       className="flex flex-col items-center gap-1 cursor-pointer group"
       onClick={onInvite}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onInvite?.(); } }}
+      onKeyDown={function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (onInvite) onInvite(); } }}
     >
       <div style={{
         clipPath: OCT, width: 80, height: 80,
@@ -389,15 +391,13 @@ export default React.memo(function GuestGrid({
       ) : (
         <div className={`flex-1 p-3 grid ${getGridClass(layoutSlots)} gap-4 content-center overflow-auto place-items-center`}>
           <AnimatePresence>
-            {speakers.map(p => (
+            {speakers.map(function(p) { return (
               <GuestTile key={p.id} participant={p}
                 isHostBadge={p.user_id === hostId}
                 isHostUser={isHost}
                 onSpotlight={function(id) { setSpotlightId(id); }}
                 externalSpeaking={activeSpeakers[p.user_id]} />
-            </div>
-              );
-            })}
+            ); })}
             {Array.from({ length: Math.min(empty, 8) }).map(function(_, i) { return (
               <EmptySlot key={'empty-' + i} onInvite={onInvite} isHost={isHost} />
             ); })}
