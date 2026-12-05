@@ -55,7 +55,7 @@ export default function WelcomePage() {
   var liveCountQuery = useQuery({
     queryKey: ['welcomeLiveCount'],
     queryFn: async function() {
-      var rooms = await Promise.resolve([]);
+      var rooms = await fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
       return (rooms && rooms.length) || 0;
     },
   });
