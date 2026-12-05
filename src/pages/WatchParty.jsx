@@ -714,7 +714,7 @@ export default function WatchPartyPage() {
     mutationFn: async function() {
       if (!(user && user.id)) throw new Error('auth_required');
       var type = detectType(videoUrl);
-      return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: partyTitle || videoUrl || 'Watch Party', status: 'live', viewer_count: 0, category: 'watch_party' }) }).then(function(r) { if (!r.ok) throw new Error('create_failed'); return r.json(); }).then(function(d) { var arr = (d && d.stream) || []; var s = Array.isArray(arr) ? arr[0] : arr; if (!s || !s.id) throw new Error('no_stream_id'); return s; });
     },
     onSuccess: function(p) {
       if ((user && user.id)) {
@@ -732,7 +732,7 @@ export default function WatchPartyPage() {
   });
 
   var endPartyMutation = useMutation({
-    mutationFn: function() { return Promise.resolve({ ok: true }); },
+    mutationFn: function() { if (!(party && party.id)) return Promise.resolve({ ok: true }); return fetch(API_BASE + '/stream-end', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_id: party.id }) }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('end_failed')); }); },
     onSuccess: function() {
       toast.success('Watch party ended');
       if ((user && user.id)) {

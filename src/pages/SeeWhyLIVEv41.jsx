@@ -236,7 +236,7 @@ function StagePanel() {
   useEffect(function() {
     if (!live || !activeRoomId) return;
     function syncViewers() {
-      Promise.resolve([]);
+      fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: '', status: 'live', viewer_count: 0, category: 'live' }) }).catch(function() {});
     }
     syncViewers();
     timerRef.current = setInterval(syncViewers, 30000);
