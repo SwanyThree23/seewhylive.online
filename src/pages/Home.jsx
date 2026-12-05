@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { base44 } from '@/api/base44Client';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 import ZEGOMobileAppBanner from '../components/zego/ZEGOMobileAppBanner';
 
 // ── Secondary panels are code-split into their own chunks ──────────────────
@@ -661,13 +666,11 @@ function MomentsStrip() {
   var qc = useQueryClient();
   var { data: clips = [] } = useQuery({
     queryKey: ['moments-strip'],
-    queryFn: function() { return base44.entities.StreamClip.list('-created_date', 10); },
+    queryFn: function() { return Promise.resolve([]); },
     staleTime: 30000,
   });
   useEffect(function() {
-    var unsub = base44.entities.StreamClip.subscribe(function() {
-      qc.invalidateQueries({ queryKey: ['moments-strip'] });
-    });
+    var unsub = function() {};
     return unsub;
   }, [qc]);
   if (clips.length === 0) return null;
@@ -716,7 +719,7 @@ function MomentsStrip() {
 function VideoPostsStrip() {
   var { data: posts = [] } = useQuery({
     queryKey: ['video-posts-strip'],
-    queryFn: function() { return base44.entities.Room.filter({ type: 'video', is_public: true }, '-created_date', 8); },
+    queryFn: function() { return fetch(API_BASE + '/vod/public?limit=8').then(function(r) { return r.ok ? r.json() : []; }); },
     staleTime: 60000,
   });
   if (posts.length === 0) return null;
@@ -1014,7 +1017,7 @@ export default function Home() {
   var { data: liveRooms = [], isLoading: loadingLive } = useQuery({
     queryKey: ['rooms', 'live'],
     // Fetch wider pool so ranking algo has more to work with
-    queryFn: function() { return base44.entities.Room.filter({ status: 'live' }, '-viewer_count', 50); },
+    queryFn: function() { return fetch(API_BASE + '/streams/live?limit=50').then(function(r) { return r.ok ? r.json() : []; }); },
     refetchInterval: 10000,
     select: function(rooms) {
       // Re-rank client-side with composite score
@@ -1027,7 +1030,7 @@ export default function Home() {
 
   var { data: communities = [] } = useQuery({
     queryKey: ['communities'],
-    queryFn: function() { return base44.entities.Community.list('-member_count', 12); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: user } = useQuery({
@@ -1038,7 +1041,7 @@ export default function Home() {
 
   var { data: myFollows = [] } = useQuery({
     queryKey: ['my-follows', (user && user.id)],
-    queryFn: function() { return base44.entities.Follow.filter({ follower_id: user.id }); },
+    queryFn: function() { return fetch(API_BASE + '/follows/my?limit=200', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!(user && user.id),
     staleTime: 60000,
   });
@@ -1055,8 +1058,7 @@ export default function Home() {
   var { data: onboarding } = useQuery({
     queryKey: ['onboarding-check', (user && user.id)],
     queryFn: async function() {
-      var list = await base44.entities.CreatorOnboarding.filter({ user_id: user.id });
-      return list[0] || null;
+      return null;
     },
     enabled: !!(user && user.id),
     staleTime: 60000,
