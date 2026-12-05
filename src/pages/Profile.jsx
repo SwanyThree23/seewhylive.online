@@ -242,7 +242,7 @@ export default function ProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       setIsEditing(false);
       if ((user && user.id)) {
-        Promise.resolve({ id: null });
+        fetch(API_BASE + '/profile/' + encodeURIComponent(user.id), { headers: { 'Authorization': 'Bearer ' + getToken() } }).catch(function() {});
       }
     },
     onError: function() { toast.error('Action failed.'); },
@@ -250,7 +250,8 @@ export default function ProfilePage() {
   var userCommunityQuery = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
     queryFn: function() {
-      return Promise.resolve([]);
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
     },
     enabled: !!(user && user.id),
   });

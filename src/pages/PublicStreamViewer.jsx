@@ -37,14 +37,14 @@ export default function PublicStreamViewer() {
 
   var { data: room } = useQuery({
     queryKey: ['public-room', roomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
     enabled: !!roomId,
     refetchInterval: 15000,
   });
 
   var { data: creator } = useQuery({
     queryKey: ['public-creator', room && room.host_id],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/profile/' + encodeURIComponent(room.host_id), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
     enabled: !!(room && room.host_id),
   });
 
