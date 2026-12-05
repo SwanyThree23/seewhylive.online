@@ -184,9 +184,9 @@ export default function ChallengesHubPage() {
   var activeChallengesQuery = useQuery({
     queryKey: ['ch-active'],
     queryFn: function() {
-      return fetch(API_BASE + '/challenges')
-        .then(function(r) { return r.json(); })
-        .then(function(d) { return Array.isArray(d) ? d : []; });
+      return fetch(API_BASE + '/rewards/challenges', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.challenges ? d.challenges : []); });
     },
     refetchInterval: 30000,
   });

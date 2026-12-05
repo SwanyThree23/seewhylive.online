@@ -132,7 +132,7 @@ export default function FallenLegendsPage() {
   var { data: dbLegends } = useQuery({
     queryKey: ['fallen-legends'],
     queryFn: function() {
-      return fetch(API_BASE + '/leaderboard', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+      return fetch(API_BASE + '/leaderboard/global', { headers: { 'Authorization': 'Bearer ' + getToken() } })
         .then(function(r) { return r.ok ? r.json() : []; })
         .then(function(d) { return Array.isArray(d) ? d : (d && d.leaderboard ? d.leaderboard : []); });
     },
