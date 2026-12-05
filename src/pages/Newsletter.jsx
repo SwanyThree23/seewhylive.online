@@ -120,8 +120,8 @@ export default function NewsletterPage() {
     if (!selectedCommunity) { toast.error('Please select a community first'); return; }
     setGenerating(true);
     try {
-      var rooms = await Promise.resolve([]);
-      var result = await Promise.resolve({ content: '' });
+      var _nlR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Generate a newsletter for a SeeWhy LIVE creator community. Return ONLY valid JSON: { subject (string), preview (string, 1 sentence), content (string, full HTML-safe body) }', system: 'You are SeeWhy LIVE newsletter AI. Respond ONLY with valid JSON object, no markdown fences.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var result; try { result = JSON.parse((_nlR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch (_) { result = { subject: 'Community Update', preview: 'Latest from your creator community.', content: _nlR.text || '' }; }
       setTitle(result.subject);
       setPreviewText(result.preview);
       setContent(result.content);
