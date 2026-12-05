@@ -651,6 +651,7 @@ export default function GoLive() {
   var [vsCallouts,       setVsCallouts]       = useState(true);
   var [showLevelUps,     setShowLevelUps]     = useState(true);
   var [replayEnabled,    setReplayEnabled]    = useState(false);
+  var [backdropTheme,    setBackdropTheme]    = useState('default');
   var handleStreamReady = useCallback(function(s) { setLocalStream(s); }, []);
   var cameraRetryRef = useRef(null);
   // cameras + handleVideoChange hoisted so PreJoinSettingsModal can access them
@@ -818,7 +819,7 @@ export default function GoLive() {
         fetch(API_BASE + '/room-settings/' + encodeURIComponent(party.id), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
-          body: JSON.stringify({ chat_permission: chatPerm, raise_hand_permission: raiseHandPerm, screen_share_permission: screenSharePerm, studio_mode: studioMode, vs_callouts: vsCallouts, show_level_ups: showLevelUps, replay_enabled: replayEnabled }),
+          body: JSON.stringify({ chat_permission: chatPerm, raise_hand_permission: raiseHandPerm, screen_share_permission: screenSharePerm, studio_mode: studioMode, vs_callouts: vsCallouts, show_level_ups: showLevelUps, replay_enabled: replayEnabled, backdrop_theme: backdropTheme }),
         }).catch(function() {});
       }
 
@@ -1124,6 +1125,41 @@ export default function GoLive() {
                       transition: 'all 0.15s',
                     }}
                   >{c}</button>
+                ); })}
+              </div>
+            </div>
+
+            {/* ── Stage Backdrop (Chatter Social-inspired) ── */}
+            <div>
+              <div style={SL}><span style={{ fontSize: 10 }}>🎨</span> Stage Backdrop</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+                {[
+                  { id: 'default',      label: 'Default',    bg: 'linear-gradient(135deg,#0E0C09,#1a1612)' },
+                  { id: 'neon-gold',    label: 'Neon Gold',  bg: 'linear-gradient(135deg,#2a1f00,#FFB800)' },
+                  { id: 'midnight-blue',label: 'Midnight',   bg: 'linear-gradient(135deg,#000820,#1e3a8a)' },
+                  { id: 'fire-zone',    label: 'Fire Zone',  bg: 'linear-gradient(135deg,#2a0000,#FF1A3C)' },
+                  { id: 'sunset-stage', label: 'Sunset',     bg: 'linear-gradient(135deg,#2a0a1a,#ff6b35)' },
+                  { id: 'gta-night',    label: 'GTA Night',  bg: 'linear-gradient(135deg,#0a0a1e,#00bfff)' },
+                  { id: 'neon-arcade',  label: 'Arcade',     bg: 'linear-gradient(135deg,#0d0020,#8b5cf6)' },
+                  { id: 'emerald',      label: 'Emerald',    bg: 'linear-gradient(135deg,#001a0d,#00FF88)' },
+                  { id: 'crimson-heat', label: 'Crimson',    bg: 'linear-gradient(135deg,#1a0005,#dc2626)' },
+                  { id: 'cosmic',       label: 'Cosmic',     bg: 'linear-gradient(135deg,#0a001a,#7c3aed,#ec4899)' },
+                ].map(function(theme) { return (
+                  <button
+                    key={theme.id}
+                    onClick={function() { setBackdropTheme(theme.id); }}
+                    style={{
+                      borderRadius: 8, padding: 0, cursor: 'pointer', overflow: 'hidden',
+                      border: backdropTheme === theme.id ? ('2px solid ' + GOLD) : '2px solid transparent',
+                      outline: 'none', background: 'none',
+                    }}
+                  >
+                    <div style={{ background: theme.bg, height: 36, display: 'flex', alignItems: 'flex-end', padding: '0 4px 3px' }}>
+                      <span style={{ fontSize: 9, fontFamily: FONT, fontWeight: 700, color: 'rgba(255,255,255,0.8)', lineHeight: 1, textAlign: 'center', width: '100%', display: 'block' }}>
+                        {theme.label}
+                      </span>
+                    </div>
+                  </button>
                 ); })}
               </div>
             </div>
