@@ -831,14 +831,11 @@ export default function GoLive() {
             .then(function(d) { return Array.isArray(d) ? d : []; })
             .catch(function() { return []; });
           if (followers && followers.length > 0) {
-            var hostName = (user && user.full_name) || 'Your creator';
-            var notifBatch = followers.slice(0, 100).map(function(f) {
-              return Promise.allSettled([
-                Promise.resolve({ id: null }).catch(function() {}),
-                Promise.resolve({ id: null }).catch(function() {}),
-              ]);
-            });
-            Promise.allSettled(notifBatch);
+            fetch(API_BASE + '/notifications/broadcast', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+              body: JSON.stringify({ type: 'creator_live', creator_id: user.id, stream_id: party.id, title: title }),
+            }).catch(function() {});
           }
         } catch {
           // Follower notification is best-effort
@@ -1415,7 +1412,7 @@ export default function GoLive() {
       {partyId && <AutomatedHighlightReels streamSession={{room_id: partyId}} />}
       {partyId && <PerformanceDashboard roomId={partyId} sessionId={partyId} />}
       <StreamHealthDashboard isLive={partyId != null} />
-      {<LowerThirdsBanner onBannerChange={function(b) { if (partyId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
+      {<LowerThirdsBanner onBannerChange={function(b) { if (partyId && b && b.text) fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: b.text }) }).catch(function() {}); }} />}
       {<SceneSwitcher activeScene={activeScene} onSceneChange={function(s) { setActiveScene(s); if ((s === 'screen' || s === 'pip') && !isSharing) handleStartShare(); else if (s === 'camera' && isSharing) handleStopShare(); }} />}
       <NotificationHub />
       {<SoundboardWidget isVisible={true} />}
@@ -1432,7 +1429,7 @@ export default function GoLive() {
       {partyId && (user && user.id) && <ClipCreator roomId={partyId} creatorId={user.id} streamTitle={''} elapsedSeconds={elapsed} currentUser={user} />}
       {partyId && (user && user.id) && <StreamHighlightCapture roomId={partyId} sessionId={partyId} creatorId={user.id} elapsedSeconds={elapsed} isHost={true} />}
       {partyId && <QuickPollLauncher roomId={partyId} hostId={(user && user.id)} isHost={true} triggerOpen={pollTick} />}
-      <RoomBrandingEditor roomData={party || null} onBrandingChange={function(b) { if (partyId) Promise.resolve({ ok: true }); }} isHost={true} />
+      <RoomBrandingEditor roomData={party || null} onBrandingChange={function(b) { if (partyId && b) fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: b.title || undefined }) }).catch(function() {}); }} isHost={true} />
       <HostAlertCenter />
       {partyId && <AICopilotSidebar roomId={partyId} isHost={true} viewerCount={viewerCount} />}
       {partyId && <EnhancedPollingSystem roomId={partyId} hostId={(user && user.id)} isHost={true} />}
@@ -1456,7 +1453,7 @@ export default function GoLive() {
       {partyId && <GuestInviteGenerator roomId={partyId} isHost={true} />}
       {partyId && <GuestGrid participants={members} isHost={true} onInvite={function() { navigator.clipboard.writeText(window.location.href).then(function() { toast.success('Invite link copied!'); }).catch(function() {}); }} hostId={(user && user.id)} speakingIds={speakingIds} />}
       {partyId && <EnhancedRoomControls isHost={true} roomData={party || null} micMuted={!micOn} onMicToggle={function() { setMicOn(function(v) { return !v; }); }} onAudioSettingsChange={function(s) { if (s.noiseSuppression !== undefined) setNoiseSupp(s.noiseSuppression); if (s.echoCancellation !== undefined) setEchoCan(s.echoCancellation); }} />}
-      <CollabPlaylist isHost={true} currentUser={user} onPlayVideo={function(url) { if (partyId) Promise.resolve({ ok: true }).catch(function() {}); }} />
+      <CollabPlaylist isHost={true} currentUser={user} onPlayVideo={function(url) { if (partyId && url) fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ video_url: url }) }).catch(function() {}); }} />
       <YouTubeDiscovery />
       <ActivitySidebar isOpen={showActivitySidebar} onClose={function() { setShowActivitySidebar(false); }} />
       {showGlobalSearch && <GlobalSearch onClose={function() { setShowGlobalSearch(false); }} />}
@@ -1519,7 +1516,7 @@ export default function GoLive() {
       <StreamMetricsBar startTime={elapsed > 0 ? Date.now() - elapsed * 1000 : null} memberCount={viewerCount} tipTotal={tipTotal} peakViewers={peakViewers} netQuality={netQuality} netRtt={netRtt} />
       <ViewerCount count={viewerCount} peakViewers={peakViewers} />
       <TipGoalBar roomId={partyId} goal={100} currentTotal={tipTotal} />
-      {partyId && <GuestControls roomId={partyId} isHost={true} participants={members} onMuteGuest={function(id) { Promise.resolve({ ok: true }).catch(function() {}); }} onRemoveGuest={function(id) { Promise.resolve({ ok: true }).catch(function() {}); }} />}
+      {partyId && <GuestControls roomId={partyId} isHost={true} participants={members} onMuteGuest={function(id) { fetch(API_BASE + '/participants/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ is_muted: true }) }).catch(function() {}); }} onRemoveGuest={function(id) { fetch(API_BASE + '/participants/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ isOnStage: false }) }).catch(function() {}); }} />}
       {partyId && <AggregatedChat roomId={partyId} currentUser={user} isHost={true} onMessagesChange={setChatMessages} />}
       {partyId && user && <LiveEmoticonStorm partyId={partyId} currentUser={user} triggerReact={reactEmoji} />}
       {partyId && <PartyHypeMeter partyId={partyId} memberCount={viewerCount} onHypeChange={setHypeLevel} />}

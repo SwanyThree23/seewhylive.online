@@ -2164,6 +2164,32 @@ router.patch('/merch/items/:itemId/stock', requireAuth, merchRateLimit, function
   }
 });
 
+// POST /api/notifications/broadcast — creator notifies followers of a live stream (best-effort)
+router.post('/notifications/broadcast', requireAuth, async function(req, res) {
+  try {
+    var type     = String(req.body.type || 'creator_live').slice(0, 60);
+    var streamId = String(req.body.stream_id || '').trim().slice(0, 128);
+    var title    = String(req.body.title || '').slice(0, 120);
+    // Fetch followers for the creator who is sending this notification
+    var followResult = await db.query(
+      'SELECT follower_id FROM follows WHERE following_id=$1 AND tenant_id=$2 LIMIT 1000',
+      [req.user.id, req.tenantId]
+    );
+    var followerIds = followResult.rows.map(function(r) { return r.follower_id; });
+    if (followerIds.length === 0) return res.json({ ok: true, sent: 0 });
+    var now = new Date().toISOString();
+    var rows = followerIds.map(function(uid) {
+      return ['INSERT INTO notifications (user_id, tenant_id, type, body, related_id, created_at) VALUES ($1,$2,$3,$4,$5,$6)', [uid, req.tenantId, type, title, streamId, now]];
+    });
+    for (var i = 0; i < rows.length; i++) {
+      await db.query(rows[i][0], rows[i][1]).catch(function() {});
+    }
+    return res.json({ ok: true, sent: followerIds.length });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // ── Creator subscription tiers ──────────────────────────────────────────────
 
 // GET /api/subscriptions/tiers — creator's own tiers (or ?creator_id=X for public view)
