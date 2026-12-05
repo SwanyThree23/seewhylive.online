@@ -94,16 +94,24 @@ export default function ClipsLibraryPage() {
 
   var { data: vods = [] } = useQuery({
     queryKey: ['vod-videos', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/mine', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
     enabled: !!(user && user.id),
   });
   var { data: clips=[], isLoading } = useQuery({
     queryKey: ['clips', (user && user.id), filter],
-    queryFn: async function() {
-      if (filter==='mine') return Promise.resolve([]);
-      // Clips a creator removed from their dashboard never show in the public library
-      var all = await Promise.resolve([]);
-      return all.filter(function(c) { return (c.approval_status || 'pending'); } !== 'removed');
+    queryFn: function() {
+      if (filter === 'mine') {
+        return fetch(API_BASE + '/vod/mine', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+          .then(function(r) { return r.ok ? r.json() : []; })
+          .then(function(d) { return Array.isArray(d) ? d : []; });
+      }
+      return fetch(API_BASE + '/vod/public')
+        .then(function(r) { return r.ok ? r.json() : { vods: [] }; })
+        .then(function(d) { return (d && d.vods) || []; });
     },
     enabled: !!(user && user.id),
   });

@@ -107,19 +107,28 @@ export default function LoyaltyProgram() {
 
   var rewardsQuery = useQuery({
     queryKey: ['loyalty-rewards', creatorId || (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/rewards/challenges', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!(user || creatorId),
   });
   var rewards = rewardsQuery.data || [];
   var myPointsQuery = useQuery({
     queryKey: ['my-viewer-points', (user && user.id), creatorId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/rewards/my-points', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!user && !!creatorId,
   });
   var myPoints = myPointsQuery.data || null;
   var leaderboardQuery = useQuery({
     queryKey: ['points-leaderboard', creatorId || (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/rewards/leaderboard', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!(user || creatorId),
   });
   var leaderboard = leaderboardQuery.data || [];

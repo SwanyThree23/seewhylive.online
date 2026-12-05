@@ -76,22 +76,35 @@ export default function NotificationsPage() {
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
-  var { data: notifications = [] } = useQuery({
+  var notificationsQuery = useQuery({
     queryKey: ['notifications', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/notifications', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { notifications: [] }; })
+        .then(function(d) { return (d && d.notifications) || []; });
+    },
     enabled: !!user,
+    refetchInterval: 15000,
   });
+  var notifications = notificationsQuery.data || [];
 
   var markReadMutation = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) {
+      return fetch(API_BASE + '/notifications/' + id + '/read', {
+        method: 'PUT',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed')); });
+    },
     onSuccess: function() { queryClient.invalidateQueries({ queryKey: ['notifications'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
 
   var markAllReadMutation = useMutation({
-    mutationFn: async function() {
-      var unread = notifications.filter(function(n) { return !n.is_read; });
-      await Promise.all(unread.map(function(n) { return Promise.resolve({ ok: true }); }));
+    mutationFn: function() {
+      return fetch(API_BASE + '/notifications/read-all', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed')); });
     },
     onSuccess: function() {
       toast.success('All marked as read');
@@ -101,7 +114,12 @@ export default function NotificationsPage() {
   });
 
   var deleteMutation = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) {
+      return fetch(API_BASE + '/notifications/' + id, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed')); });
+    },
     onSuccess: function() { queryClient.invalidateQueries({ queryKey: ['notifications'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
