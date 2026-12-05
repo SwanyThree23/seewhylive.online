@@ -19,33 +19,31 @@ export default function FollowButton(props) {
   var currentUser = userQuery.data || null;
   var currentUserId = (currentUser && currentUser.id) || null;
 
+  var followKey = ['follow-status', currentUserId, targetUserId];
+
   var followQuery = useQuery({
-    queryKey: ['follow', currentUserId, targetUserId],
+    queryKey: followKey,
     queryFn: function() {
-      if (!currentUserId || !targetUserId || currentUserId === targetUserId) return Promise.resolve(null);
-      return base44.entities.Follow.filter({ follower_id: currentUserId, following_id: targetUserId }).then(function(results) {
-        return (results && results[0]) || null;
-      });
+      return fetch('/api/follows/status/' + encodeURIComponent(targetUserId), { credentials: 'include' })
+        .then(function(r) { return r.json(); })
+        .then(function(d) { return !!(d && d.following); })
+        .catch(function() { return false; });
     },
     enabled: !!(currentUserId && targetUserId && currentUserId !== targetUserId),
   });
-  var followRecord = followQuery.data || null;
-
-  var followKey = ['follow', currentUserId, targetUserId];
+  var isFollowing = !!followQuery.data;
 
   var followMutation = useMutation({
     mutationFn: function() {
-      return base44.entities.Follow.create({
-        follower_id: currentUserId,
-        following_id: targetUserId,
-        follower_name: (currentUser && (currentUser.full_name || currentUser.email)) || '',
-        following_name: targetUserName || '',
-      });
+      return fetch('/api/follows/' + encodeURIComponent(targetUserId), {
+        method: 'POST',
+        credentials: 'include',
+      }).then(function(r) { return r.json(); });
     },
     onMutate: function() {
       qc.cancelQueries({ queryKey: followKey });
       var prev = qc.getQueryData(followKey);
-      qc.setQueryData(followKey, { id: '__optimistic__', follower_id: currentUserId, following_id: targetUserId });
+      qc.setQueryData(followKey, true);
       return { prev: prev };
     },
     onError: function(err, vars, context) {
@@ -56,31 +54,26 @@ export default function FollowButton(props) {
       toast.success('Following ' + (targetUserName || 'creator') + '!');
       qc.invalidateQueries({ queryKey: followKey });
       qc.invalidateQueries({ queryKey: ['followers', targetUserId] });
-      Promise.allSettled([
-        base44.entities.Activity.create({
-          user_id: currentUserId,
-          type: 'follow',
-          title: 'Now following ' + (targetUserName || 'a creator'),
-          recipient_id: targetUserId,
-        }),
-        base44.entities.Activity.create({
-          user_id: targetUserId,
-          type: 'follow',
-          title: ((currentUser && currentUser.full_name) || 'Someone') + ' is now following you',
-          sender_id: currentUserId,
-        }),
-      ]);
+      base44.entities.Activity.create({
+        user_id: currentUserId,
+        type: 'follow',
+        title: 'Now following ' + (targetUserName || 'a creator'),
+        recipient_id: targetUserId,
+      }).catch(function() {});
     },
   });
 
   var unfollowMutation = useMutation({
     mutationFn: function() {
-      return base44.entities.Follow.delete(followRecord.id);
+      return fetch('/api/follows/' + encodeURIComponent(targetUserId), {
+        method: 'DELETE',
+        credentials: 'include',
+      }).then(function(r) { return r.json(); });
     },
     onMutate: function() {
       qc.cancelQueries({ queryKey: followKey });
       var prev = qc.getQueryData(followKey);
-      qc.setQueryData(followKey, null);
+      qc.setQueryData(followKey, false);
       return { prev: prev };
     },
     onError: function(err, vars, context) {
@@ -96,7 +89,6 @@ export default function FollowButton(props) {
 
   if (!currentUser || currentUserId === targetUserId) return null;
 
-  var isFollowing = !!followRecord;
   var isPending = followMutation.isPending || unfollowMutation.isPending;
 
   return (
