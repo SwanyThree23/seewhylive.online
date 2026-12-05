@@ -147,7 +147,14 @@ export default function SettingsPage() {
 
   var preferencesQuery = useQuery({
     queryKey: ['userPreferences', (user && user.id)],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(d) {
+          if (!d) return null;
+          return { email_notifications: d.notifyEmailDigest === true, push_notifications: d.notifyNewStream !== false, show_activity: true, public_profile: true };
+        });
+    },
     enabled: !!user,
   });
   var preferences = preferencesQuery.data || null;
