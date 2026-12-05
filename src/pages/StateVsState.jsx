@@ -278,7 +278,11 @@ function LiveMatchView() {
 
   var { data: matchRec } = useQuery({
     queryKey: ['svs-live-match'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/battles/active', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.battles ? d.battles : (d && d.battle ? [d.battle] : [])); });
+    },
     select: function(data) { return data[0] || null; },
     refetchInterval: 15000,
   });
@@ -761,7 +765,11 @@ export default function StateVsState() {
 
   var { data: bracketRecords = [] } = useQuery({
     queryKey: ['svs-bracket-records'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/battles/active', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.battles ? d.battles : (d && d.battle ? [d.battle] : [])); });
+    },
     refetchInterval: 30000,
   });
 

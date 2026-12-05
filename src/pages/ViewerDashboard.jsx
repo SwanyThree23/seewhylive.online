@@ -108,13 +108,21 @@ export default function ViewerDashboard() {
 
   var { data: notifications = [] } = useQuery({
     queryKey: ['notifications', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/notifications', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return (d && d.notifications) ? d.notifications : (Array.isArray(d) ? d : []); });
+    },
     enabled: !!user,
   });
 
   var { data: mySubscriptions = [] } = useQuery({
     queryKey: ['my-subs', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/follows/my', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
     enabled: !!user,
     refetchInterval: 30000,
   });
@@ -148,7 +156,7 @@ export default function ViewerDashboard() {
   }, [user, qc]);
 
   var markAllRead = useMutation({
-    mutationFn: function() { return Promise.all(notifications.filter(function(n) { return !n.is_read; }).map(function(n) { return Promise.resolve({ ok: true }); })); },
+    mutationFn: function() { return fetch(API_BASE + '/notifications/read-all', { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : {}; }); },
     onError: function() { return toast.error('Failed to mark notifications as read.'); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['notifications'] }); },
   });

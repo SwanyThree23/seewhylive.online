@@ -152,7 +152,11 @@ export default function SVSArena() {
   // challenger_name = stateB, and creator_tips/challenger_tips hold the score.
   var { data: dbMatches = [], refetch: refetchBracket } = useQuery({
     queryKey: ['svsBracket'],
-    queryFn:  function() { return Promise.resolve([]); },
+    queryFn:  function() {
+      return fetch(API_BASE + '/battles/active', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.battles ? d.battles : (d && d.battle ? [d.battle] : [])); });
+    },
     refetchInterval: 30000,
   });
 
