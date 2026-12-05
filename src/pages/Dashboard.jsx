@@ -327,7 +327,7 @@ function AnalyticsTab({ user }) {
   });
   var { data: destinations = [] } = useQuery({
     queryKey: ['db-rtmp', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/rtmp/destinations', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return Array.isArray(d) ? d : (d && d.destinations ? d.destinations : []); }); },
     enabled: !!(user && user.id),
   });
 
@@ -1141,7 +1141,7 @@ function SettingsTab({ user }) {
   });
   var { data: destinations = [] } = useQuery({
     queryKey: ['db-rtmp', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/rtmp/destinations', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return Array.isArray(d) ? d : (d && d.destinations ? d.destinations : []); }); },
     enabled: !!(user && user.id),
   });
   var { data: userPref } = useQuery({
@@ -1183,7 +1183,7 @@ function SettingsTab({ user }) {
     onError: function() { toast.error('Action failed.'); },
   });
   var deleteDest = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) { return fetch(API_BASE + '/rtmp/destinations/' + encodeURIComponent(id), { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Delete failed')); }); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['db-rtmp'] }); },
     onError: function() { toast.error('Action failed.'); },
   });

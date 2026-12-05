@@ -950,7 +950,7 @@ export default function BroadcastStudio() {
     mutationFn: async function(opts) { var title = opts.title; var videoUrl = opts.videoUrl; var mode = opts.mode;
       var safeUrl = (videoUrl && isSafeUrl(videoUrl)) ? videoUrl : '';
       var type = safeUrl ? detectVideoType(safeUrl) : 'live';
-      var p = await Promise.resolve({ id: null, status: 'live' });
+      var p = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: title || '', status: 'live', viewer_count: 0, category: mode || 'live' }) }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return (d && d.stream && d.stream[0]) ? d.stream[0] : (d && d.stream ? d.stream : {}); });
       return { party: p, mode };
     },
     onSuccess: function(res) { var p = res.party; var mode = res.mode;
@@ -964,7 +964,7 @@ export default function BroadcastStudio() {
   });
 
   var endMut = useMutation({
-    mutationFn: function() { return Promise.resolve({ ok: true }); },
+    mutationFn: function() { if (!partyId) return Promise.resolve({ ok: true }); return fetch(API_BASE + '/stream-end', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_id: partyId }) }).then(function(r) { return r.ok ? r.json() : {}; }); },
     onSuccess: function() {
       toast.success('Broadcast ended');
       if ((user && user.id)) {
