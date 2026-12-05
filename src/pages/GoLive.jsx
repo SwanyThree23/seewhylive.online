@@ -802,7 +802,7 @@ export default function GoLive() {
     if (launching) return;
     setLaunching(true);
     try {
-      var party = await Promise.resolve({ id: null });
+      var party = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: title, status: 'live', viewer_count: 0, category: category || 'live' }) }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return (d && d.stream && d.stream[0]) ? d.stream[0] : (d && d.stream ? d.stream : {}); });
       setPartyId(party.id);
 
       // Notify followers that this creator is now live (best-effort — never blocks stream)
