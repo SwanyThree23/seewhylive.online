@@ -59,13 +59,20 @@ export default function PublicProfile() {
 
   var { data: profile, isLoading } = useQuery({
     queryKey: ['public-profile', userId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/profile/' + encodeURIComponent(userId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!userId,
   });
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['public-rooms', userId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
     enabled: !!userId,
   });
 
