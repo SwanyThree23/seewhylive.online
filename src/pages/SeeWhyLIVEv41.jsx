@@ -215,8 +215,8 @@ function StagePanel() {
     setLive(true);
     setHealth({ bitrate: 0, fps: 0, latency: 0, dropped: 0 });
     try {
-      var room = await Promise.resolve({ id: null });
-      setActiveRoomId(room.id);
+      var room = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: roomName, status: 'live', viewer_count: 0, category: 'live' }) }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return (d && d.stream && d.stream[0]) ? d.stream[0] : (d && d.stream ? d.stream : {}); });
+      setActiveRoomId(room && room.id);
     } catch { /* room creation non-critical */ }
     toast('Stream started!', setToastMsg);
   }
@@ -227,7 +227,7 @@ function StagePanel() {
     setHealth(null);
     if (timerRef.current) clearInterval(timerRef.current);
     if (activeRoomId) {
-      Promise.resolve({ ok: true });
+      fetch(API_BASE + '/stream-end', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_id: activeRoomId }) }).catch(function() {});
       setActiveRoomId(null);
     }
     toast('Stream ended', setToastMsg);
