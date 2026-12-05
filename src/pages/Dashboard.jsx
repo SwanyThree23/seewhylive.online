@@ -298,7 +298,10 @@ function OverviewTab({ user }) {
 function AnalyticsTab({ user }) {
   var { data: roomAnalytics = [] } = useQuery({
     queryKey: ['db-roomanalytics', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!(user && user.id),
   });
   var { data: follows = [] } = useQuery({
@@ -308,7 +311,11 @@ function AnalyticsTab({ user }) {
   });
   var { data: messages = [] } = useQuery({
     queryKey: ['db-msgs', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/dm/threads', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { threads: [] }; })
+        .then(function(d) { return (d && d.threads) || []; });
+    },
     enabled: !!(user && user.id),
   });
   var { data: destinations = [] } = useQuery({
@@ -858,7 +865,10 @@ function CommunityTab({ user }) {
 function MonetizationTab({ user }) {
   var { data: tiers = [] } = useQuery({
     queryKey: ['db-tiers', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/rewards/tiers', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!(user && user.id),
   });
   var { data: payout } = useQuery({

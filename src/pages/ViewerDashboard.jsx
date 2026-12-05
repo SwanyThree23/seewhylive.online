@@ -89,13 +89,21 @@ export default function ViewerDashboard() {
 
   var { data: liveRooms = [] } = useQuery({
     queryKey: ['all-live-rooms'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { streams: [] }; })
+        .then(function(d) { return (d && d.streams) || []; });
+    },
     refetchInterval: 15000,
   });
 
   var { data: scheduledRooms = [] } = useQuery({
     queryKey: ['upcoming-rooms'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/schedule/public')
+        .then(function(r) { return r.ok ? r.json() : { events: [] }; })
+        .then(function(d) { return (d && d.events) || []; });
+    },
   });
 
   var { data: notifications = [] } = useQuery({
@@ -113,13 +121,19 @@ export default function ViewerDashboard() {
 
   var { data: myClips = [] } = useQuery({
     queryKey: ['my-clips', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/mine', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!user,
   });
 
   var { data: recentVODs = [] } = useQuery({
     queryKey: ['recent-vods'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/public')
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
   });
 
   useEffect(function() {
