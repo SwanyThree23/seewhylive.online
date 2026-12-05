@@ -1,33 +1,36 @@
 import React from 'react';
 
 var PRESETS = [
-  { label: '480p', bitrate: 1500, recommended: false, desc: 'Mobile' },
-  { label: '720p', bitrate: 3000, recommended: true, desc: 'Recommended' },
-  { label: '1080p', bitrate: 5000, recommended: false, desc: 'High Quality' },
-  { label: '1440p', bitrate: 7500, recommended: false, desc: 'Ultra HD' },
+  { label: '4K Ultra', bitrate: 8000, resolution: '4K' },
+  { label: 'HD Pro', bitrate: 5000, resolution: '1080p' },
+  { label: 'Standard', bitrate: 3000, resolution: '720p' },
+  { label: 'Mobile', bitrate: 1500, resolution: '480p' },
 ];
 
 export default function BitratePresets({ selected, onChange }) {
   return (
-    <div className="space-y-2">
-      <label className="text-[10px] text-white/60 uppercase block font-semibold">Bitrate Presets</label>
-      <div className="grid grid-cols-2 gap-1.5">
-        {PRESETS.map(preset => (
+    <div className="flex gap-1.5 flex-wrap">
+      {PRESETS.map(function(preset) {
+        return (
           <button
             key={preset.label}
-            onClick={() => onChange(preset.bitrate)}
-            className={`py-2 px-2 rounded-lg text-center transition-all border text-[10px] font-semibold ${
-              selected === preset.bitrate
-                ? 'bg-[#ffb800] text-black border-[#ffb800]'
-                : 'bg-white/5 text-white/60 border-white/10 hover:border-white/20'
-            }`}
+            onClick={function() { onChange(preset.bitrate); }}
+            style={{
+              padding: '4px 10px',
+              borderRadius: 6,
+              border: selected === preset.bitrate ? '1px solid #FFB800' : '1px solid rgba(255,255,255,0.1)',
+              background: selected === preset.bitrate ? 'rgba(255,184,0,0.15)' : 'rgba(255,255,255,0.03)',
+              color: selected === preset.bitrate ? '#FFB800' : 'rgba(255,255,255,0.5)',
+              fontSize: 11,
+              fontFamily: 'Barlow Condensed, sans-serif',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
           >
-            <p>{preset.label}</p>
-            <p className="text-[11px] text-white/40 mt-0.5">{preset.bitrate} kbps</p>
-            {preset.recommended && <p className="text-[7px] text-white/50 mt-1">✓</p>}
+            {preset.label} <span style={{ opacity: 0.6 }}>{preset.resolution}</span>
           </button>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }

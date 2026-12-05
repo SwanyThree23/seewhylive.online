@@ -1,156 +1,152 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Edit2, Check, X } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { Save, Tag, Edit2 } from 'lucide-react';
+import { toast } from 'sonner';
 
-var inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
+var CATEGORIES = ['Gaming', 'Music', 'Education', 'Talk Show', 'Sports', 'Art & Creative', 'Technology', 'Lifestyle'];
 
-export default function StreamMetadataEditor({ initialTitle = 'Live Stream', initialCategory = 'gaming' }) {
+export default function StreamMetadataEditor({ roomId, initialTitle, initialCategory, initialTags }) {
   var [isEditing, setIsEditing] = useState(false);
-  var [title, setTitle] = useState(initialTitle);
-  var [category, setCategory] = useState(initialCategory);
+  var [title, setTitle] = useState(initialTitle || '');
+  var [category, setCategory] = useState(initialCategory || '');
   var [tags, setTags] = useState('');
-  var [tagList, setTagList] = useState([]);
+  var [tagList, setTagList] = useState(initialTags || []);
+  var [saving, setSaving] = useState(false);
 
-  var CATEGORIES = ['gaming', 'music', 'talk', 'creative', 'educational', 'fitness', 'cooking', 'other'];
-
-  var addTag = (e) => {
-    if ((e.key === 'Enter' || e.key === ',') && tags.trim()) {
-      e.preventDefault();
-      if (!tagList.includes(tags.trim())) {
-        setTagList([...tagList, tags.trim()]);
-      }
+  var addTag = function(e) {
+    if (e.key === 'Enter' && tags.trim()) {
+      var newTag = tags.trim().toLowerCase().replace(/\s+/g, '-');
+      if (!tagList.includes(newTag)) setTagList([...tagList, newTag]);
       setTags('');
     }
   };
 
-  var removeTag = (tag) => {
-    setTagList(tagList.filter(t => t !== tag));
+  var removeTag = function(tag) {
+    setTagList(tagList.filter(function(t) { return t !== tag; }));
   };
 
-  var handleSave = () => {
-    setIsEditing(false);
+  var handleSave = async function() {
+    if (!roomId) return;
+    setSaving(true);
+    try {
+      await base44.entities.Room.update(roomId, {
+        name: title,
+        category,
+        tags: tagList,
+      });
+      toast.success('Stream details updated!');
+      setIsEditing(false);
+    } catch {
+      toast.error('Failed to update stream details');
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (!isEditing) {
+    return (
+      <div className="bg-[#0F1428]/50 border border-[#ffb800]/15 rounded-lg p-3">
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-sm font-bold text-white">Stream Details</h3>
+          <button
+            onClick={function() { setIsEditing(true); }}
+            className="flex items-center gap-1 text-[11px] text-white/50 hover:text-white/80"
+          >
+            <Edit2 className="w-3 h-3" />
+            Edit
+          </button>
+        </div>
+        <p className="text-[11px] text-white/80 font-semibold">{title || 'No title set'}</p>
+        {category && <p className="text-[11px] text-[#ffb800]/70 mt-0.5">{category}</p>}
+        {tagList.length > 0 && (
+          <div className="flex gap-1 flex-wrap mt-2">
+            {tagList.map(function(tag) {
+              return (
+                <span key={tag} className="text-[11px] bg-white/10 text-white/60 px-1.5 py-0.5 rounded">
+                  #{tag}
+                </span>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="bg-[#0F1428]/50 border border-[#ffb800]/15 rounded-lg p-4"
+      className="bg-[#0F1428]/50 border border-[#ffb800]/15 rounded-lg p-3 space-y-3"
     >
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-bold text-white">Stream Info</h3>
-        <button
-          onClick={() => setIsEditing(!isEditing)}
-          className="text-[10px] text-white/50 hover:text-white/80 transition-colors flex items-center gap-1"
-        >
-          {isEditing ? (
-            <>
-              <X className="w-3 h-3" />
-              Cancel
-            </>
-          ) : (
-            <>
-              <Edit2 className="w-3 h-3" />
-              Edit
-            </>
-          )}
-        </button>
+      <div>
+        <label className="text-[10px] text-white/60 uppercase block mb-1 font-semibold">Stream Title</label>
+        <input
+          value={title}
+          onChange={function(e) { setTitle(e.target.value); }}
+          placeholder="Give your stream a title..."
+          className="w-full bg-white/5 border border-white/10 rounded px-3 py-1.5 text-[11px] text-white placeholder-white/40 outline-none"
+        />
       </div>
 
-      <div className="space-y-3">
-        {/* Title */}
-        <div>
-          <label className="text-[11px] text-white/60 uppercase block mb-1.5">Stream Title</label>
-          {isEditing ? (
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={80}
-              style={{ ...inputStyle, height:36 }}
-            />
-          ) : (
-            <div className="text-white text-sm font-semibold line-clamp-2">{title}</div>
-          )}
-          {isEditing && (
-            <p className="text-[11px] text-white/40 mt-1">{title.length}/80 characters</p>
-          )}
-        </div>
+      <div>
+        <label className="text-[10px] text-white/60 uppercase block mb-1 font-semibold">Category</label>
+        <select
+          value={category}
+          onChange={function(e) { setCategory(e.target.value); }}
+          className="w-full bg-white/5 border border-white/10 rounded px-3 py-1.5 text-[11px] text-white/80"
+        >
+          <option value="">Select category...</option>
+          {CATEGORIES.map(function(cat) {
+            return <option key={cat} value={cat}>{cat}</option>;
+          })}
+        </select>
+      </div>
 
-        {/* Category */}
-        <div>
-          <label className="text-[11px] text-white/60 uppercase block mb-1.5">Category</label>
-          {isEditing ? (
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded px-2 py-2 text-[11px] text-white/80"
-            >
-              {CATEGORIES.map(cat => (
-                <option key={cat} value={cat}>{cat.charAt(0).toUpperCase() + cat.slice(1)}</option>
-              ))}
-            </select>
-          ) : (
-            <div className="text-white/70 text-[11px] capitalize">{category}</div>
-          )}
-        </div>
-
-        {/* Tags */}
-        <div>
-          <label className="text-[11px] text-white/60 uppercase block mb-1.5">Tags</label>
-          {isEditing ? (
-            <>
-              <input
-                value={tags}
-                onChange={(e) => setTags(e.target.value)}
-                onKeyDown={addTag}
-                placeholder="Type a tag, press Enter"
-                style={{ ...inputStyle, fontSize:9, height:32, marginBottom:8 }}
-              />
-              {tagList.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {tagList.map(tag => (
-                    <motion.div
-                      key={tag}
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="inline-flex items-center gap-1 bg-[#ffb800]/20 text-[#ffb800] px-2 py-0.5 rounded text-[11px] font-semibold"
-                    >
-                      {tag}
-                      <button
-                        onClick={() => removeTag(tag)}
-                        className="text-[#ffb800]/60 hover:text-[#ffb800]"
-                      >
-                        ×
-                      </button>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="flex flex-wrap gap-1">
-              {tagList.length > 0 ? (
-                tagList.map(tag => (
-                  <span key={tag} className="inline-block bg-white/10 text-white/70 px-1.5 py-0.5 rounded text-[11px]">
-                    #{tag}
-                  </span>
-                ))
-              ) : (
-                <span className="text-[11px] text-white/40">No tags added</span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {isEditing && (
-          <button
-            onClick={handleSave}
-            style={{ width:'100%', background:'#FFB800', color:'#000', border:'none', borderRadius:8, fontWeight:600, fontSize:14, height:36, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:8, fontFamily:'Barlow Condensed, sans-serif' }}
-          >
-            <Check className="w-4 h-4" />
-            Save Changes
-          </button>
+      <div>
+        <label className="text-[10px] text-white/60 uppercase block mb-1 font-semibold">Tags</label>
+        <input
+          value={tags}
+          onChange={function(e) { setTags(e.target.value); }}
+          onKeyDown={addTag}
+          placeholder="Press Enter to add tag..."
+          className="w-full bg-white/5 border border-white/10 rounded px-3 py-1.5 text-[11px] text-white placeholder-white/40 outline-none"
+        />
+        {tagList.length > 0 && (
+          <div className="flex gap-1 flex-wrap mt-2">
+            {tagList.map(function(tag) {
+              return (
+                <span
+                  key={tag}
+                  className="flex items-center gap-1 text-[11px] bg-white/10 text-white/60 px-1.5 py-0.5 rounded cursor-pointer hover:bg-red-500/20"
+                  onClick={function() { removeTag(tag); }}
+                >
+                  <Tag className="w-2 h-2" />
+                  {tag}
+                </span>
+              );
+            })}
+          </div>
         )}
+      </div>
+
+      <div className="flex gap-2">
+        <button
+          onClick={function() { setIsEditing(false); }}
+          className="flex-1 text-[11px] bg-white/5 hover:bg-white/10 rounded px-3 py-1.5 text-white/50"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="flex-1 flex items-center justify-center gap-1.5 text-[11px] rounded px-3 py-1.5 text-white font-semibold"
+          style={{ background: saving ? 'rgba(255,184,0,0.3)' : '#FFB800', color: '#000' }}
+        >
+          <Save className="w-3 h-3" />
+          {saving ? 'Saving...' : 'Save'}
+        </button>
       </div>
     </motion.div>
   );

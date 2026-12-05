@@ -32,7 +32,7 @@ export default function GuestJoin() {
   var roomId = urlParams.get('room') || urlParams.get('id');
   var inviteToken = urlParams.get('token');
 
-  var [ageVerified, setAgeVerified] = useState(() => { var a = getStoredAge(); return a !== null && a >= 18; });
+  var [ageVerified, setAgeVerified] = useState(function() { var a = getStoredAge(); return a !== null && a >= 18; });
   var [name, setName] = useState('');
   var [participantId, setParticipantId] = useState(null);
   var [status, setStatus] = useState('idle');
@@ -45,34 +45,34 @@ export default function GuestJoin() {
 
   var { data: room } = useQuery({
     queryKey: ['guestRoom', roomId],
-    queryFn: () => base44.entities.Room.filter({ id: roomId }).then(r => r[0]),
+    queryFn: function() { return base44.entities.Room.filter({ id: roomId }).then(function(r) { return r[0]; }); },
     enabled: !!roomId,
     retry: 2,
   });
 
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me().catch(() => null),
+    queryFn: function() { return base44.auth.me().catch(function() { return null; }); },
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if ((user && user.full_name) && !name) setName(user.full_name);
   }, [user]);
 
-  useEffect(() => {
+  useEffect(function() {
     if (!participantId) return;
-    var unsub = base44.entities.Participant.subscribe((event) => {
+    var unsub = base44.entities.Participant.subscribe(function(event) {
       if (event.id !== participantId && (event.data && event.data.id) !== participantId) return;
       var newStatus = event.data && event.data.status;
       if (newStatus === 'admitted') { setStatus('admitted'); toast.success("🎙️ You've been admitted to the stage!"); }
       else if (newStatus === 'rejected') { setStatus('rejected'); toast.error('You were removed from the queue'); }
     });
-    var waitTimeout = setTimeout(() => setWaitingTooLong(true), 5 * 60 * 1000);
-    return () => { unsub(); clearTimeout(waitTimeout); };
+    var waitTimeout = setTimeout(function() { return setWaitingTooLong(true); }, 5 * 60 * 1000);
+    return function() { unsub(); clearTimeout(waitTimeout); };
   }, [participantId]);
 
   var joinMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async function() {
       if (!name.trim()) throw new Error('Please enter your name');
       return base44.entities.Participant.create({
         room_id: roomId,
@@ -86,17 +86,17 @@ export default function GuestJoin() {
         is_streaming: false,
       });
     },
-    onSuccess: (p) => { setParticipantId(p.id); setStatus('waiting'); toast.success('Joined greenroom! Waiting for the director…'); },
-    onError: () => toast.error('Failed to join. Please try again.'),
+    onSuccess: function(p) { setParticipantId(p.id); setStatus('waiting'); toast.success('Joined greenroom! Waiting for the director…'); },
+    onError: function() { return toast.error('Failed to join. Please try again.'); },
   });
 
   var toggleReadyMutation = useMutation({
-    mutationFn: async (ready) => {
+    mutationFn: async function(ready) {
       if (!participantId) return;
       return base44.entities.Participant.update(participantId, { status: ready ? 'ready' : 'waiting' });
     },
-    onSuccess: (_, ready) => { setReadyState(ready); toast.success(ready ? '✅ Marked as ready!' : 'Status set to waiting'); },
-    onError: () => toast.error('Failed to update status.'),
+    onSuccess: function(_, ready) { setReadyState(ready); toast.success(ready ? '✅ Marked as ready!' : 'Status set to waiting'); },
+    onError: function() { return toast.error('Failed to update status.'); },
   });
 
   // If arriving via invite link, show the enhanced landing panel
@@ -107,7 +107,7 @@ export default function GuestJoin() {
           <GuestLandingPanel
             token={inviteToken}
             roomId={roomId}
-            onJoin={({ name }) => {
+            onJoin={function({ name }) {
               toast.success(`Welcome, ${name}! Waiting for host to admit you.`);
             }}
           />
@@ -124,8 +124,8 @@ export default function GuestJoin() {
       <AgeGate
         minAge={18}
         feature="join a live room"
-        onPass={() => setAgeVerified(true)}
-        onSkip={() => setAgeVerified(true)}
+        onPass={function() { return setAgeVerified(true); }}
+        onSkip={function() { return setAgeVerified(true); }}
         overlay={true}
       />
     );
@@ -139,7 +139,7 @@ export default function GuestJoin() {
           <GuestLandingPanel
             token={inviteToken}
             roomId={roomId}
-            onJoin={() => {
+            onJoin={function() {
               if (roomId) window.location.href = createPageUrl('LiveRoom') + '?id=' + roomId;
             }}
           />
@@ -210,13 +210,13 @@ export default function GuestJoin() {
                 <input
                   placeholder="Your display name"
                   value={name}
-                  onChange={e => setName(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && name.trim() && setStatus('device-check')}
+                  onChange={function(e) { return setName(e.target.value); }}
+                  onKeyDown={function(e) { return e.key === 'Enter' && name.trim() && setStatus('device-check'); }}
                   style={{ width: '100%', padding: '10px 14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 13, outline: 'none', boxSizing: 'border-box', fontFamily: 'Barlow Condensed, sans-serif', marginBottom: 12 }}
                 />
                 <button
                   className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-black uppercase text-xs"
-                  onClick={() => name.trim() && setStatus('device-check')}
+                  onClick={function() { return name.trim() && setStatus('device-check'); }}
                   disabled={!name.trim()}
                   style={{ ...T, background: !name.trim() ? 'rgba(212,175,55,0.2)' : GOLD, border: 'none', color: !name.trim() ? 'rgba(255,255,255,0.3)' : '#000', cursor: !name.trim() ? 'default' : 'pointer' }}>
                   <Radio className="w-4 h-4" />
@@ -231,8 +231,8 @@ export default function GuestJoin() {
               key="device-check"
               guestName={name}
               roomId={roomId}
-              onProceed={() => joinMutation.mutate()}
-              onBack={() => setStatus('idle')}
+              onProceed={function() { return joinMutation.mutate(); }}
+              onBack={function() { return setStatus('idle'); }}
             />
           )}
 
@@ -261,7 +261,7 @@ export default function GuestJoin() {
 
                 <button
                   className="w-full flex items-center justify-center gap-2 py-2 rounded-xl font-black uppercase text-xs mb-3"
-                  onClick={() => toggleReadyMutation.mutate(!readyState)}
+                  onClick={function() { return toggleReadyMutation.mutate(!readyState); }}
                   disabled={toggleReadyMutation.isPending}
                   style={{ ...T, background: readyState ? 'rgba(212,175,55,0.12)' : 'rgba(255,255,255,0.06)', border: `1px solid ${readyState ? 'rgba(212,175,55,0.35)' : 'rgba(255,255,255,0.1)'}`, color: readyState ? GOLD : 'rgba(255,255,255,0.5)', cursor: 'pointer' }}>
                   <CheckCircle className="w-3.5 h-3.5" />
@@ -274,12 +274,12 @@ export default function GuestJoin() {
                     { icon: Mic, text: 'Check your microphone in browser settings' },
                     { icon: Video, text: 'Allow camera access when prompted' },
                     { icon: Wifi, text: 'Use a stable WiFi or wired connection' },
-                  ].map(({ icon: Icon, text }) => (
+                  ].map(function({ icon: Icon, text }) { return (
                     <div key={text} className="flex items-center gap-2 text-[10px]" style={{ color: 'rgba(255,255,255,0.4)' }}>
                       <Icon className="w-3 h-3 shrink-0" style={{ color: GOLD }} />
                       {text}
                     </div>
-                  ))}
+                  ); })}
                 </div>
               </div>
             </motion.div>

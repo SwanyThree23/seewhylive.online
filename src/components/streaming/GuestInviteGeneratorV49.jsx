@@ -1,119 +1,132 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
+import { motion } from 'framer-motion';
 import { useMutation } from '@tanstack/react-query';
-import { UserPlus, Copy, Check, Link2 } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { Link, Copy, Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-var GOLD = '#FFB800';
-var CRIMSON = '#FF1564';
-var FONT = 'Barlow Condensed, sans-serif';
-
 var ROLES = [
-  { id: 'guest', label: 'Guest Speaker' },
-  { id: 'cohost', label: 'Co-Host' },
-  { id: 'viewer', label: 'Viewer Only' },
+  { id: 'guest', label: 'Guest', description: 'Can speak and show video' },
+  { id: 'cohost', label: 'Co-Host', description: 'Full host-level access' },
+  { id: 'viewer', label: 'Viewer', description: 'Watch only' },
 ];
 
-export default function GuestInviteGeneratorV49({ roomId, isHost }) {
-  var [guestName, setGuestName] = useState('');
+function generateToken() {
+  var bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+}
+
+export default function GuestInviteGeneratorV49({ roomId }) {
   var [role, setRole] = useState('guest');
-  var [generatedLink, setGeneratedLink] = useState('');
+  var [guestName, setGuestName] = useState('');
+  var [inviteUrl, setInviteUrl] = useState('');
   var [copied, setCopied] = useState(false);
 
   var inviteMutation = useMutation({
-    mutationFn: async () => {
-      var bytes = crypto.getRandomValues(new Uint8Array(8));
-      var token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') + Date.now().toString(36);
-      await base44.entities.GuestInvite.create({
-        room_id: roomId,
-        guest_name: guestName.trim() || 'Guest',
-        role: role,
-        token: token,
-        status: 'pending',
-        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-      }).catch(() => {});
+    mutationFn: async function() {
+      var token = generateToken();
+      await base44.entities.Activity.create({
+        type: 'guest_invite',
+        title: 'Guest invite for ' + roomId,
+        description: JSON.stringify({ token, role, guestName, roomId }),
+        user_id: null,
+      });
       return token;
     },
-    onSuccess: (token) => {
-      var link = window.location.origin + '/guest-join?room=' + roomId + '&token=' + token + '&name=' + encodeURIComponent(guestName.trim() || 'Guest') + '&role=' + role;
-      setGeneratedLink(link);
-      toast.success('Invite link generated!');
+    onSuccess: function(token) {
+      var url = window.location.origin + '/GuestJoin?room=' + roomId + '&token=' + token + '&role=' + role;
+      setInviteUrl(url);
+      toast.success('Invite link created!');
     },
-    onError: () => toast.error('Could not generate invite'),
+    onError: function() {
+      toast.error('Failed to create invite');
+    },
   });
 
-  function copyLink() {
-    navigator.clipboard.writeText(generatedLink).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-    toast.success('Link copied!');
-  }
-
-  if (!isHost) return null;
+  var handleCopy = function() {
+    navigator.clipboard.writeText(inviteUrl).then(function() {
+      setCopied(true);
+      toast.success('Invite link copied!');
+      setTimeout(function() { setCopied(false); }, 2000);
+    }).catch(function() { toast.error('Copy failed.'); });
+  };
 
   return (
-    <div style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${CRIMSON}44`, borderRadius: 12, padding: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-        <UserPlus size={16} color={GOLD} />
-        <span style={{ fontFamily: FONT, fontWeight: 700, fontSize: 14, color: GOLD, letterSpacing: 1 }}>INVITE GUEST</span>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="bg-[#0F1428]/50 border border-[#ffb800]/15 rounded-lg p-3 space-y-3"
+    >
+      <div className="flex items-center gap-2">
+        <Link className="w-4 h-4 text-[#ffb800]" />
+        <h3 className="text-sm font-bold text-white">Guest Invite</h3>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div>
+        <label className="text-[10px] text-white/60 uppercase block mb-1 font-semibold">Guest Name (Optional)</label>
         <input
-          placeholder="Guest name (optional)"
           value={guestName}
-          onChange={e => setGuestName(e.target.value)}
-          style={{
-            padding: '10px 12px', borderRadius: 8,
-            background: 'rgba(0,0,0,0.3)', border: `1px solid ${CRIMSON}33`,
-            color: '#fff', fontFamily: FONT, fontSize: 14, outline: 'none', width: '100%', boxSizing: 'border-box',
-          }}
+          onChange={function(e) { setGuestName(e.target.value); }}
+          placeholder="e.g., John Smith"
+          className="w-full bg-white/5 border border-white/10 rounded px-2 py-1.5 text-[11px] text-white placeholder-white/40 outline-none"
         />
-
-        <div style={{ display: 'flex', gap: 6 }}>
-          {ROLES.map(r => (
-            <button key={r.id} onClick={() => setRole(r.id)}
-              style={{
-                flex: 1, padding: '8px 4px', borderRadius: 8, border: `1px solid ${role === r.id ? GOLD + '66' : 'rgba(255,255,255,0.08)'}`,
-                background: role === r.id ? GOLD + '15' : 'transparent', cursor: 'pointer',
-                color: role === r.id ? GOLD : 'rgba(255,255,255,0.4)',
-                fontFamily: FONT, fontWeight: 700, fontSize: 11, minHeight: 44,
-              }}>
-              {r.label}
-            </button>
-          ))}
-        </div>
-
-        <button
-          onClick={() => inviteMutation.mutate()}
-          disabled={inviteMutation.isPending}
-          style={{
-            padding: '12px', borderRadius: 8, border: 'none', cursor: 'pointer', minHeight: 44,
-            background: `linear-gradient(to right, ${CRIMSON}, ${GOLD})`,
-            color: '#fff', fontFamily: FONT, fontWeight: 700, fontSize: 14,
-            opacity: inviteMutation.isPending ? 0.6 : 1,
-          }}
-        >
-          {inviteMutation.isPending ? 'Generating…' : <><Link2 size={14} style={{ display: 'inline', marginRight: 6 }} />Generate Invite Link</>}
-        </button>
-
-        {generatedLink && (
-          <div style={{ padding: 12, borderRadius: 8, background: 'rgba(255,184,0,0.08)', border: `1px solid ${GOLD}33` }}>
-            <p style={{ fontFamily: 'monospace', fontSize: 11, color: 'rgba(255,255,255,0.6)', wordBreak: 'break-all', marginBottom: 8 }}>
-              {generatedLink}
-            </p>
-            <button onClick={copyLink}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '8px 14px', borderRadius: 6, border: `1px solid ${GOLD}44`,
-                background: 'transparent', cursor: 'pointer', minHeight: 44,
-                color: copied ? '#4ade80' : GOLD, fontFamily: FONT, fontWeight: 700, fontSize: 12,
-              }}>
-              {copied ? <><Check size={13} /> Copied!</> : <><Copy size={13} /> Copy Link</>}
-            </button>
-          </div>
-        )}
       </div>
-    </div>
+
+      <div>
+        <label className="text-[10px] text-white/60 uppercase block mb-2 font-semibold">Guest Role</label>
+        <div className="space-y-1.5">
+          {ROLES.map(function(r) {
+            return (
+              <button
+                key={r.id}
+                onClick={function() { setRole(r.id); }}
+                className={'w-full text-left p-2 rounded border transition-all ' + (
+                  role === r.id
+                    ? 'bg-[#ffb800]/15 border-[#ffb800]/40'
+                    : 'bg-white/3 border-white/8 hover:border-white/20'
+                )}
+              >
+                <div className="flex items-center gap-2">
+                  <div className={'w-3 h-3 rounded-full border-2 flex items-center justify-center ' + (role === r.id ? 'border-[#ffb800]' : 'border-white/30')}>
+                    {role === r.id && <div className="w-1.5 h-1.5 rounded-full bg-[#ffb800]" />}
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-bold text-white">{r.label}</p>
+                    <p className="text-[11px] text-white/40">{r.description}</p>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <button
+        onClick={function() { inviteMutation.mutate(); }}
+        disabled={inviteMutation.isPending}
+        style={{ width: '100%', background: '#FFB800', color: '#000', border: 'none', borderRadius: 8, fontWeight: 700, height: 36, cursor: inviteMutation.isPending ? 'not-allowed' : 'pointer', opacity: inviteMutation.isPending ? 0.6 : 1, fontFamily: 'Barlow Condensed, sans-serif', fontSize: 13 }}
+      >
+        {inviteMutation.isPending ? (
+          <><Loader2 className="w-3 h-3 animate-spin inline mr-2" />Generating...</>
+        ) : (
+          'Generate Invite Link'
+        )}
+      </button>
+
+      {inviteUrl && (
+        <div className="bg-white/5 border border-white/10 rounded p-2.5 space-y-2">
+          <p className="text-[11px] text-white/80 font-mono break-all">{inviteUrl}</p>
+          <button
+            onClick={handleCopy}
+            className="w-full flex items-center justify-center gap-2 text-[11px] font-semibold rounded py-1.5"
+            style={{ background: copied ? 'rgba(0,255,136,0.15)' : 'rgba(255,184,0,0.15)', color: copied ? '#00FF88' : '#FFB800', border: 'none', cursor: 'pointer' }}
+          >
+            {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+            {copied ? 'Copied!' : 'Copy Invite Link'}
+          </button>
+        </div>
+      )}
+    </motion.div>
   );
 }
