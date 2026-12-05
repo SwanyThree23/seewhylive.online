@@ -512,7 +512,11 @@ export default function EnhancementSuite() {
 
   var { data: clips = [] } = useQuery({
     queryKey: ['enhancement-clips'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/mine', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
   });
 
   var { data: recentMessages = [] } = useQuery({

@@ -179,21 +179,33 @@ export default function ProfilePage() {
 
   var referralsQuery = useQuery({
     queryKey: ['userReferrals', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/follows/my', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
     enabled: !!user,
   });
   var referrals = referralsQuery.data || [];
 
   var subscriptionsQuery = useQuery({
     queryKey: ['userSubscriptions', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/follows/followers', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
     enabled: !!user,
   });
   var subscriptions = subscriptionsQuery.data || [];
 
   var inventoryQuery = useQuery({
     queryKey: ['userInventory', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/rewards/me', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d ? [d] : []); });
+    },
     enabled: !!user,
   });
   var inventory = inventoryQuery.data || [];

@@ -77,7 +77,10 @@ export default function StreamAnalytics() {
   var { data: user }    = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var { data: room }    = useQuery({
     queryKey: ['room', roomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!roomId,
   });
   var { data: activeRoom } = useQuery({
@@ -91,13 +94,21 @@ export default function StreamAnalytics() {
 
   var { data: roomAnalytics = [] } = useQuery({
     queryKey: ['room-analytics', roomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return (d && d.recentRooms) ? d.recentRooms : []; });
+    },
     enabled: !!roomId,
   });
 
   var { data: tipTransactions = [] } = useQuery({
     queryKey: ['tip-transactions', (user && user.id), roomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return (d && d.recentEarnings) ? d.recentEarnings : []; });
+    },
     enabled: !!(user && user.id),
   });
 
