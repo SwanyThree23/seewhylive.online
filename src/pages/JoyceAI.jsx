@@ -162,8 +162,8 @@ export default function JoyceAI() {
     setLoading(true);
     try {
       var recentHistory = next.slice(-10).map(function(m) { return m.role + ': ' + m.text; }).join('\n');
-      var res = await Promise.resolve({ content: '' });
-      var reply = res || "Let's keep it moving — what do you need?";
+      var _jRes = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: userText, system: 'You are Joyce AI, the SeeWhy LIVE creator assistant. Be concise, helpful, and energetic. Chat so far:\n' + recentHistory }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var reply = (_jRes.text || '') || "Let's keep it moving — what do you need?";
       setMessages(function(m) { return m.concat([{ role: 'assistant', text: reply }]); });
       speakText(reply);
     } catch {

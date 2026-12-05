@@ -79,7 +79,9 @@ export default function AIStoryboardAssistant() {
         .map(function(d) { return '- ' + (d.title || 'Untitled post') + ': ' + d.content; })
         .join('\n');
 
-      var output = await Promise.resolve({ content: '' });
+      var _sbMsg = 'Create a visual storyboard. Brief: ' + (brief.trim() || 'creative livestream segment') + (panel ? '\n\nPanel context:\n' + panel : '') + '. Return ONLY valid JSON: { title, logline, scenes (array of { title, description, shot_type, action, dialogue, duration }) }';
+      var _sbR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: _sbMsg, system: 'You are SeeWhy LIVE Storyboard AI. Respond ONLY with valid JSON object, no markdown fences.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var output; try { output = JSON.parse((_sbR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch (_) { output = { title: 'AI Storyboard', logline: _sbR.text || '', scenes: [{ title: 'Scene 1', description: _sbR.text || '', shot_type: 'Medium', action: 'Opening shot', dialogue: '', duration: '5s' }] }; }
 
       setResult(output);
       toast.success('Storyboard generated.');
