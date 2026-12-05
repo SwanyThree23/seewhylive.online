@@ -233,12 +233,12 @@ function CreatorView({ user }) {
   var qc = useQueryClient();
   var { data: tiers = [] } = useQuery({
     queryKey: ['myTiers', user.id],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/subscriptions/tiers', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!user.id,
   });
   var { data: subs = [] } = useQuery({
     queryKey: ['mySubs', user.id],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/subscriptions?creator_id=' + encodeURIComponent(user.id), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!user.id,
   });
 
@@ -323,12 +323,12 @@ function SubscriberView({ user, creatorId, creatorName }) {
 
   var { data: tiers = [], isLoading } = useQuery({
     queryKey: ['creatorTiers', creatorId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/subscriptions/tiers?creator_id=' + encodeURIComponent(creatorId), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!creatorId,
   });
   var { data: userSubs = [] } = useQuery({
     queryKey: ['userSubs', (user && user.id), creatorId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/subscriptions?user_id=' + encodeURIComponent(user.id) + '&creator_id=' + encodeURIComponent(creatorId), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!(user && user.id) && !!creatorId,
   });
 
@@ -350,16 +350,14 @@ function SubscriberView({ user, creatorId, creatorName }) {
         ? tier.perks
         : [...FEATURE_LABELS.filter(function(f) { return tier[f.key]; }).map(function(f) { return f.label; }), ...(tier.benefits || [])];
 
-      await Promise.resolve({ id: null });
-      if (creatorId) {
-        await Promise.resolve({ id: null }).catch(function() {});
-      }
-      toast.success(`Welcome to ${tier.name}! 🎉`);
-      qc.invalidateQueries(['userSubs']);
-      Promise.allSettled([
-        Promise.resolve({ id: null }),
-        creatorId && Promise.resolve({ id: null }),
-      ]);
+      var r = await fetch(API_BASE + '/subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ creator_id: creatorId, tier_id: tier.id, tier_name: tier.name, price: tier.price }),
+      });
+      if (!r.ok) throw new Error('Subscribe failed');
+      toast.success('Welcome to ' + tier.name + '! 🎉');
+      qc.invalidateQueries({ queryKey: ['userSubs'] });
     } catch {
       toast.error('Subscription failed');
     } finally {
@@ -369,7 +367,11 @@ function SubscriberView({ user, creatorId, creatorName }) {
 
   async function handleCancel(sub) {
     try {
-      await Promise.resolve({ ok: true });
+      var r = await fetch(API_BASE + '/subscriptions/' + encodeURIComponent(sub.id), {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      });
+      if (!r.ok) throw new Error('Cancel failed');
       toast.info('Subscription cancelled');
       qc.invalidateQueries({ queryKey: ['userSubs'] });
     } catch {
@@ -442,7 +444,7 @@ function MySubscriptionsView({ user }) {
   var qc = useQueryClient();
   var { data: subs = [], isLoading } = useQuery({
     queryKey: ['myAllSubs', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/subscriptions?user_id=' + encodeURIComponent(user.id), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!(user && user.id),
   });
 

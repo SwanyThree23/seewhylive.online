@@ -2164,5 +2164,95 @@ router.patch('/merch/items/:itemId/stock', requireAuth, merchRateLimit, function
   }
 });
 
+// ── Creator subscription tiers ──────────────────────────────────────────────
+
+// GET /api/subscriptions/tiers — creator's own tiers (or ?creator_id=X for public view)
+router.get('/subscriptions/tiers', requireAuth, async function(req, res) {
+  try {
+    var creatorId = (req.query.creator_id && String(req.query.creator_id).trim()) || req.user.id;
+    var rows = await db.query(
+      'SELECT id, creator_id, name, price, description, perks, is_featured, sort_order FROM subscription_tiers WHERE creator_id=$1 AND tenant_id=$2 ORDER BY sort_order, price',
+      [creatorId, req.tenantId]
+    );
+    return res.json(rows.rows);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /api/subscriptions/tiers — creator creates a tier
+router.post('/subscriptions/tiers', requireAuth, async function(req, res) {
+  try {
+    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    var name = String(req.body.name || '').slice(0, 60).trim();
+    var price = parseFloat(req.body.price) || 0;
+    if (!name || price < 0) return res.status(400).json({ error: 'name and price required' });
+    var perks = Array.isArray(req.body.perks) ? req.body.perks.slice(0, 20) : [];
+    var result = await db.query(
+      'INSERT INTO subscription_tiers (creator_id, tenant_id, name, price, description, perks, is_featured) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',
+      [req.user.id, req.tenantId, name, price, String(req.body.description || '').slice(0, 300), JSON.stringify(perks), !!req.body.is_featured]
+    );
+    return res.status(201).json(result.rows[0]);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/subscriptions — list subscriptions (?user_id=X, ?creator_id=Y)
+router.get('/subscriptions', requireAuth, async function(req, res) {
+  try {
+    var conditions = ['s.tenant_id=$1'];
+    var vals = [req.tenantId];
+    var idx = 2;
+    if (req.query.creator_id) { conditions.push('s.creator_id=$' + idx++); vals.push(String(req.query.creator_id).trim()); }
+    if (req.query.user_id)    { conditions.push('s.user_id=$' + idx++);    vals.push(String(req.query.user_id).trim()); }
+    if (!req.query.creator_id && !req.query.user_id) { conditions.push('(s.creator_id=$' + idx++ + ' OR s.user_id=$' + idx++ + ')'); vals.push(req.user.id); vals.push(req.user.id); }
+    var rows = await db.query(
+      'SELECT s.id, s.user_id, s.creator_id, s.tier_id, s.tier_name, s.price, s.status, s.start_date, s.end_date, u.display_name AS user_name FROM creator_subscriptions s LEFT JOIN users u ON u.id=s.user_id WHERE ' + conditions.join(' AND ') + ' ORDER BY s.created_at DESC LIMIT 200',
+      vals
+    );
+    return res.json(rows.rows);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /api/subscriptions — subscribe/resubscribe
+router.post('/subscriptions', requireAuth, async function(req, res) {
+  try {
+    var creatorId = String(req.body.creator_id || '').trim();
+    var tierId    = String(req.body.tier_id || '').trim();
+    var tierName  = String(req.body.tier_name || '').slice(0, 60);
+    var price     = parseFloat(req.body.price) || 0;
+    if (!creatorId) return res.status(400).json({ error: 'creator_id required' });
+    var end = new Date(); end.setMonth(end.getMonth() + 1);
+    var result = await db.query(
+      'INSERT INTO creator_subscriptions (user_id, creator_id, tenant_id, tier_id, tier_name, price, status, start_date, end_date) VALUES ($1,$2,$3,$4,$5,$6,$7,NOW(),$8) ON CONFLICT (user_id, creator_id, tenant_id) DO UPDATE SET tier_id=$4, tier_name=$5, price=$6, status=$7, end_date=$8 RETURNING id, status, tier_name',
+      [req.user.id, creatorId, req.tenantId, tierId || null, tierName, price, 'active', end.toISOString()]
+    );
+    return res.status(201).json(result.rows[0]);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// DELETE /api/subscriptions/:id — cancel subscription
+router.delete('/subscriptions/:id', requireAuth, async function(req, res) {
+  try {
+    var id = String(req.params.id || '').trim();
+    if (!id || !ROUTES_UUID_RE.test(id)) return res.status(400).json({ error: 'invalid id' });
+    var result = await db.query(
+      "UPDATE creator_subscriptions SET status='cancelled' WHERE id=$1 AND user_id=$2 AND tenant_id=$3 RETURNING id",
+      [id, req.user.id, req.tenantId]
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'not found' });
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 module.exports = router;
 
