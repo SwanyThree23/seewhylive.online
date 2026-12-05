@@ -212,8 +212,8 @@ export default function AIHub() {
   async function generateAriaMessage() {
     setAriaLoading(true);
     try {
-      var result = await Promise.resolve({ content: '' });
-      setAriaMessage(result.message || '');
+      var _ariaR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Generate a short, hype chat engagement message for a SeeWhy LIVE stream host (1-2 sentences).', system: 'You are ARIA, SeeWhy LIVE stream AI. Reply with only the message text, no quotes.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      setAriaMessage(_ariaR.text || '');
     } catch {
       setAriaMessage('Hey chat, var\'s keep the energy up! Drop a 🔥 if you\'re loving this stream!');
     } finally {
@@ -227,8 +227,9 @@ export default function AIHub() {
       var msgContext = recentRoomMessages.length > 0
         ? recentRoomMessages.map(function(m) { return (m.user_name || 'User') + ': ' + m.content; }).join('\n')
         : '(no recent messages — stream may not be live)';
-      var result = await Promise.resolve({ content: '' });
-      setGuardianResult(Object.assign({}, result, { scanned: recentRoomMessages.length }));
+      var _guardR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Analyze chat messages for policy violations. Messages:\n' + msgContext + '\nReturn ONLY valid JSON: { status ("clean"|"warning"|"alert"), message, blocked, warned }', system: 'You are Guardian AI. Respond ONLY with valid JSON, no markdown fences.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var _guardObj; try { _guardObj = JSON.parse((_guardR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch (_) { _guardObj = { status: 'clean', message: 'Stream is clean.', blocked: 0, warned: 0 }; }
+      setGuardianResult(Object.assign({}, _guardObj, { scanned: recentRoomMessages.length }));
     } catch {
       setGuardianResult({ status: 'clean', message: 'Stream is clean. No violations detected.', blocked: 0, warned: 0, scanned: recentRoomMessages.length });
     } finally {
@@ -239,8 +240,9 @@ export default function AIHub() {
   async function suggestLayout() {
     setDirectorLoading(true);
     try {
-      var result = await Promise.resolve({ content: '' });
-      setDirectorSuggestion(result);
+      var _layoutR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Suggest an optimal panel layout for a SeeWhy LIVE stream. Return ONLY valid JSON: { layout, columns, reason }', system: 'You are Stage Director AI. Respond ONLY with valid JSON object, no markdown fences.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var _layoutObj; try { _layoutObj = JSON.parse((_layoutR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch (_) { _layoutObj = { layout: '2x3 Grid', columns: 3, reason: 'Balanced visibility for all panelists.' }; }
+      setDirectorSuggestion(_layoutObj);
     } catch {
       setDirectorSuggestion({ layout: '2x3 Grid', columns: 3, reason: 'Optimal for 6 participants — balanced visibility for all panelists.' });
     } finally {

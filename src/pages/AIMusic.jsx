@@ -749,7 +749,8 @@ export default function AIMusic() {
     var lyricsField = isInstrumental ? 'null' : '"[Verse 1]\\nlyric line\\nlyric line\\n\\n[Chorus]\\nchorus line\\nchorus line\\n\\n[Verse 2]\\nverse line\\nverse line\\n\\n[Outro]\\noutro line"';
 
     try {
-      var result = await Promise.resolve({ content: '' });
+      var _musicR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Generate a music track: style=' + styleDesc + ', duration=' + durationMins + 'm' + durationSecs + (isInstrumental ? ', instrumental' : ', with lyrics') + '. Prompt: ' + promptText + '. Return ONLY valid JSON: { title, emoji, tags (array), duration (mm:ss string), streamReady (bool), lyrics (string or null) }', system: 'You are SeeWhy LIVE music AI. Respond ONLY with valid JSON object, no markdown fences.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var result = _musicR.text || '';
 
       var data;
       try {
