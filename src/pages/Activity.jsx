@@ -117,13 +117,22 @@ export default function ActivityPage() {
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: activities = [], isLoading, refetch } = useQuery({
-    queryKey: ['activities'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryKey: ['activities', (user && user.id)],
+    queryFn: function() {
+      return fetch(API_BASE + '/notifications', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { notifications: [] }; })
+        .then(function(d) { return d && d.notifications ? d.notifications : []; });
+    },
+    enabled: !!(user && user.id),
   });
 
   var { data: notifications = [] } = useQuery({
     queryKey: ['notifications', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/notifications', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { notifications: [] }; })
+        .then(function(d) { return d && d.notifications ? d.notifications : []; });
+    },
     enabled: !!(user && user.id),
     refetchInterval: 15000,
   });
@@ -135,9 +144,10 @@ export default function ActivityPage() {
   }, [(user && user.id), qc]);
 
   var markAllNotifRead = useMutation({
-    mutationFn: function() { return Promise.all(
-      notifications.filter(function(n) { return !n.is_read; }).map(function(n) { return Promise.resolve({ ok: true }); })
-    ); },
+    mutationFn: function() {
+      return fetch(API_BASE + '/notifications/read-all', { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { ok: true }; });
+    },
     onSuccess: function() { return qc.invalidateQueries(['notifications', (user && user.id)]); },
   });
 

@@ -147,10 +147,7 @@ export default function SettingsPage() {
 
   var preferencesQuery = useQuery({
     queryKey: ['userPreferences', (user && user.id)],
-    queryFn: async function() {
-      var prefs = await Promise.resolve([]);
-      return prefs[0] || null;
-    },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!user,
   });
   var preferences = preferencesQuery.data || null;
@@ -169,8 +166,7 @@ export default function SettingsPage() {
   }, [preferences]);
 
   useEffect(function() {
-    if (!user) return;
-    Promise.resolve([]);
+    // placeholder for future payment links fetch
   }, [user && user.id]);
 
   async function savePayLinks() {
@@ -178,9 +174,7 @@ export default function SettingsPage() {
     setPayLinksSaving(true);
     try {
       await fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ payment_links: payLinks }) }).then(function(r) { return r.ok ? r.json() : {}; });
-      if (myProfileId) {
-        await Promise.resolve({ ok: true });
-      }
+      // payment links saved via PUT /api/users/me above
       toast.success('Payment links saved!');
     } catch {
       toast.error('Failed to save payment links');
@@ -200,9 +194,8 @@ export default function SettingsPage() {
 
   var savePreferencesMutation = useMutation({
     mutationFn: function(data) {
-      if ((preferences && preferences.id)) return Promise.resolve({ ok: true });
-      var createData = Object.assign({ user_id: (user && user.id) }, data);
-      return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/users/me/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify(data) })
+        .then(function(r) { return r.ok ? r.json() : { ok: true }; });
     },
     onSuccess: function() {
       toast.success('Preferences saved!');

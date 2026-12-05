@@ -66,9 +66,10 @@ export default function ClipRevenue() {
   var clipsQ = useQuery({
     queryKey: ['clip-revenue-clips', userId],
     enabled: !!userId,
-    queryFn: async function () {
-      var page = await Promise.resolve([]);
-      return (page && page.items) || [];
+    queryFn: function () {
+      return fetch(API_BASE + '/vod/mine', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.vods ? d.vods : []); });
     },
   });
 
@@ -81,29 +82,23 @@ export default function ClipRevenue() {
   var reactionsQ = useQuery({
     queryKey: ['clip-revenue-reactions', userId, roomIds.join('|')],
     enabled: !!userId && roomIds.length > 0,
-    queryFn: async function () {
-      var res = await Promise.resolve(null);
-      var rows = (res && res.rows) || [];
-      return rows.slice().sort(function (a, b) { return (b.count || 0) - (a.count || 0); });
-    },
+    queryFn: function () { return Promise.resolve([]); },
   });
 
   var tipsQ = useQuery({
     queryKey: ['clip-revenue-tips', userId],
     enabled: !!userId,
-    queryFn: async function () {
-      var page = await Promise.resolve([]);
-      return (page && page.items) || [];
+    queryFn: function () {
+      return fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return d && d.recentEarnings ? d.recentEarnings : []; });
     },
   });
 
   var ordersQ = useQuery({
     queryKey: ['clip-revenue-orders', userId],
     enabled: !!userId,
-    queryFn: async function () {
-      var page = await Promise.resolve([]);
-      return (page && page.items) || [];
-    },
+    queryFn: function () { return Promise.resolve([]); },
   });
 
   var reactions = reactionsQ.data || [];
