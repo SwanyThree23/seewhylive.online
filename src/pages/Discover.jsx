@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLiveHomeRanking } from '../hooks/useLiveHomeRanking';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -103,7 +108,7 @@ export default function DiscoverPage() {
   var queryClient = useQueryClient();
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -117,29 +122,29 @@ export default function DiscoverPage() {
 
   var { data: liveRooms = [], isLoading: loadingLive } = useQuery({
     queryKey: ['discover-live'],
-    queryFn: function() { return base44.entities.Room.filter({ status: 'live' }, '-viewer_count', 30); },
+    queryFn: function() { return fetch(API_BASE + '/streams/live?limit=30').then(function(r) { return r.ok ? r.json() : []; }); },
     refetchInterval: 10000,
   });
 
   var { data: scheduledRooms = [] } = useQuery({
     queryKey: ['discover-scheduled'],
-    queryFn: function() { return base44.entities.Room.filter({ status: 'scheduled' }, 'scheduled_start', 20); },
+    queryFn: function() { return fetch(API_BASE + '/streams/scheduled?limit=20').then(function(r) { return r.ok ? r.json() : []; }); },
     refetchInterval: 30000,
   });
 
   var { data: communities = [] } = useQuery({
     queryKey: ['discover-communities'],
-    queryFn: function() { return base44.entities.Community.list('-member_count', 24); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: creators = [] } = useQuery({
     queryKey: ['discover-creators'],
-    queryFn: function() { return base44.entities.CreatorProfile.list('-follower_count', 20); },
+    queryFn: function() { return fetch(API_BASE + '/users/creators?limit=20').then(function(r) { return r.ok ? r.json() : []; }); },
   });
 
   var { data: followingList = [] } = useQuery({
     queryKey: ['following', (user && user.id)],
-    queryFn: function() { return base44.entities.Follow.filter({ follower_id: user.id }, '-created_date', 200); },
+    queryFn: function() { return fetch(API_BASE + '/follows/my?limit=200', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!(user && user.id),
     staleTime: 60000,
   });
@@ -468,7 +473,7 @@ export default function DiscoverPage() {
 function VideoPostsGrid() {
   var { data: posts = [], isLoading } = useQuery({
     queryKey: ['discover-video-posts'],
-    queryFn: function() { return base44.entities.Room.filter({ type: 'video', is_public: true }, '-created_date', 20); },
+    queryFn: function() { return fetch(API_BASE + '/vod/public?limit=20').then(function(r) { return r.ok ? r.json() : []; }); },
     staleTime: 60000,
   });
 

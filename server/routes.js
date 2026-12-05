@@ -406,6 +406,63 @@ router.get('/streams/my-live', requireAuth, async function(req, res) {
   }
 });
 
+// GET /api/streams/live — all currently-live streams for the platform (discovery)
+router.get('/streams/live', async function(req, res) {
+  try {
+    var limit = Math.min(parseInt(req.query.limit, 10) || 50, 100);
+    var rows = await db.query(
+      'SELECT id, title, status, viewer_count, peak_viewers, is_live, started_at, category, creator_id, tenant_id FROM streams WHERE is_live = true ORDER BY viewer_count DESC LIMIT $1',
+      [limit]
+    );
+    return res.json(rows.rows);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/streams/scheduled — upcoming scheduled streams from SQLite schedules table
+router.get('/streams/scheduled', function(req, res) {
+  try {
+    var limit = Math.min(parseInt(req.query.limit, 10) || 20, 50);
+    var now = Date.now();
+    var sdb = getRoutesDb();
+    var rows = sdb.prepare(
+      'SELECT id, title, category, desc, scheduled_at, creator_id FROM schedules WHERE scheduled_at > ? ORDER BY scheduled_at ASC LIMIT ?'
+    ).all(now, limit);
+    return res.json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/users/creators — top creators by follower count
+router.get('/users/creators', async function(req, res) {
+  try {
+    var limit = Math.min(parseInt(req.query.limit, 10) || 20, 50);
+    var rows = await db.query(
+      'SELECT id, username, display_name, avatar_url, bio, follower_count FROM users WHERE account_type IN (\'host\', \'owner\') ORDER BY follower_count DESC NULLS LAST LIMIT $1',
+      [limit]
+    );
+    return res.json(rows.rows);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/follows/my — IDs/details of creators the authenticated user follows
+router.get('/follows/my', requireAuth, async function(req, res) {
+  try {
+    var limit = Math.min(parseInt(req.query.limit, 10) || 200, 500);
+    var rows = await db.query(
+      'SELECT f.following_id, u.username, u.display_name, u.avatar_url FROM follows f LEFT JOIN users u ON u.id = f.following_id WHERE f.follower_id = $1 ORDER BY f.created_at DESC LIMIT $2',
+      [req.user.id, limit]
+    );
+    return res.json(rows.rows);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // ─── ANALYTICS routes ─────────────────────────────────────────────────────────
 
 router.get('/creator/analytics', requireAuth, function(req, res) {
