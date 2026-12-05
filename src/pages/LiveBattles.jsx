@@ -136,9 +136,11 @@ export default function LiveBattles() {
 
   var { data: battles = [], isLoading } = useQuery({
     queryKey: ['battles', filter],
-    queryFn: function() { return filter === 'all'; }
-      ? Promise.resolve([])
-      : Promise.resolve([]),
+    queryFn: function() {
+      return fetch(API_BASE + '/battles/active', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.battles ? d.battles : (d && d.battle ? [d.battle] : [])); });
+    },
     refetchInterval: 10000,
   });
 

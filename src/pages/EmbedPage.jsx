@@ -133,7 +133,9 @@ export default function EmbedPage() {
   // ── Room fetch ────────────────────────────────────────────────────────────
   useEffect(function() {
     if (!roomId) { setError(true); setLoading(false); return; }
-    Promise.resolve([])
+    fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(d) { setRoom(d); })
       .finally(function() { return setLoading(false); });
   }, [roomId]);
 
