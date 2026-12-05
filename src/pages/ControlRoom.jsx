@@ -480,12 +480,16 @@ export default function ControlRoomPage() {
   useEffect(function() { setPeakViewers(function(prev) { return Math.max(prev, viewerCount); }); }, [viewerCount]);
 
   var toggleDest = useMutation({
-    mutationFn: function(dest) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(dest) {
+      return fetch(API_BASE + '/fanout-stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_id: dest.stream_id || dest.id }) }).then(function(r) { return r.ok ? r.json() : {}; });
+    },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['cr-rtmp', (user && user.id)] }); },
     onError: function() { return toast.error('Action failed.'); },
   });
   var reconnectDest = useMutation({
-    mutationFn: function(dest) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(dest) {
+      return fetch(API_BASE + '/fanout-stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_id: dest.stream_id || dest.id }) }).then(function(r) { return r.ok ? r.json() : {}; });
+    },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['cr-rtmp', (user && user.id)] }); toast.success('Reconnecting…'); },
     onError: function() { return toast.error('Action failed.'); },
   });
@@ -517,7 +521,7 @@ export default function ControlRoomPage() {
       setShowEndModal(false);
       toast.success('Stream ended.');
       if ((user && user.id)) {
-        Promise.resolve({ id: null }).catch(function() {});
+        fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Stream ended.' }) }).catch(function() {});
       }
     },
     onError: function() { return toast.error('Action failed.'); },
@@ -775,7 +779,7 @@ export default function ControlRoomPage() {
       {roomId && <AutomatedHighlightReels streamSession={{room_id: roomId}} />}
       {roomId && <PerformanceDashboard roomId={roomId} sessionId={roomId} />}
       <StreamHealthDashboard isLive={roomId != null} />
-      {<LowerThirdsBanner onBannerChange={function(b) { if (roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
+      {<LowerThirdsBanner onBannerChange={function(b) { if (roomId) fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: b.text }) }).catch(function() {}); }} />}
       {<SceneSwitcher activeScene={activeScene} onSceneChange={function(s) { setActiveScene(s); if ((s === 'screen' || s === 'pip') && !isSharing) handleStartShare(null); else if (s === 'camera' && isSharing) handleStopShare(); }} />}
       <NotificationHub />
       {<SoundboardWidget isVisible={true} />}
@@ -806,7 +810,7 @@ export default function ControlRoomPage() {
       {(user && user.id) && <LoyaltyBadge userId={user.id} creatorId={(user && user.id)} />}
       {roomId && <GuestGrid participants={participants} isHost={true} onInvite={function() { navigator.clipboard.writeText(window.location.href).then(function() { toast.success('Invite link copied!'); }).catch(function() {}); }} hostId={(user && user.id)} speakingIds={speakingIds} />}
       {roomId && <EnhancedRoomControls isHost={true} roomData={room} micMuted={!audioEnabled} onMicToggle={toggleAudio} onAudioSettingsChange={function(s) { if (s.noiseSuppression !== undefined) setNoiseSupp(s.noiseSuppression); if (s.echoCancellation !== undefined) setEchoCan(s.echoCancellation); }} />}
-      <CollabPlaylist isHost={true} currentUser={user} onPlayVideo={function(url) { if (roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />
+      <CollabPlaylist isHost={true} currentUser={user} onPlayVideo={function(url) { if (roomId) fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ video_url: url }) }).catch(function() {}); }} />
       <YouTubeDiscovery />
       <ActivitySidebar isOpen={showActivitySidebar} onClose={function() { setShowActivitySidebar(false); }} />
       {showGlobalSearch && <GlobalSearch onClose={function() { setShowGlobalSearch(false); }} />}
@@ -827,7 +831,7 @@ export default function ControlRoomPage() {
       {<PKBattleSoundboard battleId={roomId} isBattleActive={roomId != null} />}
       <PanelMusicPlayer />
       {roomId && <PollLaunchBar roomId={roomId} hostId={(user && user.id)} activePoll={activePoll} isHost={true} />}
-      {room && <PreStreamCountdown room={room} currentUser={user} onGoLive={function() { if (roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
+      {room && <PreStreamCountdown room={room} currentUser={user} onGoLive={function() { if (roomId) fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ playback_state: 'playing' }) }).catch(function() {}); }} />}
       <PrivatePanel isHost={true} currentUser={user} />
       {roomId && <StreamChatbot roomId={roomId} isHost={true} elapsedSeconds={elapsed} hostName={(user && user.full_name) || ''} room={room} />}
       {roomId && <StreamEventBus roomId={roomId} isHost={true} sessionId={roomId} onViewerUpdate={setViewerCount} onTipReceived={function(msg) { setTipTotal(function(t) { return t + Math.floor((msg && msg.tip_amount) || 0); }); }} onMessageReceived={function(msg) { setLastChatMsg((msg && msg.content) || null); }} />}
@@ -863,7 +867,7 @@ export default function ControlRoomPage() {
       {roomId && (user && user.id) && <ClipCreator roomId={roomId} creatorId={user.id} streamTitle={(room && room.title) || ''} elapsedSeconds={elapsed} currentUser={user} />}
       {roomId && (user && user.id) && <StreamHighlightCapture roomId={roomId} sessionId={roomId} creatorId={user.id} elapsedSeconds={elapsed} isHost={true} />}
       {roomId && <QuickPollLauncher roomId={roomId} hostId={(user && user.id)} isHost={true} triggerOpen={pollTick} />}
-      {room && <RoomBrandingEditor roomData={room} onBrandingChange={function(b) { if ((room && room.id)) Promise.resolve({ ok: true }); }} isHost={true} />}
+      {room && <RoomBrandingEditor roomData={room} onBrandingChange={function(b) { if ((room && room.id)) fetch(API_BASE + '/streams/' + encodeURIComponent(room.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: b.title }) }).catch(function() {}); }} isHost={true} />}
       {/* Creator Studios */}
       <div style={{ margin: '0 0 16px', padding: 16, borderRadius: 16, border: '1px solid rgba(123,45,139,0.22)', background: 'rgba(13,6,24,0.5)' }}>
         <p style={{ fontSize: 11, fontWeight: 900, fontFamily: 'Barlow Condensed, sans-serif', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(176,102,204,0.7)', marginBottom: 12 }}>Creator Studios</p>
