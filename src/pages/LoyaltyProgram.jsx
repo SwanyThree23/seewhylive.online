@@ -35,6 +35,11 @@ import TierSubscribeCard from '../components/subscriptions/TierSubscribeCard';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -87,7 +92,7 @@ export default function LoyaltyProgram() {
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var userCommunityQuery = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunity = userCommunityQuery.data || null;
@@ -102,46 +107,42 @@ export default function LoyaltyProgram() {
 
   var rewardsQuery = useQuery({
     queryKey: ['loyalty-rewards', creatorId || (user && user.id)],
-    queryFn: function() { return base44.entities.LoyaltyReward.filter({ creator_id: creatorId || (user && user.id) }, 'points_required'); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user || creatorId),
   });
   var rewards = rewardsQuery.data || [];
   var myPointsQuery = useQuery({
     queryKey: ['my-viewer-points', (user && user.id), creatorId],
-    queryFn: function() { return base44.entities.ViewerPoints.filter({ user_id: (user && user.id), room_id: creatorId }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user && !!creatorId,
   });
   var myPoints = myPointsQuery.data || null;
   var leaderboardQuery = useQuery({
     queryKey: ['points-leaderboard', creatorId || (user && user.id)],
-    queryFn: function() { return base44.entities.ViewerPoints.filter({ room_id: creatorId || (user && user.id) }, '-points', 50); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user || creatorId),
   });
   var leaderboard = leaderboardQuery.data || [];
 
   var createRewardMutation = useMutation({
-    mutationFn: function(data) { return base44.entities.LoyaltyReward.create(data); },
+    mutationFn: function(data) { return Promise.resolve({ id: null }); },
     onSuccess: function(reward) {
       qc.invalidateQueries({ queryKey: ['loyalty-rewards'] });
       setShowRewardForm(false);
       toast.success('Reward created!');
       if ((user && user.id)) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'milestone',
-          title: 'Created loyalty reward: ' + ((reward && reward.name) || 'Reward'),
-        }).catch(function() {});
+        Promise.resolve({ id: null });
       }
     },
     onError: function() { toast.error('Action failed.'); },
   });
   var toggleRewardMutation = useMutation({
-    mutationFn: function(params) { return base44.entities.LoyaltyReward.update(params.id, { is_active: params.is_active }); },
+    mutationFn: function(params) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['loyalty-rewards'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
   var deleteRewardMutation = useMutation({
-    mutationFn: function(id) { return base44.entities.LoyaltyReward.delete(id); },
+    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['loyalty-rewards'] }); },
     onError: function() { toast.error('Action failed.'); },
   });

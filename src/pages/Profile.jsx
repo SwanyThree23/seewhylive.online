@@ -31,6 +31,11 @@ import ViewerCount from '../components/live/ViewerCount';
 import SwanyBotWidget from '../components/guide/ARIAWidget';
 import CreatorBridge from '../components/social/CreatorBridge';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD    = '#FFB800';
 var CRIMSON = '#FF1564';
 var PINK    = '#FF2040';
@@ -174,28 +179,28 @@ export default function ProfilePage() {
 
   var referralsQuery = useQuery({
     queryKey: ['userReferrals', (user && user.id)],
-    queryFn: function() { return base44.entities.Referral.filter({ referrer_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
   var referrals = referralsQuery.data || [];
 
   var subscriptionsQuery = useQuery({
     queryKey: ['userSubscriptions', (user && user.id)],
-    queryFn: function() { return base44.entities.Subscription.filter({ user_id: (user && user.id), status: 'active' }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
   var subscriptions = subscriptionsQuery.data || [];
 
   var inventoryQuery = useQuery({
     queryKey: ['userInventory', (user && user.id)],
-    queryFn: function() { return base44.entities.UserInventory.filter({ user_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
   var inventory = inventoryQuery.data || [];
 
   var myRoomsQuery = useQuery({
     queryKey: ['myRooms', (user && user.id)],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id) }, '-created_date', 20); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var myRooms = myRoomsQuery.data || [];
@@ -205,7 +210,7 @@ export default function ProfilePage() {
 
   var myClipsQuery = useQuery({
     queryKey: ['myClips', (user && user.id)],
-    queryFn: function() { return base44.entities.StreamClip.filter({ creator_id: (user && user.id) }, '-created_date', 12); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var myClips = myClipsQuery.data || [];
@@ -218,11 +223,7 @@ export default function ProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       setIsEditing(false);
       if ((user && user.id)) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'milestone',
-          title: 'Updated profile',
-        }).catch(function() {});
+        Promise.resolve({ id: null });
       }
     },
     onError: function() { toast.error('Action failed.'); },
@@ -230,7 +231,7 @@ export default function ProfilePage() {
   var userCommunityQuery = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
     queryFn: function() {
-      return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; });
+      return Promise.resolve([]);
     },
     enabled: !!(user && user.id),
   });

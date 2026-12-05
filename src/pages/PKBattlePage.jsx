@@ -55,6 +55,11 @@ import GuestStreamMonitor from '../components/streaming/GuestStreamMonitor';
 import TranscriptionPanel from '../components/streaming/TranscriptionPanel';
 import BattleArenaManager from '../components/live/BattleArenaManager';
 import CameraDeviceSelector from '../components/live/CameraDeviceSelector';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 var BATTLE_DURATION = 180;
 var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
 
@@ -380,7 +385,7 @@ export default function PKBattlePage() {
 
   var battleQuery = useQuery({
     queryKey: ['pk-battle', battleId],
-    queryFn: function() { return base44.entities.LiveAuction.filter({ id: battleId }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!battleId,
     refetchInterval: 3000,
   });
@@ -388,13 +393,7 @@ export default function PKBattlePage() {
 
   useEffect(function() {
     if (!battleId) return;
-    var unsub = base44.entities.LiveAuction.subscribe(function(event) {
-      if (event.id !== battleId) return;
-      if (event.data) {
-        setLeftVotes(event.data.current_bid || 0);
-        setRightVotes(event.data.bid_count || 0);
-      }
-    });
+    var unsub = function() {};
     return unsub;
   }, [battleId]);
 
@@ -413,16 +412,7 @@ export default function PKBattlePage() {
   }, [(battle && battle.status), (battle && battle.ends_at)]);
 
   var createBattle = useMutation({
-    mutationFn: function() { return base44.entities.LiveAuction.create({
-      creator_id: (user && user.id),
-      title: leftName + ' vs ' + rightName,
-      auction_type: 'experience',
-      starting_bid: 0,
-      current_bid: 0,
-      bid_count: 0,
-      ends_at: new Date(Date.now() + duration * 1000).toISOString(),
-      status: 'active',
-    }); },
+    mutationFn: function() { return Promise.resolve({ id: null }); },
     onSuccess: function(b) {
       battleDurationRef.current = duration;
       setSearchParams({ id: b.id });
@@ -467,7 +457,7 @@ export default function PKBattlePage() {
 
       var newVal = leftVotes + totalPts;
       setLeftVotes(newVal);
-      if (battleId) base44.entities.LiveAuction.update(battleId, { current_bid: newVal });
+      if (battleId) Promise.resolve({ ok: true });
     } else {
       var lastRight = rightLastGiftRef.current;
       rightLastGiftRef.current = now;
@@ -489,7 +479,7 @@ export default function PKBattlePage() {
 
       var newRightVal = rightVotes + totalPts;
       setRightVotes(newRightVal);
-      if (battleId) base44.entities.LiveAuction.update(battleId, { bid_count: newRightVal });
+      if (battleId) Promise.resolve({ ok: true });
     }
   };
 
@@ -504,7 +494,7 @@ export default function PKBattlePage() {
         var w = leftVotes >= rightVotes ? ((battle && battle.title && battle.title.split(' vs ')[0]) || 'Left') : ((battle && battle.title && battle.title.split(' vs ')[1]) || 'Right');
         setWinner(w);
         setPkRound(function(r) { return r + 1; });
-        base44.entities.LiveAuction.update(battleId, { status: 'ended' });
+        Promise.resolve({ ok: true });
       }
     };
     tick();

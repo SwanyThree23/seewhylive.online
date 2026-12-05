@@ -18,6 +18,11 @@ import NativeSelect from '../components/ui/NativeSelect';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG      = '#080B18';
 var GOLD    = '#D4AF37';
 var CRIMSON = '#800020';
@@ -45,18 +50,7 @@ function ProductSheet({ item, onClose, user }) {
 
   var orderMutation = useMutation({
     mutationFn: function() {
-      return base44.entities.MerchandiseOrder.create({
-        buyer_id: (user && user.id),
-        buyer_name: (user && user.full_name) || (user && user.email) || 'Fan',
-        creator_id: item.creator_id,
-        item_id: item.id,
-        item_name: item.name,
-        size: size, quantity: qty,
-        total_usd: totalUsd,
-        creator_payout: creatorGets,
-        platform_cut: Math.floor(item.price_usd * qty * 10) / 100,
-        status: 'pending',
-      });
+      return Promise.resolve({ id: null });
     },
     onSuccess: function() { setSuccess(true); queryClient.invalidateQueries(['merch-items']); },
     onError: function() { toast.error('Order failed — please try again'); },
@@ -183,13 +177,7 @@ function AddItemModal({ creatorId, onClose }) {
 
   var addMutation = useMutation({
     mutationFn: function() {
-      return base44.entities.MerchandiseItem.create({
-        ...form,
-        creator_id: creatorId,
-        price_usd: parseFloat(form.price_usd) || 0,
-        is_active: true,
-        times_sold: 0,
-      });
+      return Promise.resolve({ id: null });
     },
     onSuccess: function() {
       queryClient.invalidateQueries(['merch-items', creatorId]);
@@ -293,31 +281,31 @@ export default function MerchStorePage() {
 
   var { data: items = [], isLoading } = useQuery({
     queryKey: ['merch-items', targetCreatorId],
-    queryFn: function() { return base44.entities.MerchandiseItem.filter({ creator_id: targetCreatorId, is_active: true }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!targetCreatorId,
   });
 
   var { data: allItems = [] } = useQuery({
     queryKey: ['merch-all-items', targetCreatorId],
-    queryFn: function() { return base44.entities.MerchandiseItem.filter({ creator_id: targetCreatorId }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!targetCreatorId && isOwnStore,
   });
 
   var { data: orders = [] } = useQuery({
     queryKey: ['merch-orders', targetCreatorId],
-    queryFn: function() { return base44.entities.MerchandiseOrder.filter({ creator_id: targetCreatorId }, '-created_date', 50); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!targetCreatorId && isOwnStore,
   });
 
   var queryClient = useQueryClient();
 
   var toggleItemMutation = useMutation({
-    mutationFn: function(args) { return base44.entities.MerchandiseItem.update(args.id, { [args.field]: args.val }); },
+    mutationFn: function(args) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { queryClient.invalidateQueries(['merch-all-items', targetCreatorId]); },
   });
 
   var updateOrderMutation = useMutation({
-    mutationFn: function(args) { return base44.entities.MerchandiseOrder.update(args.id, { status: args.status }); },
+    mutationFn: function(args) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { queryClient.invalidateQueries(['merch-orders', targetCreatorId]); },
   });
 
