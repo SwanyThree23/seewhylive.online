@@ -475,14 +475,21 @@ export default function WatchPartyPage() {
 
   var { data: party } = useQuery({
     queryKey: ['watchparty', partyId],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!partyId,
     refetchInterval: 30000,
   });
 
   var { data: members = [] } = useQuery({
     queryKey: ['watchparty-members', partyId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(partyId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.participants ? d.participants : []); });
+    },
     enabled: !!partyId,
   });
   useEffect(function() { setPeakViewers(function(prev) { return Math.max(prev, members.length); }); }, [members.length]);
@@ -496,7 +503,11 @@ export default function WatchPartyPage() {
 
   var { data: activeBattle } = useQuery({
     queryKey: ['pk-battle-active', partyId],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/battles/active', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(d) { return (d && d.battle) ? d.battle : (Array.isArray(d) ? (d[0] || null) : null); });
+    },
     enabled: !!partyId,
     refetchInterval: 3000,
   });
