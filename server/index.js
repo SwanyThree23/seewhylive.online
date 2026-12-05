@@ -699,6 +699,7 @@ app.use('/api/n8n', n8nRouter);
 
 var outboundWebhooksRouter = require('./routes/outboundWebhooks');
 app.use('/api/outbound-webhooks', outboundWebhooksRouter);
+app.use('/api/integrations/chatter', require('./routes/chatterWebhook'));
 var webhookService = require('./services/webhookService');
 var webhooks       = require('./lib/webhooks');
 
