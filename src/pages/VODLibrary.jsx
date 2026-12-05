@@ -2,6 +2,11 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 import { Film, Scissors, Archive, BookOpen, Sparkles, Play, Eye } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
@@ -56,43 +61,19 @@ export default function VODLibraryPage() {
   });
   var user = userQuery.data || null;
 
-  var roomQuery = useQuery({
-    queryKey: ['activeRoom', (user && user.id)],
-    queryFn: function() {
-      return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; });
-    },
-    enabled: !!(user && user.id),
-    refetchInterval: 30000,
-  });
-  var activeRoom = roomQuery.data || null;
-  var activeRoomId = (activeRoom && activeRoom.id) || null;
-  var roomId = activeRoomId;
-
-  var statsQuery = useQuery({
-    queryKey: ['vodStats', (user && user.id)],
-    queryFn: async function() {
-      if (!(user && user.id)) return { vods: 0, clips: 0, totalViews: 0, highlights: 0 };
-      var results = await Promise.all([
-        base44.entities.VODVideo.filter({ creator_id: user.id }),
-        base44.entities.StreamClip.filter({ creator_id: user.id }),
-      ]);
-      var vods = results[0];
-      var clips = results[1];
-      var highlights = [];
-      var totalViews = (vods || []).reduce(function(s, v) { return s + (v.views || 0); }, 0)
-        + (clips || []).reduce(function(s, c) { return s + (c.view_count || 0); }, 0);
-      return { vods: (vods && vods.length) || 0, clips: (clips && clips.length) || 0, totalViews: totalViews, highlights: (highlights && highlights.length) || 0 };
-    },
-    enabled: !!(user && user.id),
-  });
-  var stats = statsQuery.data || null;
+  var activeRoomId = null;
 
   var myVODsQuery = useQuery({
     queryKey: ['myVODs', (user && user.id)],
-    queryFn: function() { return base44.entities.VODVideo.filter({ creator_id: user.id }); },
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/mine', {
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!(user && user.id),
   });
   var myVODs = myVODsQuery.data || [];
+  var totalViews = myVODs.reduce(function(s, v) { return s + (v.view_count || 0); }, 0);
 
   var TABS = [
     { id: 'library',    icon: <Film className="w-3.5 h-3.5" />,     label: 'Library' },
@@ -119,10 +100,10 @@ export default function VODLibraryPage() {
         {/* Stats row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
           {[
-            { label: 'VODs', value: (stats && stats.vods) || 0, color: GOLD },
-            { label: 'Clips', value: (stats && stats.clips) || 0, color: '#D4854A' },
-            { label: 'AI Highlights', value: (stats && stats.highlights) || 0, color: '#6DBF7E' },
-            { label: 'Total Views', value: ((stats && stats.totalViews) || 0).toLocaleString(), color: GOLD },
+            { label: 'VODs', value: myVODs.length, color: GOLD },
+            { label: 'Clips', value: 0, color: '#D4854A' },
+            { label: 'AI Highlights', value: 0, color: '#6DBF7E' },
+            { label: 'Total Views', value: totalViews.toLocaleString(), color: GOLD },
           ].map(function(stat) {
             var label = stat.label; var value = stat.value; var color = stat.color;
             return (
@@ -163,9 +144,11 @@ export default function VODLibraryPage() {
                 onTrim={function() { setSelectedForTrim(v); }}
                 onChapters={function() { setSelectedForChapters(v); }}
                 onPublish={function() {
-                  base44.entities.VODVideo.update(v.id, { status: 'published' })
-                    .then(function() { queryClient.invalidateQueries({ queryKey: ['myVODs', (user && user.id)] }); })
-                    .catch(function() {});
+                  fetch(API_BASE + '/vod/' + v.id, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+                    body: JSON.stringify({ is_public: true }),
+                  }).then(function() { queryClient.invalidateQueries({ queryKey: ['myVODs', (user && user.id)] }); }).catch(function() {});
                 }}
               />
             ); })}
@@ -195,10 +178,12 @@ export default function VODLibraryPage() {
                     disabled={editSaving}
                     onClick={function() {
                       setEditSaving(true);
-                      base44.entities.VODVideo.update(selectedForEdit.id, { title: editTitle, description: editDesc })
-                        .then(function() { queryClient.invalidateQueries({ queryKey: ['myVODs', (user && user.id)] }); setSelectedForEdit(null); })
-                        .catch(function() {})
-                        .finally(function() { setEditSaving(false); });
+                      fetch(API_BASE + '/vod/' + selectedForEdit.id, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+                        body: JSON.stringify({ title: editTitle, description: editDesc }),
+                      }).then(function() { queryClient.invalidateQueries({ queryKey: ['myVODs', (user && user.id)] }); setSelectedForEdit(null); })
+                        .catch(function() {}).finally(function() { setEditSaving(false); });
                     }}
                     style={{ padding: '6px 16px', borderRadius: 8, background: G, color: '#000', fontSize: 12, fontWeight: 700, cursor: editSaving ? 'not-allowed' : 'pointer', opacity: editSaving ? 0.6 : 1, border: 'none' }}
                   >{editSaving ? 'Saving…' : 'Save'}</button>
