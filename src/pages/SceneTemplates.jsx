@@ -294,7 +294,13 @@ function CreateForm({ userId, onSuccess }) {
   var [selectedBase, setBase] = useState('single');
 
   var { mutate: save, isPending } = useMutation({
-    mutationFn: function() { return Promise.resolve({ id: null }); },
+    mutationFn: function() {
+      return fetch(API_BASE + '/scene-templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ name: name, description: description, base_layout: selectedBase, elements: [] }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
+    },
     onSuccess: function(template) {
       toast.success('Template saved!');
       qc.invalidateQueries({ queryKey: ['scene-templates', userId] });
@@ -302,7 +308,11 @@ function CreateForm({ userId, onSuccess }) {
       setDesc('');
       setBase('single');
       if (userId) {
-        Promise.resolve({ id: null });
+        fetch(API_BASE + '/notifications/broadcast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ message: 'Scene template saved: ' + name }),
+        }).catch(function() {});
       }
       if (onSuccess) onSuccess();
     },
@@ -523,12 +533,20 @@ export default function SceneTemplates() {
 
   var { data: customTemplates = [], isLoading: loadingCustom } = useQuery({
     queryKey: ['scene-templates', (user && user.id)],
-    queryFn:  function() { return Promise.resolve([]); },
+    queryFn:  function() {
+      return fetch(API_BASE + '/scene-templates', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled:  !!(user && user.id),
   });
 
   var { mutate: deleteTemplate } = useMutation({
-    mutationFn: function(tpl) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(tpl) {
+      return fetch(API_BASE + '/scene-templates/' + encodeURIComponent(tpl.id), {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : {}; });
+    },
     onSuccess: function() {
       toast.success('Template deleted');
       qc.invalidateQueries({ queryKey: ['scene-templates', (user && user.id)] });
@@ -537,7 +555,16 @@ export default function SceneTemplates() {
   });
 
   var { mutate: updateTemplate, isPending: isUpdating } = useMutation({
-    mutationFn: function({ id, ...fields }) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(args) {
+      var id = args.id;
+      var fields = Object.assign({}, args);
+      delete fields.id;
+      return fetch(API_BASE + '/scene-templates/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify(fields),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
+    },
     onSuccess: function() {
       toast.success('Template updated');
       qc.invalidateQueries(['scene-templates', (user && user.id)]);

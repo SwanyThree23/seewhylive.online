@@ -586,6 +586,79 @@ router.patch('/overlays/:id/activate', requireAuth, function(req, res) {
   }
 });
 
+// ─── SCENE TEMPLATES (SQLite-backed) ─────────────────────────────────────────
+
+function initSceneTemplatesTable(sdb) {
+  sdb.prepare('CREATE TABLE IF NOT EXISTS scene_templates (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT DEFAULT \'\', base_layout TEXT DEFAULT \'single\', elements TEXT DEFAULT \'[]\', is_active INTEGER DEFAULT 0, created_at INTEGER DEFAULT 0)').run();
+}
+
+router.get('/scene-templates', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initSceneTemplatesTable(sdb);
+    var rows = sdb.prepare('SELECT id, creator_id, name, description, base_layout, elements, is_active, created_at FROM scene_templates WHERE creator_id = ? ORDER BY created_at DESC LIMIT 50').all(req.user.id);
+    rows = rows.map(function(r) {
+      var el; try { el = JSON.parse(r.elements); } catch (_) { el = []; }
+      return Object.assign({}, r, { elements: el, is_active: !!r.is_active });
+    });
+    return res.json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.post('/scene-templates', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initSceneTemplatesTable(sdb);
+    var id = require('crypto').randomUUID();
+    var name = String(req.body.name || 'Untitled').slice(0, 80);
+    var description = String(req.body.description || '').slice(0, 300);
+    var baseLayout = String(req.body.base_layout || 'single').slice(0, 40);
+    var elements = JSON.stringify(Array.isArray(req.body.elements) ? req.body.elements : []);
+    sdb.prepare('INSERT INTO scene_templates (id, creator_id, name, description, base_layout, elements, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)').run(id, req.user.id, name, description, baseLayout, elements, Date.now());
+    return res.json({ ok: true, id: id, name: name });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.patch('/scene-templates/:id', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initSceneTemplatesTable(sdb);
+    var id = req.params.id;
+    if (!id || id.length > 128) return res.status(400).json({ error: 'invalid id' });
+    var existing = sdb.prepare('SELECT id FROM scene_templates WHERE id = ? AND creator_id = ?').get(id, req.user.id);
+    if (!existing) return res.status(404).json({ error: 'not found' });
+    var updates = [];
+    var args = [];
+    if (typeof req.body.name === 'string') { updates.push('name = ?'); args.push(req.body.name.slice(0, 80)); }
+    if (typeof req.body.description === 'string') { updates.push('description = ?'); args.push(req.body.description.slice(0, 300)); }
+    if (Array.isArray(req.body.elements)) { updates.push('elements = ?'); args.push(JSON.stringify(req.body.elements)); }
+    if (!updates.length) return res.status(400).json({ error: 'nothing to update' });
+    args.push(id); args.push(req.user.id);
+    var stmt = sdb.prepare('UPDATE scene_templates SET ' + updates.join(', ') + ' WHERE id = ? AND creator_id = ?');
+    stmt.run.apply(stmt, args);
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.delete('/scene-templates/:id', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initSceneTemplatesTable(sdb);
+    var id = req.params.id;
+    if (!id || id.length > 128) return res.status(400).json({ error: 'invalid id' });
+    sdb.prepare('DELETE FROM scene_templates WHERE id = ? AND creator_id = ?').run(id, req.user.id);
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // ─── ADMIN USER MANAGEMENT ────────────────────────────────────────────────────
 
 router.get('/admin/users', requireAuth, async function(req, res) {
