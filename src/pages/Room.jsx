@@ -462,37 +462,29 @@ export default function RoomPage() {
 
   var joinRoomMutation = useMutation({
     mutationFn: async function() {
-      var existingParticipant = participants.find(function(p) { return p.user_id === user.id; });
-      if (existingParticipant) {
-        return existingParticipant;
-      }
-
-      return await Promise.resolve({ id: null });
+      var existingParticipant = participants.find(function(p) { return p.user_id === (user && user.id); });
+      if (existingParticipant) return existingParticipant;
+      var r = await fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ role: 'viewer' }),
+      });
+      return r.ok ? r.json() : Promise.reject(new Error('Join failed'));
     },
-    onSuccess: async function(participant) {
+    onSuccess: function(participant) {
       setCurrentParticipant(participant);
       toast.success('Joined room successfully!');
-      // Log activity
-      try {
-        var me = await fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; });
-        await Promise.resolve({ id: null });
-        // Award ViewerPoints for joining
-        var existing = await Promise.resolve([]);
-        if (existing.length > 0) {
-          await Promise.resolve({ ok: true });
-        } else {
-          await Promise.resolve({ id: null });
-        }
-      } catch (_) {}
     },
     onError: function() { toast.error('Action failed.'); },
   });
 
   var leaveRoomMutation = useMutation({
     mutationFn: async function() {
-      if (currentParticipant) {
-        await Promise.resolve({ ok: true });
-      }
+      await fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants/leave', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({}),
+      });
     },
     onSuccess: function() {
       window.location.href = createPageUrl('Home');
@@ -501,16 +493,27 @@ export default function RoomPage() {
   });
 
   var updateParticipantMutation = useMutation({
-    mutationFn: async function(args) { var id = args.id; var updates = args.updates;
-      return await Promise.resolve({ ok: true });
+    mutationFn: async function(args) {
+      var id = args.id; var updates = args.updates;
+      var r = await fetch(API_BASE + '/participants/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify(updates),
+      });
+      return r.ok ? r.json() : Promise.reject(new Error('Update failed'));
     },
     onError: function() { toast.error('Action failed.'); },
   });
 
   var startRecordingMutation = useMutation({
     mutationFn: async function() {
-      var rec = await Promise.resolve({ id: null });
-      return rec;
+      var r = await fetch(API_BASE + '/vod/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ stream_id: roomId, title: (room && room.title) || 'Live Recording' }),
+      });
+      if (!r.ok) return Promise.reject(new Error('Start recording failed'));
+      return r.json();
     },
     onSuccess: function(rec) {
       recordingRef.current = rec.id;
@@ -525,7 +528,12 @@ export default function RoomPage() {
     mutationFn: async function() {
       if (!recordingRef.current) return;
       var duration = Math.floor((Date.now() - (recordingStartRef.current || Date.now())) / 1000);
-      await Promise.resolve({ ok: true });
+      var r = await fetch(API_BASE + '/vod/stop', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ vod_id: recordingRef.current, duration_seconds: duration }),
+      });
+      if (!r.ok) return Promise.reject(new Error('Stop recording failed'));
     },
     onSuccess: function() {
       setIsRecording(false);
@@ -537,7 +545,13 @@ export default function RoomPage() {
 
   var raiseHandMutation = useMutation({
     mutationFn: async function() {
-      return await Promise.resolve({ ok: true });
+      if (!(currentParticipant && currentParticipant.id)) return Promise.reject(new Error('Not a participant'));
+      var r = await fetch(API_BASE + '/participants/' + encodeURIComponent(currentParticipant.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ hand_raised: !currentParticipant.hand_raised }),
+      });
+      return r.ok ? r.json() : Promise.reject(new Error('Raise hand failed'));
     },
     onSuccess: function() {
       toast.success(currentParticipant.hand_raised ? 'Hand lowered' : 'Hand raised!');
