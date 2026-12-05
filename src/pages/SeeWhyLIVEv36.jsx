@@ -685,7 +685,10 @@ function PodcastPanel() {
     if (!topic.trim()) return;
     setLoading(true); setEpisode(null);
     try {
-      var data = await Promise.resolve({ content: '' });
+      var _epMsg = 'Create a SeeWhy LIVE podcast episode outline. Topic: ' + topic + '. Hosts: ' + hosts.join(', ') + '. Sources: ' + sources.map(function(s) { return s.text; }).join('; ') + '. Return ONLY valid JSON with keys: title, tagline, duration (e.g. "38 min"), topics (string[]), segments (array of {title,host,duration,notes}), cold_open, call_to_action.';
+      var _epAiR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: _epMsg, system: 'You are Joyce AI, the SeeWhy LIVE podcast AI. Respond ONLY with valid JSON, no markdown fences.' }) }).then(function(r) { if (!r.ok) throw new Error('AI error'); return r.json(); });
+      var data;
+      try { data = JSON.parse((_epAiR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch(e) { data = { content: _epAiR.text || '' }; }
       setEpisode(data);
     } catch(e) {
       setEpisode({title:"Domino Culture Deep Dive",tagline:"The untold story of street domino",duration:"38 min",
@@ -893,7 +896,10 @@ function MusicStudioPanel() {
     if (!prompt.trim()) return;
     setLoading(true); setTrack(null);
     try {
-      var data = await Promise.resolve({ content: '' });
+      var _tkMsg = 'Create a music track production plan for SeeWhy LIVE. Prompt: ' + prompt + '. Active stems: ' + Object.keys(stems).filter(function(k) { return stems[k]; }).join(', ') + '. Creator royalty: ' + royalty + '%. Return ONLY valid JSON with keys: title, vibe, arrangement (array of {section,bars,notes}), hook, mix_tips (string[]), release_strategy.';
+      var _tkAiR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: _tkMsg, system: 'You are SwanyBot, the SeeWhy LIVE music AI. Respond ONLY with valid JSON, no markdown fences.' }) }).then(function(r) { if (!r.ok) throw new Error('AI error'); return r.json(); });
+      var data;
+      try { data = JSON.parse((_tkAiR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch(e) { data = { content: _tkAiR.text || '' }; }
       setTrack(data);
     } catch(e) {
       setTrack({title:"SeeWhy Anthem",vibe:"Hard-hitting domino culture banger — unfiltered",
@@ -1624,7 +1630,10 @@ function InsForgePanel() {
     if (!selected || !prompt.trim()) return;
     setLoading(true); setResult(null);
     try {
-      var data = await Promise.resolve({ content: '' });
+      var _fgMsg = 'Create a detailed design brief for a ' + selected.label + ' graphic asset for SeeWhy LIVE. Brief: ' + prompt + '. Return ONLY valid JSON with keys: title, headline, subline, copy_lines (string[]), color_palette (hex string[]), layout_notes, cta, brand_elements (string[]), dimensions.';
+      var _fgAiR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: _fgMsg, system: 'You are GuardianAI INS Forge, the SeeWhy LIVE graphic design AI. Respond ONLY with valid JSON, no markdown fences.' }) }).then(function(r) { if (!r.ok) throw new Error('AI error'); return r.json(); });
+      var data;
+      try { data = JSON.parse((_fgAiR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch(e) { data = { content: _fgAiR.text || '' }; }
       setResult(data);
     } catch(e) {
       setResult({
@@ -1765,7 +1774,8 @@ function JoyceAIPanel() {
     setLoading(true);
     try {
       var history = newMessages.map(function(m) { return m.role+": "+m.text; }).join("\n");
-      var res = await Promise.resolve({ content: '' });
+      var _jcAiR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: userText, system: 'You are Joyce AI, the SeeWhy LIVE live show co-host AI. Help with live streaming, domino culture, and show production. Keep answers punchy and broadcast-ready. Conversation history:\n' + history }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var res = (_jcAiR.text || '');
       setMessages(function(m) { return [...m,{role:"assistant",text:res||"Let's keep it moving — what do you need?"}]; });
     } catch(e) {
       setMessages(function(m) { return [...m,{role:"assistant",text:"I'm thinking... try me again in a sec! The stream must go on. 🎙️"}]; });

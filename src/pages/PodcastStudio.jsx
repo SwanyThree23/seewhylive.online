@@ -822,7 +822,10 @@ export default function PodcastStudio() {
         ? '\n\nNotebookLM Research Sources (treat as research context for the discussion):\n' +
             nlmSources.map(function(s) { return '- "' + s.title + '"' + (s.topic ? ' — ' + s.topic : ''); }).join('\n')
         : '';
-      var result = await Promise.resolve({ content: '' });
+      var _psMsg = 'Create a detailed SeeWhy LIVE podcast episode script. Topic: ' + topic + '. Host: ' + hostName + '. Co-host: ' + cohostName + '. Duration: ' + duration + '. Tone: ' + tone + '.\n\nSources:\n' + srcText + nlmText + '\n\nReturn ONLY valid JSON with keys: title (string), episode (number), intro (string), segments (array of {title,host_line,cohost_line,host_response}), outro (string), call_to_action (string).';
+      var _psAiR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: _psMsg, system: 'You are Joyce AI, the SeeWhy LIVE podcast production AI. Respond ONLY with valid JSON object, no markdown fences, no commentary.' }) }).then(function(r) { if (!r.ok) throw new Error('AI error'); return r.json(); });
+      var result;
+      try { result = JSON.parse((_psAiR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch(e) { result = { content: _psAiR.text || '' }; }
       var ep = Object.assign({}, result, { title: episodeTitle || result.title, generatedAt: new Date().toISOString(), duration: duration, tone: tone });
       setScript(ep);
       var newLib = [ep].concat(library).slice(0, 20);
