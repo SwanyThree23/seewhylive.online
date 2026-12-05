@@ -68,11 +68,10 @@ export default function VideoViewer() {
   useEffect(function() {
     if (!roomId) { setLoading(false); return; }
     var cancelled = false;
-    fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; });
-    Promise.resolve([]).finally(function() {
+    fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }).then(function(u) { if (!cancelled) setMe(u); });
+    fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }).finally(function() {
       if (!cancelled) setLoading(false);
     });
-    Promise.resolve([]);
     return function() { cancelled = true; };
   }, [roomId]);
 

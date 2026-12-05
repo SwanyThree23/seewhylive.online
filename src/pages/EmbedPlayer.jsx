@@ -69,7 +69,7 @@ export default function EmbedPlayer() {
   useEffect(function() {
     if (!roomId || roomId === 'live') return;
     function fetchViewers() {
-      Promise.resolve([]);
+      fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } }).catch(function() {});
     }
     fetchViewers();
     var iv = setInterval(fetchViewers, 30000);
