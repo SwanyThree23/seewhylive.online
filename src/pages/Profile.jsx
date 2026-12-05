@@ -200,7 +200,11 @@ export default function ProfilePage() {
 
   var myRoomsQuery = useQuery({
     queryKey: ['myRooms', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/streams/recent?limit=50', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { streams: [] }; })
+        .then(function(d) { return (d && d.streams) || []; });
+    },
     enabled: !!(user && user.id),
   });
   var myRooms = myRoomsQuery.data || [];
@@ -210,7 +214,10 @@ export default function ProfilePage() {
 
   var myClipsQuery = useQuery({
     queryKey: ['myClips', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/mine?limit=50', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!(user && user.id),
   });
   var myClips = myClipsQuery.data || [];

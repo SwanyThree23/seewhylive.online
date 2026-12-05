@@ -227,32 +227,76 @@ export default function StreamScheduler() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: streams = [] } = useQuery({
     queryKey: ['scheduled-streams', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/schedule', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { events: [] }; })
+        .then(function(d) {
+          return ((d && d.events) || []).map(function(ev) {
+            return {
+              id: ev.id,
+              title: ev.title || '',
+              description: ev.desc || '',
+              category: ev.category || 'gaming',
+              scheduled_start: new Date(ev.scheduled_at * 1000).toISOString(),
+              status: 'scheduled',
+              is_recurring: ev.recurring !== 'none',
+              recurrence: ev.recurring || 'none',
+              is_public: true,
+            };
+          });
+        });
+    },
     enabled: !!user,
   });
 
   var createMutation = useMutation({
-    mutationFn: function(data) { return Promise.resolve({ id: null }); },
-    onSuccess: function(created) {
+    mutationFn: function(data) {
+      return fetch(API_BASE + '/schedule', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({
+          title: data.title,
+          category: data.category,
+          desc: data.description,
+          scheduled_at: Math.floor(new Date(data.scheduled_start).getTime() / 1000),
+          recurring: data.recurrence || 'none',
+        }),
+      }).then(function(r) { return r.ok ? r.json() : r.json().then(function(e) { throw new Error((e && e.error) || 'Failed'); }); });
+    },
+    onSuccess: function() {
       qc.invalidateQueries({ queryKey: ['scheduled-streams'] });
       setShowForm(false);
       setForm(blankForm);
       toast.success('Stream scheduled!');
-      if ((user && user.id)) {
-        Promise.resolve({ id: null });
-      }
     },
-    onError: function() { toast.error('Action failed.'); },
+    onError: function(e) { toast.error((e && e.message) || 'Action failed.'); },
   });
   var updateMutation = useMutation({
-    mutationFn: function(opts) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(opts) {
+      return fetch(API_BASE + '/schedule/' + opts.id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({
+          title: opts.data.title,
+          category: opts.data.category,
+          desc: opts.data.description,
+          scheduled_at: Math.floor(new Date(opts.data.scheduled_start).getTime() / 1000),
+          recurring: opts.data.recurrence || 'none',
+        }),
+      }).then(function(r) { return r.ok ? r.json() : r.json().then(function(e) { throw new Error((e && e.error) || 'Failed'); }); });
+    },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['scheduled-streams'] }); setShowForm(false); setEditingStream(null); toast.success('Stream updated'); },
-    onError: function() { toast.error('Action failed.'); },
+    onError: function(e) { toast.error((e && e.message) || 'Action failed.'); },
   });
   var deleteMutation = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) {
+      return fetch(API_BASE + '/schedule/' + id, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : r.json().then(function(e) { throw new Error((e && e.error) || 'Failed'); }); });
+    },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['scheduled-streams'] }); toast.success('Stream cancelled'); },
-    onError: function() { toast.error('Action failed.'); },
+    onError: function(e) { toast.error((e && e.message) || 'Action failed.'); },
   });
 
   var year = calendarDate.getFullYear();

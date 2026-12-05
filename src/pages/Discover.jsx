@@ -134,7 +134,7 @@ export default function DiscoverPage() {
 
   var { data: communities = [] } = useQuery({
     queryKey: ['discover-communities'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/community').then(function(r) { return r.ok ? r.json() : []; }); },
   });
 
   var { data: creators = [] } = useQuery({

@@ -2052,6 +2052,43 @@ app.delete('/api/schedule/:id', requireAuth, function(req, res) {
 });
 
 
+// PUT /api/schedule/:id
+app.put('/api/schedule/:id', requireAuth, function(req, res) {
+  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'forbidden' });
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id)) {
+    return res.status(400).json({ error: 'invalid id' });
+  }
+  var body = req.body;
+  var _schedTitle = body.title ? String(body.title).trim() : '';
+  if (!_schedTitle && !body.scheduled_at) {
+    return res.status(400).json({ error: 'nothing to update' });
+  }
+  try {
+    var fields = [];
+    var vals   = [];
+    if (_schedTitle) { fields.push('title = ?'); vals.push(_schedTitle.slice(0, 100)); }
+    if (body.category !== undefined) { fields.push('category = ?'); vals.push(String(body.category || '').trim().slice(0, 40)); }
+    if (body.desc !== undefined) { fields.push('desc = ?'); vals.push(String(body.desc || '').trim().slice(0, 400)); }
+    if (body.scheduled_at !== undefined) {
+      var _sa = Math.floor(Number(body.scheduled_at));
+      if (!Number.isFinite(_sa) || _sa <= 0) return res.status(400).json({ error: 'invalid scheduled_at' });
+      fields.push('scheduled_at = ?');
+      vals.push(_sa);
+    }
+    if (body.recurring !== undefined) { fields.push('recurring = ?'); vals.push(String(body.recurring || 'none').trim().slice(0, 20)); }
+    if (fields.length === 0) return res.status(400).json({ error: 'nothing to update' });
+    vals.push(req.params.id, req.user.id);
+    var info = db.prepare('UPDATE schedules SET ' + fields.join(', ') + ' WHERE id = ? AND creator_id = ?').run(...vals);
+    if (info.changes === 0) return res.status(403).json({ error: 'not found or forbidden' });
+    return res.json({ updated: true });
+  } catch (err) {
+    logger.error('[schedule/put] ' + err.message);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // ── Scheduled Rooms — schema init (runs once at startup, not per-request) ──
 try {
   db.exec(`CREATE TABLE IF NOT EXISTS schedules (
