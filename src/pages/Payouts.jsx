@@ -165,9 +165,10 @@ export default function PayoutsPage() {
     mutationFn: async function() {
       setConnecting(true);
       if (payoutRecord) {
-        return await Promise.resolve({ ok: true });
+        return { ok: true };
       } else {
-        return await Promise.resolve({ id: null });
+        return await fetch(API_BASE + '/connect/onboard', { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() } })
+          .then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Connect failed')); });
       }
     },
     onSuccess: function() {
@@ -195,7 +196,8 @@ export default function PayoutsPage() {
     mutationFn: async function() {
       var amount = (payoutRecord && payoutRecord.pending_balance) || pendingTips;
       if (amount <= 0) throw new Error('No balance to pay out');
-      await Promise.resolve({ ok: true });
+      await fetch(API_BASE + '/payments/payout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ amountCents: Math.floor(amount * 100) }) })
+        .then(function(r) { return r.ok ? r.json() : Promise.reject(new Error(r.status === 400 ? 'Minimum payout is $10.00' : 'Payout failed')); });
       return amount;
     },
     onSuccess: function(amount) {
