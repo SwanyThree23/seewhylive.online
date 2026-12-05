@@ -105,7 +105,9 @@ export default function StreamAlerts() {
   var { data: alerts = [] } = useQuery({
     queryKey: ['soundAlerts', (user && user.id)],
     queryFn: function() {
-      return Promise.resolve([]);
+      return fetch(API_BASE + '/sounds/', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.sounds ? d.sounds : []); });
     },
     enabled: !!(user && user.id),
   });
