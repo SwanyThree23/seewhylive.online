@@ -261,6 +261,37 @@ router.get('/public', function(req, res) {
   });
 });
 
+router.get('/mine', requireAuth, function(req, res) {
+  var limit = Math.min(parseInt(req.query.limit, 10) || 50, 100);
+  var sbPath = '/rest/v1/vods'
+    + '?creator_id=eq.' + encodeURIComponent(req.user.id)
+    + '&tenant_id=eq.' + encodeURIComponent(req.tenantId)
+    + '&order=created_at.desc'
+    + '&limit=' + limit;
+  sbReq('GET', sbPath, null, function(err, status, data) {
+    if (err) return res.status(500).json({ error: 'Database error' });
+    if (status >= 400) return res.status(500).json({ error: 'Internal server error' });
+    return res.json(Array.isArray(data) ? data : []);
+  });
+});
+
+router.patch('/:id', requireAuth, checkVodOwner, function(req, res) {
+  var vodId = req.params.id;
+  var body = req.body || {};
+  var patch = {};
+  if (typeof body.title === 'string') patch.title = body.title.slice(0, 200);
+  if (typeof body.description === 'string') patch.description = body.description.slice(0, 2000);
+  if (body.is_public === true || body.is_public === false) patch.is_public = body.is_public;
+  if (body.status === 'published' || body.status === 'draft' || body.status === 'processing') patch.status = body.status;
+  if (!Object.keys(patch).length) return res.status(400).json({ error: 'no updatable fields provided' });
+  sbReq('PATCH', '/rest/v1/vods?id=eq.' + encodeURIComponent(vodId) + '&tenant_id=eq.' + encodeURIComponent(req.tenantId) + '&creator_id=eq.' + encodeURIComponent(req.user.id), patch, function(err, status, data) {
+    if (err) return res.status(500).json({ error: 'Database error' });
+    if (status >= 400) return res.status(500).json({ error: 'Internal server error' });
+    var updated = Array.isArray(data) ? data[0] : data;
+    return res.json(updated || { ok: true });
+  });
+});
+
 router.delete('/:id', requireAuth, function(req, res) {
   var vodId = req.params.id || '';
   if (!vodId || !UUID_RE.test(vodId)) return res.status(400).json({ error: 'invalid vod id' });
