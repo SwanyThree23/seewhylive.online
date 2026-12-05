@@ -426,11 +426,41 @@ router.get('/streams/:id', async function(req, res) {
     var id = String(req.params.id || '').trim().slice(0, 128);
     if (!id) return res.status(400).json({ error: 'id required' });
     var rows = await db.query(
-      'SELECT id, title, status, viewer_count, peak_viewers, is_live, started_at, category, creator_id, tenant_id, host_id, is_exclusive, description FROM streams WHERE id = $1 LIMIT 1',
+      'SELECT id, title, status, viewer_count, peak_viewers, is_live, started_at, category, creator_id, tenant_id, host_id, is_exclusive, description, video_url FROM streams WHERE id = $1 LIMIT 1',
       [id]
     );
     if (!rows.rows[0]) return res.status(404).json({ error: 'Stream not found' });
     return res.json(rows.rows[0]);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// PATCH /api/streams/:id — host/owner may update title and video_url
+router.patch('/streams/:id', requireAuth, streamWriteRateLimit, async function(req, res) {
+  try {
+    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    var id = String(req.params.id || '').trim();
+    if (!id || !ROUTES_UUID_RE.test(id)) return res.status(400).json({ error: 'invalid stream id' });
+    var setClauses = [];
+    var vals = [];
+    var idx = 1;
+    if (typeof req.body.title === 'string') { setClauses.push('title=$' + idx++); vals.push(req.body.title.slice(0, 120)); }
+    if (typeof req.body.video_url === 'string') {
+      var vu = req.body.video_url.slice(0, 2048);
+      if (vu && !/^https?:\/\//i.test(vu)) return res.status(400).json({ error: 'video_url must begin with http(s)://' });
+      setClauses.push('video_url=$' + idx++); vals.push(vu || null);
+    }
+    if (setClauses.length === 0) return res.status(400).json({ error: 'nothing to update' });
+    vals.push(id); vals.push(req.user.id);
+    var result = await db.query(
+      'UPDATE streams SET ' + setClauses.join(', ') + ' WHERE id=$' + idx + ' AND creator_id=$' + (idx + 1) + ' RETURNING id, title, video_url',
+      vals
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'not found or forbidden' });
+    return res.json({ ok: true, stream: result.rows[0] });
   } catch (err) {
     return res.status(500).json({ error: 'Internal server error' });
   }
