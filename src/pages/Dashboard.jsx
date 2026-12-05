@@ -699,7 +699,7 @@ function CommunityTab({ user }) {
   });
   var { data: challenges = [] } = useQuery({
     queryKey: ['db-challenges', selectedCommunity],
-    queryFn: function() { return fetch(API_BASE + '/challenges', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
+    queryFn: function() { return fetch(API_BASE + '/rewards/challenges', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { return Array.isArray(d) ? d : (d && d.challenges ? d.challenges : []); }); },
     enabled: !!selectedCommunity,
   });
 
