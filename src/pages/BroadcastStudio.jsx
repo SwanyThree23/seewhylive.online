@@ -980,7 +980,8 @@ export default function BroadcastStudio() {
     var prompt = aiMusicPrompt.trim() || (aiMusicGenre ? (aiMusicGenre + ' background music for a live stream') : 'upbeat live stream background music');
     setAiMusicGenerating(true);
     try {
-      var result = await Promise.resolve({ content: '' });
+      var _musicBrR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Generate a background music track: genre=' + (aiMusicGenre || 'chill') + ', prompt=' + prompt + '. Return ONLY valid JSON: { title, genre, mood, bpm, description, tags (array) }', system: 'You are SeeWhy LIVE music AI. Respond ONLY with valid JSON object, no markdown fences.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var result = _musicBrR.text || '';
       var data = JSON.parse(result.replace(/```json?\n?/g, '').replace(/```/g, '').trim());
       setAiMusicTrack(data);
       setAiMusicPlaying(true);
@@ -1003,7 +1004,8 @@ export default function BroadcastStudio() {
     setAiMoodDetecting(true);
     try {
       var snippet = chatMessages.slice(-20).map(function(m) { return m.content; }).join('\n');
-      var result = await Promise.resolve({ content: '' });
+      var _moodR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Analyze the mood of these chat messages and suggest music genre. Messages:\n' + snippet + '\nReturn ONLY valid JSON: { mood, genre, bpm }', system: 'You are SeeWhy LIVE music mood AI. Respond ONLY with valid JSON, no markdown fences.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var result = _moodR.text || '';
       var data = JSON.parse(result.replace(/```json?\n?/g, '').replace(/```/g, '').trim());
       setAiMusicGenre(data.genre);
       toast.success('🎵 Chat vibe: ' + data.mood + ' → switching to ' + data.genre);
