@@ -235,14 +235,21 @@ export default function HybridStreamRoom() {
 
   var { data: room, isLoading } = useQuery({
     queryKey: ['room', roomId],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!roomId,
   });
   var subCount = useSubscriptionCount((room && room.host_id) || (user && user.id));
 
   var { data: fetchedParticipants = [] } = useQuery({
     queryKey: ['participants', roomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.participants ? d.participants : []); });
+    },
     enabled: !!roomId,
   });
 

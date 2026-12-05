@@ -333,14 +333,21 @@ export default function AudioRoom() {
 
   var partyQuery = useQuery({
     queryKey: ['audio-room', roomId],
-    queryFn:  function() { return Promise.resolve(null); },
+    queryFn:  function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled:  !!roomId,
     refetchInterval: 10000,
   });
   var party = partyQuery.data || null;
   var membersQuery = useQuery({
     queryKey: ['audio-room-members', roomId],
-    queryFn:  function() { return Promise.resolve([]); },
+    queryFn:  function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.participants ? d.participants : []); });
+    },
     enabled:  !!roomId,
     refetchInterval: 10000,
   });
