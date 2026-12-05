@@ -64,27 +64,23 @@ export default function RecordingsLibrary() {
   var { data: categories = [] } = useQuery({
     queryKey: ['recording-categories', (user && user.id)],
     enabled: !!(user && user.id),
-    queryFn: async function() {
-      var res = await Promise.resolve([]);
-      var list = res.items || res || [];
-      return [...new Set(list.map(function(r) { return r.category; }).filter(Boolean))];
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/mine', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(list) {
+          var items = Array.isArray(list) ? list : (list && list.items ? list.items : []);
+          return Array.from(new Set(items.map(function(r) { return r.category; }).filter(Boolean)));
+        });
     },
   });
 
   var { data: recordings = [], isLoading } = useQuery({
     queryKey: ['recordings', (user && user.id), dateRange, category, sort],
     enabled: !!(user && user.id),
-    queryFn: async function() {
-      var query = { creator_id: user.id };
-      if (category !== 'all') query.category = category;
-      if (dateRange !== 'all') {
-        var since = new Date();
-        since.setDate(since.getDate() - Number(dateRange));
-        query.recorded_at = { $gte: since.toISOString() };
-      }
-      var sortValue = (SORTS.find(function(s) { return s.id === sort; }) && SORTS.find(function(s) { return s.id === sort; }).value) || '-recorded_at';
-      var res = await Promise.resolve([]);
-      return res.items || res || [];
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/mine', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(list) { return Array.isArray(list) ? list : (list && list.items ? list.items : []); });
     },
   });
 
