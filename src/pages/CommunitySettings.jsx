@@ -101,15 +101,19 @@ export default function CommunitySettingsPage() {
 
   var { data: community, isLoading } = useQuery({
     queryKey: ['community-settings', communityId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(communityId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!communityId,
   });
 
   var { data: memberCount = 0 } = useQuery({
     queryKey: ['community-member-count', communityId],
-    queryFn: async function() {
-      var members = await Promise.resolve([]);
-      return (members && members.length) || 0;
+    queryFn: function() {
+      return fetch(API_BASE + '/follows/followers', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d.length : 0; });
     },
     enabled: !!communityId,
   });

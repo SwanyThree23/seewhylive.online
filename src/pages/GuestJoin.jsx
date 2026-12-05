@@ -50,7 +50,10 @@ export default function GuestJoin() {
 
   var { data: room } = useQuery({
     queryKey: ['guestRoom', roomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!roomId,
     retry: 2,
   });
