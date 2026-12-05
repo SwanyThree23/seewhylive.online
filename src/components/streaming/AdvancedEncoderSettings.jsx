@@ -1,46 +1,58 @@
 import React, { useState } from 'react';
-import { Settings } from 'lucide-react';
 
-var G = '#FFB800';
-var BG = '#03030A';
-var T = { fontFamily: 'Barlow Condensed, sans-serif' };
+export default function AdvancedEncoderSettings({ onChange }) {
+  var [codec, setCodec] = useState('h264');
+  var [profile, setProfile] = useState('high');
+  var [keyframeInterval, setKeyframeInterval] = useState(2);
 
-export default function AdvancedEncoderSettings({ onApply }) {
-  var [bitrate, setBitrate] = useState(2500);
-  var [fps, setFps] = useState(30);
-  var [resolution, setResolution] = useState('720p');
+  var notify = function(updates) {
+    if (onChange) onChange(Object.assign({ codec, profile, keyframeInterval }, updates));
+  };
 
   return (
-    <div className="rounded-xl p-4" style={{ background: BG, border: `1px solid ${G}33`, ...T }}>
-      <div className="flex items-center gap-2 mb-3">
-        <Settings className="w-4 h-4" style={{ color: G }} />
-        <h3 className="text-sm font-bold" style={{ color: G }}>Advanced Encoder Settings</h3>
+    <div className="space-y-3">
+      <div>
+        <label style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', fontFamily: 'Barlow Condensed, sans-serif', display: 'block', marginBottom: 4 }}>
+          Video Codec
+        </label>
+        <select
+          value={codec}
+          onChange={function(e) { setCodec(e.target.value); notify({ codec: e.target.value }); }}
+          style={{ width: '100%', background: 'rgba(3,3,10,0.85)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, color: '#fff', padding: '6px 10px', fontSize: 12, fontFamily: 'Barlow Condensed, sans-serif' }}
+        >
+          <option value="h264">H.264 (AVC)</option>
+          <option value="h265">H.265 (HEVC)</option>
+          <option value="av1">AV1</option>
+        </select>
       </div>
-      <div className="space-y-3">
-        <div>
-          <label className="text-xs text-white/50 block mb-1">Resolution</label>
-          <select value={resolution} onChange={e => setResolution(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg text-sm" style={{ background: '#0D1022', border: `1px solid ${G}22`, color: '#fff' }}>
-            <option value="480p">480p</option>
-            <option value="720p">720p</option>
-            <option value="1080p">1080p</option>
-          </select>
-        </div>
-        <div>
-          <label className="text-xs text-white/50 block mb-1">Bitrate: {bitrate} kbps</label>
-          <input type="range" min="800" max="6000" step="100" value={bitrate}
-            onChange={e => setBitrate(parseInt(e.target.value))} className="w-full" />
-        </div>
-        <div>
-          <label className="text-xs text-white/50 block mb-1">Frame Rate: {fps} fps</label>
-          <input type="range" min="24" max="60" step="1" value={fps}
-            onChange={e => setFps(parseInt(e.target.value))} className="w-full" />
-        </div>
-        <button onClick={onApply}
-          className="w-full py-2 rounded-lg text-sm font-bold"
-          style={{ background: G, color: '#000' }}>
-          Apply Settings
-        </button>
+
+      <div>
+        <label style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', fontFamily: 'Barlow Condensed, sans-serif', display: 'block', marginBottom: 4 }}>
+          Encoder Profile
+        </label>
+        <select
+          value={profile}
+          onChange={function(e) { setProfile(e.target.value); notify({ profile: e.target.value }); }}
+          style={{ width: '100%', background: 'rgba(3,3,10,0.85)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, color: '#fff', padding: '6px 10px', fontSize: 12, fontFamily: 'Barlow Condensed, sans-serif' }}
+        >
+          <option value="baseline">Baseline</option>
+          <option value="main">Main</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+
+      <div>
+        <label style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', fontFamily: 'Barlow Condensed, sans-serif', display: 'block', marginBottom: 4 }}>
+          Keyframe Interval (sec)
+        </label>
+        <input
+          type="number"
+          min="1"
+          max="10"
+          value={keyframeInterval}
+          onChange={function(e) { setKeyframeInterval(Number(e.target.value)); notify({ keyframeInterval: Number(e.target.value) }); }}
+          style={{ width: '100%', background: 'rgba(3,3,10,0.85)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, color: '#fff', padding: '6px 10px', fontSize: 12, fontFamily: 'Barlow Condensed, sans-serif' }}
+        />
       </div>
     </div>
   );
