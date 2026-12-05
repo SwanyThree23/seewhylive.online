@@ -129,7 +129,7 @@ export default function AdminDashboard() {
 
   var allUsersQuery = useQuery({
     queryKey: ['adminUsers'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/admin/users', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!isAdminOrOwner
   });
   var allUsers = allUsersQuery.data || [];
@@ -159,7 +159,7 @@ export default function AdminDashboard() {
 
   var reportsQuery = useQuery({
     queryKey: ['adminReports'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/moderation/bans', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { return Array.isArray(d) ? d : (d && d.bans ? d.bans : []); }); },
     enabled: !!isAdminOrOwner
   });
   var reports = reportsQuery.data || [];
@@ -173,7 +173,7 @@ export default function AdminDashboard() {
 
   var communitiesQuery = useQuery({
     queryKey: ['adminCommunities'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); }); },
     enabled: !!isAdminOrOwner
   });
   var communities = communitiesQuery.data || [];
@@ -188,7 +188,7 @@ export default function AdminDashboard() {
     mutationFn: function(params) {
       var userId = params.userId;
       var role = params.role;
-      return Promise.resolve({ ok: true });
+      return fetch(API_BASE + '/admin/users/' + encodeURIComponent(userId) + '/role', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ role: role }) }).then(function(r) { return r.ok ? r.json() : {}; });
     },
     onSuccess: function() { toast.success('Role updated'); qc.invalidateQueries({ queryKey: ['adminUsers'] }); },
     onError: function() { toast.error('Action failed.'); },
@@ -496,7 +496,7 @@ export default function AdminDashboard() {
                       {report.status === 'pending' && (
                         <button className="px-3 py-1.5 rounded-xl font-black uppercase text-[10px] shrink-0"
                           style={{ background: 'rgba(109,191,126,0.1)', border: '1px solid rgba(109,191,126,0.25)', color: '#6DBF7E', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif' }}
-                          onClick={async function() { try { await Promise.resolve({ ok: true }); qc.invalidateQueries({ queryKey: ['adminReports'] }); toast.success('Report resolved'); } catch(err) { toast.error('Failed to resolve report.'); } }}>
+                          onClick={async function() { try { await fetch(API_BASE + '/moderation/ban/' + encodeURIComponent(report.banned_user_id || report.id), { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + getToken() } }); qc.invalidateQueries({ queryKey: ['adminReports'] }); toast.success('Report resolved'); } catch(err) { toast.error('Failed to resolve report.'); } }}>
                           Resolve
                         </button>
                       )}
