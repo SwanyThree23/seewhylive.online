@@ -114,7 +114,14 @@ export default function DataExportPage() {
     var key = `${set.id}-${format}`;
     setLoading(function(l) { return ({ ...l, [key]: true }); });
     try {
-      var data = await Promise.resolve([]);
+      var endpoint = set.id === 'notifications' ? '/notifications'
+        : set.id === 'activity' ? '/notifications'
+        : set.id === 'transactions' ? '/creator/analytics'
+        : '/follows/my';
+      var raw = await fetch(API_BASE + endpoint, { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : {}; }).catch(function() { return {}; });
+      var data = set.id === 'transactions' ? (raw.recentEarnings || [])
+        : set.id === 'notifications' || set.id === 'activity' ? (raw.notifications || [])
+        : (Array.isArray(raw) ? raw : []);
       var filename = `${set.label.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`;
       if (format === 'csv') downloadCSV(`${filename}.csv`, data);
       else if (format === 'json') downloadJSON(`${filename}.json`, data);

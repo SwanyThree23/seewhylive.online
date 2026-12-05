@@ -121,14 +121,21 @@ export default function ClipsLibraryPage() {
   });
   var { data: followingList=[] } = useQuery({
     queryKey: ['following', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/follows/my', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
     enabled: !!(user && user.id),
     staleTime: 60000,
   });
-  var followingIds = followingList.map(function(f) { return f.following_id; }).filter(Boolean);
+  var followingIds = followingList.map(function(f) { return f.following_id || f.creator_id; }).filter(Boolean);
 
   var deleteMut = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) {
+      return fetch(API_BASE + '/vod/' + encodeURIComponent(id), { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? { ok: true } : Promise.reject(new Error('Failed')); });
+    },
     onError: function() { return showToast.error('Failed to delete clip.'); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey:['clips'] }); },
   });
