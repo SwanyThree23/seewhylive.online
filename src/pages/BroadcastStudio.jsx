@@ -624,14 +624,21 @@ export default function BroadcastStudio() {
 
   var { data: party } = useQuery({
     queryKey: ['broadcast-party', partyId],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!partyId,
     refetchInterval: 15000,
   });
 
   var { data: members = [] } = useQuery({
     queryKey: ['broadcast-members', partyId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(partyId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.participants ? d.participants : []); });
+    },
     enabled: !!partyId,
     refetchInterval: 15000,
   });

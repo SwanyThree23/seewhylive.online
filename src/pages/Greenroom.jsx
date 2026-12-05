@@ -364,13 +364,20 @@ export default function GreenroomPage() {
   var user = userQuery.data || null;
   var roomQuery = useQuery({
     queryKey: ['greenroom-target', roomId],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!roomId && destType !== 'new_room',
   });
   var room = roomQuery.data || null;
   var participantsQuery = useQuery({
     queryKey: ['greenroomParticipants', roomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.participants ? d.participants : []); });
+    },
     enabled: !!roomId,
     refetchInterval: 10000,
   });
