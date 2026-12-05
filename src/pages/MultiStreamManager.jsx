@@ -152,21 +152,37 @@ export default function MultiStreamManager() {
   });
 
   var createMutation = useMutation({
-    mutationFn: function(data) { return Promise.resolve({ id: null }); },
-    onSuccess: function(dest) {
+    mutationFn: function(data) {
+      return fetch(API_BASE + '/rtmp/destinations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ platform: data.platform, label: data.label, server_url: data.server_url }),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed to add destination')); });
+    },
+    onSuccess: function() {
       qc.invalidateQueries({ queryKey: ['rtmp-destinations'] });
       setShowAddForm(false);
       setNewLabel('');
-      toast.success('Destination added');
-      if ((user && user.id)) {
-        Promise.resolve({ id: null });
-      }
+      toast.success('Destination added — enter your stream key below');
     },
-    onError: function() { toast.error('Action failed.'); },
+    onError: function() { toast.error('Failed to add destination'); },
   });
 
   var updateMutation = useMutation({
-    mutationFn: function({ id, data }) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(args) {
+      var id = args.id;
+      var data = args.data;
+      var body = {};
+      if (typeof data.is_enabled === 'boolean') body.is_enabled = data.is_enabled;
+      if (typeof data.stream_key_encrypted === 'string') body.stream_key = data.stream_key_encrypted;
+      if (typeof data.status === 'string') body.status = data.status;
+      if (typeof data.label === 'string') body.label = data.label;
+      return fetch(API_BASE + '/rtmp/destinations/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify(body),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Update failed')); });
+    },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['rtmp-destinations'] }); },
     onError: function() { toast.error('Action failed.'); },
   });

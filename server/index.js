@@ -233,6 +233,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS room_settings (
   updated_at            INTEGER NOT NULL
 )`);
 db.prepare('CREATE INDEX IF NOT EXISTS idx_room_settings_host ON room_settings(host_id)').run();
+// Add backdrop_theme column if it doesn't exist yet (safe on existing DB)
+try { db.exec("ALTER TABLE room_settings ADD COLUMN backdrop_theme TEXT NOT NULL DEFAULT 'default'"); } catch (_) {}
 db.prepare('CREATE INDEX IF NOT EXISTS idx_gifts_room ON gifts(room_id)').run();
 db.prepare('CREATE INDEX IF NOT EXISTS idx_clip_markers_room ON clip_markers(room_id)').run();
 db.prepare('CREATE INDEX IF NOT EXISTS idx_super_chats_room ON super_chats(room_id)').run();
@@ -1911,7 +1913,7 @@ app.get('/api/room-settings/:roomId', requireAuth, function(req, res) {
     var roomId = String(req.params.roomId || '').slice(0, 100);
     if (!roomId) return res.status(400).json({ error: 'roomId required' });
     var row = db.prepare('SELECT * FROM room_settings WHERE room_id = ?').get(roomId);
-    if (!row) return res.json({ room_id: roomId, chat_permission: 'everyone', raise_hand_permission: 'everyone', screen_share_permission: 'everyone', studio_mode: false, vs_callouts: true, show_level_ups: true, replay_enabled: false });
+    if (!row) return res.json({ room_id: roomId, chat_permission: 'everyone', raise_hand_permission: 'everyone', screen_share_permission: 'everyone', studio_mode: false, vs_callouts: true, show_level_ups: true, replay_enabled: false, backdrop_theme: 'default' });
     return res.json({
       room_id: row.room_id,
       chat_permission: row.chat_permission,
@@ -1921,6 +1923,7 @@ app.get('/api/room-settings/:roomId', requireAuth, function(req, res) {
       vs_callouts: row.vs_callouts === 1,
       show_level_ups: row.show_level_ups === 1,
       replay_enabled: row.replay_enabled === 1,
+      backdrop_theme: row.backdrop_theme || 'default',
     });
   } catch (err) {
     logger.error('[room-settings GET] ' + err.message);
@@ -1944,10 +1947,12 @@ app.put('/api/room-settings/:roomId', requireAuth, function(req, res) {
     var vsCallouts = req.body.vs_callouts !== false ? 1 : 0;
     var showLevelUps = req.body.show_level_ups !== false ? 1 : 0;
     var replayEnabled = req.body.replay_enabled ? 1 : 0;
+    var BACKDROP_THEMES = ['default','neon-gold','midnight-blue','fire-zone','sunset-stage','gta-night','neon-arcade','emerald','crimson-heat','cosmic'];
+    var backdropTheme = BACKDROP_THEMES.includes(req.body.backdrop_theme) ? req.body.backdrop_theme : 'default';
     db.prepare(
-      'INSERT INTO room_settings (room_id, host_id, chat_permission, raise_hand_permission, screen_share_permission, studio_mode, vs_callouts, show_level_ups, replay_enabled, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ' +
-      'ON CONFLICT(room_id) DO UPDATE SET chat_permission=excluded.chat_permission, raise_hand_permission=excluded.raise_hand_permission, screen_share_permission=excluded.screen_share_permission, studio_mode=excluded.studio_mode, vs_callouts=excluded.vs_callouts, show_level_ups=excluded.show_level_ups, replay_enabled=excluded.replay_enabled, updated_at=excluded.updated_at'
-    ).run(roomId, req.user.id, chatPerm, raisePerm, screenPerm, studioMode, vsCallouts, showLevelUps, replayEnabled, Date.now());
+      'INSERT INTO room_settings (room_id, host_id, chat_permission, raise_hand_permission, screen_share_permission, studio_mode, vs_callouts, show_level_ups, replay_enabled, backdrop_theme, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?) ' +
+      'ON CONFLICT(room_id) DO UPDATE SET chat_permission=excluded.chat_permission, raise_hand_permission=excluded.raise_hand_permission, screen_share_permission=excluded.screen_share_permission, studio_mode=excluded.studio_mode, vs_callouts=excluded.vs_callouts, show_level_ups=excluded.show_level_ups, replay_enabled=excluded.replay_enabled, backdrop_theme=excluded.backdrop_theme, updated_at=excluded.updated_at'
+    ).run(roomId, req.user.id, chatPerm, raisePerm, screenPerm, studioMode, vsCallouts, showLevelUps, replayEnabled, backdropTheme, Date.now());
     return res.json({ ok: true });
   } catch (err) {
     logger.error('[room-settings PUT] ' + err.message);
