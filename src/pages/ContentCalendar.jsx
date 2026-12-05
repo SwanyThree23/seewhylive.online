@@ -12,6 +12,11 @@ import StreamAnalyticsDashboard from '../components/streaming/StreamAnalyticsDas
 import PreStreamCountdown from '../components/live/PreStreamCountdown';
 import SwanAIRecommendations from '../components/live/SwanAIRecommendations';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG   = '#080B18';
 var GOLD = '#D4AF37';
 var CRIM = '#800020';
@@ -63,8 +68,7 @@ export default function ContentCalendarPage() {
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
     queryFn: function() {
-      return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' })
-        .then(function(r) { return (r && r[0]) || null; });
+      return Promise.resolve([]);
     },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
@@ -136,11 +140,7 @@ export default function ContentCalendarPage() {
           setFormData({ content_type: 'room', title: '', description: '', scheduled_for: new Date().toISOString(), recurrence: 'none' });
           toast.success('Event scheduled!');
           if (user && user.id) {
-            base44.entities.Activity.create({
-              user_id: user.id,
-              type:    'stream_scheduled',
-              title:   'Scheduled: ' + formData.title,
-            }).catch(function() {});
+            Promise.resolve({ id: null });
           }
         } else {
           toast.error((d && d.error) || 'Failed to schedule event');

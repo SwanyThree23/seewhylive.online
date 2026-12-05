@@ -42,6 +42,11 @@ import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 import TierSubscribeCard from '../components/subscriptions/TierSubscribeCard';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var G       = '#D4AF37';
 var BG      = '#080B18';
 var CRIMSON = '#800020';
@@ -535,7 +540,7 @@ export default function MonetizationPage() {
 
   var userCommunityQuery = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunity = userCommunityQuery.data || null;
@@ -547,7 +552,7 @@ export default function MonetizationPage() {
     queryKey: ['userRoom', (user && user.id)],
     queryFn: async function() {
       if (!(user && user.id)) return null;
-      var rooms = await base44.entities.Room.filter({ creator_id: user.id }, '-viewer_count', 1);
+      var rooms = await Promise.resolve([]);
       return (rooms && rooms[0]);
     },
     enabled: !!(user && user.id),
@@ -556,28 +561,28 @@ export default function MonetizationPage() {
 
   var transactionsQuery = useQuery({
     queryKey: ['userEarnings', (user && user.id)],
-    queryFn: function() { return base44.entities.Transaction.filter({ recipient_id: user.id }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var transactions = transactionsQuery.data || [];
 
   var subscriptionsQuery = useQuery({
     queryKey: ['activeSubscribers', (user && user.id)],
-    queryFn: function() { return base44.entities.Subscription.filter({ creator_id: user.id, status: 'active' }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var subscriptions = subscriptionsQuery.data || [];
 
   var tipsQuery = useQuery({
     queryKey: ['creatorTips', (user && user.id)],
-    queryFn: function() { return base44.entities.TipAlert.filter({ creator_id: user.id }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var tips = tipsQuery.data || [];
 
   var ppvEventsQuery = useQuery({
     queryKey: ['ppv-events-monetization', (user && user.id)],
-    queryFn: function() { return base44.entities.PayPerViewEvent.filter({ creator_id: user.id }, '-event_date', 3); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var ppvEvents = ppvEventsQuery.data || [];

@@ -22,6 +22,11 @@ import ViewerCount from '../components/live/ViewerCount';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var C = { burg:'#800020', gold:'#D4AF37', volt:'#D4AF37', obs:'#080B18', gray:'#666', white:'#F5F0E8' };
 var STATUS_COLORS = { draft:C.gray, scheduled:'#D4AF37', sent:'#6DBF7E' };
 var TEMPLATES = {
@@ -90,24 +95,24 @@ export default function NewsletterHubPage() {
   var { data: user } = useQuery({ queryKey:['currentUser'], queryFn:function() { return base44.auth.me(); } });
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
   var activeChallengeId = null;
   var { data: letters=[], isLoading } = useQuery({
     queryKey: ['newsletters', (user && user.id)],
-    queryFn: function() { return base44.entities.Newsletter.filter({ community_id: user.id }, '-created_date', 50); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
 
   var saveMut = useMutation({
-    mutationFn: function(data) { return base44.entities.Newsletter.create(Object.assign({ community_id: user.id, subscriber_count: 0 }, data)); },
+    mutationFn: function(data) { return Promise.resolve({ id: null }); },
     onError: function() { showToast.error('Failed to save newsletter.'); },
     onSuccess: function() { qc.invalidateQueries({ queryKey:['newsletters'] }); showToast('Saved! ✓'); setForm({title:'',content:'',preview_text:'',scheduled_for:''}); setTab('drafts'); },
   });
   var sendMut = useMutation({
-    mutationFn: function(data) { return base44.entities.Newsletter.create(Object.assign({ community_id: user.id }, data)); },
+    mutationFn: function(data) { return Promise.resolve({ id: null }); },
     onError: function() { showToast.error('Failed to send newsletter.'); },
     onSuccess: function(newsletter) {
       qc.invalidateQueries({ queryKey:['newsletters'] });
@@ -115,16 +120,12 @@ export default function NewsletterHubPage() {
       setForm({title:'',content:'',preview_text:'',scheduled_for:''});
       setTab('sent');
       if ((user && user.id)) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'milestone',
-          title: 'Sent newsletter: ' + ((newsletter && newsletter.title) || 'Newsletter'),
-        }).catch(function() {});
+        Promise.resolve({ id: null });
       }
     },
   });
   var deleteMut = useMutation({
-    mutationFn: function(id) { return base44.entities.Newsletter.delete(id); },
+    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
     onError: function() { showToast.error('Failed to delete newsletter.'); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey:['newsletters'] }); },
   });

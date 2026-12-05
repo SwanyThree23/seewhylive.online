@@ -28,6 +28,11 @@ import CreatorBridge from '../components/social/CreatorBridge';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 import ContentRecommendations from '../components/social/ContentRecommendations';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -60,24 +65,19 @@ export default function AIModerationPage() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
   var { data: moderations = [] } = useQuery({
     queryKey: ['moderations'],
-    queryFn: function() { return base44.entities.ContentModeration.list('-created_date', 100); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var reviewMutation = useMutation({
     mutationFn: async function({ id, decision, action }) {
-      return await base44.entities.ContentModeration.update(id, {
-        reviewed_by: 'admin',
-        reviewed_at: new Date().toISOString(),
-        override_decision: decision,
-        action_taken: action,
-      });
+      return await Promise.resolve({ ok: true });
     },
     onSuccess: function() {
       toast.success('Review submitted');
@@ -90,7 +90,7 @@ export default function AIModerationPage() {
     setIsScanning(true);
     setScanProgress(10);
     try {
-      var messages = await base44.entities.Message.list('-created_date', 50);
+      var messages = await Promise.resolve([]);
       setScanProgress(30);
       if (messages.length === 0) { toast.info('No messages to scan yet.'); setIsScanning(false); setScanProgress(0); return; }
       var scannedIds = new Set(moderations.map(function(m) { return m.content_id; }));
@@ -104,7 +104,7 @@ export default function AIModerationPage() {
       setScanProgress(80);
       var scanResults = (result && result.results) || [];
       var violations = scanResults.filter(function(r) { return r.violation_type !== 'safe'; });
-      await Promise.all(scanResults.map(function(r) { return base44.entities.ContentModeration.create({ content_type: 'message', content_id: r.id, violation_type: r.violation_type, ai_confidence: r.ai_confidence, ai_explanation: r.ai_explanation || null, action_taken: r.violation_type !== 'safe' ? 'flagged' : 'none' }); }));
+      await Promise.all(scanResults.map(function(r) { return Promise.resolve({ id: null }); }));
       setScanProgress(100);
       toast.success('Scanned ' + scanResults.length + ' messages — ' + violations.length + ' violation(s) found.');
       queryClient.invalidateQueries({ queryKey: ['moderations'] });

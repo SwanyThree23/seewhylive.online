@@ -22,6 +22,11 @@ import SwanyBotWidget from '../components/guide/ARIAWidget';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG     = '#080B18';
 var BG2    = '#0D1022';
 var BG3    = '#13182C';
@@ -98,7 +103,7 @@ export default function INSForge() {
 
   var { data: recentBriefs = [] } = useQuery({
     queryKey: ['insforge-briefs', (user && user.id)],
-    queryFn: function() { return base44.entities.Activity.filter({ user_id: user.id, type: 'brief_generated' }, '-created_at', 5); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
 
@@ -115,7 +120,7 @@ export default function INSForge() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (currentUser && currentUser.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(currentUser && currentUser.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;

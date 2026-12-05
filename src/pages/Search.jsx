@@ -31,6 +31,11 @@ import RewardShop from '../components/loyalty/RewardShop';
 import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD    = '#D4AF37';
 var CRIMSON = '#800020';
 var AMBER   = '#D4854A';
@@ -133,22 +138,22 @@ export default function SearchPage() {
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['search-rooms'],
-    queryFn: function() { return base44.entities.Room.list('-created_date', 100); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: communities = [] } = useQuery({
     queryKey: ['search-communities'],
-    queryFn: function() { return base44.entities.Community.list('-member_count', 60); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: challenges = [] } = useQuery({
     queryKey: ['search-challenges'],
-    queryFn: function() { return base44.entities.Challenge.list('-created_date', 60); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: creators = [] } = useQuery({
     queryKey: ['search-creators'],
-    queryFn: function() { return base44.entities.CreatorProfile.list('-follower_count', 80); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: currentUser } = useQuery({
@@ -165,7 +170,7 @@ export default function SearchPage() {
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (currentUser && currentUser.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(currentUser && currentUser.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;

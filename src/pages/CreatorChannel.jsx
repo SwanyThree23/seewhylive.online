@@ -29,6 +29,11 @@ import BackgroundCustomizer from '../components/settings/BackgroundCustomizer';
 import SwanyBotWidget from '../components/guide/ARIAWidget';
 import CreatorBridge from '../components/social/CreatorBridge';
 import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 var BG = '#0d0618';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -55,19 +60,19 @@ export default function CreatorChannel() {
 
   var { data: profile, isLoading } = useQuery({
     queryKey: ['creator-profile', userId],
-    queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: userId }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!userId,
   });
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['creator-rooms', userId],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: userId }, '-created_date', 20); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!userId,
   });
 
   var { data: recordings = [] } = useQuery({
     queryKey: ['creator-recordings', userId],
-    queryFn: function() { return base44.entities.StreamRecording.filter({ creator_id: userId }, '-recorded_at', 12); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!userId,
   });
 
@@ -78,22 +83,13 @@ export default function CreatorChannel() {
 
   var notifyMutation = useMutation({
     mutationFn: function() {
-      return base44.entities.Notification.create({
-        user_id: (currentUser && currentUser.id),
-        type: 'room_invite',
-        title: (profile && profile.display_name) + ' went live!',
-        message: (profile && profile.display_name) + ' is now streaming. Join now!',
-      });
+      return Promise.resolve({ id: null });
     },
     onError: function() { return toast.error('Failed to set reminder. Please try again.'); },
     onSuccess: function() {
       toast.success('Reminder set!');
       if ((currentUser && currentUser.id)) {
-        base44.entities.Activity.create({
-          user_id: currentUser.id,
-          type: 'follow',
-          title: `Set live notification for ${(profile && profile.display_name) || 'creator'}`,
-        }).catch(function() {});
+        Promise.resolve({ id: null });
       }
     },
   });

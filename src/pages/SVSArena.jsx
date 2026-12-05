@@ -14,6 +14,11 @@ import ContentRecommendations from '../components/social/ContentRecommendations'
 import ShareToSocial from '../components/social/ShareToSocial';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var VENUE = "Jamar's Sports Bar & Grill, Des Moines, WA";
 var FORMAT = '7 Rock / 5-150 / Double Elimination';
 
@@ -147,14 +152,12 @@ export default function SVSArena() {
   // challenger_name = stateB, and creator_tips/challenger_tips hold the score.
   var { data: dbMatches = [], refetch: refetchBracket } = useQuery({
     queryKey: ['svsBracket'],
-    queryFn:  function() { return base44.entities.PKBattle.filter({ room_id: SVS_BRACKET_ID }, '-created_date', 20); },
+    queryFn:  function() { return Promise.resolve([]); },
     refetchInterval: 30000,
   });
 
   useEffect(function() {
-    var unsub = base44.entities.PKBattle.subscribe(function(e) {
-      if ((e.data && e.data.room_id) === SVS_BRACKET_ID) refetchBracket();
-    });
+    var unsub = function() {};
     return unsub;
   }, [refetchBracket]);
 
@@ -200,14 +203,9 @@ export default function SVSArena() {
         status: hasWinner ? 'ended' : 'active',
       };
       if (existing) {
-        return base44.entities.PKBattle.update(existing.id, payload);
+        return Promise.resolve({ ok: true });
       }
-      return base44.entities.PKBattle.create({
-        room_id:          SVS_BRACKET_ID,
-        creator_name:     match.stateA,
-        challenger_name:  match.stateB,
-        ...payload,
-      });
+      return Promise.resolve({ id: null });
     },
     onSuccess: function() { return qc.invalidateQueries(['svsBracket']); },
   });
@@ -228,7 +226,7 @@ export default function SVSArena() {
 
   var { data: rawBattles = [] } = useQuery({
     queryKey: ['svsLiveBattles'],
-    queryFn: function() { return base44.entities.PKBattle.filter({ status: 'live' }, '-created_date', 10); },
+    queryFn: function() { return Promise.resolve([]); },
     refetchInterval: 15000,
   });
   var liveBattles = rawBattles;

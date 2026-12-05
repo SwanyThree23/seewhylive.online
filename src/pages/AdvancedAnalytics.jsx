@@ -35,6 +35,11 @@ import ViewerCount from '../components/live/ViewerCount';
 import StreamerMonetizationCenter from '../components/monetization/StreamerMonetizationCenter';
 import AIHighlightGenerator from '../components/content/AIHighlightGenerator';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -57,17 +62,17 @@ export default function AdvancedAnalyticsPage() {
 
   var { data: metrics = [] } = useQuery({
     queryKey: ['performanceMetrics'],
-    queryFn: function() { return base44.entities.PerformanceMetric.list('-timestamp', 1000); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['allRooms'],
-    queryFn: function() { return base44.entities.Room.list('-created_date', 100); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: transactions = [] } = useQuery({
     queryKey: ['allTransactions'],
-    queryFn: function() { return base44.entities.Transaction.list('-created_date', 500); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var totalRevenue = transactions.reduce(function(sum, t) { return sum + (t.creator_payout || 0) + (t.platform_cut || 0); }, 0);

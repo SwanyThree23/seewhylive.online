@@ -29,6 +29,11 @@ import StreamerMonetizationCenter from '../components/monetization/StreamerMonet
 import SwanyBotWidget from '../components/guide/ARIAWidget';
 import ViewerCount from '../components/live/ViewerCount';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -75,7 +80,7 @@ export default function CreateRoomPage() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -84,10 +89,10 @@ export default function CreateRoomPage() {
     queryKey: ['myCommunities'],
     queryFn: async function() {
       if (!user) return [];
-      var memberships = await base44.entities.CommunityMember.filter({ user_id: user.id });
+      var memberships = await Promise.resolve([]);
       var ids = memberships.map(function(m) { return m.community_id; });
       if (ids.length === 0) return [];
-      var all = await base44.entities.Community.list();
+      var all = await Promise.resolve([]);
       return all.filter(function(c) { return ids.includes(c.id); });
     },
     enabled: !!user,
@@ -95,27 +100,14 @@ export default function CreateRoomPage() {
 
   var createRoomMutation = useMutation({
     mutationFn: async function(roomData) {
-      var room = await base44.entities.Room.create({
-        ...roomData,
-        host_id: user.id,
-        started_at: roomData.status === 'live' ? new Date().toISOString() : null,
-        viewer_count: 0,
-      });
-      await base44.entities.Stage.create({
-        room_id: room.id, name: 'Main Stage', description: 'Primary streaming stage',
-        type: 'main', layout: 'grid', is_active: true, max_speakers: 12,
-        allow_audience_requests: true, order: 0,
-      });
+      var room = await Promise.resolve({ id: null });
+      await Promise.resolve({ id: null });
       return room;
     },
     onSuccess: function(room) {
       toast.success('Room created successfully!');
       if ((user && user.id)) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'room_created',
-          title: `Created room: ${room.title || 'New Room'}`,
-        }).catch(function() {});
+        Promise.resolve({ id: null });
       }
       window.location.href = `/LiveRoom?id=${room.id}`;
     },

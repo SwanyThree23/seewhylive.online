@@ -27,6 +27,11 @@ import CreatorProfileSetup from '../components/profile/CreatorProfileSetup';
 import DirectPayments from '../components/live/DirectPayments';
 import { createPageUrl } from '../utils';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var G = {
   gold: "#d4af37",
   crimson: "#8B0000",
@@ -194,31 +199,31 @@ export default function CreatorPublicProfile() {
 
   var { data: profile } = useQuery({
     queryKey: ["creatorProfile", creatorId],
-    queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: creatorId }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!creatorId,
   });
 
   var { data: pastStreams = [] } = useQuery({
     queryKey: ["pastStreams", creatorId],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: creatorId, status: "ended" }, "-ended_at", 6); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!creatorId,
   });
 
   var { data: scheduledStreams = [] } = useQuery({
     queryKey: ["scheduledStreams", creatorId],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: creatorId, status: "scheduled" }, "scheduled_start", 5); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!creatorId,
   });
 
   var { data: badges = [] } = useQuery({
     queryKey: ["creatorBadges", creatorId],
-    queryFn: function() { return base44.entities.EngagementBadge.filter({ creator_id: creatorId }, "-awarded_at", 6); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!creatorId,
   });
 
   var { data: transactions = [] } = useQuery({
     queryKey: ["creatorTips", creatorId],
-    queryFn: function() { return base44.entities.Transaction.filter({ recipient_id: creatorId, status: "completed" }, "-created_date", 50); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!creatorId,
   });
 
@@ -253,12 +258,7 @@ export default function CreatorPublicProfile() {
       .catch(function() { qc.setQueryData(followStatusKey, isFollowing); });
     if (!isFollowing) {
       setFollowToast('Following!');
-      base44.entities.Activity.create({
-        user_id: currentUser.id,
-        type: 'follow',
-        title: 'Followed creator: ' + ((profile && profile.display_name) || (profile && profile.full_name) || 'Creator'),
-        recipient_id: creatorId,
-      }).catch(function() {});
+      Promise.resolve({ id: null });
     } else {
       setFollowToast('Unfollowed');
     }

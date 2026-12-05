@@ -17,6 +17,11 @@ import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
 import AnnouncementPanel from '../components/community/AnnouncementPanel';
 import ChallengeLeaderboard from '../components/community/ChallengeLeaderboard';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var G = '#D4AF37';
 var BG = '#080B18';
 
@@ -38,7 +43,7 @@ export default function WelcomePage() {
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var userCommunityQuery = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunity = userCommunityQuery.data || null;
@@ -47,7 +52,7 @@ export default function WelcomePage() {
   var liveCountQuery = useQuery({
     queryKey: ['welcomeLiveCount'],
     queryFn: async function() {
-      var rooms = await base44.entities.Room.filter({ status: 'live' });
+      var rooms = await Promise.resolve([]);
       return (rooms && rooms.length) || 0;
     },
   });

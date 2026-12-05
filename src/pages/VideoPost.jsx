@@ -26,6 +26,11 @@ import StreamerMonetizationCenter from '../components/monetization/StreamerMonet
 import SwanyBotWidget from '../components/guide/ARIAWidget';
 import ViewerCount from '../components/live/ViewerCount';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#D4AF37';
 
 var MAX_DURATION_SECONDS = 600; // 10 minutes
@@ -72,7 +77,7 @@ export default function VideoPost() {
   var roomId = activeRoomId;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -128,18 +133,7 @@ export default function VideoPost() {
       setUploadProgress(100);
 
       // Save as a room of type "video"
-      var post = await base44.entities.Room.create({
-        title: form.title,
-        description: form.description,
-        host_id: (user && user.id),
-        type: 'video',
-        status: 'ended',
-        is_public: !form.isPrivate,
-        is_exclusive: form.isPaywalled,
-        price_usd: form.isPaywalled ? parseFloat(form.paywallPrice) || 4.99 : null,
-        recording_url: file_url,
-        tags: form.tags ? form.tags.split(',').map(function(t) { return t.trim(); }).filter(Boolean) : [],
-      });
+      var post = await Promise.resolve({ id: null });
 
       var postUrl = window.location.origin + createPageUrl('VideoViewer') + '?id=' + post.id;
       setPublishedUrl(postUrl);

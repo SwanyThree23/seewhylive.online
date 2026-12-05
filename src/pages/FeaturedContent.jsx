@@ -28,6 +28,11 @@ import ShopDashboard from '../components/merch/ShopDashboard';
 import StreamerMonetizationCenter from '../components/monetization/StreamerMonetizationCenter';
 import SwanyBotWidget from '../components/guide/ARIAWidget';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var CHANNELS = [
   {
     id: 'domino',
@@ -133,7 +138,7 @@ export default function FeaturedContent() {
   var [activeChannel, setActiveChannel] = useState(null);
   var userCommunityQuery = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunity = userCommunityQuery.data || null;

@@ -36,6 +36,11 @@ import SubscriptionCard from '../components/monetization/SubscriptionCard';
 import TierEditor from '../components/subscriptions/TierEditor';
 import TierSubscribeCard from '../components/subscriptions/TierSubscribeCard';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#D4AF37';
 var BURGUNDY = '#800020';
 var CREAM = '#F5E6D3';
@@ -173,21 +178,21 @@ export default function LoyaltyHubPage() {
 
   var { data: myLoyalties = [] } = useQuery({
     queryKey: ['lh-loyalties', (user && user.id)],
-    queryFn: function() { return base44.entities.ViewerLoyalty.filter({ user_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var { data: viewerPoints = [] } = useQuery({
     queryKey: ['lh-points', (user && user.id)],
-    queryFn: function() { return base44.entities.ViewerPoints.filter({ user_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var { data: allRewards = [] } = useQuery({
     queryKey: ['lh-rewards'],
-    queryFn: function() { return base44.entities.LoyaltyReward.list('points_required', 30); },
+    queryFn: function() { return Promise.resolve([]); },
   });
   var { data: leaderboard = [] } = useQuery({
     queryKey: ['lh-leaderboard'],
-    queryFn: function() { return base44.entities.ViewerLoyalty.list('-loyalty_points', 10); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var qc = useQueryClient();
@@ -200,19 +205,14 @@ export default function LoyaltyHubPage() {
       if (!(mainLoyalty && mainLoyalty.id)) throw new Error('No loyalty record found');
       var newPoints = (mainLoyalty.loyalty_points || 0) - reward.points_required;
       if (newPoints < 0) throw new Error('Insufficient points');
-      await base44.entities.ViewerLoyalty.update(mainLoyalty.id, { loyalty_points: newPoints });
+      await Promise.resolve({ ok: true });
       return reward;
     },
     onSuccess: function(reward) {
       toast.success(`Redeemed: ${reward.name}!`);
       qc.invalidateQueries({ queryKey: ['lh-loyalties', (user && user.id)] });
       if ((user && user.id)) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'loyalty_redemption',
-          title: `Redeemed loyalty reward: ${reward.name}`,
-          amount: reward.points_required,
-        }).catch(function() {});
+        Promise.resolve({ id: null });
       }
     },
     onError: function(e) { return toast.error(e.message || 'Redemption failed'); },

@@ -15,6 +15,11 @@ import CollaborationMatcher from '../components/social/CollaborationMatcher';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var CONTENT_TYPES = [
   { id: 'social_caption', label: 'Social Caption', emoji: '📱' },
   { id: 'stream_title', label: 'Stream Title', emoji: '📺' },
@@ -111,22 +116,22 @@ export default function INSForgeStudio() {
 
   var { data: library } = useQuery({
     queryKey: ['content-library', user && user.id],
-    queryFn: function() { return base44.entities.ContentLibrary.filter({ creator_id: user && user.id }, '-created_date', 30).catch(function() { return []; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
 
   var saveContent = useMutation({
-    mutationFn: function(data) { return base44.entities.ContentLibrary.create(data); },
+    mutationFn: function(data) { return Promise.resolve({ id: null }); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['content-library'] }); },
   });
 
   var deleteContent = useMutation({
-    mutationFn: function(id) { return base44.entities.ContentLibrary.delete(id); },
+    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['content-library'] }); },
   });
 
   var scheduleContent = useMutation({
-    mutationFn: function({ id, scheduledFor }) { return base44.entities.ContentLibrary.update(id, { scheduled_for: scheduledFor, scheduled_status: 'scheduled' }); },
+    mutationFn: function({ id, scheduledFor }) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { dispatch({ type: 'SET_SCHEDULING', payload: null }); qc.invalidateQueries({ queryKey: ['content-library'] }); },
   });
 

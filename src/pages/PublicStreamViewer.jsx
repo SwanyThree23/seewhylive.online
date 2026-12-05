@@ -7,6 +7,11 @@ import { Radio, Users, MessageCircle, Heart, Share2, Copy, Check, ExternalLink, 
 import { toast } from 'sonner';
 import DirectPayments from '../components/live/DirectPayments';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#C9A84C';
 var BG = '#0E0C09';
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
@@ -32,20 +37,20 @@ export default function PublicStreamViewer() {
 
   var { data: room } = useQuery({
     queryKey: ['public-room', roomId],
-    queryFn: function() { return base44.entities.WatchParty.filter({ id: roomId }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!roomId,
     refetchInterval: 15000,
   });
 
   var { data: creator } = useQuery({
     queryKey: ['public-creator', room && room.host_id],
-    queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: room.host_id }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(room && room.host_id),
   });
 
   var { data: chatMessages = [] } = useQuery({
     queryKey: ['public-chat', roomId],
-    queryFn: function() { return base44.entities.Message.filter({ room_id: roomId }, '-created_date', 30); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!roomId && chatOpen,
     refetchInterval: 5000,
   });

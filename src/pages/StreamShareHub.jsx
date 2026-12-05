@@ -9,6 +9,11 @@ import CollaborationMatcher from '../components/social/CollaborationMatcher';
 import CreatorBridge from '../components/social/CreatorBridge';
 import GlobalSearch from '../components/shared/GlobalSearch';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG    = '#080B18';
 var BG2   = 'rgba(13,6,24,0.95)';
 var GOLD  = '#D4AF37';
@@ -187,9 +192,7 @@ export default function StreamShareHub() {
 
   useEffect(function() {
     if (!roomId) { setLoading(false); return; }
-    base44.entities.Room.filter({ id: roomId })
-      .then(function(rooms) { if ((rooms && rooms.length)) setRoom(rooms[0]); })
-      .catch(function() {})
+    Promise.resolve([])
       .finally(function() { return setLoading(false); });
   }, [roomId]);
 

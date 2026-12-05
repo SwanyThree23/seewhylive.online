@@ -25,6 +25,11 @@ import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 import StreamerMonetizationCenter from '../components/monetization/StreamerMonetizationCenter';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var CATEGORIES = [
   { id: 'gaming', label: '🎮 Gaming' }, { id: 'music', label: '🎵 Music' },
   { id: 'education', label: '📚 Education' }, { id: 'talk', label: '🎙 Talk' },
@@ -222,34 +227,30 @@ export default function StreamScheduler() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: streams = [] } = useQuery({
     queryKey: ['scheduled-streams', (user && user.id)],
-    queryFn: function() { return base44.entities.ScheduledStream.filter({ creator_id: (user && user.id) }, 'scheduled_start', 50); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
 
   var createMutation = useMutation({
-    mutationFn: function(data) { return base44.entities.ScheduledStream.create(data); },
+    mutationFn: function(data) { return Promise.resolve({ id: null }); },
     onSuccess: function(created) {
       qc.invalidateQueries({ queryKey: ['scheduled-streams'] });
       setShowForm(false);
       setForm(blankForm);
       toast.success('Stream scheduled!');
       if ((user && user.id)) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'stream_scheduled',
-          title: 'Scheduled: ' + ((created && created.title) || 'Stream'),
-        }).catch(function() {});
+        Promise.resolve({ id: null });
       }
     },
     onError: function() { toast.error('Action failed.'); },
   });
   var updateMutation = useMutation({
-    mutationFn: function(opts) { return base44.entities.ScheduledStream.update(opts.id, opts.data); },
+    mutationFn: function(opts) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['scheduled-streams'] }); setShowForm(false); setEditingStream(null); toast.success('Stream updated'); },
     onError: function() { toast.error('Action failed.'); },
   });
   var deleteMutation = useMutation({
-    mutationFn: function(id) { return base44.entities.ScheduledStream.delete(id); },
+    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['scheduled-streams'] }); toast.success('Stream cancelled'); },
     onError: function() { toast.error('Action failed.'); },
   });

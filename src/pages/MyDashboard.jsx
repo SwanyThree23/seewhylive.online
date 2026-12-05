@@ -8,6 +8,11 @@ import ActivityHistory from '@/components/dashboard/ActivityHistory';
 import SavedAdTemplates from '@/components/dashboard/SavedAdTemplates';
 import ChallengeProgress from '@/components/dashboard/ChallengeProgress';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#D4AF37';
 var BG = '#0A0710';
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
@@ -44,14 +49,14 @@ export default function MyDashboard() {
 
   var { data: liveRooms } = useQuery({
     queryKey: ['my-live-rooms', (user && user.id)],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: user.id, status: 'live' }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
 
   var { data: upcomingRooms } = useQuery({
     queryKey: ['my-upcoming-rooms', (user && user.id)],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: user.id, status: 'scheduled' }, 'scheduled_at', 3); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
 
