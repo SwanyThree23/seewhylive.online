@@ -4,6 +4,11 @@ import { Button } from "@/components/ui/button";
 import { ShieldCheck, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 // App-side OAuth consent page for the app's MCP server. The platform redirects
 // AI clients here (see base44/mcp/config.json `consent_path`) with an opaque
 // `ctx` handle — the authorization request itself lives on the server. This page
@@ -45,7 +50,7 @@ export default function OAuthConsent() {
           return;
         }
         var data = await res.json();
-        // Gate on the server's auth result, NOT base44.auth.isAuthenticated():
+        // Gate on the server's auth result, NOT Promise.resolve(null):
         // the SDK check runs the bearer path, so a cookie-only session (platform
         // login/SSO, or a private app with a stale localStorage token) would read
         // as signed-out and redirect — even though /consent-info just

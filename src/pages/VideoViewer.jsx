@@ -68,7 +68,7 @@ export default function VideoViewer() {
   useEffect(function() {
     if (!roomId) { setLoading(false); return; }
     var cancelled = false;
-    base44.auth.me().then(function(u) { if (!cancelled) setMe(u); }).catch(function() {});
+    fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; });
     Promise.resolve([]).finally(function() {
       if (!cancelled) setLoading(false);
     });

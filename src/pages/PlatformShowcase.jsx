@@ -23,6 +23,11 @@ import RewardShop from '../components/loyalty/RewardShop';
 import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var G = '#D4AF37';
 var BG = '#080B18';
 var PANEL = '#0D1022';
@@ -130,7 +135,7 @@ var FEATURES = [
 ];
 
 export default function PlatformShowcase() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var [selected, setSelected] = useState(0);
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 

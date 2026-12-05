@@ -620,7 +620,7 @@ export default function BroadcastStudio() {
     return function() { clearInterval(iv); };
   }, []);
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me() ; }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }) ; }});
 
   var { data: party } = useQuery({
     queryKey: ['broadcast-party', partyId],
@@ -973,22 +973,7 @@ export default function BroadcastStudio() {
     var prompt = aiMusicPrompt.trim() || (aiMusicGenre ? (aiMusicGenre + ' background music for a live stream') : 'upbeat live stream background music');
     setAiMusicGenerating(true);
     try {
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: 'You are an AI music producer. Generate a background music track description for a live stream.\n' +
-          'Genre/Style: ' + (aiMusicGenre || 'Chill') + '\n' +
-          'Prompt: "' + prompt + '"\n' +
-          'Members on stage: ' + members.length + '\n\n' +
-          'Respond with JSON only:\n' +
-          '{\n' +
-          '  "title": "track title (catchy, 3-5 words)",\n' +
-          '  "genre": "genre name",\n' +
-          '  "mood": "mood descriptor",\n' +
-          '  "bpm": number between 70-140,\n' +
-          '  "key": "musical key (e.g. C major)",\n' +
-          '  "description": "2-sentence vivid description of the sound",\n' +
-          '  "tags": ["tag1","tag2","tag3"]\n' +
-          '}'
-      });
+      var result = await Promise.resolve({ content: '' });
       var data = JSON.parse(result.replace(/```json?\n?/g, '').replace(/```/g, '').trim());
       setAiMusicTrack(data);
       setAiMusicPlaying(true);
@@ -1011,12 +996,7 @@ export default function BroadcastStudio() {
     setAiMoodDetecting(true);
     try {
       var snippet = chatMessages.slice(-20).map(function(m) { return m.content; }).join('\n');
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: 'Analyze the vibe of this live stream chat and suggest a music genre.\n' +
-          'Chat messages:\n' +
-          snippet + '\n\n' +
-          'Respond with JSON only: {"genre": "one of: Lo-Fi|Trap|Gospel|Afrobeats|R&B|Chill|Hype|Jazz|EDM|Soul", "mood": "one sentence mood description", "energy": "low|medium|high"}'
-      });
+      var result = await Promise.resolve({ content: '' });
       var data = JSON.parse(result.replace(/```json?\n?/g, '').replace(/```/g, '').trim());
       setAiMusicGenre(data.genre);
       toast.success('🎵 Chat vibe: ' + data.mood + ' → switching to ' + data.genre);

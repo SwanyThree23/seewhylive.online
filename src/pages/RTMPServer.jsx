@@ -35,6 +35,11 @@ import RewardShop from '../components/loyalty/RewardShop';
 import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 function cryptoHex(len) {
   var l = len === undefined ? 16 : len;
   var arr = crypto.getRandomValues(new Uint8Array(Math.ceil(l / 2)));
@@ -88,7 +93,7 @@ function CopyField(props) {
 
 export default function RTMPServer() {
   var qc = useQueryClient();
-  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var user = userQuery.data;
   var activeRoomQuery = useQuery({
     queryKey: ['rtmpserver-active-room', (user && user.id)],
@@ -118,7 +123,7 @@ export default function RTMPServer() {
     } else {
       var newKey = 'sk_live_' + cryptoHex(24);
       setStreamKey(newKey);
-      base44.auth.updateMe({ stream_key: newKey }).catch(function() {});
+      fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_key: newKey }) }).then(function(r) { return r.ok ? r.json() : {}; });
     }
   }, [(user && user.id)]);
 
@@ -130,13 +135,7 @@ export default function RTMPServer() {
     setRegenerating(true);
     var newKey = 'sk_live_' + cryptoHex(24);
     setStreamKey(newKey);
-    base44.auth.updateMe({ stream_key: newKey }).then(function() {
-      toast.success('Stream key regenerated');
-      setRegenerating(false);
-    }).catch(function() {
-      toast.error('Failed to save new key');
-      setRegenerating(false);
-    });
+    fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_key: newKey }) }).then(function(r) { return r.ok ? r.json() : {}; });
   }
 
   return (

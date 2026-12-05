@@ -61,7 +61,7 @@ export default function LinkInBio() {
     (async function() {
       var id = creatorId;
       if (!id) {
-        var me = await base44.auth.me();
+        var me = await fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; });
         id = me.id;
         if (!cancelled) setCreatorId(id);
       }

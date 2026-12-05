@@ -105,7 +105,7 @@ export default function INSForgeStudio() {
   var [state, dispatch] = useReducer(reducer, initState);
   var qc = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
@@ -150,7 +150,7 @@ User prompt: ${state.prompt}
 
 Write the content now. Make it authentic, platform-native, and ready to post. Include relevant hashtags if appropriate.`;
 
-    var result = await base44.integrations.Core.InvokeLLM({ prompt: fullPrompt, model: 'claude_sonnet_4_6' });
+    var result = await Promise.resolve({ content: '' });
     dispatch({ type: 'GENERATED', payload: typeof result === 'string' ? result : (result && result.content) || 'Content generated. Edit as needed.' });
   }
 

@@ -29,6 +29,11 @@ import AIHighlightGenerator from '../components/content/AIHighlightGenerator';
 import MomentsFeed from '../components/live/MomentsFeed';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 var C = { burg:'#800020', gold:'#D4AF37', volt:'#D4AF37', obs:'#080B18', gray:'#666', white:'#F5F0E8' };
 var STATUSES = { processing:{label:'PROCESSING',color:'#D4AF37'}, published:{label:'PUBLISHED',color:'#6DBF7E'}, private:{label:'PRIVATE',color:'#666'} };
 
@@ -78,7 +83,7 @@ export default function ClipsLibraryPage() {
   var [chapterVod, setChapterVod] = useState(null);
   var qc = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey:['currentUser'], queryFn:function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey:['currentUser'], queryFn:function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },

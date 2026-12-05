@@ -14,6 +14,11 @@ import SwanAIRecommendations from '../components/live/SwanAIRecommendations';
 import MilestoneAlerts from '../components/creator/MilestoneAlerts';
 import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG    = '#080B18';
 var GOLD  = '#D4AF37';
 var CRIM  = '#800020';
@@ -179,7 +184,7 @@ var TOOLS = [
 export default function StudioHub() {
   var userQuery = useQuery({
     queryKey: ['currentUser'],
-    queryFn: function() { return base44.auth.me(); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
   });
   var user = userQuery.data || null;
 

@@ -380,7 +380,7 @@ export default function PKBattlePage() {
   var battleDurationRef = useRef(BATTLE_DURATION);
 
 
-  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var user = userQuery.data || null;
 
   var battleQuery = useQuery({

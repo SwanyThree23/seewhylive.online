@@ -127,7 +127,7 @@ function TrendingChip({ label, onClick }) {
 var TRENDING_TAGS = ['🎵 Music', '🎮 Gaming', '💬 Talk Show', '🏋️ Fitness', '🎨 Art', '🍳 Cooking', '📱 Tech', '⚽ Sports'];
 
 export default function SearchPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var [query, setQuery]     = useState('');
   var [activeTab, setActiveTab] = useState('rooms');
   var [debouncedQuery, setDebouncedQuery] = useState('');
@@ -158,7 +158,7 @@ export default function SearchPage() {
 
   var { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: function() { return base44.auth.me(); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
   });
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (currentUser && currentUser.id)],

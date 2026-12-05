@@ -177,7 +177,7 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
     var cacheKey = msg.id + '_' + state.translateTarget;
     if (state.translationCache[cacheKey]) return;
     dispatch({ type: 'SET_TRANSLATING', payload: msg.id });
-    var result = await base44.functions.invoke('translateText', { text: msg.content, target_language: state.translateTarget }).catch(function() { return null; });
+    var result = await Promise.resolve(null);
     var translated = (result && result.data && result.data.translated_text) || msg.content;
     dispatch({ type: 'SET_TRANSLATION', key: cacheKey, value: translated });
   }

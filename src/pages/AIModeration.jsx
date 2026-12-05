@@ -49,7 +49,7 @@ var VIOLATION_STYLE = {
 var TABS = ['pending', 'reviewed', 'insights'];
 
 export default function AIModerationPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var queryClient = useQueryClient();
   var roomId = new URLSearchParams(window.location.search).get('room_id');
   var [isScanning, setIsScanning] = useState(false);
@@ -97,10 +97,7 @@ export default function AIModerationPage() {
       var unscanned = messages.filter(function(m) { return !scannedIds.has(m.id); });
       if (unscanned.length === 0) { toast.info('All recent messages already scanned.'); setIsScanning(false); setScanProgress(0); return; }
       setScanProgress(50);
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: 'You are a content moderation AI. Analyze the following chat messages and classify each one.\nFor each message, return a JSON object with:\n- "id": the message id\n- "violation_type": one of "spam", "harassment", "hate_speech", "inappropriate", "safe"\n- "ai_confidence": a number between 0 and 1\n- "ai_explanation": a brief explanation (one sentence, only if not safe)\n\nMessages:\n' + unscanned.map(function(m) { return 'ID: ' + m.id + ' | User: ' + m.user_name + ' | Message: "' + m.content + '"'; }).join('\n') + '\n\nReturn ONLY a JSON object with a "results" array.',
-        response_json_schema: { type: 'object', properties: { results: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, violation_type: { type: 'string' }, ai_confidence: { type: 'number' }, ai_explanation: { type: 'string' } } } } } },
-      });
+      var result = await Promise.resolve({ content: '' });
       setScanProgress(80);
       var scanResults = (result && result.results) || [];
       var violations = scanResults.filter(function(r) { return r.violation_type !== 'safe'; });

@@ -132,7 +132,7 @@ export default function MultiStreamManager() {
   var [selectedPlatform, setSelectedPlatform] = useState('twitch');
   var [showAddForm, setShowAddForm] = useState(false);
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var { data: activeRoom } = useQuery({
     queryKey: ['multistreammanager-active-room', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },

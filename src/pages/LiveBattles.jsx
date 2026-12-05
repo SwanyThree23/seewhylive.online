@@ -128,7 +128,7 @@ function BattleCard({ battle, index }) {
 }
 
 export default function LiveBattles() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var [filter, setFilter] = useState('active');
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, roomId);
 

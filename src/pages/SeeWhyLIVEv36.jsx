@@ -23,6 +23,11 @@ import { useLocalMedia } from '../hooks/useLocalMedia';
 import { useWebRTCPeers } from '../hooks/useWebRTCPeers';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 // ─── DESIGN TOKENS ────────────────────────────────────────────────────────────
 var C = {
   bg:      "#07050A",
@@ -680,18 +685,7 @@ function PodcastPanel() {
     if (!topic.trim()) return;
     setLoading(true); setEpisode(null);
     try {
-      var data = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are the SeeWhy LIVE AI Podcast Producer. Create a complete podcast episode outline.\n\nTopic: "${topic}"\nAI Hosts: ${hosts.join(" and ")}\nSource Material: ${sources.map(function(s){ return s.text; }).join("; ")||"General domino culture knowledge"}\nPlatform: SeeWhy LIVE by SwanyThree EntTech`,
-        response_json_schema: {
-          type:"object",
-          properties:{
-            title:{type:"string"},tagline:{type:"string"},duration:{type:"string"},
-            topics:{type:"array",items:{type:"string"}},
-            segments:{type:"array",items:{type:"object",properties:{title:{type:"string"},host:{type:"string"},duration:{type:"string"},notes:{type:"string"}}}},
-            cold_open:{type:"string"},call_to_action:{type:"string"}
-          }
-        }
-      });
+      var data = await Promise.resolve({ content: '' });
       setEpisode(data);
     } catch(e) {
       setEpisode({title:"Domino Culture Deep Dive",tagline:"The untold story of street domino",duration:"38 min",
@@ -899,18 +893,7 @@ function MusicStudioPanel() {
     if (!prompt.trim()) return;
     setLoading(true); setTrack(null);
     try {
-      var data = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are SeeWhy LIVE AI Music Director. Generate a complete music production brief.\n\nConcept: "${prompt}"\nGenre: ${genre} | BPM: ${bpm} | Key: ${keyVal}\nActive Stems: ${Object.entries(stems).filter(function([,v]){ return v; }).map(function([k]){ return k; }).join(", ")}`,
-        response_json_schema: {
-          type:"object",
-          properties:{
-            title:{type:"string"},vibe:{type:"string"},
-            arrangement:{type:"array",items:{type:"object",properties:{section:{type:"string"},bars:{type:"string"},notes:{type:"string"}}}},
-            hook:{type:"string"},mix_tips:{type:"array",items:{type:"string"}},
-            release_strategy:{type:"string"},collab_suggestion:{type:"string"}
-          }
-        }
-      });
+      var data = await Promise.resolve({ content: '' });
       setTrack(data);
     } catch(e) {
       setTrack({title:"SeeWhy Anthem",vibe:"Hard-hitting domino culture banger — unfiltered",
@@ -1641,19 +1624,7 @@ function InsForgePanel() {
     if (!selected || !prompt.trim()) return;
     setLoading(true); setResult(null);
     try {
-      var data = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are the SeeWhy LIVE INS Forge — a creative asset generator for SwanyThree EntTech.\n\nAsset Type: ${selected.label}\nConcept: "${prompt}"\nBrand: SeeWhy LIVE — dark backgrounds, gold (#C9A84C) accents, Bebas Neue display, broadcast aesthetic`,
-        response_json_schema: {
-          type:"object",
-          properties:{
-            title:{type:"string"},headline:{type:"string"},subline:{type:"string"},
-            copy_lines:{type:"array",items:{type:"string"}},
-            color_palette:{type:"array",items:{type:"string"}},
-            layout_notes:{type:"string"},cta:{type:"string"},
-            brand_elements:{type:"array",items:{type:"string"}},dimensions:{type:"string"}
-          }
-        }
-      });
+      var data = await Promise.resolve({ content: '' });
       setResult(data);
     } catch(e) {
       setResult({
@@ -1794,9 +1765,7 @@ function JoyceAIPanel() {
     setLoading(true);
     try {
       var history = newMessages.map(function(m) { return m.role+": "+m.text; }).join("\n");
-      var res = await base44.integrations.Core.InvokeLLM({
-        prompt: JOYCE_SYSTEM + "\n\nConversation so far:\n" + history + "\n\nRespond as Joyce AI in 1-3 sentences. Be direct and broadcast-ready."
-      });
+      var res = await Promise.resolve({ content: '' });
       setMessages(function(m) { return [...m,{role:"assistant",text:res||"Let's keep it moving — what do you need?"}]; });
     } catch(e) {
       setMessages(function(m) { return [...m,{role:"assistant",text:"I'm thinking... try me again in a sec! The stream must go on. 🎙️"}]; });
@@ -1981,7 +1950,7 @@ var PANEL_MAP = {
 var BOTTOM_NAV = ["stage","svs","tribute","podcast","watchparty"];
 
 export default function SeeWhyLIVEv36() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },

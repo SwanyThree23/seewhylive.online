@@ -263,7 +263,7 @@ export default function RoomPage() {
 
   var userQuery = useQuery({
     queryKey: ['currentUser'],
-    queryFn: function() { return base44.auth.me(); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
   });
   var user = userQuery.data || null;
 
@@ -463,7 +463,7 @@ export default function RoomPage() {
       toast.success('Joined room successfully!');
       // Log activity
       try {
-        var me = await base44.auth.me();
+        var me = await fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; });
         await Promise.resolve({ id: null });
         // Award ViewerPoints for joining
         var existing = await Promise.resolve([]);

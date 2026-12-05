@@ -97,7 +97,7 @@ function FanbaseRoomCard({ room }) {
 }
 
 export default function DiscoverPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var [search, setSearch] = useState('');
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
@@ -632,7 +632,7 @@ function CreatorCard({ creator }) {
 }
 
 function EmptyState({ icon: Icon, title, desc }) {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
   return (
     <div className="text-center py-20">

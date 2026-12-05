@@ -7,6 +7,11 @@ import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG   = '#07050A';
 var GOLD = '#C9A84C';
 var BURG = '#6B1F2A';
@@ -65,7 +70,7 @@ var inp = {
 };
 
 export default function OpenRouterHub() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
 
   var [providerFilter, setProviderFilter] = useState('All');
   var [selectedModels, setSelectedModels] = useState(['anthropic/claude-haiku-4-5']);

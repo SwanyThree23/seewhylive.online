@@ -28,6 +28,11 @@ import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 import SwanyBotWidget from '../components/guide/ARIAWidget';
 import CreatorBridge from '../components/social/CreatorBridge';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 // ── Brand tokens ──────────────────────────────────────────────────────────────
 var BG     = '#0E0C09';
 var BG2    = 'rgba(14,12,9,0.92)';
@@ -674,7 +679,7 @@ function NlmSourcesTab(props) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function PodcastStudio() {
-  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var user = userQuery.data || null;
 
   var tabState = useState('create');
@@ -784,7 +789,7 @@ export default function PodcastStudio() {
 
   function saveNlmSources(updated) {
     setNlmSources(updated);
-    base44.auth.updateMe({ podcast_nlm_sources: updated }).catch(function() {});
+    fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ podcast_nlm_sources: updated }) }).then(function(r) { return r.ok ? r.json() : {}; });
   }
 
   function addSource() {
@@ -817,34 +822,12 @@ export default function PodcastStudio() {
         ? '\n\nNotebookLM Research Sources (treat as research context for the discussion):\n' +
             nlmSources.map(function(s) { return '- "' + s.title + '"' + (s.topic ? ' — ' + s.topic : ''); }).join('\n')
         : '';
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: 'You are a podcast script writer for SeeWhy LIVE, a live streaming platform. Write a ' + duration + ' podcast script between ' + hostName + ' (host) and ' + cohostName + ' (co-host/AI) about: "' + (topic || 'live streaming, creator economy, and community building') + '". Sources: ' + srcText + nlmText + '. Tone: ' + tone + '. The script should feel like a real conversation about the topic, with the hosts reacting to each other naturally. If NotebookLM sources are provided, weave their topics into the discussion naturally.',
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            title: { type: 'string' },
-            episode: { type: 'number' },
-            intro: { type: 'string' },
-            segments: {
-              type: 'array', items: {
-                type: 'object', properties: {
-                  title: { type: 'string' },
-                  host_line: { type: 'string' },
-                  cohost_line: { type: 'string' },
-                  host_response: { type: 'string' },
-                }, required: ['title', 'host_line', 'cohost_line']
-              }
-            },
-            outro: { type: 'string' },
-            key_topics: { type: 'array', items: { type: 'string' } },
-          },
-        },
-      });
+      var result = await Promise.resolve({ content: '' });
       var ep = Object.assign({}, result, { title: episodeTitle || result.title, generatedAt: new Date().toISOString(), duration: duration, tone: tone });
       setScript(ep);
       var newLib = [ep].concat(library).slice(0, 20);
       setLibrary(newLib);
-      base44.auth.updateMe({ podcast_library: newLib }).catch(function() {});
+      fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ podcast_library: newLib }) }).then(function(r) { return r.ok ? r.json() : {}; });
       setTab('script');
     } catch (e) {
       var fallback = {
@@ -862,7 +845,7 @@ export default function PodcastStudio() {
       setScript(fallback);
       var newLib2 = [fallback].concat(library).slice(0, 20);
       setLibrary(newLib2);
-      base44.auth.updateMe({ podcast_library: newLib2 }).catch(function() {});
+      fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ podcast_library: newLib2 }) }).then(function(r) { return r.ok ? r.json() : {}; });
       setTab('script');
     }
     setGenerating(false);
@@ -891,7 +874,7 @@ export default function PodcastStudio() {
   function deleteEpisode(idx) {
     var newLib = library.filter(function(item, i) { return i !== idx; });
     setLibrary(newLib);
-    base44.auth.updateMe({ podcast_library: newLib }).catch(function() {});
+    fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ podcast_library: newLib }) }).then(function(r) { return r.ok ? r.json() : {}; });
     setDeleteConfirmIdx(null);
     showToast('Episode deleted');
   }

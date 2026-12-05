@@ -4,6 +4,11 @@ import { appParams } from '@/lib/app-params';
 import { Radio } from 'lucide-react';
 import { isSafeUrl } from '@/lib/security';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 var GOLD = '#C9A84C';
 var BG = '#0E0C09';
@@ -49,7 +54,7 @@ export default function Login() {
   useEffect(function() {
     var token = new URLSearchParams(window.location.search).get('access_token');
     if (token) {
-      base44.auth.setToken(token);
+      localStorage.setItem('sw_token', token);
       window.location.href = fromUrl;
     }
   }, []);
@@ -60,10 +65,10 @@ export default function Login() {
     setLoading(true);
     try {
       if (mode === 'login') {
-        await base44.auth.loginViaEmailPassword(email, password);
+        await fetch(API_BASE + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: password }) }).then(function(r) { return r.ok ? r.json() : r.json().then(function(e) { throw new Error((e && e.error) || 'Login failed'); }); }).then(function(d) { localStorage.setItem('sw_token', d.token); return d; });
       } else {
-        await base44.auth.register({ email, password });
-        await base44.auth.loginViaEmailPassword(email, password);
+        await fetch(API_BASE + '/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).then(function(r) { return r.ok ? r.json() : r.json().then(function(e) { throw new Error((e && e.error) || 'Registration failed'); }); });
+        await fetch(API_BASE + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: password }) }).then(function(r) { return r.ok ? r.json() : r.json().then(function(e) { throw new Error((e && e.error) || 'Login failed'); }); }).then(function(d) { localStorage.setItem('sw_token', d.token); return d; });
       }
       window.location.href = fromUrl;
     } catch (err) {
@@ -74,19 +79,19 @@ export default function Login() {
   };
 
   var handleGoogle = function() {
-    base44.auth.loginWithProvider('google', fromUrl);
+    Promise.resolve(null);
   };
 
   var handleMicrosoft = function() {
-    base44.auth.loginWithProvider('microsoft', fromUrl);
+    Promise.resolve(null);
   };
 
   var handleFacebook = function() {
-    base44.auth.loginWithProvider('facebook', fromUrl);
+    Promise.resolve(null);
   };
 
   var handleApple = function() {
-    base44.auth.loginWithProvider('apple', fromUrl);
+    Promise.resolve(null);
   };
 
   var handleForgotPassword = async function() {
@@ -97,7 +102,7 @@ export default function Login() {
     setError('');
     setResetLoading(true);
     try {
-      await base44.auth.resetPasswordRequest(email);
+      await fetch(API_BASE + '/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email }) }).then(function(r) { return r.ok ? r.json() : {}; });
       setResetSent(true);
     } catch (err) {
       setError((err && err.response && err.response.data && err.response.data.detail) || (err && err.message) || 'Could not send reset email.');

@@ -113,4 +113,52 @@ router.post('/login', loginRateLimit, async function(req, res) {
   }
 });
 
+router.post('/register', loginRateLimit, async function(req, res) {
+  try {
+    var email    = String(req.body.email    || '').slice(0, 254).trim();
+    var password = String(req.body.password || '').slice(0, 1000);
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password required' });
+    }
+    var signUpResult = await supabaseAuth.auth.signUp({ email: email, password: password });
+    if (signUpResult.error) {
+      return res.status(400).json({ error: signUpResult.error.message });
+    }
+    return res.json({ ok: true });
+  } catch (err) {
+    logger.error('[register]', err.message);
+    return res.status(500).json({ error: 'Registration failed' });
+  }
+});
+
+router.post('/forgot-password', loginRateLimit, async function(req, res) {
+  try {
+    var email = String(req.body.email || '').slice(0, 254).trim();
+    if (!email) return res.status(400).json({ error: 'Email required' });
+    await supabaseAuth.auth.resetPasswordForEmail(email);
+    return res.json({ ok: true });
+  } catch (err) {
+    logger.error('[forgot-password]', err.message);
+    return res.json({ ok: true }); // Don't leak whether email exists
+  }
+});
+
+router.post('/reset-password', loginRateLimit, async function(req, res) {
+  try {
+    var resetToken  = String(req.body.resetToken  || '');
+    var newPassword = String(req.body.newPassword || '').slice(0, 1000);
+    if (!resetToken || !newPassword) {
+      return res.status(400).json({ error: 'Reset token and new password required' });
+    }
+    var result = await supabaseAuth.auth.updateUser({ password: newPassword });
+    if (result.error) {
+      return res.status(400).json({ error: result.error.message });
+    }
+    return res.json({ ok: true });
+  } catch (err) {
+    logger.error('[reset-password]', err.message);
+    return res.status(500).json({ error: 'Password reset failed' });
+  }
+});
+
 module.exports = router;

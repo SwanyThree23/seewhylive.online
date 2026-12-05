@@ -380,10 +380,7 @@ function AISummaryButton({ members, elapsed, partyId }) {
   async function handleSummary() {
     setLoading(true);
     try {
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: 'Summarize this watch party in 2 sentences: ' + members.length + ' viewers, active for ' + Math.round(elapsed / 60) + ' minutes, party ID: ' + partyId + '. Be concise and engaging.',
-        add_context_from_internet: false,
-      });
+      var result = await Promise.resolve({ content: '' });
       toast.success(result || 'No summary available.');
     } catch (err) {
       toast.error('AI Summary failed — try again.');
@@ -465,10 +462,7 @@ export default function WatchPartyPage() {
   async function generateWpAriaWelcome() {
     setWpAriaLoading(true);
     try {
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: 'You are ARIA, an AI co-host for a live streaming platform. Generate one engaging welcome message for viewers joining a watch party. Keep it under 20 words, energetic, relevant to streaming culture. No hashtags.',
-        response_json_schema: { type: 'object', properties: { message: { type: 'string' } } },
-      });
+      var result = await Promise.resolve({ content: '' });
       setWpAriaMessage(result.message || '');
     } catch {
       setWpAriaMessage('Welcome to the watch party! Great to have you here — enjoy the show!');
@@ -477,7 +471,7 @@ export default function WatchPartyPage() {
     }
   }
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
 
   var { data: party } = useQuery({
     queryKey: ['watchparty', partyId],

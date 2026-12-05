@@ -69,7 +69,7 @@ export default function Messages() {
   var qc = useQueryClient();
 
   useEffect(function() {
-    base44.auth.me().then(setUser).catch(function() {});
+    fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; });
   }, []);
 
   var userCommunityQuery = useQuery({

@@ -18,6 +18,11 @@ import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG    = '#080B18';
 var BG2   = '#0D0A08';
 var BG3   = '#111218';
@@ -99,7 +104,7 @@ function CopyBtn({ value }) {
 }
 
 export default function GreenRoomPreFlight({ asModal, onEnterStage, onClose }) {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var navigate = useNavigate();
   var [tests, setTests] = useState({ mic: 'idle', camera: 'idle', network: 'idle' });
   var [streamKey]  = useState(function() { return genStreamKey(); });

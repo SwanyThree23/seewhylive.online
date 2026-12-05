@@ -1705,7 +1705,7 @@ export default function SeeWhyLIVEv17() {
   var [entered, setEntered] = useState(skipCover);
   var [currentUser, setCurrentUser] = useState(null);
 
-  useEffect(function(){ base44.auth.me().then(setCurrentUser).catch(function(){}); }, []);
+  useEffect(function(){ fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }, []);
 
   var roomId = "live-" + ((currentUser && currentUser.id) || "host");
   var { localStream } = useLocalMedia({ audio: true, video: true });

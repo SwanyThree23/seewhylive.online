@@ -74,7 +74,7 @@ export default function StreamAnalytics() {
 
   var [mode, setMode] = useState('post');
 
-  var { data: user }    = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user }    = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var { data: room }    = useQuery({
     queryKey: ['room', roomId],
     queryFn: function() { return Promise.resolve([]); },

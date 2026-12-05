@@ -122,7 +122,7 @@ var TICKET_TIERS = [
 var DOMINO_VIDEOS = FEATURED_VIDEOS.filter(function(v) { return v.channelId === 'dominoentertainment'; });
 
 export default function SocialExpo() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
     queryFn: function() { return Promise.resolve([]); },

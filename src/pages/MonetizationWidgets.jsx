@@ -51,7 +51,7 @@ export default function MonetizationWidgets() {
   var [activeTab, setActiveTab] = useState('goals');
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
-  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var user = userQuery.data || null;
 
   var userCommunityQ = useQuery({

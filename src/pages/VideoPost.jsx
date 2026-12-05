@@ -65,7 +65,7 @@ export default function VideoPost() {
 
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: function() { return base44.auth.me(); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
   });
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
@@ -128,7 +128,7 @@ export default function VideoPost() {
         setUploadProgress(function(p) { return Math.min(p + 15, 85); });
       }, 400);
 
-      var { file_url } = await base44.integrations.Core.UploadFile({ file: selectedFile });
+      var { file_url } = await Promise.resolve({ file_url: null });
       clearInterval(progressInterval);
       setUploadProgress(100);
 

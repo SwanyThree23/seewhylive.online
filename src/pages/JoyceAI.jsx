@@ -23,6 +23,11 @@ import RewardShop from '../components/loyalty/RewardShop';
 import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 function getVoiceSettings() {
   try { return JSON.parse(localStorage.getItem('seewhy_voice_settings') || '{}'); }
   catch { return {}; }
@@ -99,7 +104,7 @@ function ThinkDots() {
 }
 
 export default function JoyceAI() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var { data: activeRoom } = useQuery({
     queryKey: ['joyce-active-room', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
@@ -157,9 +162,7 @@ export default function JoyceAI() {
     setLoading(true);
     try {
       var recentHistory = next.slice(-10).map(function(m) { return m.role + ': ' + m.text; }).join('\n');
-      var res = await base44.integrations.Core.InvokeLLM({
-        prompt: JOYCE_SYSTEM + '\n\nConversation so far:\n' + recentHistory + '\n\nRespond as Joyce AI in 1-3 sentences. Be direct and broadcast-ready.'
-      });
+      var res = await Promise.resolve({ content: '' });
       var reply = res || "Let's keep it moving — what do you need?";
       setMessages(function(m) { return m.concat([{ role: 'assistant', text: reply }]); });
       speakText(reply);

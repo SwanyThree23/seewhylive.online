@@ -59,7 +59,7 @@ export default function RecordingsLibrary() {
   var [editing, setEditing] = useState(null);
   var qc = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
 
   var { data: categories = [] } = useQuery({
     queryKey: ['recording-categories', (user && user.id)],

@@ -24,6 +24,11 @@ import SwanyBotWidget from '../components/guide/ARIAWidget';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 import CreatorBridge from '../components/social/CreatorBridge';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var TABS = [
   { id: "rtmp",      icon: "📡", label: "RTMP" },
   { id: "webrtc",    icon: "🌐", label: "WebRTC" },
@@ -982,7 +987,7 @@ var TAB_CONTENT = {
 };
 
 export default function StreamRefDash() {
-  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var user = userQuery.data || null;
   var activeRoomQuery = useQuery({
     queryKey: ['activeRoom', (user && user.id)],

@@ -533,7 +533,7 @@ export default function CreatorSubscriptionsPage() {
   var [searchParams] = useSearchParams();
   var creatorParam = searchParams.get('creator');
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
   var isCreator = !creatorParam && ((user && user.role) === 'admin' || (user && user.role) === 'creator' || true);
 

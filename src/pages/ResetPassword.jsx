@@ -7,6 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Lock, Loader2, AlertTriangle } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 export default function ResetPassword() {
   var [searchParams] = useSearchParams();
   var resetToken = searchParams.get("token");
@@ -25,7 +30,7 @@ export default function ResetPassword() {
     }
     setLoading(true);
     try {
-      await base44.auth.resetPassword({ resetToken, newPassword });
+      await fetch(API_BASE + '/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resetToken, newPassword }) }).then(function(r) { return r.ok ? r.json() : {}; });
       window.location.href = "/login";
     } catch (err) {
       setError(err.message || "Failed to reset password");

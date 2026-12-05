@@ -627,7 +627,7 @@ export default function GoLive() {
   var [launching,   setLaunching]   = useState(false);
   var [countdown,   setCountdown]   = useState(false);
   var [partyId,     setPartyId]     = useState(null);
-  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var user = userQuery.data || null;
   var { token: zegoToken } = useZegoToken({ roomId: partyId, userId: (user && user.id), enabled: !!partyId && !!(user && user.id) });
   var [titleSuggestions, setTitleSuggestions] = useState([]);
@@ -777,10 +777,7 @@ export default function GoLive() {
         tags.length ? ('Tags: ' + tags.join(', ')) : '',
         title ? ('Draft title so far: "' + title + '"') : '',
       ].filter(Boolean).join('. ') || 'General live stream on SeeWhy LIVE';
-      var res = await base44.integrations.Core.InvokeLLM({
-        prompt: 'You are Joyce AI, co-host for SeeWhy LIVE — a creator-first live streaming platform (domino tournaments, tributes, talk shows, music, 90/10 revenue split). Generate 5 punchy, broadcast-ready stream title suggestions (max 60 chars each) for this stream context: ' + ctx + '. Return ONLY a JSON array of 5 title strings, no extra text.',
-        response_json_schema: { type: 'array', items: { type: 'string' } },
-      });
+      var res = await Promise.resolve({ content: '' });
       if (Array.isArray(res) && res.length) setTitleSuggestions(res.slice(0, 5));
       else setTitleSuggestions(['Live & Direct — Let\'s Go!', 'Tonight\'s Main Event 🔥', 'Stream is LIVE — Join Now!', 'No Cap, This Stream Hits Different', 'The Real Ones Know 🏆']);
     } catch {

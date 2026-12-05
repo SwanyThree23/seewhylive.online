@@ -161,7 +161,7 @@ function toBattleEntry(row) {
 }
 
 export default function LeaderboardPage() {
-  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var currentUser = userQuery.data || null;
 
   var roomId = new URLSearchParams(window.location.search).get('room_id');
