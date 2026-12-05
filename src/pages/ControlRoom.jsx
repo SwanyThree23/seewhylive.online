@@ -491,9 +491,8 @@ export default function ControlRoomPage() {
   });
   var goLiveMut = useMutation({
     mutationFn: async function() {
-      // Update room & session status
-      await Promise.resolve({ ok: true });
-      if ((session && session.id)) await Promise.resolve({ ok: true });
+      // Mark stream as live
+      await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: (room && room.title) || '', status: 'live', viewer_count: viewerCount || 0, category: (room && room.category) || 'live' }) }).then(function(r) { return r.ok ? r.json() : {}; });
 
       // Distribute to enabled RTMP destinations
       var enabledDests = destinations.filter(function(d) { return d.is_enabled; });
@@ -509,8 +508,9 @@ export default function ControlRoomPage() {
   });
   var endStreamMut = useMutation({
     mutationFn: async function() {
-      await Promise.resolve({ ok: true });
-      if ((session && session.id)) await Promise.resolve({ ok: true });
+      if (session && session.id) {
+        await fetch(API_BASE + '/stream-end', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_id: session.id }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      }
     },
     onSuccess: function() {
       qc.invalidateQueries({ queryKey: ['cr-room', roomId] });

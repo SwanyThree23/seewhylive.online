@@ -729,7 +729,8 @@ export default function PKBattleManager() {
   // Start a battle (host control)
   var startMutation = useMutation({
     mutationFn: function(b) {
-      return Promise.resolve({ ok: true });
+      return fetch(API_BASE + '/battles/' + encodeURIComponent(b && b.id) + '/start', { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed to start battle')); });
     },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['pk-battles'] }); toast.success('Battle started!'); },
     onError: function() { toast.error('Action failed.'); },
