@@ -531,6 +531,61 @@ router.get('/follows/followers', requireAuth, async function(req, res) {
   }
 });
 
+// ─── OVERLAY LAYOUTS (SQLite-backed) ─────────────────────────────────────────
+
+function initOverlayTable(sdb) {
+  sdb.prepare('CREATE TABLE IF NOT EXISTS overlay_layouts (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, name TEXT NOT NULL, elements TEXT DEFAULT \'[]\', is_active INTEGER DEFAULT 0, created_at INTEGER DEFAULT 0)').run();
+}
+
+router.get('/overlays', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initOverlayTable(sdb);
+    var rows = sdb.prepare('SELECT id, creator_id, name, elements, is_active, created_at FROM overlay_layouts WHERE creator_id = ? ORDER BY created_at DESC LIMIT 50').all(req.user.id);
+    rows = rows.map(function(r) {
+      var el; try { el = JSON.parse(r.elements); } catch (_) { el = []; }
+      return Object.assign({}, r, { elements: el, is_active: !!r.is_active });
+    });
+    return res.json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.post('/overlays', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initOverlayTable(sdb);
+    var id = req.body.id || require('crypto').randomUUID();
+    var name = String(req.body.name || 'Untitled').slice(0, 80);
+    var elements = JSON.stringify(Array.isArray(req.body.elements) ? req.body.elements : []);
+    var now = Date.now();
+    var existing = sdb.prepare('SELECT id FROM overlay_layouts WHERE id = ? AND creator_id = ?').get(id, req.user.id);
+    if (existing) {
+      sdb.prepare('UPDATE overlay_layouts SET name = ?, elements = ? WHERE id = ? AND creator_id = ?').run(name, elements, id, req.user.id);
+    } else {
+      sdb.prepare('INSERT INTO overlay_layouts (id, creator_id, name, elements, is_active, created_at) VALUES (?, ?, ?, ?, 0, ?)').run(id, req.user.id, name, elements, now);
+    }
+    return res.json({ ok: true, id: id, name: name });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.patch('/overlays/:id/activate', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initOverlayTable(sdb);
+    var id = req.params.id;
+    if (!id || id.length > 128) return res.status(400).json({ error: 'invalid id' });
+    sdb.prepare('UPDATE overlay_layouts SET is_active = 0 WHERE creator_id = ?').run(req.user.id);
+    sdb.prepare('UPDATE overlay_layouts SET is_active = 1 WHERE id = ? AND creator_id = ?').run(id, req.user.id);
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // ─── ANALYTICS routes ─────────────────────────────────────────────────────────
 
 router.get('/creator/analytics', requireAuth, function(req, res) {
