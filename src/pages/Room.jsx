@@ -685,7 +685,11 @@ export default function RoomPage() {
                 onClick={async function() {
                   try {
                     if (isRecording) await stopRecordingMutation.mutateAsync();
-                    await Promise.resolve({ ok: true });
+                    await fetch(API_BASE + '/stream-end', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+                      body: JSON.stringify({ stream_id: roomId }),
+                    });
                     toast.success('Stream ended');
                     queryClient.invalidateQueries({ queryKey: ['room', roomId] });
                   } catch {
@@ -1081,7 +1085,7 @@ export default function RoomPage() {
       {roomId && <PerformanceDashboard roomId={roomId} sessionId={roomId} />}
       <StreamHealthDashboard isLive={roomId != null} />
       {!isHost && roomId && <QuickTip recipientId={(room && room.host_id) || (user && user.id)} recipientName={''} onTipSent={function(amount) { setTipTotal(function(t) { return t + Math.floor(amount || 0); }); }} />}
-      {isHost && <LowerThirdsBanner onBannerChange={function(b) { if (roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
+      {isHost && <LowerThirdsBanner onBannerChange={function(b) { if (roomId) fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: b && b.title }) }).catch(function() {}); }} />}
       {isHost && <SceneSwitcher activeScene={activeScene} onSceneChange={function(s) { setActiveScene(s); if ((s === 'screen' || s === 'pip') && !isSharing) screenStreamRef.current || navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }).then(function(st) { handleStartShare(st); }).catch(function() {}); else if (s === 'camera' && isSharing) handleStopShare(); }} />}
       <NotificationHub />
       {isHost && <SoundboardWidget isVisible={true} />}
