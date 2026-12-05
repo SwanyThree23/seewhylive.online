@@ -136,25 +136,20 @@ export default function SearchPage() {
 
   useEffect(function() { var t = setTimeout(function() { return setDebouncedQuery(query); }, 300); return function() { return clearTimeout(t); }; }, [query]);
 
-  var { data: rooms = [] } = useQuery({
-    queryKey: ['search-rooms'],
-    queryFn: function() { return Promise.resolve([]); },
+  var { data: searchResults } = useQuery({
+    queryKey: ['search-results', debouncedQuery],
+    queryFn: function() {
+      if (!debouncedQuery.trim()) return Promise.resolve({ results: [] });
+      return fetch(API_BASE + '/search?q=' + encodeURIComponent(debouncedQuery) + '&limit=50')
+        .then(function(r) { return r.ok ? r.json() : { results: [] }; });
+    },
+    staleTime: 15000,
   });
-
-  var { data: communities = [] } = useQuery({
-    queryKey: ['search-communities'],
-    queryFn: function() { return Promise.resolve([]); },
-  });
-
-  var { data: challenges = [] } = useQuery({
-    queryKey: ['search-challenges'],
-    queryFn: function() { return Promise.resolve([]); },
-  });
-
-  var { data: creators = [] } = useQuery({
-    queryKey: ['search-creators'],
-    queryFn: function() { return Promise.resolve([]); },
-  });
+  var allResults = (searchResults && searchResults.results) || [];
+  var rooms = allResults.filter(function(r) { return r.stream_id || r.status; });
+  var communities = allResults.filter(function(r) { return r.name && !r.stream_id && !r.user_id && !r.username; });
+  var challenges = [];
+  var creators = allResults.filter(function(r) { return r.user_id || r.username; });
 
   var { data: currentUser } = useQuery({
     queryKey: ['currentUser'],

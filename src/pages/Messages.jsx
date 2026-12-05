@@ -72,95 +72,98 @@ export default function Messages() {
     fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; });
   }, []);
 
-  var userCommunityQuery = useQuery({
-    queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
-    enabled: !!(user && user.id),
-  });
-  var userCommunity = userCommunityQuery.data || null;
-  var userCommunityId = (userCommunity && userCommunity.id) || null;
-
-  var allMessagesQuery = useQuery({
-    queryKey: ["all-dms", (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+  var dmThreadsQuery = useQuery({
+    queryKey: ["dm-threads", (user && user.id)],
+    queryFn: function() {
+      return fetch(API_BASE + '/dm/threads', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { threads: [] }; });
+    },
     enabled: !!(user && user.id),
     refetchInterval: 5000,
   });
-  var allMessages = allMessagesQuery.data || [];
 
-  // DMs land live on every device — no waiting on the poll.
-  useEffect(function() {
-    var unsub = function() {};
-    return function() { if (unsub) unsub(); };
-  }, [qc]);
-
-  var onlineRecordsQuery = useQuery({
-    queryKey: ["presence-online"],
-    queryFn: function() { return Promise.resolve([]); },
-    enabled: !!(user && user.id),
-    refetchInterval: 15000,
-  });
-  var onlineRecords = onlineRecordsQuery.data || [];
-
-  // A heartbeat older than 75s means that person has left.
-  var onlineCutoff = Date.now() - 75000;
-  var onlineSet = new Set(onlineRecords
-    .filter(function(r) { return r.last_seen && new Date(r.last_seen).getTime() > onlineCutoff; })
-    .map(function(r) { return r.user_id; }));
-
-  // Build threads grouped by conversation partner
-  var myMessages = allMessages.filter(function(m) {
-    return m.sender_id === (user && user.id) || m.recipient_id === (user && user.id);
-  });
+  var onlineSet = new Set();
 
   var threadMap = {};
-  myMessages.forEach(function(m) {
-    var partnerId = m.sender_id === (user && user.id) ? m.recipient_id : m.sender_id;
-    var partnerName = m.sender_id === (user && user.id) ? m.recipient_name : m.sender_name;
-    if (!threadMap[partnerId]) {
-      threadMap[partnerId] = { partnerId, partnerName, messages: [], unread: 0 };
-    }
-    threadMap[partnerId].messages.push(m);
-    if (m.recipient_id === (user && user.id) && !m.read_at) {
-      threadMap[partnerId].unread++;
-    }
+  var dmThreadsList = (dmThreadsQuery.data && dmThreadsQuery.data.threads) || [];
+  dmThreadsList.forEach(function(t) {
+    var partnerId = t.partner_id;
+    var partnerName = t.partner_name || partnerId;
+    threadMap[partnerId] = {
+      partnerId: partnerId,
+      partnerName: partnerName,
+      threadId: t.id,
+      messages: [{
+        id: t.id + '_last',
+        sender_id: partnerId,
+        content: t.last_body || '',
+        created_date: t.last_ts ? new Date(t.last_ts * 1000).toISOString() : new Date((t.created_at || 0) * 1000).toISOString(),
+        is_whisper: false,
+      }],
+      unread: 0,
+      lastTs: t.last_ts || t.created_at || 0,
+    };
   });
 
   var threads = Object.values(threadMap).sort(function(a, b) {
-    var aLast = (a.messages[a.messages.length - 1] && a.messages[a.messages.length - 1].created_date) || 0;
-    var bLast = (b.messages[b.messages.length - 1] && b.messages[b.messages.length - 1].created_date) || 0;
-    return new Date(bLast) - new Date(aLast);
+    return (b.lastTs || 0) - (a.lastTs || 0);
   });
 
   var currentThread = selectedThread ? (threadMap[selectedThread] || null) : null;
-  var threadMessages = currentThread
-    ? currentThread.messages.sort(function(a, b) { return new Date(a.created_date) - new Date(b.created_date); })
-    : [];
+  var selectedThreadId = currentThread ? currentThread.threadId : null;
+
+  var threadMessagesQuery = useQuery({
+    queryKey: ["dm-messages", selectedThreadId],
+    queryFn: function() {
+      return fetch(API_BASE + '/dm/threads/' + selectedThreadId + '/messages', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { messages: [] }; })
+        .then(function(d) {
+          return ((d && d.messages) || []).map(function(m) {
+            return { id: m.id, sender_id: m.sender_id, content: m.body, created_date: new Date(m.created_at * 1000).toISOString(), type: m.type, is_whisper: false };
+          });
+        });
+    },
+    enabled: !!selectedThreadId,
+    refetchInterval: 3000,
+  });
+
+  var threadMessages = (threadMessagesQuery.data) || [];
 
   var sendMutation = useMutation({
-    mutationFn: function(content) { return Promise.resolve({ id: null }); },
-    onSuccess: function() { qc.invalidateQueries({ queryKey: ["all-dms", (user && user.id)] }); setInput(""); },
-    onError: function() { toast.error('Action failed.'); },
+    mutationFn: function(content) {
+      var tid = selectedThreadId;
+      if (!tid) return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/dm/threads/' + tid + '/messages', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: content }),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Send failed')); });
+    },
+    onSuccess: function() { qc.invalidateQueries({ queryKey: ["dm-messages", selectedThreadId] }); setInput(""); },
+    onError: function() { toast.error('Failed to send message.'); },
   });
 
   var markReadMutation = useMutation({
-    mutationFn: function(msgId) { return Promise.resolve({ ok: true }); },
-    onSuccess: function() { qc.invalidateQueries({ queryKey: ["all-dms", (user && user.id)] }); },
-    onError: function() { toast.error('Action failed.'); },
+    mutationFn: function() { return Promise.resolve({ ok: true }); },
+    onSuccess: function() {},
+    onError: function() {},
   });
 
   var composeMutation = useMutation({
-    mutationFn: function() { return Promise.resolve({ id: null }); },
+    mutationFn: function() {
+      return fetch(API_BASE + '/dm/requests', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ toUser: composeName.trim(), body: composeMsg.trim() }),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed to send')); });
+    },
     onSuccess: function() {
-      qc.invalidateQueries({ queryKey: ["all-dms", (user && user.id)] });
+      qc.invalidateQueries({ queryKey: ["dm-threads", (user && user.id)] });
       setShowCompose(false);
       setComposeName("");
       setComposeMsg("");
-      if ((user && user.id)) {
-        Promise.resolve({ id: null });
-      }
     },
-    onError: function() { toast.error('Action failed.'); },
+    onError: function() { toast.error('Failed to send message.'); },
   });
 
   function handleReaction(msgId, emoji) {
@@ -174,11 +177,6 @@ export default function Messages() {
 
   useEffect(function() {
     if (msgRef.current) msgRef.current.scrollTop = msgRef.current.scrollHeight;
-    if (currentThread) {
-      currentThread.messages
-        .filter(function(m) { return m.recipient_id === (user && user.id) && !m.read_at; })
-        .forEach(function(m) { markReadMutation.mutate(m.id); });
-    }
   }, [threadMessages.length, selectedThread]);
 
   var totalUnread = threads.reduce(function(sum, t) { return sum + t.unread; }, 0);

@@ -89,31 +89,26 @@ export default function CreatorDashboardPage() {
 
   var { data: recentRooms = [] } = useQuery({
     queryKey: ['creatorRooms', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/streams/recent?limit=10', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { streams: [] }; })
+        .then(function(d) { return (d && d.streams) || []; });
+    },
     enabled: !!(user && user.id),
   });
 
   var activeCreatorRoom = recentRooms.find(function(r) { return r.status === 'live'; }) || recentRooms[0] || null;
   var activeCreatorRoomId = (activeCreatorRoom && activeCreatorRoom.id) || null;
 
-  var { data: creatorCommunity } = useQuery({
-    queryKey: ['creatorCommunity', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+  var { data: creatorAnalytics } = useQuery({
+    queryKey: ['creatorAnalyticsData', (user && user.id)],
+    queryFn: function() { return fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
     enabled: !!(user && user.id),
+    staleTime: 60000,
   });
-  var creatorCommunityId = (creatorCommunity && creatorCommunity.id) || null;
-
-  var { data: activeSubs = [] } = useQuery({
-    queryKey: ['creatorActiveSubs', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
-    enabled: !!(user && user.id),
-  });
-
-  var { data: recentTips = [] } = useQuery({
-    queryKey: ['creatorTips', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
-    enabled: !!(user && user.id),
-  });
+  var creatorCommunityId = null;
+  var activeSubs = [];
+  var recentTips = (creatorAnalytics && creatorAnalytics.recentEarnings) || [];
 
   var oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
   var tipsThisWeek = recentTips

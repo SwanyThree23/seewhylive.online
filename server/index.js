@@ -1845,9 +1845,14 @@ app.get('/api/dm/threads', requireAuth, function(req, res) {
     var rows = db.prepare(
       'SELECT t.id, t.user_a, t.user_b, t.created_at, ' +
       '(SELECT body FROM dm_messages WHERE thread_id = t.id ORDER BY created_at DESC LIMIT 1) AS last_body, ' +
-      '(SELECT created_at FROM dm_messages WHERE thread_id = t.id ORDER BY created_at DESC LIMIT 1) AS last_ts ' +
-      'FROM dm_threads t WHERE t.user_a = ? OR t.user_b = ? ORDER BY COALESCE(last_ts, t.created_at) DESC LIMIT 50'
-    ).all(userId, userId);
+      '(SELECT created_at FROM dm_messages WHERE thread_id = t.id ORDER BY created_at DESC LIMIT 1) AS last_ts, ' +
+      'CASE WHEN t.user_a = ? THEN up_b.display_name ELSE up_a.display_name END AS partner_name, ' +
+      'CASE WHEN t.user_a = ? THEN t.user_b ELSE t.user_a END AS partner_id ' +
+      'FROM dm_threads t ' +
+      'LEFT JOIN user_profiles up_a ON up_a.user_id = t.user_a ' +
+      'LEFT JOIN user_profiles up_b ON up_b.user_id = t.user_b ' +
+      'WHERE t.user_a = ? OR t.user_b = ? ORDER BY COALESCE(last_ts, t.created_at) DESC LIMIT 50'
+    ).all(userId, userId, userId, userId);
     return res.json({ threads: rows });
   } catch (e) {
     logger.error('[dm/threads GET] ' + e.message);
