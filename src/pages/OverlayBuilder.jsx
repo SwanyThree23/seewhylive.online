@@ -175,7 +175,7 @@ export default function OverlayBuilderPage() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: layouts = [] } = useQuery({
     queryKey: ['overlay-layouts', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/overlays', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!(user && user.id),
   });
   var { data: goals = [] } = useQuery({
@@ -194,22 +194,22 @@ export default function OverlayBuilderPage() {
   var saveMut = useMutation({
     mutationFn: function() {
       var data = { name: layoutName, elements, creator_id: (user && user.id), is_active: false };
-      if (selectedLayout) return Promise.resolve({ ok: true });
-      return Promise.resolve({ id: null });
+      if (selectedLayout) data.id = selectedLayout;
+      return fetch(API_BASE + '/overlays', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify(data) }).then(function(r) { return r.ok ? r.json() : {}; });
     },
     onSuccess: function(result) {
       qc.invalidateQueries({ queryKey: ['overlay-layouts'] });
       if (!selectedLayout) setSelectedLayout(result.id);
       toast.success('Overlay saved!');
       if ((user && user.id)) {
-        Promise.resolve({ id: null });
+        fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Overlay saved: ' + layoutName }) }).catch(function() {});
       }
     },
     onError: function() { return toast.error('Action failed.'); },
   });
   var toggleActiveMut = useMutation({
     mutationFn: async function(id) {
-      await Promise.all(layouts.map(function(l) { return Promise.resolve({ ok: true }); }));
+      await fetch(API_BASE + '/overlays/' + encodeURIComponent(id) + '/activate', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() } });
     },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['overlay-layouts'] }); },
     onError: function() { return toast.error('Action failed.'); },
