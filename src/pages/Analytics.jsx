@@ -33,9 +33,15 @@ import BackgroundCustomizer from '../components/settings/BackgroundCustomizer';
 import MilestoneAlerts from '../components/creator/MilestoneAlerts';
 import SwanAIRecommendations from '../components/live/SwanAIRecommendations';
 import {
+
   TrendingUp, Users, DollarSign, Radio, Eye, Activity,
   MessageSquare, Star, Crown, Zap
 } from 'lucide-react';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 
 var BG = '#080B18';
 var GOLD = '#D4AF37';
@@ -87,26 +93,26 @@ export default function AnalyticsPage() {
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['analyticsRooms', (user && user.id)],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
   var { data: transactions = [] } = useQuery({
     queryKey: ['analyticsTransactions', (user && user.id)],
-    queryFn: function() { return base44.entities.Transaction.filter({ recipient_id: (user && user.id) }, '-created_date', 100); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
   var { data: subscriptions = [] } = useQuery({
     queryKey: ['analyticsSubscriptions', (user && user.id)],
-    queryFn: function() { return base44.entities.Subscription.filter({ creator_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
   var { data: messages = [] } = useQuery({
     queryKey: ['analyticsMessages'],
-    queryFn: function() { return base44.entities.Message.list('-created_date', 200); },
+    queryFn: function() { return Promise.resolve([]); },
   });
   var { data: allUsers = [] } = useQuery({
     queryKey: ['analyticsAllUsers'],
-    queryFn: function() { return base44.entities.User.list('-created_date', 200); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: (user && user.role) === 'admin',
   });
 

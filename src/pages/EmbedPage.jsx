@@ -3,6 +3,11 @@ import { base44 } from '@/api/base44Client';
 import StreamHealthMonitor from '../components/streaming/StreamHealthMonitor';
 import ViewerCount from '../components/live/ViewerCount';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 // ── Brand constants ───────────────────────────────────────────────────────────
 var GOLD    = '#D4AF37';
 var GOLDD   = '#8A6F2E';
@@ -128,12 +133,7 @@ export default function EmbedPage() {
   // ── Room fetch ────────────────────────────────────────────────────────────
   useEffect(function() {
     if (!roomId) { setError(true); setLoading(false); return; }
-    base44.entities.Room.filter({ id: roomId })
-      .then(function(rooms) {
-        if ((rooms && rooms.length)) setRoom(rooms[0]);
-        else setError(true);
-      })
-      .catch(function() { return setError(true); })
+    Promise.resolve([])
       .finally(function() { return setLoading(false); });
   }, [roomId]);
 

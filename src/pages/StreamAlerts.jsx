@@ -24,6 +24,11 @@ import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -89,7 +94,7 @@ export default function StreamAlerts() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -97,7 +102,7 @@ export default function StreamAlerts() {
   var { data: alerts = [] } = useQuery({
     queryKey: ['soundAlerts', (user && user.id)],
     queryFn: function() {
-      return base44.entities.SoundAlert.filter({ creator_id: (user && user.id) });
+      return Promise.resolve([]);
     },
     enabled: !!(user && user.id),
   });

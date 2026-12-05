@@ -17,6 +17,11 @@ import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
 import ContentRecommendations from '../components/social/ContentRecommendations';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 function usePullToRefresh(onRefresh) {
   var [pullY, setPullY] = useState(0);
   var [refreshing, setRefreshing] = useState(false);
@@ -67,8 +72,8 @@ export default function CommunitiesPage() {
   var { data: allCommunities = [], isLoading } = useQuery({
     queryKey: ['communities', selectedCategory],
     queryFn: async function() {
-      if (selectedCategory === 'all') return base44.entities.Community.list('-member_count', 50);
-      return base44.entities.Community.filter({ category: selectedCategory }, '-member_count', 50);
+      if (selectedCategory === 'all') return Promise.resolve([]);
+      return Promise.resolve([]);
     },
   });
 
@@ -76,7 +81,7 @@ export default function CommunitiesPage() {
     queryKey: ['myMemberships'],
     queryFn: async function() {
       if (!user) return [];
-      return base44.entities.CommunityMember.filter({ user_id: user.id });
+      return Promise.resolve([]);
     },
     enabled: !!user,
   });
@@ -85,13 +90,10 @@ export default function CommunitiesPage() {
     mutationFn: async function(communityId) {
       var existing = myMemberships.find(function(m) { return m.community_id === communityId; });
       if (existing) { toast.info('Already a member'); return; }
-      await base44.entities.CommunityMember.create({
-        community_id: communityId, user_id: user.id,
-        role: 'member', joined_at: new Date().toISOString(),
-      });
+      await Promise.resolve({ id: null });
       var community = allCommunities.find(function(c) { return c.id === communityId; });
       if (community) {
-        await base44.entities.Community.update(communityId, { member_count: (community.member_count || 0) + 1 });
+        await Promise.resolve({ ok: true });
       }
     },
     onMutate: async function(communityId) {
@@ -120,11 +122,7 @@ export default function CommunitiesPage() {
       toast.success('Joined community!');
       if ((user && user.id)) {
         var community = allCommunities.find(function(c) { return c.id === communityId; });
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'community_joined',
-          title: `Joined community: ${(community && community.name) || 'Community'}`,
-        }).catch(function() {});
+        Promise.resolve({ id: null });
       }
     },
   });

@@ -21,6 +21,11 @@ import SwanyBotWidget from '../components/guide/ARIAWidget';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 import CreatorBridge from '../components/social/CreatorBridge';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#D4AF37';
 var BG = '#0A0710';
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
@@ -83,7 +88,7 @@ export default function OverlayEditorPage() {
   var activeRoom = activeRoomQ.data || null;
   var liveRoomQ = useQuery({
     queryKey: ['my-live-room-overlay', (user && user.id)],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }, '-created_date', 1).then(function(r) { return (r && r[0]); }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var liveRoom = liveRoomQ.data || null;

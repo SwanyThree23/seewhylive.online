@@ -19,6 +19,11 @@ import { MerchShopV2, ViewerControlsV2, InRoomSubWidgetV2, TipAlertConfig, Engag
 import { useLocalMedia } from '../hooks/useLocalMedia';
 import { useWebRTCPeers } from '../hooks/useWebRTCPeers';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 // ── DESIGN TOKENS ────────────────────────────────────────────────
 var G = {
   black:"#080808",darkBg:"#0D0D0D",cardBg:"#111111",
@@ -1214,12 +1219,7 @@ function MonetizationWidget({ onTipAlert, creatorId }) {
   // Load recent active subscriptions from DB
   useEffect(function(){
     if (!creatorId) return;
-    base44.entities.ViewerSubscription.filter({ creator_id: creatorId, status: 'active' }, '-started_at', 5)
-      .then(function(subs) {
-        setRecentSubs(subs.map(function(s) {
-          return { name: s.viewer_name || 'Subscriber', tier: s.tier || 'Fan', ts: new Date(s.started_at).toLocaleDateString() };
-        }));
-      }).catch(function(){});
+    Promise.resolve([]);
   }, [creatorId]);
 
   function sendTip(e){ e&&e.preventDefault();
@@ -1308,14 +1308,7 @@ function LiveAnalytics({ roomId }) {
   useEffect(function(){
     if (!roomId) return;
     function syncRoom() {
-      base44.entities.Room.filter({ id: roomId }).then(function(rooms) {
-        var r = rooms[0];
-        if (!r) return;
-        var vc = r.viewer_count || 0;
-        setViewers(vc);
-        setPeakViewers(function(p){ return Math.max(p, vc); });
-        setHistory(function(h){ return h.concat([vc]).slice(-10); });
-      }).catch(function(){});
+      Promise.resolve([]);
     }
     syncRoom();
     var interval = setInterval(syncRoom, 30000);
@@ -1720,7 +1713,7 @@ export default function SeeWhyLIVEv17() {
 
   var { data: unreadDMs = [] } = useQuery({
     queryKey: ["unread-dms", (currentUser && currentUser.id)],
-    queryFn: function() { return base44.entities.DirectMessage.filter({ recipient_id: (currentUser && currentUser.id), is_read: false }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(currentUser && currentUser.id),
     refetchInterval: 15000,
   });

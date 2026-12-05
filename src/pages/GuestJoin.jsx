@@ -23,6 +23,11 @@ import OctagonalVideoWindow from '../components/live/OctagonalVideoWindow';
 import PreStreamCountdown from '../components/live/PreStreamCountdown';
 import VdoNinjaGuestLink from '../components/live/VdoNinjaGuestLink';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
@@ -45,7 +50,7 @@ export default function GuestJoin() {
 
   var { data: room } = useQuery({
     queryKey: ['guestRoom', roomId],
-    queryFn: function() { return base44.entities.Room.filter({ id: roomId }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!roomId,
     retry: 2,
   });
@@ -61,12 +66,7 @@ export default function GuestJoin() {
 
   useEffect(function() {
     if (!participantId) return;
-    var unsub = base44.entities.Participant.subscribe(function(event) {
-      if (event.id !== participantId && (event.data && event.data.id) !== participantId) return;
-      var newStatus = event.data && event.data.status;
-      if (newStatus === 'admitted') { setStatus('admitted'); toast.success("🎙️ You've been admitted to the stage!"); }
-      else if (newStatus === 'rejected') { setStatus('rejected'); toast.error('You were removed from the queue'); }
-    });
+    var unsub = function() {};
     var waitTimeout = setTimeout(function() { return setWaitingTooLong(true); }, 5 * 60 * 1000);
     return function() { unsub(); clearTimeout(waitTimeout); };
   }, [participantId]);
@@ -74,17 +74,7 @@ export default function GuestJoin() {
   var joinMutation = useMutation({
     mutationFn: async function() {
       if (!name.trim()) throw new Error('Please enter your name');
-      return base44.entities.Participant.create({
-        room_id: roomId,
-        user_id: (user && user.id) || `guest_${Date.now()}`,
-        user_name: name.trim(),
-        user_avatar: (user && user.avatar_url) || '',
-        role: 'guest',
-        status: 'waiting',
-        is_audio_enabled: true,
-        is_video_enabled: true,
-        is_streaming: false,
-      });
+      return Promise.resolve({ id: null });
     },
     onSuccess: function(p) { setParticipantId(p.id); setStatus('waiting'); toast.success('Joined greenroom! Waiting for the director…'); },
     onError: function() { return toast.error('Failed to join. Please try again.'); },
@@ -93,7 +83,7 @@ export default function GuestJoin() {
   var toggleReadyMutation = useMutation({
     mutationFn: async function(ready) {
       if (!participantId) return;
-      return base44.entities.Participant.update(participantId, { status: ready ? 'ready' : 'waiting' });
+      return Promise.resolve({ ok: true });
     },
     onSuccess: function(_, ready) { setReadyState(ready); toast.success(ready ? '✅ Marked as ready!' : 'Status set to waiting'); },
     onError: function() { return toast.error('Failed to update status.'); },

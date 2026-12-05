@@ -22,6 +22,11 @@ import CreatorBridge from '../components/social/CreatorBridge';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 // ─── CRITERION VAULT DESIGN SYSTEM ───────────────────────────────────────────
 var CV = {
   bg:       "#0D0508",
@@ -507,17 +512,17 @@ export default function EnhancementSuite() {
 
   var { data: clips = [] } = useQuery({
     queryKey: ['enhancement-clips'],
-    queryFn: function() { return base44.entities.Clip.list('-created_date', 12); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: recentMessages = [] } = useQuery({
     queryKey: ['enhancement-messages'],
-    queryFn: function() { return base44.entities.Message.list('-created_date', 20); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: shareActivities = [] } = useQuery({
     queryKey: ['share-activities'],
-    queryFn: function() { return base44.entities.Activity.filter({ type: 'share' }); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var displayVods = clips.map(function(c) { return ({

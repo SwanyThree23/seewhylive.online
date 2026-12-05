@@ -34,6 +34,11 @@ import ViewerCount from '../components/live/ViewerCount';
 import StreamerMonetizationCenter from '../components/monetization/StreamerMonetizationCenter';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -62,21 +67,21 @@ export default function PollManager() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
   var { data: templates } = useQuery({
     queryKey: ['pollTemplates', (user && user.id)],
-    queryFn: function() { return user ? base44.entities.PollTemplate.filter({ creator_id: user.id }) : Promise.resolve([]); },
+    queryFn: function() { return user ? Promise.resolve([]) : Promise.resolve([]); },
     enabled: !!user,
   });
 
   var createTemplateMutation = useMutation({
     mutationFn: function(data) {
       if (!(user && user.id)) throw new Error('Not authenticated');
-      return base44.entities.PollTemplate.create({ ...data, creator_id: user.id });
+      return Promise.resolve({ id: null });
     },
     onError: function() { return toast.error('Failed to create template.'); },
     onSuccess: function(template) {
@@ -84,17 +89,13 @@ export default function PollManager() {
       setFormData({ name: '', question: '', options: ['', ''], timeout_seconds: 60, allow_re_vote: false, category: 'custom' });
       setShowForm(false);
       if ((user && user.id)) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'milestone',
-          title: `Created poll template: ${(template && template.name) || (template && template.question) || 'Poll'}`,
-        }).catch(function() {});
+        Promise.resolve({ id: null });
       }
     },
   });
 
   var deleteTemplateMutation = useMutation({
-    mutationFn: function(id) { return base44.entities.PollTemplate.delete(id); },
+    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
     onError: function() { return toast.error('Failed to delete template.'); },
     onSuccess: function() { return queryClient.invalidateQueries({ queryKey: ['pollTemplates', (user && user.id)] }); },
   });

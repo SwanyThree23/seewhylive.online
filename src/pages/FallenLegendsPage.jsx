@@ -15,6 +15,11 @@ import SpotlightSection from '../components/community/SpotlightSection';
 import ContentRecommendations from '../components/social/ContentRecommendations';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 
 var initState = {
   tab: 'wall',
@@ -109,7 +114,7 @@ export default function FallenLegendsPage() {
   var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -123,7 +128,7 @@ export default function FallenLegendsPage() {
 
   var { data: dbLegends } = useQuery({
     queryKey: ['fallen-legends'],
-    queryFn: function() { return base44.entities.FallenLegend.filter({ approved: true }).catch(function() { return []; }); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var legends = dbLegends || [];
@@ -131,17 +136,7 @@ export default function FallenLegendsPage() {
 
   var submitLegend = useMutation({
     mutationFn: function() {
-      return base44.entities.FallenLegend.create({
-        name: state.form.name,
-        years: state.form.years,
-        region: state.form.region,
-        quote: state.form.quote,
-        games_played: 0,
-        titles_won: 0,
-        candles: 0,
-        tributes: 0,
-        approved: false,
-      });
+      return Promise.resolve({ id: null });
     },
     onSuccess: function() {
       dispatch({ type: 'SUBMIT_DONE' });

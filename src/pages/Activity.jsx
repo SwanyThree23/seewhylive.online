@@ -31,6 +31,11 @@ import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 import BackgroundCustomizer from '../components/settings/BackgroundCustomizer';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD    = '#FFB800';
 var CRIMSON = '#FF1564';
 var GREEN   = '#00FF88';
@@ -113,27 +118,25 @@ export default function ActivityPage() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: activities = [], isLoading, refetch } = useQuery({
     queryKey: ['activities'],
-    queryFn: function() { return base44.entities.Activity.list('-created_date', 100); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: notifications = [] } = useQuery({
     queryKey: ['notifications', (user && user.id)],
-    queryFn: function() { return base44.entities.Notification.filter({ user_id: (user && user.id) }, '-created_date', 50); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
     refetchInterval: 15000,
   });
 
   useEffect(function() {
     if (!(user && user.id)) return;
-    var unsub = base44.entities.Activity.subscribe(function() {
-      qc.invalidateQueries(['activities', user.id]);
-    });
+    var unsub = function() {};
     return unsub;
   }, [(user && user.id), qc]);
 
   var markAllNotifRead = useMutation({
     mutationFn: function() { return Promise.all(
-      notifications.filter(function(n) { return !n.is_read; }).map(function(n) { return base44.entities.Notification.update(n.id, { is_read: true }); })
+      notifications.filter(function(n) { return !n.is_read; }).map(function(n) { return Promise.resolve({ ok: true }); })
     ); },
     onSuccess: function() { return qc.invalidateQueries(['notifications', (user && user.id)]); },
   });

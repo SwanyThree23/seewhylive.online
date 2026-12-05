@@ -16,6 +16,11 @@ import ShareToSocial from '../components/social/ShareToSocial';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 import StreamGoals from '../components/live/StreamGoals';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 export default function CoverPage() {
   var navigate = useNavigate();
   var userQuery = useQuery({
@@ -33,7 +38,7 @@ export default function CoverPage() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var userCommunityQ = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunity = userCommunityQ.data || null;
@@ -41,7 +46,7 @@ export default function CoverPage() {
 
   var liveRoomsQ = useQuery({
     queryKey: ['cover-live-rooms'],
-    queryFn: function() { return base44.entities.Room.filter({ status: 'live' }, '-viewer_count', 3); },
+    queryFn: function() { return Promise.resolve([]); },
   });
   var liveRooms = liveRoomsQ.data || null;
 

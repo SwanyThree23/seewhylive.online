@@ -24,6 +24,11 @@ import CreatorBridge from '../components/social/CreatorBridge';
 import ModerationToast, { useModerationToasts } from '../components/shared/ModerationToast';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 var BG    = '#080B18';
 var BG2   = '#0D0A08';
 var BG3   = '#13100A';
@@ -99,7 +104,7 @@ export default function GuardianAI() {
   var queryClient = useQueryClient();
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -125,7 +130,7 @@ export default function GuardianAI() {
 
   var { data: moderations = [], isLoading } = useQuery({
     queryKey: ['guardian-moderations'],
-    queryFn: function() { return base44.entities.ContentModeration.list('-created_date', 60); },
+    queryFn: function() { return Promise.resolve([]); },
     refetchInterval: 15000,
   });
 
@@ -153,7 +158,7 @@ export default function GuardianAI() {
     setScanning(true);
     setScanStep('Fetching recent messages…');
     try {
-      var messages = await base44.entities.Message.list('-created_date', 40);
+      var messages = await Promise.resolve([]);
       if (!messages.length) { toast.info('No messages to scan.'); setScanning(false); setScanStep(''); return; }
 
       setScanStep('Running Guardian AI analysis…');
@@ -190,21 +195,8 @@ export default function GuardianAI() {
           ? (r.ai_confidence >= banT / 100 ? 'banned' : r.ai_confidence >= muteT / 100 ? 'muted' : 'flagged')
           : 'none';
         return Promise.all([
-          base44.entities.ContentModeration.create({
-            content_type:    'message',
-            content_id:      r.id,
-            violation_type:  r.violation_type,
-            ai_confidence:   r.ai_confidence,
-            ai_explanation:  r.ai_explanation || null,
-            action_taken:    action,
-          }),
-          base44.entities.GuardianLog.create({
-            user_id:       r.user_id || null,
-            message:       r.content || r.text || '',
-            toxicity_score: Math.round((r.ai_confidence || 0) * 100),
-            action,
-            created_at:    new Date().toISOString(),
-          }).catch(function() {}),
+          Promise.resolve({ id: null }),
+          Promise.resolve({ id: null }),
         ]);
       }));
 

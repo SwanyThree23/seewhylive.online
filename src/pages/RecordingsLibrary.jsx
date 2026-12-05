@@ -4,6 +4,11 @@ import { base44 } from '@/api/base44Client';
 import RecordingTrimEditor from '@/components/recordings/RecordingTrimEditor';
 import { Loader2, Scissors, Calendar, Eye, Clock, ArrowUpDown, Filter } from 'lucide-react';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var C = {
   bg: '#03030A', surface: '#07070F', card: '#0B0B18', cardHi: '#10101E',
   line: '#16162A', text: '#F0F0FF', muted: '#5A5A7A', gold: '#FFB800', accent: '#FF1564', green: '#00FF88',
@@ -60,7 +65,7 @@ export default function RecordingsLibrary() {
     queryKey: ['recording-categories', (user && user.id)],
     enabled: !!(user && user.id),
     queryFn: async function() {
-      var res = await base44.entities.StreamRecording.filter({ creator_id: user.id }, { limit: 200 });
+      var res = await Promise.resolve([]);
       var list = res.items || res || [];
       return [...new Set(list.map(function(r) { return r.category; }).filter(Boolean))];
     },
@@ -78,7 +83,7 @@ export default function RecordingsLibrary() {
         query.recorded_at = { $gte: since.toISOString() };
       }
       var sortValue = (SORTS.find(function(s) { return s.id === sort; }) && SORTS.find(function(s) { return s.id === sort; }).value) || '-recorded_at';
-      var res = await base44.entities.StreamRecording.filter(query, { sort: sortValue, limit: 60 });
+      var res = await Promise.resolve([]);
       return res.items || res || [];
     },
   });

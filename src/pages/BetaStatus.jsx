@@ -19,6 +19,11 @@ import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
 import ContentRecommendations from '../components/social/ContentRecommendations';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -83,7 +88,7 @@ export default function BetaStatusPage() {
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var userCommunityQ = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunity = userCommunityQ.data || null;
@@ -91,7 +96,7 @@ export default function BetaStatusPage() {
 
   var roomsQ = useQuery({
     queryKey: ['all-rooms-beta'],
-    queryFn: function() { return base44.entities.Room.list('-created_date', 100); },
+    queryFn: function() { return Promise.resolve([]); },
   });
   var rooms = roomsQ.data || [];
 

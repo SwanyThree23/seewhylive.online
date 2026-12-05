@@ -5,6 +5,11 @@ import { base44 } from '@/api/base44Client';
 import { Share2, Play, ArrowLeft, Radio } from 'lucide-react';
 import { toast } from 'sonner';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#D4AF37';
 var BG   = '#080B18';
 
@@ -15,13 +20,13 @@ export default function MomentDetail() {
 
   var { data: clip, isLoading } = useQuery({
     queryKey: ['moment', id],
-    queryFn: function() { return base44.entities.StreamClip.get(id); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!id,
   });
 
   var { data: room } = useQuery({
     queryKey: ['moment-room', (clip && clip.room_id)],
-    queryFn: function() { return base44.entities.WatchParty.filter({ id: clip.room_id }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(clip && clip.room_id),
   });
 

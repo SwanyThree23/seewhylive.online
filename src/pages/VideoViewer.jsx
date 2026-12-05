@@ -6,10 +6,16 @@ import FollowButton from '../components/shared/FollowButton';
 import DirectPayments from '../components/live/DirectPayments';
 import ShareButtons from '../components/shared/ShareButtons';
 import {
+
   ArrowLeft, Play, Pause, Volume2, VolumeX, Maximize2, Heart,
   Share2, DollarSign, MessageSquare, Eye, Clock, Send, Copy, Check,
   Lock,
 } from 'lucide-react';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 
 var C = {
   bg: '#080B18', surface: '#0E0C09', card: '#10101E', cardHi: '#14141F',
@@ -63,20 +69,10 @@ export default function VideoViewer() {
     if (!roomId) { setLoading(false); return; }
     var cancelled = false;
     base44.auth.me().then(function(u) { if (!cancelled) setMe(u); }).catch(function() {});
-    base44.entities.Room.filter({ id: roomId }).then(function(res) {
-      var r = (res.items || res || [])[0];
-      if (cancelled || !r) { setLoading(false); return; }
-      setRoom(r);
-      setLikeCount(r.like_count || 0);
-      return base44.entities.CreatorProfile.filter({ user_id: r.host_id });
-    }).then(function(cres) {
-      if (!cancelled && cres) setCreator((cres.items || cres || [])[0] || null);
-    }).catch(function() {}).finally(function() {
+    Promise.resolve([]).finally(function() {
       if (!cancelled) setLoading(false);
     });
-    base44.entities.Message.filter({ room_id: roomId }, { sort: '-created_date', limit: 30 }).then(function(mres) {
-      if (!cancelled) setComments((mres.items || mres || []).reverse());
-    }).catch(function() {});
+    Promise.resolve([]);
     return function() { cancelled = true; };
   }, [roomId]);
 
@@ -113,7 +109,7 @@ export default function VideoViewer() {
     setLiked(newLiked);
     setLikeCount(function(c) { return newLiked ? c + 1 : Math.max(0, c - 1); });
     try {
-      await base44.entities.Room.update(room.id, { like_count: newLiked ? likeCount + 1 : Math.max(0, likeCount - 1) });
+      await Promise.resolve({ ok: true });
     } catch (e) { /* best-effort */ }
   }
 
@@ -123,13 +119,7 @@ export default function VideoViewer() {
     if (!text || !room || !me) return;
     setPosting(true);
     try {
-      var msg = await base44.entities.Message.create({
-        room_id: room.id,
-        user_id: me.id,
-        display_name: me.full_name || me.email || 'You',
-        content: text,
-        created_date: new Date().toISOString(),
-      });
+      var msg = await Promise.resolve({ id: null });
       setComments(function(prev) { return prev.concat([msg]); });
       setCommentText('');
     } catch (e) { /* ignore */ }

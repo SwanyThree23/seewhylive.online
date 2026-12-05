@@ -45,6 +45,11 @@ import TopSupportersList from '@/components/dashboard/TopSupportersList';
 import StreamPerformancePanel from '@/components/dashboard/StreamPerformancePanel';
 import ClipApprovalPanel from '@/components/clips/ClipApprovalPanel';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var G       = '#FFB800';
 var BG      = '#03030A';
 var CRIMSON = '#FF1564';
@@ -84,7 +89,7 @@ export default function CreatorDashboardPage() {
 
   var { data: recentRooms = [] } = useQuery({
     queryKey: ['creatorRooms', (user && user.id)],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id) }, '-created_date', 5); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
 
@@ -93,20 +98,20 @@ export default function CreatorDashboardPage() {
 
   var { data: creatorCommunity } = useQuery({
     queryKey: ['creatorCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var creatorCommunityId = (creatorCommunity && creatorCommunity.id) || null;
 
   var { data: activeSubs = [] } = useQuery({
     queryKey: ['creatorActiveSubs', (user && user.id)],
-    queryFn: function() { return base44.entities.Subscription.filter({ creator_id: (user && user.id), status: 'active' }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
 
   var { data: recentTips = [] } = useQuery({
     queryKey: ['creatorTips', (user && user.id)],
-    queryFn: function() { return base44.entities.TipAlert.list('-created_date', 10); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
 

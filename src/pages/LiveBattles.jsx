@@ -29,6 +29,11 @@ import GuestRTMPPanel from '../components/streaming/GuestRTMPPanel';
 import GuestStreamMonitor from '../components/streaming/GuestStreamMonitor';
 import TranscriptionPanel from '../components/streaming/TranscriptionPanel';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#D4AF37';
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
@@ -132,8 +137,8 @@ export default function LiveBattles() {
   var { data: battles = [], isLoading } = useQuery({
     queryKey: ['battles', filter],
     queryFn: function() { return filter === 'all'; }
-      ? base44.entities.LiveAuction.filter({ auction_type: 'experience' }, '-created_date', 30)
-      : base44.entities.LiveAuction.filter({ auction_type: 'experience', status: filter }, '-created_date', 20),
+      ? Promise.resolve([])
+      : Promise.resolve([]),
     refetchInterval: 10000,
   });
 

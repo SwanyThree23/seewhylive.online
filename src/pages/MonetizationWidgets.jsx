@@ -32,6 +32,11 @@ import ViewerCount from '../components/live/ViewerCount';
 import StreamerMonetizationCenter from '../components/monetization/StreamerMonetizationCenter';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
@@ -51,7 +56,7 @@ export default function MonetizationWidgets() {
 
   var userCommunityQ = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunity = userCommunityQ.data || null;
@@ -59,7 +64,7 @@ export default function MonetizationWidgets() {
 
   var myRoomsQ = useQuery({
     queryKey: ['my-live-rooms', (user && user.id)],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }, '-created_date', 5); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
   var myRooms = myRoomsQ.data || [];

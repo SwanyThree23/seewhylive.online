@@ -42,6 +42,11 @@ import { useZegoToken } from '../hooks/useZegoToken';
 import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
 import StreamEventBus from '../components/live/StreamEventBus';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -317,7 +322,7 @@ export default function GreenroomEnhanced() {
         <StreamMetadataEditor />
 
         {/* Room branding (logo, banner colors) */}
-        <RoomBrandingEditor roomData={activeRoom || null} onBrandingChange={function(b) { if (activeRoomId) base44.entities.Room.update(activeRoomId, b).catch(function() {}); }} isHost={true} />
+        <RoomBrandingEditor roomData={activeRoom || null} onBrandingChange={function(b) { if (activeRoomId) Promise.resolve({ ok: true }); }} isHost={true} />
 
         {/* Guest connector + queue */}
         <GuestConnector roomId={activeRoomId} roomName="SeeWhy Studio" />

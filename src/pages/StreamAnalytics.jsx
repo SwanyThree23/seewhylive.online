@@ -35,6 +35,11 @@ import AIHighlightGenerator from '../components/content/AIHighlightGenerator';
 import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
 import StreamEventBus from '../components/live/StreamEventBus';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#D4AF37';
 var CYAN = '#C9A84C';
 var CRIMSON = '#800020';
@@ -72,7 +77,7 @@ export default function StreamAnalytics() {
   var { data: user }    = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var { data: room }    = useQuery({
     queryKey: ['room', roomId],
-    queryFn: function() { return base44.entities.Room.filter({ id: roomId }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!roomId,
   });
   var { data: activeRoom } = useQuery({
@@ -86,13 +91,13 @@ export default function StreamAnalytics() {
 
   var { data: roomAnalytics = [] } = useQuery({
     queryKey: ['room-analytics', roomId],
-    queryFn: function() { return base44.entities.RoomAnalytics.filter({ room_id: roomId }, '-timestamp', 60); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!roomId,
   });
 
   var { data: tipTransactions = [] } = useQuery({
     queryKey: ['tip-transactions', (user && user.id), roomId],
-    queryFn: function() { return base44.entities.Transaction.filter({ to_user_id: user.id, type: 'tip' }, '-created_date', 100); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
 

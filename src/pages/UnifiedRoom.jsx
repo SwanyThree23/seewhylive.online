@@ -12,6 +12,11 @@ import MuteNotificationToast from '@/components/room/MuteNotificationToast';
 import RoomReactionOverlay from '../components/live/RoomReactionOverlay';
 import { toast } from 'sonner';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#d4af37';
 var RED = '#C0392B';
 var GREEN = '#6DBF7E';
@@ -31,14 +36,14 @@ export default function UnifiedRoom() {
 
   var { data: room } = useQuery({
     queryKey: ['unified-room', roomId],
-    queryFn: function() { return base44.entities.Room.get(roomId); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!roomId,
   });
 
   var { data: participants = [] } = useQuery({
     queryKey: ['room-participants', roomId],
     queryFn: async function() {
-      var stages = await base44.entities.Stage.filter({ room_id: roomId });
+      var stages = await Promise.resolve([]);
       if (stages.length === 0) return [];
       return stages.map(function(s) {
         return {

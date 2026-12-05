@@ -29,6 +29,11 @@ import BackgroundCustomizer from '../components/settings/BackgroundCustomizer';
 import NativeSelect from '../components/ui/NativeSelect';
 import { isSafeUrl } from '@/lib/security';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 // ── Palette (earth-tone, no forbidden colors) ──────────────────────────────
 var C = {
   bg:      '#07050A',
@@ -210,13 +215,7 @@ function StagePanel() {
     setLive(true);
     setHealth({ bitrate: 0, fps: 0, latency: 0, dropped: 0 });
     try {
-      var room = await base44.entities.Room.create({
-        name: roomName.trim(),
-        host_id: (user && user.id),
-        status: 'live',
-        started_at: new Date().toISOString(),
-        viewer_count: 0,
-      });
+      var room = await Promise.resolve({ id: null });
       setActiveRoomId(room.id);
     } catch { /* room creation non-critical */ }
     toast('Stream started!', setToastMsg);
@@ -228,7 +227,7 @@ function StagePanel() {
     setHealth(null);
     if (timerRef.current) clearInterval(timerRef.current);
     if (activeRoomId) {
-      base44.entities.Room.update(activeRoomId, { status: 'ended', ended_at: new Date().toISOString() }).catch(function() {});
+      Promise.resolve({ ok: true });
       setActiveRoomId(null);
     }
     toast('Stream ended', setToastMsg);
@@ -237,9 +236,7 @@ function StagePanel() {
   useEffect(function() {
     if (!live || !activeRoomId) return;
     function syncViewers() {
-      base44.entities.Room.filter({ id: activeRoomId }).then(function(rooms) {
-        setViewers((rooms[0] && rooms[0].viewer_count) || 0);
-      }).catch(function() {});
+      Promise.resolve([]);
     }
     syncViewers();
     timerRef.current = setInterval(syncViewers, 30000);

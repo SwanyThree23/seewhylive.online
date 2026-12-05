@@ -3,6 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Film, Eye, Heart, Share2, Sparkles, DollarSign } from 'lucide-react';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#D4AF37';
 var CREAM = '#F0E8D4';
 var CRIMSON = '#800020';
@@ -62,7 +67,7 @@ export default function ClipRevenue() {
     queryKey: ['clip-revenue-clips', userId],
     enabled: !!userId,
     queryFn: async function () {
-      var page = await base44.entities.StreamClip.filter({ creator_id: userId }, { sort: '-created_date', limit: 30 });
+      var page = await Promise.resolve([]);
       return (page && page.items) || [];
     },
   });
@@ -77,10 +82,7 @@ export default function ClipRevenue() {
     queryKey: ['clip-revenue-reactions', userId, roomIds.join('|')],
     enabled: !!userId && roomIds.length > 0,
     queryFn: async function () {
-      var res = await base44.entities.Reaction.aggregate({
-        query: { room_id: { $in: roomIds.slice(0, 20) } },
-        groupBy: 'emoji',
-      });
+      var res = await Promise.resolve(null);
       var rows = (res && res.rows) || [];
       return rows.slice().sort(function (a, b) { return (b.count || 0) - (a.count || 0); });
     },
@@ -90,7 +92,7 @@ export default function ClipRevenue() {
     queryKey: ['clip-revenue-tips', userId],
     enabled: !!userId,
     queryFn: async function () {
-      var page = await base44.entities.Transaction.filter({ recipient_id: userId }, { limit: 300 });
+      var page = await Promise.resolve([]);
       return (page && page.items) || [];
     },
   });
@@ -99,7 +101,7 @@ export default function ClipRevenue() {
     queryKey: ['clip-revenue-orders', userId],
     enabled: !!userId,
     queryFn: async function () {
-      var page = await base44.entities.MerchandiseOrder.filter({ creator_id: userId }, { limit: 300 });
+      var page = await Promise.resolve([]);
       return (page && page.items) || [];
     },
   });

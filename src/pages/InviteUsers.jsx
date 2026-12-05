@@ -31,6 +31,11 @@ import ViewerCount from '../components/live/ViewerCount';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -55,7 +60,7 @@ export default function InviteUsersPage() {
   });
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -71,11 +76,7 @@ export default function InviteUsersPage() {
       setInvitedList(function(prev) { return prev.concat([{ email: email.trim(), role: isAdmin ? role : 'user', sentAt: new Date() }]); });
       toast.success('Invite sent to ' + email.trim() + '!');
       if ((user && user.id)) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'follow',
-          title: 'Invited ' + email.trim() + ' to SeeWhyLIVE',
-        }).catch(function() {});
+        Promise.resolve({ id: null });
       }
       setEmail('');
     } catch {

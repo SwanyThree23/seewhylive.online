@@ -27,6 +27,11 @@ import StreamerMonetizationCenter from '../components/monetization/StreamerMonet
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG     = '#0E0C09';
 var BG2    = 'rgba(14,12,9,0.92)';
 var GOLD   = '#D4AF37';
@@ -140,7 +145,7 @@ export default function MultiPlatform() {
 
   var recentActivitiesQueryResult = useQuery({
     queryKey: ['multiplatform-events'],
-    queryFn: function() { return base44.entities.Activity.list('-created_date', 20); },
+    queryFn: function() { return Promise.resolve([]); },
     refetchInterval: 30000,
   });
   var recentActivities = recentActivitiesQueryResult.data || [];

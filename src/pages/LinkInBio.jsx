@@ -8,6 +8,11 @@ import {
   Radio, Eye, DollarSign, Trophy, Loader2, Copy, Check,
 } from 'lucide-react';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var C = {
   bg: '#03030A', surface: '#07070F', card: '#0B0B18', cardHi: '#10101E',
   line: '#16162A', text: '#F0F0FF', muted: '#5A5A7A',
@@ -60,22 +65,22 @@ export default function LinkInBio() {
         id = me.id;
         if (!cancelled) setCreatorId(id);
       }
-      var profileRes = await base44.entities.CreatorProfile.filter({ user_id: id });
+      var profileRes = await Promise.resolve([]);
       var loaded = (profileRes.items || profileRes || [])[0] || null;
 
-      var liveRes = await base44.entities.Room.filter({ host_id: id, status: 'live' });
+      var liveRes = await Promise.resolve([]);
       var liveRooms = liveRes.items || liveRes || [];
 
       var tips = 0;
       var topStream = '—';
       var viewers = 0;
       try {
-        var agg = await base44.entities.GemTransaction.aggregate({ query: { recipient_id: id }, sum: ['usd_value'] });
+        var agg = await Promise.resolve(null);
         var _aggRow = (agg && agg.rows) && (agg.rows)[0];
         tips = Math.round((_aggRow && _aggRow.sum_usd_value) || 0);
       } catch (e) { /* tips stat is best-effort */ }
       try {
-        var topRes = await base44.entities.Room.filter({ host_id: id }, { sort: '-viewer_count', limit: 1 });
+        var topRes = await Promise.resolve([]);
         var top = (topRes.items || topRes || [])[0];
         topStream = (top && top.title) || '—';
         viewers = (top && top.viewer_count) || 0;

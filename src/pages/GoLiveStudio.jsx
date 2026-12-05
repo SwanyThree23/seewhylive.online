@@ -34,6 +34,11 @@ import {
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var RTMP_URL = 'rtmp://ingest.seewhylive.online:1935/live';
 var CREATOR_SPLIT = 0.90;
 
@@ -247,10 +252,7 @@ export default function GoLiveStudio() {
   useEffect(function() {
     if (state.phase !== 'live' || !activeRoomId) return;
     function syncViewers() {
-      base44.entities.Room.filter({ id: activeRoomId }).then(function(rooms) {
-        var count = (rooms[0] && rooms[0].viewer_count) || 0;
-        dispatch({ type: 'UPDATE_HEALTH', payload: { viewerCount: count } });
-      }).catch(function() {});
+      Promise.resolve([]);
     }
     syncViewers();
     healthRef.current = setInterval(syncViewers, 30000);

@@ -26,6 +26,11 @@ import AuraEmotionDisplay from '../components/live/AuraEmotionDisplay';
 import AICopilotSidebar from '../components/live/AICopilotSidebar';
 import CreatorBridge from '../components/social/CreatorBridge';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 
 // ── Brand tokens ──────────────────────────────────────────────────────────────
 var BG     = '#080B18';
@@ -155,18 +160,12 @@ export default function AIHub() {
   var subCount = useSubscriptionCount((user && user.id) || null);
   var { data: recentRoomMessages = [] } = useQuery({
     queryKey: ['aihub-recent-messages', activeRoomId],
-    queryFn: function() { return base44.entities.Message.filter({ room_id: activeRoomId }, '-created_date', 50); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!activeRoomId,
     refetchInterval: 10000,
   });
   var ariaPostMut = useMutation({
-    mutationFn: function(msg) { return base44.entities.Message.create({
-      room_id: activeRoomId,
-      user_id: (user && user.id),
-      user_name: 'ARIA AI',
-      content: msg,
-      is_moderator: true,
-    }); },
+    mutationFn: function(msg) { return Promise.resolve({ id: null }); },
   });
   var [tipTotal, setTipTotal] = useState(0);
   var [busViewerCount, setBusViewerCount] = useState(0);

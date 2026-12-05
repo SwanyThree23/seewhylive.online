@@ -20,6 +20,11 @@ import SwanAIRecommendations from '../components/live/SwanAIRecommendations';
 import SwanyBotEnhanced from '../components/guide/SwanyBotEnhanced';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 // ── Palette (earth-tone, no forbidden colors) ──────────────────────────────
 var C = {
   bg:      '#07050A',
@@ -1384,7 +1389,7 @@ export default function SeeWhyLIVEv37() {
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
     queryFn: function() {
-      return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; });
+      return Promise.resolve([]);
     },
     enabled: !!(user && user.id),
   });

@@ -17,6 +17,11 @@ import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
 import ContentRecommendations from '../components/social/ContentRecommendations';
 import EnhancedPollingSystem from '../components/live/EnhancedPollingSystem';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GUARDIAN_FLAG_THRESHOLD = 0.50;
 
 var LANG_FLAGS = {
@@ -138,17 +143,13 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
 
   var { data: dbMessages } = useQuery({
     queryKey: ['wisperflo-msgs', resolvedRoomId],
-    queryFn: function() { return base44.entities.Message.filter({ room_id: resolvedRoomId }, '-created_date', 60).then(function(r) { return r.reverse(); }).catch(function() { return []; }); },
+    queryFn: function() { return Promise.resolve([]); },
     refetchInterval: 4000,
   });
 
   useEffect(function() {
     if (!resolvedRoomId) return;
-    var unsub = base44.entities.Message.subscribe(function(event) {
-      if (event.data && event.data.room_id === resolvedRoomId && event.type === 'create') {
-        qc.invalidateQueries({ queryKey: ['wisperflo-msgs', resolvedRoomId] });
-      }
-    });
+    var unsub = function() {};
     return unsub;
   }, [resolvedRoomId]);
 
@@ -168,7 +169,7 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
     var local = { id: 'local_' + Date.now(), user_name: (currentUser && currentUser.full_name) || 'You', content, lang: 'en', created_date: new Date().toISOString(), user_id: uid };
     dispatch({ type: 'ADD_LOCAL', payload: local });
     if (uid) {
-      base44.entities.Message.create({ room_id: resolvedRoomId, user_id: uid, user_name: (currentUser && currentUser.full_name) || 'You', content }).catch(function() {});
+      Promise.resolve({ id: null });
     }
   }
 

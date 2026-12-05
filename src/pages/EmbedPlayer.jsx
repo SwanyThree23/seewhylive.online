@@ -16,6 +16,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPageUrl } from '../utils';
 import { base44 } from '@/api/base44Client';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var VPS_HLS_BASE = 'https://srv1581658.hstgr.cloud/hls';
 var APP_URL      = 'https://seewhylive.online';
 var WARNING_LEAD = 30;   // seconds before paywall that warning bar appears
@@ -64,9 +69,7 @@ export default function EmbedPlayer() {
   useEffect(function() {
     if (!roomId || roomId === 'live') return;
     function fetchViewers() {
-      base44.entities.Room.filter({ id: roomId })
-        .then(function(rooms) { if (rooms && rooms[0] && rooms[0].viewer_count != null) setViewers(rooms[0].viewer_count); })
-        .catch(function() {});
+      Promise.resolve([]);
     }
     fetchViewers();
     var iv = setInterval(fetchViewers, 30000);

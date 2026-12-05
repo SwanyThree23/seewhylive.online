@@ -31,6 +31,11 @@ import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 import StreamerMonetizationCenter from '../components/monetization/StreamerMonetizationCenter';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -62,28 +67,28 @@ export default function CommunityGrowthPage() {
 
   var communityQuery = useQuery({
     queryKey: ['community', communityId],
-    queryFn: function() { return base44.entities.Community.filter({ id: communityId }).then(function(c) { return c[0]; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!communityId,
   });
   var community = communityQuery.data || null;
 
   var membershipQuery = useQuery({
     queryKey: ['membership', communityId, (user && user.id)],
-    queryFn: function() { return base44.entities.CommunityMember.filter({ community_id: communityId, user_id: (user && user.id) }).then(function(m) { return m[0]; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!communityId && !!user,
   });
   var membership = membershipQuery.data || null;
 
   var challengesQuery = useQuery({
     queryKey: ['challenges', communityId],
-    queryFn: function() { return base44.entities.Challenge.filter({ community_id: communityId }, '-start_date'); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!communityId,
   });
   var challenges = challengesQuery.data || [];
 
   var userParticipationQuery = useQuery({
     queryKey: ['challengeParticipation', (user && user.id)],
-    queryFn: function() { return base44.entities.ChallengeParticipant.filter({ user_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
   var userParticipation = userParticipationQuery.data || [];

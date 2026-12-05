@@ -37,6 +37,11 @@ import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 import CreatorProfileSetup from '../components/profile/CreatorProfileSetup';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -54,13 +59,13 @@ export default function PublicProfile() {
 
   var { data: profile, isLoading } = useQuery({
     queryKey: ['public-profile', userId],
-    queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: userId }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!userId,
   });
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['public-rooms', userId],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: userId, is_public: true }, '-created_date', 6); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!userId,
   });
 
@@ -70,7 +75,7 @@ export default function PublicProfile() {
   });
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (currentUser && currentUser.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(currentUser && currentUser.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;

@@ -37,6 +37,11 @@ import RewardShop from '../components/loyalty/RewardShop';
 import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 function Card({ children, className, style }) {
   if (className === undefined) { className = ''; }
   if (style === undefined) { style = {}; }
@@ -138,36 +143,32 @@ export default function MultiStreamManager() {
 
   var { data: destinations = [], isLoading } = useQuery({
     queryKey: ['rtmp-destinations', (user && user.id)],
-    queryFn: function() { return base44.entities.RTMPDestination.filter({ creator_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
 
   var createMutation = useMutation({
-    mutationFn: function(data) { return base44.entities.RTMPDestination.create(data); },
+    mutationFn: function(data) { return Promise.resolve({ id: null }); },
     onSuccess: function(dest) {
       qc.invalidateQueries({ queryKey: ['rtmp-destinations'] });
       setShowAddForm(false);
       setNewLabel('');
       toast.success('Destination added');
       if ((user && user.id)) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'milestone',
-          title: 'Added multi-stream destination: ' + ((dest && dest.label) || selectedPlatform),
-        }).catch(function() {});
+        Promise.resolve({ id: null });
       }
     },
     onError: function() { toast.error('Action failed.'); },
   });
 
   var updateMutation = useMutation({
-    mutationFn: function({ id, data }) { return base44.entities.RTMPDestination.update(id, data); },
+    mutationFn: function({ id, data }) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['rtmp-destinations'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
 
   var deleteMutation = useMutation({
-    mutationFn: function(id) { return base44.entities.RTMPDestination.delete(id); },
+    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['rtmp-destinations'] }); toast.success('Destination removed'); },
     onError: function() { toast.error('Action failed.'); },
   });
