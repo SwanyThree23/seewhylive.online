@@ -463,6 +463,20 @@ router.get('/follows/my', requireAuth, async function(req, res) {
   }
 });
 
+// GET /api/follows/followers — users who follow the authenticated user
+router.get('/follows/followers', requireAuth, async function(req, res) {
+  try {
+    var limit = Math.min(parseInt(req.query.limit, 10) || 50, 200);
+    var rows = await db.query(
+      'SELECT f.follower_id, u.username, u.display_name, u.avatar_url FROM follows f LEFT JOIN users u ON u.id = f.follower_id WHERE f.following_id = $1 ORDER BY f.created_at DESC LIMIT $2',
+      [req.user.id, limit]
+    );
+    return res.json(rows.rows);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // ─── ANALYTICS routes ─────────────────────────────────────────────────────────
 
 router.get('/creator/analytics', requireAuth, function(req, res) {
