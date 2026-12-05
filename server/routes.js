@@ -420,6 +420,22 @@ router.get('/streams/live', async function(req, res) {
   }
 });
 
+// GET /api/streams/:id — fetch a single stream/room by id
+router.get('/streams/:id', async function(req, res) {
+  try {
+    var id = String(req.params.id || '').trim().slice(0, 128);
+    if (!id) return res.status(400).json({ error: 'id required' });
+    var rows = await db.query(
+      'SELECT id, title, status, viewer_count, peak_viewers, is_live, started_at, category, creator_id, tenant_id, host_id, is_exclusive, description FROM streams WHERE id = $1 LIMIT 1',
+      [id]
+    );
+    if (!rows.rows[0]) return res.status(404).json({ error: 'Stream not found' });
+    return res.json(rows.rows[0]);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // GET /api/streams/scheduled — upcoming scheduled streams from SQLite schedules table
 router.get('/streams/scheduled', function(req, res) {
   try {

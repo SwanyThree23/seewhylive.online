@@ -378,7 +378,10 @@ export default function RoomPage() {
 
   var roomQuery = useQuery({
     queryKey: ['room', roomId],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!roomId,
   });
   var room = roomQuery.data || null;
@@ -397,14 +400,22 @@ export default function RoomPage() {
 
   var fetchedStagesQuery = useQuery({
     queryKey: ['stages', roomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.participants ? d.participants : []); });
+    },
     enabled: !!roomId,
   });
   var fetchedStages = fetchedStagesQuery.data || [];
 
   var fetchedParticipantsQuery = useQuery({
     queryKey: ['participants', roomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.participants ? d.participants : []); });
+    },
     enabled: !!roomId,
   });
   var fetchedParticipants = fetchedParticipantsQuery.data || [];

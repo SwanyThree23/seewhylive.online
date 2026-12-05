@@ -150,7 +150,10 @@ function QuickStartCard() {
 function OverviewTab({ user }) {
   var { data: payout } = useQuery({
     queryKey: ['db-payout', (user && user.id)],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/users/me/earnings', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!(user && user.id),
   });
   var { data: profile } = useQuery({
@@ -873,7 +876,10 @@ function MonetizationTab({ user }) {
   });
   var { data: payout } = useQuery({
     queryKey: ['db-payout', (user && user.id)],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/users/me/earnings', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!(user && user.id),
   });
   var { data: txns = [] } = useQuery({
@@ -883,12 +889,19 @@ function MonetizationTab({ user }) {
   });
   var { data: goals = [] } = useQuery({
     queryKey: ['db-goals', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { streams: [] }; })
+        .then(function(d) { return (d && d.streams) ? d.streams : []; });
+    },
     enabled: !!(user && user.id),
   });
   var { data: dashCommunity } = useQuery({
     queryKey: ['dashCommunity-mt', (user && user.id)],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!(user && user.id),
   });
   var dashCommunityId = (dashCommunity && dashCommunity.id) || null;
@@ -1366,7 +1379,10 @@ export default function DashboardPage() {
   });
   var { data: dashCommunity } = useQuery({
     queryKey: ['dashCommunity', (user && user.id)],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!(user && user.id),
   });
   var dashCommunityId = (dashCommunity && dashCommunity.id) || null;

@@ -237,7 +237,11 @@ export default function ModerationDashboardPage() {
 
   var commQuery = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(d) { return (d && d.streams && d.streams[0]) ? d.streams[0] : null; });
+    },
     enabled: !!(user && user.id),
   });
   var userCommunity = commQuery.data || null;
@@ -246,7 +250,11 @@ export default function ModerationDashboardPage() {
 
   var modQuery = useQuery({
     queryKey: ['mod-content'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/moderation/bans', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.bans ? d.bans : []); });
+    },
     refetchInterval: 10000,
   });
   var moderations = modQuery.data || [];
@@ -254,9 +262,9 @@ export default function ModerationDashboardPage() {
   var chatModQuery = useQuery({
     queryKey: ['chat-mods', roomId],
     queryFn: function() {
-      return roomId
-        ? Promise.resolve([])
-        : Promise.resolve([]);
+      return fetch(API_BASE + '/moderation/bans' + (roomId ? '?room_id=' + encodeURIComponent(roomId) : ''), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.bans ? d.bans : []); });
     },
     refetchInterval: 5000,
   });
@@ -264,7 +272,11 @@ export default function ModerationDashboardPage() {
 
   var reportsQuery = useQuery({
     queryKey: ['reports'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/moderation/bans', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.bans ? d.bans : []); });
+    },
     refetchInterval: 10000,
   });
   var reports = reportsQuery.data || [];
@@ -272,10 +284,11 @@ export default function ModerationDashboardPage() {
   var reviewMut = useMutation({
     mutationFn: function(params) {
       var id = params.id; var action = params.action;
-      var updates = action === 'none_safe'
-        ? { action_taken: 'none', violation_type: 'safe', reviewed_by: (user && user.email), reviewed_at: new Date().toISOString() }
-        : { action_taken: action, reviewed_by: (user && user.email), reviewed_at: new Date().toISOString() };
-      return Promise.resolve({ ok: true });
+      return fetch(API_BASE + '/moderation/bans/' + encodeURIComponent(id), {
+        method: 'PUT',
+        headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: action }),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed')); });
     },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['mod-content'] }); toast.success('Action taken'); },
     onError: function() { toast.error('Action failed.'); },
@@ -284,7 +297,11 @@ export default function ModerationDashboardPage() {
   var chatActionMut = useMutation({
     mutationFn: function(params) {
       var entry = params.entry; var action = params.action; var timeout = params.timeout;
-      return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/moderation/ban', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: (entry && entry.user_id), roomId: roomId, action: action, timeout: timeout }),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed')); });
     },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['chat-mods', roomId] }); toast.success('Action applied'); },
     onError: function() { toast.error('Action failed.'); },
@@ -293,7 +310,11 @@ export default function ModerationDashboardPage() {
   var reportMut = useMutation({
     mutationFn: function(params) {
       var id = params.id; var action = params.action;
-      return Promise.resolve({ ok: true });
+      return fetch(API_BASE + '/moderation/bans/' + encodeURIComponent(id), {
+        method: 'PUT',
+        headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: action }),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed')); });
     },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['reports'] }); toast.success('Report updated'); },
     onError: function() { toast.error('Action failed.'); },
