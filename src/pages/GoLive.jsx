@@ -788,7 +788,8 @@ export default function GoLive() {
         tags.length ? ('Tags: ' + tags.join(', ')) : '',
         title ? ('Draft title so far: "' + title + '"') : '',
       ].filter(Boolean).join('. ') || 'General live stream on SeeWhy LIVE';
-      var res = await Promise.resolve({ content: '' });
+      var _titleR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Generate 5 catchy stream title suggestions for a SeeWhy LIVE creator. Context: ' + ctx + '. Return ONLY a JSON array of 5 strings.', system: 'You are SeeWhy LIVE title AI. Respond ONLY with a valid JSON array of strings, no markdown fences.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var res; try { res = JSON.parse((_titleR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch (_) { res = []; }
       if (Array.isArray(res) && res.length) setTitleSuggestions(res.slice(0, 5));
       else setTitleSuggestions(['Live & Direct — Let\'s Go!', 'Tonight\'s Main Event 🔥', 'Stream is LIVE — Join Now!', 'No Cap, This Stream Hits Different', 'The Real Ones Know 🏆']);
     } catch {

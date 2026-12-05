@@ -169,8 +169,8 @@ export default function AuraAI() {
     setLoading(true);
     try {
       var history = next.map(function(m) { return m.role + ': ' + m.text; }).join('\n');
-      var res = await Promise.resolve({ content: '' });
-      var reply = res || "Let me think on that — what's your vision for the stream?";
+      var _auraR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: userText, system: 'You are AURA AI, the SeeWhy LIVE creative stream assistant. Be inspirational and concise. Chat history:\n' + history }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var reply = (_auraR.text || '') || "Let me think on that — what's your vision for the stream?";
       setMessages(function(m) { return [...m, { role: 'assistant', text: reply }]; });
       speakReply(reply);
     } catch {
