@@ -270,7 +270,8 @@ export default function ProfilePage() {
     if (!file) return;
     setUploadingAvatar(true);
     try {
-      var uploadResult = await Promise.resolve({ file_url: null });
+      var _avatarFd = new FormData(); _avatarFd.append('file', file);
+      var uploadResult = await fetch(API_BASE + '/media/upload', { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() }, body: _avatarFd }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return { file_url: d && d.url ? d.url : null }; });
       var file_url = uploadResult.file_url;
       await fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ avatar_url: file_url }) }).then(function(r) { return r.ok ? r.json() : {}; });
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
