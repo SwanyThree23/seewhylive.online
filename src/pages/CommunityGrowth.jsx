@@ -81,14 +81,22 @@ export default function CommunityGrowthPage() {
 
   var challengesQuery = useQuery({
     queryKey: ['challenges', communityId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/rewards/challenges', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.challenges ? d.challenges : []); });
+    },
     enabled: !!communityId,
   });
   var challenges = challengesQuery.data || [];
 
   var userParticipationQuery = useQuery({
     queryKey: ['challengeParticipation', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/challenges/me/completions', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
     enabled: !!user,
   });
   var userParticipation = userParticipationQuery.data || [];

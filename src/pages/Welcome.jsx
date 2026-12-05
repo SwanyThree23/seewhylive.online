@@ -43,7 +43,10 @@ export default function WelcomePage() {
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var userCommunityQuery = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!(user && user.id),
   });
   var userCommunity = userCommunityQuery.data || null;

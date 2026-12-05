@@ -1320,7 +1320,8 @@ export default function SeeWhyLIVEv37() {
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
     queryFn: function() {
-      return Promise.resolve([]);
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
     },
     enabled: !!(user && user.id),
   });

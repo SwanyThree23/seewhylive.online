@@ -38,7 +38,10 @@ export default function CoverPage() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var userCommunityQ = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!(user && user.id),
   });
   var userCommunity = userCommunityQ.data || null;
