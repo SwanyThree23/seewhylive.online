@@ -103,7 +103,7 @@ export default function CreateRoomPage() {
 
   var createRoomMutation = useMutation({
     mutationFn: async function(roomData) {
-      var room = await Promise.resolve({ id: null });
+      var room = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: roomData.title || '', status: roomData.status || 'live', viewer_count: 0, category: roomData.type || roomData.category || 'live' }) }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return (d && d.stream && d.stream[0]) ? d.stream[0] : (d && d.stream ? d.stream : {}); });
       await Promise.resolve({ id: null });
       return room;
     },
@@ -128,7 +128,8 @@ export default function CreateRoomPage() {
     if (!file) return;
     setUploadingThumbnail(true);
     try {
-      var { file_url } = await Promise.resolve({ file_url: null });
+      var _thumbFd = new FormData(); _thumbFd.append('file', file);
+      var { file_url } = await fetch(API_BASE + '/media/upload', { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() }, body: _thumbFd }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return { file_url: d && d.url ? d.url : null }; });
       setFormData(function(prev) { return ({ ...prev, thumbnail_url: file_url }); });
       toast.success('Thumbnail uploaded!');
     } catch {

@@ -535,7 +535,7 @@ export default function AudioRoom() {
     if (!createTitle.trim() || creating) return;
     setCreating(true);
     try {
-      var p = await Promise.resolve({ id: null });
+      var p = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: createTitle, status: 'live', viewer_count: 0, category: 'audio' }) }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return (d && d.stream && d.stream[0]) ? d.stream[0] : (d && d.stream ? d.stream : {}); });
       setSearchParams({ id: p.id });
     } catch {
       toast.error('Failed to create room');
