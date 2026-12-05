@@ -451,7 +451,11 @@ export default function AudioRoom() {
   function handleToggleAudio() {
     toggleAudio();
     if ((myMember && myMember.id)) {
-      Promise.resolve({ ok: true }).catch(function() {});
+      fetch(API_BASE + '/participants/' + encodeURIComponent(myMember.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ is_muted: audioEnabled }),
+      }).catch(function() {});
     }
   }
 
@@ -524,9 +528,11 @@ export default function AudioRoom() {
 
   function leaveRoom() {
     if (roomId && (user && user.id)) {
-      Promise.resolve([]).then(function(ms) { ms.forEach(function(m) {
-          Promise.resolve({ ok: true }).catch(function() {});
-        }); }).catch(function() {});
+      fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants/leave', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({}),
+      }).catch(function() {});
     }
     window.history.back();
   }
