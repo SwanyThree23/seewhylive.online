@@ -428,6 +428,19 @@ db.exec(`CREATE TABLE IF NOT EXISTS community_posts (
 )`);
 db.prepare('CREATE INDEX IF NOT EXISTS idx_community_posts_room ON community_posts(room_id, created_at)').run();
 
+// User notifications
+db.exec(`CREATE TABLE IF NOT EXISTS user_notifications (
+  id         TEXT    PRIMARY KEY,
+  user_id    TEXT    NOT NULL,
+  type       TEXT    NOT NULL DEFAULT 'info',
+  title      TEXT    NOT NULL,
+  body       TEXT,
+  link       TEXT,
+  is_read    INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+)`);
+db.prepare('CREATE INDEX IF NOT EXISTS idx_user_notifications_user ON user_notifications(user_id, created_at)').run();
+
 // Seed gift types if none exist
 var giftCount = db.prepare('SELECT COUNT(*) as c FROM gift_types').get();
 if (giftCount.c === 0) {
@@ -1998,6 +2011,62 @@ app.post('/api/users/me/notifications', requireAuth, function(req, res) {
   } catch (e) {
     logger.error('[users/me/notifications] ' + e.message);
     return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ── User notifications ──────────────────────────────────────────────────────
+
+// GET /api/notifications
+app.get('/api/notifications', requireAuth, function(req, res) {
+  try {
+    var userId = req.user && req.user.id;
+    if (!userId) return res.status(401).json({ error: 'Not authenticated' });
+    var rows = db.prepare('SELECT id, type, title, body, link, is_read, created_at FROM user_notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 50').all(userId);
+    return res.json({ notifications: rows });
+  } catch (e) {
+    logger.error('[notifications GET] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// PUT /api/notifications/:id/read
+app.put('/api/notifications/:id/read', requireAuth, function(req, res) {
+  try {
+    var userId = req.user && req.user.id;
+    if (!userId) return res.status(401).json({ error: 'Not authenticated' });
+    var id = String(req.params.id || '');
+    db.prepare('UPDATE user_notifications SET is_read = 1 WHERE id = ? AND user_id = ?').run(id, userId);
+    return res.json({ ok: true });
+  } catch (e) {
+    logger.error('[notifications/:id/read] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// POST /api/notifications/read-all
+app.post('/api/notifications/read-all', requireAuth, function(req, res) {
+  try {
+    var userId = req.user && req.user.id;
+    if (!userId) return res.status(401).json({ error: 'Not authenticated' });
+    db.prepare('UPDATE user_notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0').run(userId);
+    return res.json({ ok: true });
+  } catch (e) {
+    logger.error('[notifications/read-all] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// DELETE /api/notifications/:id
+app.delete('/api/notifications/:id', requireAuth, function(req, res) {
+  try {
+    var userId = req.user && req.user.id;
+    if (!userId) return res.status(401).json({ error: 'Not authenticated' });
+    var id = String(req.params.id || '');
+    db.prepare('DELETE FROM user_notifications WHERE id = ? AND user_id = ?').run(id, userId);
+    return res.json({ ok: true });
+  } catch (e) {
+    logger.error('[notifications/:id DELETE] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
   }
 });
 
