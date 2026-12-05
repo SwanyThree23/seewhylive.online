@@ -2070,6 +2070,30 @@ app.delete('/api/notifications/:id', requireAuth, function(req, res) {
   }
 });
 
+// GET /api/profile/:userId — public creator profile
+app.get('/api/profile/:userId', function(req, res) {
+  try {
+    var userId = String(req.params.userId || '').trim().slice(0, 64);
+    if (!userId) return res.status(400).json({ error: 'userId required' });
+    var row = db.prepare('SELECT user_id, username, display_name, bio, avatar_emoji, tier, follower_count, total_earnings_cents FROM user_profiles WHERE user_id = ? OR username = ?').get(userId, userId);
+    if (!row) return res.status(404).json({ error: 'Profile not found' });
+    return res.json({
+      id: row.user_id,
+      userId: row.user_id,
+      username: row.username || row.user_id,
+      displayName: row.display_name || '',
+      display_name: row.display_name || '',
+      bio: row.bio || '',
+      avatarEmoji: row.avatar_emoji || '🎭',
+      tier: row.tier || 'free',
+      followerCount: row.follower_count || 0,
+    });
+  } catch (e) {
+    logger.error('[profile/:userId GET] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/schedule
 app.get('/api/schedule', requireAuth, function(req, res) {
   try {

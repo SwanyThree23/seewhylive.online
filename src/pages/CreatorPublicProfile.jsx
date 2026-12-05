@@ -199,31 +199,50 @@ export default function CreatorPublicProfile() {
 
   var { data: profile } = useQuery({
     queryKey: ["creatorProfile", creatorId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/profile/' + encodeURIComponent(creatorId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!creatorId,
   });
 
   var { data: pastStreams = [] } = useQuery({
     queryKey: ["pastStreams", creatorId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/public?userId=' + encodeURIComponent(creatorId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { vods: [] }; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.vods ? d.vods : []); });
+    },
     enabled: !!creatorId,
   });
 
   var { data: scheduledStreams = [] } = useQuery({
     queryKey: ["scheduledStreams", creatorId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/schedule/public?userId=' + encodeURIComponent(creatorId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { events: [] }; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.events ? d.events : []); });
+    },
     enabled: !!creatorId,
   });
 
   var { data: badges = [] } = useQuery({
     queryKey: ["creatorBadges", creatorId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/rewards/leaderboard?userId=' + encodeURIComponent(creatorId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
     enabled: !!creatorId,
   });
 
   var { data: transactions = [] } = useQuery({
     queryKey: ["creatorTips", creatorId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/analytics?userId=' + encodeURIComponent(creatorId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return (d && d.recentEarnings) ? d.recentEarnings : []; });
+    },
     enabled: !!creatorId,
   });
 
