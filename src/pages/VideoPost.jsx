@@ -131,12 +131,18 @@ export default function VideoPost() {
         setUploadProgress(function(p) { return Math.min(p + 15, 85); });
       }, 400);
 
-      var { file_url } = await Promise.resolve({ file_url: null });
+      var _fd = new FormData();
+      _fd.append('file', selectedFile);
+      var _upR = await fetch(API_BASE + '/media/upload', { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() }, body: _fd }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('upload_failed')); });
+      var file_url = _upR.url || null;
       clearInterval(progressInterval);
       setUploadProgress(100);
 
-      // Save as a room of type "video"
-      var post = await Promise.resolve({ id: null });
+      // Save as a stream row of type "video"
+      var _postR = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: form.title, status: 'offline', category: 'video', viewer_count: 0 }) }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('post_failed')); });
+      var _postArr = (_postR && _postR.stream) || [];
+      var post = Array.isArray(_postArr) ? _postArr[0] : _postArr;
+      if (!post || !post.id) throw new Error('no_post_id');
 
       var postUrl = window.location.origin + createPageUrl('VideoViewer') + '?id=' + post.id;
       setPublishedUrl(postUrl);
