@@ -64,26 +64,26 @@ export default function NewsletterPage() {
   var [generating, setGenerating] = useState(false);
   var [selectedCommunity, setSelectedCommunity] = useState('');
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
   var { data: communities = [] } = useQuery({
     queryKey: ['userCommunities', (user && user.id)],
-    queryFn: async () => {
+    queryFn: async function() {
       var memberships = await base44.entities.CommunityMember.filter({ user_id: (user && user.id), role: { $in: ['owner', 'admin'] } });
-      var ids = memberships.map(m => m.community_id);
+      var ids = memberships.map(function(m) { return m.community_id; });
       if (ids.length === 0) return [];
       return await base44.entities.Community.filter({ id: { $in: ids } });
     },
@@ -92,13 +92,13 @@ export default function NewsletterPage() {
 
   var { data: newsletters = [] } = useQuery({
     queryKey: ['newsletters', selectedCommunity],
-    queryFn: () => base44.entities.Newsletter.filter({ community_id: selectedCommunity }, '-created_date'),
+    queryFn: function() { return base44.entities.Newsletter.filter({ community_id: selectedCommunity }, '-created_date'); },
     enabled: !!selectedCommunity,
   });
 
   var createMutation = useMutation({
-    mutationFn: (data) => base44.entities.Newsletter.create(data),
-    onSuccess: (newsletter) => {
+    mutationFn: function(data) { return base44.entities.Newsletter.create(data); },
+    onSuccess: function(newsletter) {
       toast.success('Newsletter created!');
       queryClient.invalidateQueries({ queryKey: ['newsletters'] });
       setTitle(''); setContent(''); setPreviewText('');
@@ -107,13 +107,13 @@ export default function NewsletterPage() {
           user_id: user.id,
           type: 'milestone',
           title: `Published newsletter: ${(newsletter && newsletter.title) || 'Newsletter'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { return toast.error('Action failed.'); },
   });
 
-  var generateWithAI = async () => {
+  var generateWithAI = async function() {
     if (!selectedCommunity) { toast.error('Please select a community first'); return; }
     setGenerating(true);
     try {
@@ -133,15 +133,15 @@ export default function NewsletterPage() {
     }
   };
 
-  var handleSave = () => {
+  var handleSave = function() {
     if (!selectedCommunity) { toast.error('Please select a community'); return; }
     if (!title || !content) { toast.error('Title and content are required'); return; }
     createMutation.mutate({ community_id: selectedCommunity, title, content, preview_text: previewText, status: 'draft', source_type: generating ? 'ai_generated' : 'manual' });
   };
 
-  var sentCount = newsletters.filter(n => n.status === 'sent').length;
-  var draftCount = newsletters.filter(n => n.status === 'draft').length;
-  var avgOpenRate = newsletters.length > 0 ? (newsletters.reduce((a, n) => a + (n.open_rate || 0), 0) / newsletters.length).toFixed(1) : 0;
+  var sentCount = newsletters.filter(function(n) { return n.status === 'sent'; }).length;
+  var draftCount = newsletters.filter(function(n) { return n.status === 'draft'; }).length;
+  var avgOpenRate = newsletters.length > 0 ? (newsletters.reduce(function(a, n) { return a + (n.open_rate || 0); }, 0) / newsletters.length).toFixed(1) : 0;
 
   return (
     <div className="min-h-screen pb-10" style={{ background: BG }}>
@@ -167,23 +167,23 @@ export default function NewsletterPage() {
             <DarkCard title="Create Newsletter" desc="Engage your community with email updates">
               <label style={lbl}>Community</label>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                <button onClick={() => setSelectedCommunity('')}
+                <button onClick={function() { return setSelectedCommunity(''); }}
                   style={{ padding: '6px 14px', borderRadius: 99, fontSize: 11, border: `1px solid ${!selectedCommunity ? '#D4AF37' : 'rgba(255,255,255,0.1)'}`, background: !selectedCommunity ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)', color: !selectedCommunity ? '#D4AF37' : 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
                   None
                 </button>
-                {communities.map(c => (
-                  <button key={c.id} onClick={() => setSelectedCommunity(c.id)}
+                {communities.map(function(c) { return (
+                  <button key={c.id} onClick={function() { return setSelectedCommunity(c.id); }}
                     style={{ padding: '6px 14px', borderRadius: 99, fontSize: 11, border: `1px solid ${selectedCommunity === c.id ? '#D4AF37' : 'rgba(255,255,255,0.1)'}`, background: selectedCommunity === c.id ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)', color: selectedCommunity === c.id ? '#D4AF37' : 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
                     {c.name}
                   </button>
-                ))}
+                ); })}
               </div>
 
               <label style={lbl}>Subject Line</label>
-              <input style={inp} value={title} onChange={e => setTitle(e.target.value)} placeholder="Your weekly community update…" />
+              <input style={inp} value={title} onChange={function(e) { return setTitle(e.target.value); }} placeholder="Your weekly community update…" />
 
               <label style={lbl}>Preview Text</label>
-              <input style={inp} value={previewText} onChange={e => setPreviewText(e.target.value)} placeholder="What subscribers see before opening…" />
+              <input style={inp} value={previewText} onChange={function(e) { return setPreviewText(e.target.value); }} placeholder="What subscribers see before opening…" />
 
               <label style={lbl}>Content</label>
               {/* Quill editor with dark wrapper */}
@@ -214,12 +214,12 @@ export default function NewsletterPage() {
                 { label: 'Total Sent', value: sentCount },
                 { label: 'Drafts', value: draftCount },
                 { label: 'Avg Open Rate', value: `${avgOpenRate}%` },
-              ].map(({ label, value }) => (
+              ].map(function({ label, value }) { return (
                 <div key={label} className="flex items-center justify-between py-2 border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
                   <span className="text-xs" style={{ color: 'rgba(255,255,255,0.4)', ...T }}>{label}</span>
                   <span className="font-black text-sm" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}>{value}</span>
                 </div>
-              ))}
+              ); })}
             </DarkCard>
 
             <DarkCard title="Recent Newsletters">
@@ -227,7 +227,7 @@ export default function NewsletterPage() {
                 <p className="text-xs text-center py-4" style={{ color: 'rgba(255,255,255,0.25)', ...T }}>No newsletters yet</p>
               ) : (
                 <div className="space-y-2">
-                  {newsletters.slice(0, 5).map(nl => (
+                  {newsletters.slice(0, 5).map(function(nl) { return (
                     <div key={nl.id} className="flex items-start justify-between p-3 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
                       <div className="flex-1 min-w-0 pr-2">
                         <p className="font-black text-xs text-white truncate" style={T}>{nl.title}</p>
@@ -238,7 +238,7 @@ export default function NewsletterPage() {
                         {nl.status}
                       </span>
                     </div>
-                  ))}
+                  ); })}
                 </div>
               )}
             </DarkCard>
@@ -261,11 +261,11 @@ export default function NewsletterPage() {
             { label: '📅 Content Calendar', href: 'ContentCalendar' },
             { label: '👥 Communities',      href: 'Communities'     },
             { label: '📊 Dashboard',        href: 'Dashboard'       },
-          ].map(item => (
+          ].map(function(item) { return (
             <Link key={item.href} to={createPageUrl(item.href)} style={{ textDecoration: 'none' }}>
               <span style={{ display: 'block', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '5px 12px', borderRadius: 99, background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.2)', color: '#D4AF37', cursor: 'pointer' }}>{item.label}</span>
             </Link>
-          ))}
+          ); })}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 24 }}>
           <OnlineUsersGrid compact maxVisible={10} />

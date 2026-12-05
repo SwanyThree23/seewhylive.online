@@ -58,9 +58,9 @@ function ClipCard({ clip, onDelete, onShare, onLike }) {
           <span style={{ fontSize:10, color:C.gray }}>🔗 {clip.share_count||0}</span>
         </div>
         <div style={{ display:'flex', gap:6 }}>
-          <button onClick={() => onLike(clip)} style={{ padding:'5px 8px', background:'rgba(192,57,43,0.08)', border:'1px solid rgba(192,57,43,0.2)', borderRadius:5, color:'#E74C3C', cursor:'pointer', fontSize:11 }} title="Like">❤️</button>
-          <button onClick={() => onShare(clip)} style={{ flex:1, padding:'5px', background:'rgba(212,175,55,0.08)', border:`1px solid rgba(212,175,55,0.2)`, borderRadius:5, color:C.gold, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>SHARE</button>
-          <button onClick={() => onDelete(clip.id)} style={{ padding:'5px 8px', background:'rgba(128,0,32,0.08)', border:`1px solid rgba(128,0,32,0.2)`, borderRadius:5, color:C.burg, cursor:'pointer', fontSize:11 }}>🗑</button>
+          <button onClick={function() { return onLike(clip); }} style={{ padding:'5px 8px', background:'rgba(192,57,43,0.08)', border:'1px solid rgba(192,57,43,0.2)', borderRadius:5, color:'#E74C3C', cursor:'pointer', fontSize:11 }} title="Like">❤️</button>
+          <button onClick={function() { return onShare(clip); }} style={{ flex:1, padding:'5px', background:'rgba(212,175,55,0.08)', border:`1px solid rgba(212,175,55,0.2)`, borderRadius:5, color:C.gold, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>SHARE</button>
+          <button onClick={function() { return onDelete(clip.id); }} style={{ padding:'5px 8px', background:'rgba(128,0,32,0.08)', border:`1px solid rgba(128,0,32,0.2)`, borderRadius:5, color:C.burg, cursor:'pointer', fontSize:11 }}>🗑</button>
         </div>
       </div>
     </motion.div>
@@ -78,10 +78,10 @@ export default function ClipsLibraryPage() {
   var [chapterVod, setChapterVod] = useState(null);
   var qc = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey:['currentUser'], queryFn:() => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey:['currentUser'], queryFn:function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -89,63 +89,63 @@ export default function ClipsLibraryPage() {
 
   var { data: vods = [] } = useQuery({
     queryKey: ['vod-videos', (user && user.id)],
-    queryFn: () => base44.entities.VODVideo.filter({ creator_id: user.id }, '-created_date', 20),
+    queryFn: function() { return base44.entities.VODVideo.filter({ creator_id: user.id }, '-created_date', 20); },
     enabled: !!(user && user.id),
   });
   var { data: clips=[], isLoading } = useQuery({
     queryKey: ['clips', (user && user.id), filter],
-    queryFn: async () => {
+    queryFn: async function() {
       if (filter==='mine') return base44.entities.StreamClip.filter({ clipped_by_id: user.id }, '-created_date', 50);
       // Clips a creator removed from their dashboard never show in the public library
       var all = await base44.entities.StreamClip.list('-created_date', 50);
-      return all.filter(c => (c.approval_status || 'pending') !== 'removed');
+      return all.filter(function(c) { return (c.approval_status || 'pending'); } !== 'removed');
     },
     enabled: !!(user && user.id),
   });
   var { data: highlights=[] } = useQuery({
     queryKey: ['highlights'],
-    queryFn: () => base44.entities.StreamHighlight.list('-created_date', 10),
+    queryFn: function() { return base44.entities.StreamHighlight.list('-created_date', 10); },
   });
   var { data: followingList=[] } = useQuery({
     queryKey: ['following', (user && user.id)],
-    queryFn: () => base44.entities.Follow.filter({ follower_id: user.id }, '-created_date', 200),
+    queryFn: function() { return base44.entities.Follow.filter({ follower_id: user.id }, '-created_date', 200); },
     enabled: !!(user && user.id),
     staleTime: 60000,
   });
-  var followingIds = followingList.map(f => f.following_id).filter(Boolean);
+  var followingIds = followingList.map(function(f) { return f.following_id; }).filter(Boolean);
 
   var deleteMut = useMutation({
-    mutationFn: id => base44.entities.StreamClip.delete(id),
-    onError: () => showToast.error('Failed to delete clip.'),
-    onSuccess: () => qc.invalidateQueries({ queryKey:['clips'] }),
+    mutationFn: function(id) { return base44.entities.StreamClip.delete(id); },
+    onError: function() { return showToast.error('Failed to delete clip.'); },
+    onSuccess: function() { return qc.invalidateQueries({ queryKey:['clips'] }); },
   });
 
   var likeMut = useMutation({
-    mutationFn: clip => base44.entities.StreamClip.update(clip.id, { like_count: (clip.like_count || 0) + 1 }),
-    onSuccess: () => qc.invalidateQueries({ queryKey:['clips'] }),
+    mutationFn: function(clip) { return base44.entities.StreamClip.update(clip.id, { like_count: (clip.like_count || 0) + 1 }); },
+    onSuccess: function() { return qc.invalidateQueries({ queryKey:['clips'] }); },
   });
 
   // Real-time clip updates
-  useEffect(() => {
-    var unsub = base44.entities.StreamClip.subscribe(() => {
+  useEffect(function() {
+    var unsub = base44.entities.StreamClip.subscribe(function() {
       qc.invalidateQueries({ queryKey: ['clips'] });
       qc.invalidateQueries({ queryKey: ['moments-strip'] });
     });
     return unsub;
   }, [qc]);
 
-  var sorted = [...clips].sort((a,b) => {
+  var sorted = [...clips].sort(function(a,b) {
     if (sort==='views') return (b.view_count||0)-(a.view_count||0);
     if (sort==='shares') return (b.share_count||0)-(a.share_count||0);
     return new Date(b.created_date) - new Date(a.created_date);
   });
 
-  var share = (clip) => {
-    navigator.clipboard.writeText(`${window.location.origin}/ClipsLibrary`).then(() => {
+  var share = function(clip) {
+    navigator.clipboard.writeText(`${window.location.origin}/ClipsLibrary`).then(function() {
       setToast('Link copied! 🔗');
-      setTimeout(() => setToast(''), 2500);
-      base44.entities.StreamClip.update(clip.id, { share_count: (clip.share_count || 0) + 1 }).catch(() => {});
-    }).catch(() => {});
+      setTimeout(function() { return setToast(''); }, 2500);
+      base44.entities.StreamClip.update(clip.id, { share_count: (clip.share_count || 0) + 1 }).catch(function() {});
+    }).catch(function() {});
   };
 
   return (
@@ -156,20 +156,20 @@ export default function ClipsLibraryPage() {
         <p style={{ color:C.gray, fontSize:12, marginTop:4 }}>{clips.length} clips · Click to view or share</p>
         {/* Page tabs: Library | Moments */}
         <div style={{ display:'flex', gap:6, marginTop:14 }}>
-          {[['library','Library'],['moments','Moments']].map(([key,label]) => (
-            <button key={key} onClick={()=>setTab(key)} style={{ padding:'5px 16px', borderRadius:8, border:`1px solid ${tab===key?C.gold:'rgba(255,255,255,0.1)'}`, background:tab===key?'rgba(212,175,55,0.12)':'transparent', color:tab===key?C.gold:'rgba(255,255,255,0.4)', cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:12, fontWeight:700, letterSpacing:1 }}>{label.toUpperCase()}</button>
-          ))}
+          {[['library','Library'],['moments','Moments']].map(function([key,label]) { return (
+            <button key={key} onClick={function() { return setTab(key); }} style={{ padding:'5px 16px', borderRadius:8, border:`1px solid ${tab===key?C.gold:'rgba(255,255,255,0.1)'}`, background:tab===key?'rgba(212,175,55,0.12)':'transparent', color:tab===key?C.gold:'rgba(255,255,255,0.4)', cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:12, fontWeight:700, letterSpacing:1 }}>{label.toUpperCase()}</button>
+          ); })}
         </div>
       </div>
       {/* Filters — shown only on library tab */}
       <div style={{ padding:'12px 20px', display:tab==='library'?'flex':'none', gap:8, flexWrap:'wrap', borderBottom:'1px solid rgba(255,255,255,0.05)' }}>
-        {['all','mine','public'].map(f => (
-          <button key={f} onClick={()=>setFilter(f)} style={{ padding:'5px 12px', borderRadius:20, border:`1px solid ${filter===f?C.gold:'#333'}`, background:filter===f?'rgba(212,175,55,0.1)':'transparent', color:filter===f?C.gold:C.gray, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11, letterSpacing:1 }}>{f.toUpperCase()}</button>
-        ))}
+        {['all','mine','public'].map(function(f) { return (
+          <button key={f} onClick={function() { return setFilter(f); }} style={{ padding:'5px 12px', borderRadius:20, border:`1px solid ${filter===f?C.gold:'#333'}`, background:filter===f?'rgba(212,175,55,0.1)':'transparent', color:filter===f?C.gold:C.gray, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11, letterSpacing:1 }}>{f.toUpperCase()}</button>
+        ); })}
         <div style={{ marginLeft:'auto', display:'flex', gap:4 }}>
-          {[['newest','Newest'],['views','Most Viewed'],['shares','Most Shared']].map(([v,l]) => (
-            <button key={v} onClick={()=>setSort(v)} style={{ padding:'5px 10px', borderRadius:20, border:`1px solid ${sort===v?C.burg:'#333'}`, background:sort===v?'rgba(128,0,32,0.15)':'transparent', color:sort===v?'#D4854A':C.gray, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>{l}</button>
-          ))}
+          {[['newest','Newest'],['views','Most Viewed'],['shares','Most Shared']].map(function([v,l]) { return (
+            <button key={v} onClick={function() { return setSort(v); }} style={{ padding:'5px 10px', borderRadius:20, border:`1px solid ${sort===v?C.burg:'#333'}`, background:sort===v?'rgba(128,0,32,0.15)':'transparent', color:sort===v?'#D4854A':C.gray, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:10, letterSpacing:1 }}>{l}</button>
+          ); })}
         </div>
       </div>
       {/* Moments tab */}
@@ -189,7 +189,7 @@ export default function ClipsLibraryPage() {
           </div>
         ) : (
           <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(220px, 1fr))', gap:12 }}>
-            {sorted.map(clip => <ClipCard key={clip.id} clip={clip} onDelete={id=>deleteMut.mutate(id)} onShare={share} onLike={c=>likeMut.mutate(c)} />)}
+            {sorted.map(function(clip) { return <ClipCard key={clip.id} clip={clip} onDelete={function(id) { return deleteMut.mutate(id); }} onShare={share} onLike={function(c) { return likeMut.mutate(c); }} />; })}
           </div>
         )}
         {/* Stream Highlights */}
@@ -197,7 +197,7 @@ export default function ClipsLibraryPage() {
           <div style={{ marginTop:32 }}>
             <h2 style={{ fontFamily:'Barlow Condensed', fontSize:18, color:C.gold, marginBottom:12, letterSpacing:2 }}>⚡ AI-DETECTED HIGHLIGHTS</h2>
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-              {highlights.map(h => (
+              {highlights.map(function(h) { return (
                 <div key={h.id} style={{ padding:'12px 14px', borderRadius:8, border:'1px solid rgba(255,255,255,0.06)', background:'rgba(8,11,24,0.9)', display:'flex', alignItems:'center', gap:12 }}>
                   <div style={{ padding:'3px 8px', borderRadius:4, background:`rgba(109,191,126,0.08)`, border:`1px solid rgba(109,191,126,0.2)`, fontFamily:'Barlow Condensed', fontSize:11, color:C.volt, letterSpacing:1, flexShrink:0 }}>{(h.highlight_type||'MOMENT').toUpperCase().replace('_',' ')}</div>
                   <div style={{ flex:1 }}>
@@ -205,7 +205,7 @@ export default function ClipsLibraryPage() {
                     <div style={{ fontSize:10, color:C.gray }}>Confidence: {Math.round((h.ai_confidence||0.8)*100)}%</div>
                   </div>
                   <button
-                    onClick={() => {
+                    onClick={function() {
                       if (!(user && user.id)) return;
                       base44.entities.StreamClip.create({
                         title: h.description || 'AI Highlight Clip',
@@ -215,22 +215,22 @@ export default function ClipsLibraryPage() {
                         duration_seconds: (h.end_timestamp_seconds || 30) - (h.start_timestamp_seconds || 0),
                         source_room_id: h.room_id,
                         highlight_type: h.highlight_type,
-                      }).then((clip) => {
+                      }).then(function(clip) {
                         qc.invalidateQueries({ queryKey: ['clips'] });
                         setToast('Clip created! ✂️');
-                        setTimeout(() => setToast(''), 2500);
+                        setTimeout(function() { return setToast(''); }, 2500);
                         base44.entities.Activity.create({
                           user_id: user.id,
                           type: 'clip_created',
                           title: `Created clip: ${(clip && clip.title) || 'AI Highlight Clip'}`,
-                        }).catch(() => {});
-                      }).catch(() => setToast('Failed to create clip'));
+                        }).catch(function() {});
+                      }).catch(function() { return setToast('Failed to create clip'); });
                     }}
                     style={{ padding:'5px 10px', background:`rgba(128,0,32,0.15)`, border:`1px solid rgba(128,0,32,0.3)`, borderRadius:5, color:C.burg, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11, letterSpacing:1, flexShrink:0 }}>
                     CREATE CLIP
                   </button>
                 </div>
-              ))}
+              ); })}
             </div>
           </div>
         )}
@@ -282,16 +282,16 @@ export default function ClipsLibraryPage() {
           <div style={{ marginTop: 32 }}>
             <h2 style={{ fontFamily:'Barlow Condensed', fontSize:18, color:C.gold, marginBottom:12, letterSpacing:2 }}>🎬 VOD LIBRARY</h2>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(280px, 1fr))', gap:12 }}>
-              {vods.map(v => (
+              {vods.map(function(v) { return (
                 <VODCard
                   key={v.id}
                   vod={v}
-                  onEdit={() => {}}
-                  onTrim={() => setTrimVod(v)}
-                  onChapters={() => setChapterVod(v)}
-                  onPublish={() => qc.invalidateQueries({ queryKey: ['vod-videos'] })}
+                  onEdit={function() {}}
+                  onTrim={function() { return setTrimVod(v); }}
+                  onChapters={function() { return setChapterVod(v); }}
+                  onPublish={function() { return qc.invalidateQueries({ queryKey: ['vod-videos'] }); }}
                 />
-              ))}
+              ); })}
             </div>
           </div>
         )}

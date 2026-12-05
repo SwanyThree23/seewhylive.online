@@ -83,7 +83,7 @@ function Swatch({ hex }) {
 
 export default function INSForge() {
   var qc = useQueryClient();
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { invoke: invokeAI, hasKey: hasOpenRouterKey } = useOpenRouter();
   var [selected, setSelected] = useState(null);
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
@@ -98,24 +98,24 @@ export default function INSForge() {
 
   var { data: recentBriefs = [] } = useQuery({
     queryKey: ['insforge-briefs', (user && user.id)],
-    queryFn: () => base44.entities.Activity.filter({ user_id: user.id, type: 'brief_generated' }, '-created_at', 5),
+    queryFn: function() { return base44.entities.Activity.filter({ user_id: user.id, type: 'brief_generated' }, '-created_at', 5); },
     enabled: !!(user && user.id),
   });
 
   var { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (currentUser && currentUser.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (currentUser && currentUser.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (currentUser && currentUser.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(currentUser && currentUser.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (currentUser && currentUser.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(currentUser && currentUser.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -126,13 +126,13 @@ export default function INSForge() {
       `ASSET: ${result.title || (selected && selected.label)}`,
       `HEADLINE: ${result.headline}`,
       result.subline ? `SUBLINE: ${result.subline}` : '',
-      (result.copy_lines && result.copy_lines.length) ? `COPY:\n${result.copy_lines.map(l => `  • ${l}`).join('\n')}` : '',
+      (result.copy_lines && result.copy_lines.length) ? `COPY:\n${result.copy_lines.map(function(l) { return `  • ${l}`; }).join('\n')}` : '',
       result.layout_notes ? `LAYOUT: ${result.layout_notes}` : '',
       (result.color_palette && result.color_palette.length) ? `PALETTE: ${result.color_palette.join(', ')}` : '',
       result.cta ? `CTA: ${result.cta}` : '',
       result.dimensions ? `SIZE: ${result.dimensions}` : '',
     ].filter(Boolean).join('\n');
-    navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+    navigator.clipboard.writeText(text).then(function() { setCopied(true); setTimeout(function() { return setCopied(false); }, 2000); });
   }
 
   async function generate() {
@@ -144,7 +144,7 @@ export default function INSForge() {
 
     try {
       var step = 0;
-      stepInterval = setInterval(() => {
+      stepInterval = setInterval(function() {
         step = (step + 1) % GEN_STEPS.length;
         setGenStep(step);
       }, 480);
@@ -212,10 +212,10 @@ Generate a complete creative brief for this asset. Respond ONLY with valid JSON 
         Choose Asset Type
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 18 }}>
-        {FORGE_TYPES.map(t => {
+        {FORGE_TYPES.map(function(t) {
           var active = selected && selected.id === t.id;
           return (
-            <div key={t.id} onClick={() => { setSelected(active ? null : t); setResult(null); setError(null); }}
+            <div key={t.id} onClick={function() { setSelected(active ? null : t); setResult(null); setError(null); }}
               style={{
                 background: active ? `${t.color}22` : BG3,
                 border: `1px solid ${active ? t.color + '88' : 'rgba(255,255,255,0.07)'}`,
@@ -245,10 +245,10 @@ Generate a complete creative brief for this asset. Respond ONLY with valid JSON 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 10 }}>
               <div style={{ ...T, fontSize: 9, color: 'rgba(255,255,255,0.2)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Quick start</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                {QUICK_PROMPTS[selected.id].map((p, i) => (
+                {QUICK_PROMPTS[selected.id].map(function(p, i) { return (
                   <button
                     key={i}
-                    onClick={() => setPrompt(p)}
+                    onClick={function() { return setPrompt(p); }}
                     style={{
                       ...T, fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 999,
                       background: prompt === p ? `${selected.color}22` : 'rgba(255,255,255,0.04)',
@@ -260,12 +260,12 @@ Generate a complete creative brief for this asset. Respond ONLY with valid JSON 
                   >
                     {p.length > 42 ? p.slice(0, 42) + '…' : p}
                   </button>
-                ))}
+                ); })}
               </div>
             </div>
           )}
 
-          <textarea value={prompt} onChange={e => setPrompt(e.target.value)}
+          <textarea value={prompt} onChange={function(e) { return setPrompt(e.target.value); }}
             placeholder={`Describe your ${selected.label} — event details, theme, names, vibe…`}
             rows={3}
             style={{
@@ -322,11 +322,11 @@ Generate a complete creative brief for this asset. Respond ONLY with valid JSON 
                 <div style={{ ...T, fontSize: 10, color: 'rgba(255,255,255,0.3)', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>
                   Copy Lines
                 </div>
-                {result.copy_lines.map((line, i) => (
+                {result.copy_lines.map(function(line, i) { return (
                   <div key={i} style={{ ...T, fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.6, paddingLeft: 10, borderLeft: `2px solid ${selected.color}55`, marginBottom: 3 }}>
                     {line}
                   </div>
-                ))}
+                ); })}
               </div>
             )}
 
@@ -341,9 +341,9 @@ Generate a complete creative brief for this asset. Respond ONLY with valid JSON 
             {result.color_palette && result.color_palette.length > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <span style={{ ...T, fontSize: 10, color: 'rgba(255,255,255,0.3)', letterSpacing: 1, textTransform: 'uppercase' }}>Palette</span>
-                {result.color_palette.map((hex, i) => (
+                {result.color_palette.map(function(hex, i) { return (
                   <Swatch key={i} hex={hex} />
-                ))}
+                ); })}
                 <span style={{ ...T, fontSize: 10, color: 'rgba(255,255,255,0.25)', marginLeft: 4 }}>
                   {result.color_palette.join(' · ')}
                 </span>
@@ -353,9 +353,9 @@ Generate a complete creative brief for this asset. Respond ONLY with valid JSON 
             {/* Brand elements */}
             {result.brand_elements && result.brand_elements.length > 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 12 }}>
-                {result.brand_elements.map((el, i) => (
+                {result.brand_elements.map(function(el, i) { return (
                   <Tag key={i} label={el} color={selected.color} />
-                ))}
+                ); })}
               </div>
             )}
 

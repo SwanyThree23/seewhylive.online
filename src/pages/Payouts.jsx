@@ -105,31 +105,31 @@ export default function PayoutsPage() {
   /* ─── queries ──────────────────────────────────────────────────────── */
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn:  () => base44.auth.me(),
+    queryFn:  function() { return base44.auth.me(); },
   });
 
   var { data: payoutRecord, isLoading } = useQuery({
     queryKey: ['payout-record', (user && user.id)],
-    queryFn:  () => base44.entities.CreatorPayout.filter({ creator_id: user.id }).then(r => r[0] || null),
+    queryFn:  function() { return base44.entities.CreatorPayout.filter({ creator_id: user.id }).then(function(r) { return r[0] || null; }); },
     enabled:  !!user,
   });
 
   var { data: transactions = [] } = useQuery({
     queryKey: ['payout-transactions', (user && user.id)],
-    queryFn:  () => base44.entities.Transaction.filter({ recipient_id: user.id }, '-created_date', 20),
+    queryFn:  function() { return base44.entities.Transaction.filter({ recipient_id: user.id }, '-created_date', 20); },
     enabled:  !!user,
   });
 
   /* ─── derived ──────────────────────────────────────────────────────── */
   var pendingTips = transactions
-    .filter(t => t.transaction_type === 'tip' && t.status !== 'paid_out')
-    .reduce((sum, t) => sum + (t.creator_payout || 0), 0);
+    .filter(function(t) { return t.transaction_type === 'tip' && t.status !== 'paid_out'; })
+    .reduce(function(sum, t) { return sum + (t.creator_payout || 0); }, 0);
 
   var balance     = (payoutRecord && payoutRecord.pending_balance) || pendingTips;
   var isConnected = (payoutRecord && payoutRecord.stripe_connected);
 
   /* ─── 30-day revenue chart data ────────────────────────────────────── */
-  var chartData = useMemo(() => {
+  var chartData = useMemo(function() {
     var days   = 30;
     var result = [];
     var now    = Date.now();
@@ -138,11 +138,11 @@ export default function PayoutsPage() {
       var dayEnd   = dayStart + 86400000;
       var label    = new Date(dayStart).toLocaleDateString('en', { month: 'short', day: 'numeric' });
       var earned   = transactions
-        .filter(t => {
+        .filter(function(t) {
           var d = new Date(t.created_date).getTime();
           return d >= dayStart && d < dayEnd;
         })
-        .reduce((sum, t) => sum + (t.creator_payout || 0), 0);
+        .reduce(function(sum, t) { return sum + (t.creator_payout || 0); }, 0);
       result.push({ label, earned });
     }
     return result;
@@ -150,7 +150,7 @@ export default function PayoutsPage() {
 
   /* ─── mutations ────────────────────────────────────────────────────── */
   var connectMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async function() {
       setConnecting(true);
       if (payoutRecord) {
         return await base44.entities.CreatorPayout.update(payoutRecord.id, {
@@ -169,33 +169,33 @@ export default function PayoutsPage() {
         });
       }
     },
-    onSuccess: () => {
+    onSuccess: function() {
       toast.success('Stripe account connected!');
       qc.invalidateQueries({ queryKey: ['payout-record', (user && user.id)] });
       setConnecting(false);
       setStripeId('');
       setBank4('');
     },
-    onError: () => { setConnecting(false); toast.error('Failed to connect Stripe account.'); },
+    onError: function() { setConnecting(false); toast.error('Failed to connect Stripe account.'); },
   });
 
   var disconnectMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async function() {
       return await base44.entities.CreatorPayout.update(payoutRecord.id, {
         stripe_connected:  false,
         stripe_account_id: '',
         bank_last4:        '',
       });
     },
-    onSuccess: () => {
+    onSuccess: function() {
       toast.success('Stripe account disconnected');
       qc.invalidateQueries({ queryKey: ['payout-record', (user && user.id)] });
     },
-    onError: () => toast.error('Failed to disconnect Stripe account.'),
+    onError: function() { return toast.error('Failed to disconnect Stripe account.'); },
   });
 
   var payoutMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async function() {
       var amount = (payoutRecord && payoutRecord.pending_balance) || pendingTips;
       if (amount <= 0) throw new Error('No balance to pay out');
       await base44.entities.CreatorPayout.update(payoutRecord.id, {
@@ -206,11 +206,11 @@ export default function PayoutsPage() {
       });
       return amount;
     },
-    onSuccess: (amount) => {
+    onSuccess: function(amount) {
       toast.success(`$${amount.toFixed(2)} payout initiated! Arrives in 2-5 business days.`);
       qc.invalidateQueries({ queryKey: ['payout-record', (user && user.id)] });
     },
-    onError: (e) => toast.error((e && e.message) === 'No balance to pay out' ? 'No balance to pay out.' : 'Payout request failed. Please try again.'),
+    onError: function(e) { return toast.error((e && e.message) === 'No balance to pay out' ? 'No balance to pay out.' : 'Payout request failed. Please try again.'); },
   });
 
   /* ─── loading ──────────────────────────────────────────────────────── */
@@ -344,7 +344,7 @@ export default function PayoutsPage() {
                   <YAxis
                     tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10, fontFamily: 'Barlow Condensed, sans-serif' }}
                     axisLine={false} tickLine={false}
-                    tickFormatter={v => `$${v}`}
+                    tickFormatter={function(v) { return `$${v}`; }}
                   />
                   <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'rgba(212,175,55,0.2)', strokeWidth: 1 }} />
                   <Area
@@ -411,7 +411,7 @@ export default function PayoutsPage() {
                 </div>
               </div>
               <button
-                onClick={() => disconnectMutation.mutate()}
+                onClick={function() { return disconnectMutation.mutate(); }}
                 disabled={disconnectMutation.isPending}
                 style={{
                   ...T,
@@ -450,7 +450,7 @@ export default function PayoutsPage() {
                     style={inputStyle}
                     placeholder="acct_1..."
                     value={stripeId}
-                    onChange={e => setStripeId(e.target.value)}
+                    onChange={function(e) { return setStripeId(e.target.value); }}
                   />
                 </div>
                 <div>
@@ -460,13 +460,13 @@ export default function PayoutsPage() {
                     placeholder="1234"
                     maxLength={4}
                     value={bank4}
-                    onChange={e => setBank4(e.target.value.replace(/\D/g, ''))}
+                    onChange={function(e) { return setBank4(e.target.value.replace(/\D/g, '')); }}
                   />
                 </div>
               </div>
 
               <button
-                onClick={() => connectMutation.mutate()}
+                onClick={function() { return connectMutation.mutate(); }}
                 disabled={!stripeId || connectMutation.isPending || connecting}
                 style={{
                   ...T,
@@ -539,7 +539,7 @@ export default function PayoutsPage() {
               </div>
 
               <button
-                onClick={() => payoutMutation.mutate()}
+                onClick={function() { return payoutMutation.mutate(); }}
                 disabled={payoutMutation.isPending}
                 style={{
                   ...T,
@@ -571,7 +571,7 @@ export default function PayoutsPage() {
             </div>
 
             <div>
-              {transactions.slice(0, 10).map((t, i) => (
+              {transactions.slice(0, 10).map(function(t, i) { return (
                 <div
                   key={t.id}
                   style={{
@@ -606,18 +606,18 @@ export default function PayoutsPage() {
                     </span>
                   </div>
                 </div>
-              ))}
+              ); })}
             </div>
           </div>
         )}
 
         {(user && user.id) && (
           <div style={{ marginBottom: 16 }}>
-            <button onClick={() => setDirectPayOpen(true)}
+            <button onClick={function() { return setDirectPayOpen(true); }}
               style={{ padding: '10px 20px', borderRadius: 12, background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.3)', color: GOLD, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 900, fontSize: 13, cursor: 'pointer', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
               💳 Manage Direct Payment Links
             </button>
-            <DirectPayments isOpen={directPayOpen} onClose={() => setDirectPayOpen(false)} creatorName={user.full_name || 'Creator'} />
+            <DirectPayments isOpen={directPayOpen} onClose={function() { return setDirectPayOpen(false); }} creatorName={user.full_name || 'Creator'} />
           </div>
         )}
 
@@ -634,17 +634,17 @@ export default function PayoutsPage() {
             { label: '📈 Adv. Analytics',   href: 'AdvancedAnalytics' },
             { label: '🎬 Micro Drama',       href: 'EpisodeCreatorStudio' },
             { label: '🎵 AI Music',          href: 'AIMusic'       },
-          ].map(item => (
+          ].map(function(item) { return (
             <Link key={item.href} to={createPageUrl(item.href)} style={{ textDecoration: 'none' }}>
               <span style={{ display: 'block', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '5px 12px', borderRadius: 99, background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.2)', color: '#D4AF37', cursor: 'pointer' }}>{item.label}</span>
             </Link>
-          ))}
+          ); })}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 24 }}>
           <StripeConnectButton userId={(user && user.id)} accountId={null} />
           <MonetizationDashboard userId={(user && user.id)} />
-          <PaymentMethodSelector onSelect={() => {}} selectedMethod={null} />
+          <PaymentMethodSelector onSelect={function() {}} selectedMethod={null} />
           <OnlineUsersGrid compact maxVisible={8} />
           <ContentRecommendations />
           <EarningsBreakdown userId={(user && user.id)} />

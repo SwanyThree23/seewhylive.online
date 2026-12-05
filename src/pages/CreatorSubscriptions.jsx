@@ -85,7 +85,7 @@ function TierCard({ tier, isCurrentTier, onSubscribe, onCancel, loading, isDefau
   var perks = isDefault
     ? tier.perks
     : [
-        ...FEATURE_LABELS.filter(f => tier[f.key]).map(f => f.label),
+        ...FEATURE_LABELS.filter(function(f) { return tier[f.key]; }).map(function(f) { return f.label; }),
         ...(tier.benefits || []),
       ];
 
@@ -164,12 +164,12 @@ function TierCard({ tier, isCurrentTier, onSubscribe, onCancel, loading, isDefau
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
-          {perks.map((perk, i) => (
+          {perks.map(function(perk, i) { return (
             <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
               <Check style={{ width: 14, height: 14, color: tier.color || GOLD, flexShrink: 0, marginTop: 2 }} />
               <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontFamily: FONT, lineHeight: 1.4 }}>{perk}</span>
             </div>
-          ))}
+          ); })}
           {perks.length === 0 && (
             <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)', fontFamily: FONT, fontStyle: 'italic' }}>Basic membership</span>
           )}
@@ -228,16 +228,16 @@ function CreatorView({ user }) {
   var qc = useQueryClient();
   var { data: tiers = [] } = useQuery({
     queryKey: ['myTiers', user.id],
-    queryFn: () => base44.entities.SubscriptionTier.filter({ creator_id: user.id, is_active: true }, 'sort_order', 20),
+    queryFn: function() { return base44.entities.SubscriptionTier.filter({ creator_id: user.id, is_active: true }, 'sort_order', 20); },
     enabled: !!user.id,
   });
   var { data: subs = [] } = useQuery({
     queryKey: ['mySubs', user.id],
-    queryFn: () => base44.entities.Subscription.filter({ creator_id: user.id, status: 'active' }),
+    queryFn: function() { return base44.entities.Subscription.filter({ creator_id: user.id, status: 'active' }); },
     enabled: !!user.id,
   });
 
-  var revenue = subs.reduce((sum, s) => sum + (s.price || 0), 0);
+  var revenue = subs.reduce(function(sum, s) { return sum + (s.price || 0); }, 0);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -245,7 +245,7 @@ function CreatorView({ user }) {
         {[
           { label: 'Active Subscribers', value: subs.length, color: GOLD, emoji: '👥' },
           { label: 'Monthly Revenue', value: `$${(Math.floor(revenue * 90) / 100).toFixed(0)}`, color: GREEN, emoji: '💰' },
-        ].map(stat => (
+        ].map(function(stat) { return (
           <div key={stat.label} style={{
             borderRadius: 14, padding: '14px 16px',
             background: `${stat.color}08`, border: `1px solid ${stat.color}20`,
@@ -254,7 +254,7 @@ function CreatorView({ user }) {
             <div style={{ fontSize: 28, fontWeight: 900, color: stat.color, fontFamily: FONT }}>{stat.value}</div>
             <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: FONT, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{stat.label}</div>
           </div>
-        ))}
+        ); })}
       </div>
 
       <div style={{
@@ -284,7 +284,7 @@ function CreatorView({ user }) {
             Recent Subscribers
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {subs.slice(0, 8).map(s => (
+            {subs.slice(0, 8).map(function(s) { return (
               <div key={s.id} style={{
                 display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
                 borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)',
@@ -305,7 +305,7 @@ function CreatorView({ user }) {
                 </div>
                 <div style={{ fontSize: 12, fontWeight: 900, color: GREEN, fontFamily: FONT }}>${s.price}/mo</div>
               </div>
-            ))}
+            ); })}
           </div>
         </div>
       )}
@@ -318,16 +318,16 @@ function SubscriberView({ user, creatorId, creatorName }) {
 
   var { data: tiers = [], isLoading } = useQuery({
     queryKey: ['creatorTiers', creatorId],
-    queryFn: () => base44.entities.SubscriptionTier.filter({ creator_id: creatorId, is_active: true }, 'sort_order', 20),
+    queryFn: function() { return base44.entities.SubscriptionTier.filter({ creator_id: creatorId, is_active: true }, 'sort_order', 20); },
     enabled: !!creatorId,
   });
   var { data: userSubs = [] } = useQuery({
     queryKey: ['userSubs', (user && user.id), creatorId],
-    queryFn: () => base44.entities.Subscription.filter({ user_id: (user && user.id), creator_id: creatorId }),
+    queryFn: function() { return base44.entities.Subscription.filter({ user_id: (user && user.id), creator_id: creatorId }); },
     enabled: !!(user && user.id) && !!creatorId,
   });
 
-  var currentSub = userSubs.find(s => s.status === 'active');
+  var currentSub = userSubs.find(function(s) { return s.status === 'active'; });
   var [loadingId, setLoadingId] = useState(null);
 
 
@@ -343,7 +343,7 @@ function SubscriberView({ user, creatorId, creatorName }) {
       end.setMonth(end.getMonth() + 1);
       var perks = usingDefaults
         ? tier.perks
-        : [...FEATURE_LABELS.filter(f => tier[f.key]).map(f => f.label), ...(tier.benefits || [])];
+        : [...FEATURE_LABELS.filter(function(f) { return tier[f.key]; }).map(function(f) { return f.label; }), ...(tier.benefits || [])];
 
       await base44.entities.Subscription.create({
         user_id:           user.id,
@@ -365,7 +365,7 @@ function SubscriberView({ user, creatorId, creatorName }) {
           title:     `⭐ New ${tier.name} subscriber!`,
           message:   `${user.full_name || user.email} subscribed to your ${tier.name} tier for $${tier.price}/month.`,
           sender_id: user.id,
-        }).catch(() => {});
+        }).catch(function() {});
       }
       toast.success(`Welcome to ${tier.name}! 🎉`);
       qc.invalidateQueries(['userSubs']);
@@ -405,9 +405,9 @@ function SubscriberView({ user, creatorId, creatorName }) {
   if (isLoading) {
     return (
       <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
-        {[...Array(3)].map((_, i) => (
+        {[...Array(3)].map(function(_, i) { return (
           <div key={i} style={{ height: 280, borderRadius: 20, background: 'rgba(255,255,255,0.04)', animation: 'pulse 1.5s infinite' }} />
-        ))}
+        ); })}
       </div>
     );
   }
@@ -448,17 +448,17 @@ function SubscriberView({ user, creatorId, creatorName }) {
         </div>
       )}
 
-      {displayTiers.map((tier, idx) => (
+      {displayTiers.map(function(tier, idx) { return (
         <TierCard
           key={tier.id}
           tier={{ ...tier, popular: idx === highlightIdx || tier.is_featured }}
           isCurrentTier={(currentSub && currentSub.tier_id) === tier.id && (currentSub && currentSub.status) === 'active'}
-          onSubscribe={() => handleSubscribe(tier)}
-          onCancel={() => handleCancel(currentSub)}
+          onSubscribe={function() { return handleSubscribe(tier); }}
+          onCancel={function() { return handleCancel(currentSub); }}
           loading={loadingId === tier.id}
           isDefault={usingDefaults}
         />
-      ))}
+      ); })}
     </div>
   );
 }
@@ -467,12 +467,12 @@ function MySubscriptionsView({ user }) {
   var qc = useQueryClient();
   var { data: subs = [], isLoading } = useQuery({
     queryKey: ['myAllSubs', (user && user.id)],
-    queryFn: () => base44.entities.Subscription.filter({ user_id: (user && user.id) }),
+    queryFn: function() { return base44.entities.Subscription.filter({ user_id: (user && user.id) }); },
     enabled: !!(user && user.id),
   });
 
-  var active = subs.filter(s => s.status === 'active');
-  var past   = subs.filter(s => s.status !== 'active');
+  var active = subs.filter(function(s) { return s.status === 'active'; });
+  var past   = subs.filter(function(s) { return s.status !== 'active'; });
 
   if (isLoading) return <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.3)', fontFamily: FONT }}>Loading…</div>;
 
@@ -539,7 +539,7 @@ function MySubscriptionsView({ user }) {
           <p style={{ fontSize: 11, fontWeight: 900, fontFamily: FONT, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(255,255,255,0.3)' }}>
             Active ({active.length})
           </p>
-          {active.map(s => <SubRow key={s.id} sub={s} />)}
+          {active.map(function(s) { return <SubRow key={s.id} sub={s} />; })}
         </>
       )}
       {past.length > 0 && (
@@ -547,7 +547,7 @@ function MySubscriptionsView({ user }) {
           <p style={{ fontSize: 11, fontWeight: 900, fontFamily: FONT, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(255,255,255,0.2)', marginTop: 8 }}>
             Past ({past.length})
           </p>
-          {past.map(s => <SubRow key={s.id} sub={s} />)}
+          {past.map(function(s) { return <SubRow key={s.id} sub={s} />; })}
         </>
       )}
     </div>
@@ -558,7 +558,7 @@ export default function CreatorSubscriptionsPage() {
   var [searchParams] = useSearchParams();
   var creatorParam = searchParams.get('creator');
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
   var isCreator = !creatorParam && ((user && user.role) === 'admin' || (user && user.role) === 'creator' || true);
 
@@ -605,10 +605,10 @@ export default function CreatorSubscriptionsPage() {
       </div>
 
       <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(8,11,24,0.95)' }}>
-        {TABS.map(t => (
+        {TABS.map(function(t) { return (
           <button
             key={t.id}
-            onClick={() => setTab(t.id)}
+            onClick={function() { return setTab(t.id); }}
             style={{
               flex: 1, padding: '10px 8px',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
@@ -624,7 +624,7 @@ export default function CreatorSubscriptionsPage() {
           >
             {t.icon}{t.label}
           </button>
-        ))}
+        ); })}
       </div>
 
       <div style={{ maxWidth: 520, margin: '0 auto', padding: '20px 16px 40px' }}>
@@ -653,7 +653,7 @@ export default function CreatorSubscriptionsPage() {
             <CreatorTierManager creatorId={user.id} />
             <MySubscriptions userId={user.id} />
             {targetCreatorId && <SubscriberTierView creatorId={targetCreatorId} userId={user.id} />}
-            <SubscriptionCard tier={null} isCurrentTier={false} onSubscribe={() => {}} />
+            <SubscriptionCard tier={null} isCurrentTier={false} onSubscribe={function() {}} />
             <StripeSubscribeButton creatorId={targetCreatorId || null} tierId={null} userId={user.id} />
             <SubscriptionManager userId={user.id} />
             <OnlineUsersGrid compact maxVisible={10} />

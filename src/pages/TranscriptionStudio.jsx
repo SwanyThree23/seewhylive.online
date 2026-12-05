@@ -70,14 +70,14 @@ var GLOBAL_CSS = `
 
 
 // LANGS derived from SUPPORTED_LANGS so selector and Deepgram mode stay in sync
-var LANGS = SUPPORTED_LANGS.map(l => l.label);
+var LANGS = SUPPORTED_LANGS.map(function(l) { return l.label; });
 
 function buildSRT(lines) {
-  return lines.map((l, i) => {
+  return lines.map(function(l, i) {
     var [m, s] = l.time.split(':').slice(1).map(Number);
     var startMs = m * 60000 + s * 1000;
     var endMs   = startMs + 3200;
-    var fmt = ms => {
+    var fmt = function(ms) {
       var hh = String(Math.floor(ms / 3600000)).padStart(2, '0');
       var mm = String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0');
       var ss = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0');
@@ -92,7 +92,7 @@ function CopyBtn({ value }) {
   var [copied, setCopied] = useState(false);
   return (
     <button
-      onClick={() => { navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1600); }}
+      onClick={function() { navigator.clipboard.writeText(value); setCopied(true); setTimeout(function() { return setCopied(false); }, 1600); }}
       style={{ background: 'none', border: 'none', cursor: 'pointer', color: copied ? GREEN : TEXTM, padding: 4, display: 'flex', alignItems: 'center', gap: 4 }}
     >
       {copied ? <Check size={13} /> : <Copy size={13} />}
@@ -102,10 +102,10 @@ function CopyBtn({ value }) {
 }
 
 export default function TranscriptionStudio() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -127,7 +127,7 @@ export default function TranscriptionStudio() {
   var startMsRef = useRef(Date.now());
   var [captionHistory, setCaptionHistory] = useState([]);
   var [demoText, setDemoText] = useState('');
-  var _activeLangEntry = SUPPORTED_LANGS.find(l => l.label === lang);
+  var _activeLangEntry = SUPPORTED_LANGS.find(function(l) { return l.label === lang; });
   var activeLang = (_activeLangEntry && _activeLangEntry.code) || 'en';
 
   var tsTranslationCache = useRef(new Map());
@@ -147,14 +147,14 @@ export default function TranscriptionStudio() {
     } catch { return null; }
   }
 
-  useEffect(() => {
+  useEffect(function() {
     var style = document.createElement('style');
     style.textContent = GLOBAL_CSS;
     document.head.appendChild(style);
-    return () => document.head.removeChild(style);
+    return function() { return document.head.removeChild(style); };
   }, []);
 
-  useEffect(() => {
+  useEffect(function() {
     if (autoScroll && bottomRef.current) bottomRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [lines, autoScroll]);
 
@@ -174,13 +174,13 @@ export default function TranscriptionStudio() {
 
   function startLive() {
     setLive(true);
-    tickRef.current = setInterval(() => {
+    tickRef.current = setInterval(function() {
       var secs = Math.floor(Date.now() / 1000) % 3600;
       var mm   = String(Math.floor(secs / 60)).padStart(2, '0');
       var ss   = String(secs % 60).padStart(2, '0');
       var text = SIMULATED[simIdx.current % SIMULATED.length];
       simIdx.current++;
-      setLines(prev => [...prev, { id: idRef.current++, time: `00:${mm}:${ss}`, text }]);
+      setLines(function(prev) { return [...prev, { id: idRef.current++, time: `00:${mm}:${ss}`, text }]; });
     }, 3800);
   }
 
@@ -200,15 +200,15 @@ export default function TranscriptionStudio() {
     try {
       var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       var ws = new WebSocket(`wss://api.deepgram.com/v1/listen?language=${activeLang}&punctuate=true&interim_results=true`, ['token', key]);
-      ws.onopen = () => {
+      ws.onopen = function() {
         setDgLive(true);
         var rec = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
-        rec.ondataavailable = e => { if (ws.readyState === 1 && e.data.size > 0) ws.send(e.data); };
+        rec.ondataavailable = function(e) { if (ws.readyState === 1 && e.data.size > 0) ws.send(e.data); };
         rec.start(250);
         dgRecRef.current = rec;
         dgChunkRef.current = stream;
       };
-      ws.onmessage = evt => {
+      ws.onmessage = function(evt) {
         try {
           var d = JSON.parse(evt.data);
           var alt = (d && d.channel && d.channel.alternatives && d.channel.alternatives[0]);
@@ -217,15 +217,15 @@ export default function TranscriptionStudio() {
           if (isFinal && alt.transcript.trim()) {
             var now = Date.now() - startMsRef.current;
             var confidence = alt.confidence != null ? Math.round(alt.confidence * 100) : null;
-            setDgLines(prev => [...prev, { text: alt.transcript.trim(), startMs: now, endMs: now + 3000, lang: activeLang, confidence }]);
-            setCaptionHistory(prev => [...prev, { text: alt.transcript.trim(), startMs: now, endMs: now + 3000, lang: activeLang }]);
+            setDgLines(function(prev) { return [...prev, { text: alt.transcript.trim(), startMs: now, endMs: now + 3000, lang: activeLang, confidence }]; });
+            setCaptionHistory(function(prev) { return [...prev, { text: alt.transcript.trim(), startMs: now, endMs: now + 3000, lang: activeLang }]; });
             setDemoText(alt.transcript.trim());
-            setTimeout(() => setDemoText(''), 4000);
+            setTimeout(function() { return setDemoText(''); }, 4000);
           }
         } catch {}
       };
-      ws.onerror = () => stopDeepgram();
-      ws.onclose = () => setDgLive(false);
+      ws.onerror = function() { return stopDeepgram(); };
+      ws.onclose = function() { return setDgLive(false); };
       dgWsRef.current = ws;
     } catch (e) {
       toast.error(`Microphone access denied: ${e.message}`);
@@ -248,13 +248,13 @@ export default function TranscriptionStudio() {
   }
 
   function msToSrt(ms) {
-    var pad = (n, l=2) => String(Math.floor(n)).padStart(l,'0');
+    var pad = function(n, l=2) { return String(Math.floor(n)).padStart(l,'0'); };
     var h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000),s=Math.floor((ms%60000)/1000),cs=Math.floor((ms%1000)/10);
     return `${pad(h)}:${pad(m)}:${pad(s)},${pad(cs)}`;
   }
 
-  var fullText = lines.map(l => `[${l.time}] ${l.text}`).join('\n');
-  var srtText = lines.map((l, i) => `${i + 1}\n${l.time},000 --> ${l.time},999\n${l.text}\n`).join('\n');
+  var fullText = lines.map(function(l) { return `[${l.time}] ${l.text}`; }).join('\n');
+  var srtText = lines.map(function(l, i) { return `${i + 1}\n${l.time},000 --> ${l.time},999\n${l.text}\n`; }).join('\n');
 
   function downloadSRT() {
     var blob = new Blob([srtText], { type: 'text/plain' });
@@ -265,29 +265,29 @@ export default function TranscriptionStudio() {
     URL.revokeObjectURL(a.href);
   }
 
-  useEffect(() => () => stopDeepgram(), []);
+  useEffect(function() { return function() { stopDeepgram(); }; }, []);
 
   // Auto-translate lines when a target language is selected
-  useEffect(() => {
+  useEffect(function() {
     if (!translateTarget) return;
     var cancelled = false;
-    var pending = lines.filter(l => !translationMap[l.id]);
-    pending.slice(-15).forEach(async l => {
+    var pending = lines.filter(function(l) { return !translationMap[l.id]; });
+    pending.slice(-15).forEach(async function(l) {
       var result = await tsTranslate(l.text, translateTarget);
-      if (!cancelled && result) setTranslationMap(prev => ({ ...prev, [l.id]: result }));
+      if (!cancelled && result) setTranslationMap(function(prev) { return ({ ...prev, [l.id]: result }); });
     });
-    return () => { cancelled = true; };
+    return function() { cancelled = true; };
   }, [lines, translateTarget]);  
 
   // ── Export helpers ────────────────────────────────────────────────────────────
   function toSrtTime(ms) {
-    var pad = (n, l=2) => String(Math.floor(n)).padStart(l,'0');
+    var pad = function(n, l=2) { return String(Math.floor(n)).padStart(l,'0'); };
     var h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000),s=Math.floor((ms%60000)/1000),cs=Math.floor((ms%1000)/10);
     return `${pad(h)}:${pad(m)}:${pad(s)},${pad(cs)}`;
   }
 
   function toVttTime(ms) {
-    var pad = (n, l=2) => String(Math.floor(n)).padStart(l,'0');
+    var pad = function(n, l=2) { return String(Math.floor(n)).padStart(l,'0'); };
     var h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000),s=Math.floor((ms%60000)/1000),cs=Math.floor((ms%1000)/10);
     return `${pad(h)}:${pad(m)}:${pad(s)}.${pad(cs)}`;
   }
@@ -295,13 +295,13 @@ export default function TranscriptionStudio() {
   function handleExport(fmt) {
     var content = '';
     if (fmt.key === 'srt') {
-      content = captionHistory.map((c, i) => `${i+1}\n${toSrtTime(c.startMs)} --> ${toSrtTime(c.endMs)}\n${c.text}\n`).join('\n');
+      content = captionHistory.map(function(c, i) { return `${i+1}\n${toSrtTime(c.startMs)} --> ${toSrtTime(c.endMs)}\n${c.text}\n`; }).join('\n');
     } else if (fmt.key === 'vtt') {
-      content = 'WEBVTT\n\n' + captionHistory.map((c, i) => `${i+1}\n${toVttTime(c.startMs)} --> ${toVttTime(c.endMs)}\n${c.text}\n`).join('\n');
+      content = 'WEBVTT\n\n' + captionHistory.map(function(c, i) { return `${i+1}\n${toVttTime(c.startMs)} --> ${toVttTime(c.endMs)}\n${c.text}\n`; }).join('\n');
     } else if (fmt.key === 'json') {
       content = JSON.stringify(captionHistory, null, 2);
     } else {
-      content = captionHistory.map(c => `[${msToSrt(c.startMs).slice(0,8)}] ${c.text}`).join('\n');
+      content = captionHistory.map(function(c) { return `[${msToSrt(c.startMs).slice(0,8)}] ${c.text}`; }).join('\n');
     }
     var blob = new Blob([content], { type: fmt.mime });
     var a = document.createElement('a');
@@ -320,7 +320,7 @@ export default function TranscriptionStudio() {
     startMsRef.current = Date.now();
   }
 
-  var otherLangs = SUPPORTED_LANGS.filter(l => l.code !== activeLang);
+  var otherLangs = SUPPORTED_LANGS.filter(function(l) { return l.code !== activeLang; });
 
   return (
     <div style={{ minHeight: '100vh', background: BG, display: 'flex', flexDirection: 'column' }}>
@@ -338,13 +338,13 @@ export default function TranscriptionStudio() {
           {/* Language selector */}
           <MobileSelect
             value={lang}
-            onChange={v => setLang(v)}
-            options={LANGS.map(l => ({ value: l, label: l }))}
+            onChange={function(v) { return setLang(v); }}
+            options={LANGS.map(function(l) { return ({ value: l, label: l }); })}
             placeholder="Language"
           />
 
           {/* Overlay toggle */}
-          <button onClick={() => setShowOverlay(v => !v)}
+          <button onClick={function() { return setShowOverlay(function(v) { return !v; }); }}
             style={{ ...T, fontSize: 10, fontWeight: 900, padding: '4px 10px', borderRadius: 99,
               border: `1px solid ${showOverlay ? 'rgba(212,175,55,0.4)' : 'rgba(255,255,255,0.1)'}`,
               background: showOverlay ? 'rgba(212,175,55,0.12)' : 'rgba(255,255,255,0.04)',
@@ -379,15 +379,15 @@ export default function TranscriptionStudio() {
 
       {/* Tab strip */}
       <div style={{ display: 'flex', background: BG2, borderBottom: `1px solid rgba(255,255,255,0.07)`, overflowX: 'auto' }}>
-        {[['transcript', '📄 Transcript'], ['srt', '🎞 SRT'], ['translate', '🌐 Translate'], ['export', '💾 Export']].map(([key, label]) => (
-          <button key={key} onClick={() => setTab(key)} style={{
+        {[['transcript', '📄 Transcript'], ['srt', '🎞 SRT'], ['translate', '🌐 Translate'], ['export', '💾 Export']].map(function([key, label]) { return (
+          <button key={key} onClick={function() { return setTab(key); }} style={{
             flex: '0 0 auto', padding: '10px 16px', border: 'none', background: 'none', cursor: 'pointer',
             ...T, fontSize: 12, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase',
             color: tab === key ? GOLD : TEXTM,
             borderBottom: tab === key ? `2px solid ${GOLD}` : '2px solid transparent',
             transition: 'all .2s', whiteSpace: 'nowrap',
           }}>{label}</button>
-        ))}
+        ); })}
       </div>
 
       {/* Content */}
@@ -405,17 +405,17 @@ export default function TranscriptionStudio() {
                 <span style={{ ...MONO, fontSize: 9, color: TEXTM }}>{lines.length} lines · {lang}</span>
               </div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search…"
+                <input type="text" value={searchQuery} onChange={function(e) { return setSearchQuery(e.target.value); }} placeholder="Search…"
                   style={{ ...MONO, fontSize: 11, padding: '4px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', color: TEXT, outline: 'none', width: 120 }} />
                 <CopyBtn value={fullText} />
               </div>
             </div>
-            {lines.filter(l => !searchQuery || l.text.toLowerCase().includes(searchQuery.toLowerCase())).map(l => (
+            {lines.filter(function(l) { return !searchQuery || l.text.toLowerCase().includes(searchQuery.toLowerCase()); }).map(function(l) { return (
               <div key={l.id} className="ts-line" style={{ display: 'flex', gap: 10, padding: '8px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
                 <span style={{ ...MONO, fontSize: 10, color: GOLD, flexShrink: 0, minWidth: 60 }}>{l.time}</span>
                 <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: TEXTD, lineHeight: 1.5, flex: 1 }}>{l.text}</span>
               </div>
-            ))}
+            ); })}
             {lines.length === 0 && <div style={{ ...MONO, fontSize: 11, color: TEXTM, textAlign: 'center', padding: '40px 0' }}>Press GO LIVE to start transcribing…</div>}
             <div ref={bottomRef} />
           </div>
@@ -442,16 +442,16 @@ export default function TranscriptionStudio() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ ...T, fontSize: 13, fontWeight: 700, color: TEXTM, letterSpacing: '0.06em' }}>TRANSLATE TRANSCRIPT</span>
-              <select value={translateTarget} onChange={e => { setTranslateTarget(e.target.value); setTranslationMap({}); }}
+              <select value={translateTarget} onChange={function(e) { setTranslateTarget(e.target.value); setTranslationMap({}); }}
                 style={{ ...MONO, fontSize: 11, padding: '5px 10px', borderRadius: 8, border: `1px solid rgba(212,175,55,0.3)`, background: BG3, color: TEXT, cursor: 'pointer', outline: 'none' }}>
                 <option value="">— select target language —</option>
-                {SUPPORTED_LANGS.filter(l => l.code !== activeLang).map(l => (
+                {SUPPORTED_LANGS.filter(function(l) { return l.code !== activeLang; }).map(function(l) { return (
                   <option key={l.code} value={l.code}>{l.flag} {l.label}</option>
-                ))}
+                ); })}
               </select>
               {translateTarget && <span style={{ ...MONO, fontSize: 9, color: TEXTM }}>{Object.keys(translationMap).length}/{lines.length} translated</span>}
             </div>
-            {translateTarget ? lines.map(l => (
+            {translateTarget ? lines.map(function(l) { return (
               <div key={l.id} style={{ padding: '10px 14px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 10 }}>
                 <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
                   <span style={{ ...MONO, fontSize: 9, color: GOLD, minWidth: 55 }}>{l.time}</span>
@@ -459,13 +459,13 @@ export default function TranscriptionStudio() {
                 </div>
                 <div style={{ paddingLeft: 63, fontFamily: "'DM Sans', sans-serif", fontSize: 13, color: TEXT, lineHeight: 1.5 }}>
                   {translationMap[l.id] ? (
-                    <span style={{ color: '#6DBF7E' }}>{(SUPPORTED_LANGS.find(x => x.code === translateTarget) && SUPPORTED_LANGS.find(x => x.code === translateTarget).flag)} {translationMap[l.id]}</span>
+                    <span style={{ color: '#6DBF7E' }}>{(SUPPORTED_LANGS.find(function(x) { return x.code === translateTarget; }) && SUPPORTED_LANGS.find(function(x) { return x.code === translateTarget; }).flag)} {translationMap[l.id]}</span>
                   ) : (
                     <span style={{ color: TEXTM, ...MONO, fontSize: 9 }}>translating…</span>
                   )}
                 </div>
               </div>
-            )) : (
+            ); }) : (
               <div style={{ ...MONO, fontSize: 11, color: TEXTM, textAlign: 'center', padding: '40px 0' }}>Select a target language above to see translated lines</div>
             )}
           </div>
@@ -476,15 +476,15 @@ export default function TranscriptionStudio() {
             <div style={{ ...T, fontSize: 13, fontWeight: 700, color: TEXTM, letterSpacing: '0.06em', marginBottom: 4 }}>EXPORT TRANSCRIPT</div>
             <div style={{ ...MONO, fontSize: 10, color: TEXTM }}>{captionHistory.length} caption segments available</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }}>
-              {EXPORT_FORMATS.map(fmt => (
-                <button key={fmt.key} onClick={() => handleExport(fmt)} disabled={captionHistory.length === 0}
+              {EXPORT_FORMATS.map(function(fmt) { return (
+                <button key={fmt.key} onClick={function() { return handleExport(fmt); }} disabled={captionHistory.length === 0}
                   style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '16px 12px', borderRadius: 12, cursor: captionHistory.length ? 'pointer' : 'not-allowed', opacity: captionHistory.length ? 1 : 0.4,
                     background: 'rgba(212,175,55,0.06)', border: `1px solid rgba(212,175,55,0.2)`, transition: 'all .15s' }}>
                   <Download size={18} style={{ color: GOLD }} />
                   <span style={{ ...T, fontSize: 15, fontWeight: 900, color: GOLD, letterSpacing: '0.08em' }}>{fmt.label}</span>
                   <span style={{ ...MONO, fontSize: 9, color: TEXTM }}>transcript.{fmt.ext}</span>
                 </button>
-              ))}
+              ); })}
             </div>
             <button onClick={clearHistory} disabled={captionHistory.length === 0}
               style={{ marginTop: 8, padding: '10px 0', borderRadius: 10, border: `1px solid rgba(192,57,43,0.25)`, background: 'rgba(192,57,43,0.06)', color: SCARL, cursor: 'pointer', ...T, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', opacity: captionHistory.length ? 1 : 0.4 }}>
@@ -529,7 +529,7 @@ export default function TranscriptionStudio() {
           )}
           {dgLines.length > 0 && (
             <div style={{ marginTop: 10, maxHeight: 140, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {dgLines.slice(-12).reverse().map((l, i) => (
+              {dgLines.slice(-12).reverse().map(function(l, i) { return (
                 <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, color: TEXTD, padding: '4px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', lineHeight: 1.4 }}>
                   <span style={{ flex: 1 }}>{l.text}</span>
                   {l.confidence != null && (
@@ -538,7 +538,7 @@ export default function TranscriptionStudio() {
                     </span>
                   )}
                 </div>
-              ))}
+              ); })}
             </div>
           )}
         </div>

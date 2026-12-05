@@ -114,13 +114,13 @@ var TICKET_TIERS = [
 ];
 
 /* ─── Domino videos (filtered from FEATURED_VIDEOS) ─────────────────────── */
-var DOMINO_VIDEOS = FEATURED_VIDEOS.filter(v => v.channelId === 'dominoentertainment');
+var DOMINO_VIDEOS = FEATURED_VIDEOS.filter(function(v) { return v.channelId === 'dominoentertainment'; });
 
 export default function SocialExpo() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -135,7 +135,7 @@ export default function SocialExpo() {
     var mailto = `mailto:partnerships@seewhylive.online?subject=${subject}&body=${body}`;
     window.open(mailto, '_blank', 'noopener,noreferrer');
     setSponsorToast('Opening email…');
-    setTimeout(() => setSponsorToast(''), 2500);
+    setTimeout(function() { return setSponsorToast(''); }, 2500);
   }
 
   var tabs = [
@@ -225,7 +225,7 @@ export default function SocialExpo() {
               { label: '$0.99–$4.99 Tickets', icon: Ticket, color: PINK },
               { label: '10% Affiliate', icon: Percent, color: '#D4854A' },
               { label: '90% Creator Split', icon: DollarSign, color: '#6DBF7E' },
-            ].map((s, i) => {
+            ].map(function(s, i) {
               var Icon = s.icon;
               return (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '6px 14px', borderRadius: 8,
@@ -244,11 +244,11 @@ export default function SocialExpo() {
         background: 'rgba(8,11,24,0.97)', backdropFilter: 'blur(16px)' }}>
         <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 16px', overflowX: 'auto',
           display: 'flex', gap: 4, scrollbarWidth: 'none' }}>
-          {tabs.map(tab => {
+          {tabs.map(function(tab) {
             var Icon = tab.icon;
             var active = activeTab === tab.id;
             return (
-              <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+              <button key={tab.id} onClick={function() { return setActiveTab(tab.id); }}
                 style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '14px 16px',
                   background: 'transparent', border: 'none', borderBottom: `2px solid ${active ? G : 'transparent'}`,
                   color: active ? G : 'rgba(255,255,255,0.4)', cursor: 'pointer', whiteSpace: 'nowrap',
@@ -303,11 +303,11 @@ export default function SocialExpo() {
                       'Sell tickets ($0.99–$4.99) and collect virtual gifts',
                       'Earn from sponsorships ($100–$500 per event tier)',
                       'Grow via 10% affiliate commissions on referred revenue',
-                    ].map((step, i) => (
+                    ].map(function(step, i) { return (
                       <li key={i} style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>
                         <span style={{ color: G, fontWeight: 700 }}>Step {i + 1}:</span> {step}
                       </li>
-                    ))}
+                    ); })}
                   </ol>
                 </div>
               </div>
@@ -326,7 +326,7 @@ export default function SocialExpo() {
                     </a>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>
-                    {DOMINO_VIDEOS.map((video, i) => {
+                    {DOMINO_VIDEOS.map(function(video, i) {
                       var ytUrl = `https://www.youtube.com/watch?v=${video.id}`;
                       var wpUrl = `${createPageUrl('WatchParty')}?videoUrl=${encodeURIComponent(ytUrl)}&title=${encodeURIComponent(video.title + ' — Watch Party')}`;
                       return (
@@ -335,7 +335,7 @@ export default function SocialExpo() {
                             border: '1px solid rgba(192,57,43,0.15)', boxShadow: '0 4px 20px rgba(0,0,0,0.4)' }}>
                             <div style={{ position: 'relative', aspectRatio: '16/9', background: 'linear-gradient(135deg, #1a0010, #0D1022)' }}>
                               <img src={`https://img.youtube.com/vi/${video.id}/hqdefault.jpg`} alt={video.title}
-                                onError={e => { e.target.style.display = 'none'; }}
+                                onError={function(e) { e.target.style.display = 'none'; }}
                                 style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(8,11,24,0.85) 0%, transparent 55%)' }} />
                               <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 11, fontWeight: 700,
@@ -381,7 +381,7 @@ export default function SocialExpo() {
                   Event Tickets
                 </h2>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 14 }}>
-                  {TICKET_TIERS.map((tier, i) => (
+                  {TICKET_TIERS.map(function(tier, i) { return (
                     <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
                       style={{ padding: 18, borderRadius: 14, background: `${tier.color}08`,
                         border: `1px solid ${tier.color}25` }}>
@@ -394,7 +394,7 @@ export default function SocialExpo() {
                       </div>
                       <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', margin: 0 }}>{tier.desc}</p>
                     </motion.div>
-                  ))}
+                  ); })}
                 </div>
               </div>
             </motion.div>
@@ -440,7 +440,7 @@ export default function SocialExpo() {
                     color: PINK,
                     note: 'Two-day domino championship livestreamed in full — spectator tickets + PPV tiers.',
                   },
-                ].map(ev => (
+                ].map(function(ev) { return (
                   <div key={ev.id} style={{
                     padding: 20, borderRadius: 14,
                     background: 'rgba(13,6,24,0.92)',
@@ -473,12 +473,12 @@ export default function SocialExpo() {
                           <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)' }}>📍 {ev.location}</span>
                         </div>
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-                          {ev.orgs.map(o => (
+                          {ev.orgs.map(function(o) { return (
                             <span key={o} style={{ padding: '2px 8px', borderRadius: 999, fontSize: 10, fontWeight: 700,
                               background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', ...T }}>
                               {o}
                             </span>
-                          ))}
+                          ); })}
                         </div>
                         <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', margin: 0, lineHeight: 1.5 }}>{ev.note}</p>
                       </div>
@@ -492,7 +492,7 @@ export default function SocialExpo() {
                       </a>
                     </div>
                   </div>
-                ))}
+                ); })}
               </div>
             </motion.div>
           )}
@@ -510,7 +510,7 @@ export default function SocialExpo() {
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16, marginBottom: 40 }}>
-                {PLATFORMS.map((p, i) => {
+                {PLATFORMS.map(function(p, i) {
                   var Icon = p.icon;
                   return (
                     <motion.div key={p.name} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.06 }}
@@ -547,7 +547,7 @@ export default function SocialExpo() {
                     { title: 'Shared Revenue Pool', desc: 'Each platform audience contributes to your 90% split earnings' },
                     { title: 'Community Cross-Pollination', desc: 'Your Discord fans discover your Fanbase; Clubhouse listeners find SeeWhy' },
                     { title: 'Brand Amplification', desc: 'Sponsors get exposure across all six communities simultaneously' },
-                  ].map((item, i) => (
+                  ].map(function(item, i) { return (
                     <div key={i} style={{ display: 'flex', gap: 10 }}>
                       <div style={{ width: 6, height: 6, borderRadius: '50%', background: PINK, marginTop: 6, flexShrink: 0 }} />
                       <div>
@@ -555,7 +555,7 @@ export default function SocialExpo() {
                         <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', margin: 0 }}>{item.desc}</p>
                       </div>
                     </div>
-                  ))}
+                  ); })}
                 </div>
               </div>
             </motion.div>
@@ -591,7 +591,7 @@ export default function SocialExpo() {
                     { icon: Calendar, label: 'Weekly — Every Thursday' },
                     { icon: Radio, label: 'Live + Cross-Platform Simulcast' },
                     { icon: Award, label: 'Community Nomination Open' },
-                  ].map((item, i) => {
+                  ].map(function(item, i) {
                     var Icon = item.icon;
                     return (
                       <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px',
@@ -607,7 +607,7 @@ export default function SocialExpo() {
               {/* Show lineup */}
               <h3 style={{ fontSize: 16, fontWeight: 900, color: '#fff', margin: '0 0 14px', ...T }}>Show Lineup</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 32 }}>
-                {SOCIAL_LIGHTS.map((slot, i) => {
+                {SOCIAL_LIGHTS.map(function(slot, i) {
                   var Icon = slot.icon;
                   return (
                     <motion.div key={i} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.07 }}
@@ -644,13 +644,13 @@ export default function SocialExpo() {
                   Calibones, Discord, and the Social Expo network simultaneously.
                 </p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }}>
-                  {['Weekly Brackets', 'Sponsored Prize Pools', 'Community Wagers', 'Live Commentary', 'Cross-Platform Chat', 'Replay Archive'].map((f, i) => (
+                  {['Weekly Brackets', 'Sponsored Prize Pools', 'Community Wagers', 'Live Commentary', 'Cross-Platform Chat', 'Replay Archive'].map(function(f, i) { return (
                     <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '8px 12px', borderRadius: 8,
                       background: 'rgba(128,0,32,0.08)', border: '1px solid rgba(128,0,32,0.15)' }}>
                       <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#D4854A', flexShrink: 0 }} />
                       <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', ...T }}>{f}</span>
                     </div>
-                  ))}
+                  ); })}
                 </div>
               </div>
             </motion.div>
@@ -667,7 +667,7 @@ export default function SocialExpo() {
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16, marginBottom: 36 }}>
-                {SPONSOR_TIERS.map((tier, i) => {
+                {SPONSOR_TIERS.map(function(tier, i) {
                   var Icon = tier.icon;
                   return (
                     <motion.div key={tier.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
@@ -691,7 +691,7 @@ export default function SocialExpo() {
                         <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.35)', fontWeight: 600 }}>/event</span>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {tier.perks.map((perk, j) => (
+                        {tier.perks.map(function(perk, j) { return (
                           <div key={j} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                             <div style={{ width: 16, height: 16, borderRadius: '50%', background: `${tier.color}20`,
                               display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
@@ -699,9 +699,9 @@ export default function SocialExpo() {
                             </div>
                             <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>{perk}</span>
                           </div>
-                        ))}
+                        ); })}
                       </div>
-                      <button onClick={() => handleSponsorInquiry(tier.label, tier.price)} style={{ width: '100%', marginTop: 18, padding: '10px', borderRadius: 10,
+                      <button onClick={function() { return handleSponsorInquiry(tier.label, tier.price); }} style={{ width: '100%', marginTop: 18, padding: '10px', borderRadius: 10,
                         background: `${tier.color}18`, border: `1px solid ${tier.color}40`,
                         color: tier.color, fontSize: 12, fontWeight: 700, cursor: 'pointer', ...T }}>
                         Inquire About Sponsorship
@@ -759,13 +759,13 @@ export default function SocialExpo() {
                     { label: 'Real-Time Tracking', sub: 'Live earnings dashboard' },
                     { label: 'Instant Wallet Credit', sub: 'No 30-day delay' },
                     { label: 'Unlimited Referrals', sub: 'Earn on every one' },
-                  ].map((item, i) => (
+                  ].map(function(item, i) { return (
                     <div key={i} style={{ padding: 14, borderRadius: 10, background: 'rgba(109,191,126,0.07)',
                       border: '1px solid rgba(109,191,126,0.18)' }}>
                       <p style={{ fontSize: 13, fontWeight: 700, color: '#6DBF7E', margin: '0 0 3px', ...T }}>{item.label}</p>
                       <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', margin: 0 }}>{item.sub}</p>
                     </div>
-                  ))}
+                  ); })}
                 </div>
               </div>
 
@@ -780,7 +780,7 @@ export default function SocialExpo() {
                   { label: 'Virtual Gifts',       range: 'Variable per gift',     color: '#D4854A',  pct: '10% of gift value' },
                   { label: 'Subscriptions',       range: '$1–$50/month',          color: TEAL,       pct: '10% of sub price' },
                   { label: 'Live Tips',           range: 'Any amount',            color: '#D4854A',  pct: '10% of tip amount' },
-                ].map((stream, i) => (
+                ].map(function(stream, i) { return (
                   <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.06 }}
                     style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px',
                       borderRadius: 10, background: `${stream.color}07`, border: `1px solid ${stream.color}20` }}>
@@ -794,7 +794,7 @@ export default function SocialExpo() {
                       {stream.pct}
                     </span>
                   </motion.div>
-                ))}
+                ); })}
               </div>
 
               {/* CTA */}

@@ -100,17 +100,17 @@ var LEGENDS = [];
 var INIT_MESSAGES = [];
 
 export default function TributeWall() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -146,14 +146,14 @@ export default function TributeWall() {
   function postTribute() {
     if (!tributeMsg.trim() || !selected) return;
     var now = new Date().toLocaleDateString();
-    setMessages(m => [...m, { legendId: selected.id, author: 'You', msg: tributeMsg, time: now }]);
+    setMessages(function(m) { return [...m, { legendId: selected.id, author: 'You', msg: tributeMsg, time: now }]; });
     setTributeMsg('');
   }
 
   function submitNomination() {
     if (!nominateName.trim()) return;
     setSubmitted(true);
-    setTimeout(() => { setNominateOpen(false); setSubmitted(false); setNominateName(''); setNominateState(''); setNominateBio(''); }, 2200);
+    setTimeout(function() { setNominateOpen(false); setSubmitted(false); setNominateName(''); setNominateState(''); setNominateBio(''); }, 2200);
   }
 
   var EVENT_DETAILS = [
@@ -185,8 +185,8 @@ export default function TributeWall() {
             Honoring the legends who built domino culture — their legacy lives in every game
           </div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 14, flexWrap: 'wrap' }}>
-            <Btn label="TRIBUTE GAMING EVENT" variant="tribute" size="sm" onClick={() => setEventOpen(v => !v)} />
-            <Btn label="+ NOMINATE A LEGEND" variant="ghost" size="sm" onClick={() => setNominateOpen(v => !v)} />
+            <Btn label="TRIBUTE GAMING EVENT" variant="tribute" size="sm" onClick={function() { return setEventOpen(function(v) { return !v; }); }} />
+            <Btn label="+ NOMINATE A LEGEND" variant="ghost" size="sm" onClick={function() { return setNominateOpen(function(v) { return !v; }); }} />
           </div>
         </div>
 
@@ -200,19 +200,19 @@ export default function TributeWall() {
               Play in honor of our fallen legends. All entry fees are split 85/10/5 — creator, platform, and 5% directly to the memorial community fund.
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
-              {EVENT_DETAILS.map(({ l, v }) => (
+              {EVENT_DETAILS.map(function({ l, v }) { return (
                 <div key={l} style={{ background: BG2, borderRadius: 8, padding: 10 }}>
                   <div style={{ ...T, fontSize: 9, color: 'rgba(255,255,255,0.35)', letterSpacing: 1, marginBottom: 3 }}>{l}</div>
                   <div style={{ fontFamily: "'Bebas Neue', 'Barlow Condensed', sans-serif", fontSize: 15, color: PURPLE_L }}>{v}</div>
                 </div>
-              ))}
+              ); })}
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
               <Link to="/StateVsState" style={{ textDecoration: 'none', flex: 1 }}>
                 <Btn label="REGISTER TEAM" variant="tribute" size="sm" style={{ width: '100%' }} />
               </Link>
-              <Btn label="SHARE" variant="ghost" size="sm" onClick={() => { try { navigator.share({ title: 'SeeWhy LIVE Tribute Gaming Event', url: window.location.href }); } catch(_) { navigator.clipboard.writeText(window.location.href).catch(() => {}); } }} />
-              <Btn label="DONATE" variant="ghost" size="sm" onClick={() => window.open('https://seewhy.live/donate', '_blank', 'noopener,noreferrer')} />
+              <Btn label="SHARE" variant="ghost" size="sm" onClick={function() { try { navigator.share({ title: 'SeeWhy LIVE Tribute Gaming Event', url: window.location.href }); } catch(_) { navigator.clipboard.writeText(window.location.href).catch(function() {}); } }} />
+              <Btn label="DONATE" variant="ghost" size="sm" onClick={function() { return window.open('https://seewhy.live/donate', '_blank', 'noopener,noreferrer'); }} />
             </div>
           </GCard>
         )}
@@ -228,15 +228,15 @@ export default function TributeWall() {
               </div>
             ) : (
               <>
-                <input value={nominateName} onChange={e => setNominateName(e.target.value)} placeholder="Full name"
+                <input value={nominateName} onChange={function(e) { return setNominateName(e.target.value); }} placeholder="Full name"
                   style={{ width: '100%', background: BG2, border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: '#fff', ...T, fontSize: 13, outline: 'none', marginBottom: 8, boxSizing: 'border-box' }} />
-                <input value={nominateState} onChange={e => setNominateState(e.target.value)} placeholder="State / Region"
+                <input value={nominateState} onChange={function(e) { return setNominateState(e.target.value); }} placeholder="State / Region"
                   style={{ width: '100%', background: BG2, border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: '#fff', ...T, fontSize: 13, outline: 'none', marginBottom: 8, boxSizing: 'border-box' }} />
-                <textarea value={nominateBio} onChange={e => setNominateBio(e.target.value)} placeholder="Tell us about their legacy..."
+                <textarea value={nominateBio} onChange={function(e) { return setNominateBio(e.target.value); }} placeholder="Tell us about their legacy..."
                   rows={3} style={{ width: '100%', background: BG2, border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: '#fff', ...T, fontSize: 13, outline: 'none', resize: 'vertical', boxSizing: 'border-box', marginBottom: 10 }} />
                 <div style={{ display: 'flex', gap: 6 }}>
                   <Btn label="SUBMIT NOMINATION" variant="gold" size="sm" style={{ flex: 1 }} onClick={submitNomination} disabled={!nominateName.trim()} />
-                  <Btn label="CANCEL" variant="ghost" size="sm" onClick={() => setNominateOpen(false)} />
+                  <Btn label="CANCEL" variant="ghost" size="sm" onClick={function() { return setNominateOpen(false); }} />
                 </div>
               </>
             )}
@@ -254,11 +254,11 @@ export default function TributeWall() {
             No legends added yet — nominations will appear here once approved.
           </div>
         )}
-        {LEGENDS.map(leg => {
+        {LEGENDS.map(function(leg) {
           var isOpen = selected && selected.id === leg.id;
           return (
             <div key={leg.id} style={{ marginBottom: 12, cursor: 'pointer' }}
-              onClick={() => setSelected(isOpen ? null : leg)}>
+              onClick={function() { return setSelected(isOpen ? null : leg); }}>
               <div style={{
                 borderRadius: 14, padding: 16,
                 background: BG3,
@@ -292,18 +292,18 @@ export default function TributeWall() {
                 {/* Expanded section */}
                 {isOpen && (
                   <div style={{ marginTop: 14, borderTop: `1px solid ${leg.color}44`, paddingTop: 14 }}
-                    onClick={e => e.stopPropagation()}>
+                    onClick={function(e) { return e.stopPropagation(); }}>
                     <div style={{ ...T, fontSize: 10, color: 'rgba(255,255,255,0.3)', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>
                       Achievements
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 16 }}>
-                      {leg.achievements.map(a => <Tag key={a} label={a} color={leg.color} />)}
+                      {leg.achievements.map(function(a) { return <Tag key={a} label={a} color={leg.color} />; })}
                     </div>
 
                     <div style={{ ...T, fontSize: 10, color: 'rgba(255,255,255,0.3)', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>
                       Community Tributes
                     </div>
-                    {messages.filter(m => m.legendId === leg.id).map((m, i) => (
+                    {messages.filter(function(m) { return m.legendId === leg.id; }).map(function(m, i) { return (
                       <div key={i} style={{ background: BG2, borderRadius: 8, padding: '10px 12px', marginBottom: 6 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                           <span style={{ ...T, fontSize: 12, color: leg.color, fontWeight: 700 }}>{m.author}</span>
@@ -311,10 +311,10 @@ export default function TributeWall() {
                         </div>
                         <div style={{ ...T, fontSize: 13, color: 'rgba(255,255,255,0.7)', lineHeight: 1.5 }}>{m.msg}</div>
                       </div>
-                    ))}
+                    ); })}
 
                     <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-                      <input value={tributeMsg} onChange={e => setTributeMsg(e.target.value)}
+                      <input value={tributeMsg} onChange={function(e) { return setTributeMsg(e.target.value); }}
                         placeholder="Leave a tribute message..."
                         style={{
                           flex: 1, minWidth: 160, background: BG2, border: `1px solid ${leg.color}55`,

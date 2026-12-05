@@ -78,7 +78,7 @@ var inp = {
 };
 
 export default function LLMLinguaStudio() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { invoke: invokeAI } = useOpenRouter();
 
   var [inputText, setInputText] = useState('');
@@ -92,8 +92,8 @@ export default function LLMLinguaStudio() {
 
   var inputTokens = countTokens(inputText);
   var outputTokens = countTokens(outputText);
-  var selectedPreset = COMPRESSION_PRESETS.find(p => p.id === preset);
-  var selectedMode = COMPRESSION_MODES.find(m => m.id === mode);
+  var selectedPreset = COMPRESSION_PRESETS.find(function(p) { return p.id === preset; });
+  var selectedMode = COMPRESSION_MODES.find(function(m) { return m.id === mode; });
 
   async function compress() {
     if (!inputText.trim()) { toast.error('Enter text to compress.'); return; }
@@ -133,7 +133,7 @@ ${instructions ? `Additional instructions: ${instructions}` : ''}`;
         savedTokens: inputTokens - outTokens,
         estimatedSavings: estimateCost(inputTokens - outTokens),
       });
-      setHistory(prev => [{ input: inputText.slice(0, 100) + '…', output: result.slice(0, 100) + '…', ratio: compressionRatio, ts: Date.now() }, ...prev].slice(0, 5));
+      setHistory(function(prev) { return [{ input: inputText.slice(0, 100) + '…', output: result.slice(0, 100) + '…', ratio: compressionRatio, ts: Date.now() }, ...prev].slice(0, 5); });
       toast.success(`Compressed! Saved ${compressionRatio}% of tokens.`);
     } catch (err) {
       toast.error('Compression failed — check your OpenRouter key.');
@@ -144,7 +144,7 @@ ${instructions ? `Additional instructions: ${instructions}` : ''}`;
 
   function copyOutput() {
     if (!outputText) return;
-    navigator.clipboard.writeText(outputText).then(() => toast.success('Copied!')).catch(() => {});
+    navigator.clipboard.writeText(outputText).then(function() { return toast.success('Copied!'); }).catch(function() {});
   }
 
   function downloadOutput() {
@@ -187,8 +187,8 @@ ${instructions ? `Additional instructions: ${instructions}` : ''}`;
           {/* Compression preset */}
           <div style={{ borderRadius: 12, background: 'rgba(13,6,24,0.8)', border: '1px solid rgba(255,255,255,0.07)', padding: 12 }}>
             <p style={{ fontSize: 10, fontWeight: 700, color: GOLD, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>Compression Level</p>
-            {COMPRESSION_PRESETS.map(p => (
-              <button key={p.id} onClick={() => setPreset(p.id)} style={{
+            {COMPRESSION_PRESETS.map(function(p) { return (
+              <button key={p.id} onClick={function() { return setPreset(p.id); }} style={{
                 width: '100%', padding: '8px 10px', borderRadius: 8, textAlign: 'left', cursor: 'pointer', marginBottom: 4, ...T,
                 background: preset === p.id ? `${GOLD}18` : 'rgba(0,0,0,0.2)',
                 border: `1px solid ${preset === p.id ? GOLD + '50' : 'rgba(255,255,255,0.04)'}`,
@@ -196,14 +196,14 @@ ${instructions ? `Additional instructions: ${instructions}` : ''}`;
                 <p style={{ fontSize: 11, fontWeight: 800, color: preset === p.id ? GOLD : 'rgba(255,255,255,0.8)', ...T }}>{p.label}</p>
                 <p style={{ fontSize: 9, color: DIM, marginTop: 1, ...T }}>{p.desc}</p>
               </button>
-            ))}
+            ); })}
           </div>
 
           {/* Mode */}
           <div style={{ borderRadius: 12, background: 'rgba(13,6,24,0.8)', border: '1px solid rgba(255,255,255,0.07)', padding: 12 }}>
             <p style={{ fontSize: 10, fontWeight: 700, color: GOLD, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>Method</p>
-            {COMPRESSION_MODES.map(m => (
-              <button key={m.id} onClick={() => setMode(m.id)} style={{
+            {COMPRESSION_MODES.map(function(m) { return (
+              <button key={m.id} onClick={function() { return setMode(m.id); }} style={{
                 width: '100%', padding: '7px 10px', borderRadius: 8, textAlign: 'left', cursor: 'pointer', marginBottom: 4, ...T,
                 background: mode === m.id ? `${GOLD}18` : 'rgba(0,0,0,0.2)',
                 border: `1px solid ${mode === m.id ? GOLD + '50' : 'rgba(255,255,255,0.04)'}`,
@@ -211,29 +211,29 @@ ${instructions ? `Additional instructions: ${instructions}` : ''}`;
                 <p style={{ fontSize: 11, fontWeight: 800, color: mode === m.id ? GOLD : 'rgba(255,255,255,0.8)', ...T }}>{m.label}</p>
                 <p style={{ fontSize: 9, color: DIM, marginTop: 1, ...T }}>{m.desc}</p>
               </button>
-            ))}
+            ); })}
           </div>
 
           {/* Examples */}
           <div style={{ borderRadius: 12, background: 'rgba(13,6,24,0.8)', border: '1px solid rgba(255,255,255,0.07)', padding: 12 }}>
             <p style={{ fontSize: 10, fontWeight: 700, color: GOLD, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>Examples</p>
-            {EXAMPLE_TEXTS.map(ex => (
-              <button key={ex.label} onClick={() => applyExample(ex)} style={{
+            {EXAMPLE_TEXTS.map(function(ex) { return (
+              <button key={ex.label} onClick={function() { return applyExample(ex); }} style={{
                 width: '100%', padding: '7px 10px', borderRadius: 8, textAlign: 'left', cursor: 'pointer', marginBottom: 4,
                 background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.7)', fontSize: 11, fontWeight: 700, ...T,
               }}>{ex.label}</button>
-            ))}
+            ); })}
           </div>
 
           {/* History */}
           {history.length > 0 && (
             <div style={{ borderRadius: 12, background: 'rgba(13,6,24,0.8)', border: '1px solid rgba(255,255,255,0.07)', padding: 12 }}>
               <p style={{ fontSize: 10, fontWeight: 700, color: GOLD, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 8 }}>Recent</p>
-              {history.map((h, i) => (
+              {history.map(function(h, i) { return (
                 <div key={i} style={{ padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', fontSize: 9, color: DIM, ...T }}>
                   <span style={{ color: '#6DBF7E', fontWeight: 800 }}>-{h.ratio}%</span> · {h.input.slice(0, 40)}
                 </div>
-              ))}
+              ); })}
             </div>
           )}
         </div>
@@ -251,12 +251,12 @@ ${instructions ? `Additional instructions: ${instructions}` : ''}`;
                 stats && { label: 'Tokens Saved', val: stats.savedTokens.toLocaleString(), color: '#6DBF7E' },
                 stats && { label: 'Est. Cost Saved', val: `$${stats.estimatedSavings}`, color: GOLD },
                 stats && { label: 'Time', val: `${stats.elapsed}s`, color: DIM },
-              ].filter(Boolean).map(s => (
+              ].filter(Boolean).map(function(s) { return (
                 <div key={s.label}>
                   <p style={{ fontSize: 9, color: DIM, ...T, textTransform: 'uppercase', letterSpacing: 0.5 }}>{s.label}</p>
                   <p style={{ fontSize: 14, fontWeight: 900, color: s.color, ...T }}>{s.val}</p>
                 </div>
-              ))}
+              ); })}
             </div>
           )}
 
@@ -270,7 +270,7 @@ ${instructions ? `Additional instructions: ${instructions}` : ''}`;
               </div>
               <textarea
                 value={inputText}
-                onChange={e => setInputText(e.target.value)}
+                onChange={function(e) { return setInputText(e.target.value); }}
                 placeholder="Paste any text, prompt, transcript, or document to compress…"
                 style={{ ...inp, minHeight: 400, resize: 'vertical', lineHeight: 1.6 }}
               />
@@ -308,7 +308,7 @@ ${instructions ? `Additional instructions: ${instructions}` : ''}`;
           {/* Additional instructions */}
           <div>
             <label style={{ fontSize: 10, color: DIM, ...T }}>Additional Instructions (optional)</label>
-            <input value={instructions} onChange={e => setInstructions(e.target.value)}
+            <input value={instructions} onChange={function(e) { return setInstructions(e.target.value); }}
               placeholder="e.g., preserve all numbers, keep technical terms, focus on action items"
               style={{ ...inp, marginTop: 4 }} />
           </div>

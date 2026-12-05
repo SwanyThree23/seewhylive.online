@@ -76,30 +76,30 @@ function StatusBadge({ status }) {
 
 export default function PayoutCenter() {
   var [state, dispatch] = useReducer(reducer, initState);
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
   var { data: payouts } = useQuery({
     queryKey: ['payout-records'],
-    queryFn: () => base44.entities.PayoutRecord.filter({ creator_id: user && user.id }).catch(() => []),
+    queryFn: function() { return base44.entities.PayoutRecord.filter({ creator_id: user && user.id }).catch(function() { return []; }); },
     enabled: !!(user && user.id),
   });
 
   var records = payouts || [];
-  var totalPaid = records.filter(r => r.status === 'paid').reduce((s, r) => s + creatorCut(r.gross || r.gross_amount || 0), 0);
-  var pendingBalance = records.filter(r => r.status === 'pending').reduce((s, r) => s + creatorCut(r.gross || r.gross_amount || 0), 0);
-  var totalGross = records.reduce((s, r) => s + (r.gross || r.gross_amount || 0), 0);
+  var totalPaid = records.filter(function(r) { return r.status === 'paid'; }).reduce(function(s, r) { return s + creatorCut(r.gross || r.gross_amount || 0); }, 0);
+  var pendingBalance = records.filter(function(r) { return r.status === 'pending'; }).reduce(function(s, r) { return s + creatorCut(r.gross || r.gross_amount || 0); }, 0);
+  var totalGross = records.reduce(function(s, r) { return s + (r.gross || r.gross_amount || 0); }, 0);
 
   function handleRequestPayout() {
     dispatch({ type: 'REQUEST_PAYOUT' });
@@ -141,12 +141,12 @@ export default function PayoutCenter() {
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '0 20px', background: 'rgba(0,0,0,0.3)' }}>
-        {TABS.map(tab => (
-          <button key={tab} onClick={() => dispatch({ type: 'SET_TAB', payload: tab })}
+        {TABS.map(function(tab) { return (
+          <button key={tab} onClick={function() { return dispatch({ type: 'SET_TAB', payload: tab }); }}
             style={{ padding: '12px 18px', background: 'none', border: 'none', borderBottom: state.tab === tab ? '2px solid #d4af37' : '2px solid transparent', color: state.tab === tab ? '#d4af37' : 'rgba(255,255,255,0.4)', fontSize: 13, fontWeight: 900, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
             {tab}
           </button>
-        ))}
+        ); })}
       </div>
 
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '20px 16px' }}>
@@ -184,14 +184,14 @@ export default function PayoutCenter() {
               <StatCard label="TOTAL EARNED (90%)" value={'$' + totalPaid.toLocaleString()} sub="All-time creator cut" color="#6DBF7E" icon={TrendingUp} />
               <StatCard label="TOTAL GROSS" value={'$' + totalGross.toLocaleString()} sub="Before platform fee" color="#d4af37" icon={DollarSign} />
               <StatCard label="PLATFORM FEE (10%)" value={'$' + Math.floor(totalGross * 0.10).toLocaleString()} sub="Derived from gross" color="rgba(255,255,255,0.4)" icon={Shield} />
-              <StatCard label="STREAMS PAID" value={records.filter(r => r.status === 'paid').length} sub="Completed payouts" color="#C0392B" icon={CheckCircle} />
+              <StatCard label="STREAMS PAID" value={records.filter(function(r) { return r.status === 'paid'; }).length} sub="Completed payouts" color="#C0392B" icon={CheckCircle} />
             </div>
 
             {/* 3-Layer Enforcement */}
             <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 18 }}>
               <div style={{ fontSize: 13, fontWeight: 900, color: '#d4af37', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.1em', marginBottom: 14 }}>90/10 SPLIT ENFORCEMENT LAYERS</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {LAYERS.map((layer, i) => {
+                {LAYERS.map(function(layer, i) {
                   var Icon = layer.icon;
                   return (
                     <div key={layer.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', background: 'rgba(255,255,255,0.03)', borderRadius: 10, border: '1px solid rgba(255,255,255,0.07)' }}>
@@ -219,7 +219,7 @@ export default function PayoutCenter() {
           <div>
             <div style={{ fontSize: 14, fontWeight: 900, color: '#d4af37', fontFamily: 'Barlow Condensed, sans-serif', marginBottom: 14 }}>PAYOUT HISTORY</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {records.map(rec => {
+              {records.map(function(rec) {
                 var gross = rec.gross || rec.gross_amount || 0;
                 var cut = creatorCut(gross);
                 var fee = platformFee(gross);
@@ -257,12 +257,12 @@ export default function PayoutCenter() {
                 { label: 'Bank on File', value: '••••••••••••4242' },
                 { label: 'Currency', value: 'USD' },
                 { label: 'Country', value: 'United States' },
-              ].map(row => (
+              ].map(function(row) { return (
                 <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', alignItems: 'center' }}>
                   <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>{row.label}</span>
                   <span style={{ fontSize: 13, color: '#fff', fontFamily: 'Share Tech Mono, monospace' }}>{row.value}</span>
                 </div>
-              ))}
+              ); })}
             </div>
             <div style={{ background: 'rgba(212,175,55,0.06)', border: '1px solid rgba(212,175,55,0.2)', borderRadius: 10, padding: '12px 16px', fontSize: 12, color: 'rgba(212,175,55,0.8)', fontFamily: 'Barlow Condensed, sans-serif', lineHeight: 1.6 }}>
               🔒 Revenue enforcement: <strong>creator_cut = Math.floor(gross * 0.90)</strong> · platform_fee = gross - creator_cut · Stripe application_fee_amount = Math.floor(gross * 0.10) in cents · CREATOR_SPLIT is immutable
@@ -278,7 +278,7 @@ export default function PayoutCenter() {
               { key: 'weeklySummary', label: 'Weekly Summary', desc: 'Earnings summary every Monday', icon: FileText },
               { key: 'alerts1099', label: '1099 Alerts', desc: 'Notify when 1099 threshold approaching', icon: AlertCircle },
               { key: 'twoFa', label: '2FA for Payouts', desc: 'Require 2FA to initiate payouts', icon: Lock },
-            ].map(setting => {
+            ].map(function(setting) {
               var Icon = setting.icon;
               var val = state.settings[setting.key];
               return (
@@ -289,7 +289,7 @@ export default function PayoutCenter() {
                     <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>{setting.desc}</div>
                   </div>
                   <button
-                    onClick={() => dispatch({ type: 'SET_SETTING', key: setting.key, value: !val })}
+                    onClick={function() { return dispatch({ type: 'SET_SETTING', key: setting.key, value: !val }); }}
                     style={{ width: 44, height: 24, borderRadius: 12, border: 'none', background: val ? '#d4af37' : 'rgba(255,255,255,0.15)', cursor: 'pointer', position: 'relative', flexShrink: 0, transition: 'background 0.2s' }}
                   >
                     <div style={{ width: 18, height: 18, borderRadius: '50%', background: '#fff', position: 'absolute', top: 3, left: val ? 23 : 3, transition: 'left 0.2s' }} />
@@ -302,7 +302,7 @@ export default function PayoutCenter() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>$25</span>
                 <input type="range" min={25} max={1000} step={25} value={state.settings.autoPayoutThreshold}
-                  onChange={e => dispatch({ type: 'SET_SETTING', key: 'autoPayoutThreshold', value: Number(e.target.value) })}
+                  onChange={function(e) { return dispatch({ type: 'SET_SETTING', key: 'autoPayoutThreshold', value: Number(e.target.value) }); }}
                   style={{ flex: 1, accentColor: '#d4af37' }} />
                 <span style={{ fontSize: 14, fontWeight: 900, color: '#d4af37', fontFamily: 'Barlow Condensed, sans-serif', width: 50 }}>${state.settings.autoPayoutThreshold}</span>
               </div>

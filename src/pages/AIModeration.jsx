@@ -116,13 +116,13 @@ export default function AIModerationPage() {
     }
   };
 
-  var flagged = moderations.filter(m => m.violation_type !== 'safe' && !m.reviewed_by);
-  var reviewed = moderations.filter(m => m.reviewed_by);
+  var flagged = moderations.filter(function(m) { return m.violation_type !== 'safe' && !m.reviewed_by; });
+  var reviewed = moderations.filter(function(m) { return m.reviewed_by; });
   var stats = {
     total: moderations.length,
     pending: flagged.length,
-    safe: moderations.filter(m => m.violation_type === 'safe').length,
-    violations: moderations.filter(m => m.violation_type !== 'safe').length,
+    safe: moderations.filter(function(m) { return m.violation_type === 'safe'; }).length,
+    violations: moderations.filter(function(m) { return m.violation_type !== 'safe'; }).length,
   };
 
   function ViolationBadge({ type }) {

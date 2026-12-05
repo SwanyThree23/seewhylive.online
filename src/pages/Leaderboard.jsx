@@ -176,16 +176,16 @@ function RankRow({ rank, user, stat, statLabel, isCurrentUser, isEven }) {
 
 /* ── main page ──────────────────────────────────────────────────────── */
 export default function LeaderboardPage() {
-  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (currentUser && currentUser.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(currentUser && currentUser.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
   var { data: activeChallenge } = useQuery({
     queryKey: ['activeChallenge'],
-    queryFn: () => base44.entities.Challenge.filter({ status: 'active' }, '-created_date', 1).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Challenge.filter({ status: 'active' }, '-created_date', 1).then(function(r) { return r[0] || null; }); },
     enabled: true,
   });
   var activeChallengeId = (activeChallenge && activeChallenge.id) || null;
@@ -195,27 +195,27 @@ export default function LeaderboardPage() {
 
   var { data: creators = [] } = useQuery({
     queryKey: ['leaderboardCreators'],
-    queryFn: () => base44.entities.CreatorProfile.list('-subscriber_count', 50),
+    queryFn: function() { return base44.entities.CreatorProfile.list('-subscriber_count', 50); },
   });
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['leaderboardRooms'],
-    queryFn: () => base44.entities.Room.list('-viewer_count', 50),
+    queryFn: function() { return base44.entities.Room.list('-viewer_count', 50); },
   });
 
   var { data: transactions = [] } = useQuery({
     queryKey: ['leaderboardTransactions'],
-    queryFn: () => base44.entities.Transaction.list('-created_date', 500),
+    queryFn: function() { return base44.entities.Transaction.list('-created_date', 500); },
   });
 
   var { data: allUsers = [] } = useQuery({
     queryKey: ['leaderboardUsers'],
-    queryFn: () => base44.entities.User.list('-created_date', 200),
+    queryFn: function() { return base44.entities.User.list('-created_date', 200); },
   });
 
   var { data: svsRecords = [] } = useQuery({
     queryKey: ['svs-bracket-records'],
-    queryFn: () => base44.entities.PKBattle.filter({ room_id: SVS_BRACKET_ID }, '-created_date', 20),
+    queryFn: function() { return base44.entities.PKBattle.filter({ room_id: SVS_BRACKET_ID }, '-created_date', 20); },
     staleTime: 60000,
     refetchInterval: 60000,
   });
@@ -224,29 +224,29 @@ export default function LeaderboardPage() {
   var [period, setPeriod] = useState('all');
 
   // SVS standings derived from DB; fall back to static if no records yet
-  var svsStates = useMemo(() => {
+  var svsStates = useMemo(function() {
     if (!svsRecords.length) return SVS_STATES;
     var wl = {};
-    SVS_STATE_CONFIG.forEach(s => { wl[s.id] = { w: 0, l: 0 }; });
-    svsRecords.filter(r => r.status === 'ended').forEach(r => {
+    SVS_STATE_CONFIG.forEach(function(s) { wl[s.id] = { w: 0, l: 0 }; });
+    svsRecords.filter(function(r) { return r.status === 'ended'; }).forEach(function(r) {
       var aWon = (r.creator_tips || 0) > (r.challenger_tips || 0);
       if (wl[r.creator_name] !== undefined) wl[r.creator_name][aWon ? 'w' : 'l']++;
       if (wl[r.challenger_name] !== undefined) wl[r.challenger_name][aWon ? 'l' : 'w']++;
     });
     return SVS_STATE_CONFIG
-      .map(s => ({ ...s, w: (wl[s.id] && wl[s.id].w) || 0, l: (wl[s.id] && wl[s.id].l) || 0 }))
-      .sort((a, b) => b.w - a.w || a.l - b.l);
+      .map(function(s) { return ({ ...s, w: (wl[s.id] && wl[s.id].w) || 0, l: (wl[s.id] && wl[s.id].l) || 0 }); })
+      .sort(function(a, b) { return b.w - a.w || a.l - b.l; });
   }, [svsRecords]);
 
   // Period cutoff for earnings / viewers tabs
   var cutoff = period === 'all' ? 0 : Date.now() - PERIOD_MS[period];
   var filteredTransactions = period === 'all' ? transactions
-    : transactions.filter(t => new Date(t.created_date || 0).getTime() >= cutoff);
+    : transactions.filter(function(t) { return new Date(t.created_date || 0).getTime() >= cutoff; });
   var filteredRooms = period === 'all' ? rooms
-    : rooms.filter(r => new Date(r.created_date || 0).getTime() >= cutoff);
+    : rooms.filter(function(r) { return new Date(r.created_date || 0).getTime() >= cutoff; });
 
   // Revenue leaderboard: aggregate by creator
-  var revenueByCreator = filteredTransactions.reduce((acc, t) => {
+  var revenueByCreator = filteredTransactions.reduce(function(acc, t) {
     var key = t.recipient_id || t.to_user_id;
     if (!key) return acc;
     acc[key] = (acc[key] || 0) + (t.creator_payout || 0) + (t.platform_cut || 0);
@@ -254,33 +254,33 @@ export default function LeaderboardPage() {
   }, {});
 
   var topEarners = Object.entries(revenueByCreator)
-    .sort((a, b) => b[1] - a[1])
+    .sort(function(a, b) { return b[1] - a[1]; })
     .slice(0, 20)
-    .map(([userId, revenue]) => {
-      var user = allUsers.find(u => u.id === userId);
+    .map(function([userId, revenue]) {
+      var user = allUsers.find(function(u) { return u.id === userId; });
       return { user: user || { full_name: 'Creator', email: '', id: userId }, revenue };
     })
-    .filter(e => e.user);
+    .filter(function(e) { return e.user; });
 
   var topByViewers = [...filteredRooms]
-    .sort((a, b) => (b.viewer_count || 0) - (a.viewer_count || 0))
+    .sort(function(a, b) { return (b.viewer_count || 0); } - (a.viewer_count || 0))
     .slice(0, 20)
-    .map(room => {
-      var user = allUsers.find(u => u.id === room.host_id);
+    .map(function(room) {
+      var user = allUsers.find(function(u) { return u.id === room.host_id; });
       return { user: user || { full_name: room.host_id || 'Creator', email: '', id: room.host_id }, viewers: room.viewer_count || 0, room };
     })
-    .filter(e => e.user);
+    .filter(function(e) { return e.user; });
 
-  var topBySubscribers = creators.slice(0, 20).map(profile => {
-    var user = allUsers.find(u => u.id === profile.user_id);
+  var topBySubscribers = creators.slice(0, 20).map(function(profile) {
+    var user = allUsers.find(function(u) { return u.id === profile.user_id; });
     return { user: user || { full_name: profile.display_name, email: '', id: profile.user_id }, subscribers: profile.subscriber_count || 0 };
-  }).filter(e => e.user);
+  }).filter(function(e) { return e.user; });
 
   // Select list + stat accessors by active tab
   var tabData = {
-    earnings:    { list: topEarners,      getStat: e => `$${e.revenue.toFixed(0)}`,   label: 'earned' },
-    viewers:     { list: topByViewers,    getStat: e => e.viewers,                    label: 'viewers' },
-    subscribers: { list: topBySubscribers, getStat: e => e.subscribers,               label: 'subs' },
+    earnings:    { list: topEarners,      getStat: function(e) { return `$${e.revenue.toFixed(0)}`; },   label: 'earned' },
+    viewers:     { list: topByViewers,    getStat: function(e) { return e.viewers; },                    label: 'viewers' },
+    subscribers: { list: topBySubscribers, getStat: function(e) { return e.subscribers; },               label: 'subs' },
   };
   var { list, getStat, label } = tabData[activeTab];
   var top3    = list.slice(0, 3);
@@ -307,8 +307,8 @@ export default function LeaderboardPage() {
               { id: 'week',  label: 'Week' },
               { id: 'month', label: 'Month' },
               { id: 'all',   label: 'All Time' },
-            ].map(p => (
-              <button key={p.id} onClick={() => setPeriod(p.id)}
+            ].map(function(p) { return (
+              <button key={p.id} onClick={function() { return setPeriod(p.id); }}
                 className="px-3 py-1 rounded-full font-black text-[10px] uppercase transition-all"
                 style={{
                   background: period === p.id ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)',
@@ -318,7 +318,7 @@ export default function LeaderboardPage() {
                 }}>
                 {p.label}
               </button>
-            ))}
+            ); })}
           </div>
         </div>
       </div>
@@ -332,8 +332,8 @@ export default function LeaderboardPage() {
             { id: 'viewers',     label: 'Most Viewed',  icon: Users },
             { id: 'subscribers', label: 'Subscribers',  icon: Star },
             { id: 'svs',         label: 'State vs State', icon: Swords },
-          ].map(tab => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+          ].map(function(tab) { return (
+            <button key={tab.id} onClick={function() { return setActiveTab(tab.id); }}
               className="flex items-center gap-1.5 px-4 py-2 rounded-full shrink-0 font-black uppercase text-[10px] transition-all"
               style={{
                 background: activeTab === tab.id ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)',
@@ -344,7 +344,7 @@ export default function LeaderboardPage() {
               <tab.icon className="w-3 h-3" />
               {tab.label}
             </button>
-          ))}
+          ); })}
         </div>
 
         {/* ── SVS standings ── */}
@@ -360,7 +360,7 @@ export default function LeaderboardPage() {
                 </p>
               </div>
               <div className="p-3 space-y-2">
-                {svsStates.map((s, i) => (
+                {svsStates.map(function(s, i) { return (
                   <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl"
                     style={{
                       background: i === 0 ? `${GOLD}09` : 'rgba(255,255,255,0.02)',
@@ -388,7 +388,7 @@ export default function LeaderboardPage() {
                       <p className="text-[10px] uppercase" style={{ color: 'rgba(255,255,255,0.3)', ...T }}>pts</p>
                     </div>
                   </div>
-                ))}
+                ); })}
               </div>
             </div>
             <Link to={createPageUrl('StateVsState')}
@@ -455,7 +455,7 @@ export default function LeaderboardPage() {
               </p>
             </div>
             <div className="p-2 space-y-1">
-              {rest.map((entry, i) => (
+              {rest.map(function(entry, i) { return (
                 <RankRow
                   key={(entry.user && entry.user.id) || i}
                   rank={i + 4}
@@ -465,7 +465,7 @@ export default function LeaderboardPage() {
                   isCurrentUser={(entry.user && entry.user.id) === (currentUser && currentUser.id)}
                   isEven={i % 2 === 0}
                 />
-              ))}
+              ); })}
             </div>
           </div>
         )}
@@ -510,7 +510,7 @@ export default function LeaderboardPage() {
           <SpotlightBanner communityId={userCommunityId} isAdmin={false} />
           <TipWidget roomId={roomId} hostId={(currentUser && currentUser.id)} currentUser={currentUser} />
           <TippingOverlay roomId={roomId} creatorId={(currentUser && currentUser.id)} isVisible={true} />
-          <AnimatedGiftShop recipientId={(currentUser && currentUser.id)} roomId={roomId} onClose={() => {}} />
+          <AnimatedGiftShop recipientId={(currentUser && currentUser.id)} roomId={roomId} onClose={function() {}} />
           <LeaderboardPanel roomId={roomId} />
           <ChallengeLeaderboard challengeId={activeChallengeId} />
           <OnlineUsersGrid compact maxVisible={10} />

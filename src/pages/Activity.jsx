@@ -90,7 +90,7 @@ function fmtDate(dateStr) {
 
 function groupByDate(items) {
   var groups = {};
-  items.forEach(item => {
+  items.forEach(function(item) {
     var key = fmtDate(item.created_date);
     if (!groups[key]) groups[key] = [];
     groups[key].push(item);
@@ -103,51 +103,49 @@ export default function ActivityPage() {
   var [filter, setFilter] = useState('all');
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activity-active-room', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: activities = [], isLoading, refetch } = useQuery({
     queryKey: ['activities'],
-    queryFn: () => base44.entities.Activity.list('-created_date', 100),
+    queryFn: function() { return base44.entities.Activity.list('-created_date', 100); },
   });
 
   var { data: notifications = [] } = useQuery({
     queryKey: ['notifications', (user && user.id)],
-    queryFn: () => base44.entities.Notification.filter({ user_id: (user && user.id) }, '-created_date', 50),
+    queryFn: function() { return base44.entities.Notification.filter({ user_id: (user && user.id) }, '-created_date', 50); },
     enabled: !!(user && user.id),
     refetchInterval: 15000,
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if (!(user && user.id)) return;
-    var unsub = base44.entities.Activity.subscribe(() => {
+    var unsub = base44.entities.Activity.subscribe(function() {
       qc.invalidateQueries(['activities', user.id]);
     });
     return unsub;
   }, [(user && user.id), qc]);
 
   var markAllNotifRead = useMutation({
-    mutationFn: () => Promise.all(
-      notifications.filter(n => !n.is_read).map(n =>
-        base44.entities.Notification.update(n.id, { is_read: true })
-      )
-    ),
-    onSuccess: () => qc.invalidateQueries(['notifications', (user && user.id)]),
+    mutationFn: function() { return Promise.all(
+      notifications.filter(function(n) { return !n.is_read; }).map(function(n) { return base44.entities.Notification.update(n.id, { is_read: true }); })
+    ); },
+    onSuccess: function() { return qc.invalidateQueries(['notifications', (user && user.id)]); },
   });
 
-  var myActivities = activities.filter(a =>
-    a.user_id === (user && user.id) || a.creator_id === (user && user.id) || a.recipient_id === (user && user.id)
-  );
+  var myActivities = activities.filter(function(a) {
+    return a.user_id === (user && user.id) || a.creator_id === (user && user.id) || a.recipient_id === (user && user.id);
+  });
 
-  var unreadNotifs = notifications.filter(n => !n.is_read);
+  var unreadNotifs = notifications.filter(function(n) { return !n.is_read; });
 
-  var filterCfg = FILTERS.find(f => f.id === filter);
-  var filtered = myActivities.filter(a => {
+  var filterCfg = FILTERS.find(function(f) { return f.id === filter; });
+  var filtered = myActivities.filter(function(a) {
     if (filter !== 'all' && (filterCfg && filterCfg.types) && !filterCfg.types.includes(a.type)) return false;
     return true;
   });
@@ -156,18 +154,18 @@ export default function ActivityPage() {
   var dateKeys = Object.keys(grouped);
 
   // Stats summary
-  var streamsThisWeek = myActivities.filter(a => {
+  var streamsThisWeek = myActivities.filter(function(a) {
     var isStream = ['room_created', 'room_ended'].includes(a.type);
     var isRecent = Date.now() - new Date(a.created_date).getTime() < 7 * 86400000;
     return isStream && isRecent;
   }).length;
 
   var tipsThisWeek = myActivities
-    .filter(a => a.type === 'tip_received' && Date.now() - new Date(a.created_date).getTime() < 7 * 86400000)
-    .reduce((sum, a) => sum + (a.amount || 0), 0);
+    .filter(function(a) { return a.type === 'tip_received' && Date.now() - new Date(a.created_date).getTime() < 7 * 86400000; })
+    .reduce(function(sum, a) { return sum + (a.amount || 0); }, 0);
 
-  var badgesEarned = myActivities.filter(a => a.type === 'badge_earned').length;
-  var totalFollowers = myActivities.filter(a => a.type === 'follow').length;
+  var badgesEarned = myActivities.filter(function(a) { return a.type === 'badge_earned'; }).length;
+  var totalFollowers = myActivities.filter(function(a) { return a.type === 'follow'; }).length;
   return (
     <div className="min-h-screen pb-20" style={{ background: BG }}>
       {(user && user.id) && <MilestoneAlerts creatorId={user.id} />}
@@ -188,13 +186,13 @@ export default function ActivityPage() {
           </div>
           <div className="flex items-center gap-2">
             {unreadNotifs.length > 0 && (
-              <button onClick={() => markAllNotifRead.mutate()}
+              <button onClick={function() { return markAllNotifRead.mutate(); }}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black uppercase"
                 style={{ background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.2)', color: GOLD, ...T }}>
                 <Check className="w-3 h-3" /> Mark read
               </button>
             )}
-            <button onClick={() => refetch()}
+            <button onClick={function() { return refetch(); }}
               className="flex items-center justify-center w-8 h-8 rounded-xl"
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.4)' }}>
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -214,20 +212,20 @@ export default function ActivityPage() {
               { label: 'Tips In', value: `$${tipsThisWeek.toFixed(0)}`, color: GOLD, suffix: 'this wk' },
               { label: 'Badges', value: badgesEarned, color: GREEN, suffix: 'total' },
               { label: 'Followers', value: totalFollowers, color: AMBER, suffix: 'total' },
-            ].map(stat => (
+            ].map(function(stat) { return (
               <div key={stat.label} className="rounded-xl px-3 py-2.5 text-center"
                 style={{ background: 'rgba(7,7,15,0.9)', border: `1px solid ${stat.color}20` }}>
                 <p className="font-black text-lg leading-none" style={{ color: stat.color, fontFamily: 'Syne, monospace' }}>{stat.value}</p>
                 <p className="text-[9px] uppercase mt-1" style={{ color: 'rgba(255,255,255,0.35)', ...T }}>{stat.label}</p>
               </div>
-            ))}
+            ); })}
           </motion.div>
         )}
 
         {/* Filter tabs */}
         <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
-          {FILTERS.map(f => (
-            <button key={f.id} onClick={() => setFilter(f.id)}
+          {FILTERS.map(function(f) { return (
+            <button key={f.id} onClick={function() { return setFilter(f.id); }}
               className="shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-black uppercase border transition-all"
               style={{
                 ...T,
@@ -237,7 +235,7 @@ export default function ActivityPage() {
               }}>
               {f.label}
             </button>
-          ))}
+          ); })}
         </div>
 
         {/* Unread notifications banner */}
@@ -252,12 +250,12 @@ export default function ActivityPage() {
                   {unreadNotifs.length} unread notification{unreadNotifs.length > 1 ? 's' : ''}
                 </p>
                 <div className="flex flex-wrap gap-1.5 mt-1">
-                  {unreadNotifs.slice(0, 3).map(n => (
+                  {unreadNotifs.slice(0, 3).map(function(n) { return (
                     <span key={n.id} className="text-[10px] px-2 py-0.5 rounded-full"
                       style={{ background: 'rgba(255,184,0,0.1)', border: '1px solid rgba(255,184,0,0.2)', color: GOLD, ...T }}>
                       {n.title}
                     </span>
-                  ))}
+                  ); })}
                   {unreadNotifs.length > 3 && (
                     <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.4)', ...T }}>
                       +{unreadNotifs.length - 3} more
@@ -298,7 +296,7 @@ export default function ActivityPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {dateKeys.map(dateKey => (
+            {dateKeys.map(function(dateKey) { return (
               <div key={dateKey}>
                 <div className="flex items-center gap-3 mb-2">
                   <div className="h-px flex-1" style={{ background: 'rgba(255,255,255,0.06)' }} />
@@ -308,7 +306,7 @@ export default function ActivityPage() {
                 </div>
                 <div className="space-y-2">
                   <AnimatePresence mode="popLayout">
-                    {grouped[dateKey].map((activity, i) => {
+                    {grouped[dateKey].map(function(activity, i) {
                       var cfg = TYPE_CONFIG[activity.type] || { icon: ActivityIcon, color: GOLD, label: activity.type, emoji: '📌' };
                       var Icon = cfg.icon;
                       return (
@@ -354,7 +352,7 @@ export default function ActivityPage() {
                   </AnimatePresence>
                 </div>
               </div>
-            ))}
+            ); })}
           </div>
         )}
 
@@ -373,11 +371,11 @@ export default function ActivityPage() {
             { label: '🎵 AI Music',      href: 'AIMusic'               },
             { label: '👤 Profile',       href: 'Profile'               },
             { label: '🔔 Notifications', href: 'Notifications'         },
-          ].map(item => (
+          ].map(function(item) { return (
             <Link key={item.href} to={createPageUrl(item.href)} style={{ textDecoration: 'none' }}>
               <span style={{ display: 'block', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '5px 12px', borderRadius: 99, background: 'rgba(255,184,0,0.07)', border: '1px solid rgba(255,184,0,0.2)', color: '#FFB800', cursor: 'pointer' }}>{item.label}</span>
             </Link>
-          ))}
+          ); })}
         </div>
       </div>
 

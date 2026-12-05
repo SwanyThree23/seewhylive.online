@@ -92,7 +92,7 @@ function FanbaseRoomCard({ room }) {
 }
 
 export default function DiscoverPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var [search, setSearch] = useState('');
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
@@ -103,49 +103,49 @@ export default function DiscoverPage() {
   var queryClient = useQueryClient();
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
   // 300ms debounce
-  useEffect(() => {
+  useEffect(function() {
     clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => setDebouncedSearch(search), 300);
-    return () => clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(function() { return setDebouncedSearch(search); }, 300);
+    return function() { return clearTimeout(debounceRef.current); };
   }, [search]);
 
   var { data: liveRooms = [], isLoading: loadingLive } = useQuery({
     queryKey: ['discover-live'],
-    queryFn: () => base44.entities.Room.filter({ status: 'live' }, '-viewer_count', 30),
+    queryFn: function() { return base44.entities.Room.filter({ status: 'live' }, '-viewer_count', 30); },
     refetchInterval: 10000,
   });
 
   var { data: scheduledRooms = [] } = useQuery({
     queryKey: ['discover-scheduled'],
-    queryFn: () => base44.entities.Room.filter({ status: 'scheduled' }, 'scheduled_start', 20),
+    queryFn: function() { return base44.entities.Room.filter({ status: 'scheduled' }, 'scheduled_start', 20); },
     refetchInterval: 30000,
   });
 
   var { data: communities = [] } = useQuery({
     queryKey: ['discover-communities'],
-    queryFn: () => base44.entities.Community.list('-member_count', 24),
+    queryFn: function() { return base44.entities.Community.list('-member_count', 24); },
   });
 
   var { data: creators = [] } = useQuery({
     queryKey: ['discover-creators'],
-    queryFn: () => base44.entities.CreatorProfile.list('-follower_count', 20),
+    queryFn: function() { return base44.entities.CreatorProfile.list('-follower_count', 20); },
   });
 
   var { data: followingList = [] } = useQuery({
     queryKey: ['following', (user && user.id)],
-    queryFn: () => base44.entities.Follow.filter({ follower_id: user.id }, '-created_date', 200),
+    queryFn: function() { return base44.entities.Follow.filter({ follower_id: user.id }, '-created_date', 200); },
     enabled: !!(user && user.id),
     staleTime: 60000,
   });
-  var followingIds = followingList.map(f => f.following_id).filter(Boolean);
+  var followingIds = followingList.map(function(f) { return f.following_id; }).filter(Boolean);
 
-  var totalViewers = liveRooms.reduce((s, r) => s + (r.viewer_count || 0), 0);
+  var totalViewers = liveRooms.reduce(function(s, r) { return s + (r.viewer_count || 0); }, 0);
 
   var filterRooms = function(rooms) {
     return rooms.filter(function(r) {
@@ -164,7 +164,7 @@ export default function DiscoverPage() {
   // Merge socket scores into DB room objects for the trending cards
   var trending = liveHomeTrending
     .slice(0, 3)
-    .map(t => t.dbRoom || liveRooms.find(r => r.id === t.roomId))
+    .map(function(t) { return t.dbRoom || liveRooms.find(function(r) { return r.id === t.roomId; }); })
     .filter(Boolean);
 
   var filtered = filterRooms(tab === 'live' ? liveRooms : scheduledRooms);
@@ -224,9 +224,9 @@ export default function DiscoverPage() {
                 </span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {trending.map((room, i) => (
+                {trending.map(function(room, i) { return (
                   <TrendingCard key={room.id} room={room} rank={i + 1} />
-                ))}
+                ); })}
               </div>
             </div>
           )}
@@ -237,11 +237,11 @@ export default function DiscoverPage() {
             <input
               placeholder="Search streams, creators, topics…"
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={function(e) { return setSearch(e.target.value); }}
               className="w-full rounded-xl pl-11 pr-4 py-3 text-sm text-white placeholder-white/30 outline-none transition-all"
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', fontFamily: 'Barlow Condensed, sans-serif' }}
-              onFocus={e => { e.target.style.borderColor = 'rgba(255,184,0,0.5)'; e.target.style.background = 'rgba(255,255,255,0.07)'; }}
-              onBlur={e => { e.target.style.borderColor = 'rgba(255,255,255,0.1)'; e.target.style.background = 'rgba(255,255,255,0.05)'; }}
+              onFocus={function(e) { e.target.style.borderColor = 'rgba(255,184,0,0.5)'; e.target.style.background = 'rgba(255,255,255,0.07)'; }}
+              onBlur={function(e) { e.target.style.borderColor = 'rgba(255,255,255,0.1)'; e.target.style.background = 'rgba(255,255,255,0.05)'; }}
             />
           </div>
         </div>
@@ -262,7 +262,7 @@ export default function DiscoverPage() {
             { emoji: '🎵', label: 'AI Music',        sub: 'Live Studio',    page: 'AIMusic',          color: '#C9A84C' },
             { emoji: '🎙', label: 'Podcast Studio',  sub: 'Co-Stream Live', page: 'PodcastStudio',    color: '#00A8E8' },
             { emoji: '🤖', label: 'AI Hub',          sub: 'All AI Tools',   page: 'AIHub',            color: '#00F5FF' },
-          ].map(item => (
+          ].map(function(item) { return (
             <Link key={item.page} to={createPageUrl(item.page)} style={{ textDecoration: 'none', flexShrink: 0 }}>
               <div style={{ width: 96, padding: '8px 6px', background: item.color + '12', border: `1px solid ${item.color}28`, borderRadius: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
                 <span style={{ fontSize: 18 }}>{item.emoji}</span>
@@ -270,7 +270,7 @@ export default function DiscoverPage() {
                 <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 8, color: item.color, textAlign: 'center', opacity: 0.9 }}>{item.sub}</span>
               </div>
             </Link>
-          ))}
+          ); })}
         </div>
       </div>
 
@@ -290,10 +290,10 @@ export default function DiscoverPage() {
               { id: 'videos', label: 'Videos', icon: Clapperboard },
               { id: 'moments', label: 'Moments', icon: Clapperboard },
               { id: 'episodes', label: 'Episodes', icon: Clapperboard },
-            ].map(t => {
+            ].map(function(t) {
               var Icon = t.icon;
               return (
-                <button key={t.id} onClick={() => setTab(t.id)}
+                <button key={t.id} onClick={function() { return setTab(t.id); }}
                   className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                     tab === t.id ? 'text-white' : 'text-white/40 hover:text-white/70'
                   }`} style={{ fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.06em', borderBottom: tab === t.id ? '2px solid #FFB800' : '2px solid transparent', borderRadius: 0, paddingBottom: 6 }}>
@@ -311,8 +311,8 @@ export default function DiscoverPage() {
         {/* Genre pills */}
         {(tab === 'live' || tab === 'scheduled') && (
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide -mx-6 px-6 pb-1" style={{ msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
-            {GENRES.map(g => (
-              <button key={g} onClick={() => setGenre(g)}
+            {GENRES.map(function(g) { return (
+              <button key={g} onClick={function() { return setGenre(g); }}
                 className="shrink-0 text-[11px] px-3.5 py-1.5 rounded-full transition-all active:scale-95 whitespace-nowrap font-bold"
                 style={genre === g
                   ? { background: '#FFB800', color: '#000', fontFamily: 'Barlow Condensed, sans-serif', border: '1px solid #FFB800' }
@@ -320,7 +320,7 @@ export default function DiscoverPage() {
                 }>
                 {g}
               </button>
-            ))}
+            ); })}
           </div>
         )}
 
@@ -330,9 +330,9 @@ export default function DiscoverPage() {
             <motion.div key="live" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               {loadingLive ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                  {[...Array(8)].map((_, i) => (
+                  {[...Array(8)].map(function(_, i) { return (
                     <div key={i} className="h-52 bg-[#0B0B18] rounded-xl animate-pulse border border-[#07070F]" />
-                  ))}
+                  ); })}
                 </div>
               ) : filtered.length === 0 ? (
                 search ? (
@@ -348,7 +348,7 @@ export default function DiscoverPage() {
                 )
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                  {filtered.map((room, i) => (
+                  {filtered.map(function(room, i) { return (
                     <motion.div
                       key={room.id}
                       initial={{ opacity: 0, y: 20 }}
@@ -357,7 +357,7 @@ export default function DiscoverPage() {
                     >
                       <FanbaseRoomCard room={room} />
                     </motion.div>
-                  ))}
+                  ); })}
                 </div>
               )}
             </motion.div>
@@ -369,9 +369,9 @@ export default function DiscoverPage() {
                 <EmptyState icon={Calendar} title="No upcoming streams" desc="Nothing scheduled yet — check the creator schedule page." />
               ) : (
                 <div className="space-y-3">
-                  {filtered.map(room => (
+                  {filtered.map(function(room) { return (
                     <ScheduledRow key={room.id} room={room} />
-                  ))}
+                  ); })}
                 </div>
               )}
             </motion.div>
@@ -380,11 +380,11 @@ export default function DiscoverPage() {
           {tab === 'communities' && (
             <motion.div key="comm" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {communities.map((c, i) => (
+                {communities.map(function(c, i) { return (
                   <motion.div key={c.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.04 }}>
                     <CommunityCard community={c} isMember={false} />
                   </motion.div>
-                ))}
+                ); })}
               </div>
             </motion.div>
           )}
@@ -392,11 +392,11 @@ export default function DiscoverPage() {
           {tab === 'creators' && (
             <motion.div key="creators" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {creators.map((c, i) => (
+                {creators.map(function(c, i) { return (
                   <motion.div key={c.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.04 }}>
                     <CreatorCard creator={c} />
                   </motion.div>
-                ))}
+                ); })}
               </div>
             </motion.div>
           )}
@@ -627,7 +627,7 @@ function CreatorCard({ creator }) {
 }
 
 function EmptyState({ icon: Icon, title, desc }) {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
   return (
     <div className="text-center py-20">

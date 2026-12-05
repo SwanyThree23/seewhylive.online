@@ -37,7 +37,7 @@ import ShareToSocial from '../components/social/ShareToSocial';
 
 function Toggle({ checked, onChange }) {
   return (
-    <div onClick={() => onChange(!checked)} style={{ width: 40, height: 22, borderRadius: 99, background: checked ? '#800020' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}>
+    <div onClick={function() { return onChange(!checked); }} style={{ width: 40, height: 22, borderRadius: 99, background: checked ? '#800020' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}>
       <div style={{ position: 'absolute', top: 3, left: checked ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} />
     </div>
   );
@@ -75,7 +75,7 @@ var TAG_OPTIONS = [
 ];
 
 export default function CommunitySettingsPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var urlParams = new URLSearchParams(window.location.search);
   var communityId = urlParams.get('id');
   var queryClient = useQueryClient();
@@ -96,20 +96,20 @@ export default function CommunitySettingsPage() {
 
   var { data: community, isLoading } = useQuery({
     queryKey: ['community-settings', communityId],
-    queryFn: () => base44.entities.Community.filter({ id: communityId }).then(c => c[0]),
+    queryFn: function() { return base44.entities.Community.filter({ id: communityId }).then(function(c) { return c[0]; }); },
     enabled: !!communityId,
   });
 
   var { data: memberCount = 0 } = useQuery({
     queryKey: ['community-member-count', communityId],
-    queryFn: async () => {
+    queryFn: async function() {
       var members = await base44.entities.CommunityMember.filter({ community_id: communityId });
       return (members && members.length) || 0;
     },
     enabled: !!communityId,
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if (community) {
       setName(community.name || '');
       setDescription(community.description || '');
@@ -123,11 +123,11 @@ export default function CommunitySettingsPage() {
     }
   }, [community]);
 
-  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
 
   var updateMutation = useMutation({
-    mutationFn: (data) => base44.entities.Community.update(communityId, data),
-    onSuccess: () => {
+    mutationFn: function(data) { return base44.entities.Community.update(communityId, data); },
+    onSuccess: function() {
       toast.success('Community settings saved!');
       queryClient.invalidateQueries({ queryKey: ['community-settings'] });
       queryClient.invalidateQueries({ queryKey: ['search-communities'] });
@@ -136,28 +136,28 @@ export default function CommunitySettingsPage() {
           user_id: currentUser.id,
           type: 'milestone',
           title: `Updated community settings: ${(community && community.name) || 'Community'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Failed to save community settings.'),
+    onError: function() { return toast.error('Failed to save community settings.'); },
   });
 
-  var handleSave = () => {
+  var handleSave = function() {
     if (!name.trim()) { toast.error('Community name is required'); return; }
     updateMutation.mutate({ name, description, rules, is_public: isPublic, require_approval: requireApproval, category, tags, banner_url: bannerUrl, avatar_url: avatarUrl });
   };
 
-  var toggleTag = (tag) => {
-    setTags(prev => prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]);
+  var toggleTag = function(tag) {
+    setTags(function(prev) { return prev.includes(tag) ? prev.filter(function(t) { return t !== tag; }) : prev.concat([tag]); });
   };
 
-  var copyInviteLink = () => {
+  var copyInviteLink = function() {
     var link = `${window.location.origin}${createPageUrl('Community')}?id=${communityId}`;
-    navigator.clipboard.writeText(link).then(() => {
+    navigator.clipboard.writeText(link).then(function() {
       setCopiedInvite(true);
-      setTimeout(() => setCopiedInvite(false), 2500);
+      setTimeout(function() { return setCopiedInvite(false); }, 2500);
       toast.success('Invite link copied!');
-    }).catch(() => toast.error('Copy failed.'));
+    }).catch(function() { return toast.error('Copy failed.'); });
   };
 
   if (!communityId) return (
@@ -192,55 +192,55 @@ export default function CommunitySettingsPage() {
         {/* Basic Info */}
         <Section title="Basic Information" desc="Name, description, and rules visible to all members" icon={Settings}>
           <label style={lbl}>Community Name *</label>
-          <input style={inp} value={name} onChange={e => setName(e.target.value)} placeholder="My Awesome Community" maxLength={60} />
+          <input style={inp} value={name} onChange={function(e) { return setName(e.target.value); }} placeholder="My Awesome Community" maxLength={60} />
           <div className="flex justify-end mt-1">
             <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.2)' }}>{name.length}/60</span>
           </div>
 
           <label style={lbl}>Description</label>
-          <textarea style={{ ...inp, height: 80, resize: 'none' }} value={description} onChange={e => setDescription(e.target.value)} placeholder="What is this community about?" maxLength={500} />
+          <textarea style={{ ...inp, height: 80, resize: 'none' }} value={description} onChange={function(e) { return setDescription(e.target.value); }} placeholder="What is this community about?" maxLength={500} />
 
           <label style={lbl}>Community Rules</label>
-          <textarea style={{ ...inp, height: 96, resize: 'none' }} value={rules} onChange={e => setRules(e.target.value)} placeholder="1. Be respectful&#10;2. No spam&#10;3. Stay on topic" maxLength={1000} />
+          <textarea style={{ ...inp, height: 96, resize: 'none' }} value={rules} onChange={function(e) { return setRules(e.target.value); }} placeholder="1. Be respectful&#10;2. No spam&#10;3. Stay on topic" maxLength={1000} />
 
           <label style={lbl}>Category</label>
           <div className="flex flex-wrap gap-2 mt-1">
-            {CATEGORIES.map(cat => (
-              <button key={cat} onClick={() => setCategory(cat === category ? '' : cat)}
+            {CATEGORIES.map(function(cat) { return (
+              <button key={cat} onClick={function() { return setCategory(cat === category ? '' : cat); }}
                 className="px-3 py-1 rounded-full text-[11px] font-black transition-all"
                 style={{ ...T, border: `1px solid ${category === cat ? '#D4AF37' : 'rgba(255,255,255,0.1)'}`, background: category === cat ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)', color: category === cat ? GOLD : 'rgba(255,255,255,0.5)', cursor: 'pointer' }}>
                 {cat}
               </button>
-            ))}
+            ); })}
           </div>
 
           <label style={lbl}>Tags</label>
           <div className="flex flex-wrap gap-2 mt-1">
-            {TAG_OPTIONS.map(tag => (
-              <button key={tag} onClick={() => toggleTag(tag)}
+            {TAG_OPTIONS.map(function(tag) { return (
+              <button key={tag} onClick={function() { return toggleTag(tag); }}
                 className="px-3 py-1 rounded-full text-[11px] font-black transition-all"
                 style={{ ...T, border: `1px solid ${tags.includes(tag) ? '#6DBF7E' : 'rgba(255,255,255,0.1)'}`, background: tags.includes(tag) ? 'rgba(109,191,126,0.1)' : 'rgba(255,255,255,0.04)', color: tags.includes(tag) ? '#6DBF7E' : 'rgba(255,255,255,0.5)', cursor: 'pointer' }}>
                 <Tag className="w-2.5 h-2.5 inline mr-1" />{tag}
               </button>
-            ))}
+            ); })}
           </div>
         </Section>
 
         {/* Media */}
         <Section title="Media & Branding" desc="Banner and avatar images for your community page" icon={Image}>
           <label style={lbl}>Banner Image URL</label>
-          <input style={inp} value={bannerUrl} onChange={e => setBannerUrl(e.target.value)} placeholder="https://..." />
+          <input style={inp} value={bannerUrl} onChange={function(e) { return setBannerUrl(e.target.value); }} placeholder="https://..." />
           {bannerUrl && (
             <div className="mt-2 rounded-lg overflow-hidden" style={{ height: 80 }}>
-              <img src={bannerUrl} alt="banner preview" className="w-full h-full object-cover" onError={e => e.target.style.display = 'none'} />
+              <img src={bannerUrl} alt="banner preview" className="w-full h-full object-cover" onError={function(e) { return e.target.style.display = 'none'; }} />
             </div>
           )}
           <label style={lbl}>Avatar / Icon URL</label>
           <div className="flex items-center gap-3">
-            <input style={{ ...inp, flex: 1 }} value={avatarUrl} onChange={e => setAvatarUrl(e.target.value)} placeholder="https://..." />
+            <input style={{ ...inp, flex: 1 }} value={avatarUrl} onChange={function(e) { return setAvatarUrl(e.target.value); }} placeholder="https://..." />
             {avatarUrl && (
               <div className="w-10 h-10 rounded-full overflow-hidden shrink-0" style={{ border: '2px solid rgba(212,175,55,0.3)' }}>
-                <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover" onError={e => e.target.style.display = 'none'} />
+                <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover" onError={function(e) { return e.target.style.display = 'none'; }} />
               </div>
             )}
           </div>
@@ -298,7 +298,7 @@ export default function CommunitySettingsPage() {
 
         {/* Danger Zone */}
         <div className="mt-6 rounded-2xl p-5" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(128,0,32,0.3)' }}>
-          <button onClick={() => setShowDanger(!showDanger)}
+          <button onClick={function() { return setShowDanger(!showDanger); }}
             className="flex items-center gap-2 w-full text-left"
             style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
             <AlertTriangle className="w-4 h-4" style={{ color: CRIMSON }} />
@@ -310,7 +310,7 @@ export default function CommunitySettingsPage() {
                 These actions are permanent and cannot be undone. Proceed with caution.
               </p>
               <button
-                onClick={() => {
+                onClick={function() {
                   if (window.confirm('Are you sure you want to permanently delete this community? This cannot be undone.')) {
                     base44.entities.Community.delete(communityId)
                       .then(function() { window.history.back(); toast.success('Community deleted'); })

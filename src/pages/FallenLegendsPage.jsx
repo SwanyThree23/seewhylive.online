@@ -93,7 +93,7 @@ function LegendCard({ legend, localExtra, onLightCandle, isCeremony }) {
       </div>
 
       <button
-        onClick={() => onLightCandle(legend.id)}
+        onClick={function() { return onLightCandle(legend.id); }}
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px', background: 'rgba(201,160,160,0.08)', border: '1px solid rgba(201,160,160,0.25)', borderRadius: 10, cursor: 'pointer', color: '#C9A0A0', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700, fontSize: 14, transition: 'all 0.2s' }}
       >
         <CandleFlicker /> Light a Candle · {totalCandles}
@@ -106,16 +106,16 @@ export default function FallenLegendsPage() {
   var [state, dispatch] = useReducer(reducer, initState);
   var qc = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -123,29 +123,31 @@ export default function FallenLegendsPage() {
 
   var { data: dbLegends } = useQuery({
     queryKey: ['fallen-legends'],
-    queryFn: () => base44.entities.FallenLegend.filter({ approved: true }).catch(() => []),
+    queryFn: function() { return base44.entities.FallenLegend.filter({ approved: true }).catch(function() { return []; }); },
   });
 
   var legends = dbLegends || [];
-  var ceremony2026 = legends.filter(l => l.featured_year === 2026);
+  var ceremony2026 = legends.filter(function(l) { return l.featured_year === 2026; });
 
   var submitLegend = useMutation({
-    mutationFn: () => base44.entities.FallenLegend.create({
-      name: state.form.name,
-      years: state.form.years,
-      region: state.form.region,
-      quote: state.form.quote,
-      games_played: 0,
-      titles_won: 0,
-      candles: 0,
-      tributes: 0,
-      approved: false,
-    }),
-    onSuccess: () => {
+    mutationFn: function() {
+      return base44.entities.FallenLegend.create({
+        name: state.form.name,
+        years: state.form.years,
+        region: state.form.region,
+        quote: state.form.quote,
+        games_played: 0,
+        titles_won: 0,
+        candles: 0,
+        tributes: 0,
+        approved: false,
+      });
+    },
+    onSuccess: function() {
       dispatch({ type: 'SUBMIT_DONE' });
       qc.invalidateQueries({ queryKey: ['fallen-legends'] });
     },
-    onError: () => dispatch({ type: 'SUBMIT_DONE' }),
+    onError: function() { return dispatch({ type: 'SUBMIT_DONE' }); },
   });
 
   function handleSubmit() {
@@ -164,13 +166,13 @@ export default function FallenLegendsPage() {
           <div style={{ fontSize: 14, color: 'rgba(201,160,160,0.7)', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.3em' }}>WASHINGTON CLASSIC 2026</div>
           <div style={{ fontSize: 36, fontWeight: 900, color: '#C9A0A0', fontFamily: 'Barlow Condensed, sans-serif', textAlign: 'center' }}>IN MEMORIAM</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'center' }}>
-            {ceremony2026.map(l => (
+            {ceremony2026.map(function(l) { return (
               <div key={l.id} style={{ fontSize: 20, color: 'rgba(255,255,255,0.8)', fontFamily: 'Barlow Condensed, sans-serif' }}>
                 🕯 {l.name} · {l.years}
               </div>
-            ))}
+            ); })}
           </div>
-          <button onClick={() => dispatch({ type: 'TOGGLE_CEREMONY' })} style={{ marginTop: 20, padding: '10px 28px', background: 'rgba(201,160,160,0.15)', border: '1px solid rgba(201,160,160,0.35)', borderRadius: 8, color: '#C9A0A0', fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 14 }}>
+          <button onClick={function() { return dispatch({ type: 'TOGGLE_CEREMONY' }); }} style={{ marginTop: 20, padding: '10px 28px', background: 'rgba(201,160,160,0.15)', border: '1px solid rgba(201,160,160,0.35)', borderRadius: 8, color: '#C9A0A0', fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 14 }}>
             Close
           </button>
         </div>
@@ -188,12 +190,12 @@ export default function FallenLegendsPage() {
 
       {/* Tabs */}
       <div style={{ display: 'flex', justifyContent: 'center', gap: 0, borderBottom: '1px solid rgba(201,160,160,0.1)', background: 'rgba(0,0,0,0.3)' }}>
-        {['wall', 'ceremony', 'submit'].map(tab => (
-          <button key={tab} onClick={() => dispatch({ type: 'SET_TAB', payload: tab })}
+        {['wall', 'ceremony', 'submit'].map(function(tab) { return (
+          <button key={tab} onClick={function() { return dispatch({ type: 'SET_TAB', payload: tab }); }}
             style={{ padding: '11px 20px', background: 'none', border: 'none', borderBottom: state.tab === tab ? '2px solid #C9A0A0' : '2px solid transparent', color: state.tab === tab ? '#C9A0A0' : 'rgba(255,255,255,0.35)', fontSize: 13, fontWeight: 900, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
             {tab === 'wall' ? '🕯 Memorial Wall' : tab === 'ceremony' ? '⭐ 2026 Ceremony' : '📝 Submit'}
           </button>
-        ))}
+        ); })}
       </div>
 
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '24px 16px' }}>
@@ -202,15 +204,15 @@ export default function FallenLegendsPage() {
         {state.tab === 'wall' && (
           <div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
-              {legends.filter(l => l.approved !== false).map(legend => (
+              {legends.filter(function(l) { return l.approved !== false; }).map(function(legend) { return (
                 <LegendCard
                   key={legend.id}
                   legend={legend}
                   localExtra={state.localCandles[legend.id] || 0}
-                  onLightCandle={id => dispatch({ type: 'LIGHT_CANDLE', id })}
+                  onLightCandle={function(id) { return dispatch({ type: 'LIGHT_CANDLE', id }); }}
                   isCeremony={legend.featured_year === 2026}
                 />
-              ))}
+              ); })}
             </div>
           </div>
         )}
@@ -223,22 +225,22 @@ export default function FallenLegendsPage() {
               <div style={{ fontSize: 28, fontWeight: 900, color: '#C9A0A0', fontFamily: 'Barlow Condensed, sans-serif' }}>2026 HONORED LEGENDS</div>
               <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', marginTop: 6 }}>Washington Classic Memorial Ceremony</div>
               <button
-                onClick={() => dispatch({ type: 'TOGGLE_CEREMONY' })}
+                onClick={function() { return dispatch({ type: 'TOGGLE_CEREMONY' }); }}
                 style={{ marginTop: 16, padding: '10px 24px', background: 'rgba(201,160,160,0.15)', border: '1px solid rgba(201,160,160,0.35)', borderRadius: 8, color: '#C9A0A0', fontWeight: 900, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 8 }}
               >
                 <Flame size={14} /> Trigger Broadcast Ceremony
               </button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
-              {ceremony2026.map(legend => (
+              {ceremony2026.map(function(legend) { return (
                 <LegendCard
                   key={legend.id}
                   legend={legend}
                   localExtra={state.localCandles[legend.id] || 0}
-                  onLightCandle={id => dispatch({ type: 'LIGHT_CANDLE', id })}
+                  onLightCandle={function(id) { return dispatch({ type: 'LIGHT_CANDLE', id }); }}
                   isCeremony={true}
                 />
-              ))}
+              ); })}
             </div>
           </div>
         )}
@@ -251,7 +253,7 @@ export default function FallenLegendsPage() {
                 <div style={{ fontSize: 48 }}>🕯</div>
                 <div style={{ fontSize: 22, fontWeight: 900, color: '#C9A0A0', fontFamily: 'Barlow Condensed, sans-serif', marginTop: 12 }}>Nomination Submitted</div>
                 <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', marginTop: 8 }}>The community admin will review your submission.</div>
-                <button onClick={() => dispatch({ type: 'SET_TAB', payload: 'wall' })} style={{ marginTop: 20, padding: '10px 24px', background: 'rgba(201,160,160,0.15)', border: '1px solid rgba(201,160,160,0.3)', borderRadius: 8, color: '#C9A0A0', fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 14 }}>
+                <button onClick={function() { return dispatch({ type: 'SET_TAB', payload: 'wall' }); }} style={{ marginTop: 20, padding: '10px 24px', background: 'rgba(201,160,160,0.15)', border: '1px solid rgba(201,160,160,0.3)', borderRadius: 8, color: '#C9A0A0', fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 14 }}>
                   View Memorial Wall
                 </button>
               </div>
@@ -265,13 +267,13 @@ export default function FallenLegendsPage() {
                   { key: 'region', label: 'Region *', placeholder: 'e.g. Pacific Northwest', max: 100 },
                   { key: 'quote', label: 'Signature Quote', placeholder: 'Their most memorable words...', max: 300 },
                   { key: 'tribute', label: 'Your Tribute Message', placeholder: 'Share a memory or tribute...', max: 500 },
-                ].map(field => (
+                ].map(function(field) { return (
                   <div key={field.key} style={{ marginBottom: 14 }}>
                     <label style={{ display: 'block', fontSize: 11, color: 'rgba(255,255,255,0.5)', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.1em', marginBottom: 6 }}>{field.label}</label>
                     {field.key === 'tribute' || field.key === 'quote' ? (
                       <textarea
                         value={state.form[field.key]}
-                        onChange={e => dispatch({ type: 'SET_FORM', key: field.key, value: e.target.value })}
+                        onChange={function(e) { return dispatch({ type: 'SET_FORM', key: field.key, value: e.target.value }); }}
                         placeholder={field.placeholder}
                         maxLength={field.max}
                         rows={3}
@@ -280,14 +282,14 @@ export default function FallenLegendsPage() {
                     ) : (
                       <input
                         value={state.form[field.key]}
-                        onChange={e => dispatch({ type: 'SET_FORM', key: field.key, value: e.target.value })}
+                        onChange={function(e) { return dispatch({ type: 'SET_FORM', key: field.key, value: e.target.value }); }}
                         placeholder={field.placeholder}
                         maxLength={field.max}
                         style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '10px 12px', color: '#fff', fontSize: 14, outline: 'none', boxSizing: 'border-box' }}
                       />
                     )}
                   </div>
-                ))}
+                ); })}
                 <button
                   onClick={handleSubmit}
                   disabled={state.submitting || !state.form.name || !state.form.years || !state.form.region}

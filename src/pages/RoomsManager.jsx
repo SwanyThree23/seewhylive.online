@@ -64,7 +64,7 @@ function formatBytes(bytes) {
 function Toggle({ value, onChange, color }) {
   return (
     <button
-      onClick={() => onChange(!value)}
+      onClick={function() { return onChange(!value); }}
       style={{
         width: 42, height: 22, borderRadius: 11, border: 'none', cursor: 'pointer',
         background: value ? (color || GOLD) : 'rgba(255,255,255,0.12)',
@@ -112,15 +112,15 @@ export default function RoomsManager() {
   var recTimerRef = useRef(null);
   var recBytesRef = useRef(0);
 
-  useEffect(() => {
+  useEffect(function() {
     var style = document.createElement('style');
     style.textContent = GLOBAL_CSS;
     document.head.appendChild(style);
-    return () => document.head.removeChild(style);
+    return function() { return document.head.removeChild(style); };
   }, []);
 
   // MediaMTX status poll (every 15s)
-  useEffect(() => {
+  useEffect(function() {
     async function fetchMtx() {
       try {
         var res = await fetch(`${MEDIAMTX_API}/v3/paths/list`, { signal: AbortSignal.timeout(5000) });
@@ -129,15 +129,15 @@ export default function RoomsManager() {
     }
     fetchMtx();
     var id = setInterval(fetchMtx, 15000);
-    return () => clearInterval(id);
+    return function() { return clearInterval(id); };
   }, []);
 
   function startRecording() {
     setRecording(true);
     setRecSecs(0);
     recBytesRef.current = 0;
-    recTimerRef.current = setInterval(() => {
-      setRecSecs(s => s + 1);
+    recTimerRef.current = setInterval(function() {
+      setRecSecs(function(s) { return s + 1; });
       recBytesRef.current += 375000; // fixed 3 Mbps estimate; real size comes from MediaRecorder.ondataavailable
     }, 1000);
   }
@@ -148,22 +148,24 @@ export default function RoomsManager() {
     var durationSecs = recSecs;
     if (durationSecs > 0) {
       var now = new Date();
-      setRecordings(prev => [...prev, {
-        id: Date.now(),
-        name: `Recording ${now.toLocaleTimeString()}`,
-        duration: formatTime(durationSecs),
-        size: formatBytes(recBytesRef.current),
-        date: now.toLocaleDateString(),
-        room: (selectedRoom && selectedRoom.name) || 'Unknown Room',
-      }]);
+      setRecordings(function(prev) {
+        return prev.concat([{
+          id: Date.now(),
+          name: 'Recording ' + now.toLocaleTimeString(),
+          duration: formatTime(durationSecs),
+          size: formatBytes(recBytesRef.current),
+          date: now.toLocaleDateString(),
+          room: (selectedRoom && selectedRoom.name) || 'Unknown Room',
+        }]);
+      });
     }
     setRecSecs(0);
   }
 
-  useEffect(() => { return () => clearInterval(recTimerRef.current); }, []);
+  useEffect(function() { return function() { return clearInterval(recTimerRef.current); }; }, []);
 
   function toggleDest(key) {
-    setDestinations(prev => ({ ...prev, [key]: !prev[key] }));
+    setDestinations(function(prev) { return ({ ...prev, [key]: !prev[key] }); });
   }
 
   var TABS = [
@@ -187,10 +189,10 @@ export default function RoomsManager() {
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 0, borderBottom: `1px solid ${SLATE}`, background: BG2, flexShrink: 0, overflowX: 'auto' }}>
-        {TABS.map(tab => (
+        {TABS.map(function(tab) { return (
           <button
             key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
+            onClick={function() { return setActiveTab(tab.key); }}
             style={{
               ...T, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em',
               padding: '12px 20px', border: 'none', cursor: 'pointer',
@@ -201,7 +203,7 @@ export default function RoomsManager() {
           >
             {tab.label}
           </button>
-        ))}
+        ); })}
       </div>
 
       <div style={{ flex: 1, padding: 16, overflowY: 'auto' }}>
@@ -209,12 +211,12 @@ export default function RoomsManager() {
         {/* ── ROOMS TAB ── */}
         {activeTab === 'rooms' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {rooms.map(room => (
+            {rooms.map(function(room) { return (
               <div key={room.id} className="room-card" style={{
                 background: BG2, border: `1px solid ${(selectedRoom && selectedRoom.id) === room.id ? GOLD : 'rgba(212,175,55,0.1)'}`,
                 borderRadius: 14, padding: '14px 16px', cursor: 'pointer',
                 transition: 'border-color 0.15s',
-              }} onClick={() => setSelectedRoom(room)}>
+              }} onClick={function() { return setSelectedRoom(room); }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
@@ -234,7 +236,7 @@ export default function RoomsManager() {
                   </div>
                 </div>
               </div>
-            ))}
+            ); })}
           </div>
         )}
 
@@ -271,7 +273,7 @@ export default function RoomsManager() {
             <div style={{ background: BG2, border: `1px solid rgba(212,175,55,0.12)`, borderRadius: 14, padding: '16px' }}>
               <div style={{ ...T, fontSize: 13, fontWeight: 700, color: TEXTM, letterSpacing: '0.1em', marginBottom: 14 }}>MULTI-DESTINATION STREAMING</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {DESTINATIONS.map(dest => (
+                {DESTINATIONS.map(function(dest) { return (
                   <div key={dest.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: 'rgba(255,255,255,0.04)', border: `1px solid ${destinations[dest.key] ? dest.color + '44' : 'rgba(255,255,255,0.08)'}`, borderRadius: 10 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div style={{ width: 32, height: 32, borderRadius: 8, background: dest.color + '22', border: `1px solid ${dest.color}44`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: dest.color, fontSize: 14, fontWeight: 700 }}>{dest.icon}</div>
@@ -280,9 +282,9 @@ export default function RoomsManager() {
                         <div style={{ ...MONO, fontSize: 9, color: destinations[dest.key] ? GREEN : TEXTM }}>{destinations[dest.key] ? 'STREAMING' : 'OFF'}</div>
                       </div>
                     </div>
-                    <Toggle value={destinations[dest.key]} onChange={() => toggleDest(dest.key)} color={dest.color} />
+                    <Toggle value={destinations[dest.key]} onChange={function() { return toggleDest(dest.key); }} color={dest.color} />
                   </div>
-                ))}
+                ); })}
               </div>
               <div style={{ ...MONO, fontSize: 9, color: TEXTM, letterSpacing: '0.06em', marginTop: 12 }}>
                 Configure RTMP keys in Stream Setup. Multi-stream via MediaMTX fanout.
@@ -337,7 +339,7 @@ export default function RoomsManager() {
                 <div style={{ ...T, fontSize: 18, fontWeight: 700, color: TEXTD, marginBottom: 8 }}>No recordings yet</div>
                 <div style={{ ...MONO, fontSize: 11, color: TEXTM }}>Start a recording from the Stream tab</div>
               </div>
-            ) : recordings.map(rec => (
+            ) : recordings.map(function(rec) { return (
               <div key={rec.id} style={{ background: BG2, border: '1px solid rgba(212,175,55,0.12)', borderRadius: 12, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                 <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(128,0,32,0.2)', border: '1px solid rgba(128,0,32,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>📹</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -345,13 +347,13 @@ export default function RoomsManager() {
                   <div style={{ ...MONO, fontSize: 10, color: TEXTM }}>{rec.room} · {rec.duration} · {rec.size} · {rec.date}</div>
                 </div>
                 <button
-                  onClick={() => setRecordings(prev => prev.filter(r => r.id !== rec.id))}
+                  onClick={function() { return setRecordings(function(prev) { return prev.filter(function(r) { return r.id !== rec.id; }); }); }}
                   style={{ ...MONO, fontSize: 10, color: RED, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 6, padding: '5px 12px', cursor: 'pointer', letterSpacing: '0.06em' }}
                 >
                   DELETE
                 </button>
               </div>
-            ))}
+            ); })}
           </div>
         )}
 
@@ -387,12 +389,12 @@ export default function RoomsManager() {
                 { label: 'HLS Playback', value: 'https://seewhylive.online:8888/live/index.m3u8' },
                 { label: 'VPS Health', value: 'https://srv1581658.hstgr.cloud:3001/api/health' },
                 { label: 'VDO.Ninja Room', value: VDO_ROOM },
-              ].map(item => (
+              ].map(function(item) { return (
                 <div key={item.label} style={{ marginBottom: 10 }}>
                   <div style={{ ...MONO, fontSize: 9, color: TEXTM, letterSpacing: '0.1em', marginBottom: 4 }}>{item.label}</div>
                   <div style={{ ...MONO, fontSize: 11, color: TEXTD, background: 'rgba(0,0,0,0.3)', borderRadius: 6, padding: '8px 10px', wordBreak: 'break-all' }}>{item.value}</div>
                 </div>
-              ))}
+              ); })}
             </div>
           </div>
         )}

@@ -37,11 +37,11 @@ function SelectRow({ icon: Icon, value, onChange, options, label }) {
       </span>
       <select
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={function(e) { return onChange(e.target.value); }}
         className="w-full rounded-xl"
         style={{ minHeight: 44, background: C.surface, border: `1px solid ${C.line}`, color: C.text, fontFamily: FONT, padding: '0 12px' }}
       >
-        {options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+        {options.map(function(o) { return <option key={o.id} value={o.id}>{o.label}</option>; })}
       </select>
     </label>
   );
@@ -54,22 +54,22 @@ export default function RecordingsLibrary() {
   var [editing, setEditing] = useState(null);
   var qc = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
 
   var { data: categories = [] } = useQuery({
     queryKey: ['recording-categories', (user && user.id)],
     enabled: !!(user && user.id),
-    queryFn: async () => {
+    queryFn: async function() {
       var res = await base44.entities.StreamRecording.filter({ creator_id: user.id }, { limit: 200 });
       var list = res.items || res || [];
-      return [...new Set(list.map(r => r.category).filter(Boolean))];
+      return [...new Set(list.map(function(r) { return r.category; }).filter(Boolean))];
     },
   });
 
   var { data: recordings = [], isLoading } = useQuery({
     queryKey: ['recordings', (user && user.id), dateRange, category, sort],
     enabled: !!(user && user.id),
-    queryFn: async () => {
+    queryFn: async function() {
       var query = { creator_id: user.id };
       if (category !== 'all') query.category = category;
       if (dateRange !== 'all') {
@@ -77,14 +77,14 @@ export default function RecordingsLibrary() {
         since.setDate(since.getDate() - Number(dateRange));
         query.recorded_at = { $gte: since.toISOString() };
       }
-      var sortValue = (SORTS.find(s => s.id === sort) && SORTS.find(s => s.id === sort).value) || '-recorded_at';
+      var sortValue = (SORTS.find(function(s) { return s.id === sort; }) && SORTS.find(function(s) { return s.id === sort; }).value) || '-recorded_at';
       var res = await base44.entities.StreamRecording.filter(query, { sort: sortValue, limit: 60 });
       return res.items || res || [];
     },
   });
 
   var categoryOptions = useMemo(
-    () => [{ id: 'all', label: 'All categories' }, ...categories.map(c => ({ id: c, label: c }))],
+    function() { return [{ id: 'all', label: 'All categories' }, ...categories.map(function(c) { return ({ id: c, label: c }); })]; },
     [categories],
   );
 
@@ -123,7 +123,7 @@ export default function RecordingsLibrary() {
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {recordings.map(rec => (
+        {recordings.map(function(rec) { return (
           <div key={rec.id} className="rounded-2xl overflow-hidden" style={{ background: C.card, border: `1px solid ${C.line}` }}>
             <div className="relative" style={{ height: 130, background: `linear-gradient(135deg, ${C.accent}22, ${C.surface})` }}>
               {rec.thumbnail_url ? (
@@ -156,7 +156,7 @@ export default function RecordingsLibrary() {
                 <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{rec.views || 0}</span>
               </div>
               <button
-                onClick={() => setEditing(rec)}
+                onClick={function() { return setEditing(rec); }}
                 className="mt-3 w-full rounded-xl flex items-center justify-center gap-1.5 text-xs font-black uppercase tracking-wide"
                 style={{ minHeight: 44, background: 'rgba(255,184,0,0.12)', border: `1px solid ${C.gold}44`, color: C.gold, fontFamily: FONT }}
               >
@@ -164,14 +164,14 @@ export default function RecordingsLibrary() {
               </button>
             </div>
           </div>
-        ))}
+        ); })}
       </div>
 
       {editing && (
         <RecordingTrimEditor
           recording={editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
+          onClose={function() { return setEditing(null); }}
+          onSaved={function() {
             qc.invalidateQueries({ queryKey: ['recordings'] });
             qc.invalidateQueries({ queryKey: ['clips'] });
           }}

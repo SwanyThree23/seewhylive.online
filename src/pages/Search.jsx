@@ -55,21 +55,21 @@ var DRAMA_SERIES = [
 function useDebounce(value, delay = 300) {
   var [debounced, setDebounced] = useState(value);
 
-  useEffect(() => {
-    var t = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(t);
+  useEffect(function() {
+    var t = setTimeout(function() { return setDebounced(value); }, delay);
+    return function() { return clearTimeout(t); };
   }, [value, delay]);
   return debounced;
 }
 
 function CreatorResult({ creator }) {
-  var initials = (name) => (name || '?').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  var initials = function(name) { return (name || '?'); }.split(' ').map(function(w) { return w[0]; }).join('').toUpperCase().slice(0, 2);
   return (
     <Link to={createPageUrl('CreatorPublicProfile') + `?id=${creator.id}`}>
       <div className="flex items-center gap-3 p-3 rounded-xl transition-all"
         style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(255,255,255,0.05)' }}
-        onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(212,175,55,0.2)'}
-        onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)'}>
+        onMouseEnter={function(e) { return e.currentTarget.style.borderColor = 'rgba(212,175,55,0.2)'; }}
+        onMouseLeave={function(e) { return e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)'; }}>
         <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 font-black text-sm"
           style={{
             background: creator.avatar_url ? undefined : `linear-gradient(135deg, ${CRIMSON}, ${GOLD})`,
@@ -112,8 +112,8 @@ function TrendingChip({ label, onClick }) {
     <button onClick={onClick}
       className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-black transition-all"
       style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.6)', ...T }}
-      onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(212,175,55,0.25)'; e.currentTarget.style.color = GOLD; }}
-      onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = 'rgba(255,255,255,0.6)'; }}>
+      onMouseEnter={function(e) { e.currentTarget.style.borderColor = 'rgba(212,175,55,0.25)'; e.currentTarget.style.color = GOLD; }}
+      onMouseLeave={function(e) { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = 'rgba(255,255,255,0.6)'; }}>
       {label}
     </button>
   );
@@ -122,42 +122,42 @@ function TrendingChip({ label, onClick }) {
 var TRENDING_TAGS = ['🎵 Music', '🎮 Gaming', '💬 Talk Show', '🏋️ Fitness', '🎨 Art', '🍳 Cooking', '📱 Tech', '⚽ Sports'];
 
 export default function SearchPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var [query, setQuery]     = useState('');
   var [activeTab, setActiveTab] = useState('rooms');
   var [debouncedQuery, setDebouncedQuery] = useState('');
-  var [recentSearches, setRecentSearches] = useState(() => { try { return JSON.parse(localStorage.getItem('sw_recent_searches') || '[]'); } catch { return []; } });
+  var [recentSearches, setRecentSearches] = useState(function() { try { return JSON.parse(localStorage.getItem('sw_recent_searches') || '[]'); } catch { return []; } });
   var inputRef = useRef(null);
 
-  useEffect(() => { var t = setTimeout(() => setDebouncedQuery(query), 300); return () => clearTimeout(t); }, [query]);
+  useEffect(function() { var t = setTimeout(function() { return setDebouncedQuery(query); }, 300); return function() { return clearTimeout(t); }; }, [query]);
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['search-rooms'],
-    queryFn: () => base44.entities.Room.list('-created_date', 100),
+    queryFn: function() { return base44.entities.Room.list('-created_date', 100); },
   });
 
   var { data: communities = [] } = useQuery({
     queryKey: ['search-communities'],
-    queryFn: () => base44.entities.Community.list('-member_count', 60),
+    queryFn: function() { return base44.entities.Community.list('-member_count', 60); },
   });
 
   var { data: challenges = [] } = useQuery({
     queryKey: ['search-challenges'],
-    queryFn: () => base44.entities.Challenge.list('-created_date', 60),
+    queryFn: function() { return base44.entities.Challenge.list('-created_date', 60); },
   });
 
   var { data: creators = [] } = useQuery({
     queryKey: ['search-creators'],
-    queryFn: () => base44.entities.CreatorProfile.list('-follower_count', 80),
+    queryFn: function() { return base44.entities.CreatorProfile.list('-follower_count', 80); },
   });
 
   var { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (currentUser && currentUser.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (currentUser && currentUser.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (currentUser && currentUser.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(currentUser && currentUser.id),
     refetchInterval: 30000,
   });
@@ -165,12 +165,12 @@ export default function SearchPage() {
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (currentUser && currentUser.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (currentUser && currentUser.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(currentUser && currentUser.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
-  var liveRooms = rooms.filter(r => r.status === 'live');
+  var liveRooms = rooms.filter(function(r) { return r.status === 'live'; });
 
   var q = debouncedQuery.toLowerCase().trim();
 
@@ -206,7 +206,7 @@ export default function SearchPage() {
 
   function saveSearch(term) {
     if (!term.trim()) return;
-    var next = [term, ...recentSearches.filter(s => s !== term)].slice(0, 8);
+    var next = [term, ...recentSearches.filter(function(s) { return s !== term; })].slice(0, 8);
     setRecentSearches(next);
     localStorage.setItem('sw_recent_searches', JSON.stringify(next));
   }
@@ -245,14 +245,14 @@ export default function SearchPage() {
           <input
             ref={inputRef}
             value={query}
-            onChange={e => setQuery(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && saveSearch(query)}
+            onChange={function(e) { return setQuery(e.target.value); }}
+            onKeyDown={function(e) { return e.key === 'Enter' && saveSearch(query); }}
             placeholder="Search streams, creators, communities…"
             className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/25"
             style={T}
           />
           {query && (
-            <button onClick={() => setQuery('')}
+            <button onClick={function() { return setQuery(''); }}
               className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
               style={{ background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)' }}>
               <X className="w-3.5 h-3.5" />
@@ -262,8 +262,8 @@ export default function SearchPage() {
 
         {/* Tab pills */}
         <div className="flex gap-1.5 px-4 pb-2.5 overflow-x-auto scrollbar-hide">
-          {TABS.map(tab => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+          {TABS.map(function(tab) { return (
+            <button key={tab.id} onClick={function() { return setActiveTab(tab.id); }}
               className="flex items-center gap-1 px-3 py-1.5 rounded-full shrink-0 font-black uppercase text-[10px] border transition-all"
               style={{
                 ...T,
@@ -277,7 +277,7 @@ export default function SearchPage() {
                 <span className="ml-0.5 opacity-60">({counts[tab.id]})</span>
               )}
             </button>
-          ))}
+          ); })}
         </div>
       </div>
 
@@ -298,9 +298,9 @@ export default function SearchPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {TRENDING_TAGS.map(tag => (
-                    <TrendingChip key={tag} label={tag} onClick={() => handleChipClick(tag)} />
-                  ))}
+                  {TRENDING_TAGS.map(function(tag) { return (
+                    <TrendingChip key={tag} label={tag} onClick={function() { return handleChipClick(tag); }} />
+                  ); })}
                 </div>
               </div>
 
@@ -321,14 +321,14 @@ export default function SearchPage() {
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {recentSearches.map(s => (
+                    {recentSearches.map(function(s) { return (
                       <button key={s}
-                        onClick={() => { setQuery(s); setActiveTab('rooms'); }}
+                        onClick={function() { setQuery(s); setActiveTab('rooms'); }}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-black"
                         style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.5)', ...T }}>
                         <Clock className="w-3 h-3" /> {s}
                       </button>
-                    ))}
+                    ); })}
                   </div>
                 </div>
               )}
@@ -346,7 +346,7 @@ export default function SearchPage() {
                   <p className="font-black text-sm text-white" style={T}>{filteredLive.length} live right now</p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filteredLive.map(room => <RoomCard key={room.id} room={room} />)}
+                  {filteredLive.map(function(room) { return <RoomCard key={room.id} room={room} />; })}
                 </div>
               </div>
         )}
@@ -356,7 +356,7 @@ export default function SearchPage() {
           filteredRooms.length === 0
             ? <EmptyState icon={Radio} label="No rooms found" sublabel={q ? `No results for "${q}"` : ''} />
             : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredRooms.slice(0, 30).map(room => <RoomCard key={room.id} room={room} />)}
+                {filteredRooms.slice(0, 30).map(function(room) { return <RoomCard key={room.id} room={room} />; })}
               </div>
         )}
 
@@ -365,11 +365,11 @@ export default function SearchPage() {
           filteredCreators.length === 0
             ? <EmptyState icon={User} label="No creators found" sublabel={q ? `No results for "${q}"` : ''} />
             : <div className="space-y-2">
-                {filteredCreators.slice(0, 30).map(c => (
+                {filteredCreators.slice(0, 30).map(function(c) { return (
                   <motion.div key={c.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
                     <CreatorResult creator={c} />
                   </motion.div>
-                ))}
+                ); })}
               </div>
         )}
 
@@ -378,7 +378,7 @@ export default function SearchPage() {
           filteredCommunities.length === 0
             ? <EmptyState icon={Users} label="No communities found" />
             : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredCommunities.map(c => <CommunityCard key={c.id} community={c} isMember={false} />)}
+                {filteredCommunities.map(function(c) { return <CommunityCard key={c.id} community={c} isMember={false} />; })}
               </div>
         )}
 
@@ -387,7 +387,7 @@ export default function SearchPage() {
           filteredChallenges.length === 0
             ? <EmptyState icon={Trophy} label="No challenges found" />
             : <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredChallenges.map(ch => <ChallengeCard key={ch.id} challenge={ch} />)}
+                {filteredChallenges.map(function(ch) { return <ChallengeCard key={ch.id} challenge={ch} />; })}
               </div>
         )}
 

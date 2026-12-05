@@ -130,7 +130,7 @@ var FEATURES = [
 ];
 
 export default function PlatformShowcase() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var [selected, setSelected] = useState(0);
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
@@ -166,10 +166,10 @@ export default function PlatformShowcase() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Feature Selector */}
           <div className="md:col-span-1 space-y-2">
-            {FEATURES.map((feat, idx) => (
+            {FEATURES.map(function(feat, idx) { return (
               <motion.button
                 key={feat.id}
-                onClick={() => setSelected(idx)}
+                onClick={function() { return setSelected(idx); }}
                 whileHover={{ x: 4 }}
                 whileTap={{ scale: 0.98 }}
                 className="w-full text-left p-3 rounded-lg transition-all"
@@ -187,7 +187,7 @@ export default function PlatformShowcase() {
                   {selected === idx && <ChevronRight className="w-4 h-4" style={{ color: feat.color }} />}
                 </div>
               </motion.button>
-            ))}
+            ); })}
           </div>
 
           {/* Feature Detail */}
@@ -222,7 +222,7 @@ export default function PlatformShowcase() {
                   <p className="text-xs font-bold text-white/50 uppercase" style={{ fontFamily: 'Barlow Condensed, sans-serif' }}>
                     Key Features
                   </p>
-                  {feature.highlights.map((highlight, idx) => (
+                  {feature.highlights.map(function(highlight, idx) { return (
                     <motion.div
                       key={idx}
                       initial={{ opacity: 0, x: -10 }}
@@ -233,7 +233,7 @@ export default function PlatformShowcase() {
                       <Zap className="w-4 h-4" style={{ color: feature.color }} />
                       <span style={{ color: feature.color }}>{highlight}</span>
                     </motion.div>
-                  ))}
+                  ); })}
                 </div>
 
                 {/* CTA */}
@@ -263,7 +263,7 @@ export default function PlatformShowcase() {
             { label: 'Real-time Notifications', value: '<1s', icon: '⚡' },
             { label: 'Languages Supported', value: '50+', icon: '🌍' },
             { label: 'AI-Powered Tools', value: '5+', icon: '🤖' },
-          ].map((stat, idx) => (
+          ].map(function(stat, idx) { return (
             <motion.div
               key={idx}
               initial={{ opacity: 0, y: 20 }}
@@ -278,7 +278,7 @@ export default function PlatformShowcase() {
               </p>
               <p className="text-xs text-white/60">{stat.label}</p>
             </motion.div>
-          ))}
+          ); })}
         </div>
       </div>
 

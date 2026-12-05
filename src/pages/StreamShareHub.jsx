@@ -37,7 +37,7 @@ var PLATFORMS = [
     label: 'X / Twitter',
     bg: '#000',
     icon: '𝕏',
-    getUrl: (url, title) => `https://twitter.com/intent/tweet?text=${encodeURIComponent(`🔴 ${title} — Watch live: ${url} #SeeWhyLIVE`)}`,
+    getUrl: function(url, title) { return 'https://twitter.com/intent/tweet?text=' + encodeURIComponent('🔴 ' + title + ' — Watch live: ' + url + ' #SeeWhyLIVE'); },
     note: 'Tweet embeds as a preview card with native playback',
   },
   {
@@ -45,7 +45,7 @@ var PLATFORMS = [
     label: 'Facebook',
     bg: '#1877F2',
     icon: 'f',
-    getUrl: (url) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
+    getUrl: function(url) { return `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`; },
     note: 'Shares to Feed, Groups, or Stories',
   },
   {
@@ -53,7 +53,7 @@ var PLATFORMS = [
     label: 'WhatsApp',
     bg: '#25D366',
     icon: '💬',
-    getUrl: (url, title) => `https://wa.me/?text=${encodeURIComponent(`🔴 *${title}* — Watch live now: ${url}`)}`,
+    getUrl: function(url, title) { return 'https://wa.me/?text=' + encodeURIComponent('🔴 *' + title + '* — Watch live now: ' + url); },
     note: 'Link preview appears in chat and Status',
   },
   {
@@ -61,8 +61,8 @@ var PLATFORMS = [
     label: 'Discord',
     bg: '#5865F2',
     icon: '🎮',
-    getUrl: (url, title) => `https://discord.com/channels/@me?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`,
-    action: (url, title, setCopied) => {
+    getUrl: function(url, title) { return `https://discord.com/channels/@me?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`; },
+    action: function(url, title, setCopied) {
       navigator.clipboard.writeText(`🔴 **${title}** — Watch live: ${url}`);
       setCopied('discord');
     },
@@ -73,7 +73,7 @@ var PLATFORMS = [
     label: 'Telegram',
     bg: '#2AABEE',
     icon: '✈️',
-    getUrl: (url, title) => `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(`🔴 ${title}`)}`,
+    getUrl: function(url, title) { return `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(`🔴 ${title}`)}`; },
     note: 'Link preview in channels and DMs',
   },
   {
@@ -81,7 +81,7 @@ var PLATFORMS = [
     label: 'LinkedIn',
     bg: '#0A66C2',
     icon: 'in',
-    getUrl: (url) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`,
+    getUrl: function(url) { return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`; },
     note: 'Post to your feed or a company page',
   },
   {
@@ -89,7 +89,7 @@ var PLATFORMS = [
     label: 'Instagram',
     bg: 'linear-gradient(135deg, #f09433,#e6683c,#dc2743,#cc2366,#bc1888)',
     icon: '📸',
-    action: (url, title, setCopied) => {
+    action: function(url, title, setCopied) {
       navigator.clipboard.writeText(url);
       setCopied('instagram');
     },
@@ -100,7 +100,7 @@ var PLATFORMS = [
     label: 'TikTok',
     bg: '#010101',
     icon: '♪',
-    action: (url, title, setCopied) => {
+    action: function(url, title, setCopied) {
       navigator.clipboard.writeText(`${title} — Watch live: ${url}`);
       setCopied('tiktok');
     },
@@ -112,7 +112,7 @@ var PLATFORMS = [
     bg: '#FFFC00',
     textColor: '#000',
     icon: '👻',
-    getUrl: (url) => `https://www.snapchat.com/scan?attachmentUrl=${encodeURIComponent(url)}`,
+    getUrl: function(url) { return `https://www.snapchat.com/scan?attachmentUrl=${encodeURIComponent(url)}`; },
     note: 'Add as a Snap attachment or story swipe-up link',
   },
 ];
@@ -130,9 +130,9 @@ function buildEmbedCode(roomId) {
 function CopyButton({ text, label = 'COPY', successLabel = 'COPIED ✓', style: s = {} }) {
   var [copied, setCopied] = useState(false);
   function copy() {
-    navigator.clipboard.writeText(text).then(() => {
+    navigator.clipboard.writeText(text).then(function() {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(function() { return setCopied(false); }, 2000);
     });
   }
   return (
@@ -170,7 +170,7 @@ function QRPreview({ url }) {
 
 export default function StreamShareHub() {
   var [searchParams] = useSearchParams();
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var roomId = searchParams.get('id');
 
   var [room, setRoom]         = useState(null);
@@ -178,26 +178,26 @@ export default function StreamShareHub() {
   var [copiedKey, setCopied]  = useState(null);
   var [activeSection, setActiveSection] = useState('share'); // share | embed | qr | flywheel
 
-  useEffect(() => {
+  useEffect(function() {
     var style = document.createElement('style');
     style.textContent = GLOBAL_CSS;
     document.head.appendChild(style);
-    return () => document.head.removeChild(style);
+    return function() { return document.head.removeChild(style); };
   }, []);
 
-  useEffect(() => {
+  useEffect(function() {
     if (!roomId) { setLoading(false); return; }
     base44.entities.Room.filter({ id: roomId })
-      .then(rooms => { if ((rooms && rooms.length)) setRoom(rooms[0]); })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .then(function(rooms) { if ((rooms && rooms.length)) setRoom(rooms[0]); })
+      .catch(function() {})
+      .finally(function() { return setLoading(false); });
   }, [roomId]);
 
   // Auto-clear copied state
-  useEffect(() => {
+  useEffect(function() {
     if (!copiedKey) return;
-    var t = setTimeout(() => setCopied(null), 2500);
-    return () => clearTimeout(t);
+    var t = setTimeout(function() { return setCopied(null); }, 2500);
+    return function() { return clearTimeout(t); };
   }, [copiedKey]);
 
   var watchUrl  = roomId ? buildWatchUrl(roomId) : window.location.href;
@@ -259,10 +259,10 @@ export default function StreamShareHub() {
 
       {/* Section tabs */}
       <div style={{ display: 'flex', gap: 0, borderBottom: `1px solid ${SLATE}`, background: BG2, flexShrink: 0, overflowX: 'auto' }}>
-        {TABS.map(tab => (
+        {TABS.map(function(tab) { return (
           <button
             key={tab.key}
-            onClick={() => setActiveSection(tab.key)}
+            onClick={function() { return setActiveSection(tab.key); }}
             style={{
               ...T, fontSize: 13, fontWeight: 700, letterSpacing: '0.05em',
               padding: '11px 18px', border: 'none', cursor: 'pointer',
@@ -273,7 +273,7 @@ export default function StreamShareHub() {
           >
             {tab.label}
           </button>
-        ))}
+        ); })}
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
@@ -284,10 +284,10 @@ export default function StreamShareHub() {
             <div style={{ ...MONO, fontSize: 9, color: TEXTM, letterSpacing: '0.12em', marginBottom: 4 }}>
               SELECT PLATFORM — stream link auto-formats for each
             </div>
-            {PLATFORMS.map(platform => (
+            {PLATFORMS.map(function(platform) { return (
               <button
                 key={platform.key}
-                onClick={() => handlePlatform(platform)}
+                onClick={function() { return handlePlatform(platform); }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 12,
                   background: BG2, border: `1px solid ${copiedKey === platform.key ? GOLD : 'rgba(255,255,255,0.08)'}`,
@@ -317,7 +317,7 @@ export default function StreamShareHub() {
                   {platform.action ? 'COPY' : 'SHARE ↗'}
                 </span>
               </button>
-            ))}
+            ); })}
           </div>
         )}
 
@@ -370,12 +370,12 @@ export default function StreamShareHub() {
                 { platform: 'Facebook', tip: 'Share the watch link to Feed/Groups. For Pages, paste embed code in a website tab.' },
                 { platform: 'Instagram', tip: 'No web embed — add watch link to bio, then use a Story sticker with link.' },
                 { platform: 'Websites / Blogs', tip: 'Paste the iframe code directly into your HTML. Works in Squarespace, WordPress, Wix, and Webflow.' },
-              ].map(item => (
+              ].map(function(item) { return (
                 <div key={item.platform} style={{ marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid rgba(255,255,255,0.05)` }}>
                   <div style={{ ...T, fontSize: 14, fontWeight: 700, color: GOLD, marginBottom: 2 }}>{item.platform}</div>
                   <div style={{ ...MONO, fontSize: 10, color: TEXTD, lineHeight: 1.5 }}>{item.tip}</div>
                 </div>
-              ))}
+              ); })}
             </div>
           </div>
         )}
@@ -393,12 +393,12 @@ export default function StreamShareHub() {
             </div>
             <div style={{ background: BG2, border: `1px solid rgba(212,175,55,0.12)`, borderRadius: 14, padding: '14px 16px', maxWidth: 320, width: '100%' }}>
               <div style={{ ...T, fontSize: 14, fontWeight: 700, color: GOLD, marginBottom: 8 }}>Use Cases</div>
-              {['Show QR on a physical flyer or banner', 'Display QR on-screen between rounds', 'Add to email newsletters', 'Print on tournament brackets'].map(tip => (
+              {['Show QR on a physical flyer or banner', 'Display QR on-screen between rounds', 'Add to email newsletters', 'Print on tournament brackets'].map(function(tip) { return (
                 <div key={tip} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 8 }}>
                   <span style={{ color: GOLD, fontSize: 12 }}>✓</span>
                   <span style={{ ...MONO, fontSize: 10, color: TEXTD, lineHeight: 1.4 }}>{tip}</span>
                 </div>
-              ))}
+              ); })}
             </div>
           </div>
         )}
@@ -421,7 +421,7 @@ export default function StreamShareHub() {
               { step: '04', icon: '✨', title: 'Attribution Badge', desc: 'Every embed shows "▶ Powered by SeeWhy LIVE" in gold. Curious viewers click it to explore the platform.' },
               { step: '05', icon: '📲', title: 'New Creators Join', desc: 'Intrigued outsiders download SeeWhy LIVE to start their own streams — growing the network exponentially.' },
               { step: '06', icon: '💰', title: '90% Revenue Yours', desc: 'New viewers can subscribe, tip, or unlock PPV content directly from the embed — you keep 90% via Stripe Connect.' },
-            ].map(step => (
+            ].map(function(step) { return (
               <div key={step.step} style={{ background: BG2, border: `1px solid rgba(255,255,255,0.06)`, borderRadius: 12, padding: '14px 16px', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
                 <div style={{ ...MONO, fontSize: 11, color: GOLD, fontWeight: 700, letterSpacing: '0.08em', flexShrink: 0, paddingTop: 2 }}>{step.step}</div>
                 <div style={{ fontSize: 24, flexShrink: 0 }}>{step.icon}</div>
@@ -430,7 +430,7 @@ export default function StreamShareHub() {
                   <div style={{ ...MONO, fontSize: 10, color: TEXTD, lineHeight: 1.6 }}>{step.desc}</div>
                 </div>
               </div>
-            ))}
+            ); })}
 
             {/* Attribution badge preview */}
             <div style={{ background: BG2, border: `1px solid rgba(212,175,55,0.12)`, borderRadius: 14, padding: '14px 16px' }}>

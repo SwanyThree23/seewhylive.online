@@ -73,10 +73,10 @@ export default function ViewerDashboard() {
   var [notifFilter, setNotifFilter] = useState('all');
   var [reactEmoji, setReactEmoji] = useState(null);
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -84,49 +84,49 @@ export default function ViewerDashboard() {
 
   var { data: liveRooms = [] } = useQuery({
     queryKey: ['all-live-rooms'],
-    queryFn: () => base44.entities.Room.filter({ status: 'live' }, '-viewer_count', 20),
+    queryFn: function() { return base44.entities.Room.filter({ status: 'live' }, '-viewer_count', 20); },
     refetchInterval: 15000,
   });
 
   var { data: scheduledRooms = [] } = useQuery({
     queryKey: ['upcoming-rooms'],
-    queryFn: () => base44.entities.Room.filter({ status: 'scheduled' }, 'scheduled_start', 10),
+    queryFn: function() { return base44.entities.Room.filter({ status: 'scheduled' }, 'scheduled_start', 10); },
   });
 
   var { data: notifications = [] } = useQuery({
     queryKey: ['notifications', (user && user.id)],
-    queryFn: () => base44.entities.Notification.filter({ user_id: (user && user.id) }, '-created_date', 50),
+    queryFn: function() { return base44.entities.Notification.filter({ user_id: (user && user.id) }, '-created_date', 50); },
     enabled: !!user,
   });
 
   var { data: mySubscriptions = [] } = useQuery({
     queryKey: ['my-subs', (user && user.id)],
-    queryFn: () => base44.entities.Subscription.filter({ user_id: (user && user.id), status: 'active' }),
+    queryFn: function() { return base44.entities.Subscription.filter({ user_id: (user && user.id), status: 'active' }); },
     enabled: !!user,
     refetchInterval: 30000,
   });
 
   var { data: myClips = [] } = useQuery({
     queryKey: ['my-clips', (user && user.id)],
-    queryFn: () => base44.entities.StreamClip.filter({ clipped_by_id: (user && user.id) }, '-created_date', 10),
+    queryFn: function() { return base44.entities.StreamClip.filter({ clipped_by_id: (user && user.id) }, '-created_date', 10); },
     enabled: !!user,
   });
 
   var { data: recentVODs = [] } = useQuery({
     queryKey: ['recent-vods'],
-    queryFn: () => base44.entities.StreamRecording.list('-recorded_at', 12),
+    queryFn: function() { return base44.entities.StreamRecording.list('-recorded_at', 12); },
   });
 
-  useEffect(() => {
-    var unsub = base44.entities.Room.subscribe(() => {
+  useEffect(function() {
+    var unsub = base44.entities.Room.subscribe(function() {
       qc.invalidateQueries({ queryKey: ['all-live-rooms'] });
     });
     return unsub;
   }, [qc]);
 
-  useEffect(() => {
+  useEffect(function() {
     if (!user) return;
-    var unsub = base44.entities.Notification.subscribe((event) => {
+    var unsub = base44.entities.Notification.subscribe(function(event) {
       if ((event.data && event.data.user_id) === user.id) {
         qc.invalidateQueries({ queryKey: ['notifications', user.id] });
       }
@@ -135,20 +135,20 @@ export default function ViewerDashboard() {
   }, [user, qc]);
 
   var markAllRead = useMutation({
-    mutationFn: () => Promise.all(notifications.filter(n => !n.is_read).map(n => base44.entities.Notification.update(n.id, { is_read: true }))),
-    onError: () => toast.error('Failed to mark notifications as read.'),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
+    mutationFn: function() { return Promise.all(notifications.filter(function(n) { return !n.is_read; }).map(function(n) { return base44.entities.Notification.update(n.id, { is_read: true }); })); },
+    onError: function() { return toast.error('Failed to mark notifications as read.'); },
+    onSuccess: function() { return qc.invalidateQueries({ queryKey: ['notifications'] }); },
   });
 
-  var unreadCount = notifications.filter(n => !n.is_read).length;
-  var filteredNotifs = notifFilter === 'all' ? notifications : notifications.filter(n => {
+  var unreadCount = notifications.filter(function(n) { return !n.is_read; }).length;
+  var filteredNotifs = notifFilter === 'all' ? notifications : notifications.filter(function(n) {
     if (notifFilter === 'live') return n.type === 'room_invite';
     if (notifFilter === 'tips') return n.type === 'tip';
     if (notifFilter === 'system') return n.type === 'announcement' || n.type === 'moderation';
     return true;
   });
 
-  var getCountdown = (dateStr) => {
+  var getCountdown = function(dateStr) {
     var diff = new Date(dateStr) - new Date();
     if (diff <= 0) return 'Starting now';
     var h = Math.floor(diff / 3600000);
@@ -176,11 +176,11 @@ export default function ViewerDashboard() {
 
       {/* Tab bar */}
       <div className="flex border-b" style={{ borderColor: 'rgba(255,255,255,0.06)', background: 'rgba(8,11,24,0.8)' }}>
-        {TABS.map(tab => {
+        {TABS.map(function(tab) {
           var label = tab.id === 'notifications' && unreadCount > 0 ? `${tab.label} (${unreadCount})` : tab.label;
           var active = activeTab === tab.id;
           return (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+            <button key={tab.id} onClick={function() { return setActiveTab(tab.id); }}
               className="flex-1 py-2.5 text-[11px] font-black uppercase border-b-2 transition-all"
               style={{ ...T, color: active ? GOLD : 'rgba(255,255,255,0.35)', borderBottomColor: active ? GOLD : 'transparent', background: active ? 'rgba(212,175,55,0.05)' : 'transparent' }}>
               {label}
@@ -204,7 +204,7 @@ export default function ViewerDashboard() {
                 <p className="text-sm py-4" style={{ color: 'rgba(255,255,255,0.25)' }}>No one is live right now</p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {liveRooms.slice(0, 6).map((room, i) => (
+                  {liveRooms.slice(0, 6).map(function(room, i) { return (
                     <motion.div key={room.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
                       <DarkTile style={{ padding: 16 }}>
                         <div className="flex items-center gap-3">
@@ -229,7 +229,7 @@ export default function ViewerDashboard() {
                         </Link>
                       </DarkTile>
                     </motion.div>
-                  ))}
+                  ); })}
                 </div>
               )}
             </div>
@@ -239,7 +239,7 @@ export default function ViewerDashboard() {
               <h2 className="font-black text-white text-sm flex items-center gap-2" style={T}>
                 <Clock className="w-4 h-4" style={{ color: '#4A8A7A' }} /> Upcoming Streams
               </h2>
-              {scheduledRooms.slice(0, 4).map(room => (
+              {scheduledRooms.slice(0, 4).map(function(room) { return (
                 <div key={room.id} className="flex items-center gap-3 p-3 rounded-xl transition-all"
                   style={{ background: 'rgba(13,6,24,0.9)', border: '1px solid rgba(255,255,255,0.05)' }}>
                   <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'rgba(74,138,122,0.1)' }}>
@@ -251,14 +251,14 @@ export default function ViewerDashboard() {
                   </div>
                   <span className="text-[11px] font-black px-2 py-0.5 rounded-full shrink-0" style={{ background: 'rgba(74,138,122,0.1)', border: '1px solid rgba(74,138,122,0.2)', color: '#4A8A7A', ...T }}>Upcoming</span>
                 </div>
-              ))}
+              ); })}
             </div>
 
             {/* Recent VODs */}
             <div className="space-y-3">
               <h2 className="font-black text-white text-sm" style={T}>Recent Videos</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {recentVODs.slice(0, 6).map((vod, i) => (
+                {recentVODs.slice(0, 6).map(function(vod, i) { return (
                   <motion.div key={vod.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.05 }} className="group cursor-pointer">
                     <div className="relative rounded-xl overflow-hidden aspect-video mb-2" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.08)' }}>
                       <div className="absolute inset-0 flex items-center justify-center">
@@ -273,7 +273,7 @@ export default function ViewerDashboard() {
                     <p className="text-xs font-black line-clamp-1" style={{ color: 'rgba(255,255,255,0.8)', ...T }}>{vod.title}</p>
                     <p className="text-[10px] mt-0.5" style={{ color: 'rgba(255,255,255,0.35)' }}>{vod.views || 0} views</p>
                   </motion.div>
-                ))}
+                ); })}
               </div>
             </div>
           </>
@@ -299,7 +299,7 @@ export default function ViewerDashboard() {
               <p className="text-xs font-black uppercase mb-3" style={{ color: GOLD, ...T }}>Active Subscriptions</p>
               {mySubscriptions.length === 0
                 ? <p className="text-sm text-center py-4" style={{ color: 'rgba(255,255,255,0.25)' }}>No active subscriptions</p>
-                : mySubscriptions.map(s => (
+                : mySubscriptions.map(function(s) { return (
                   <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl mb-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
                     <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: 'rgba(212,175,55,0.15)' }}>
                       <Star className="w-4 h-4" style={{ color: '#7B5DA6' }} />
@@ -310,7 +310,7 @@ export default function ViewerDashboard() {
                     </div>
                     <span className="text-[11px] font-black px-2 py-0.5 rounded-full" style={{ background: 'rgba(109,191,126,0.1)', border: '1px solid rgba(109,191,126,0.2)', color: '#6DBF7E', ...T }}>Active</span>
                   </div>
-                ))
+                ); })
               }
             </DarkTile>
 
@@ -319,7 +319,7 @@ export default function ViewerDashboard() {
               <p className="text-xs font-black uppercase mb-3" style={{ color: '#7B5DA6', ...T }}>My Clips</p>
               {myClips.length === 0
                 ? <p className="text-sm text-center py-4" style={{ color: 'rgba(255,255,255,0.25)' }}>No clips yet — create one during a stream!</p>
-                : myClips.map(c => (
+                : myClips.map(function(c) { return (
                   <div key={c.id} className="flex items-center gap-3 p-3 rounded-xl mb-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
                     <div className="w-10 h-8 rounded-lg flex items-center justify-center shrink-0 text-sm" style={{ background: 'rgba(123,93,166,0.1)' }}>✂️</div>
                     <div className="flex-1 min-w-0">
@@ -327,7 +327,7 @@ export default function ViewerDashboard() {
                       <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.35)' }}>{c.duration_seconds}s · {c.view_count || 0} views</p>
                     </div>
                   </div>
-                ))
+                ); })
               }
             </DarkTile>
           </>
@@ -340,13 +340,13 @@ export default function ViewerDashboard() {
             <h2 className="font-black text-white text-sm flex items-center gap-2" style={T}>
               <TrendingUp className="w-4 h-4" style={{ color: GOLD }} /> Trending Streams
             </h2>
-            {liveRooms.slice(0, 8).map((room, i) => (
+            {liveRooms.slice(0, 8).map(function(room, i) { return (
               <motion.div key={room.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
                 <Link to={createPageUrl('LiveRoom') + `?id=${room.id}`}>
                   <div className="flex items-center gap-3 p-3 rounded-xl transition-all"
                     style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(255,255,255,0.05)' }}
-                    onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(212,175,55,0.2)'}
-                    onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)'}>
+                    onMouseEnter={function(e) { return e.currentTarget.style.borderColor = 'rgba(212,175,55,0.2)'; }}
+                    onMouseLeave={function(e) { return e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)'; }}>
                     <span className="font-mono text-sm w-5 text-center" style={{ color: 'rgba(212,175,55,0.4)' }}>{i + 1}</span>
                     <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-black text-sm" style={{ background: `linear-gradient(135deg, ${CRIMSON}, ${GOLD})`, color: '#fff', ...T }}>
                       {initials(room.title)}
@@ -365,7 +365,7 @@ export default function ViewerDashboard() {
                   </div>
                 </Link>
               </motion.div>
-            ))}
+            ); })}
           </div>
         )}
 
@@ -432,16 +432,16 @@ export default function ViewerDashboard() {
           <div className="space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex gap-1.5">
-                {['all', 'live', 'tips', 'system'].map(f => (
-                  <button key={f} onClick={() => setNotifFilter(f)}
+                {['all', 'live', 'tips', 'system'].map(function(f) { return (
+                  <button key={f} onClick={function() { return setNotifFilter(f); }}
                     className="text-xs px-3 py-1.5 rounded-lg border capitalize transition-all font-black uppercase"
                     style={{ ...T, border: `1px solid ${notifFilter === f ? GOLD : 'rgba(255,255,255,0.1)'}`, background: notifFilter === f ? 'rgba(212,175,55,0.1)' : 'transparent', color: notifFilter === f ? GOLD : 'rgba(255,255,255,0.35)' }}>
                     {f === 'live' ? '🔴 Live' : f === 'tips' ? '💰 Tips' : f === 'system' ? '⚙️ System' : 'All'}
                   </button>
-                ))}
+                ); })}
               </div>
               {unreadCount > 0 && (
-                <button onClick={() => markAllRead.mutate()}
+                <button onClick={function() { return markAllRead.mutate(); }}
                   className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg"
                   style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.4)', ...T }}>
                   <CheckCheck className="w-3.5 h-3.5" /> Mark all read
@@ -455,7 +455,7 @@ export default function ViewerDashboard() {
                   <Bell className="w-12 h-12 mx-auto mb-3" style={{ color: 'rgba(255,255,255,0.1)' }} />
                   <p className="font-black uppercase text-sm" style={T}>No notifications</p>
                 </div>
-              ) : filteredNotifs.map((n, i) => (
+              ) : filteredNotifs.map(function(n, i) { return (
                 <motion.div key={n.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
                   <div className="flex items-start gap-3 p-3 rounded-xl border transition-all"
                     style={{ background: !n.is_read ? 'rgba(212,175,55,0.04)' : 'rgba(8,11,24,0.9)', borderColor: !n.is_read ? 'rgba(212,175,55,0.12)' : 'rgba(255,255,255,0.05)' }}>
@@ -471,7 +471,7 @@ export default function ViewerDashboard() {
                     {!n.is_read && <div className="w-2 h-2 rounded-full shrink-0 mt-2" style={{ background: GOLD }} />}
                   </div>
                 </motion.div>
-              ))}
+              ); })}
             </div>
           </div>
         )}
@@ -482,7 +482,7 @@ export default function ViewerDashboard() {
           <PartyAnalyticsDashboard partyId={null} isHost={false} />
           <QuickPollLauncher roomId={activeRoomId} hostId={(user && user.id)} isHost={true} />
           <LivePollWidget roomId={activeRoomId} currentUser={user} isHost={true} />
-          <MobileStreamControls micMuted={false} onMicToggle={() => {}} onReact={(emoji) => setReactEmoji({ emoji, ts: Date.now() })} onQuickTip={() => {}} roomId={activeRoomId} />
+          <MobileStreamControls micMuted={false} onMicToggle={function() {}} onReact={function(emoji) { return setReactEmoji({ emoji, ts: Date.now() }); }} onQuickTip={function() {}} roomId={activeRoomId} />
           {activeRoomId && user && <RoomReactionOverlay roomId={activeRoomId} currentUser={user} triggerReact={reactEmoji} />}
           {(user && user.id) && <SubscriptionGate creatorId={(user && user.id)} roomId={activeRoomId} />}
         </div>

@@ -40,7 +40,7 @@ var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 function downloadCSV(filename, data) {
   if (!data.length) return;
   var headers = Object.keys(data[0]);
-  var rows = data.map(row => headers.map(h => JSON.stringify(row[h] || '')).join(','));
+  var rows = data.map(function(row) { return headers.map(function(h) { return JSON.stringify(row[h] || ''); }).join(','); });
   var csv = [headers.join(','), ...rows].join('\n');
   var blob = new Blob([csv], { type: 'text/csv' });
   var url = URL.createObjectURL(blob);
@@ -69,12 +69,12 @@ function downloadPDF(title, data) {
     var headers = Object.keys(data[0]);
     var colW = Math.min(40, Math.floor(180 / headers.length));
     doc.setFont(undefined, 'bold');
-    headers.forEach((h, i) => doc.text(String(h).slice(0, 14), 14 + i * colW, y));
+    headers.forEach(function(h, i) { return doc.text(String(h).slice(0, 14), 14 + i * colW, y); });
     doc.setFont(undefined, 'normal');
     y += 6;
-    data.slice(0, 60).forEach(row => {
+    data.slice(0, 60).forEach(function(row) {
       if (y > 270) { doc.addPage(); y = 20; }
-      headers.forEach((h, i) => doc.text(String(row[h] || '').slice(0, 14), 14 + i * colW, y));
+      headers.forEach(function(h, i) { return doc.text(String(row[h] || '').slice(0, 14), 14 + i * colW, y); });
       y += 6;
     });
   }
@@ -95,19 +95,19 @@ export default function DataExportPage() {
 
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
 
-  var handleExport = async (set, format) => {
+  var handleExport = async function(set, format) {
     var key = `${set.id}-${format}`;
-    setLoading(l => ({ ...l, [key]: true }));
+    setLoading(function(l) { return ({ ...l, [key]: true }); });
     try {
       var data = await base44.entities[set.entity].filter({ [set.filterKey]: (user && user.id) });
       var filename = `${set.label.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`;
@@ -118,7 +118,7 @@ export default function DataExportPage() {
     } catch {
       toast.error('Export failed');
     }
-    setLoading(l => ({ ...l, [key]: false }));
+    setLoading(function(l) { return ({ ...l, [key]: false }); });
   };
 
   return (
@@ -134,7 +134,7 @@ export default function DataExportPage() {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 md:px-6 pt-6 space-y-4">
-        {EXPORT_SETS.map(set => (
+        {EXPORT_SETS.map(function(set) { return (
           <div key={set.id} className="rounded-2xl p-5"
             style={{ background: 'rgba(8,11,24,0.9)', border: `1px solid rgba(212,175,55,0.1)` }}>
             <div className="flex items-start justify-between mb-3">
@@ -152,14 +152,14 @@ export default function DataExportPage() {
                 { format: 'csv', icon: Table, label: 'CSV' },
                 { format: 'json', icon: FileText, label: 'JSON' },
                 { format: 'pdf', icon: FileSpreadsheet, label: 'PDF' },
-              ].map(({ format, icon: Icon, label }) => {
+              ].map(function({ format, icon: Icon, label }) {
                 var key = `${set.id}-${format}`;
                 var isLoading = loading[key];
                 return (
                   <button key={format}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-black uppercase text-[10px] transition-all"
                     disabled={isLoading || !user}
-                    onClick={() => handleExport(set, format)}
+                    onClick={function() { return handleExport(set, format); }}
                     style={{ ...T, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: isLoading || !user ? 'rgba(255,255,255,0.2)' : set.accentColor, cursor: isLoading || !user ? 'default' : 'pointer' }}>
                     {isLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Icon className="w-3 h-3" />}
                     Export {label}
@@ -168,7 +168,7 @@ export default function DataExportPage() {
               })}
             </div>
           </div>
-        ))}
+        ); })}
 
         {/* Privacy note */}
         <div className="rounded-2xl p-4 flex items-start gap-3"
@@ -190,11 +190,11 @@ export default function DataExportPage() {
             { label: '📊 Analytics',          href: 'Analytics'         },
             { label: '📈 Adv. Analytics',     href: 'AdvancedAnalytics' },
             { label: '💰 Monetization',       href: 'Monetization'      },
-          ].map(item => (
+          ].map(function(item) { return (
             <Link key={item.href} to={createPageUrl(item.href)} style={{ textDecoration: 'none' }}>
               <span className="font-black uppercase text-[10px] px-3 py-1.5 rounded-xl" style={{ background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.2)', color: GOLD, fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.06em', display: 'block', cursor: 'pointer' }}>{item.label}</span>
             </Link>
-          ))}
+          ); })}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 24 }}>
