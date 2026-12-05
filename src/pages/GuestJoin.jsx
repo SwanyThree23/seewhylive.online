@@ -75,9 +75,14 @@ export default function GuestJoin() {
   }, [participantId]);
 
   var joinMutation = useMutation({
-    mutationFn: async function() {
-      if (!name.trim()) throw new Error('Please enter your name');
-      return Promise.resolve({ id: null });
+    mutationFn: function() {
+      if (!name.trim()) return Promise.reject(new Error('Please enter your name'));
+      if (!roomId) return Promise.reject(new Error('No room specified'));
+      return fetch(API_BASE + '/guests/streams/' + encodeURIComponent(roomId) + '/join', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ displayName: name.trim() }),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed to join')); });
     },
     onSuccess: function(p) { setParticipantId(p.id); setStatus('waiting'); toast.success('Joined greenroom! Waiting for the director…'); },
     onError: function() { return toast.error('Failed to join. Please try again.'); },
