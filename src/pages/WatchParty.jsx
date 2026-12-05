@@ -766,7 +766,11 @@ export default function WatchPartyPage() {
   // ── Active parties for lobby ───────────────────────────────────────────────
   var { data: activeParties = [], refetch: refetchParties } = useQuery({
     queryKey: ['watchparties-active'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
     enabled: !partyId,
     refetchInterval: 15000,
   });

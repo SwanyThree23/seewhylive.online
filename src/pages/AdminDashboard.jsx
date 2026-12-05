@@ -137,14 +137,22 @@ export default function AdminDashboard() {
 
   var allRoomsQuery = useQuery({
     queryKey: ['adminRooms'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
     enabled: !!isAdminOrOwner
   });
   var allRooms = allRoomsQuery.data || [];
 
   var transactionsQuery = useQuery({
     queryKey: ['adminTransactions'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return (d && d.recentEarnings) ? d.recentEarnings : []; });
+    },
     enabled: !!isAdminOrOwner
   });
   var transactions = transactionsQuery.data || [];

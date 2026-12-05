@@ -173,7 +173,11 @@ function OverviewTab({ user }) {
   });
   var { data: activities = [] } = useQuery({
     queryKey: ['db-activities', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/notifications', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return (d && d.notifications) ? d.notifications : (Array.isArray(d) ? d : []); });
+    },
     enabled: !!(user && user.id),
   });
 
@@ -678,7 +682,11 @@ function CommunityTab({ user }) {
 
   var { data: communities = [] } = useQuery({
     queryKey: ['db-communities', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
     enabled: !!(user && user.id),
   });
   useEffect(function() { if (communities.length && !selectedCommunity) setSelectedCommunity(communities[0] && communities[0].id); }, [communities]);

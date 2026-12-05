@@ -252,7 +252,7 @@ export default function GoLiveStudio() {
   useEffect(function() {
     if (state.phase !== 'live' || !activeRoomId) return;
     function syncViewers() {
-      Promise.resolve([]);
+      fetch(API_BASE + '/streams/' + encodeURIComponent(activeRoomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } }).catch(function() {});
     }
     syncViewers();
     healthRef.current = setInterval(syncViewers, 30000);
