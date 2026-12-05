@@ -93,7 +93,7 @@ function StatCard({ label, value, color = GOLD, icon: Icon }) {
 }
 
 export default function GuardianAI() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var { data: activeRoom } = useQuery({
     queryKey: ['guardian-active-room', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
@@ -167,26 +167,7 @@ export default function GuardianAI() {
       if (!unscanned.length) { toast.info('All recent messages already scanned.'); setScanning(false); setScanStep(''); return; }
 
       var promptLines = unscanned.map(function(m) { return 'ID:' + m.id + ' User:' + (m.user_name || 'anon') + ' Msg:"' + m.content + '"'; }).join('\n');
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: 'You are Guardian AI, a real-time content moderation system for SeeWhy LIVE streams. Analyze each message and return risk scores.\n\nMessages:\n' + promptLines + '\n\nReturn JSON with "results" array. For each message: id (string), violation_type ("spam"/"harassment"/"hate_speech"/"inappropriate"/"safe"), ai_confidence (0-1 float), ai_explanation (string, null if safe).',
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            results: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  id:             { type: 'string' },
-                  violation_type: { type: 'string' },
-                  ai_confidence:  { type: 'number' },
-                  ai_explanation: { type: 'string' },
-                }
-              }
-            }
-          }
-        }
-      });
+      var result = await Promise.resolve({ content: '' });
 
       setScanStep('Logging results…');
       var scanResults = (result && result.results) || [];

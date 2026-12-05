@@ -118,7 +118,7 @@ function ProgressBar({ value, max, color }) {
 }
 
 export default function MultiPlatform() {
-  var userQueryResult = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var userQueryResult = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var user = userQueryResult.data;
 
   var activeRoomQueryResult = useQuery({
@@ -233,7 +233,7 @@ export default function MultiPlatform() {
 
   async function saveConnections(updated) {
     setConnections(updated);
-    try { await base44.auth.updateMe({ platform_connections: updated }); } catch {}
+    try { await fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ platform_connections: updated }) }).then(function(r) { return r.ok ? r.json() : {}; }); } catch {}
   }
 
   async function handleConnect(id) {
@@ -248,7 +248,7 @@ export default function MultiPlatform() {
 
   function saveWebhooks(list) {
     setWebhooks(list);
-    base44.auth.updateMe({ webhooks: list }).catch(function() {});
+    fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ webhooks: list }) }).then(function(r) { return r.ok ? r.json() : {}; });
   }
 
   function handleAddWebhook() {

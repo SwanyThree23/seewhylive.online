@@ -80,7 +80,7 @@ var TAG_OPTIONS = [
 ];
 
 export default function CommunitySettingsPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var urlParams = new URLSearchParams(window.location.search);
   var communityId = urlParams.get('id');
   var queryClient = useQueryClient();
@@ -128,7 +128,7 @@ export default function CommunitySettingsPage() {
     }
   }, [community]);
 
-  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
 
   var updateMutation = useMutation({
     mutationFn: function(data) { return Promise.resolve({ ok: true }); },

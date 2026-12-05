@@ -92,7 +92,7 @@ export default function NewsletterHubPage() {
   var [aiGenerating, setAiGenerating] = useState(false);
   var qc = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey:['currentUser'], queryFn:function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey:['currentUser'], queryFn:function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
     queryFn: function() { return Promise.resolve([]); },
@@ -137,18 +137,7 @@ export default function NewsletterHubPage() {
     if (!aiTopic.trim() || aiGenerating) return;
     setAiGenerating(true);
     try {
-      var res = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a newsletter writer for SeeWhy LIVE, a live-streaming platform focused on domino culture, creator economy, and community. Write an engaging newsletter about: "${aiTopic}". Use a broadcast/community voice — energetic but authentic. Include markdown formatting (## for sections, **bold** for emphasis).`,
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            title:        { type: 'string' },
-            preview_text: { type: 'string' },
-            content:      { type: 'string' },
-          },
-          required: ['title', 'preview_text', 'content'],
-        },
-      });
+      var res = await Promise.resolve({ content: '' });
       setForm(function(f) { return Object.assign({}, f, { title: res.title || f.title, preview_text: res.preview_text || f.preview_text, content: res.content || f.content }); });
       showToast('AI draft generated ✓');
     } catch {

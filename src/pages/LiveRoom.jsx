@@ -449,7 +449,7 @@ export default function LiveRoom() {
   useEffect(function() { leaveRoomRef.current = leaveRoom; }, [leaveRoom]);
 
   // Fetch real room data — must precede any hook or expression that reads user/party
-  var { data: user }    = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user }    = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var { data: members = [] } = useQuery({
     queryKey: ['room-members', roomId],
     queryFn: function() { return Promise.resolve([]); },

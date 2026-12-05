@@ -369,7 +369,7 @@ export default function ControlRoomPage() {
   var { localStream, audioEnabled, videoEnabled, toggleAudio, toggleVideo, error: mediaError, reacquire: reacquireMedia } = useLocalMedia({ audio: true, video: true, videoDeviceId: prefCamCR, audioDeviceId: prefMicCR });
   var handleCamChange = function(id) { setActiveCamId(id); try { localStorage.setItem('swl_pref_cam', id); } catch {} reacquireMedia({ videoDeviceId: id }); };
   var handleMicChange = function(id) { setActiveMicId(id); try { localStorage.setItem('swl_pref_mic', id); } catch {} reacquireMedia({ audioDeviceId: id }); };
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var { data: ingestCred } = useQuery({
     queryKey: ['ingestCred', (user && user.id)],
     queryFn: function() { return fetch('/api/ingest-credentials', { credentials: 'include' }).then(function(r) { return r.json(); }).catch(function() { return {}; }); },
@@ -480,11 +480,11 @@ export default function ControlRoomPage() {
       // Distribute to enabled RTMP destinations
       var enabledDests = destinations.filter(function(d) { return d.is_enabled; });
       if (enabledDests.length > 0 && (user && user.id)) {
-        await base44.functions.invoke('distributeStreamToRTMP', {
+        await fetch(API_BASE + '/fanout-start', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({
           room_id: roomId,
           creator_id: user.id,
           destinations: enabledDests.map(function(d) { return { id: d.id, platform: d.platform, label: d.label }; }),
-        });
+        }) }).then(function(r) { return r.ok ? r.json() : {}; });
       }
     },
     onError: function() { return toast.error('Action failed.'); },

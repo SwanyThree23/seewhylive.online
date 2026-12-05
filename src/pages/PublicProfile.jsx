@@ -51,7 +51,7 @@ var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 export default function PublicProfile() {
   var [showCreatorSetup, setShowCreatorSetup] = useState(false);
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var urlParams = new URLSearchParams(window.location.search);
   var userId = urlParams.get('id');
 
@@ -71,7 +71,7 @@ export default function PublicProfile() {
 
   var { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: function() { return base44.auth.me(); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
   });
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (currentUser && currentUser.id)],

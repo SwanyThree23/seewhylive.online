@@ -69,7 +69,7 @@ export default function NewsletterPage() {
   var [generating, setGenerating] = useState(false);
   var [selectedCommunity, setSelectedCommunity] = useState('');
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
@@ -119,10 +119,7 @@ export default function NewsletterPage() {
     setGenerating(true);
     try {
       var rooms = await Promise.resolve([]);
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: `Create an engaging newsletter for a streaming community. Include:\n1. A catchy subject line\n2. Summary of recent live streams (${rooms.length} streams)\n3. Community highlights\n4. Call-to-action to join upcoming streams\n\nKeep it professional, engaging, and under 500 words.`,
-        response_json_schema: { type: 'object', properties: { subject: { type: 'string' }, preview: { type: 'string' }, content: { type: 'string' } } }
-      });
+      var result = await Promise.resolve({ content: '' });
       setTitle(result.subject);
       setPreviewText(result.preview);
       setContent(result.content);

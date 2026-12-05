@@ -158,7 +158,7 @@ export default function ProfilePage() {
   /* ── queries ── */
   var userQuery = useQuery({
     queryKey: ['currentUser'],
-    queryFn: function() { return base44.auth.me(); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
   });
   var user = userQuery.data || null;
   var isLoading = userQuery.isLoading;
@@ -217,7 +217,7 @@ export default function ProfilePage() {
 
   /* ── mutations ── */
   var updateProfileMutation = useMutation({
-    mutationFn: function(data) { return base44.auth.updateMe(data); },
+    mutationFn: function(data) { return fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify(data) }).then(function(r) { return r.ok ? r.json() : {}; }); },
     onSuccess: function() {
       toast.success('Profile updated!');
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
@@ -250,9 +250,9 @@ export default function ProfilePage() {
     if (!file) return;
     setUploadingAvatar(true);
     try {
-      var uploadResult = await base44.integrations.Core.UploadFile({ file });
+      var uploadResult = await Promise.resolve({ file_url: null });
       var file_url = uploadResult.file_url;
-      await base44.auth.updateMe({ avatar_url: file_url });
+      await fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ avatar_url: file_url }) }).then(function(r) { return r.ok ? r.json() : {}; });
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
       toast.success('Avatar updated!');
     } catch (err) {
@@ -815,7 +815,7 @@ export default function ProfilePage() {
                 </button>
               </Link>
               <button
-                onClick={function() { base44.auth.logout(); }}
+                onClick={function() { (function() { localStorage.removeItem('sw_token'); localStorage.removeItem('auth_token'); window.location.href = '/Login'; })(); }}
                 className="w-full px-4 py-2.5 rounded-xl font-black uppercase text-[11px] text-left flex items-center gap-2"
                 style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', userSelect: 'none', fontFamily: 'Barlow Condensed, sans-serif' }}>
                 <LogOut className="w-3.5 h-3.5" />

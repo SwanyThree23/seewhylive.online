@@ -57,6 +57,11 @@ import OnlinePresence from '../components/shared/OnlinePresence';
 import AlertConfig from '../components/live/AlertConfig';
 import BackgroundCustomizer from '../components/settings/BackgroundCustomizer';
 import ShopDashboard from '../components/merch/ShopDashboard';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 var GOLD = '#D4AF37';
 var BURGUNDY = '#800020';
 var CREAM = '#F5E6D3';
@@ -1335,7 +1340,7 @@ export default function DashboardPage() {
   var [showOnboarding, setShowOnboarding] = useState(false);
   var [showTierEditor, setShowTierEditor] = useState(false);
   var [editingTier, setEditingTier] = useState(null);
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var { data: activeRoom } = useQuery({
     queryKey: ['dashboard-active-room', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },

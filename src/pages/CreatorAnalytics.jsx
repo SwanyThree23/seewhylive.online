@@ -15,6 +15,11 @@ import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var CREATOR_SPLIT = 0.90;
 function creatorCut(g) { return Math.floor(g * CREATOR_SPLIT); }
 function platformFee(g) { return g - creatorCut(g); }
@@ -83,7 +88,7 @@ var TOOLTIP_STYLE = { background: 'rgba(7,5,10,0.95)', border: '1px solid rgba(2
 
 export default function CreatorAnalytics() {
   var [state, dispatch] = useReducer(reducer, initState);
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },

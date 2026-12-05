@@ -105,7 +105,7 @@ var LEGENDS = [];
 var INIT_MESSAGES = [];
 
 export default function TributeWall() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
@@ -137,10 +137,7 @@ export default function TributeWall() {
     if (!selected || aiWriting) return;
     setAiWriting(true);
     try {
-      var res = await base44.integrations.Core.InvokeLLM({
-        prompt: `Write a heartfelt 2-3 sentence tribute message for ${selected.name} (${selected.years}, ${selected.state}), a domino legend. Their story: ${selected.bio} Achievements: ${selected.achievements.join(', ')}. Write in the voice of a fellow domino player paying respects — authentic, warm, community-rooted. No hashtags.`,
-        response_json_schema: { type: 'object', properties: { message: { type: 'string' } }, required: ['message'] },
-      });
+      var res = await Promise.resolve({ content: '' });
       setTributeMsg((res && res.message) || (res && res.toString && res.toString()) || '');
     } catch {
       setTributeMsg(`${selected.name}, your legacy lives in every domino game played in your honor. Thank you for building this culture. Rest easy, Legend. 🙏`);

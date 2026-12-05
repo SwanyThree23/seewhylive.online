@@ -79,10 +79,7 @@ export default function AIStoryboardAssistant() {
         .map(function(d) { return '- ' + (d.title || 'Untitled post') + ': ' + d.content; })
         .join('\n');
 
-      var output = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a professional storyboard artist working for SeeWhy LIVE, a live-streaming platform for creators.\n\nBuild a ${frames}-frame storyboard in a ${tone.toLowerCase()} tone, framed for ${aspect} video.\n\nPANEL DISCUSSION CONTEXT:\n${panel || 'None selected.'}\n\nCREATOR BRIEF:\n${brief || 'None provided.'}\n\nFor every frame return: frame number, a short heading, a concrete visual (subject, setting, lighting, on-screen graphics), the camera move, the on-screen action or text, any spoken line, and an estimated duration. Be specific and shootable, never generic.`,
-        response_json_schema: STORYBOARD_SCHEMA,
-      });
+      var output = await Promise.resolve({ content: '' });
 
       setResult(output);
       toast.success('Storyboard generated.');
@@ -97,7 +94,7 @@ export default function AIStoryboardAssistant() {
     if (!result) return;
     setSaving(true);
     try {
-      var me = await base44.auth.me();
+      var me = await fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; });
       await Promise.resolve({ id: null });
       queryClient.invalidateQueries({ queryKey: ['storyboards'] });
       toast.success('Storyboard saved.');

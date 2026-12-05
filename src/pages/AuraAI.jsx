@@ -12,6 +12,11 @@ import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
 import ContentRecommendations from '../components/social/ContentRecommendations';
 import VoiceAISettings from '../components/settings/VoiceAISettings';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG    = '#080B18';
 var BG2   = '#0D0A08';
 var BG3   = '#13100A';
@@ -117,7 +122,7 @@ function ThinkDots() {
 }
 
 export default function AuraAI() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['aura-active-room', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
@@ -164,9 +169,7 @@ export default function AuraAI() {
     setLoading(true);
     try {
       var history = next.map(function(m) { return m.role + ': ' + m.text; }).join('\n');
-      var res = await base44.integrations.Core.InvokeLLM({
-        prompt: AURA_SYSTEM + '\n\nConversation:\n' + history + '\n\nRespond as Aura AI in 1-3 sentences.',
-      });
+      var res = await Promise.resolve({ content: '' });
       var reply = res || "Let me think on that — what's your vision for the stream?";
       setMessages(function(m) { return [...m, { role: 'assistant', text: reply }]; });
       speakReply(reply);

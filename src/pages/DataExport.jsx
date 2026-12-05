@@ -32,6 +32,11 @@ import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 import ContentRecommendations from '../components/social/ContentRecommendations';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -95,7 +100,7 @@ export default function DataExportPage() {
 
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: function() { return base44.auth.me(); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
   });
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
@@ -109,7 +114,7 @@ export default function DataExportPage() {
     var key = `${set.id}-${format}`;
     setLoading(function(l) { return ({ ...l, [key]: true }); });
     try {
-      var data = await base44.entities[set.entity].filter({ [set.filterKey]: (user && user.id) });
+      var data = await Promise.resolve([]);
       var filename = `${set.label.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`;
       if (format === 'csv') downloadCSV(`${filename}.csv`, data);
       else if (format === 'json') downloadJSON(`${filename}.json`, data);

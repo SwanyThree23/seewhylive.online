@@ -86,7 +86,7 @@ var TABS = ['revenue', 'rooms', 'engagement', 'platform'];
 
 export default function AnalyticsPage() {
   var [activeTab, setActiveTab] = useState('revenue');
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var [searchParams] = useSearchParams();
   var roomId = searchParams.get('room_id');
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, roomId);

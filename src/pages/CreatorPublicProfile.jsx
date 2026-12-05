@@ -192,7 +192,7 @@ export default function CreatorPublicProfile() {
 
   var { data: currentUser } = useQuery({
     queryKey: ["currentUser"],
-    queryFn: function() { return base44.auth.me(); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
   });
   var user = currentUser;
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);

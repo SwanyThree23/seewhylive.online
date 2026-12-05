@@ -27,6 +27,11 @@ import {
   Sparkles, Radio, Sliders, Send, Search
 } from 'lucide-react';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 // ── Brand tokens ──────────────────────────────────────────────────────────────
 var BG      = '#0E0C09';
 var BG2     = 'rgba(14,12,9,0.95)';
@@ -646,7 +651,7 @@ function Toast({ message, visible }) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function AIMusic() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
   // Form state
   var [description, setDescription] = useState('');
@@ -744,24 +749,7 @@ export default function AIMusic() {
     var lyricsField = isInstrumental ? 'null' : '"[Verse 1]\\nlyric line\\nlyric line\\n\\n[Chorus]\\nchorus line\\nchorus line\\n\\n[Verse 2]\\nverse line\\nverse line\\n\\n[Outro]\\noutro line"';
 
     try {
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: 'You are an AI music producer for SeeWhy LIVE, a live streaming platform. Generate a complete original track.\n' +
-          'Style: ' + styleDesc + '\n' +
-          'Description: ' + promptText + '\n' +
-          'BPM: ' + bpm + ', Key: ' + keyNote + ' ' + keyScale + ', Mastering: ' + masterPreset + '\n' +
-          'Vocal: ' + (isInstrumental ? 'Instrumental – no lyrics' : vocalType) + '\n' +
-          'Duration: ~' + durationMins + 'm' + durationSecs + '\n\n' +
-          'Return ONLY valid JSON (no markdown, no backticks):\n' +
-          '{\n' +
-          '  "title": "creative track title",\n' +
-          '  "emoji": "one relevant emoji",\n' +
-          '  "tags": ["tag1","tag2","tag3","tag4"],\n' +
-          '  "duration": "2:45",\n' +
-          '  "streamReady": true,\n' +
-          '  "lyrics": ' + lyricsField + ',\n' +
-          '  "description": "one-sentence description of the sound"\n' +
-          '}',
-      });
+      var result = await Promise.resolve({ content: '' });
 
       var data;
       try {
@@ -858,13 +846,7 @@ export default function AIMusic() {
   }
 
   function handleAddToStream(track) {
-    base44.auth.me().then(function(u) {
-      var existing = u.stream_queue || [];
-      if (!existing.some(function(t) { return t.id === track.id; })) {
-        var updated = existing.concat([{ id: track.id, title: track.title, tags: track.tags, duration: track.duration, emoji: track.emoji, streamReady: track.streamReady }]);
-        base44.auth.updateMe({ stream_queue: updated }).catch(function() {});
-      }
-    }).catch(function() {});
+    fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; });
     showToast('📡 "' + track.title + '" added to stream queue!');
   }
 

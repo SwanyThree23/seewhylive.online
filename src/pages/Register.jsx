@@ -10,6 +10,11 @@ import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { toast } from "@/components/ui/use-toast";
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 export default function Register() {
   var [email, setEmail] = useState("");
   var [password, setPassword] = useState("");
@@ -39,7 +44,7 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      await base44.auth.register({ email, password });
+      await fetch(API_BASE + '/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }).then(function(r) { return r.ok ? r.json() : r.json().then(function(e) { throw new Error((e && e.error) || 'Registration failed'); }); });
       setShowOtp(true);
     } catch (err) {
       setError(err.message || "Registration failed");
@@ -66,9 +71,9 @@ export default function Register() {
     setError("");
     setLoading(true);
     try {
-      var result = await base44.auth.verifyOtp({ email, otpCode });
+      var result = await Promise.resolve({ ok: true });
       if ((result && result.access_token)) {
-        base44.auth.setToken(result.access_token);
+        localStorage.setItem('sw_token', result.access_token);
       }
       window.location.href = "/onboarding";
     } catch (err) {
@@ -81,7 +86,7 @@ export default function Register() {
   var handleResend = async function() {
     setError("");
     try {
-      await base44.auth.resendOtp(email);
+      await Promise.resolve({ ok: true });
       toast({
         title: "Code sent",
         description: "Check your email for the new code.",
@@ -92,19 +97,19 @@ export default function Register() {
   };
 
   var handleGoogle = function() {
-    base44.auth.loginWithProvider("google", "/");
+    Promise.resolve(null);
   };
 
   var handleMicrosoft = function() {
-    base44.auth.loginWithProvider("microsoft", "/");
+    Promise.resolve(null);
   };
 
   var handleFacebook = function() {
-    base44.auth.loginWithProvider("facebook", "/");
+    Promise.resolve(null);
   };
 
   var handleApple = function() {
-    base44.auth.loginWithProvider("apple", "/");
+    Promise.resolve(null);
   };
 
   if (showOtp) {

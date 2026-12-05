@@ -29,7 +29,7 @@ export default function WelcomePage() {
   var navigate = useNavigate();
   var userQuery = useQuery({
     queryKey: ['currentUser'],
-    queryFn: function() { return base44.auth.me(); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
   });
   var user = userQuery.data || null;
   var activeRoomQuery = useQuery({
@@ -84,7 +84,7 @@ export default function WelcomePage() {
           </Link>
           <motion.button
             whileHover={{ scale: 1.05 }}
-            onClick={function() { base44.auth.redirectToLogin(); }}
+            onClick={function() { (function() { window.location.href = '/Login'; })(); }}
             className="px-4 py-2 rounded-lg font-bold text-sm"
             style={{ background: G, color: '#000' }}
           >
@@ -138,7 +138,7 @@ export default function WelcomePage() {
             className="flex flex-col md:flex-row gap-4 mb-8"
           >
             <button
-              onClick={function() { base44.auth.redirectToLogin(); }}
+              onClick={function() { (function() { window.location.href = '/Login'; })(); }}
               className="px-8 py-3 rounded-full font-black text-base md:text-lg flex items-center gap-2"
               style={{ background: G, color: '#000', border: 'none', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif' }}
             >

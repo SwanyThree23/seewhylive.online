@@ -26,6 +26,11 @@ import SwanyBotWidget from '../components/guide/ARIAWidget';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 import CreatorBridge from '../components/social/CreatorBridge';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG     = '#080B18';
 var BG2    = '#0D1022';
 var GOLD   = '#D4AF37';
@@ -346,7 +351,7 @@ export default function TestMode() {
   var [searchParams] = useSearchParams();
   var roomId = searchParams.get('room_id');
   var activeRoomId = roomId;
-  var userQueryResult = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var userQueryResult = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var user = userQueryResult.data;
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var scenarioKeyState = useState('panel');

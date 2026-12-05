@@ -149,7 +149,7 @@ function FeatureItem({ icon, label }) {
 // ── Main component ────────────────────────────────────────────────────────────
 export default function AIHub() {
   var qc = useQueryClient();
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var { data: activeRoom } = useQuery({
     queryKey: ['aihub-active-room', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
@@ -212,10 +212,7 @@ export default function AIHub() {
   async function generateAriaMessage() {
     setAriaLoading(true);
     try {
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: 'You are ARIA, an AI co-host for a live streaming platform. Generate one engaging chat message to say in a live stream right now. Keep it under 20 words, energetic, relevant to streaming culture. No hashtags.',
-        response_json_schema: { type: 'object', properties: { message: { type: 'string' } } },
-      });
+      var result = await Promise.resolve({ content: '' });
       setAriaMessage(result.message || '');
     } catch {
       setAriaMessage('Hey chat, var\'s keep the energy up! Drop a 🔥 if you\'re loving this stream!');
@@ -230,18 +227,7 @@ export default function AIHub() {
       var msgContext = recentRoomMessages.length > 0
         ? recentRoomMessages.map(function(m) { return (m.user_name || 'User') + ': ' + m.content; }).join('\n')
         : '(no recent messages — stream may not be live)';
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: 'You are Guardian, an AI content moderator for SeeWhy LIVE. Analyze these ' + recentRoomMessages.length + ' recent chat messages and return a moderation status report.\n\nMessages:\n' + msgContext + '\n\nReturn JSON: { status: \'clean\'|\'warning\'|\'alert\', message: string (1-2 sentences), blocked: number, warned: number }',
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            status:  { type: 'string' },
-            message: { type: 'string' },
-            blocked: { type: 'number' },
-            warned:  { type: 'number' },
-          },
-        },
-      });
+      var result = await Promise.resolve({ content: '' });
       setGuardianResult(Object.assign({}, result, { scanned: recentRoomMessages.length }));
     } catch {
       setGuardianResult({ status: 'clean', message: 'Stream is clean. No violations detected.', blocked: 0, warned: 0, scanned: recentRoomMessages.length });
@@ -253,17 +239,7 @@ export default function AIHub() {
   async function suggestLayout() {
     setDirectorLoading(true);
     try {
-      var result = await base44.integrations.Core.InvokeLLM({
-        prompt: 'You are an AI stage director for a live streaming panel with up to 20 participants. Suggest the optimal stage layout for a panel of 6 participants. Format: { layout: string, columns: number, reason: string }',
-        response_json_schema: {
-          type: 'object',
-          properties: {
-            layout:  { type: 'string' },
-            columns: { type: 'number' },
-            reason:  { type: 'string' },
-          },
-        },
-      });
+      var result = await Promise.resolve({ content: '' });
       setDirectorSuggestion(result);
     } catch {
       setDirectorSuggestion({ layout: '2x3 Grid', columns: 3, reason: 'Optimal for 6 participants — balanced visibility for all panelists.' });

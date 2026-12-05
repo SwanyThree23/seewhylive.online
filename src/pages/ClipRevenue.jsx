@@ -60,7 +60,7 @@ function Metric({ icon, value }) {
 }
 
 export default function ClipRevenue() {
-  var userQ = useQuery({ queryKey: ['clip-revenue-user'], queryFn: function () { return base44.auth.me(); } });
+  var userQ = useQuery({ queryKey: ['clip-revenue-user'], queryFn: function () { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var userId = userQ.data && userQ.data.id;
 
   var clipsQ = useQuery({

@@ -79,7 +79,7 @@ export default function LoyaltyProgram() {
   var earnConfigState = useState({ watch: 1, message: 2, tip: 10, subscribe: 100, reaction: 1 });
   var earnConfig = earnConfigState[0];
 
-  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var user = userQuery.data || null;
   var activeRoomQuery = useQuery({
     queryKey: ['activeRoom', (user && user.id)],

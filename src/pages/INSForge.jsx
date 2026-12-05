@@ -88,7 +88,7 @@ function Swatch({ hex }) {
 
 export default function INSForge() {
   var qc = useQueryClient();
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { invoke: invokeAI, hasKey: hasOpenRouterKey } = useOpenRouter();
   var [selected, setSelected] = useState(null);
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
@@ -109,7 +109,7 @@ export default function INSForge() {
 
   var { data: currentUser } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: function() { return base44.auth.me(); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
   });
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (currentUser && currentUser.id)],

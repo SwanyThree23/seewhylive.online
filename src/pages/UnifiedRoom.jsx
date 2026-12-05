@@ -26,7 +26,7 @@ export default function UnifiedRoom() {
   var navigate = useNavigate();
   var urlParams = new URLSearchParams(window.location.search);
   var roomId = urlParams.get('id');
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
 
   var [isMicOn, setIsMicOn] = useState(false);
   var [isVideoOn, setIsVideoOn] = useState(false);

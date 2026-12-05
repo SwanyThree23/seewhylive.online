@@ -145,7 +145,7 @@ export default function SVSArena() {
   var qc = useQueryClient();
   var [state, dispatch] = useReducer(reducer, initState);
   var activeMatch = findActiveMatch(state.bracket, state.activeMatch);
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
 
   // ── Fetch persisted bracket from DB ──────────────────────────────────────
   // We store each match as a PKBattle record whose creator_name = stateA,

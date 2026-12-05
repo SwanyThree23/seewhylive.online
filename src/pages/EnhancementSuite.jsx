@@ -488,7 +488,7 @@ function fmtAgo(dateStr) {
 }
 
 export default function EnhancementSuite() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var [activeTab, setActiveTab] = useState("emoji");
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 

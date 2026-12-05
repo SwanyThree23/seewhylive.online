@@ -85,7 +85,7 @@ export default function PKBattlePage() {
   var [selectedBattle, setSelectedBattle] = useState(null);
   var [selectedBitrate, setSelectedBitrate] = useState(3000);
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
 
   var { data: activeBattles = [] } = useQuery({
     queryKey: ['activePKBattles'],

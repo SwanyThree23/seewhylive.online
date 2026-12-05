@@ -55,7 +55,7 @@ var GRID = { stroke: 'rgba(255,255,255,0.06)' };
 var TABS = ['revenue', 'engagement', 'performance', 'retention', 'insights'];
 
 export default function AdvancedAnalyticsPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var [activeTab, setActiveTab] = useState('revenue');
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 

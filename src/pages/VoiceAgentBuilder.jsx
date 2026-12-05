@@ -8,6 +8,11 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { useOpenRouter } from '../hooks/useOpenRouter';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG   = '#07050A';
 var GOLD = '#C9A84C';
 var BURG = '#6B1F2A';
@@ -240,7 +245,7 @@ function TriggerRow({ trigger, onChange, onRemove }) {
 }
 
 export default function VoiceAgentBuilder() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var { invoke: invokeAI, loading: aiLoading } = useOpenRouter();
 
   var [agents, setAgents]           = useState(loadAgents);

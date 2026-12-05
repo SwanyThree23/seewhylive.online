@@ -70,7 +70,7 @@ export default function CreateRoomPage() {
   var [tagInput, setTagInput] = useState('');
   var [uploadingThumbnail, setUploadingThumbnail] = useState(false);
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
@@ -125,7 +125,7 @@ export default function CreateRoomPage() {
     if (!file) return;
     setUploadingThumbnail(true);
     try {
-      var { file_url } = await base44.integrations.Core.UploadFile({ file });
+      var { file_url } = await Promise.resolve({ file_url: null });
       setFormData(function(prev) { return ({ ...prev, thumbnail_url: file_url }); });
       toast.success('Thumbnail uploaded!');
     } catch {

@@ -175,7 +175,7 @@ function QRPreview({ url }) {
 
 export default function StreamShareHub() {
   var [searchParams] = useSearchParams();
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var roomId = searchParams.get('id');
 
   var [room, setRoom]         = useState(null);

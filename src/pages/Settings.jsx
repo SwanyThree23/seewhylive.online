@@ -138,7 +138,7 @@ export default function SettingsPage() {
 
   var userQuery = useQuery({
     queryKey: ['currentUser'],
-    queryFn: function() { return base44.auth.me(); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
   });
   var user = userQuery.data || null;
   var roomId = new URLSearchParams(window.location.search).get('room_id');
@@ -177,7 +177,7 @@ export default function SettingsPage() {
     if (!user) return;
     setPayLinksSaving(true);
     try {
-      await base44.auth.updateMe({ payment_links: payLinks });
+      await fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ payment_links: payLinks }) }).then(function(r) { return r.ok ? r.json() : {}; });
       if (myProfileId) {
         await Promise.resolve({ ok: true });
       }
@@ -190,7 +190,7 @@ export default function SettingsPage() {
   }
 
   var updateProfileMutation = useMutation({
-    mutationFn: function(data) { return base44.auth.updateMe(data); },
+    mutationFn: function(data) { return fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify(data) }).then(function(r) { return r.ok ? r.json() : {}; }); },
     onSuccess: function() {
       toast.success('Profile saved!');
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
@@ -379,7 +379,7 @@ export default function SettingsPage() {
           </div>
           <div className="p-4 space-y-3">
             <button
-              onClick={function() { base44.auth.logout(); }}
+              onClick={function() { (function() { localStorage.removeItem('sw_token'); localStorage.removeItem('auth_token'); window.location.href = '/Login'; })(); }}
               className="w-full px-4 py-2.5 rounded-xl font-black uppercase text-[11px] text-left"
               style={{ background: 'rgba(255,32,64,0.08)', border: '1px solid rgba(255,32,64,0.2)', color: '#FF2040', userSelect: 'none', fontFamily: 'Barlow Condensed, sans-serif' }}>
               Log Out

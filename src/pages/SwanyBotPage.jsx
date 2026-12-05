@@ -12,6 +12,11 @@ import AIStreamSummary from '../components/live/AIStreamSummary';
 import AuraEmotionDisplay from '../components/live/AuraEmotionDisplay';
 import ShareToSocial from '../components/social/ShareToSocial';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG    = '#080B18';
 var BG2   = '#0D0A08';
 var BG3   = '#13100A';
@@ -78,7 +83,7 @@ function speakText(text) {
 }
 
 function ThinkDots() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
@@ -96,7 +101,7 @@ function ThinkDots() {
 }
 
 export default function SwanyBotPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
     queryFn: function() { return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
@@ -141,9 +146,7 @@ export default function SwanyBotPage() {
     setLoading(true);
     try {
       var history = next.map(function(m) { return m.role + ': ' + m.text; }).join('\n');
-      var res = await base44.integrations.Core.InvokeLLM({
-        prompt: SWANY_SYSTEM + '\n\nConversation:\n' + history + '\n\nRespond as SwanyBot in 1-3 sentences.',
-      });
+      var res = await Promise.resolve({ content: '' });
       var reply = res || "I got you — what else you need to know about the culture?";
       setMessages(function(m) { return [...m, { role: 'assistant', text: reply }]; });
       speakText(reply);
