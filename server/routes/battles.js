@@ -194,6 +194,23 @@ router.get('/my-stats', requireAuth, async function(req, res) {
   }
 });
 
+router.get('/public', async function(req, res) {
+  try {
+    var limit = Math.min(parseInt(req.query.limit, 10) || 20, 50);
+    var result = await db.query(
+      "SELECT id, challenger_id, defender_id, challenger_name, defender_name, " +
+      "challenger_points, defender_points, status, duration_minutes, started_at, created_at " +
+      "FROM pk_battles WHERE status IN ('pending','accepted','active') AND tenant_id = $1 " +
+      "ORDER BY created_at DESC LIMIT $2",
+      [req.tenantId, limit]
+    );
+    return res.json(result.rows);
+  } catch (err) {
+    logger.error('[ROUTE ERROR]', err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 router.get('/:id', requireAuth, validateId, async function(req, res) {
   try {
     var battle = await battleService.getBattle(req.params.id, req.tenantId);

@@ -11,7 +11,6 @@ import PKInviteModal from '@/components/pk/PKInviteModal';
 import BattleMode from '../components/streaming/BattleMode';
 import ContentRecommendations from '../components/social/ContentRecommendations';
 
-
 import SwanAIRecommendations from '../components/live/SwanAIRecommendations';
 import MilestoneAlerts from '../components/creator/MilestoneAlerts';
 import AlertConfig from '../components/live/AlertConfig';
@@ -32,6 +31,16 @@ import GuestRTMPPanel from '../components/streaming/GuestRTMPPanel';
 import GuestStreamMonitor from '../components/streaming/GuestStreamMonitor';
 import TranscriptionPanel from '../components/streaming/TranscriptionPanel';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+function authHeaders() {
+  var t = getToken();
+  return t ? { Authorization: 'Bearer ' + t } : {};
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -39,10 +48,10 @@ var SCARLET = '#C0392B';
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 function BattleListItem({ battle, isSelected, onClick }) {
-  var creatorScore = (battle.creator_tips || 0) + (battle.creator_subs || 0) * 10;
-  var challengerScore = (battle.challenger_tips || 0) + (battle.challenger_subs || 0) * 10;
-  var total = creatorScore + challengerScore || 1;
-  var creatorPct = Math.round((creatorScore / total) * 100);
+  var defScore = battle.defender_points || 0;
+  var chalScore = battle.challenger_points || 0;
+  var total = defScore + chalScore || 1;
+  var defPct = Math.round((defScore / total) * 100);
 
   return (
     <motion.button whileHover={{ x: 3 }} onClick={onClick}
@@ -50,7 +59,7 @@ function BattleListItem({ battle, isSelected, onClick }) {
       style={{ background: isSelected ? 'rgba(212,175,55,0.08)' : 'rgba(255,255,255,0.02)', border: '1px solid ' + (isSelected ? 'rgba(212,175,55,0.3)' : 'rgba(212,175,55,0.1)') }}>
       <div className="flex items-center justify-between mb-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-black text-xs text-white truncate" style={T}>{battle.creator_name}</span>
+          <span className="font-black text-xs text-white truncate" style={T}>{battle.defender_name}</span>
           <ArrowRight className="w-3 h-3 shrink-0" style={{ color: SCARLET }} />
           <span className="font-black text-xs text-white truncate" style={T}>{battle.challenger_name}</span>
         </div>
@@ -60,11 +69,11 @@ function BattleListItem({ battle, isSelected, onClick }) {
         </span>
       </div>
       <div className="h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
-        <div className="h-full rounded-full transition-all" style={{ width: creatorPct + '%', background: 'linear-gradient(90deg, ' + GOLD + ', ' + CRIMSON + ')' }} />
+        <div className="h-full rounded-full transition-all" style={{ width: defPct + '%', background: 'linear-gradient(90deg, ' + GOLD + ', ' + CRIMSON + ')' }} />
       </div>
       <div className="flex justify-between mt-1">
-        <span className="text-[10px] font-black" style={{ color: GOLD }}>{creatorScore} pts</span>
-        <span className="text-[10px] font-black" style={{ color: SCARLET }}>{challengerScore} pts</span>
+        <span className="text-[10px] font-black" style={{ color: GOLD }}>{defScore} pts</span>
+        <span className="text-[10px] font-black" style={{ color: SCARLET }}>{chalScore} pts</span>
       </div>
     </motion.button>
   );
@@ -72,39 +81,48 @@ function BattleListItem({ battle, isSelected, onClick }) {
 
 export default function PKBattlePage() {
   var [showInviteModal, setShowInviteModal] = useState(false);
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
-
+  var goalMetrics = useStreamGoalMetrics(null, null);
   var [selectedBattle, setSelectedBattle] = useState(null);
   var [selectedBitrate, setSelectedBitrate] = useState(3000);
-  var [tab, setTab] = useState('active');
-  var [votes, setVotes] = useState({});
 
   var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
 
   var { data: activeBattles = [] } = useQuery({
     queryKey: ['activePKBattles'],
-    queryFn: function() { return base44.entities.PKBattle.filter({ status: ['pending', 'accepted', 'active'] }, '-created_date', 20); },
+    queryFn: function() {
+      return fetch(API_BASE + '/battles/public', { headers: authHeaders() })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .catch(function() { return []; });
+    },
     refetchInterval: 5000,
   });
 
-  var { data: endedBattles = [] } = useQuery({
-    queryKey: ['endedPKBattles'],
-    queryFn: function() { return base44.entities.PKBattle.filter({ status: 'ended' }, '-ended_at', 10); },
+  var { data: leaderboard = [] } = useQuery({
+    queryKey: ['pkLeaderboard'],
+    queryFn: function() {
+      return fetch(API_BASE + '/battles/leaderboard?limit=10')
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .catch(function() { return []; });
+    },
   });
 
   var { data: creators = [] } = useQuery({
     queryKey: ['allCreators'],
-    queryFn: function() { return base44.entities.CreatorProfile.list().then(function(p) { return (p && p.slice(0, 10)) || []; }); },
+    queryFn: function() {
+      return fetch(API_BASE + '/users/creators')
+        .then(function(r) { return r.ok ? r.json() : { creators: [] }; })
+        .then(function(d) { return (d && d.creators) || []; })
+        .catch(function() { return []; });
+    },
   });
 
-  var battles = tab === 'active' ? activeBattles : endedBattles;
-  var displayBattle = selectedBattle || activeBattles[0];
+  var displayBattle = selectedBattle || (activeBattles.length > 0 ? activeBattles[0] : null);
   var activeBattle = displayBattle;
 
   var totalActiveBattles = activeBattles.filter(function(b) { return b.status === 'active'; }).length;
-  var pendingBattles = activeBattles.filter(function(b) { return b.status === 'pending'; }).length;
+  var pendingBattles = activeBattles.filter(function(b) { return b.status === 'pending' || b.status === 'accepted'; }).length;
   var totalPoints = activeBattles.reduce(function(sum, b) {
-    return sum + (b.creator_tips || 0) + (b.creator_subs || 0) * 10 + (b.challenger_tips || 0) + (b.challenger_subs || 0) * 10;
+    return sum + (b.defender_points || 0) + (b.challenger_points || 0);
   }, 0);
 
   return (
@@ -154,15 +172,9 @@ export default function PKBattlePage() {
               <AnimatePresence mode="wait">
                 <motion.div key={displayBattle.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                   className="space-y-4">
-                  <PKBattleProgress battleId={displayBattle.id} />
+                  <PKBattleProgress battle={displayBattle} user={user || null} />
                   {displayBattle.status === 'active' && (
-                    <PKBattleVotePanel
-                      battleId={displayBattle.id}
-                      creatorId={displayBattle.creator_id}
-                      challengerId={displayBattle.challenger_id}
-                      creatorName={displayBattle.creator_name}
-                      challengerName={displayBattle.challenger_name}
-                    />
+                    <PKBattleVotePanel battle={displayBattle} user={user || null} />
                   )}
                 </motion.div>
               </AnimatePresence>
@@ -184,65 +196,57 @@ export default function PKBattlePage() {
 
           {/* Sidebar */}
           <div className="space-y-4">
-            {/* Battle list tabs */}
+            {/* Battle list */}
             <div className="rounded-2xl overflow-hidden" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.1)' }}>
-              <div className="flex border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
-                {[
-                  { id: 'active', label: 'Active' },
-                  { id: 'recent', label: 'Recent' },
-                ].map(function(t) { return (
-                  <button key={t.id} onClick={function() { setTab(t.id); setSelectedBattle(null); }}
-                    className="flex-1 py-2.5 text-[11px] font-black uppercase border-b-2 transition-all"
-                    style={Object.assign({}, T, { color: tab === t.id ? GOLD : 'rgba(255,255,255,0.3)', borderBottomColor: tab === t.id ? GOLD : 'transparent', background: 'transparent' })}>
-                    {t.label}
-                    {t.id === 'active' && activeBattles.length > 0 && (
-                      <span className="ml-1 px-1.5 py-0.5 rounded-full text-[9px]"
-                        style={{ background: 'rgba(192,57,43,0.2)', color: SCARLET }}>{activeBattles.length}</span>
-                    )}
-                  </button>
-                ); })}
+              <div className="px-4 py-3 border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+                <div className="flex items-center gap-2">
+                  <Radio className="w-3.5 h-3.5" style={{ color: SCARLET }} />
+                  <p className="font-black text-xs text-white uppercase" style={T}>Active Battles</p>
+                  {activeBattles.length > 0 && (
+                    <span className="ml-auto px-1.5 py-0.5 rounded-full text-[9px]"
+                      style={{ background: 'rgba(192,57,43,0.2)', color: SCARLET }}>{activeBattles.length}</span>
+                  )}
+                </div>
               </div>
               <div className="p-3 space-y-2 max-h-96 overflow-y-auto">
-                {battles.length === 0 ? (
-                  <p className="text-center py-6 text-xs" style={{ color: 'rgba(255,255,255,0.25)', ...T }}>
-                    {tab === 'active' ? 'No active battles' : 'No recent battles'}
+                {activeBattles.length === 0 ? (
+                  <p className="text-center py-6 text-xs" style={{ color: 'rgba(255,255,255,0.25)', fontFamily: 'Barlow Condensed, sans-serif' }}>
+                    No active battles
                   </p>
                 ) : (
-                  battles.map(function(battle) { return (
-                    <BattleListItem
-                      key={battle.id}
-                      battle={battle}
-                      isSelected={displayBattle && displayBattle.id === battle.id}
-                      onClick={function() { setSelectedBattle(battle); }}
-                    />); }
-                  )
+                  activeBattles.map(function(battle) {
+                    return (
+                      <BattleListItem
+                        key={battle.id}
+                        battle={battle}
+                        isSelected={displayBattle && displayBattle.id === battle.id}
+                        onClick={function() { setSelectedBattle(battle); }}
+                      />
+                    );
+                  })
                 )}
               </div>
             </div>
 
             {/* Leaderboard */}
-            {endedBattles.length > 0 && (
+            {leaderboard.length > 0 && (
               <div className="rounded-2xl overflow-hidden" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.1)' }}>
                 <div className="px-4 py-3 border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
                   <div className="flex items-center gap-2">
                     <Trophy className="w-3.5 h-3.5" style={{ color: GOLD }} />
-                    <p className="font-black text-xs text-white uppercase" style={T}>Recent Winners</p>
+                    <p className="font-black text-xs text-white uppercase" style={T}>Battle Leaders</p>
                   </div>
                 </div>
                 <div className="p-3 space-y-2">
-                  {endedBattles.slice(0, 5).map(function(battle, idx) {
-                    var cScore = (battle.creator_tips || 0) + (battle.creator_subs || 0) * 10;
-                    var chScore = (battle.challenger_tips || 0) + (battle.challenger_subs || 0) * 10;
-                    var winner = cScore >= chScore ? battle.creator_name : battle.challenger_name;
-                    var winnerScore = Math.max(cScore, chScore);
+                  {leaderboard.slice(0, 5).map(function(entry, idx) {
                     return (
-                      <div key={battle.id} className="flex items-center gap-2">
-                        <span className="text-[10px] font-black w-5 text-center" style={{ color: idx === 0 ? GOLD : 'rgba(255,255,255,0.3)', ...T }}>
-                          {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`}
+                      <div key={entry.userId || idx} className="flex items-center gap-2">
+                        <span className="text-[10px] font-black w-5 text-center" style={{ color: idx === 0 ? GOLD : 'rgba(255,255,255,0.3)', fontFamily: 'Barlow Condensed, sans-serif' }}>
+                          {idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '#' + (idx + 1)}
                         </span>
                         <div className="flex-1 min-w-0">
-                          <p className="font-black text-xs text-white truncate" style={T}>{winner}</p>
-                          <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.3)' }}>{winnerScore} pts</p>
+                          <p className="font-black text-xs text-white truncate" style={T}>{entry.displayName}</p>
+                          <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.3)' }}>{entry.wins} wins · {entry.totalPoints} pts</p>
                         </div>
                       </div>
                     );
@@ -254,7 +258,7 @@ export default function PKBattlePage() {
             {/* CTA for logged-in users */}
             {user && (
               <div className="rounded-2xl p-4" style={{ background: CRIMSON + '18', border: '1px solid ' + CRIMSON + '40' }}>
-                <h4 className="font-black text-sm mb-1" style={{ color: GOLD, ...T }}>Host a Battle</h4>
+                <h4 className="font-black text-sm mb-1" style={{ color: GOLD, fontFamily: 'Barlow Condensed, sans-serif' }}>Host a Battle</h4>
                 <p className="text-xs mb-3" style={{ color: 'rgba(255,255,255,0.5)' }}>
                   Challenge a creator. Viewers vote with tips and subs. Biggest score wins.
                 </p>
@@ -273,8 +277,9 @@ export default function PKBattlePage() {
         isOpen={showInviteModal}
         onClose={function() { setShowInviteModal(false); }}
         creators={creators}
+        user={user || null}
       />
-      <SwanAIRecommendations roomId={(activeBattle && activeBattle.id) || null} currentLayout="battle" viewerCount={(battles && battles.length) || 0} />
+      <SwanAIRecommendations roomId={(activeBattle && activeBattle.id) || null} currentLayout="battle" viewerCount={(activeBattles && activeBattles.length) || 0} />
       <MilestoneAlerts userId={user && user.id} roomId={(activeBattle && activeBattle.id) || null} />
       {user && user.id && <AlertConfig creatorId={user.id} />}
       {user && user.id && <ShopDashboard creatorId={user.id} />}
@@ -287,12 +292,12 @@ export default function PKBattlePage() {
       <CollaborationMatcher />
       <ContentRecommendations />
       <CreatorBridge user={user || null} />
-      <StreamGoals isHost={true} currentTips={goalMetrics.tipTotal} currentSubs={goalMetrics.subCount} currentViewers={(battles && battles.length) || 0} />
+      <StreamGoals isHost={true} currentTips={goalMetrics.tipTotal} currentSubs={goalMetrics.subCount} currentViewers={(activeBattles && activeBattles.length) || 0} />
       <StreamerMonetizationCenter />
       <NotificationBell />
       <RewardShop creatorId={(user && user.id) || null} roomId={(activeBattle && activeBattle.id) || null} currentUser={user || null} />
       <HostAlertCenter />
-      <ViewerCount count={(battles && battles.length) || 0} peakViewers={(battles && battles.length) || 0} />
+      <ViewerCount count={(activeBattles && activeBattles.length) || 0} peakViewers={(activeBattles && activeBattles.length) || 0} />
       {/* Creator Studios */}
       <div style={{ margin: '0 0 16px', padding: 16, borderRadius: 16, border: '1px solid rgba(123,45,139,0.22)', background: 'rgba(13,6,24,0.5)' }}>
         <p style={{ fontSize: 11, fontWeight: 900, fontFamily: 'Barlow Condensed, sans-serif', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(176,102,204,0.7)', marginBottom: 12 }}>Creator Studios</p>
