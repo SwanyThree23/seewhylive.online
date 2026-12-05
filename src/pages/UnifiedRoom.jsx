@@ -36,27 +36,34 @@ export default function UnifiedRoom() {
 
   var { data: room } = useQuery({
     queryKey: ['unified-room', roomId],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!roomId,
   });
 
   var { data: participants = [] } = useQuery({
     queryKey: ['room-participants', roomId],
-    queryFn: async function() {
-      var stages = await Promise.resolve([]);
-      if (stages.length === 0) return [];
-      return stages.map(function(s) {
-        return {
-          id: s.id,
-          user_id: s.user_id,
-          name: s.user_name || 'Guest',
-          role: s.role || 'Member',
-          is_host: s.role === 'Host',
-          is_muted: s.is_muted || false,
-          is_speaking: false,
-          avatar_url: s.avatar_url,
-        };
-      });
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) {
+          var stages = Array.isArray(d) ? d : (d && d.participants ? d.participants : []);
+          if (stages.length === 0) return [];
+          return stages.map(function(s) {
+            return {
+              id: s.id,
+              user_id: s.user_id,
+              name: s.user_name || s.display_name || 'Guest',
+              role: s.role || 'Member',
+              is_host: s.role === 'Host',
+              is_muted: s.is_muted || false,
+              is_speaking: false,
+              avatar_url: s.avatar_url,
+            };
+          });
+        });
     },
     enabled: !!roomId,
     refetchInterval: 15000,
