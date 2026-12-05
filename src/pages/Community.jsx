@@ -76,15 +76,20 @@ export default function CommunityPage() {
 
   var { data: membership } = useQuery({
     queryKey: ['my-membership', (community && community.id), (user && user.id)],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/follows/my', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(d) { return Array.isArray(d) ? (d[0] || null) : d; });
+    },
     enabled: !!(community && community.id) && !!(user && user.id),
   });
 
   var { data: memberCount = 0 } = useQuery({
     queryKey: ['community-member-count-page', (community && community.id)],
-    queryFn: async function() {
-      var members = await Promise.resolve([]);
-      return (members && members.length) || 0;
+    queryFn: function() {
+      return fetch(API_BASE + '/follows/followers', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d.length : 0; });
     },
     enabled: !!(community && community.id),
   });

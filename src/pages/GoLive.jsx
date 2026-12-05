@@ -612,6 +612,9 @@ function Countdown({ onDone }) {
   );
 }
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() { return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || ''; }
+
 export default function GoLive() {
   var navigate = useNavigate();
   var [entryPassed, setEntryPassed] = useState(false);
@@ -656,13 +659,20 @@ export default function GoLive() {
   var subCount = useSubscriptionCount((user && user.id));
   var { data: party } = useQuery({
     queryKey: ['golive-party', partyId],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!partyId,
     refetchInterval: 30000,
   });
   var { data: members = [] } = useQuery({
     queryKey: ['golive-members', partyId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(partyId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.participants ? d.participants : []); });
+    },
     enabled: !!partyId,
     refetchInterval: 10000,
   });
@@ -740,6 +750,7 @@ export default function GoLive() {
     refetchInterval: 5000,
   });
   var activePoll = activePollQuery.data || null;
+
 
 
   var streamKey = (user && user.id)

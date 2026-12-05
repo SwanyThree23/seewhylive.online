@@ -596,15 +596,18 @@ export default function OnboardingPage() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
   var { data: onboarding } = useQuery({
     queryKey: ['onboarding', (user && user.id)],
-    queryFn: async function() {
-      var list = await Promise.resolve([]);
-      return list[0] || null;
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/onboard/status', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
     },
     enabled: !!(user && user.id),
   });
