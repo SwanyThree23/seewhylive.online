@@ -865,7 +865,11 @@ export default function BroadcastStudio() {
   function handleToggleAudio() {
     toggleAudio();
     if ((myMember && myMember.id)) {
-      Promise.resolve({ ok: true }).catch(function() {});
+      fetch(API_BASE + '/participants/' + encodeURIComponent(myMember.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ is_muted: audioEnabled }),
+      }).catch(function() {});
     }
   }
 
@@ -928,10 +932,17 @@ export default function BroadcastStudio() {
     var mounted = true;
     (async function() {
       try {
-        var existing = await Promise.resolve([]);
+        var r = await fetch(API_BASE + '/streams/' + encodeURIComponent(party.id) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } });
+        var existing = r.ok ? await r.json() : [];
+        var list = Array.isArray(existing) ? existing : (existing && existing.participants ? existing.participants : []);
+        var already = list.find(function(p) { return p.user_id === (user && user.id); });
         if (!mounted) return;
-        if (!existing.length) {
-          await Promise.resolve({ id: null });
+        if (!already) {
+          await fetch(API_BASE + '/streams/' + encodeURIComponent(party.id) + '/participants', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+            body: JSON.stringify({ role: 'viewer' }),
+          });
           if (mounted) qc.invalidateQueries({ queryKey: ['broadcast-members', party.id] });
         }
       } catch {}
@@ -942,8 +953,11 @@ export default function BroadcastStudio() {
   // Leave on unmount
   useEffect(function() { return function() {
     if (!(party && party.id) || !(user && user.id)) return;
-    Promise.resolve([])
-      .then(function(ms) { ms.forEach(function(m) { Promise.resolve({ ok: true }).catch(function() {}); }); }).catch(function() {});
+    fetch(API_BASE + '/streams/' + encodeURIComponent(party.id) + '/participants/leave', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+      body: JSON.stringify({}),
+    }).catch(function() {});
   }; }, [(party && party.id), (user && user.id)]);
 
   var createMut = useMutation({
@@ -1018,7 +1032,12 @@ export default function BroadcastStudio() {
 
   var promoteCoHost = async function(member) {
     try {
-      await Promise.resolve({ ok: true });
+      var r = await fetch(API_BASE + '/participants/' + encodeURIComponent(member.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ isOnStage: true }),
+      });
+      if (!r.ok) throw new Error('failed');
       toast.success(member.user_name + ' promoted to co-host');
       qc.invalidateQueries({ queryKey: ['broadcast-members', partyId] });
     } catch { toast.error('Failed to promote member.'); }
@@ -1026,7 +1045,12 @@ export default function BroadcastStudio() {
 
   var promoteSpeaker = async function(member) {
     try {
-      await Promise.resolve({ ok: true });
+      var r = await fetch(API_BASE + '/participants/' + encodeURIComponent(member.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ isOnStage: true }),
+      });
+      if (!r.ok) throw new Error('failed');
       toast.success(member.user_name + ' added to panel');
       qc.invalidateQueries({ queryKey: ['broadcast-members', partyId] });
     } catch { toast.error('Failed to add to panel.'); }
@@ -1034,7 +1058,12 @@ export default function BroadcastStudio() {
 
   var demoteToAudience = async function(member) {
     try {
-      await Promise.resolve({ ok: true });
+      var r = await fetch(API_BASE + '/participants/' + encodeURIComponent(member.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ isOnStage: false }),
+      });
+      if (!r.ok) throw new Error('failed');
       qc.invalidateQueries({ queryKey: ['broadcast-members', partyId] });
     } catch { toast.error('Failed to update member role.'); }
   };
@@ -1056,9 +1085,14 @@ export default function BroadcastStudio() {
   };
 
   var sendRaiseHand = async function() {
-    if (!partyId || !(user && user.id)) return;
+    if (!partyId || !(user && user.id) || !(myMember && myMember.id)) return;
     try {
-      await Promise.resolve({ ok: true });
+      var r = await fetch(API_BASE + '/participants/' + encodeURIComponent(myMember.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ hand_raised: !myMember.hand_raised }),
+      });
+      if (!r.ok) throw new Error('failed');
       toast.success('✋ Hand raised — waiting for host');
     } catch {
       toast.error('Failed to raise hand.');
@@ -1810,7 +1844,7 @@ export default function BroadcastStudio() {
       {partyId && <PerformanceDashboard roomId={partyId} sessionId={partyId} />}
       <StreamHealthDashboard isLive={partyId != null} />
       {!isHost && partyId && <QuickTip recipientId={(party && party.host_id) || (user && user.id)} recipientName={''} onTipSent={function(amount) { setTipTotal(function(t) { return t + Math.floor(amount || 0); }); }} />}
-      {isHost && <LowerThirdsBanner onBannerChange={function(b) { if (partyId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
+      {isHost && <LowerThirdsBanner onBannerChange={function(b) { if (partyId) fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: b && b.title }) }).catch(function() {}); }} />}
       {isHost && <SceneSwitcher activeScene={activeScene} onSceneChange={function(s) { setActiveScene(s); if ((s === 'screen' || s === 'pip') && !screenEnabled) setScreenEnabled(true); else if (s === 'camera' && screenEnabled) setScreenEnabled(false); }} />}
       <NotificationHub />
       {isHost && <SoundboardWidget isVisible={true} />}
@@ -1937,7 +1971,7 @@ export default function BroadcastStudio() {
       {partyId && <AuraPanel roomId={partyId} isHost={isHost} streamTitle={(party && party.title) || ''} viewerCount={members.length} isLive={partyId != null} userTier="free" />}
       {isHost && <GuestControls
         participants={members}
-        onMuteGuest={function(id) { Promise.resolve({ ok: true }).catch(function() {}); }}
+        onMuteGuest={function(id) { fetch(API_BASE + '/participants/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ isOnStage: false, is_muted: true }) }).catch(function() {}); }}
         onRemoveGuest={function(id) { var m = members.find(function(mb) { return mb.id === id; }); if (m) kickMember(m); }}
       />}
       {isHost && partyId && <StreamHealthMonitor isLive={true} />}
