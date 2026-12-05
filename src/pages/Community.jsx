@@ -101,7 +101,12 @@ export default function CommunityPage() {
   });
 
   var joinMut = useMutation({
-    mutationFn: function() { return Promise.resolve({ id: null }); },
+    mutationFn: function() {
+      var creatorId = community && community.creator_id;
+      if (!creatorId) return Promise.reject(new Error('No community creator'));
+      return fetch(API_BASE + '/follows/' + creatorId, { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed to join')); });
+    },
     // Optimistic: flip to "member" and bump the count before the server confirms
     onMutate: async function() {
       var membershipKey = ['my-membership', (community && community.id), (user && user.id)];
@@ -128,7 +133,12 @@ export default function CommunityPage() {
   });
 
   var leaveMut = useMutation({
-    mutationFn: function() { return Promise.resolve({ ok: true }); },
+    mutationFn: function() {
+      var creatorId = community && community.creator_id;
+      if (!creatorId) return Promise.reject(new Error('No community creator'));
+      return fetch(API_BASE + '/follows/' + creatorId, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed to leave')); });
+    },
     onSuccess: function() { toast.success('Left community'); qc.invalidateQueries({ queryKey: ['my-membership'] }); qc.invalidateQueries({ queryKey: ['community-member-count-page'] }); },
     onError: function() { toast.error('Action failed.'); },
   });

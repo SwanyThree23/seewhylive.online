@@ -143,7 +143,11 @@ export default function MultiStreamManager() {
 
   var { data: destinations = [], isLoading } = useQuery({
     queryKey: ['rtmp-destinations', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/rtmp/destinations', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.destinations ? d.destinations : []); });
+    },
     enabled: !!user,
   });
 
@@ -168,7 +172,10 @@ export default function MultiStreamManager() {
   });
 
   var deleteMutation = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) {
+      return fetch(API_BASE + '/rtmp/destinations/' + encodeURIComponent(id), { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed to delete')); });
+    },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['rtmp-destinations'] }); toast.success('Destination removed'); },
     onError: function() { toast.error('Action failed.'); },
   });
