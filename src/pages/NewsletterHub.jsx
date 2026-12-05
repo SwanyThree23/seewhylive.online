@@ -140,7 +140,8 @@ export default function NewsletterHubPage() {
     if (!aiTopic.trim() || aiGenerating) return;
     setAiGenerating(true);
     try {
-      var res = await Promise.resolve({ content: '' });
+      var _nhR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Write a newsletter draft about: ' + aiTopic + '. Return ONLY valid JSON: { title (string), preview_text (string, 1 sentence), content (string, full body) }', system: 'You are SeeWhy LIVE newsletter AI. Respond ONLY with valid JSON object, no markdown fences.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var res; try { res = JSON.parse((_nhR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch (_) { res = { title: aiTopic, preview_text: '', content: _nhR.text || '' }; }
       setForm(function(f) { return Object.assign({}, f, { title: res.title || f.title, preview_text: res.preview_text || f.preview_text, content: res.content || f.content }); });
       showToast('AI draft generated ✓');
     } catch {
