@@ -65,23 +65,24 @@ export default function LinkInBio() {
         id = me.id;
         if (!cancelled) setCreatorId(id);
       }
-      var profileRes = await Promise.resolve([]);
-      var loaded = (profileRes.items || profileRes || [])[0] || null;
+      var profileRes = await fetch(API_BASE + '/profile/' + encodeURIComponent(id), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+      var loaded = profileRes || null;
 
-      var liveRes = await Promise.resolve([]);
-      var liveRooms = liveRes.items || liveRes || [];
+      var liveRes = await fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+      var liveRooms = Array.isArray(liveRes) ? liveRes : (liveRes && liveRes.streams ? liveRes.streams : []);
 
       var tips = 0;
       var topStream = '—';
       var viewers = 0;
       try {
-        var agg = await Promise.resolve(null);
-        var _aggRow = (agg && agg.rows) && (agg.rows)[0];
-        tips = Math.round((_aggRow && _aggRow.sum_usd_value) || 0);
+        var agg = await fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+        var _aggRow = agg && agg.recentEarnings && agg.recentEarnings[0];
+        tips = Math.round((_aggRow && (_aggRow.amount_usd || _aggRow.amount_cents / 100)) || 0);
       } catch (e) { /* tips stat is best-effort */ }
       try {
-        var topRes = await Promise.resolve([]);
-        var top = (topRes.items || topRes || [])[0];
+        var topRes = await fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; });
+        var topList = Array.isArray(topRes) ? topRes : (topRes && topRes.streams ? topRes.streams : []);
+        var top = topList[0];
         topStream = (top && top.title) || '—';
         viewers = (top && top.viewer_count) || 0;
       } catch (e) { /* top stream stat is best-effort */ }

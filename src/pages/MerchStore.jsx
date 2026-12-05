@@ -177,7 +177,11 @@ function AddItemModal({ creatorId, onClose }) {
 
   var addMutation = useMutation({
     mutationFn: function() {
-      return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/merch/items', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: form.name, price: parseFloat(form.price_usd) || 0, stock: 100, cat: 'accessories' }),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed')); });
     },
     onSuccess: function() {
       queryClient.invalidateQueries(['merch-items', creatorId]);
@@ -281,13 +285,21 @@ export default function MerchStorePage() {
 
   var { data: items = [], isLoading } = useQuery({
     queryKey: ['merch-items', targetCreatorId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/merch/items?creatorId=' + encodeURIComponent(targetCreatorId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.items ? d.items : []); });
+    },
     enabled: !!targetCreatorId,
   });
 
   var { data: allItems = [] } = useQuery({
     queryKey: ['merch-all-items', targetCreatorId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/merch/items?creatorId=' + encodeURIComponent(targetCreatorId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.items ? d.items : []); });
+    },
     enabled: !!targetCreatorId && isOwnStore,
   });
 
