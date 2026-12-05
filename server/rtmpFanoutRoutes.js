@@ -178,6 +178,61 @@ router.get('/destinations', requireAuth, async function (req, res) {
   }
 });
 
+// POST /destinations — create destination with no stream key (key set later via PATCH)
+router.post('/destinations', requireAuth, async function (req, res) {
+  var body = req.body || {};
+  var PLATFORM_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+  var LABEL_RE = /^[^<>"]{1,80}$/;
+  var safePlatform = body.platform ? String(body.platform) : 'custom';
+  if (!PLATFORM_RE.test(safePlatform)) return res.status(400).json({ error: 'invalid platform' });
+  var safeLabel = body.label ? String(body.label).slice(0, 80) : safePlatform;
+  if (!LABEL_RE.test(safeLabel)) return res.status(400).json({ error: 'invalid label' });
+  var serverUrl = body.server_url ? String(body.server_url) : '';
+  if (serverUrl && !isValidRtmpUrl(serverUrl)) return res.status(400).json({ error: 'server_url must start with rtmp:// or rtmps://' });
+  try {
+    var result = await db.query(
+      'INSERT INTO stream_destinations (platform, label, rtmp_url, stream_key_encrypted, status, is_enabled, user_id) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, platform, label, rtmp_url, status, is_enabled, created_at',
+      [safePlatform, safeLabel, serverUrl, '', 'disconnected', true, req.user.id]
+    );
+    res.json({ success: true, destination: result.rows[0] });
+  } catch (err) {
+    logger.error('create-destination failed', { err: err.message });
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// PATCH /destinations/:id — update label, is_enabled, stream key
+router.patch('/destinations/:id', requireAuth, async function (req, res) {
+  var id = req.params.id;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'invalid id' });
+  var body = req.body || {};
+  var setClauses = [];
+  var vals = [];
+  var idx = 1;
+  if (typeof body.label === 'string') { setClauses.push('label=$' + idx++); vals.push(body.label.slice(0, 80)); }
+  if (typeof body.is_enabled === 'boolean') { setClauses.push('is_enabled=$' + idx++); vals.push(body.is_enabled); }
+  if (typeof body.stream_key === 'string') {
+    var encKey = body.stream_key ? encryptKey(body.stream_key.slice(0, 500)) : '';
+    setClauses.push('stream_key_encrypted=$' + idx++); vals.push(encKey);
+  }
+  if (typeof body.status === 'string' && ['live','disconnected','error','connecting'].includes(body.status)) {
+    setClauses.push('status=$' + idx++); vals.push(body.status);
+  }
+  if (setClauses.length === 0) return res.status(400).json({ error: 'nothing to update' });
+  vals.push(id); vals.push(req.user.id);
+  try {
+    var result = await db.query(
+      'UPDATE stream_destinations SET ' + setClauses.join(', ') + ' WHERE id=$' + idx + ' AND user_id=$' + (idx + 1) + ' RETURNING id, platform, label, rtmp_url, status, is_enabled',
+      vals
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'not found' });
+    res.json({ ok: true, destination: result.rows[0] });
+  } catch (err) {
+    logger.error('patch-destination failed', { err: err.message });
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 router.delete('/destinations/:id', requireAuth, async function (req, res) {
   var id = req.params.id;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'invalid id' });
