@@ -71,8 +71,14 @@ export default function Register() {
     setError("");
     setLoading(true);
     try {
-      var result = await Promise.resolve({ ok: true });
-      if ((result && result.access_token)) {
+      var r = await fetch(API_BASE + '/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, token: otpCode }),
+      });
+      var result = await r.json();
+      if (!r.ok) throw new Error(result.error || 'Invalid verification code');
+      if (result.access_token) {
         localStorage.setItem('sw_token', result.access_token);
       }
       window.location.href = "/onboarding";
@@ -86,7 +92,13 @@ export default function Register() {
   var handleResend = async function() {
     setError("");
     try {
-      await Promise.resolve({ ok: true });
+      var r = await fetch(API_BASE + '/resend-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email }),
+      });
+      var result = await r.json();
+      if (!r.ok) throw new Error(result.error || 'Failed to resend code');
       toast({
         title: "Code sent",
         description: "Check your email for the new code.",
