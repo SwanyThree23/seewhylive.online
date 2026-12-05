@@ -222,34 +222,36 @@ export default function CreatorPublicProfile() {
     enabled: !!creatorId,
   });
 
-  var { data: followers = [] } = useQuery({
-    queryKey: ["creatorFollowers", creatorId],
-    queryFn: function() { return base44.entities.Follow.filter({ creator_id: creatorId }); },
-    enabled: !!creatorId,
+  var followStatusKey = ['follow-status', (currentUser && currentUser.id), creatorId];
+  var { data: isFollowing = false } = useQuery({
+    queryKey: followStatusKey,
+    queryFn: function() {
+      return fetch('/api/follows/status/' + encodeURIComponent(creatorId), { credentials: 'include' })
+        .then(function(r) { return r.json(); })
+        .then(function(d) { return !!(d && d.following); })
+        .catch(function() { return false; });
+    },
+    enabled: !!(currentUser && currentUser.id && creatorId && currentUser.id !== creatorId),
   });
 
   var isOwnProfile = currentUser && currentUser.id === creatorId;
   var totalEarned = transactions.reduce(function(sum, t) { return sum + (t.creator_payout || 0); }, 0);
   var totalStreams = pastStreams.length;
-  var followerCount = followers.length;
+  var followerCount = (profile && profile.follower_count) || 0;
   var [followToast, setFollowToast] = useState('');
   var [payOpen, setPayOpen] = useState(false);
-  var isFollowing = currentUser && followers.some(function(f) { return f.follower_id === currentUser.id; });
   var videoPosts = pastStreams.filter(function(r) { return r.type === 'video'; });
   var liveStreams = pastStreams.filter(function(r) { return r.type !== 'video'; });
 
   function handleFollow() {
     if (!currentUser) { setFollowToast('Sign in to follow'); setTimeout(function() { setFollowToast(''); }, 2500); return; }
-    if (isFollowing) {
-      var existing = followers.find(function(f) { return f.follower_id === currentUser.id; });
-      if (existing) base44.entities.Follow.delete(existing.id).then(function() {
-        qc.invalidateQueries({ queryKey: ['creatorFollowers', creatorId] });
-      }).catch(function() {});
-      setFollowToast('Unfollowed');
-    } else {
-      base44.entities.Follow.create({ creator_id: creatorId, follower_id: currentUser.id }).then(function() {
-        qc.invalidateQueries({ queryKey: ['creatorFollowers', creatorId] });
-      }).catch(function() {});
+    var method = isFollowing ? 'DELETE' : 'POST';
+    qc.setQueryData(followStatusKey, !isFollowing);
+    fetch('/api/follows/' + encodeURIComponent(creatorId), { method: method, credentials: 'include' })
+      .then(function(r) { return r.json(); })
+      .then(function() { qc.invalidateQueries({ queryKey: followStatusKey }); })
+      .catch(function() { qc.setQueryData(followStatusKey, isFollowing); });
+    if (!isFollowing) {
       setFollowToast('Following!');
       base44.entities.Activity.create({
         user_id: currentUser.id,
@@ -257,6 +259,8 @@ export default function CreatorPublicProfile() {
         title: 'Followed creator: ' + ((profile && profile.display_name) || (profile && profile.full_name) || 'Creator'),
         recipient_id: creatorId,
       }).catch(function() {});
+    } else {
+      setFollowToast('Unfollowed');
     }
     setTimeout(function() { setFollowToast(''); }, 2500);
   }
