@@ -188,10 +188,7 @@ function Step1({ onboarding, user, onDone, setStep }) {
   var save = async function() {
     setSaving(true);
     try {
-      var profiles = await Promise.resolve([]);
-      var data = { user_id: user.id, display_name: form.display_name, bio: form.bio, avatar_url: form.avatar, category: form.category };
-      if (profiles.length) await Promise.resolve({ ok: true });
-      else await Promise.resolve({ id: null });
+      await fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ full_name: form.display_name, bio: form.bio, avatar_url: form.avatar, category: form.category }) }).then(function(r) { return r.ok ? r.json() : {}; });
       onDone({ step_1_profile: true, current_step: 2 });
     } catch {
       toast.error('Failed to save profile.');
@@ -439,8 +436,8 @@ function Step6({ user, onDone, setStep }) {
   }, [started]);
   var startStream = async function() {
     try {
-      var room = await Promise.resolve({ id: null });
-      setRoomId(room.id);
+      var room = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: 'Test Stream', status: 'live', viewer_count: 0, category: 'live' }) }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return (d && d.stream && d.stream[0]) ? d.stream[0] : (d && d.stream ? d.stream : {}); });
+      setRoomId(room && room.id);
       setStarted(true);
     } catch {
       toast.error('Failed to start test stream.');
@@ -448,7 +445,7 @@ function Step6({ user, onDone, setStep }) {
   };
   var finishStream = async function() {
     try {
-      if (roomId) await Promise.resolve({ ok: true });
+      if (roomId) await fetch(API_BASE + '/stream-end', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_id: roomId }) }).then(function(r) { return r.ok ? r.json() : {}; });
     } catch {}
     setDone(true);
   };
