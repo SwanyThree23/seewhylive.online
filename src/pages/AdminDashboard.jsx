@@ -194,7 +194,7 @@ export default function AdminDashboard() {
     onError: function() { toast.error('Action failed.'); },
   });
   var endRoomMutation = useMutation({
-    mutationFn: function(rId) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(rId) { return fetch(API_BASE + '/stream-end', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_id: rId }) }).then(function(r) { return r.ok ? r.json() : {}; }); },
     onSuccess: function() { toast.success('Room ended'); qc.invalidateQueries({ queryKey: ['adminRooms'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
