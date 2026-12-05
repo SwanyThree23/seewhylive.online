@@ -666,7 +666,11 @@ function MomentsStrip() {
   var qc = useQueryClient();
   var { data: clips = [] } = useQuery({
     queryKey: ['moments-strip'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/public?limit=10')
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.vods ? d.vods : []); });
+    },
     staleTime: 30000,
   });
   useEffect(function() {
@@ -1030,7 +1034,11 @@ export default function Home() {
 
   var { data: communities = [] } = useQuery({
     queryKey: ['communities'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
   });
 
   var { data: user } = useQuery({

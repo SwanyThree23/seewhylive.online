@@ -67,12 +67,20 @@ export default function AdvancedAnalyticsPage() {
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['allRooms'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
   });
 
   var { data: transactions = [] } = useQuery({
     queryKey: ['allTransactions'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return d && d.recentEarnings ? d.recentEarnings : []; });
+    },
   });
 
   var totalRevenue = transactions.reduce(function(sum, t) { return sum + (t.creator_payout || 0) + (t.platform_cut || 0); }, 0);
