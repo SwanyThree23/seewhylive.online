@@ -233,7 +233,10 @@ export default function CommunityAdminPage() {
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
   var { data: community } = useQuery({
     queryKey: ['community', communityId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(communityId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!communityId,
   });
   var { data: membership } = useQuery({
