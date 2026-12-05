@@ -91,30 +91,17 @@ export default function AnalyticsPage() {
   var roomId = searchParams.get('room_id');
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, roomId);
 
-  var { data: rooms = [] } = useQuery({
-    queryKey: ['analyticsRooms', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+  var { data: analyticsData } = useQuery({
+    queryKey: ['creatorAnalytics', (user && user.id)],
+    queryFn: function() { return fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
     enabled: !!user,
+    staleTime: 60000,
   });
-  var { data: transactions = [] } = useQuery({
-    queryKey: ['analyticsTransactions', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
-    enabled: !!user,
-  });
-  var { data: subscriptions = [] } = useQuery({
-    queryKey: ['analyticsSubscriptions', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
-    enabled: !!user,
-  });
-  var { data: messages = [] } = useQuery({
-    queryKey: ['analyticsMessages'],
-    queryFn: function() { return Promise.resolve([]); },
-  });
-  var { data: allUsers = [] } = useQuery({
-    queryKey: ['analyticsAllUsers'],
-    queryFn: function() { return Promise.resolve([]); },
-    enabled: (user && user.role) === 'admin',
-  });
+  var rooms = (analyticsData && analyticsData.recentEarnings) ? analyticsData.recentEarnings : [];
+  var transactions = (analyticsData && analyticsData.recentEarnings) ? analyticsData.recentEarnings : [];
+  var subscriptions = [];
+  var messages = [];
+  var allUsers = [];
 
   var totalViews = rooms.reduce(function(s, r) { return s + (r.viewer_count || 0); }, 0);
   var totalRevenue = transactions.reduce(function(s, t) { return s + (t.creator_payout || 0) + (t.platform_cut || 0); }, 0);
