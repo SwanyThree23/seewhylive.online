@@ -220,6 +220,19 @@ db.exec(`
 `);
 db.prepare('CREATE INDEX IF NOT EXISTS idx_rooms_host ON rooms(host_id)').run();
 db.prepare('CREATE INDEX IF NOT EXISTS idx_chat_history_room ON chat_history(room_id)').run();
+db.exec(`CREATE TABLE IF NOT EXISTS room_settings (
+  room_id               TEXT    PRIMARY KEY,
+  host_id               TEXT    NOT NULL,
+  chat_permission       TEXT    NOT NULL DEFAULT 'everyone',
+  raise_hand_permission TEXT    NOT NULL DEFAULT 'everyone',
+  screen_share_permission TEXT  NOT NULL DEFAULT 'everyone',
+  studio_mode           INTEGER NOT NULL DEFAULT 0,
+  vs_callouts           INTEGER NOT NULL DEFAULT 1,
+  show_level_ups        INTEGER NOT NULL DEFAULT 1,
+  replay_enabled        INTEGER NOT NULL DEFAULT 0,
+  updated_at            INTEGER NOT NULL
+)`);
+db.prepare('CREATE INDEX IF NOT EXISTS idx_room_settings_host ON room_settings(host_id)').run();
 db.prepare('CREATE INDEX IF NOT EXISTS idx_gifts_room ON gifts(room_id)').run();
 db.prepare('CREATE INDEX IF NOT EXISTS idx_clip_markers_room ON clip_markers(room_id)').run();
 db.prepare('CREATE INDEX IF NOT EXISTS idx_super_chats_room ON super_chats(room_id)').run();
@@ -1888,6 +1901,56 @@ app.get('/api/chat/history', requireAuth, function(req, res) {
     }));
   } catch (err) {
     logger.error('[chat/history] ' + err.message);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/room-settings/:roomId — fetch room permission settings
+app.get('/api/room-settings/:roomId', requireAuth, function(req, res) {
+  try {
+    var roomId = String(req.params.roomId || '').slice(0, 100);
+    if (!roomId) return res.status(400).json({ error: 'roomId required' });
+    var row = db.prepare('SELECT * FROM room_settings WHERE room_id = ?').get(roomId);
+    if (!row) return res.json({ room_id: roomId, chat_permission: 'everyone', raise_hand_permission: 'everyone', screen_share_permission: 'everyone', studio_mode: false, vs_callouts: true, show_level_ups: true, replay_enabled: false });
+    return res.json({
+      room_id: row.room_id,
+      chat_permission: row.chat_permission,
+      raise_hand_permission: row.raise_hand_permission,
+      screen_share_permission: row.screen_share_permission,
+      studio_mode: row.studio_mode === 1,
+      vs_callouts: row.vs_callouts === 1,
+      show_level_ups: row.show_level_ups === 1,
+      replay_enabled: row.replay_enabled === 1,
+    });
+  } catch (err) {
+    logger.error('[room-settings GET] ' + err.message);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// PUT /api/room-settings/:roomId — upsert room permission settings (host/owner/admin only)
+app.put('/api/room-settings/:roomId', requireAuth, function(req, res) {
+  try {
+    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    var roomId = String(req.params.roomId || '').slice(0, 100);
+    if (!roomId) return res.status(400).json({ error: 'roomId required' });
+    var ALLOWED_PERMS = ['everyone', 'followers', 'subscribers', 'off'];
+    var chatPerm = ALLOWED_PERMS.includes(req.body.chat_permission) ? req.body.chat_permission : 'everyone';
+    var raisePerm = ALLOWED_PERMS.includes(req.body.raise_hand_permission) ? req.body.raise_hand_permission : 'everyone';
+    var screenPerm = ALLOWED_PERMS.includes(req.body.screen_share_permission) ? req.body.screen_share_permission : 'everyone';
+    var studioMode = req.body.studio_mode ? 1 : 0;
+    var vsCallouts = req.body.vs_callouts !== false ? 1 : 0;
+    var showLevelUps = req.body.show_level_ups !== false ? 1 : 0;
+    var replayEnabled = req.body.replay_enabled ? 1 : 0;
+    db.prepare(
+      'INSERT INTO room_settings (room_id, host_id, chat_permission, raise_hand_permission, screen_share_permission, studio_mode, vs_callouts, show_level_ups, replay_enabled, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ' +
+      'ON CONFLICT(room_id) DO UPDATE SET chat_permission=excluded.chat_permission, raise_hand_permission=excluded.raise_hand_permission, screen_share_permission=excluded.screen_share_permission, studio_mode=excluded.studio_mode, vs_callouts=excluded.vs_callouts, show_level_ups=excluded.show_level_ups, replay_enabled=excluded.replay_enabled, updated_at=excluded.updated_at'
+    ).run(roomId, req.user.id, chatPerm, raisePerm, screenPerm, studioMode, vsCallouts, showLevelUps, replayEnabled, Date.now());
+    return res.json({ ok: true });
+  } catch (err) {
+    logger.error('[room-settings PUT] ' + err.message);
     return res.status(500).json({ error: 'Internal server error' });
   }
 });

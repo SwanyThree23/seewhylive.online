@@ -5,7 +5,7 @@ import { createPageUrl } from '../utils';
 import {
   ChevronLeft, ChevronRight, Radio, Swords, Tv2, Mic2,
   Camera, CameraOff, Mic, MicOff, Copy, Check, Lock, Unlock,
-  Tag, Image, AlignLeft, Layers, Sparkles,
+  Tag, Image, AlignLeft, Layers, Sparkles, Shield, Music2, ChevronDown,
 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { encryptStreamKey, decryptStreamKey } from '../lib/security';
@@ -644,6 +644,13 @@ export default function GoLive() {
   var [elapsed,     setElapsed]     = useState(0);
   var [noiseSupp,   setNoiseSupp]   = useState(true);
   var [echoCan,     setEchoCan]     = useState(true);
+  var [chatPerm,         setChatPerm]         = useState('everyone');
+  var [raiseHandPerm,    setRaiseHandPerm]    = useState('everyone');
+  var [screenSharePerm,  setScreenSharePerm]  = useState('everyone');
+  var [studioMode,       setStudioMode]       = useState(false);
+  var [vsCallouts,       setVsCallouts]       = useState(true);
+  var [showLevelUps,     setShowLevelUps]     = useState(true);
+  var [replayEnabled,    setReplayEnabled]    = useState(false);
   var handleStreamReady = useCallback(function(s) { setLocalStream(s); }, []);
   var cameraRetryRef = useRef(null);
   // cameras + handleVideoChange hoisted so PreJoinSettingsModal can access them
@@ -805,6 +812,15 @@ export default function GoLive() {
     try {
       var party = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: title, status: 'live', viewer_count: 0, category: category || 'live' }) }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return (d && d.stream && d.stream[0]) ? d.stream[0] : (d && d.stream ? d.stream : {}); });
       setPartyId(party.id);
+
+      // Persist room permission settings (best-effort — never blocks stream)
+      if (party.id) {
+        fetch(API_BASE + '/room-settings/' + encodeURIComponent(party.id), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ chat_permission: chatPerm, raise_hand_permission: raiseHandPerm, screen_share_permission: screenSharePerm, studio_mode: studioMode, vs_callouts: vsCallouts, show_level_ups: showLevelUps, replay_enabled: replayEnabled }),
+        }).catch(function() {});
+      }
 
       // Notify followers that this creator is now live (best-effort — never blocks stream)
       if ((user && user.id)) {
@@ -1165,6 +1181,68 @@ export default function GoLive() {
                 onChange={function(e) { setDescription(e.target.value); }}
                 maxLength={300}
               />
+            </div>
+
+            {/* ── Room Permissions (Chatter Social-inspired) ── */}
+            <div style={{ borderRadius: 14, border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+              <div style={{ padding: '10px 14px', background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 7 }}>
+                <Shield style={{ width: 13, height: 13, color: GOLD }} />
+                <span style={{ fontSize: 11, fontWeight: 900, fontFamily: FONT, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(255,255,255,0.5)' }}>Room Permissions</span>
+              </div>
+              <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {[
+                  { label: 'Chat', value: chatPerm, setter: setChatPerm },
+                  { label: 'Raise Hand', value: raiseHandPerm, setter: setRaiseHandPerm },
+                  { label: 'Share Screen/Video', value: screenSharePerm, setter: setScreenSharePerm },
+                ].map(function(row) { return (
+                  <div key={row.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: 13, fontFamily: FONT, color: 'rgba(255,255,255,0.7)' }}>{row.label}</span>
+                    <div style={{ position: 'relative' }}>
+                      <select
+                        value={row.value}
+                        onChange={function(e) { row.setter(e.target.value); }}
+                        style={{ appearance: 'none', WebkitAppearance: 'none', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: '4px 28px 4px 10px', color: '#fff', fontSize: 12, fontFamily: FONT, fontWeight: 700, cursor: 'pointer', outline: 'none' }}
+                      >
+                        <option value="everyone">Everyone</option>
+                        <option value="followers">Followers</option>
+                        <option value="subscribers">Subscribers</option>
+                        <option value="off">Off</option>
+                      </select>
+                      <ChevronDown style={{ position: 'absolute', right: 7, top: '50%', transform: 'translateY(-50%)', width: 11, height: 11, color: 'rgba(255,255,255,0.4)', pointerEvents: 'none' }} />
+                    </div>
+                  </div>
+                ); })}
+              </div>
+            </div>
+
+            {/* ── Room Toggles ── */}
+            <div style={{ borderRadius: 14, border: '1px solid rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+              <div style={{ padding: '10px 14px', background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 7 }}>
+                <Music2 style={{ width: 13, height: 13, color: GOLD }} />
+                <span style={{ fontSize: 11, fontWeight: 900, fontFamily: FONT, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(255,255,255,0.5)' }}>Room Settings</span>
+              </div>
+              <div style={{ padding: '4px 0' }}>
+                {[
+                  { label: 'Studio Mode', sub: 'High-quality audio for music & performances', value: studioMode, setter: setStudioMode },
+                  { label: 'VS Callouts', sub: 'Show challenge callouts during battles', value: vsCallouts, setter: setVsCallouts },
+                  { label: 'Show Level Ups', sub: 'Animate viewer level-up events in room', value: showLevelUps, setter: setShowLevelUps },
+                  { label: 'Replay', sub: 'Allow viewers to rewind the stream', value: replayEnabled, setter: setReplayEnabled },
+                ].map(function(row) { return (
+                  <button
+                    key={row.label}
+                    onClick={function() { row.setter(function(v) { return !v; }); }}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: '10px 14px', background: 'none', border: 'none', cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.04)' }}
+                  >
+                    <div style={{ textAlign: 'left' }}>
+                      <div style={{ fontSize: 13, fontFamily: FONT, color: '#fff', fontWeight: 700 }}>{row.label}</div>
+                      <div style={{ fontSize: 10, fontFamily: FONT, color: 'rgba(255,255,255,0.35)' }}>{row.sub}</div>
+                    </div>
+                    <div style={{ width: 36, height: 20, borderRadius: 10, background: row.value ? GOLD : 'rgba(255,255,255,0.1)', position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}>
+                      <div style={{ position: 'absolute', top: 2, left: row.value ? 17 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} />
+                    </div>
+                  </button>
+                ); })}
+              </div>
             </div>
 
             <button
