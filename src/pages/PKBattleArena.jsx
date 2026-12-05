@@ -4,6 +4,11 @@ import { createPageUrl } from '../utils';
 import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 import SwanyBotWidget from '../components/guide/ARIAWidget';
 import NotificationBell from '../components/shared/NotificationBell';
 import { GiftTray as GiftSystem } from '../components/live/GiftSystem';
@@ -46,12 +51,12 @@ var GLOBAL_CSS = '@keyframes pkPulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,0
   '.pk-in{animation:pk-in .35s ease forwards;}';
 
 function battleToUI(b) {
-  var creatorScore  = (b.creator_tips || 0) + (b.creator_subs || 0) * 10;
-  var challengerScore = (b.challenger_tips || 0) + (b.challenger_subs || 0) * 10;
+  var defenderScore   = (b.defender_points  || b.creator_tips    || 0) + (b.creator_subs    || 0) * 10;
+  var challengerScore = (b.challenger_points || b.challenger_tips || 0) + (b.challenger_subs || 0) * 10;
   return {
     id: b.id,
     raw: b,
-    a: { name: b.creator_name   || 'Creator',    score: creatorScore,    color: SCARL },
+    a: { name: b.defender_name  || b.creator_name   || 'Creator',    score: defenderScore,   color: SCARL },
     b: { name: b.challenger_name || 'Challenger', score: challengerScore, color: '#D4854A' },
     status: b.status === 'active' ? 'live' : b.status === 'pending' ? 'upcoming' : b.status,
     timeLeft: null,
@@ -191,13 +196,7 @@ export default function PKBattleArena() {
   var navigate = useNavigate();
   var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var user = userQuery.data || null;
-  var battleMembersQuery = useQuery({
-    queryKey: ['pk-members', roomId],
-    queryFn: function() { return base44.entities.WatchPartyMember.filter({ party_id: roomId, is_active: true }); },
-    enabled: !!roomId,
-    refetchInterval: 10000,
-  });
-  var battleMembers = battleMembersQuery.data || [];
+  var battleMembers = [];
   var tabState = useState('live');
   var tab = tabState[0];
   var setTab = tabState[1];
@@ -206,7 +205,9 @@ export default function PKBattleArena() {
   var setVotes = votesState[1];
   var rawBattlesQuery = useQuery({
     queryKey: ['pk-arena-battles'],
-    queryFn: function() { return base44.entities.PKBattle.list('-created_date', 20); },
+    queryFn: function() {
+      return fetch(API_BASE + '/battles/public?limit=20').then(function(r) { return r.ok ? r.json() : []; });
+    },
     refetchInterval: 5000,
   });
   var rawBattles = rawBattlesQuery.data || [];
@@ -243,15 +244,14 @@ export default function PKBattleArena() {
     return function() { document.head.removeChild(style); };
   }, []);
 
-  async function vote(battleId, side) {
+  function vote(battleId, side) {
     if (votes[battleId] || !user) return;
     setVotes(function(v) { var n = Object.assign({}, v); n[battleId] = side; return n; });
-    var battle = rawBattles.find(function(b) { return b.id === battleId; });
-    if (!battle) return;
-    var field = side === 'a' ? 'creator_tips' : 'challenger_tips';
-    var updateData = {}; updateData[field] = (battle[field] || 0) + 1;
-    await base44.entities.PKBattle.update(battleId, updateData).catch(function() {});
-    await base44.entities.Activity.create({ type: 'pk_vote', user_id: user.id, entity_id: battleId, metadata: { side: side } }).catch(function() {});
+    fetch(API_BASE + '/battles/' + battleId + '/vote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+      body: JSON.stringify({ side: side === 'a' ? 'defender' : 'challenger', giftValueCents: 100 }),
+    }).catch(function() {});
   }
 
   var liveBattles     = battles.filter(function(b) { return b.status === 'live'; });
@@ -323,7 +323,7 @@ export default function PKBattleArena() {
       <BattleArenaManager roomId={roomId} isHost={true} onBattleEnd={function() { setTimeout(function() { navigate('/'); }, 2000); }} />
       <PKBattleInterface roomId={roomId} />
       <StreamAnalyticsDashboard roomId={roomId} isHost={true} isLive={battleActive} />
-      <GuestControls participants={battleMembers} onMuteGuest={function(id) { base44.entities.WatchPartyMember.update(id, { is_audio_enabled: false }).catch(function() {}); }} onRemoveGuest={function(id) { base44.entities.WatchPartyMember.update(id, { is_active: false }).catch(function() {}); }} />
+      <GuestControls participants={battleMembers} onMuteGuest={function() {}} onRemoveGuest={function() {}} />
       <LivePoll roomId={roomId} isHost={true} />
     </div>
   );
