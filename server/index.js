@@ -6289,7 +6289,7 @@ io.on('connection', function(socket) {
               _rsvpSubs.forEach(function(_rsvpSub) {
                 if (!_rsvpSub.endpoint) return;
                 var _sub = { endpoint: _rsvpSub.endpoint, keys: { p256dh: _rsvpSub.p256dh, auth: _rsvpSub.auth } };
-                webpush.sendNotification(_sub, JSON.stringify({ title: _rsvpTitle + ' is LIVE!', body: 'Your scheduled event is starting now', url: '/' })).catch(function() {});
+                webpush.sendNotification(_sub, JSON.stringify({ title: _rsvpTitle + ' is LIVE!', body: 'Your scheduled event is starting now — tap to join', url: '/?room=' + encodeURIComponent(roomId) })).catch(function() {});
               });
             });
           }
@@ -6322,8 +6322,8 @@ io.on('connection', function(socket) {
         if (_pushSubs.length === 0) return;
         var _pushPayload = JSON.stringify({
           title: _pushStreamTitle + ' is LIVE!',
-          body:  'Your creator is live — tap to watch now',
-          url:   '/',
+          body:  'Tap to join the stream now',
+          url:   '/?room=' + encodeURIComponent(roomId),
         });
         var _notifyPromises = _pushSubs.map(function(s) {
           if (!s.endpoint) return Promise.resolve(null);
