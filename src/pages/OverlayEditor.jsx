@@ -88,7 +88,11 @@ export default function OverlayEditorPage() {
   var activeRoom = activeRoomQ.data || null;
   var liveRoomQ = useQuery({
     queryKey: ['my-live-room-overlay', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? (d[0] || null) : (d && d.streams ? (d.streams[0] || null) : null); });
+    },
     enabled: !!(user && user.id),
   });
   var liveRoom = liveRoomQ.data || null;
