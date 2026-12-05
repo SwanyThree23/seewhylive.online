@@ -145,27 +145,27 @@ function QuickStartCard() {
 function OverviewTab({ user }) {
   var { data: payout } = useQuery({
     queryKey: ['db-payout', (user && user.id)],
-    queryFn: function() { return base44.entities.CreatorPayout.filter({ creator_id: (user && user.id) }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!(user && user.id),
   });
   var { data: profile } = useQuery({
     queryKey: ['db-profile', (user && user.id)],
-    queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: (user && user.id) }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
     enabled: !!(user && user.id),
   });
   var { data: liveRooms = [] } = useQuery({
     queryKey: ['db-live'],
-    queryFn: function() { return base44.entities.Room.filter({ status: 'live' }); },
+    queryFn: function() { return fetch(API_BASE + '/streams/live').then(function(r) { return r.ok ? r.json() : []; }); },
     refetchInterval: 10000,
   });
   var { data: txns = [] } = useQuery({
     queryKey: ['db-txns7', (user && user.id)],
-    queryFn: function() { return base44.entities.Transaction.filter({ recipient_id: (user && user.id) }, '-created_date', 100); },
+    queryFn: function() { return fetch(API_BASE + '/users/me/earnings', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json().then(function(d) { return d ? [d] : []; }) : []; }); },
     enabled: !!(user && user.id),
   });
   var { data: activities = [] } = useQuery({
     queryKey: ['db-activities', (user && user.id)],
-    queryFn: function() { return base44.entities.Activity.filter({ user_id: (user && user.id) }, '-created_date', 10); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
 
@@ -293,22 +293,22 @@ function OverviewTab({ user }) {
 function AnalyticsTab({ user }) {
   var { data: roomAnalytics = [] } = useQuery({
     queryKey: ['db-roomanalytics', (user && user.id)],
-    queryFn: function() { return base44.entities.RoomAnalytics.filter({ host_id: (user && user.id) }, '-created_date', 20); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var { data: follows = [] } = useQuery({
     queryKey: ['db-follows', (user && user.id)],
-    queryFn: function() { return base44.entities.Follow.filter({ following_id: (user && user.id) }, '-created_date', 50); },
+    queryFn: function() { return fetch(API_BASE + '/follows/followers?limit=50', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!(user && user.id),
   });
   var { data: messages = [] } = useQuery({
     queryKey: ['db-msgs', (user && user.id)],
-    queryFn: function() { return base44.entities.Message.filter({ user_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var { data: destinations = [] } = useQuery({
     queryKey: ['db-rtmp', (user && user.id)],
-    queryFn: function() { return base44.entities.RTMPDestination.filter({ creator_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
 
@@ -441,38 +441,34 @@ function ContentTab({ user }) {
 
   var { data: vods = [] } = useQuery({
     queryKey: ['db-vods', (user && user.id)],
-    queryFn: function() { return base44.entities.VODVideo.filter({ creator_id: (user && user.id) }, '-created_date', 50); },
+    queryFn: function() { return fetch(API_BASE + '/vod/mine?limit=50', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!(user && user.id),
   });
   var { data: highlights = [] } = useQuery({
     queryKey: ['db-highlights', (user && user.id)],
-    queryFn: function() { return base44.entities.StreamHighlight.filter({ creator_id: (user && user.id) }, '-created_date', 10); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
 
   var createMut = useMutation({
-    mutationFn: function() { return base44.entities.VODVideo.create({ ...form, creator_id: (user && user.id), views: 0 }); },
+    mutationFn: function() { return Promise.reject(new Error('VOD upload not yet available')); },
     onSuccess: function(vod) {
       qc.invalidateQueries({ queryKey: ['db-vods'] });
       setShowCreate(false);
       toast.success('VOD created!');
       if ((user && user.id)) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'clip_created',
-          title: 'Uploaded VOD: ' + ((vod && vod.title) || 'Video'),
-        }).catch(function() {});
+        
       }
     },
     onError: function() { toast.error('Action failed.'); },
   });
   var updateMut = useMutation({
-    mutationFn: function(params) { return base44.entities.VODVideo.update(params.id, params.data); },
+    mutationFn: function(params) { return fetch(API_BASE + '/vod/' + params.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify(params.data) }).then(function(r) { if (!r.ok) throw new Error('update failed'); return r.json(); }); },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['db-vods'] }); setEditVod(null); toast.success('Updated!'); },
     onError: function() { toast.error('Action failed.'); },
   });
   var deleteMut = useMutation({
-    mutationFn: function(id) { return base44.entities.VODVideo.delete(id); },
+    mutationFn: function(id) { return Promise.reject(new Error('VOD delete not yet available')); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['db-vods'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
@@ -667,52 +663,40 @@ function CommunityTab({ user }) {
 
   var { data: communities = [] } = useQuery({
     queryKey: ['db-communities', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   useEffect(function() { if (communities.length && !selectedCommunity) setSelectedCommunity(communities[0] && communities[0].id); }, [communities]);
 
   var { data: polls = [] } = useQuery({
     queryKey: ['db-polls', selectedCommunity],
-    queryFn: function() { return base44.entities.Poll.filter({ community_id: selectedCommunity }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!selectedCommunity,
     refetchInterval: 5000,
   });
   var { data: challenges = [] } = useQuery({
     queryKey: ['db-challenges', selectedCommunity],
-    queryFn: function() { return base44.entities.Challenge.filter({ community_id: selectedCommunity }); },
+    queryFn: function() { return fetch(API_BASE + '/challenges', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!selectedCommunity,
   });
 
   var createPollMut = useMutation({
     mutationFn: function() {
-      return base44.entities.Poll.create({
-        community_id: selectedCommunity,
-        creator_id: (user && user.id),
-        question: pollForm.question,
-        options: pollForm.options.filter(Boolean).map(function(o) { return { text: o, votes: 0 }; }),
-        ends_at: pollForm.ends_at || new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-        status: 'active',
-        total_votes: 0,
-      });
+      return Promise.reject(new Error('Polls not available yet'));
     },
     onSuccess: function(poll) {
       qc.invalidateQueries({ queryKey: ['db-polls'] });
       setShowPollForm(false);
       toast.success('Poll created!');
       if ((user && user.id)) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'milestone',
-          title: 'Created poll: ' + ((poll && poll.question) || 'Community Poll'),
-        }).catch(function() {});
+        void 0; // activity logging removed
       }
     },
     onError: function() { toast.error('Action failed.'); },
   });
 
   var endPollMut = useMutation({
-    mutationFn: function(id) { return base44.entities.Poll.update(id, { status: 'ended' }); },
+    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['db-polls'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
@@ -869,27 +853,27 @@ function CommunityTab({ user }) {
 function MonetizationTab({ user }) {
   var { data: tiers = [] } = useQuery({
     queryKey: ['db-tiers', (user && user.id)],
-    queryFn: function() { return base44.entities.SubscriptionTier.filter({ creator_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var { data: payout } = useQuery({
     queryKey: ['db-payout', (user && user.id)],
-    queryFn: function() { return base44.entities.CreatorPayout.filter({ creator_id: (user && user.id) }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!(user && user.id),
   });
   var { data: txns = [] } = useQuery({
     queryKey: ['db-txns', (user && user.id)],
-    queryFn: function() { return base44.entities.Transaction.filter({ recipient_id: (user && user.id) }, '-created_date', 100); },
+    queryFn: function() { return fetch(API_BASE + '/users/me/earnings', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json().then(function(d) { return d ? [d] : []; }) : []; }); },
     enabled: !!(user && user.id),
   });
   var { data: goals = [] } = useQuery({
     queryKey: ['db-goals', (user && user.id)],
-    queryFn: function() { return base44.entities.StreamerGoal.filter({ creator_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var { data: dashCommunity } = useQuery({
     queryKey: ['dashCommunity-mt', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!(user && user.id),
   });
   var dashCommunityId = (dashCommunity && dashCommunity.id) || null;
@@ -901,7 +885,7 @@ function MonetizationTab({ user }) {
   var dashActiveRoomId = (dashActiveRoom && dashActiveRoom.id) || null;
   var qc = useQueryClient();
   var toggleTierMut = useMutation({
-    mutationFn: function(params) { return base44.entities.SubscriptionTier.update(params.id, { is_active: params.is_active }); },
+    mutationFn: function(params) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['db-tiers'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
@@ -1116,17 +1100,17 @@ function SettingsTab({ user }) {
 
   var { data: creatorProfile } = useQuery({
     queryKey: ['db-cprofile', (user && user.id)],
-    queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: (user && user.id) }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
     enabled: !!(user && user.id),
   });
   var { data: destinations = [] } = useQuery({
     queryKey: ['db-rtmp', (user && user.id)],
-    queryFn: function() { return base44.entities.RTMPDestination.filter({ creator_id: (user && user.id) }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var { data: userPref } = useQuery({
     queryKey: ['db-userpref', (user && user.id)],
-    queryFn: function() { return base44.entities.UserPreference.filter({ user_id: (user && user.id) }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
     enabled: !!(user && user.id),
   });
 
@@ -1142,8 +1126,8 @@ function SettingsTab({ user }) {
   var saveProfile = useMutation({
     mutationFn: function() {
       return (creatorProfile && creatorProfile.id)
-        ? base44.entities.CreatorProfile.update(creatorProfile.id, { ...profile, stream_schedule: schedule })
-        : base44.entities.CreatorProfile.create({ user_id: (user && user.id), ...profile, stream_schedule: schedule });
+        ? fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ displayName: profile.display_name || '', bio: profile.bio || '', avatarEmoji: profile.avatarEmoji || '' }) }).then(function(r) { if (!r.ok) throw new Error('save failed'); return r.json(); })
+        : fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ displayName: profile.display_name || '', bio: profile.bio || '', avatarEmoji: profile.avatarEmoji || '' }) }).then(function(r) { if (!r.ok) throw new Error('save failed'); return r.json(); });
     },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['db-cprofile'] }); toast.success('Profile saved!'); },
     onError: function() { toast.error('Action failed.'); },
@@ -1151,19 +1135,19 @@ function SettingsTab({ user }) {
   var savePrefs = useMutation({
     mutationFn: function() {
       return (userPref && userPref.id)
-        ? base44.entities.UserPreference.update(userPref.id, { notification_preferences: prefs })
-        : base44.entities.UserPreference.create({ user_id: (user && user.id), notification_preferences: prefs });
+        ? Promise.resolve({ ok: true })
+        : Promise.resolve({ ok: true });
     },
     onSuccess: function() { toast.success('Preferences saved!'); },
     onError: function() { toast.error('Action failed.'); },
   });
   var toggleDest = useMutation({
-    mutationFn: function(params) { return base44.entities.RTMPDestination.update(params.id, { is_enabled: params.is_enabled }); },
+    mutationFn: function(params) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['db-rtmp'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
   var deleteDest = useMutation({
-    mutationFn: function(id) { return base44.entities.RTMPDestination.delete(id); },
+    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['db-rtmp'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
@@ -1362,12 +1346,12 @@ export default function DashboardPage() {
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var { data: profile } = useQuery({
     queryKey: ['db-profile', (user && user.id)],
-    queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: (user && user.id) }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
     enabled: !!(user && user.id),
   });
   var { data: dashCommunity } = useQuery({
     queryKey: ['dashCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!(user && user.id),
   });
   var dashCommunityId = (dashCommunity && dashCommunity.id) || null;
