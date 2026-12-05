@@ -156,8 +156,8 @@ export default function NewsletterHubPage() {
     setAiGenerating(false);
   }
 
-  var drafts = letters.filter(l => l.status==='draft');
-  var sent = letters.filter(l => l.status==='sent' || l.status==='scheduled');
+  var drafts = letters.filter(function(l) { return l.status==='draft'; });
+  var sent = letters.filter(function(l) { return l.status==='sent' || l.status==='scheduled'; });
   var avgOpenRate = sent.length ? (sent.reduce(function(a,l){return a+(l.open_rate||0);},0)/sent.length).toFixed(1) : 0;
   var best = sent.slice().sort(function(a,b){return (b.open_rate||0)-(a.open_rate||0);})[0];
 

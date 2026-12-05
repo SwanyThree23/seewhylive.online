@@ -52,34 +52,34 @@ export default function PollManager() {
   var [formData, setFormData] = useState({ name: '', question: '', options: ['', ''], timeout_seconds: 60, allow_re_vote: false, category: 'custom' });
   var queryClient = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
   var { data: templates } = useQuery({
     queryKey: ['pollTemplates', (user && user.id)],
-    queryFn: () => user ? base44.entities.PollTemplate.filter({ creator_id: user.id }) : Promise.resolve([]),
+    queryFn: function() { return user ? base44.entities.PollTemplate.filter({ creator_id: user.id }) : Promise.resolve([]); },
     enabled: !!user,
   });
 
   var createTemplateMutation = useMutation({
-    mutationFn: (data) => {
+    mutationFn: function(data) {
       if (!(user && user.id)) throw new Error('Not authenticated');
       return base44.entities.PollTemplate.create({ ...data, creator_id: user.id });
     },
-    onError: () => toast.error('Failed to create template.'),
-    onSuccess: (template) => {
+    onError: function() { return toast.error('Failed to create template.'); },
+    onSuccess: function(template) {
       queryClient.invalidateQueries({ queryKey: ['pollTemplates', (user && user.id)] });
       setFormData({ name: '', question: '', options: ['', ''], timeout_seconds: 60, allow_re_vote: false, category: 'custom' });
       setShowForm(false);
@@ -88,22 +88,22 @@ export default function PollManager() {
           user_id: user.id,
           type: 'milestone',
           title: `Created poll template: ${(template && template.name) || (template && template.question) || 'Poll'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
   });
 
   var deleteTemplateMutation = useMutation({
-    mutationFn: (id) => base44.entities.PollTemplate.delete(id),
-    onError: () => toast.error('Failed to delete template.'),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pollTemplates', (user && user.id)] }),
+    mutationFn: function(id) { return base44.entities.PollTemplate.delete(id); },
+    onError: function() { return toast.error('Failed to delete template.'); },
+    onSuccess: function() { return queryClient.invalidateQueries({ queryKey: ['pollTemplates', (user && user.id)] }); },
   });
-  var handleAddOption = () => setFormData(prev => ({ ...prev, options: [...prev.options, ''] }));
-  var handleRemoveOption = (idx) => setFormData(prev => ({ ...prev, options: prev.options.filter((_, i) => i !== idx) }));
-  var handleOptionChange = (idx, value) => setFormData(prev => ({ ...prev, options: prev.options.map((opt, i) => i === idx ? value : opt) }));
+  var handleAddOption = function() { return setFormData(function(prev) { return ({ ...prev, options: [...prev.options, ''] }); }); };
+  var handleRemoveOption = function(idx) { return setFormData(function(prev) { return ({ ...prev, options: prev.options.filter(function(_, i) { return i !== idx; }) }); }); };
+  var handleOptionChange = function(idx, value) { return setFormData(function(prev) { return Object.assign({}, prev, { options: prev.options.map(function(opt, i) { return i === idx ? value : opt; }) }); }); };
 
-  var handleSubmit = () => {
-    if (!formData.name || !formData.question || formData.options.some(o => !o)) { toast.error('Please fill in all fields'); return; }
+  var handleSubmit = function() {
+    if (!formData.name || !formData.question || formData.options.some(function(o) { return !o; })) { toast.error('Please fill in all fields'); return; }
     createTemplateMutation.mutate(formData);
   };
 
@@ -117,7 +117,7 @@ export default function PollManager() {
           <p className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.4)' }}>Create reusable poll templates for your streams</p>
         </div>
         {!showForm && (
-          <button onClick={() => setShowForm(true)}
+          <button onClick={function() { return setShowForm(true); }}
             className="flex items-center gap-2 px-4 py-2 rounded-xl font-black uppercase text-xs"
             style={{ ...T, background: `linear-gradient(90deg, ${CRIMSON}, ${GOLD})`, border: 'none', color: '#000', cursor: 'pointer' }}>
             <Plus className="w-3.5 h-3.5" /> New Template
@@ -132,22 +132,22 @@ export default function PollManager() {
             className="rounded-2xl p-5" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.2)' }}>
             <h2 className="font-black text-sm text-white mb-2" style={T}>New Poll Template</h2>
             <label style={lbl}>Template Name</label>
-            <input placeholder="e.g., Quick Yes/No" value={formData.name} onChange={e => setFormData(p => ({ ...p, name: e.target.value }))} style={inp} maxLength={60} />
+            <input placeholder="e.g., Quick Yes/No" value={formData.name} onChange={function(e) { return setFormData(function(p) { return ({ ...p, name: e.target.value }); }); }} style={inp} maxLength={60} />
             <label style={lbl}>Poll Question</label>
-            <input placeholder="What would you like to ask?" value={formData.question} onChange={e => setFormData(p => ({ ...p, question: e.target.value }))} style={inp} maxLength={200} />
+            <input placeholder="What would you like to ask?" value={formData.question} onChange={function(e) { return setFormData(function(p) { return ({ ...p, question: e.target.value }); }); }} style={inp} maxLength={200} />
             <label style={lbl}>Options</label>
             <div className="space-y-2">
-              {formData.options.map((opt, idx) => (
+              {formData.options.map(function(opt, idx) { return (
                 <div key={idx} className="flex gap-2">
-                  <input placeholder={`Option ${idx + 1}`} value={opt} onChange={e => handleOptionChange(idx, e.target.value)} style={{ ...inp, flex: 1 }} maxLength={100} />
+                  <input placeholder={`Option ${idx + 1}`} value={opt} onChange={function(e) { return handleOptionChange(idx, e.target.value); }} style={{ ...inp, flex: 1 }} maxLength={100} />
                   {formData.options.length > 2 && (
-                    <button onClick={() => handleRemoveOption(idx)}
+                    <button onClick={function() { return handleRemoveOption(idx); }}
                       className="px-3 rounded-lg" style={{ background: 'rgba(192,57,43,0.08)', border: '1px solid rgba(192,57,43,0.2)', cursor: 'pointer' }}>
                       <Trash2 className="w-4 h-4" style={{ color: '#C0392B' }} />
                     </button>
                   )}
                 </div>
-              ))}
+              ); })}
             </div>
             <button onClick={handleAddOption}
               className="mt-2 flex items-center gap-1.5 text-xs font-black uppercase"
@@ -158,26 +158,26 @@ export default function PollManager() {
               <div>
                 <label style={lbl}>Timeout (seconds)</label>
                 <input type="number" min="0" max="3600" value={formData.timeout_seconds}
-                  onChange={e => setFormData(p => ({ ...p, timeout_seconds: parseInt(e.target.value) }))} style={inp} />
+                  onChange={function(e) { return setFormData(function(p) { return ({ ...p, timeout_seconds: parseInt(e.target.value) }); }); }} style={inp} />
               </div>
               <div>
                 <label style={lbl}>Category</label>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {Object.entries(categories).map(([key, label]) => (
-                    <button key={key} onClick={() => setFormData(p => ({ ...p, category: key }))}
+                  {Object.entries(categories).map(function([key, label]) { return (
+                    <button key={key} onClick={function() { return setFormData(function(p) { return ({ ...p, category: key }); }); }}
                       style={{ padding: '6px 12px', borderRadius: 99, fontSize: 11, border: `1px solid ${formData.category === key ? '#D4AF37' : 'rgba(255,255,255,0.1)'}`, background: formData.category === key ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)', color: formData.category === key ? '#D4AF37' : 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
                       {label}
                     </button>
-                  ))}
+                  ); })}
                 </div>
               </div>
             </div>
             <label className="flex items-center gap-2 cursor-pointer mt-3">
-              <input type="checkbox" checked={formData.allow_re_vote} onChange={e => setFormData(p => ({ ...p, allow_re_vote: e.target.checked }))} />
+              <input type="checkbox" checked={formData.allow_re_vote} onChange={function(e) { return setFormData(function(p) { return ({ ...p, allow_re_vote: e.target.checked }); }); }} />
               <span className="text-xs" style={{ color: 'rgba(255,255,255,0.5)' }}>Allow users to re-vote</span>
             </label>
             <div className="flex gap-2 justify-end mt-4">
-              <button onClick={() => setShowForm(false)}
+              <button onClick={function() { return setShowForm(false); }}
                 className="px-4 py-2 rounded-lg font-black uppercase text-xs"
                 style={{ ...T, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)', cursor: 'pointer' }}>
                 Cancel
@@ -193,7 +193,7 @@ export default function PollManager() {
 
         {/* Templates grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {templates && templates.map(template => (
+          {templates && templates.map(function(template) { return (
             <motion.div key={template.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
               className="p-4 rounded-2xl" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.12)' }}>
               <div className="flex items-start justify-between mb-2">
@@ -204,26 +204,26 @@ export default function PollManager() {
                     {categories[template.category]}
                   </span>
                 </div>
-                <button onClick={() => deleteTemplateMutation.mutate(template.id)}
+                <button onClick={function() { return deleteTemplateMutation.mutate(template.id); }}
                   className="p-1.5 rounded-lg" style={{ background: 'rgba(192,57,43,0.06)', border: '1px solid rgba(192,57,43,0.15)', cursor: 'pointer' }}>
                   <Trash2 className="w-4 h-4" style={{ color: '#C0392B' }} />
                 </button>
               </div>
               <p className="text-xs mb-3" style={{ color: 'rgba(255,255,255,0.5)' }}>{template.question}</p>
               <div className="space-y-1 mb-3">
-                {template.options.map((opt, idx) => (
+                {template.options.map(function(opt, idx) { return (
                   <div key={idx} className="text-xs flex items-center gap-2" style={{ color: 'rgba(255,255,255,0.4)' }}>
                     <div className="w-1.5 h-1.5 rounded-full" style={{ background: GOLD }} />
                     {opt}
                   </div>
-                ))}
+                ); })}
               </div>
               <div className="text-xs space-y-1 border-t pt-2" style={{ color: 'rgba(255,255,255,0.3)', borderColor: 'rgba(255,255,255,0.06)' }}>
                 <div>⏱ {template.timeout_seconds}s timeout</div>
                 {template.allow_re_vote && <div>🔄 Re-vote allowed</div>}
               </div>
             </motion.div>
-          ))}
+          ); })}
         </div>
 
         {(templates || []).length === 0 && !showForm && (
@@ -252,11 +252,11 @@ export default function PollManager() {
             { label: '🔴 Go Live',          href: 'GoLive'           },
             { label: '🎬 Broadcast Studio', href: 'BroadcastStudio'  },
             { label: '🎙️ Audio Room',       href: 'AudioRoom'        },
-          ].map(item => (
+          ].map(function(item) { return (
             <Link key={item.href} to={createPageUrl(item.href)} style={{ textDecoration: 'none' }}>
               <span style={{ display: 'block', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '5px 12px', borderRadius: 99, background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.2)', color: '#D4AF37', cursor: 'pointer' }}>{item.label}</span>
             </Link>
-          ))}
+          ); })}
         </div>
       </div>
       <div style={{ display:'flex', flexDirection:'column', gap:12, padding:'0 16px 24px' }}>

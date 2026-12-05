@@ -314,7 +314,7 @@ export default function GuestJoin() {
                 <p className="text-sm mb-4" style={{ color: 'rgba(255,255,255,0.35)' }}>The director has removed you from the stage queue.</p>
                 <button
                   className="w-full py-2 rounded-xl font-black uppercase text-xs"
-                  onClick={() => { setStatus('idle'); setParticipantId(null); setReadyState(false); }}
+                  onClick={function() { setStatus('idle'); setParticipantId(null); setReadyState(false); }}
                   style={{ ...T, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)', cursor: 'pointer' }}>
                   Try Again
                 </button>
@@ -337,13 +337,13 @@ export default function GuestJoin() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
           <GuestConnector roomId={roomId || null} roomName="SeeWhy Studio" />
-          <WebRTCSetupBanner error={null} audioEnabled={true} videoEnabled={true} onRetry={() => {}} />
+          <WebRTCSetupBanner error={null} audioEnabled={true} videoEnabled={true} onRetry={function() {}} />
           <VdoNinjaGuestLink roomId={roomId || null} guestName={(user && user.full_name) || 'Guest'} />
           <OctagonalVideoWindow stream={localStream} label={(user && user.full_name) || 'You'} isHost={false} isMuted={false} />
           <OnlineUsersGrid compact maxVisible={8} />
           <ContentRecommendations />
           <StreamGoals isHost={false} creatorId={(room && room.host_id) || null} roomId={roomId} />
-          {user && <PreStreamCountdown room={room || null} currentUser={user} onGoLive={() => {}} />}
+          {user && <PreStreamCountdown room={room || null} currentUser={user} onGoLive={function() {}} />}
         </div>
 
         <p className="text-center text-[10px]" style={{ color: 'rgba(255,255,255,0.15)' }}>

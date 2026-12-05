@@ -100,10 +100,10 @@ export default function INSForgeStudio() {
   var [state, dispatch] = useReducer(reducer, initState);
   var qc = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -111,30 +111,30 @@ export default function INSForgeStudio() {
 
   var { data: library } = useQuery({
     queryKey: ['content-library', user && user.id],
-    queryFn: () => base44.entities.ContentLibrary.filter({ creator_id: user && user.id }, '-created_date', 30).catch(() => []),
+    queryFn: function() { return base44.entities.ContentLibrary.filter({ creator_id: user && user.id }, '-created_date', 30).catch(function() { return []; }); },
     enabled: !!(user && user.id),
   });
 
   var saveContent = useMutation({
-    mutationFn: (data) => base44.entities.ContentLibrary.create(data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['content-library'] }),
+    mutationFn: function(data) { return base44.entities.ContentLibrary.create(data); },
+    onSuccess: function() { return qc.invalidateQueries({ queryKey: ['content-library'] }); },
   });
 
   var deleteContent = useMutation({
-    mutationFn: (id) => base44.entities.ContentLibrary.delete(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['content-library'] }),
+    mutationFn: function(id) { return base44.entities.ContentLibrary.delete(id); },
+    onSuccess: function() { return qc.invalidateQueries({ queryKey: ['content-library'] }); },
   });
 
   var scheduleContent = useMutation({
-    mutationFn: ({ id, scheduledFor }) => base44.entities.ContentLibrary.update(id, { scheduled_for: scheduledFor, scheduled_status: 'scheduled' }),
-    onSuccess: () => { dispatch({ type: 'SET_SCHEDULING', payload: null }); qc.invalidateQueries({ queryKey: ['content-library'] }); },
+    mutationFn: function({ id, scheduledFor }) { return base44.entities.ContentLibrary.update(id, { scheduled_for: scheduledFor, scheduled_status: 'scheduled' }); },
+    onSuccess: function() { dispatch({ type: 'SET_SCHEDULING', payload: null }); qc.invalidateQueries({ queryKey: ['content-library'] }); },
   });
 
   async function generate() {
     if (!state.prompt.trim()) return;
     dispatch({ type: 'GENERATING' });
-    var toneLabel = TONES.find(t => t.id === state.tone);
-    var ctLabel = CONTENT_TYPES.find(c => c.id === state.contentType);
+    var toneLabel = TONES.find(function(t) { return t.id === state.tone; });
+    var ctLabel = CONTENT_TYPES.find(function(c) { return c.id === state.contentType; });
     var fullPrompt = `You are an AI content creator for SeeWhy LIVE, a domino entertainment streaming platform. The platform centers on the Washington Classic domino tournament and domino culture.
 
 Content Type: ${ctLabel ? ctLabel.label : state.contentType}
@@ -165,10 +165,10 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
   function handleCopy(text) {
     navigator.clipboard.writeText(text);
     dispatch({ type: 'SET_COPIED' });
-    setTimeout(() => dispatch({ type: 'RESET_COPIED' }), 2000);
+    setTimeout(function() { return dispatch({ type: 'RESET_COPIED' }); }, 2000);
   }
 
-  var toneObj = TONES.find(t => t.id === state.tone) || TONES[0];
+  var toneObj = TONES.find(function(t) { return t.id === state.tone; }) || TONES[0];
   var savedItems = library || [];
 
   return (
@@ -186,12 +186,12 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid rgba(255,255,255,0.08)', background: 'rgba(0,0,0,0.3)', padding: '0 16px' }}>
-        {['generate', 'templates', 'library', 'scheduler'].map(tab => (
-          <button key={tab} onClick={() => dispatch({ type: 'SET_TAB', payload: tab })}
+        {['generate', 'templates', 'library', 'scheduler'].map(function(tab) { return (
+          <button key={tab} onClick={function() { return dispatch({ type: 'SET_TAB', payload: tab }); }}
             style={{ padding: '11px 16px', background: 'none', border: 'none', borderBottom: state.tab === tab ? '2px solid #C0392B' : '2px solid transparent', color: state.tab === tab ? '#C0392B' : 'rgba(255,255,255,0.4)', fontSize: 13, fontWeight: 900, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
             {tab === 'generate' ? '✨ Generate' : tab === 'templates' ? '📋 Templates' : tab === 'library' ? '📚 Library' : '📅 Scheduler'}
           </button>
-        ))}
+        ); })}
       </div>
 
       <div style={{ maxWidth: 1000, margin: '0 auto', padding: '20px 16px' }}>
@@ -205,11 +205,11 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
               <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 14 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.12em', marginBottom: 10, fontFamily: 'Barlow Condensed, sans-serif' }}>CONTENT TYPE</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {CONTENT_TYPES.map(ct => (
-                    <PillButton key={ct.id} active={state.contentType === ct.id} onClick={() => dispatch({ type: 'SET_CONTENT_TYPE', payload: ct.id })}>
+                  {CONTENT_TYPES.map(function(ct) { return (
+                    <PillButton key={ct.id} active={state.contentType === ct.id} onClick={function() { return dispatch({ type: 'SET_CONTENT_TYPE', payload: ct.id }); }}>
                       {ct.emoji} {ct.label}
                     </PillButton>
-                  ))}
+                  ); })}
                 </div>
               </div>
 
@@ -217,11 +217,11 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
               <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 14 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.12em', marginBottom: 10, fontFamily: 'Barlow Condensed, sans-serif' }}>PLATFORM</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {PLATFORMS.map(p => (
-                    <PillButton key={p} active={state.platform === p} onClick={() => dispatch({ type: 'SET_PLATFORM', payload: p })}>
+                  {PLATFORMS.map(function(p) { return (
+                    <PillButton key={p} active={state.platform === p} onClick={function() { return dispatch({ type: 'SET_PLATFORM', payload: p }); }}>
                       {p.toUpperCase()}
                     </PillButton>
-                  ))}
+                  ); })}
                 </div>
               </div>
 
@@ -229,11 +229,11 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
               <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 14 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.12em', marginBottom: 10, fontFamily: 'Barlow Condensed, sans-serif' }}>TONE MODE</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {TONES.map(tone => (
-                    <PillButton key={tone.id} active={state.tone === tone.id} onClick={() => dispatch({ type: 'SET_TONE', payload: tone.id })} color={tone.color}>
+                  {TONES.map(function(tone) { return (
+                    <PillButton key={tone.id} active={state.tone === tone.id} onClick={function() { return dispatch({ type: 'SET_TONE', payload: tone.id }); }} color={tone.color}>
                       {tone.label}
                     </PillButton>
-                  ))}
+                  ); })}
                 </div>
               </div>
 
@@ -242,7 +242,7 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.12em', marginBottom: 10, fontFamily: 'Barlow Condensed, sans-serif' }}>YOUR BRIEF</div>
                 <textarea
                   value={state.prompt}
-                  onChange={e => dispatch({ type: 'SET_PROMPT', payload: e.target.value })}
+                  onChange={function(e) { return dispatch({ type: 'SET_PROMPT', payload: e.target.value }); }}
                   placeholder="Describe what you need... e.g. 'Announce Washington Classic going live tonight, hype the crowd up'"
                   rows={4}
                   style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: '10px 12px', color: '#fff', fontSize: 14, outline: 'none', resize: 'vertical', boxSizing: 'border-box', fontFamily: 'Rajdhani, sans-serif' }}
@@ -266,7 +266,7 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
                   </div>
                   {state.generatedContent && (
                     <div style={{ display: 'flex', gap: 6 }}>
-                      <button onClick={() => handleCopy(state.generatedContent)} style={{ padding: '4px 10px', background: state.copied ? 'rgba(109,191,126,0.15)' : 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 6, color: state.copied ? '#6DBF7E' : 'rgba(255,255,255,0.6)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
+                      <button onClick={function() { return handleCopy(state.generatedContent); }} style={{ padding: '4px 10px', background: state.copied ? 'rgba(109,191,126,0.15)' : 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 6, color: state.copied ? '#6DBF7E' : 'rgba(255,255,255,0.6)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
                         {state.copied ? <Check size={12} /> : <Copy size={12} />} {state.copied ? 'COPIED' : 'COPY'}
                       </button>
                       <button onClick={handleSave} style={{ padding: '4px 10px', background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.3)', borderRadius: 6, color: '#d4af37', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
@@ -284,7 +284,7 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
                 ) : state.generatedContent ? (
                   <textarea
                     value={state.generatedContent}
-                    onChange={e => dispatch({ type: 'SET_GENERATED', payload: e.target.value })}
+                    onChange={function(e) { return dispatch({ type: 'SET_GENERATED', payload: e.target.value }); }}
                     style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: 'rgba(255,255,255,0.85)', fontSize: 14, resize: 'none', fontFamily: 'Rajdhani, sans-serif', lineHeight: 1.6, minHeight: 240 }}
                   />
                 ) : (
@@ -300,7 +300,7 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
         {/* TEMPLATES TAB */}
         {state.tab === 'templates' && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 14 }}>
-            {TEMPLATES.map((tpl, i) => (
+            {TEMPLATES.map(function(tpl, i) { return (
               <div key={i} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 16 }}>
                 <div style={{ fontSize: 15, fontWeight: 900, color: '#fff', fontFamily: 'Barlow Condensed, sans-serif', marginBottom: 6 }}>{tpl.label}</div>
                 <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
@@ -309,13 +309,13 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
                 </div>
                 <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', lineHeight: 1.5, marginBottom: 12 }}>{tpl.prompt.slice(0, 80)}...</div>
                 <button
-                  onClick={() => { dispatch({ type: 'LOAD_TEMPLATE', payload: tpl }); dispatch({ type: 'SET_TAB', payload: 'generate' }); }}
+                  onClick={function() { dispatch({ type: 'LOAD_TEMPLATE', payload: tpl }); dispatch({ type: 'SET_TAB', payload: 'generate' }); }}
                   style={{ width: '100%', padding: '8px', background: 'rgba(192,57,43,0.12)', border: '1px solid rgba(192,57,43,0.3)', borderRadius: 8, color: '#C0392B', fontWeight: 900, fontSize: 13, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif' }}
                 >
                   Use Template →
                 </button>
               </div>
-            ))}
+            ); })}
           </div>
         )}
 
@@ -326,7 +326,7 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
               <div style={{ textAlign: 'center', padding: 48, color: 'rgba(255,255,255,0.3)', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 15 }}>
                 No saved content yet. Generate and save content to build your library.
               </div>
-            ) : savedItems.map(item => {
+            ) : savedItems.map(function(item) {
               var st = item.scheduled_status || 'draft';
               return (
                 <div key={item.id} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 12, padding: 16 }}>
@@ -340,15 +340,15 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
                       <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', lineHeight: 1.5 }}>{(item.output_content || '').slice(0, 120)}{(item.output_content || '').length > 120 ? '...' : ''}</div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0 }}>
-                      <button onClick={() => handleCopy(item.output_content || '')} style={{ padding: '5px 10px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 6, color: 'rgba(255,255,255,0.6)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
+                      <button onClick={function() { return handleCopy(item.output_content || ''); }} style={{ padding: '5px 10px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 6, color: 'rgba(255,255,255,0.6)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
                         <Copy size={11} /> COPY
                       </button>
                       <button
-                        onClick={() => dispatch({ type: 'SET_SCHEDULING', payload: state.schedulingId === item.id ? null : item.id })}
+                        onClick={function() { return dispatch({ type: 'SET_SCHEDULING', payload: state.schedulingId === item.id ? null : item.id }); }}
                         style={{ padding: '5px 10px', background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.25)', borderRadius: 6, color: '#d4af37', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
                         <Calendar size={11} /> SCHEDULE
                       </button>
-                      <button onClick={() => deleteContent.mutate(item.id)} style={{ padding: '5px 10px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 6, color: '#ef4444', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
+                      <button onClick={function() { return deleteContent.mutate(item.id); }} style={{ padding: '5px 10px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 6, color: '#ef4444', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
                         <Trash2 size={11} /> DELETE
                       </button>
                     </div>
@@ -358,11 +358,11 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
                       <input
                         type="datetime-local"
                         value={state.scheduleTime}
-                        onChange={e => dispatch({ type: 'SET_SCHEDULE_TIME', payload: e.target.value })}
+                        onChange={function(e) { return dispatch({ type: 'SET_SCHEDULE_TIME', payload: e.target.value }); }}
                         style={{ flex: 1, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: '6px 10px', color: '#fff', fontSize: 13, outline: 'none' }}
                       />
                       <button
-                        onClick={() => state.scheduleTime && scheduleContent.mutate({ id: item.id, scheduledFor: state.scheduleTime })}
+                        onClick={function() { return state.scheduleTime && scheduleContent.mutate({ id: item.id, scheduledFor: state.scheduleTime }); }}
                         style={{ padding: '6px 14px', background: 'rgba(212,175,55,0.15)', border: '1px solid rgba(212,175,55,0.35)', borderRadius: 8, color: '#d4af37', fontWeight: 900, fontSize: 12, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif' }}
                       >
                         Confirm
@@ -379,11 +379,11 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
         {state.tab === 'scheduler' && (
           <div>
             <div style={{ fontSize: 14, fontWeight: 900, color: '#d4af37', fontFamily: 'Barlow Condensed, sans-serif', marginBottom: 14 }}>SCHEDULED POSTS</div>
-            {savedItems.filter(i => i.scheduled_status === 'scheduled').length === 0 ? (
+            {savedItems.filter(function(i) { return i.scheduled_status === 'scheduled'; }).length === 0 ? (
               <div style={{ textAlign: 'center', padding: 48, color: 'rgba(255,255,255,0.3)', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 15 }}>
                 No scheduled posts. Schedule posts from the Library tab.
               </div>
-            ) : savedItems.filter(i => i.scheduled_status === 'scheduled').map(item => (
+            ) : savedItems.filter(function(i) { return i.scheduled_status === 'scheduled'; }).map(function(item) { return (
               <div key={item.id} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(212,175,55,0.15)', borderRadius: 12, padding: 14, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 14 }}>
                 <Clock size={16} color="#d4af37" />
                 <div style={{ flex: 1 }}>
@@ -392,7 +392,7 @@ Write the content now. Make it authentic, platform-native, and ready to post. In
                 </div>
                 <span style={{ fontSize: 10, color: '#d4af37', border: '1px solid rgba(212,175,55,0.3)', padding: '2px 8px', borderRadius: 99, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 900 }}>SCHEDULED</span>
               </div>
-            ))}
+            ); })}
           </div>
         )}
       </div>

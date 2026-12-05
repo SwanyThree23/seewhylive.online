@@ -97,8 +97,8 @@ export default function OpenRouterHub() {
     var key = getKey();
     if (!key) { toast.error('Add your OpenRouter key in Settings → API Keys.'); return; }
 
-    setLoading(p => ({ ...p, [modelId]: true }));
-    setResponses(p => ({ ...p, [modelId]: '' }));
+    setLoading(function(p) { return ({ ...p, [modelId]: true }); });
+    setResponses(function(p) { return ({ ...p, [modelId]: '' }); });
     var start = Date.now();
 
     try {
@@ -125,8 +125,8 @@ export default function OpenRouterHub() {
       var _choice0 = data && data.choices && data.choices[0];
       var text = (_choice0 && _choice0.message && _choice0.message.content) || '(no response)';
       var elapsed = ((Date.now() - start) / 1000).toFixed(2);
-      setResponses(p => ({ ...p, [modelId]: text }));
-      setTimings(p => ({ ...p, [modelId]: elapsed }));
+      setResponses(function(p) { return ({ ...p, [modelId]: text }); });
+      setTimings(function(p) { return ({ ...p, [modelId]: elapsed }); });
 
       var tokens = (data.usage && data.usage.total_tokens) || 0;
       var u = loadUsage();
@@ -135,15 +135,15 @@ export default function OpenRouterHub() {
       saveUsage(u);
       setUsage(u);
     } catch (err) {
-      setResponses(p => ({ ...p, [modelId]: `Error: ${err.message}` }));
+      setResponses(function(p) { return ({ ...p, [modelId]: `Error: ${err.message}` }); });
     } finally {
-      setLoading(p => ({ ...p, [modelId]: false }));
+      setLoading(function(p) { return ({ ...p, [modelId]: false }); });
     }
   }
 
   async function runAll() {
     if (!prompt.trim()) { toast.error('Enter a prompt first.'); return; }
-    await Promise.all(selectedModels.map(id => runModel(id)));
+    await Promise.all(selectedModels.map(function(id) { return runModel(id); }));
   }
 
   function clearAll() {
@@ -157,7 +157,7 @@ export default function OpenRouterHub() {
     setShowTemplates(false);
   }
 
-  var model = MODELS.find(m => m.id === selectedModels[0]);
+  var model = MODELS.find(function(m) { return m.id === selectedModels[0]; });
 
   return (
     <div style={{ minHeight: '100vh', background: BG, ...T, paddingBottom: 40 }}>
@@ -179,7 +179,7 @@ export default function OpenRouterHub() {
         )}
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <span style={{ fontSize: 11, color: DIM, ...T }}>Compare mode</span>
-          <button onClick={() => setCompareMode(!compareMode)} style={{
+          <button onClick={function() { return setCompareMode(!compareMode); }} style={{
             width: 36, height: 20, borderRadius: 10, cursor: 'pointer', position: 'relative', border: 'none',
             background: compareMode ? GOLD : 'rgba(255,255,255,0.1)', transition: 'background 0.2s',
           }}>
@@ -195,22 +195,22 @@ export default function OpenRouterHub() {
 
           {/* Provider filter */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-            {PROVIDERS.map(p => (
-              <button key={p} onClick={() => setProviderFilter(p)} style={{
+            {PROVIDERS.map(function(p) { return (
+              <button key={p} onClick={function() { return setProviderFilter(p); }} style={{
                 padding: '3px 9px', borderRadius: 20, cursor: 'pointer', fontSize: 10, fontWeight: 700, ...T,
                 background: providerFilter === p ? `${GOLD}22` : 'rgba(0,0,0,0.3)',
                 border: `1px solid ${providerFilter === p ? GOLD + '55' : 'rgba(255,255,255,0.07)'}`,
                 color: providerFilter === p ? GOLD : DIM,
               }}>{p}</button>
-            ))}
+            ); })}
           </div>
 
           {/* Model list */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 'calc(100vh - 220px)', overflowY: 'auto' }}>
-            {filtered.map(m => {
+            {filtered.map(function(m) {
               var isSelected = selectedModels.includes(m.id);
               return (
-                <button key={m.id} onClick={() => toggleModel(m.id)} style={{
+                <button key={m.id} onClick={function() { return toggleModel(m.id); }} style={{
                   padding: '8px 10px', borderRadius: 10, textAlign: 'left', cursor: 'pointer', ...T,
                   background: isSelected ? `${GOLD}16` : 'rgba(13,6,24,0.8)',
                   border: `1px solid ${isSelected ? GOLD + '50' : 'rgba(255,255,255,0.06)'}`,
@@ -245,7 +245,7 @@ export default function OpenRouterHub() {
           {/* System prompt */}
           <div style={{ borderRadius: 12, background: 'rgba(13,6,24,0.8)', border: '1px solid rgba(255,255,255,0.07)', padding: 12 }}>
             <label style={{ fontSize: 10, fontWeight: 700, color: DIM, letterSpacing: 1, textTransform: 'uppercase', ...T }}>System Prompt</label>
-            <textarea value={systemPrompt} onChange={e => setSystemPrompt(e.target.value)} rows={2}
+            <textarea value={systemPrompt} onChange={function(e) { return setSystemPrompt(e.target.value); }} rows={2}
               style={{ ...inp, marginTop: 6, resize: 'vertical' }} />
           </div>
 
@@ -253,20 +253,20 @@ export default function OpenRouterHub() {
           <div style={{ borderRadius: 12, background: 'rgba(13,6,24,0.8)', border: '1px solid rgba(255,255,255,0.07)', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <label style={{ fontSize: 10, fontWeight: 700, color: DIM, letterSpacing: 1, textTransform: 'uppercase', ...T }}>User Prompt</label>
-              <button onClick={() => setShowTemplates(!showTemplates)} style={{ padding: '4px 10px', borderRadius: 6, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', color: DIM, cursor: 'pointer', fontSize: 10, fontWeight: 700, ...T }}>
+              <button onClick={function() { return setShowTemplates(!showTemplates); }} style={{ padding: '4px 10px', borderRadius: 6, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', color: DIM, cursor: 'pointer', fontSize: 10, fontWeight: 700, ...T }}>
                 Templates ▾
               </button>
             </div>
             {showTemplates && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {PROMPT_TEMPLATES.map(pt => (
-                  <button key={pt.label} onClick={() => applyTemplate(pt)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 10, fontWeight: 700, background: 'rgba(201,168,76,0.08)', border: '1px solid rgba(201,168,76,0.2)', color: GOLD, ...T }}>
+                {PROMPT_TEMPLATES.map(function(pt) { return (
+                  <button key={pt.label} onClick={function() { return applyTemplate(pt); }} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 10, fontWeight: 700, background: 'rgba(201,168,76,0.08)', border: '1px solid rgba(201,168,76,0.2)', color: GOLD, ...T }}>
                     {pt.label}
                   </button>
-                ))}
+                ); })}
               </div>
             )}
-            <textarea value={prompt} onChange={e => setPrompt(e.target.value)} rows={4}
+            <textarea value={prompt} onChange={function(e) { return setPrompt(e.target.value); }} rows={4}
               placeholder="Enter your prompt here…"
               style={{ ...inp, resize: 'vertical' }} />
             <div style={{ display: 'flex', gap: 8 }}>
@@ -287,8 +287,8 @@ export default function OpenRouterHub() {
 
           {/* Responses */}
           <div style={{ display: 'grid', gridTemplateColumns: compareMode && selectedModels.length > 1 ? `repeat(${Math.min(selectedModels.length, 2)}, 1fr)` : '1fr', gap: 12 }}>
-            {selectedModels.map(modelId => {
-              var m = MODELS.find(x => x.id === modelId);
+            {selectedModels.map(function(modelId) {
+              var m = MODELS.find(function(x) { return x.id === modelId; });
               var resp = responses[modelId];
               var isLoading = loading[modelId];
               var timing = timings[modelId];
@@ -301,7 +301,7 @@ export default function OpenRouterHub() {
                     </div>
                     {timing && <span style={{ fontSize: 10, color: '#6DBF7E', ...T }}>⏱ {timing}s</span>}
                     {resp && (
-                      <button onClick={() => navigator.clipboard.writeText(resp).then(() => toast.success('Copied!'))} style={{ padding: '4px 7px', borderRadius: 5, background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: DIM, cursor: 'pointer' }}>
+                      <button onClick={function() { return navigator.clipboard.writeText(resp).then(function() { return toast.success('Copied!'); }); }} style={{ padding: '4px 7px', borderRadius: 5, background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: DIM, cursor: 'pointer' }}>
                         <Copy style={{ width: 11, height: 11 }} />
                       </button>
                     )}

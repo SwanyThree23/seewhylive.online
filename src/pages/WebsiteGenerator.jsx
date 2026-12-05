@@ -448,7 +448,7 @@ var inp = {
 };
 
 export default function WebsiteGenerator() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { invoke: invokeAI } = useOpenRouter();
 
   var [category, setCategory] = useState('streaming');
@@ -467,7 +467,7 @@ export default function WebsiteGenerator() {
   var iframeRef = useRef(null);
 
   var categoryTemplates = TEMPLATES[category] || [];
-  var selectedTemplate = categoryTemplates.find(t => t.id === templateId) || categoryTemplates[0];
+  var selectedTemplate = categoryTemplates.find(function(t) { return t.id === templateId; }) || categoryTemplates[0];
 
   function selectCategory(cat) {
     setCategory(cat);
@@ -537,7 +537,7 @@ function startVoiceCall(){
 
   function buildSEOSnippet(name, tagline) {
     if (!embedSEO) return '';
-    var theme = COLOR_THEMES.find(t => t.id === colorTheme);
+    var theme = COLOR_THEMES.find(function(t) { return t.id === colorTheme; });
     return `
 <meta name="description" content="${tagline || name} — ${(selectedTemplate && selectedTemplate.desc) || 'Professional website'}" />
 <meta property="og:title" content="${name}" />
@@ -558,7 +558,7 @@ function startVoiceCall(){
     var chatbot_inject = buildChatbotSnippet();
     var voice_inject = buildVoiceSnippet();
     var seo_inject = buildSEOSnippet(name, tagline);
-    var theme = COLOR_THEMES.find(t => t.id === colorTheme);
+    var theme = COLOR_THEMES.find(function(t) { return t.id === colorTheme; });
     var themeNote = theme ? `Use color scheme: primary background ${theme.preview[0]}, accent ${theme.preview[1]}.` : '';
 
     var finalPrompt = selectedTemplate.prompt
@@ -588,7 +588,7 @@ function startVoiceCall(){
       setTab('preview');
       toast.success('Site generated!');
       var item = { id: Date.now(), name, template: selectedTemplate.label, ts: Date.now() };
-      var updated = [{ ...item, html: generated }, ...history.filter(h => h.id !== item.id)];
+      var updated = [{ ...item, html: generated }, ...history.filter(function(h) { return h.id !== item.id; })];
       setHistory(updated);
       saveHistory(updated);
     } catch (err) {
@@ -600,7 +600,7 @@ function startVoiceCall(){
 
   function copyHtml() {
     if (!html) return;
-    navigator.clipboard.writeText(html).then(() => toast.success('HTML copied!')).catch(() => {});
+    navigator.clipboard.writeText(html).then(function() { return toast.success('HTML copied!'); }).catch(function() {});
   }
 
   function downloadHtml() {
@@ -615,7 +615,7 @@ function startVoiceCall(){
     toast.success('Downloaded!');
   }
 
-  function setField(k, v) { setFormData(p => ({ ...p, [k]: v })); }
+  function setField(k, v) { setFormData(function(p) { return ({ ...p, [k]: v }); }); }
 
   return (
     <div style={{ minHeight: '100vh', background: BG, ...T, paddingBottom: 32 }}>
@@ -630,7 +630,7 @@ function startVoiceCall(){
           <h1 style={{ fontSize: 18, fontWeight: 900, color: '#fff', lineHeight: 1, ...T }}>Website Generator</h1>
           <p style={{ fontSize: 11, color: DIM, ...T }}>Universal AI site builder — {Object.values(TEMPLATES).flat().length} templates across {Object.keys(TEMPLATES).length} industries</p>
         </div>
-        <button onClick={() => setShowHistory(!showHistory)} style={{ padding: '6px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: DIM, cursor: 'pointer', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5, ...T }}>
+        <button onClick={function() { return setShowHistory(!showHistory); }} style={{ padding: '6px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: DIM, cursor: 'pointer', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5, ...T }}>
           <Clock style={{ width: 12, height: 12 }} /> History ({history.length})
         </button>
       </div>
@@ -642,16 +642,16 @@ function startVoiceCall(){
           <div style={{ borderRadius: 12, background: 'rgba(13,6,24,0.9)', border: '1px solid rgba(201,168,76,0.2)', padding: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <p style={{ fontSize: 11, fontWeight: 700, color: GOLD, letterSpacing: 1, textTransform: 'uppercase' }}>Recent Generations</p>
-              <button onClick={() => setShowHistory(false)} style={{ background: 'none', border: 'none', color: DIM, cursor: 'pointer' }}><X style={{ width: 14, height: 14 }} /></button>
+              <button onClick={function() { return setShowHistory(false); }} style={{ background: 'none', border: 'none', color: DIM, cursor: 'pointer' }}><X style={{ width: 14, height: 14 }} /></button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {history.map(h => (
-                <button key={h.id} onClick={() => { setHtml(h.html); setTab('preview'); setShowHistory(false); }}
+              {history.map(function(h) { return (
+                <button key={h.id} onClick={function() { setHtml(h.html); setTab('preview'); setShowHistory(false); }}
                   style={{ padding: '8px 12px', borderRadius: 8, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.06)', cursor: 'pointer', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', ...T }}>{h.name} — {h.template}</span>
                   <span style={{ fontSize: 10, color: DIM, ...T }}>{new Date(h.ts).toLocaleDateString()}</span>
                 </button>
-              ))}
+              ); })}
             </div>
           </div>
         )}
@@ -660,14 +660,14 @@ function startVoiceCall(){
         <div style={{ borderRadius: 12, background: 'rgba(13,6,24,0.8)', border: '1px solid rgba(255,255,255,0.07)', padding: 14 }}>
           <p style={{ fontSize: 11, fontWeight: 700, color: GOLD, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 10 }}>Industry</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {CATEGORIES.map(cat => (
-              <button key={cat.id} onClick={() => selectCategory(cat.id)} style={{
+            {CATEGORIES.map(function(cat) { return (
+              <button key={cat.id} onClick={function() { return selectCategory(cat.id); }} style={{
                 padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 11, fontWeight: 700, ...T,
                 background: category === cat.id ? `${GOLD}22` : 'rgba(0,0,0,0.3)',
                 border: `1px solid ${category === cat.id ? GOLD + '55' : 'rgba(255,255,255,0.07)'}`,
                 color: category === cat.id ? GOLD : 'rgba(255,255,255,0.6)',
               }}>{cat.label}</button>
-            ))}
+            ); })}
           </div>
         </div>
 
@@ -675,8 +675,8 @@ function startVoiceCall(){
         <div style={{ borderRadius: 12, background: 'rgba(13,6,24,0.8)', border: '1px solid rgba(255,255,255,0.07)', padding: 14 }}>
           <p style={{ fontSize: 11, fontWeight: 700, color: GOLD, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 10 }}>Template</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
-            {categoryTemplates.map(t => (
-              <button key={t.id} onClick={() => setTemplateId(t.id)} style={{
+            {categoryTemplates.map(function(t) { return (
+              <button key={t.id} onClick={function() { return setTemplateId(t.id); }} style={{
                 padding: '10px 12px', borderRadius: 10, textAlign: 'left', cursor: 'pointer', ...T,
                 background: templateId === t.id ? `${GOLD}18` : 'rgba(0,0,0,0.3)',
                 border: `1px solid ${templateId === t.id ? GOLD + '55' : 'rgba(255,255,255,0.06)'}`,
@@ -684,7 +684,7 @@ function startVoiceCall(){
                 <p style={{ fontSize: 12, fontWeight: 800, color: templateId === t.id ? GOLD : 'rgba(255,255,255,0.8)', ...T }}>{t.label}</p>
                 <p style={{ fontSize: 10, color: DIM, marginTop: 2, lineHeight: 1.3, ...T }}>{t.desc}</p>
               </button>
-            ))}
+            ); })}
           </div>
         </div>
 
@@ -695,13 +695,13 @@ function startVoiceCall(){
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div>
               <label style={{ fontSize: 11, color: DIM, ...T }}>{((selectedTemplate && selectedTemplate.fields) ? selectedTemplate.fields[0] : null) || 'Name'}</label>
-              <input value={formData.name} onChange={e => setField('name', e.target.value)}
+              <input value={formData.name} onChange={function(e) { return setField('name', e.target.value); }}
                 placeholder={((selectedTemplate && selectedTemplate.fields) ? selectedTemplate.fields[0] : null) || 'Brand / Creator Name'}
                 style={inp} />
             </div>
             <div>
               <label style={{ fontSize: 11, color: DIM, ...T }}>{((selectedTemplate && selectedTemplate.fields) ? selectedTemplate.fields[1] : null) || 'Tagline'}</label>
-              <input value={formData.tagline} onChange={e => setField('tagline', e.target.value)}
+              <input value={formData.tagline} onChange={function(e) { return setField('tagline', e.target.value); }}
                 placeholder={((selectedTemplate && selectedTemplate.fields) ? selectedTemplate.fields[1] : null) || 'Tagline or key phrase'}
                 style={inp} />
             </div>
@@ -709,7 +709,7 @@ function startVoiceCall(){
 
           <div>
             <label style={{ fontSize: 11, color: DIM, ...T }}>Additional Context (optional — location, hours, pricing, features)</label>
-            <textarea value={formData.context} onChange={e => setField('context', e.target.value)}
+            <textarea value={formData.context} onChange={function(e) { return setField('context', e.target.value); }}
               placeholder={'E.g., "' + (((selectedTemplate && selectedTemplate.fields) ? selectedTemplate.fields[2] : null) || 'Located in Austin TX, est. 2020, 5-star rated') + ', ' + (((selectedTemplate && selectedTemplate.fields) ? selectedTemplate.fields[3] : null) || 'contact@example.com') + '"'}
               rows={2}
               style={{ ...inp, resize: 'vertical', lineHeight: 1.5 }} />
@@ -719,14 +719,14 @@ function startVoiceCall(){
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div>
               <label style={{ fontSize: 11, color: DIM, ...T }}>AI Model</label>
-              <select value={selectedModel} onChange={e => setSelectedModel(e.target.value)} style={{ ...inp, marginTop: 4 }}>
-                {MODELS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+              <select value={selectedModel} onChange={function(e) { return setSelectedModel(e.target.value); }} style={{ ...inp, marginTop: 4 }}>
+                {MODELS.map(function(m) { return <option key={m.id} value={m.id}>{m.label}</option>; })}
               </select>
             </div>
             <div>
               <label style={{ fontSize: 11, color: DIM, ...T }}>Color Theme</label>
-              <select value={colorTheme} onChange={e => setColorTheme(e.target.value)} style={{ ...inp, marginTop: 4 }}>
-                {COLOR_THEMES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+              <select value={colorTheme} onChange={function(e) { return setColorTheme(e.target.value); }} style={{ ...inp, marginTop: 4 }}>
+                {COLOR_THEMES.map(function(t) { return <option key={t.id} value={t.id}>{t.label}</option>; })}
               </select>
             </div>
           </div>
@@ -737,14 +737,14 @@ function startVoiceCall(){
               { key: 'chatbot', label: '💬 Embed AI Chatbot', val: embedChatbot, set: setEmbedChatbot },
               { key: 'voice', label: '📞 Voice Call Button', val: embedVoice, set: setEmbedVoice },
               { key: 'seo', label: '🔍 SEO Meta Tags', val: embedSEO, set: setEmbedSEO },
-            ].map(opt => (
-              <button key={opt.key} onClick={() => opt.set(!opt.val)} style={{
+            ].map(function(opt) { return (
+              <button key={opt.key} onClick={function() { return opt.set(!opt.val); }} style={{
                 padding: '6px 14px', borderRadius: 20, cursor: 'pointer', fontSize: 11, fontWeight: 700, ...T,
                 background: opt.val ? `${GOLD}20` : 'rgba(0,0,0,0.3)',
                 border: `1px solid ${opt.val ? GOLD + '50' : 'rgba(255,255,255,0.07)'}`,
                 color: opt.val ? GOLD : DIM,
               }}>{opt.label}</button>
-            ))}
+            ); })}
           </div>
 
           <button onClick={generate} disabled={generating} style={{
@@ -768,14 +768,14 @@ function startVoiceCall(){
               {[
                 { id: 'preview', icon: <Eye style={{ width: 12, height: 12 }} />, label: 'Preview' },
                 { id: 'code', icon: <Code2 style={{ width: 12, height: 12 }} />, label: 'HTML Code' },
-              ].map(t => (
-                <button key={t.id} onClick={() => setTab(t.id)} style={{
+              ].map(function(t) { return (
+                <button key={t.id} onClick={function() { return setTab(t.id); }} style={{
                   padding: '5px 12px', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700, letterSpacing: 0.5, ...T,
                   background: tab === t.id ? `${GOLD}20` : 'transparent',
                   border: `1px solid ${tab === t.id ? GOLD + '40' : 'transparent'}`,
                   color: tab === t.id ? GOLD : DIM, display: 'flex', alignItems: 'center', gap: 5,
                 }}>{t.icon}{t.label}</button>
-              ))}
+              ); })}
               <div style={{ flex: 1 }} />
               <button onClick={copyHtml} title="Copy HTML" style={{ padding: '5px 8px', borderRadius: 6, background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: DIM, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
                 <Copy style={{ width: 13, height: 13 }} /><span style={{ fontSize: 10, ...T }}>Copy</span>

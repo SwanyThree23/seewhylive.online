@@ -190,7 +190,7 @@ export default function PKBattlePage() {
                 {[
                   { id: 'active', label: 'Active' },
                   { id: 'recent', label: 'Recent' },
-                ].map(t => (
+                ].map(function(t) { return (
                   <button key={t.id} onClick={function() { setTab(t.id); setSelectedBattle(null); }}
                     className="flex-1 py-2.5 text-[11px] font-black uppercase border-b-2 transition-all"
                     style={Object.assign({}, T, { color: tab === t.id ? GOLD : 'rgba(255,255,255,0.3)', borderBottomColor: tab === t.id ? GOLD : 'transparent', background: 'transparent' })}>
@@ -200,7 +200,7 @@ export default function PKBattlePage() {
                         style={{ background: 'rgba(192,57,43,0.2)', color: SCARLET }}>{activeBattles.length}</span>
                     )}
                   </button>
-                ))}
+                ); })}
               </div>
               <div className="p-3 space-y-2 max-h-96 overflow-y-auto">
                 {battles.length === 0 ? (
@@ -230,7 +230,7 @@ export default function PKBattlePage() {
                   </div>
                 </div>
                 <div className="p-3 space-y-2">
-                  {endedBattles.slice(0, 5).map((battle, idx) => {
+                  {endedBattles.slice(0, 5).map(function(battle, idx) {
                     var cScore = (battle.creator_tips || 0) + (battle.creator_subs || 0) * 10;
                     var chScore = (battle.challenger_tips || 0) + (battle.challenger_subs || 0) * 10;
                     var winner = cScore >= chScore ? battle.creator_name : battle.challenger_name;

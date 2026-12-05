@@ -70,36 +70,36 @@ function speakText(text) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ input: text.substring(0, 300), voice: vs.voice || 'nova', speed: vs.speed || 1.0 }),
-  }).then(r => r.blob()).then(b => {
+  }).then(function(r) { return r.blob(); }).then(function(b) {
     var a = new Audio(URL.createObjectURL(b));
     a.volume = vs.volume !== undefined ? vs.volume : 0.8;
     a.play();
-  }).catch(() => {});
+  }).catch(function() {});
 }
 
 function ThinkDots() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   return (
     <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-      {[0, 1, 2].map(i => (
+      {[0, 1, 2].map(function(i) { return (
         <div key={i} style={{ width: 6, height: 6, borderRadius: '50%', background: AMBER, animation: `pulse-dot 1.2s ease ${i * 0.2}s infinite` }} />
-      ))}
+      ); })}
     </div>
   );
 }
 
 export default function SwanyBotPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -114,21 +114,21 @@ export default function SwanyBotPage() {
   var chatRef = useRef(null);
   var inputRef = useRef(null);
 
-  useEffect(() => {
+  useEffect(function() {
     var style = document.createElement('style');
     style.textContent = GLOBAL_CSS;
     document.head.appendChild(style);
-    return () => document.head.removeChild(style);
+    return function() { return document.head.removeChild(style); };
   }, []);
 
-  useEffect(() => {
+  useEffect(function() {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }, [messages]);
 
   function copyMsg(text, idx) {
-    navigator.clipboard.writeText(text).then(() => {
+    navigator.clipboard.writeText(text).then(function() {
       setCopiedIdx(idx);
-      setTimeout(() => setCopiedIdx(null), 1800);
+      setTimeout(function() { return setCopiedIdx(null); }, 1800);
     });
   }
 
@@ -140,15 +140,15 @@ export default function SwanyBotPage() {
     setMessages(next);
     setLoading(true);
     try {
-      var history = next.map(m => m.role + ': ' + m.text).join('\n');
+      var history = next.map(function(m) { return m.role + ': ' + m.text; }).join('\n');
       var res = await base44.integrations.Core.InvokeLLM({
         prompt: SWANY_SYSTEM + '\n\nConversation:\n' + history + '\n\nRespond as SwanyBot in 1-3 sentences.',
       });
       var reply = res || "I got you — what else you need to know about the culture?";
-      setMessages(m => [...m, { role: 'assistant', text: reply }]);
+      setMessages(function(m) { return [...m, { role: 'assistant', text: reply }]; });
       speakText(reply);
     } catch {
-      setMessages(m => [...m, { role: 'assistant', text: "Connection hiccup — ask me again. The culture never sleeps! 🎮" }]);
+      setMessages(function(m) { return [...m, { role: 'assistant', text: "Connection hiccup — ask me again. The culture never sleeps! 🎮" }]; });
     }
     setLoading(false);
     if (inputRef.current) inputRef.current.focus();
@@ -198,20 +198,20 @@ export default function SwanyBotPage() {
       <div style={{ padding: '12px 16px', borderBottom: `1px solid rgba(42,36,56,0.5)`, background: BG2 }}>
         <div style={{ ...MONO, fontSize: 9, color: TEXTM, letterSpacing: '0.1em', marginBottom: 8 }}>QUICK PROMPTS</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {QUICK_ACTIONS.map((q, i) => (
-            <button key={i} onClick={() => send(q.prompt)} disabled={loading}
+          {QUICK_ACTIONS.map(function(q, i) { return (
+            <button key={i} onClick={function() { return send(q.prompt); }} disabled={loading}
               style={{ fontSize: 11, padding: '5px 12px', background: BG3, color: TEXTD, border: `1px solid ${SLATE}`, borderRadius: PILL, cursor: loading ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', opacity: loading ? 0.5 : 1, transition: 'all .15s', ...T, fontWeight: 700, letterSpacing: '0.04em' }}
-              onMouseEnter={e => { if (!loading) { e.currentTarget.style.borderColor = AMBER + '66'; e.currentTarget.style.color = AMBER; } }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = SLATE; e.currentTarget.style.color = TEXTD; }}>
+              onMouseEnter={function(e) { if (!loading) { e.currentTarget.style.borderColor = AMBER + '66'; e.currentTarget.style.color = AMBER; } }}
+              onMouseLeave={function(e) { e.currentTarget.style.borderColor = SLATE; e.currentTarget.style.color = TEXTD; }}>
               {q.label}
             </button>
-          ))}
+          ); })}
         </div>
       </div>
 
       {/* Chat */}
       <div ref={chatRef} style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
-        {messages.map((m, i) => (
+        {messages.map(function(m, i) { return (
           <div key={i} className="swany-fade" style={{ display: 'flex', flexDirection: 'column', alignItems: m.role === 'user' ? 'flex-end' : 'flex-start', gap: 4 }}>
             {m.role === 'assistant' && (
               <div style={{ ...MONO, fontSize: 9, color: AMBER, letterSpacing: '0.1em', paddingLeft: 4 }}>SWANYBOT</div>
@@ -229,7 +229,7 @@ export default function SwanyBotPage() {
                 {m.text}
               </div>
               {m.role === 'assistant' && (
-                <button onClick={() => copyMsg(m.text, i)}
+                <button onClick={function() { return copyMsg(m.text, i); }}
                   style={{ position: 'absolute', bottom: 6, right: 8, background: 'none', border: 'none', cursor: 'pointer', ...MONO, fontSize: 9, color: copiedIdx === i ? AMBER : 'rgba(255,255,255,0.2)', padding: '2px 6px', borderRadius: 6, transition: 'color .2s' }}>
                   {copiedIdx === i ? '✓ copied' : '📋 copy'}
                 </button>
@@ -239,7 +239,7 @@ export default function SwanyBotPage() {
               <div style={{ ...MONO, fontSize: 9, color: TEXTM, letterSpacing: '0.08em', paddingRight: 4 }}>YOU</div>
             )}
           </div>
-        ))}
+        ); })}
         {loading && (
           <div className="swany-fade" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: BG3, border: `1px solid ${SLATE}`, borderRadius: '16px 16px 16px 4px', maxWidth: '60%' }}>
             <ThinkDots />
@@ -254,12 +254,12 @@ export default function SwanyBotPage() {
           <input
             ref={inputRef}
             value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+            onChange={function(e) { return setInput(e.target.value); }}
+            onKeyDown={function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
             placeholder="Ask SwanyBot about domino culture…"
             style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: TEXT, fontSize: 14, fontFamily: "'DM Sans', sans-serif" }}
           />
-          <button onClick={() => send()} disabled={loading || !input.trim()}
+          <button onClick={function() { return send(); }} disabled={loading || !input.trim()}
             style={{ background: loading || !input.trim() ? SLATE : `linear-gradient(135deg, ${AMBER}, ${GOLDD})`, color: loading || !input.trim() ? TEXTM : TEXT, border: 'none', borderRadius: PILL, padding: '7px 18px', cursor: loading || !input.trim() ? 'not-allowed' : 'pointer', ...T, fontSize: 12, fontWeight: 900, letterSpacing: '0.06em', transition: 'all .15s' }}>
             SEND
           </button>
@@ -267,7 +267,7 @@ export default function SwanyBotPage() {
         <div style={{ ...MONO, fontSize: 9, color: TEXTM, textAlign: 'center', marginTop: 8, letterSpacing: '0.06em' }}>
           SwanyBot · SeeWhy LIVE · SwanyThree EntTech LLC · Domino Culture AI
         </div>
-        <SwanyBotEnhanced userId={(user && user.id)} conversationId={null} onContextReady={() => {}} />
+        <SwanyBotEnhanced userId={(user && user.id)} conversationId={null} onContextReady={function() {}} />
         <AICopilotSidebar roomId={activeRoomId} isHost={true} />
         <AIStreamSummary roomId={activeRoomId} isHost={true} streamTitle="SwanyBot Session" viewerCount={0} elapsedSeconds={0} />
         <AuraEmotionDisplay roomId={activeRoomId} sessionId={activeRoomId} auraPersona="calm" />

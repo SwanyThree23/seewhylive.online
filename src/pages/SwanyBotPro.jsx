@@ -24,7 +24,7 @@ var BORDER = 'rgba(212,175,55,0.18)';
 
 export default function SwanyBotPro() {
   var [activeId, setActiveId] = useState('video-transform');
-  var active = SWANYBOT_PRO_MODULES.find((m) => m.id === activeId);
+  var active = SWANYBOT_PRO_MODULES.find(function(m) { return m.id === activeId; });
 
   return (
     <div className="min-h-screen pb-16">
@@ -57,11 +57,11 @@ export default function SwanyBotPro() {
       {/* MODULE RAIL */}
       <div className="max-w-6xl mx-auto px-4">
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 mb-5">
-          {SWANYBOT_PRO_MODULES.map((m) => {
+          {SWANYBOT_PRO_MODULES.map(function(m) {
             var Icon = m.icon;
             var isActive = m.id === activeId;
             return (
-              <button key={m.id} onClick={() => setActiveId(m.id)}
+              <button key={m.id} onClick={function() { return setActiveId(m.id); }}
                 className="relative rounded-2xl p-3 text-left transition-all"
                 style={{
                   background: isActive ? 'rgba(123,93,166,0.16)' : 'rgba(255,255,255,0.04)',
@@ -102,17 +102,17 @@ export default function SwanyBotPro() {
 
           {/* Module body */}
           {active.status === 'live' ? (
-            (() => { var Comp = MODULE_COMPONENTS[active.id] || VideoTransformStudio; return <Comp />; })()
+            (function() { var Comp = MODULE_COMPONENTS[active.id] || VideoTransformStudio; return <Comp />; })()
           ) : (
             <div className="rounded-2xl p-6" style={{ background: 'rgba(13,16,34,0.6)', border: `1px solid ${BORDER}` }}>
               <p className="text-[11px] font-black uppercase tracking-widest mb-3" style={{ color: active.accent, fontFamily: 'Barlow Condensed, sans-serif' }}>What this module will do</p>
               <div className="grid sm:grid-cols-2 gap-2 mb-5">
-                {active.bullets.map((b, i) => (
+                {active.bullets.map(function(b, i) { return (
                   <div key={i} className="flex items-start gap-2 rounded-xl p-2.5" style={{ background: 'rgba(255,255,255,0.03)' }}>
                     <Check className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: active.accent }} />
                     <span className="text-[12px]" style={{ color: 'rgba(255,255,255,0.7)' }}>{b}</span>
                   </div>
-                ))}
+                ); })}
               </div>
               <div className="rounded-xl p-3 flex items-center gap-2" style={{ background: `${active.accent}14`, border: `1px solid ${active.accent}44` }}>
                 <Clock className="w-4 h-4 shrink-0" style={{ color: active.accent }} />

@@ -123,7 +123,7 @@ function BattleCard({ battle, index }) {
 }
 
 export default function LiveBattles() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var [filter, setFilter] = useState('active');
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, roomId);
 
@@ -131,13 +131,13 @@ export default function LiveBattles() {
 
   var { data: battles = [], isLoading } = useQuery({
     queryKey: ['battles', filter],
-    queryFn: () => filter === 'all'
+    queryFn: function() { return filter === 'all'; }
       ? base44.entities.LiveAuction.filter({ auction_type: 'experience' }, '-created_date', 30)
       : base44.entities.LiveAuction.filter({ auction_type: 'experience', status: filter }, '-created_date', 20),
     refetchInterval: 10000,
   });
 
-  var activeBattle = battles.find(b => b.status === 'active') || null;
+  var activeBattle = battles.find(function(b) { return b.status === 'active'; }) || null;
   var roomId = (activeBattle && activeBattle.id) || null;
 
   return (
@@ -178,13 +178,13 @@ export default function LiveBattles() {
               { key: 'active', label: '⚡ Live Now' },
               { key: 'ended', label: '🏆 Ended' },
               { key: 'all', label: '📋 All' },
-            ].map(f => (
-              <button key={f.key} onClick={() => setFilter(f.key)}
+            ].map(function(f) { return (
+              <button key={f.key} onClick={function() { return setFilter(f.key); }}
                 className="px-3 py-1 text-xs rounded-full border transition-all"
                 style={{ ...T, background: filter === f.key ? GOLD : 'rgba(255,255,255,0.05)', borderColor: filter === f.key ? GOLD : 'rgba(255,255,255,0.1)', color: filter === f.key ? '#000' : 'rgba(255,255,255,0.5)', fontWeight: 900, cursor: 'pointer' }}>
                 {f.label}
               </button>
-            ))}
+            ); })}
             {battles.length > 0 && (
               <span className="ml-auto text-[11px] self-center" style={{ color: 'rgba(255,255,255,0.3)' }}>
                 {battles.length} battle{battles.length !== 1 ? 's' : ''}
@@ -198,9 +198,9 @@ export default function LiveBattles() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {[...Array(6)].map((_, i) => (
+            {[...Array(6)].map(function(_, i) { return (
               <div key={i} className="h-64 rounded-2xl animate-pulse" style={{ background: 'rgba(255,255,255,0.04)' }} />
-            ))}
+            ); })}
           </div>
         ) : battles.length === 0 ? (
           <div className="text-center py-24">
@@ -220,9 +220,9 @@ export default function LiveBattles() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {battles.map((battle, i) => (
+            {battles.map(function(battle, i) { return (
               <BattleCard key={battle.id} battle={battle} index={i} />
-            ))}
+            ); })}
           </div>
         )}
       </div>

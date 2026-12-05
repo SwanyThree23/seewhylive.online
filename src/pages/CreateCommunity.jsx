@@ -24,7 +24,7 @@ import CreatorBridge from '../components/social/CreatorBridge';
 
 function Toggle({ checked, onChange }) {
   return (
-    <div onClick={() => onChange(!checked)} style={{ width: 40, height: 22, borderRadius: 99, background: checked ? '#800020' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}>
+    <div onClick={function() { return onChange(!checked); }} style={{ width: 40, height: 22, borderRadius: 99, background: checked ? '#800020' : 'rgba(255,255,255,0.1)', position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}>
       <div style={{ position: 'absolute', top: 3, left: checked ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' }} />
     </div>
   );
@@ -61,16 +61,16 @@ export default function CreateCommunityPage() {
   var [bannerUrl, setBannerUrl] = useState('');
   var [avatarUrl, setAvatarUrl] = useState('');
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
   var createMutation = useMutation({
-    mutationFn: async (data) => {
+    mutationFn: async function(data) {
       var community = await base44.entities.Community.create(data);
       await base44.entities.CommunityMember.create({ community_id: community.id, user_id: user.id, role: 'owner', joined_at: new Date().toISOString() });
       await base44.entities.Activity.create({
@@ -78,19 +78,19 @@ export default function CreateCommunityPage() {
         type: 'community_joined',
         title: `Created community: ${data.name}`,
         description: data.description || '',
-      }).catch(() => {});
+      }).catch(function() {});
       return community;
     },
-    onSuccess: (c) => { toast.success('Community created!'); navigate(`/Community?id=${c.id}`); },
-    onError: () => toast.error('Failed to create community'),
+    onSuccess: function(c) { toast.success('Community created!'); navigate(`/Community?id=${c.id}`); },
+    onError: function() { return toast.error('Failed to create community'); },
   });
 
-  var addTag = (tag) => {
+  var addTag = function(tag) {
     var t = tag || tagInput.trim();
     if (t && !tags.includes(t) && tags.length < 8) { setTags([...tags, t]); setTagInput(''); }
   };
 
-  var handleSubmit = (e) => {
+  var handleSubmit = function(e) {
     e.preventDefault();
     if (!name.trim() || !category) { toast.error('Please fill in required fields'); return; }
     createMutation.mutate({
@@ -150,23 +150,23 @@ export default function CreateCommunityPage() {
             <p className="font-black text-sm mb-4" style={{ color: GOLD, ...T }}>Community Details</p>
 
             <label style={lbl}>Community Name *</label>
-            <input style={inp} placeholder="e.g., Tech Innovators" value={name} onChange={e => setName(e.target.value)} maxLength={50} required />
+            <input style={inp} placeholder="e.g., Tech Innovators" value={name} onChange={function(e) { return setName(e.target.value); }} maxLength={50} required />
 
             <label style={lbl}>Description</label>
-            <textarea style={{ ...inp, height: 80, resize: 'none' }} placeholder="What's your community about?" value={description} onChange={e => setDescription(e.target.value)} maxLength={300} />
+            <textarea style={{ ...inp, height: 80, resize: 'none' }} placeholder="What's your community about?" value={description} onChange={function(e) { return setDescription(e.target.value); }} maxLength={300} />
 
             <label style={lbl}>Category *</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {CATEGORIES.map(c => (
-                <button key={c} type="button" onClick={() => setCategory(c)}
+              {CATEGORIES.map(function(c) { return (
+                <button key={c} type="button" onClick={function() { return setCategory(c); }}
                   style={{ padding: '6px 12px', borderRadius: 99, fontSize: 11, border: `1px solid ${category === c ? '#D4AF37' : 'rgba(255,255,255,0.1)'}`, background: category === c ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)', color: category === c ? '#D4AF37' : 'rgba(255,255,255,0.5)', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
                   {c}
                 </button>
-              ))}
+              ); })}
             </div>
 
             <label style={lbl}>Community Rules</label>
-            <textarea style={{ ...inp, height: 80, resize: 'none' }} placeholder="Set guidelines for your community…" value={rules} onChange={e => setRules(e.target.value)} maxLength={500} />
+            <textarea style={{ ...inp, height: 80, resize: 'none' }} placeholder="Set guidelines for your community…" value={rules} onChange={function(e) { return setRules(e.target.value); }} maxLength={500} />
           </div>
 
           {/* Media */}
@@ -174,10 +174,10 @@ export default function CreateCommunityPage() {
             <p className="font-black text-sm mb-4 flex items-center gap-2" style={{ color: GOLD, ...T }}><Image className="w-4 h-4" /> Branding</p>
 
             <label style={lbl}><UserCircle className="w-3 h-3 inline mr-1" />Avatar URL</label>
-            <input style={inp} placeholder="https://… (image URL for community avatar)" value={avatarUrl} onChange={e => setAvatarUrl(e.target.value)} />
+            <input style={inp} placeholder="https://… (image URL for community avatar)" value={avatarUrl} onChange={function(e) { return setAvatarUrl(e.target.value); }} />
 
             <label style={lbl}><Image className="w-3 h-3 inline mr-1" />Banner URL</label>
-            <input style={inp} placeholder="https://… (image URL for banner, 4:1 ratio)" value={bannerUrl} onChange={e => setBannerUrl(e.target.value)} />
+            <input style={inp} placeholder="https://… (image URL for banner, 4:1 ratio)" value={bannerUrl} onChange={function(e) { return setBannerUrl(e.target.value); }} />
           </div>
 
           {/* Tags */}
@@ -185,18 +185,18 @@ export default function CreateCommunityPage() {
             <p className="font-black text-sm mb-3" style={{ color: GOLD, ...T }}>Tags <span style={{ color: 'rgba(255,255,255,0.3)', fontWeight: 400 }}>(up to 8)</span></p>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-              {TAG_OPTIONS.map(opt => (
-                <button key={opt} type="button" onClick={() => addTag(opt)} disabled={tags.includes(opt) || tags.length >= 8}
+              {TAG_OPTIONS.map(function(opt) { return (
+                <button key={opt} type="button" onClick={function() { return addTag(opt); }} disabled={tags.includes(opt) || tags.length >= 8}
                   style={{ padding: '5px 10px', borderRadius: 99, fontSize: 10, border: `1px solid ${tags.includes(opt) ? '#D4AF37' : 'rgba(255,255,255,0.08)'}`, background: tags.includes(opt) ? 'rgba(212,175,55,0.12)' : 'rgba(255,255,255,0.03)', color: tags.includes(opt) ? GOLD : 'rgba(255,255,255,0.4)', cursor: tags.includes(opt) || tags.length >= 8 ? 'default' : 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700, opacity: !tags.includes(opt) && tags.length >= 8 ? 0.4 : 1 }}>
                   {opt}
                 </button>
-              ))}
+              ); })}
             </div>
 
             <div className="flex gap-2">
-              <input style={{ ...inp, flex: 1 }} placeholder="Custom tag…" value={tagInput} onChange={e => setTagInput(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} disabled={tags.length >= 8} />
-              <button type="button" onClick={() => addTag()} disabled={!tagInput.trim() || tags.length >= 8}
+              <input style={{ ...inp, flex: 1 }} placeholder="Custom tag…" value={tagInput} onChange={function(e) { return setTagInput(e.target.value); }}
+                onKeyDown={function(e) { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} disabled={tags.length >= 8} />
+              <button type="button" onClick={function() { return addTag(); }} disabled={!tagInput.trim() || tags.length >= 8}
                 className="px-4 rounded-lg font-black text-xs uppercase"
                 style={{ background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.25)', color: GOLD, cursor: tags.length >= 8 ? 'default' : 'pointer', opacity: tags.length >= 8 ? 0.4 : 1, ...T }}>
                 <Plus className="w-4 h-4" />
@@ -205,13 +205,13 @@ export default function CreateCommunityPage() {
 
             {tags.length > 0 && (
               <div className="flex flex-wrap gap-2 mt-3">
-                {tags.map((tag, i) => (
+                {tags.map(function(tag, i) { return (
                   <span key={i} className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black"
                     style={{ background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.2)', color: GOLD, ...T }}>
                     #{tag}
-                    <button type="button" onClick={() => setTags(tags.filter((_, j) => j !== i))} style={{ lineHeight: 0 }}><X className="w-3 h-3" /></button>
+                    <button type="button" onClick={function() { return setTags(tags.filter(function(_, j) { return j !== i; })); }} style={{ lineHeight: 0 }}><X className="w-3 h-3" /></button>
                   </span>
-                ))}
+                ); })}
               </div>
             )}
           </div>
@@ -248,7 +248,7 @@ export default function CreateCommunityPage() {
           </div>
 
           <div className="flex gap-3 mt-2">
-            <button type="button" onClick={() => window.history.back()}
+            <button type="button" onClick={function() { return window.history.back(); }}
               className="flex-1 py-3 rounded-xl font-black uppercase text-sm"
               style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', ...T }}>
               Cancel
@@ -275,7 +275,7 @@ export default function CreateCommunityPage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 20 }}>
           <DiscussionFeed communityId="new" />
-          <ModerationActionModal isOpen={false} onClose={() => {}} targetUser={null} roomId={null} communityId={null} moderatorId={null} />
+          <ModerationActionModal isOpen={false} onClose={function() {}} targetUser={null} roomId={null} communityId={null} moderatorId={null} />
           <OnlineUsersGrid compact maxVisible={12} />
           <ContentRecommendations />
           <CollaborationMatcher />

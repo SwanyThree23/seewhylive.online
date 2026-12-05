@@ -50,42 +50,42 @@ var GRID = { stroke: 'rgba(255,255,255,0.06)' };
 var TABS = ['revenue', 'engagement', 'performance', 'retention', 'insights'];
 
 export default function AdvancedAnalyticsPage() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var [activeTab, setActiveTab] = useState('revenue');
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
 
   var { data: metrics = [] } = useQuery({
     queryKey: ['performanceMetrics'],
-    queryFn: () => base44.entities.PerformanceMetric.list('-timestamp', 1000),
+    queryFn: function() { return base44.entities.PerformanceMetric.list('-timestamp', 1000); },
   });
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['allRooms'],
-    queryFn: () => base44.entities.Room.list('-created_date', 100),
+    queryFn: function() { return base44.entities.Room.list('-created_date', 100); },
   });
 
   var { data: transactions = [] } = useQuery({
     queryKey: ['allTransactions'],
-    queryFn: () => base44.entities.Transaction.list('-created_date', 500),
+    queryFn: function() { return base44.entities.Transaction.list('-created_date', 500); },
   });
 
-  var totalRevenue = transactions.reduce((sum, t) => sum + (t.creator_payout || 0) + (t.platform_cut || 0), 0);
-  var activeRooms = rooms.filter(r => r.status === 'live').length;
-  var totalViewers = rooms.reduce((sum, r) => sum + (r.viewer_count || 0), 0);
+  var totalRevenue = transactions.reduce(function(sum, t) { return sum + (t.creator_payout || 0) + (t.platform_cut || 0); }, 0);
+  var activeRooms = rooms.filter(function(r) { return r.status === 'live'; }).length;
+  var totalViewers = rooms.reduce(function(sum, r) { return sum + (r.viewer_count || 0); }, 0);
 
-  var engagementData = metrics.filter(m => m.metric_type === 'user_engagement').slice(0, 30).reverse()
-    .map(m => ({ date: new Date(m.timestamp).toLocaleDateString(), value: m.value }));
+  var engagementData = metrics.filter(function(m) { return m.metric_type === 'user_engagement'; }).slice(0, 30).reverse()
+    .map(function(m) { return ({ date: new Date(m.timestamp).toLocaleDateString(), value: m.value }); });
 
-  var revenueData = transactions.reduce((acc, t) => {
+  var revenueData = transactions.reduce(function(acc, t) {
     var date = new Date(t.created_date).toLocaleDateString();
     acc[date] = (acc[date] || 0) + (t.creator_payout || 0) + (t.platform_cut || 0);
     return acc;
   }, {});
-  var revenueChartData = Object.entries(revenueData).slice(-14).map(([date, amount]) => ({ date, amount }));
+  var revenueChartData = Object.entries(revenueData).slice(-14).map(function([date, amount]) { return ({ date, amount }); });
 
-  var roomPerformance = rooms.filter(r => r.viewer_count > 0).slice(0, 10)
-    .map(r => ({ title: r.title.substring(0, 20), viewers: r.viewer_count }));
+  var roomPerformance = rooms.filter(function(r) { return r.viewer_count > 0; }).slice(0, 10)
+    .map(function(r) { return ({ title: r.title.substring(0, 20), viewers: r.viewer_count }); });
 
   var tabLabels = { revenue: 'Revenue Trends', engagement: 'Engagement', performance: 'Room Performance', retention: 'Viewer Retention', insights: 'AI Insights' };
 
@@ -105,8 +105,8 @@ export default function AdvancedAnalyticsPage() {
             { label: 'Total Revenue', value: `$${totalRevenue.toFixed(2)}`, icon: DollarSign, color: '#6DBF7E' },
             { label: 'Live Rooms', value: activeRooms, icon: Radio, color: '#C0392B' },
             { label: 'Total Viewers', value: totalViewers, icon: Users, color: '#4A8A7A' },
-            { label: 'Avg. Engagement', value: `${metrics.length > 0 ? (metrics.reduce((a, m) => a + m.value, 0) / metrics.length).toFixed(1) : 0}%`, icon: Zap, color: GOLD },
-          ].map(({ label, value, icon: Icon, color }) => (
+            { label: 'Avg. Engagement', value: `${metrics.length > 0 ? (metrics.reduce(function(a, m) { return a + m.value; }, 0) / metrics.length).toFixed(1) : 0}%`, icon: Zap, color: GOLD },
+          ].map(function({ label, value, icon: Icon, color }) { return (
             <div key={label} className="rounded-2xl p-4"
               style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.08)' }}>
               <div className="flex items-center gap-2 mb-2">
@@ -115,18 +115,18 @@ export default function AdvancedAnalyticsPage() {
               </div>
               <p className="text-2xl font-black" style={{ fontFamily: 'Orbitron, monospace', color }}>{value}</p>
             </div>
-          ))}
+          ); })}
         </div>
 
         {/* Tabs */}
         <div className="flex border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
-          {TABS.map(t => (
-            <button key={t} onClick={() => setActiveTab(t)}
+          {TABS.map(function(t) { return (
+            <button key={t} onClick={function() { return setActiveTab(t); }}
               className="px-4 py-2.5 text-[10px] font-black uppercase border-b-2 transition-all"
               style={{ ...T, color: activeTab === t ? GOLD : 'rgba(255,255,255,0.35)', borderBottomColor: activeTab === t ? GOLD : 'transparent', background: 'transparent' }}>
               {tabLabels[t]}
             </button>
-          ))}
+          ); })}
         </div>
 
         {/* Revenue */}
@@ -179,21 +179,21 @@ export default function AdvancedAnalyticsPage() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            {rooms.find(r => r.status === 'live') && (
-              <StreamAnalyticsDashboard roomId={rooms.find(r => r.status === 'live').id} />
+            {rooms.find(function(r) { return r.status === 'live'; }) && (
+              <StreamAnalyticsDashboard roomId={rooms.find(function(r) { return r.status === 'live'; }).id} />
             )}
             <PerformanceDashboard
-              roomId={(rooms.find(r => r.status === 'live') && rooms.find(r => r.status === 'live').id) || null}
-              sessionId={(rooms.find(r => r.status === 'live') && rooms.find(r => r.status === 'live').id) || null}
+              roomId={(rooms.find(function(r) { return r.status === 'live'; }) && rooms.find(function(r) { return r.status === 'live'; }).id) || null}
+              sessionId={(rooms.find(function(r) { return r.status === 'live'; }) && rooms.find(function(r) { return r.status === 'live'; }).id) || null}
             />
-            {rooms.find(r => r.status === 'live') && (
+            {rooms.find(function(r) { return r.status === 'live'; }) && (
               <>
                 <AutomatedClipGenerator
-                  streamSession={{ id: rooms.find(r => r.status === 'live').id }}
+                  streamSession={{ id: rooms.find(function(r) { return r.status === 'live'; }).id }}
                   isLive
                 />
                 <AutomatedHighlightReels
-                  streamSession={{ id: rooms.find(r => r.status === 'live').id }}
+                  streamSession={{ id: rooms.find(function(r) { return r.status === 'live'; }).id }}
                 />
               </>
             )}
@@ -205,7 +205,7 @@ export default function AdvancedAnalyticsPage() {
           <div className="rounded-2xl p-5" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.1)' }}>
             <p className="font-black text-sm text-white mb-1" style={T}>Viewer Retention</p>
             <p className="text-[11px] mb-4" style={{ color: 'rgba(255,255,255,0.35)' }}>Average watch time over stream duration</p>
-            <SwanAIRecommendations roomId={(rooms.find(r => r.status === 'live') && rooms.find(r => r.status === 'live').id) || null} />
+            <SwanAIRecommendations roomId={(rooms.find(function(r) { return r.status === 'live'; }) && rooms.find(function(r) { return r.status === 'live'; }).id) || null} />
           </div>
         )}
 
@@ -222,13 +222,13 @@ export default function AdvancedAnalyticsPage() {
                   { title: 'Optimize Stream Times', desc: 'Peak viewership at 7–9 PM', color: '#4A8A7A' },
                   { title: 'Increase Monetization', desc: '15% conversion rate on tips', color: '#6DBF7E' },
                   { title: 'Community Engagement', desc: 'Chat activity up 23%', color: '#D4AF37' },
-                ].map(({ title, desc, color }) => (
+                ].map(function({ title, desc, color }) { return (
                   <div key={title} className="p-3 rounded-xl"
                     style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid rgba(255,255,255,0.06)` }}>
                     <p className="font-black text-xs" style={{ color, ...T }}>{title}</p>
                     <p className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.4)' }}>{desc}</p>
                   </div>
-                ))}
+                ); })}
               </div>
             </div>
 
@@ -239,7 +239,7 @@ export default function AdvancedAnalyticsPage() {
                   { label: 'System Performance', value: 95, text: 'Excellent', color: '#6DBF7E' },
                   { label: 'User Satisfaction', value: 88, text: 'High', color: '#4A8A7A' },
                   { label: 'Content Quality', value: 82, text: 'Good', color: '#D4AF37' },
-                ].map(({ label, value, text, color }) => (
+                ].map(function({ label, value, text, color }) { return (
                   <div key={label}>
                     <div className="flex justify-between text-xs mb-1.5">
                       <span style={{ color: 'rgba(255,255,255,0.5)', ...T }}>{label}</span>
@@ -249,14 +249,14 @@ export default function AdvancedAnalyticsPage() {
                       <div className="h-full rounded-full" style={{ width: `${value}%`, background: color }} />
                     </div>
                   </div>
-                ))}
+                ); })}
               </div>
             </div>
           </div>
         )}
 
         <div style={{ padding: '0 16px 12px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <BroadcastAnalyticsDashboard streamSession={rooms.find(r => r.status === 'live') || null} isLive={activeRooms > 0} />
+          <BroadcastAnalyticsDashboard streamSession={rooms.find(function(r) { return r.status === 'live'; }) || null} isLive={activeRooms > 0} />
           <StreamHealthDashboard isLive={activeRooms > 0} />
         </div>
 
@@ -266,11 +266,11 @@ export default function AdvancedAnalyticsPage() {
             { label: '📡 Stream Analytics',   href: 'StreamAnalytics' },
             { label: '📤 Export Data',        href: 'DataExport'      },
             { label: '💰 Monetization',       href: 'Monetization'    },
-          ].map(item => (
+          ].map(function(item) { return (
             <Link key={item.href} to={createPageUrl(item.href)} style={{ textDecoration: 'none' }}>
               <span style={{ display: 'block', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '5px 12px', borderRadius: 99, background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.2)', color: GOLD, cursor: 'pointer' }}>{item.label}</span>
             </Link>
-          ))}
+          ); })}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 24 }}>

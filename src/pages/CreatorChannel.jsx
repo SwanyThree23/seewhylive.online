@@ -43,10 +43,10 @@ export default function CreatorChannel() {
   var userId = urlParams.get('id');
   var qc = useQueryClient();
 
-  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (currentUser && currentUser.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (currentUser && currentUser.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (currentUser && currentUser.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(currentUser && currentUser.id),
     refetchInterval: 30000,
   });
@@ -55,43 +55,45 @@ export default function CreatorChannel() {
 
   var { data: profile, isLoading } = useQuery({
     queryKey: ['creator-profile', userId],
-    queryFn: () => base44.entities.CreatorProfile.filter({ user_id: userId }).then(r => r[0]),
+    queryFn: function() { return base44.entities.CreatorProfile.filter({ user_id: userId }).then(function(r) { return r[0]; }); },
     enabled: !!userId,
   });
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['creator-rooms', userId],
-    queryFn: () => base44.entities.Room.filter({ host_id: userId }, '-created_date', 20),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: userId }, '-created_date', 20); },
     enabled: !!userId,
   });
 
   var { data: recordings = [] } = useQuery({
     queryKey: ['creator-recordings', userId],
-    queryFn: () => base44.entities.StreamRecording.filter({ creator_id: userId }, '-recorded_at', 12),
+    queryFn: function() { return base44.entities.StreamRecording.filter({ creator_id: userId }, '-recorded_at', 12); },
     enabled: !!userId,
   });
 
-  var liveRoom = rooms.find(r => r.status === 'live');
-  var pastRooms = rooms.filter(r => r.status === 'ended');
-  var scheduledRooms = rooms.filter(r => r.status === 'scheduled');
+  var liveRoom = rooms.find(function(r) { return r.status === 'live'; });
+  var pastRooms = rooms.filter(function(r) { return r.status === 'ended'; });
+  var scheduledRooms = rooms.filter(function(r) { return r.status === 'scheduled'; });
   var socialIcons = { twitter: Twitter, instagram: Instagram, youtube: Youtube };
 
   var notifyMutation = useMutation({
-    mutationFn: () => base44.entities.Notification.create({
-      user_id: (currentUser && currentUser.id),
-      type: 'room_invite',
-      title: `${(profile && profile.display_name)} went live!`,
-      message: `${(profile && profile.display_name)} is now streaming. Join now!`,
-    }),
-    onError: () => toast.error('Failed to set reminder. Please try again.'),
-    onSuccess: () => {
+    mutationFn: function() {
+      return base44.entities.Notification.create({
+        user_id: (currentUser && currentUser.id),
+        type: 'room_invite',
+        title: (profile && profile.display_name) + ' went live!',
+        message: (profile && profile.display_name) + ' is now streaming. Join now!',
+      });
+    },
+    onError: function() { return toast.error('Failed to set reminder. Please try again.'); },
+    onSuccess: function() {
       toast.success('Reminder set!');
       if ((currentUser && currentUser.id)) {
         base44.entities.Activity.create({
           user_id: currentUser.id,
           type: 'follow',
           title: `Set live notification for ${(profile && profile.display_name) || 'creator'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
   });
@@ -163,7 +165,7 @@ export default function CreatorChannel() {
                 </button>
               </Link>
             ) : (
-              <button onClick={() => notifyMutation.mutate()}
+              <button onClick={function() { return notifyMutation.mutate(); }}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl font-black uppercase text-xs"
                 style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.25)', color: GOLD, cursor: 'pointer', ...T }}>
                 <Bell className="w-4 h-4" /> Notify Me
@@ -181,7 +183,7 @@ export default function CreatorChannel() {
         <div className="mb-5 flex flex-col sm:flex-row gap-4 items-start">
           <p className="text-sm flex-1 max-w-2xl" style={{ color: 'rgba(255,255,255,0.6)' }}>{bio}</p>
           <div className="flex items-center gap-2 shrink-0">
-            {(profile && profile.social_links) && Object.entries(profile.social_links).map(([platform, url]) => {
+            {(profile && profile.social_links) && Object.entries(profile.social_links).map(function([platform, url]) {
               var Icon = socialIcons[platform];
               var safeHref = isSafeUrl(url) ? url : undefined;
               return safeHref ? (
@@ -197,13 +199,13 @@ export default function CreatorChannel() {
 
         {/* Tab bar */}
         <div className="flex border-b mb-6" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
-          {TABS.map(tab => (
-            <button key={tab} onClick={() => setActiveTab(tab)}
+          {TABS.map(function(tab) { return (
+            <button key={tab} onClick={function() { return setActiveTab(tab); }}
               className="flex-1 py-2.5 text-[10px] font-black uppercase border-b-2 transition-all capitalize flex items-center justify-center gap-1"
               style={{ ...T, color: activeTab === tab ? GOLD : 'rgba(255,255,255,0.35)', borderBottomColor: activeTab === tab ? GOLD : 'transparent', background: activeTab === tab ? 'rgba(212,175,55,0.05)' : 'transparent' }}>
               {tab === 'memberships' && <Crown className="w-3 h-3" />}{tab}
             </button>
-          ))}
+          ); })}
         </div>
 
         {/* Live */}
@@ -247,7 +249,7 @@ export default function CreatorChannel() {
         {/* Schedule */}
         {activeTab === 'schedule' && (
           <div className="pb-16 space-y-3">
-            {((profile && profile.stream_schedule) || []).map((item, i) => (
+            {((profile && profile.stream_schedule) || []).map(function(item, i) { return (
               <div key={i} className="flex items-center gap-4 p-4 rounded-2xl" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.1)' }}>
                 <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.2)' }}>
                   <Calendar className="w-5 h-5" style={{ color: GOLD }} />
@@ -256,13 +258,13 @@ export default function CreatorChannel() {
                   <p className="font-black text-sm text-white" style={T}>{item.title || 'Weekly Stream'}</p>
                   <p className="text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.4)' }}>{item.day} · {item.time}</p>
                 </div>
-                <button onClick={() => notifyMutation.mutate()} className="px-3 py-1.5 rounded-xl font-black uppercase text-[10px] flex items-center gap-1"
+                <button onClick={function() { return notifyMutation.mutate(); }} className="px-3 py-1.5 rounded-xl font-black uppercase text-[10px] flex items-center gap-1"
                   style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.2)', color: GOLD, cursor: 'pointer', ...T }}>
                   <Bell className="w-3 h-3" /> Remind
                 </button>
               </div>
-            ))}
-            {scheduledRooms.map(r => (
+            ); })}
+            {scheduledRooms.map(function(r) { return (
               <div key={r.id} className="flex items-center gap-4 p-4 rounded-2xl" style={{ background: 'rgba(13,6,24,0.9)', border: '1px solid rgba(212,175,55,0.1)' }}>
                 <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'rgba(74,138,122,0.1)', border: '1px solid rgba(74,138,122,0.2)' }}>
                   <Clock className="w-5 h-5" style={{ color: '#4A8A7A' }} />
@@ -273,7 +275,7 @@ export default function CreatorChannel() {
                 </div>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase" style={{ background: 'rgba(74,138,122,0.1)', border: '1px solid rgba(74,138,122,0.2)', color: '#4A8A7A', ...T }}>Upcoming</span>
               </div>
-            ))}
+            ); })}
             {!((profile && profile.stream_schedule && profile.stream_schedule.length)) && !scheduledRooms.length && (
               <p className="text-center py-12" style={{ color: 'rgba(255,255,255,0.25)' }}>No upcoming streams scheduled</p>
             )}
@@ -351,8 +353,8 @@ export default function CreatorChannel() {
         )}
 
         <div style={{ padding: '0 16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <PaywallGate isHost={true} streamTitle="" onUnlock={() => {}} isUnlocked={true} />
-          <ShareModal isOpen={false} onClose={() => {}} url={window.location.href} title="Creator Channel" />
+          <PaywallGate isHost={true} streamTitle="" onUnlock={function() {}} isUnlocked={true} />
+          <ShareModal isOpen={false} onClose={function() {}} url={window.location.href} title="Creator Channel" />
           <div style={{ padding: '0 16px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <OnlineUsersGrid compact maxVisible={10} />
 

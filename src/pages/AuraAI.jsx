@@ -109,18 +109,18 @@ var QUICK_ACTIONS = QUICK_ACTIONS_BY_MODE.STRATEGY;
 function ThinkDots() {
   return (
     <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-      {[0, 1, 2].map(i => (
+      {[0, 1, 2].map(function(i) { return (
         <div key={i} style={{ width: 6, height: 6, borderRadius: '50%', background: GOLD, animation: `pulse-dot 1.2s ease ${i * 0.2}s infinite` }} />
-      ))}
+      ); })}
     </div>
   );
 }
 
 export default function AuraAI() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['aura-active-room', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -137,21 +137,21 @@ export default function AuraAI() {
   var chatRef = useRef(null);
   var inputRef = useRef(null);
 
-  useEffect(() => {
+  useEffect(function() {
     var style = document.createElement('style');
     style.textContent = GLOBAL_CSS;
     document.head.appendChild(style);
-    return () => document.head.removeChild(style);
+    return function() { return document.head.removeChild(style); };
   }, []);
 
-  useEffect(() => {
+  useEffect(function() {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }, [messages]);
 
   function copyMsg(text, idx) {
-    navigator.clipboard.writeText(text).then(() => {
+    navigator.clipboard.writeText(text).then(function() {
       setCopiedIdx(idx);
-      setTimeout(() => setCopiedIdx(null), 1800);
+      setTimeout(function() { return setCopiedIdx(null); }, 1800);
     });
   }
 
@@ -163,15 +163,15 @@ export default function AuraAI() {
     setMessages(next);
     setLoading(true);
     try {
-      var history = next.map(m => m.role + ': ' + m.text).join('\n');
+      var history = next.map(function(m) { return m.role + ': ' + m.text; }).join('\n');
       var res = await base44.integrations.Core.InvokeLLM({
         prompt: AURA_SYSTEM + '\n\nConversation:\n' + history + '\n\nRespond as Aura AI in 1-3 sentences.',
       });
       var reply = res || "Let me think on that — what's your vision for the stream?";
-      setMessages(m => [...m, { role: 'assistant', text: reply }]);
+      setMessages(function(m) { return [...m, { role: 'assistant', text: reply }]; });
       speakReply(reply);
     } catch {
-      setMessages(m => [...m, { role: 'assistant', text: "Stay with me — the connection flickered. Ask me again and we'll create something amazing. ✨" }]);
+      setMessages(function(m) { return [...m, { role: 'assistant', text: "Stay with me — the connection flickered. Ask me again and we'll create something amazing. ✨" }]; });
     }
     setLoading(false);
     if (inputRef.current) inputRef.current.focus();
@@ -220,20 +220,20 @@ export default function AuraAI() {
       <div style={{ padding: '12px 16px', borderBottom: `1px solid rgba(42,36,56,0.5)`, background: BG2 }}>
         <div style={{ ...MONO, fontSize: 9, color: TEXTM, letterSpacing: '0.1em', marginBottom: 8 }}>QUICK PROMPTS</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {QUICK_ACTIONS.map((q, i) => (
-            <button key={i} onClick={() => send(q.prompt)} disabled={loading}
+          {QUICK_ACTIONS.map(function(q, i) { return (
+            <button key={i} onClick={function() { return send(q.prompt); }} disabled={loading}
               style={{ fontSize: 11, padding: '5px 12px', background: BG3, color: TEXTD, border: `1px solid ${SLATE}`, borderRadius: PILL, cursor: loading ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', opacity: loading ? 0.5 : 1, transition: 'all .15s', ...T, fontWeight: 700, letterSpacing: '0.04em' }}
-              onMouseEnter={e => { if (!loading) { e.currentTarget.style.borderColor = GOLD + '66'; e.currentTarget.style.color = GOLD; } }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = SLATE; e.currentTarget.style.color = TEXTD; }}>
+              onMouseEnter={function(e) { if (!loading) { e.currentTarget.style.borderColor = GOLD + '66'; e.currentTarget.style.color = GOLD; } }}
+              onMouseLeave={function(e) { e.currentTarget.style.borderColor = SLATE; e.currentTarget.style.color = TEXTD; }}>
               {q.label}
             </button>
-          ))}
+          ); })}
         </div>
       </div>
 
       {/* Chat */}
       <div ref={chatRef} style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
-        {messages.map((m, i) => (
+        {messages.map(function(m, i) { return (
           <div key={i} className="msg-in" style={{ display: 'flex', flexDirection: 'column', alignItems: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
             <div style={{
               maxWidth: '82%',
@@ -265,7 +265,7 @@ export default function AuraAI() {
                 {m.text}
               </div>
               {m.role === 'assistant' && (
-                <button onClick={() => copyMsg(m.text, i)}
+                <button onClick={function() { return copyMsg(m.text, i); }}
                   style={{ position: 'absolute', bottom: 6, right: 8, background: 'none', border: 'none', cursor: 'pointer', ...MONO, fontSize: 9, color: copiedIdx === i ? GOLD : 'rgba(255,255,255,0.2)', padding: '2px 6px', borderRadius: 6, transition: 'color .2s' }}>
                   {copiedIdx === i ? '✓ copied' : '📋 copy'}
                 </button>
@@ -275,7 +275,7 @@ export default function AuraAI() {
               <div style={{ ...MONO, fontSize: 9, color: TEXTM, letterSpacing: '0.08em', paddingRight: 4 }}>YOU</div>
             )}
           </div>
-        ))}
+        ); })}
         {loading && (
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
             <div style={{ width: 28, height: 28, borderRadius: '50%', background: `linear-gradient(135deg, ${PURPLE}, #7B5DA6)`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, flexShrink: 0 }}>✨</div>
@@ -292,7 +292,7 @@ export default function AuraAI() {
           <input
             ref={inputRef}
             value={input}
-            onChange={e => setInput(e.target.value)}
+            onChange={function(e) { return setInput(e.target.value); }}
             onKeyDown={handleKey}
             placeholder="Ask AURA about broadcast strategy, scripts, revenue, production…"
             rows={2}
@@ -305,7 +305,7 @@ export default function AuraAI() {
             }}
           />
           <button
-            onClick={() => send()}
+            onClick={function() { return send(); }}
             disabled={loading || !input.trim()}
             style={{
               width: 44, height: 44, borderRadius: 12, border: 'none', cursor: loading || !input.trim() ? 'not-allowed' : 'pointer',

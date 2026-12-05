@@ -262,7 +262,7 @@ export default function GoLiveStudio() {
     dispatch({ type: 'SET_PHASE', payload: 'countdown' });
     dispatch({ type: 'SET_COUNTDOWN', payload: 3 });
     var count = 3;
-    countdownRef.current = setInterval(() => {
+    countdownRef.current = setInterval(function() {
       count -= 1;
       if (count <= 0) {
         clearInterval(countdownRef.current);
@@ -306,7 +306,7 @@ export default function GoLiveStudio() {
 
   var isLive = state.phase === 'live';
   var isCountdown = state.phase === 'countdown';
-  var activeScene = SCENES.find(s => s.id === state.scene) || SCENES[0];
+  var activeScene = SCENES.find(function(s) { return s.id === state.scene; }) || SCENES[0];
 
   return (
     <div style={{ minHeight: '100vh', background: '#07050A', color: '#fff', fontFamily: 'Rajdhani, sans-serif' }}>

@@ -34,10 +34,10 @@ var AGE_OPTIONS = [
 
 export default function StageCleanupPage() {
   var qc = useQueryClient();
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -45,7 +45,7 @@ export default function StageCleanupPage() {
   var roomId = activeRoomId;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -54,18 +54,18 @@ export default function StageCleanupPage() {
 
   var { data: stages = [], isLoading, refetch } = useQuery({
     queryKey: ['all-stages'],
-    queryFn: () => base44.entities.Stage.list('-created_date', 200),
+    queryFn: function() { return base44.entities.Stage.list('-created_date', 200); },
   });
 
   var { data: rooms = [] } = useQuery({
     queryKey: ['all-rooms-cleanup'],
-    queryFn: () => base44.entities.Room.list('-created_date', 200),
+    queryFn: function() { return base44.entities.Room.list('-created_date', 200); },
   });
 
-  var roomMap = Object.fromEntries(rooms.map(r => [r.id, r]));
+  var roomMap = Object.fromEntries(rooms.map(function(r) { return [r.id, r]; }));
   var cutoff = new Date(Date.now() - ageDays * 24 * 60 * 60 * 1000);
 
-  var ghostStages = stages.filter(stage => {
+  var ghostStages = stages.filter(function(stage) {
     var createdAt = new Date(stage.created_date);
     if (createdAt >= cutoff) return false;
     var room = roomMap[stage.room_id];
@@ -73,19 +73,19 @@ export default function StageCleanupPage() {
   });
 
   var deleteMutation = useMutation({
-    mutationFn: async (ids) => {
-      await Promise.all(ids.map(id => base44.entities.Stage.delete(id)));
+    mutationFn: async function(ids) {
+      await Promise.all(ids.map(function(id) { return base44.entities.Stage.delete(id); }));
       return ids.length;
     },
-    onSuccess: (count) => {
-      setDeletedCount(prev => prev + count);
+    onSuccess: function(count) {
+      setDeletedCount(function(prev) { return prev + count; });
       toast.success(`Deleted ${count} ghost stage${count !== 1 ? 's' : ''}.`);
       qc.invalidateQueries(['all-stages']);
     },
-    onError: () => toast.error('Cleanup failed. Please try again.'),
+    onError: function() { return toast.error('Cleanup failed. Please try again.'); },
   });
 
-  var getRoomStatus = (roomId) => {
+  var getRoomStatus = function(roomId) {
     var room = roomMap[roomId];
     if (!room) return { label: 'Room Deleted', color: '#C0392B' };
     if (room.status === 'ended') return { label: 'Room Ended', color: AMBER };
@@ -107,14 +107,14 @@ export default function StageCleanupPage() {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <button onClick={() => refetch()}
+          <button onClick={function() { return refetch(); }}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-black uppercase text-xs"
             style={{ ...T, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)', cursor: 'pointer' }}>
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
           </button>
           <button
             disabled={ghostStages.length === 0 || deleteMutation.isPending}
-            onClick={() => deleteMutation.mutate(ghostStages.map(s => s.id))}
+            onClick={function() { return deleteMutation.mutate(ghostStages.map(function(s) { return s.id; })); }}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl font-black uppercase text-xs"
             style={{ ...T, background: ghostStages.length === 0 ? 'rgba(192,57,43,0.06)' : 'rgba(192,57,43,0.15)', border: '1px solid rgba(192,57,43,0.3)', color: '#C0392B', cursor: ghostStages.length === 0 || deleteMutation.isPending ? 'not-allowed' : 'pointer', opacity: ghostStages.length === 0 || deleteMutation.isPending ? 0.5 : 1 }}>
             <Trash2 className="w-3.5 h-3.5" /> Delete All ({ghostStages.length})
@@ -128,15 +128,15 @@ export default function StageCleanupPage() {
           {[
             { label: 'Total Stages', value: stages.length, icon: Layers, color: GOLD },
             { label: 'Ghost / Orphaned', value: ghostStages.length, icon: AlertTriangle, color: AMBER },
-            { label: 'Active Stages', value: stages.filter(s => s.is_active).length, icon: CheckCircle, color: '#6DBF7E' },
+            { label: 'Active Stages', value: stages.filter(function(s) { return s.is_active; }).length, icon: CheckCircle, color: '#6DBF7E' },
             { label: 'Cleaned Up', value: deletedCount, icon: Trash2, color: 'rgba(255,255,255,0.35)' },
-          ].map(({ label, value, icon: Icon, color }) => (
+          ].map(function({ label, value, icon: Icon, color }) { return (
             <div key={label} className="p-4 rounded-2xl text-center" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(212,175,55,0.08)' }}>
               <Icon className="w-5 h-5 mx-auto mb-1" style={{ color }} />
               <p className="text-2xl font-black" style={{ color, fontFamily: 'Orbitron, monospace' }}>{value}</p>
               <p className="text-[10px] font-black uppercase mt-0.5" style={{ ...T, color: 'rgba(255,255,255,0.3)' }}>{label}</p>
             </div>
-          ))}
+          ); })}
         </div>
 
         {/* Age filter */}
@@ -144,13 +144,13 @@ export default function StageCleanupPage() {
           <Clock className="w-4 h-4 shrink-0" style={{ color: GOLD }} />
           <span className="text-sm font-black text-white" style={T}>Show stages older than:</span>
           <div className="flex gap-2 flex-wrap">
-            {AGE_OPTIONS.map(o => (
-              <button key={o.days} onClick={() => setAgeDays(o.days)}
+            {AGE_OPTIONS.map(function(o) { return (
+              <button key={o.days} onClick={function() { return setAgeDays(o.days); }}
                 className="px-3 py-1.5 rounded-lg text-[11px] font-black uppercase"
                 style={{ ...T, background: ageDays === o.days ? 'rgba(212,175,55,0.12)' : 'rgba(255,255,255,0.04)', border: `1px solid ${ageDays === o.days ? 'rgba(212,175,55,0.3)' : 'rgba(255,255,255,0.08)'}`, color: ageDays === o.days ? GOLD : 'rgba(255,255,255,0.4)', cursor: 'pointer' }}>
                 {o.label}
               </button>
-            ))}
+            ); })}
           </div>
           <span className="ml-auto text-[10px] font-black uppercase px-2 py-0.5 rounded-full"
             style={{ ...T, background: ghostStages.length > 0 ? 'rgba(212,133,74,0.12)' : 'rgba(109,191,126,0.08)', border: `1px solid ${ghostStages.length > 0 ? 'rgba(212,133,74,0.3)' : 'rgba(109,191,126,0.2)'}`, color: ghostStages.length > 0 ? AMBER : '#6DBF7E' }}>
@@ -173,7 +173,7 @@ export default function StageCleanupPage() {
           </div>
         ) : (
           <div className="space-y-2">
-            {ghostStages.map(stage => {
+            {ghostStages.map(function(stage) {
               var { label, color } = getRoomStatus(stage.room_id);
               var room = roomMap[stage.room_id];
               var ageDays2 = Math.floor((Date.now() - new Date(stage.created_date)) / 86400000);
@@ -199,7 +199,7 @@ export default function StageCleanupPage() {
                       </div>
                     </div>
                     <button
-                      onClick={() => deleteMutation.mutate([stage.id])}
+                      onClick={function() { return deleteMutation.mutate([stage.id]); }}
                       disabled={deleteMutation.isPending}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-black uppercase text-xs shrink-0"
                       style={{ ...T, background: 'rgba(192,57,43,0.08)', border: '1px solid rgba(192,57,43,0.25)', color: '#C0392B', cursor: deleteMutation.isPending ? 'not-allowed' : 'pointer', opacity: deleteMutation.isPending ? 0.5 : 1 }}>
@@ -215,12 +215,12 @@ export default function StageCleanupPage() {
         <div style={{ marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <AnalyticsOverview creatorId={(user && user.id)} timeRange="7d" />
           <SpotlightBanner communityId={userCommunityId} isAdmin={false} />
-          <BitratePresets onPresetSelect={() => {}} selectedPreset={null} />
-          <StreamingPresets onPresetSelect={() => {}} currentPreset={null} />
-          <GreenroomQueue roomId={activeRoomId} hostId={(user && user.id)} onApprove={() => {}} />
+          <BitratePresets onPresetSelect={function() {}} selectedPreset={null} />
+          <StreamingPresets onPresetSelect={function() {}} currentPreset={null} />
+          <GreenroomQueue roomId={activeRoomId} hostId={(user && user.id)} onApprove={function() {}} />
           <StreamHealthDashboard isLive={!!activeRoomId} />
           <AIModeration roomId={activeRoomId} isHost={true} />
-          <GreenroomWaitlistPanel roomId={activeRoomId} currentUser={user} onAdmit={() => {}} />
+          <GreenroomWaitlistPanel roomId={activeRoomId} currentUser={user} onAdmit={function() {}} />
           <OnlineUsersGrid compact maxVisible={10} />
           <ContentRecommendations />
         </div>
@@ -230,11 +230,11 @@ export default function StageCleanupPage() {
             { label: '← Admin Dashboard', href: 'AdminDashboard' },
             { label: '🛡 AI Moderation',  href: 'AIModeration'  },
             { label: '🚦 Infra Ref',      href: 'StreamInfraRef' },
-          ].map(item => (
+          ].map(function(item) { return (
             <Link key={item.href} to={createPageUrl(item.href)} style={{ textDecoration: 'none' }}>
               <span style={{ display: 'block', fontFamily: 'Barlow Condensed, sans-serif', fontSize: 10, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '5px 12px', borderRadius: 99, background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.2)', color: '#D4AF37', cursor: 'pointer' }}>{item.label}</span>
             </Link>
-          ))}
+          ); })}
         </div>
       </div>
         <MilestoneAlerts userId={(user && user.id)} roomId={roomId} />

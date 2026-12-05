@@ -59,7 +59,7 @@ function tierFromPoints(pts) {
 
 function nextTierPoints(pts) {
   var tiers = [500, 1500, 5000, 15000];
-  return tiers.find(t => t > pts) || null;
+  return tiers.find(function(t) { return t > pts; }) || null;
 }
 
 function LoyaltyCard({ loyalty, isMain = false }) {
@@ -121,7 +121,7 @@ function PointsBreakdownRow({ vp }) {
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(255,255,255,0.07)' }}>
-      <button className="w-full flex items-center justify-between px-4 py-3" onClick={() => setExpanded(e => !e)}>
+      <button className="w-full flex items-center justify-between px-4 py-3" onClick={function() { return setExpanded(function(e) { return !e; }); }}>
         <div className="flex items-center gap-2">
           <Star className="w-3.5 h-3.5" style={{ color: GOLD }} />
           <span className="text-[11px] font-bold text-white">{(vp.room_id && vp.room_id.slice(0, 16)) || 'Room'}</span>
@@ -140,7 +140,7 @@ function PointsBreakdownRow({ vp }) {
                 { icon: MessageSquare, label: 'Messages', value: vp.messages_sent_count || 0 },
                 { icon: DollarSign, label: 'Tips Sent', value: vp.tips_sent_count || 0 },
                 { icon: Zap, label: 'Reactions', value: vp.reactions_sent_count || 0 },
-              ].map(({ icon: Icon, label, value }) => (
+              ].map(function({ icon: Icon, label, value }) { return (
                 <div key={label} className="flex items-center gap-2 pt-2">
                   <Icon className="w-3 h-3" style={{ color: GOLD + '70' }} />
                   <div>
@@ -148,7 +148,7 @@ function PointsBreakdownRow({ vp }) {
                     <p className="text-[7px]" style={{ color: CREAM + '35' }}>{label}</p>
                   </div>
                 </div>
-              ))}
+              ); })}
             </div>
           </motion.div>
         )}
@@ -161,10 +161,10 @@ export default function LoyaltyHubPage() {
   var [activeTab, setActiveTab] = useState('my_card');
   var [showTierEditor, setShowTierEditor] = useState(false);
   var [editingTier, setEditingTier] = useState(null);
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -173,37 +173,37 @@ export default function LoyaltyHubPage() {
 
   var { data: myLoyalties = [] } = useQuery({
     queryKey: ['lh-loyalties', (user && user.id)],
-    queryFn: () => base44.entities.ViewerLoyalty.filter({ user_id: (user && user.id) }),
+    queryFn: function() { return base44.entities.ViewerLoyalty.filter({ user_id: (user && user.id) }); },
     enabled: !!(user && user.id),
   });
   var { data: viewerPoints = [] } = useQuery({
     queryKey: ['lh-points', (user && user.id)],
-    queryFn: () => base44.entities.ViewerPoints.filter({ user_id: (user && user.id) }),
+    queryFn: function() { return base44.entities.ViewerPoints.filter({ user_id: (user && user.id) }); },
     enabled: !!(user && user.id),
   });
   var { data: allRewards = [] } = useQuery({
     queryKey: ['lh-rewards'],
-    queryFn: () => base44.entities.LoyaltyReward.list('points_required', 30),
+    queryFn: function() { return base44.entities.LoyaltyReward.list('points_required', 30); },
   });
   var { data: leaderboard = [] } = useQuery({
     queryKey: ['lh-leaderboard'],
-    queryFn: () => base44.entities.ViewerLoyalty.list('-loyalty_points', 10),
+    queryFn: function() { return base44.entities.ViewerLoyalty.list('-loyalty_points', 10); },
   });
 
   var qc = useQueryClient();
   var mainLoyalty = myLoyalties[0];
-  var totalPoints = myLoyalties.reduce((s, l) => s + (l.loyalty_points || 0), 0);
-  var totalWatchTime = viewerPoints.reduce((s, v) => s + (v.watch_minutes || 0), 0);
+  var totalPoints = myLoyalties.reduce(function(s, l) { return s + (l.loyalty_points || 0); }, 0);
+  var totalWatchTime = viewerPoints.reduce(function(s, v) { return s + (v.watch_minutes || 0); }, 0);
 
   var redeemMutation = useMutation({
-    mutationFn: async (reward) => {
+    mutationFn: async function(reward) {
       if (!(mainLoyalty && mainLoyalty.id)) throw new Error('No loyalty record found');
       var newPoints = (mainLoyalty.loyalty_points || 0) - reward.points_required;
       if (newPoints < 0) throw new Error('Insufficient points');
       await base44.entities.ViewerLoyalty.update(mainLoyalty.id, { loyalty_points: newPoints });
       return reward;
     },
-    onSuccess: (reward) => {
+    onSuccess: function(reward) {
       toast.success(`Redeemed: ${reward.name}!`);
       qc.invalidateQueries({ queryKey: ['lh-loyalties', (user && user.id)] });
       if ((user && user.id)) {
@@ -212,10 +212,10 @@ export default function LoyaltyHubPage() {
           type: 'loyalty_redemption',
           title: `Redeemed loyalty reward: ${reward.name}`,
           amount: reward.points_required,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: (e) => toast.error(e.message || 'Redemption failed'),
+    onError: function(e) { return toast.error(e.message || 'Redemption failed'); },
   });
 
   var TABS = [
@@ -243,13 +243,13 @@ export default function LoyaltyHubPage() {
             </span>
           </div>
           <div className="flex gap-0">
-            {TABS.map(t => (
-              <button key={t.id} onClick={() => setActiveTab(t.id)}
+            {TABS.map(function(t) { return (
+              <button key={t.id} onClick={function() { return setActiveTab(t.id); }}
                 className="flex-1 py-2 text-[11px] font-black uppercase transition-all border-b-2"
                 style={{ ...T, color: activeTab === t.id ? GOLD : CREAM + '35', borderBottomColor: activeTab === t.id ? GOLD : 'transparent', background: activeTab === t.id ? `${GOLD}07` : 'transparent' }}>
                 {t.label}
               </button>
-            ))}
+            ); })}
           </div>
         </div>
       </div>
@@ -273,16 +273,16 @@ export default function LoyaltyHubPage() {
                   {[
                     { icon: Clock, label: 'Watch Time', value: `${Math.floor(totalWatchTime / 60)}h ${totalWatchTime % 60}m` },
                     { icon: Users, label: 'Rooms', value: viewerPoints.length },
-                    { icon: MessageSquare, label: 'Messages', value: viewerPoints.reduce((s, v) => s + (v.messages_sent_count || 0), 0) },
-                    { icon: DollarSign, label: 'Tips Sent', value: viewerPoints.reduce((s, v) => s + (v.tips_sent_count || 0), 0) },
-                  ].map(({ icon: Icon, label, value }) => (
+                    { icon: MessageSquare, label: 'Messages', value: viewerPoints.reduce(function(s, v) { return s + (v.messages_sent_count || 0); }, 0) },
+                    { icon: DollarSign, label: 'Tips Sent', value: viewerPoints.reduce(function(s, v) { return s + (v.tips_sent_count || 0); }, 0) },
+                  ].map(function({ icon: Icon, label, value }) { return (
                     <div key={label} className="rounded-xl p-3 text-center"
                       style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(255,255,255,0.07)' }}>
                       <Icon className="w-4 h-4 mx-auto mb-1" style={{ color: GOLD + '70' }} />
                       <p className="font-black text-sm" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}>{value}</p>
                       <p className="text-[7px]" style={{ color: CREAM + '35', ...T }}>{label}</p>
                     </div>
-                  ))}
+                  ); })}
                 </div>
 
                 {/* Enhanced loyalty card for primary creator */}
@@ -291,12 +291,12 @@ export default function LoyaltyHubPage() {
                 )}
 
                 {/* Creator tabs */}
-                {myLoyalties.slice(1).map(l => (
+                {myLoyalties.slice(1).map(function(l) { return (
                   <div key={l.id} className="rounded-xl p-3" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(255,255,255,0.07)' }}>
                     <p className="text-[11px] mb-2" style={{ color: CREAM + '40' }}>Creator: {l.creator_id && l.creator_id.slice(0,12)}</p>
                     <LoyaltyCard loyalty={l} />
                   </div>
-                ))}
+                ); })}
 
                 {/* Episode & Studio Rewards */}
                 <div className="rounded-2xl p-4" style={{ background: 'rgba(8,11,24,0.9)', border: '1px solid rgba(123,45,139,0.25)' }}>
@@ -347,7 +347,7 @@ export default function LoyaltyHubPage() {
 
                 {allRewards.length === 0
                   ? <p className="text-center py-8 text-[11px]" style={{ color: CREAM + '30' }}>No rewards available</p>
-                  : allRewards.map((r, i) => {
+                  : allRewards.map(function(r, i) {
                     var canRedeem = totalPoints >= r.points_required;
                     return (
                       <div key={r.id} className="rounded-xl p-3 flex items-center gap-3"
@@ -363,7 +363,7 @@ export default function LoyaltyHubPage() {
                         </div>
                         <button
                           disabled={!canRedeem || redeemMutation.isPending}
-                          onClick={() => canRedeem && redeemMutation.mutate(r)}
+                          onClick={function() { return canRedeem && redeemMutation.mutate(r); }}
                           className="px-3 py-1.5 rounded-lg font-black uppercase text-[11px] shrink-0"
                           style={{ background: canRedeem ? BURGUNDY : 'rgba(255,255,255,0.05)', color: canRedeem ? GOLD : CREAM + '25', border: canRedeem ? `1px solid ${GOLD}40` : '1px solid rgba(255,255,255,0.08)', ...T, cursor: canRedeem ? 'pointer' : 'not-allowed' }}>
                           {canRedeem ? 'Redeem' : `Need ${(r.points_required - totalPoints).toLocaleString()} more`}
@@ -381,7 +381,7 @@ export default function LoyaltyHubPage() {
                     { icon: '💰', label: 'Send tips', rate: '10 pts each' },
                     { icon: '❤️', label: 'Reactions', rate: '2 pts each' },
                     { icon: '⭐', label: 'Subscribe', rate: '100 pts bonus' },
-                  ].map(e => (
+                  ].map(function(e) { return (
                     <div key={e.label} className="flex items-center justify-between py-1.5 border-b" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
                       <div className="flex items-center gap-2">
                         <span>{e.icon}</span>
@@ -389,7 +389,7 @@ export default function LoyaltyHubPage() {
                       </div>
                       <span className="font-black text-[11px]" style={{ color: GOLD, ...T }}>{e.rate}</span>
                     </div>
-                  ))}
+                  ); })}
                 </div>
               </div>
             )}
@@ -398,7 +398,7 @@ export default function LoyaltyHubPage() {
               <div className="space-y-2">
                 {viewerPoints.length === 0
                   ? <p className="text-center py-8 text-[11px]" style={{ color: CREAM + '30' }}>No points data yet</p>
-                  : viewerPoints.map(vp => <PointsBreakdownRow key={vp.id} vp={vp} />)
+                  : viewerPoints.map(function(vp) { return <PointsBreakdownRow key={vp.id} vp={vp} />; })
                 }
               </div>
             )}
@@ -409,7 +409,7 @@ export default function LoyaltyHubPage() {
                   <RealtimeLeaderboard creatorId={mainLoyalty.creator_id} roomId={activeRoomId} />
                 )}
                 <div className="space-y-1.5">
-                {leaderboard.map((l, i) => {
+                {leaderboard.map(function(l, i) {
                   var tier = tierFromPoints(l.loyalty_points || 0);
                   var tc = TIER_MAP[tier];
                   return (
@@ -454,11 +454,11 @@ export default function LoyaltyHubPage() {
             { label: '🎬 Micro Drama',     href: 'EpisodeSeries' },
             { label: '🎵 AI Music',        href: 'AIMusic'       },
             { label: '🔴 Go Live',         href: 'GoLive'        },
-          ].map(item => (
+          ].map(function(item) { return (
             <Link key={item.href} to={createPageUrl(item.href)} style={{ textDecoration: 'none' }}>
               <span className="font-black uppercase text-[10px] px-3 py-1.5 rounded-xl" style={{ background: `rgba(212,175,55,0.07)`, border: '1px solid rgba(212,175,55,0.2)', color: GOLD, fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.06em', display: 'block', cursor: 'pointer' }}>{item.label}</span>
             </Link>
-          ))}
+          ); })}
         </div>
       </div>
       <SwanAIRecommendations roomId={null} currentLayout="loyalty" viewerCount={0} />
@@ -467,7 +467,7 @@ export default function LoyaltyHubPage() {
       {(user && user.id) && <ShopDashboard creatorId={user.id} />}
       {(user && user.id) && <SubscriptionCard tier={'basic'} price={4.99} benefits={[]} communityId={null} creatorId={(user && user.id)} isSubscribed={false} />}
       {(user && user.id) && <TierSubscribeCard tier={null} currentSub={null} userId={user.id} creatorId={(user && user.id)} isHighlighted={false} />}
-      <TierEditor open={showTierEditor} onClose={() => { setShowTierEditor(false); setEditingTier(null); }} creatorId={(user && user.id)} existing={editingTier} />
+      <TierEditor open={showTierEditor} onClose={function() { setShowTierEditor(false); setEditingTier(null); }} creatorId={(user && user.id)} existing={editingTier} />
       <RewardShopEditor creatorId={(user && user.id)} />
       <SwanyBotWidget />
       <CollaborationMatcher />

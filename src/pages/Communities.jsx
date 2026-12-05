@@ -61,12 +61,12 @@ export default function CommunitiesPage() {
 
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
-    queryFn: () => base44.auth.me(),
+    queryFn: function() { return base44.auth.me(); },
   });
 
   var { data: allCommunities = [], isLoading } = useQuery({
     queryKey: ['communities', selectedCategory],
-    queryFn: async () => {
+    queryFn: async function() {
       if (selectedCategory === 'all') return base44.entities.Community.list('-member_count', 50);
       return base44.entities.Community.filter({ category: selectedCategory }, '-member_count', 50);
     },
@@ -74,7 +74,7 @@ export default function CommunitiesPage() {
 
   var { data: myMemberships = [] } = useQuery({
     queryKey: ['myMemberships'],
-    queryFn: async () => {
+    queryFn: async function() {
       if (!user) return [];
       return base44.entities.CommunityMember.filter({ user_id: user.id });
     },
@@ -82,58 +82,59 @@ export default function CommunitiesPage() {
   });
 
   var joinCommunityMutation = useMutation({
-    mutationFn: async (communityId) => {
-      var existing = myMemberships.find(m => m.community_id === communityId);
+    mutationFn: async function(communityId) {
+      var existing = myMemberships.find(function(m) { return m.community_id === communityId; });
       if (existing) { toast.info('Already a member'); return; }
       await base44.entities.CommunityMember.create({
         community_id: communityId, user_id: user.id,
         role: 'member', joined_at: new Date().toISOString(),
       });
-      var community = allCommunities.find(c => c.id === communityId);
+      var community = allCommunities.find(function(c) { return c.id === communityId; });
       if (community) {
         await base44.entities.Community.update(communityId, { member_count: (community.member_count || 0) + 1 });
       }
     },
-    onMutate: async (communityId) => {
+    onMutate: async function(communityId) {
       await queryClient.cancelQueries({ queryKey: ['myMemberships'] });
       await queryClient.cancelQueries({ queryKey: ['communities', selectedCategory] });
       var prevMemberships = queryClient.getQueryData(['myMemberships']);
       var prevCommunities = queryClient.getQueryData(['communities', selectedCategory]);
-      queryClient.setQueryData(['myMemberships'], (old = []) => [
-        ...old,
-        { community_id: communityId, user_id: (user && user.id), role: 'member', joined_at: new Date().toISOString() },
-      ]);
-      queryClient.setQueryData(['communities', selectedCategory], (old = []) =>
-        old.map(c => c.id === communityId ? { ...c, member_count: (c.member_count || 0) + 1 } : c)
-      );
+      queryClient.setQueryData(['myMemberships'], function(old) {
+        if (old === undefined) old = [];
+        return old.concat([{ community_id: communityId, user_id: (user && user.id), role: 'member', joined_at: new Date().toISOString() }]);
+      });
+      queryClient.setQueryData(['communities', selectedCategory], function(old) {
+        if (old === undefined) old = [];
+        return old.map(function(c) { return c.id === communityId ? { ...c, member_count: (c.member_count || 0) + 1 } : c; });
+      });
       return { prevMemberships, prevCommunities };
     },
-    onError: (_err, _communityId, ctx) => {
+    onError: function(_err, _communityId, ctx) {
       if ((ctx && ctx.prevMemberships)) queryClient.setQueryData(['myMemberships'], ctx.prevMemberships);
       if ((ctx && ctx.prevCommunities)) queryClient.setQueryData(['communities', selectedCategory], ctx.prevCommunities);
       toast.error('Failed to join community');
     },
-    onSuccess: (_data, communityId) => {
+    onSuccess: function(_data, communityId) {
       queryClient.invalidateQueries({ queryKey: ['myMemberships'] });
       queryClient.invalidateQueries({ queryKey: ['communities'] });
       toast.success('Joined community!');
       if ((user && user.id)) {
-        var community = allCommunities.find(c => c.id === communityId);
+        var community = allCommunities.find(function(c) { return c.id === communityId; });
         base44.entities.Activity.create({
           user_id: user.id,
           type: 'community_joined',
           title: `Joined community: ${(community && community.name) || 'Community'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
   });
 
   var q        = searchQuery.toLowerCase();
-  var filtered = allCommunities.filter(c =>
-    !q || (c.name && c.name.toLowerCase().includes(q)) || (c.description && c.description.toLowerCase().includes(q))
-  );
+  var filtered = allCommunities.filter(function(c) {
+    return !q || (c.name && c.name.toLowerCase().includes(q)) || (c.description && c.description.toLowerCase().includes(q));
+  });
   var trending = filtered.slice(0, 12);
-  var mine     = filtered.filter(c => myMemberships.some(m => m.community_id === c.id));
+  var mine     = filtered.filter(function(c) { return myMemberships.some(function(m) { return m.community_id === c.id; }); });
 
   return (
     <div className="min-h-screen pb-10" style={{ background: '#03030A' }}
@@ -174,7 +175,7 @@ export default function CommunitiesPage() {
           <Search className="w-4 h-4 shrink-0" style={{ color: 'rgba(255,255,255,0.3)' }} />
           <input
             value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
+            onChange={function(e) { return setSearchQuery(e.target.value); }}
             placeholder="Search communities…"
             className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/25"
             style={{ ...T }}
@@ -183,8 +184,8 @@ export default function CommunitiesPage() {
 
         {/* Row 3 – category pills */}
         <div className="flex gap-2 px-4 pb-3 overflow-x-auto scrollbar-hide">
-          {CATEGORIES.map(cat => (
-            <button key={cat} onClick={() => setSelectedCategory(cat)}
+          {CATEGORIES.map(function(cat) { return (
+            <button key={cat} onClick={function() { return setSelectedCategory(cat); }}
               className="px-3 py-1 rounded-full shrink-0 font-black uppercase text-[11px] transition-all capitalize"
               style={{
                 background:   selectedCategory === cat ? GOLD : 'rgba(255,255,255,0.06)',
@@ -194,7 +195,7 @@ export default function CommunitiesPage() {
               }}>
               {cat}
             </button>
-          ))}
+          ); })}
         </div>
 
         {/* Row 4 – Discover / My Communities tabs */}
@@ -202,8 +203,8 @@ export default function CommunitiesPage() {
           {[
             { id: 'discover', label: 'Discover',                              icon: TrendingUp },
             { id: 'mine',     label: `My Communities (${mine.length})`,        icon: Users      },
-          ].map(tab => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+          ].map(function(tab) { return (
+            <button key={tab.id} onClick={function() { return setActiveTab(tab.id); }}
               className="flex-1 flex items-center justify-center gap-1.5 py-2.5 font-black uppercase text-[10px] transition-all border-b-2"
               style={{
                 ...T,
@@ -213,7 +214,7 @@ export default function CommunitiesPage() {
               }}>
               <tab.icon className="w-3 h-3" />{tab.label}
             </button>
-          ))}
+          ); })}
         </div>
       </div>
 
@@ -229,24 +230,24 @@ export default function CommunitiesPage() {
 
             {isLoading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[...Array(6)].map((_, i) => (
+                {[...Array(6)].map(function(_, i) { return (
                   <div key={i} className="h-64 rounded-2xl animate-pulse"
                     style={{ background: 'rgba(255,255,255,0.04)' }} />
-                ))}
+                ); })}
               </div>
             ) : trending.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {trending.map((community, i) => (
+                {trending.map(function(community, i) { return (
                   <motion.div key={community.id}
                     initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.04 }}>
                     <CommunityCard
                       community={community}
-                      isMember={myMemberships.some(m => m.community_id === community.id)}
-                      onJoin={c => joinCommunityMutation.mutate(c.id)}
+                      isMember={myMemberships.some(function(m) { return m.community_id === community.id; })}
+                      onJoin={function(c) { return joinCommunityMutation.mutate(c.id); }}
                     />
                   </motion.div>
-                ))}
+                ); })}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-24">
@@ -269,13 +270,13 @@ export default function CommunitiesPage() {
 
             {mine.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {mine.map((community, i) => (
+                {mine.map(function(community, i) { return (
                   <motion.div key={community.id}
                     initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.04 }}>
                     <CommunityCard community={community} isMember={true} />
                   </motion.div>
-                ))}
+                ); })}
               </div>
             ) : (
               /* Empty state */
@@ -294,7 +295,7 @@ export default function CommunitiesPage() {
                 <p className="text-xs mb-5" style={{ color: 'rgba(255,255,255,0.25)', ...T }}>
                   Discover communities that match your interests
                 </p>
-                <button onClick={() => setActiveTab('discover')}
+                <button onClick={function() { return setActiveTab('discover'); }}
                   className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-black uppercase text-[11px] transition-all hover:brightness-110"
                   style={{ background: 'rgba(255,184,0,0.1)', border: '1px solid rgba(255,184,0,0.35)', color: GOLD, ...T }}>
                   Explore communities →

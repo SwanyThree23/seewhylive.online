@@ -483,7 +483,7 @@ function fmtAgo(dateStr) {
 }
 
 export default function EnhancementSuite() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var [activeTab, setActiveTab] = useState("emoji");
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
@@ -507,20 +507,20 @@ export default function EnhancementSuite() {
 
   var { data: clips = [] } = useQuery({
     queryKey: ['enhancement-clips'],
-    queryFn: () => base44.entities.Clip.list('-created_date', 12),
+    queryFn: function() { return base44.entities.Clip.list('-created_date', 12); },
   });
 
   var { data: recentMessages = [] } = useQuery({
     queryKey: ['enhancement-messages'],
-    queryFn: () => base44.entities.Message.list('-created_date', 20),
+    queryFn: function() { return base44.entities.Message.list('-created_date', 20); },
   });
 
   var { data: shareActivities = [] } = useQuery({
     queryKey: ['share-activities'],
-    queryFn: () => base44.entities.Activity.filter({ type: 'share' }),
+    queryFn: function() { return base44.entities.Activity.filter({ type: 'share' }); },
   });
 
-  var displayVods = clips.map(c => ({
+  var displayVods = clips.map(function(c) { return ({
     id: c.id,
     title: c.title || 'Untitled Recording',
     creator: c.creator_name || 'Creator',
@@ -529,12 +529,12 @@ export default function EnhancementSuite() {
     views: c.view_count ? c.view_count.toLocaleString() : '0',
     date: c.created_date ? fmtAgo(c.created_date) : '',
     thumbnail_color: '#0F1428',
-    chapters: (() => { try { return Array.isArray(c.chapters) ? c.chapters : JSON.parse(c.chapters || '[]'); } catch { return []; } })(),
-    tags: (() => { try { return Array.isArray(c.tags) ? c.tags : JSON.parse(c.tags || '[]'); } catch { return []; } })(),
+    chapters: (function() { try { return Array.isArray(c.chapters) ? c.chapters : JSON.parse(c.chapters || '[]'); } catch { return []; } })(),
+    tags: (function() { try { return Array.isArray(c.tags) ? c.tags : JSON.parse(c.tags || '[]'); } catch { return []; } })(),
     highlights: c.highlights || 0,
-  }));
+  }); });
 
-  var SHARE_ANALYTICS_DATA = (() => {
+  var SHARE_ANALYTICS_DATA = (function() {
     var defs = [
       { label: 'Twitter/X', color: CV.cyan },
       { label: 'Discord',   color: '#D4854A' },
@@ -543,40 +543,40 @@ export default function EnhancementSuite() {
       { label: 'Instagram', color: '#E1306C' },
       { label: 'Facebook',  color: '#1877F2' },
     ];
-    var counts = defs.map(d => shareActivities.filter(a => a.title && a.title.toLowerCase().includes(d.label.toLowerCase())).length);
+    var counts = defs.map(function(d) { return shareActivities.filter(function(a) { return a.title && a.title.toLowerCase().includes(d.label.toLowerCase()); }).length; });
     var maxCount = Math.max(...counts, 1);
-    return defs.map((d, i) => ({ ...d, count: counts[i], pct: Math.round((counts[i] / maxCount) * 100) }));
+    return defs.map(function(d, i) { return ({ ...d, count: counts[i], pct: Math.round((counts[i] / maxCount) * 100) }); });
   })();
 
-  useEffect(() => {
+  useEffect(function() {
     if (recentMessages.length > 0 && messages.length === 0) {
-      setMessages(recentMessages.slice().reverse().slice(0, 20).map(m => ({
+      setMessages(recentMessages.slice().reverse().slice(0, 20).map(function(m) { return ({
         id: m.id,
         user: m.user_name || 'viewer',
         role: m.is_mod ? 'mod' : m.is_subscriber ? 'sub' : 'viewer',
         avatar: '💬',
         text: m.content || '',
         time: new Date(m.created_date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-      })));
+      }); }));
     }
   }, [recentMessages]);
 
-  useEffect(() => {
+  useEffect(function() {
     var style = document.createElement("style");
     style.textContent = GLOBAL_STYLES;
     document.head.appendChild(style);
     styleRef.current = style;
-    return () => { if (styleRef.current) document.head.removeChild(styleRef.current); };
+    return function() { if (styleRef.current) document.head.removeChild(styleRef.current); };
   }, []);
 
-  useEffect(() => {
+  useEffect(function() {
     if (messagesEndRef.current) messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  useEffect(() => {
+  useEffect(function() {
     if (vodPlaying) {
-      progressTimerRef.current = setInterval(() => {
-        setVodProgress(p => {
+      progressTimerRef.current = setInterval(function() {
+        setVodProgress(function(p) {
           if (p >= 100) { setVodPlaying(false); return 100; }
           return p + 0.3;
         });
@@ -584,81 +584,85 @@ export default function EnhancementSuite() {
     } else {
       clearInterval(progressTimerRef.current);
     }
-    return () => clearInterval(progressTimerRef.current);
+    return function() { return clearInterval(progressTimerRef.current); };
   }, [vodPlaying]);
 
-  var sendMessage = useCallback(() => {
+  var sendMessage = useCallback(function() {
     if (!chatInput.trim()) return;
     var myName = (user && user.full_name) || (user && user.username) || 'You';
     var myRole = (user && user.role) || 'viewer';
     var myAvatar = (user && user.avatar) || '😎';
-    setMessages(prev => [...prev, {
-      id: Date.now(), user: myName, role: myRole, avatar: myAvatar,
-      text: chatInput,
-      time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
-    }]);
+    setMessages(function(prev) {
+      return prev.concat([{
+        id: Date.now(), user: myName, role: myRole, avatar: myAvatar,
+        text: chatInput,
+        time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      }]);
+    });
     setChatInput("");
   }, [chatInput, user]);
 
-  var addEmoji = (emoji) => {
-    setChatInput(prev => prev + emoji);
+  var addEmoji = function(emoji) {
+    setChatInput(function(prev) { return prev + emoji; });
     setHoveredEmoji(emoji);
   };
 
-  var fireReaction = (emoji, e) => {
+  var fireReaction = function(emoji, e) {
     setBurstingBtn(emoji);
-    setTimeout(() => setBurstingBtn(null), 400);
+    setTimeout(function() { return setBurstingBtn(null); }, 400);
     var rect = e.currentTarget.getBoundingClientRect();
     var id = Date.now();
-    setFloatingReactions(prev => [...prev, { id, emoji, x: rect.left + rect.width / 2, y: rect.top }]);
-    setTimeout(() => setFloatingReactions(prev => prev.filter(r => r.id !== id)), 2000);
+    setFloatingReactions(function(prev) { return [...prev, { id, emoji, x: rect.left + rect.width / 2, y: rect.top }]; });
+    setTimeout(function() { return setFloatingReactions(function(prev) { return prev.filter(function(r) { return r.id !== id; }); }); }, 2000);
     var myName2 = (user && user.full_name) || (user && user.username) || 'You';
     var myRole2 = (user && user.role) || 'viewer';
     var myAvatar2 = (user && user.avatar) || '😎';
-    setMessages(prev => [...prev, {
-      id: id, user: myName2, role: myRole2, avatar: myAvatar2,
-      text: emoji + ' ' + emoji + ' ' + emoji,
-      time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
-    }]);
+    setMessages(function(prev) {
+      return prev.concat([{
+        id: id, user: myName2, role: myRole2, avatar: myAvatar2,
+        text: emoji + ' ' + emoji + ' ' + emoji,
+        time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      }]);
+    });
   };
 
-  var handleShare = (platformId) => {
-    setSharedPlatforms(prev => ({ ...prev, [platformId]: true }));
-    setTimeout(() => setSharedPlatforms(prev => { var n = { ...prev }; delete n[platformId]; return n; }), 3000);
+  var handleShare = function(platformId) {
+    setSharedPlatforms(function(prev) { return ({ ...prev, [platformId]: true }); });
+    setTimeout(function() { return setSharedPlatforms(function(prev) { var n = { ...prev }; delete n[platformId]; return n; }); }, 3000);
   };
 
-  var handleCopyLink = () => {
+  var handleCopyLink = function() {
     setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
+    setTimeout(function() { return setCopiedLink(false); }, 2500);
   };
 
   var filteredEmojis = emojiSearch
-    ? Object.values(EMOJI_CATEGORIES).flat().filter(e => e.includes(emojiSearch))
+    ? Object.values(EMOJI_CATEGORIES).flat().filter(function(e) { return e.includes(emojiSearch); })
     : EMOJI_CATEGORIES[activeCategory] || [];
 
   return (
     <div className="seewhy-app">
-      {floatingReactions.map(r => (
+      {floatingReactions.map(function(r) { return (
         <div key={r.id} className="reaction-float" style={{ left: r.x, top: r.y }}>{r.emoji}</div>
-      ))}
+      ); })}
 
       {selectedVod && (
-        <div className="vod-modal-backdrop" onClick={e => e.target === e.currentTarget && setSelectedVod(null)}>
+        <div className="vod-modal-backdrop" onClick={function(e) { return e.target === e.currentTarget && setSelectedVod(null); }}>
           <div className="vod-player-container">
             <div className="vod-player-screen" style={{ background: selectedVod.thumbnail_color }}>
               <div style={{ fontSize: "4rem" }}>{selectedVod.creatorAvatar}</div>
-              <button className="vod-close-btn" onClick={() => setSelectedVod(null)}>✕</button>
+              <button className="vod-close-btn" onClick={function() { return setSelectedVod(null); }}>✕</button>
               <div className="vod-player-ui">
-                <div className="vod-progress-bar" onClick={e => {
+                <div className="vod-progress-bar" onClick={function(e) {
                   var rect = e.currentTarget.getBoundingClientRect();
                   setVodProgress(((e.clientX - rect.left) / rect.width) * 100);
                 }}>
                   <div className="vod-progress-fill" style={{ width: `${vodProgress}%` }} />
                 </div>
                 <div className="vod-controls">
-                  <button className="vod-ctrl-btn" onClick={() => setVodProgress(p => Math.max(0, p - 5))}>⏮</button>
-                  <button className="vod-ctrl-btn" onClick={() => setVodPlaying(p => !p)}>{vodPlaying ? "⏸" : "▶"}</button>
-                  <button className="vod-ctrl-btn" onClick={() => setVodProgress(p => Math.min(100, p + 5))}>⏭</button>
+                  <button className="vod-ctrl-btn" onClick={function() { return setVodProgress(function(p) { return Math.max(0, p - 5); }); }}>⏮</button>
+                  <button className="vod-ctrl-btn" onClick={function() { return setVodPlaying(function(p) { return !p; }); }}>{vodPlaying ? "⏸" : "▶"}</button>
+                  <button className="vod-ctrl-btn" onClick={function() { return setVodProgress(function(p) { return Math.min(100, p + 5); }); }}>⏭</button>
                   <span className="vod-time">{selectedVod.duration}</span>
                 </div>
               </div>
@@ -675,15 +679,15 @@ export default function EnhancementSuite() {
             </div>
             <div className="vod-chapters">
               <div className="chapters-label">Chapters</div>
-              {selectedVod.chapters.map((ch, i) => (
+              {selectedVod.chapters.map(function(ch, i) { return (
                 <div key={i}
                   className={`chapter-item${activeChapter === i ? " active" : ""}`}
-                  onClick={() => { setActiveChapter(i); setVodProgress((i / selectedVod.chapters.length) * 100); }}>
+                  onClick={function() { setActiveChapter(i); setVodProgress((i / selectedVod.chapters.length) * 100); }}>
                   <div className="chapter-dot" />
                   <span className="chapter-time">{ch.time}</span>
                   <span className="chapter-name">{ch.label}</span>
                 </div>
-              ))}
+              ); })}
             </div>
           </div>
         </div>
@@ -701,11 +705,11 @@ export default function EnhancementSuite() {
           { id: "emoji", icon: "😊", label: "Stream Chat Emojis" },
           { id: "vod", icon: "📹", label: "Stream Replay VODs" },
           { id: "share", icon: "📡", label: "Social Sharing" },
-        ].map(t => (
-          <button key={t.id} className={`sw-tab${activeTab === t.id ? " active" : ""}`} onClick={() => setActiveTab(t.id)}>
+        ].map(function(t) { return (
+          <button key={t.id} className={`sw-tab${activeTab === t.id ? " active" : ""}`} onClick={function() { return setActiveTab(t.id); }}>
             <span className="sw-tab-icon">{t.icon}</span>{t.label}
           </button>
-        ))}
+        ); })}
       </div>
 
       {/* EMOJI TAB */}
@@ -722,7 +726,7 @@ export default function EnhancementSuite() {
                 <span className="chat-count">1,247 watching</span>
               </div>
               <div className="chat-messages">
-                {messages.map(msg => (
+                {messages.map(function(msg) { return (
                   <div key={msg.id} className="chat-msg">
                     <div className="chat-avatar" style={{
                       background: msg.role === "mod" ? CV.cyanDim : msg.role === "sub" ? "#2A1040" : CV.bgPanel
@@ -737,17 +741,17 @@ export default function EnhancementSuite() {
                       <div className="chat-msg-text">{msg.text}</div>
                     </div>
                   </div>
-                ))}
+                ); })}
                 <div ref={messagesEndRef} />
               </div>
               <div className="quick-reactions">
-                {QUICK_REACTIONS.map(e => (
-                  <button key={e} className={`quick-reaction-btn${burstingBtn === e ? " burst" : ""}`} onClick={ev => fireReaction(e, ev)}>{e}</button>
-                ))}
+                {QUICK_REACTIONS.map(function(e) { return (
+                  <button key={e} className={`quick-reaction-btn${burstingBtn === e ? " burst" : ""}`} onClick={function(ev) { return fireReaction(e, ev); }}>{e}</button>
+                ); })}
               </div>
               <div className="chat-input-row">
                 <input className="chat-input" placeholder="Say something amazing..." value={chatInput}
-                  onChange={e => setChatInput(e.target.value)} onKeyDown={e => e.key === "Enter" && sendMessage()} />
+                  onChange={function(e) { return setChatInput(e.target.value); }} onKeyDown={function(e) { return e.key === "Enter" && sendMessage(); }} />
                 <button className="emoji-trigger-btn">😊</button>
                 <button className="send-btn" onClick={sendMessage}>→</button>
               </div>
@@ -755,21 +759,21 @@ export default function EnhancementSuite() {
             <div className="emoji-picker">
               <div className="emoji-picker-header">
                 <div className="emoji-picker-title">Emoji Library</div>
-                <input className="emoji-search" placeholder="Search emojis..." value={emojiSearch} onChange={e => setEmojiSearch(e.target.value)} />
+                <input className="emoji-search" placeholder="Search emojis..." value={emojiSearch} onChange={function(e) { return setEmojiSearch(e.target.value); }} />
               </div>
               <div className="emoji-cats">
-                {Object.keys(EMOJI_CATEGORIES).map(cat => (
+                {Object.keys(EMOJI_CATEGORIES).map(function(cat) { return (
                   <button key={cat} className={`emoji-cat-btn${activeCategory === cat && !emojiSearch ? " active" : ""}`}
-                    onClick={() => { setActiveCategory(cat); setEmojiSearch(""); }}>{cat}</button>
-                ))}
+                    onClick={function() { setActiveCategory(cat); setEmojiSearch(""); }}>{cat}</button>
+                ); })}
               </div>
               <div className="emoji-grid">
-                {filteredEmojis.map((emoji, i) => (
+                {filteredEmojis.map(function(emoji, i) { return (
                   <button key={i} className="emoji-btn"
-                    onMouseEnter={() => setHoveredEmoji(emoji)}
-                    onMouseLeave={() => setHoveredEmoji(null)}
-                    onClick={() => addEmoji(emoji)}>{emoji}</button>
-                ))}
+                    onMouseEnter={function() { return setHoveredEmoji(emoji); }}
+                    onMouseLeave={function() { return setHoveredEmoji(null); }}
+                    onClick={function() { return addEmoji(emoji); }}>{emoji}</button>
+                ); })}
               </div>
               <div className="emoji-picker-footer">
                 <span className="emoji-preview">{hoveredEmoji || "☁️"}</span>
@@ -794,9 +798,9 @@ export default function EnhancementSuite() {
           <div className="sw-section-title">Stream Replay VODs</div>
           <div className="sw-section-sub">Automatic recording, chapter indexing, and on-demand playback for every live session</div>
           <div style={{ display: "flex", gap: 16, marginBottom: 28, flexWrap: "wrap" }}>
-            {["All Replays", "Music", "Gaming", "Tutorials", "Highlights"].map(f => (
+            {["All Replays", "Music", "Gaming", "Tutorials", "Highlights"].map(function(f) { return (
               <button key={f} className="sw-btn sw-btn-outline" style={{ padding: "6px 16px", fontSize: "0.7rem" }}>{f}</button>
-            ))}
+            ); })}
             <button className="sw-btn" style={{ marginLeft: "auto", padding: "6px 16px", fontSize: "0.7rem" }}>+ Upload VOD</button>
           </div>
           <div className="vod-grid">
@@ -805,8 +809,8 @@ export default function EnhancementSuite() {
                 No recordings yet — go live to start capturing VODs
               </div>
             )}
-            {displayVods.map(vod => (
-              <div key={vod.id} className="vod-card" onClick={() => { setSelectedVod(vod); setVodProgress(0); setVodPlaying(false); }}>
+            {displayVods.map(function(vod) { return (
+              <div key={vod.id} className="vod-card" onClick={function() { setSelectedVod(vod); setVodProgress(0); setVodPlaying(false); }}>
                 <div className="vod-thumb" style={{ background: `linear-gradient(135deg, ${vod.thumbnail_color}, #0D0508)` }}>
                   <span style={{ fontSize: "2.5rem" }}>{vod.creatorAvatar}</span>
                   <div className="vod-thumb-overlay" />
@@ -822,12 +826,12 @@ export default function EnhancementSuite() {
                     <span className="vod-stats">{vod.views} views · {vod.date}</span>
                   </div>
                   <div className="vod-tags">
-                    {vod.tags.map(t => <span key={t} className="vod-tag">{t}</span>)}
+                    {vod.tags.map(function(t) { return <span key={t} className="vod-tag">{t}</span>; })}
                     <span className="vod-tag" style={{ marginLeft: "auto" }}>📖 {vod.chapters.length} chapters</span>
                   </div>
                 </div>
               </div>
-            ))}
+            ); })}
           </div>
           <div className="info-grid">
             <div className="info-card"><div className="info-card-icon">📡</div><div className="info-card-title">Auto-Record via MediaMTX</div><div className="info-card-desc">Every stream is captured by the MediaMTX RTMP server and stored in Hostinger VPS storage — zero manual effort.</div></div>
@@ -864,7 +868,7 @@ export default function EnhancementSuite() {
                       <div className="stream-og-url">seewhylive.online</div>
                     </div>
                   </div>
-                  <textarea className="share-message-area" value={shareMessage} onChange={e => setShareMessage(e.target.value)} rows={3} />
+                  <textarea className="share-message-area" value={shareMessage} onChange={function(e) { return setShareMessage(e.target.value); }} rows={3} />
                   <div className="copy-link-row">
                     <input className="copy-link-input" readOnly value="seewhylive.online/live" />
                     <button className={`copy-link-btn${copiedLink ? " copied" : ""}`} onClick={handleCopyLink}>
@@ -872,14 +876,14 @@ export default function EnhancementSuite() {
                     </button>
                   </div>
                   <div className="share-platforms">
-                    {SHARE_PLATFORMS.map(p => (
-                      <button key={p.id} className={`share-platform-btn${sharedPlatforms[p.id] ? " shared" : ""}`} onClick={() => handleShare(p.id)}>
+                    {SHARE_PLATFORMS.map(function(p) { return (
+                      <button key={p.id} className={`share-platform-btn${sharedPlatforms[p.id] ? " shared" : ""}`} onClick={function() { return handleShare(p.id); }}>
                         <div className="share-platform-icon" style={{ background: p.color, color: p.textColor }}>
                           {sharedPlatforms[p.id] ? "✓" : p.icon}
                         </div>
                         <span className="share-platform-name">{p.name}</span>
                       </button>
-                    ))}
+                    ); })}
                   </div>
                 </div>
               </div>
@@ -901,7 +905,7 @@ export default function EnhancementSuite() {
                 </div>
                 <div className="share-card-body">
                   <div className="share-analytics-title">Platform Breakdown</div>
-                  {SHARE_ANALYTICS_DATA.map(row => (
+                  {SHARE_ANALYTICS_DATA.map(function(row) { return (
                     <div key={row.label} className="share-bar-row">
                       <span className="share-bar-label">{row.label}</span>
                       <div className="share-bar-track">
@@ -909,7 +913,7 @@ export default function EnhancementSuite() {
                       </div>
                       <span className="share-bar-count">{row.count}</span>
                     </div>
-                  ))}
+                  ); })}
                 </div>
               </div>
             </div>

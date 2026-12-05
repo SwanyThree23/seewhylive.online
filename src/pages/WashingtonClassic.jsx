@@ -69,7 +69,7 @@ var BRACKET_2026 = [
 ];
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
-function teamById(id) { return TEAMS_2026.find(t => t.id === id); }
+function teamById(id) { return TEAMS_2026.find(function(t) { return t.id === id; }); }
 
 function StatusBadge({ status }) {
   var cfg = {
@@ -149,30 +149,30 @@ var TABS = [
 ];
 
 export default function WashingtonClassic() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
   var [tab, setTab] = useState('bracket');
 
-  var sorted = [...TEAMS_2026].sort((a, b) => {
+  var sorted = [...TEAMS_2026].sort(function(a, b) {
     if (b.wins !== a.wins) return b.wins - a.wins;
     return b.ppg - a.ppg;
   });
 
-  var wbMatches  = BRACKET_2026.filter(m => m.bracket === 'W');
-  var lbMatches  = BRACKET_2026.filter(m => m.bracket === 'L');
-  var gfMatches  = BRACKET_2026.filter(m => m.bracket === 'G');
+  var wbMatches  = BRACKET_2026.filter(function(m) { return m.bracket === 'W'; });
+  var lbMatches  = BRACKET_2026.filter(function(m) { return m.bracket === 'L'; });
+  var gfMatches  = BRACKET_2026.filter(function(m) { return m.bracket === 'G'; });
 
   return (
     <div style={{ minHeight: '100vh', background: C.bg, color: C.text, fontFamily: "'Barlow Condensed', sans-serif" }}>
@@ -200,22 +200,22 @@ export default function WashingtonClassic() {
               { icon: Calendar,  label: 'June–July 2026' },
               { icon: Users,     label: '8 Teams · 7 Rock / 5-150 Format' },
               { icon: Trophy,    label: '$5,000 Prize Pool' },
-            ].map(({ icon: IconComp, label }) => (
+            ].map(function({ icon: IconComp, label }) { return (
               <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 6, color: C.textM, fontSize: 13 }}>
                 <IconComp style={{ width: 14, height: 14, color: C.amber, flexShrink: 0 }} />
                 {label}
               </div>
-            ))}
+            ); })}
           </div>
         </div>
       </div>
 
       {/* Tab bar */}
       <div style={{ background: C.bg2, borderBottom: `1px solid ${C.slate}`, overflowX: 'auto', display: 'flex', padding: '0 16px', scrollbarWidth: 'none' }}>
-        {TABS.map(t => (
+        {TABS.map(function(t) { return (
           <button
             key={t.id}
-            onClick={() => setTab(t.id)}
+            onClick={function() { return setTab(t.id); }}
             style={{
               padding: '12px 16px', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: tab === t.id ? 700 : 400,
               background: 'transparent', color: tab === t.id ? C.gold : C.textM, whiteSpace: 'nowrap',
@@ -225,7 +225,7 @@ export default function WashingtonClassic() {
           >
             {t.label}
           </button>
-        ))}
+        ); })}
       </div>
 
       <div style={{ maxWidth: 700, margin: '0 auto', padding: '20px 16px' }}>
@@ -234,13 +234,13 @@ export default function WashingtonClassic() {
         {tab === 'bracket' && (
           <div>
             <p style={{ color: C.amber, fontWeight: 700, fontSize: 13, marginBottom: 12, letterSpacing: '0.06em' }}>WINNERS BRACKET</p>
-            {wbMatches.map(m => <MatchCard key={m.id} match={m} />)}
+            {wbMatches.map(function(m) { return <MatchCard key={m.id} match={m} />; })}
 
             <p style={{ color: C.blue, fontWeight: 700, fontSize: 13, margin: '20px 0 12px', letterSpacing: '0.06em' }}>LOSERS BRACKET</p>
-            {lbMatches.map(m => <MatchCard key={m.id} match={m} />)}
+            {lbMatches.map(function(m) { return <MatchCard key={m.id} match={m} />; })}
 
             <p style={{ color: C.gold, fontWeight: 900, fontSize: 14, margin: '20px 0 12px', letterSpacing: '0.06em' }}>⚡ GRAND FINAL</p>
-            {gfMatches.map(m => <MatchCard key={m.id} match={m} />)}
+            {gfMatches.map(function(m) { return <MatchCard key={m.id} match={m} />; })}
           </div>
         )}
 
@@ -252,7 +252,7 @@ export default function WashingtonClassic() {
               <div style={{ display: 'grid', gridTemplateColumns: '28px 1fr 60px 60px 60px', gap: 10, padding: '10px 14px', background: C.bg2, color: C.textM, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em' }}>
                 <span>#</span><span>TEAM</span><span style={{ textAlign: 'center' }}>W</span><span style={{ textAlign: 'center' }}>L</span><span style={{ textAlign: 'right' }}>AVG</span>
               </div>
-              {sorted.map((team, i) => (
+              {sorted.map(function(team, i) { return (
                 <div key={team.id} style={{
                   display: 'grid', gridTemplateColumns: '28px 1fr 60px 60px 60px', gap: 10, padding: '12px 14px', alignItems: 'center',
                   borderTop: i > 0 ? `1px solid ${C.slate}` : 'none',
@@ -269,7 +269,7 @@ export default function WashingtonClassic() {
                   <span style={{ color: C.red, fontWeight: 700, fontSize: 16, textAlign: 'center' }}>{team.losses}</span>
                   <span style={{ color: C.amber, fontWeight: 700, fontSize: 15, textAlign: 'right' }}>{team.ppg}</span>
                 </div>
-              ))}
+              ); })}
             </div>
             <p style={{ color: C.textM, fontSize: 11, marginTop: 10, textAlign: 'center' }}>AVG = Average Points Per Game · Format: 5-150</p>
           </div>
@@ -336,12 +336,12 @@ export default function WashingtonClassic() {
                 title: '📡 Streaming Rules',
                 content: `All Washington Classic matches stream live on SeeWhy LIVE. Creators broadcasting Washington Classic content earn 90% of streaming revenue. Co-streams permitted with attribution. Clips allowed with SeeWhy LIVE watermark.`,
               },
-            ].map(s => (
+            ].map(function(s) { return (
               <div key={s.title} style={{ background: C.bg3, border: `1px solid ${C.slate}`, borderRadius: 10, padding: 16 }}>
                 <p style={{ color: C.gold, fontWeight: 700, fontSize: 15, marginBottom: 10 }}>{s.title}</p>
                 <p style={{ color: C.textD, fontSize: 13, lineHeight: 1.65, whiteSpace: 'pre-line' }}>{s.content}</p>
               </div>
-            ))}
+            ); })}
 
             <Link to="/GoLiveStudio" style={{ textDecoration: 'none' }}>
               <div style={{ background: `linear-gradient(135deg, ${C.ruby}, ${C.goldD})`, borderRadius: 12, padding: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

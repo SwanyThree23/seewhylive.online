@@ -55,7 +55,7 @@ var DEFAULT_CONFIG = {
 };
 
 function ElementOnCanvas({ el, selected, onClick }) {
-  var type = ELEMENT_TYPES.find(t => t.id === el.type);
+  var type = ELEMENT_TYPES.find(function(t) { return t.id === el.type; });
   return (
     <div
       onClick={onClick}
@@ -85,38 +85,38 @@ function ConfigPanel({ element, goals, onChange, onRemove }) {
   );
 
   var cfg = element.config || DEFAULT_CONFIG[element.type] || {};
-  var field = (key, label, type = 'text', opts = []) => (
+  var field = function(key, label, type = 'text', opts = []) { return (
     <div key={key}>
       <label className="text-[11px] uppercase font-black block mb-1" style={{ color: CREAM + '35', ...T }}>{label}</label>
       {type === 'bool'
-        ? <button aria-label={`Toggle ${label}`} aria-pressed={!!cfg[key]} onClick={() => onChange({ config: { ...cfg, [key]: !cfg[key] } })}
+        ? <button aria-label={`Toggle ${label}`} aria-pressed={!!cfg[key]} onClick={function() { return onChange({ config: { ...cfg, [key]: !cfg[key] } }); }}
             className="w-8 h-4 rounded-full relative" style={{ background: cfg[key] ? GOLD : 'rgba(255,255,255,0.1)' }}>
             <motion.div animate={{ x: cfg[key] ? 16 : 2 }} transition={{ type: 'spring', stiffness: 400 }}
               className="absolute top-0.5 w-3 h-3 rounded-full" style={{ background: cfg[key] ? '#000' : 'rgba(255,255,255,0.4)' }} />
           </button>
         : type === 'select'
-        ? <Select value={cfg[key] || ''} onValueChange={value => onChange({ config: { ...cfg, [key]: value } })}>
+        ? <Select value={cfg[key] || ''} onValueChange={function(value) { return onChange({ config: { ...cfg, [key]: value } }); }}>
             <SelectTrigger className="w-full px-2 py-1 rounded text-[11px] outline-none" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: CREAM }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {opts.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+              {opts.map(function(o) { return <SelectItem key={o} value={o}>{o}</SelectItem>; })}
             </SelectContent>
           </Select>
         : type === 'number'
-        ? <input type="number" value={cfg[key] || 0} onChange={e => onChange({ config: { ...cfg, [key]: Number(e.target.value) } })}
+        ? <input type="number" value={cfg[key] || 0} onChange={function(e) { return onChange({ config: { ...cfg, [key]: Number(e.target.value) } }); }}
             className="w-full px-2 py-1 rounded text-[11px] outline-none"
             style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: CREAM }} />
-        : <input value={cfg[key] || ''} onChange={e => onChange({ config: { ...cfg, [key]: e.target.value } })}
+        : <input value={cfg[key] || ''} onChange={function(e) { return onChange({ config: { ...cfg, [key]: e.target.value } }); }}
             className="w-full px-2 py-1 rounded text-[11px] outline-none"
             style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: CREAM }} />
       }
     </div>
-  );
+  ); };
 
   var fieldsByType = {
     stream_info:   [['showTitle','Show Title','bool'],['showViewers','Show Viewers','bool'],['textColor','Text Color'],['bgOpacity','BG Opacity','number']],
-    goal_bar:      [['goalId','Goal',  'select', goals.map(g => g.id).concat([''])],['fillColor','Fill Color'],['labelText','Label'],['height','Height px','number']],
+    goal_bar:      [['goalId','Goal',  'select', goals.map(function(g) { return g.id; }).concat([''])],['fillColor','Fill Color'],['labelText','Label'],['height','Height px','number']],
     recent_events: [['maxItems','Max Items','number'],['showTips','Show Tips','bool'],['showSubs','Show Subs','bool'],['showGifts','Show Gifts','bool'],['fontSize','Font Size','number']],
     chat_overlay:  [['maxMessages','Max Messages','number'],['fontSize','Font Size','number'],['showBadges','Show Badges','bool'],['bgOpacity','BG Opacity','number']],
     branding:      [['logoUrl','Logo URL'],['text','Text'],['textColor','Text Color'],['fontSize','Font Size','number']],
@@ -129,23 +129,23 @@ function ConfigPanel({ element, goals, onChange, onRemove }) {
     <div className="p-4 space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-[10px] font-black uppercase" style={{ color: GOLD, ...T }}>
-          {ELEMENT_TYPES.find(t => t.id === element.type) && ELEMENT_TYPES.find(t => t.id === element.type).label}
+          {ELEMENT_TYPES.find(function(t) { return t.id === element.type; }) && ELEMENT_TYPES.find(function(t) { return t.id === element.type; }).label}
         </p>
         <button onClick={onRemove} className="text-[11px] px-1.5 py-0.5 rounded font-black uppercase"
           style={{ background: 'rgba(255,68,68,0.1)', color: '#FF4444', ...T }}>Remove</button>
       </div>
       <div className="space-y-2">
-        {fields.map(([key, label, type = 'text', opts]) => field(key, label, type, opts))}
+        {fields.map(function([key, label, type = 'text', opts]) { return field(key, label, type, opts); })}
       </div>
       <div className="grid grid-cols-2 gap-2 pt-1">
-        {[['x','X %','number'],['y','Y %','number'],['w','Width %','number'],['h','Height %','number']].map(([key, label]) => (
+        {[['x','X %','number'],['y','Y %','number'],['w','Width %','number'],['h','Height %','number']].map(function([key, label]) { return (
           <div key={key}>
             <label className="text-[7px] uppercase" style={{ color: CREAM + '30', ...T }}>{label}</label>
-            <input type="number" value={element[key] || 0} onChange={e => onChange({ [key]: Number(e.target.value) })}
+            <input type="number" value={element[key] || 0} onChange={function(e) { return onChange({ [key]: Number(e.target.value) }); }}
               className="w-full px-2 py-1 rounded text-[11px] outline-none"
               style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)', color: CREAM }} />
           </div>
-        ))}
+        ); })}
       </div>
     </div>
   );
@@ -160,39 +160,39 @@ export default function OverlayBuilderPage() {
   var [selectedLayout, setSelectedLayout] = useState(null);
   var qc = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['overlaybuilder-active-room', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: layouts = [] } = useQuery({
     queryKey: ['overlay-layouts', (user && user.id)],
-    queryFn: () => base44.entities.OverlayLayout.filter({ creator_id: (user && user.id) }),
+    queryFn: function() { return base44.entities.OverlayLayout.filter({ creator_id: (user && user.id) }); },
     enabled: !!(user && user.id),
   });
   var { data: goals = [] } = useQuery({
     queryKey: ['overlay-goals', (user && user.id)],
-    queryFn: () => base44.entities.StreamerGoal.filter({ creator_id: (user && user.id), status: 'active' }),
+    queryFn: function() { return base44.entities.StreamerGoal.filter({ creator_id: (user && user.id), status: 'active' }); },
     enabled: !!(user && user.id),
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if (selectedLayout) {
-      var layout = layouts.find(l => l.id === selectedLayout);
+      var layout = layouts.find(function(l) { return l.id === selectedLayout; });
       if (layout) { setElements(layout.elements || []); setLayoutName(layout.name || ''); }
     }
   }, [selectedLayout, layouts]);
 
   var saveMut = useMutation({
-    mutationFn: () => {
+    mutationFn: function() {
       var data = { name: layoutName, elements, creator_id: (user && user.id), is_active: false };
       if (selectedLayout) return base44.entities.OverlayLayout.update(selectedLayout, data);
       return base44.entities.OverlayLayout.create(data);
     },
-    onSuccess: (result) => {
+    onSuccess: function(result) {
       qc.invalidateQueries({ queryKey: ['overlay-layouts'] });
       if (!selectedLayout) setSelectedLayout(result.id);
       toast.success('Overlay saved!');
@@ -201,38 +201,38 @@ export default function OverlayBuilderPage() {
           user_id: user.id,
           type: 'milestone',
           title: `Saved overlay layout: ${layoutName || 'Overlay'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
     },
-    onError: () => toast.error('Action failed.'),
+    onError: function() { return toast.error('Action failed.'); },
   });
   var toggleActiveMut = useMutation({
-    mutationFn: async (id) => {
-      await Promise.all(layouts.map(l => base44.entities.OverlayLayout.update(l.id, { is_active: l.id === id })));
+    mutationFn: async function(id) {
+      await Promise.all(layouts.map(function(l) { return base44.entities.OverlayLayout.update(l.id, { is_active: l.id === id }); }));
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['overlay-layouts'] }),
-    onError: () => toast.error('Action failed.'),
+    onSuccess: function() { return qc.invalidateQueries({ queryKey: ['overlay-layouts'] }); },
+    onError: function() { return toast.error('Action failed.'); },
   });
 
-  var addElement = (type) => {
-    setElements(prev => [...prev, { id: Date.now(), type, x: 5, y: 5, w: 25, h: 12, config: { ...DEFAULT_CONFIG[type] } }]);
+  var addElement = function(type) {
+    setElements(function(prev) { return [...prev, { id: Date.now(), type, x: 5, y: 5, w: 25, h: 12, config: { ...DEFAULT_CONFIG[type] } }]; });
   };
-  var updateElement = (id, patch) => {
-    setElements(prev => prev.map(el => el.id === id ? { ...el, ...patch } : el));
+  var updateElement = function(id, patch) {
+    setElements(function(prev) { return prev.map(function(el) { return el.id === id ? Object.assign({}, el, patch) : el; }); });
   };
-  var removeElement = (id) => {
-    setElements(prev => prev.filter(el => el.id !== id));
+  var removeElement = function(id) {
+    setElements(function(prev) { return prev.filter(function(el) { return el.id !== id; }); });
     if (selected === id) setSelected(null);
   };
-  var applyPreset = (presetName) => {
+  var applyPreset = function(presetName) {
     var preset = PRESETS[presetName];
     if (!preset) return;
-    setElements(preset.map((p, i) => ({ ...p, id: Date.now() + i, config: { ...DEFAULT_CONFIG[p.type] } })));
+    setElements(preset.map(function(p, i) { return ({ ...p, id: Date.now() + i, config: { ...DEFAULT_CONFIG[p.type] } }); }));
     setSelected(null);
   };
 
-  var activeLayout = layouts.find(l => l.is_active);
-  var selectedEl = elements.find(el => el.id === selected);
+  var activeLayout = layouts.find(function(l) { return l.is_active; });
+  var selectedEl = elements.find(function(el) { return el.id === selected; });
   var obsUrl = `https://seewhylive.online/overlay/live?creator_id=${(user && user.id)}&layout_id=${selectedLayout || 'NEW'}`;
 
   return (
@@ -248,43 +248,43 @@ export default function OverlayBuilderPage() {
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {/* Preset selector */}
-          <Select value="" onValueChange={value => { if (value) applyPreset(value); }}>
+          <Select value="" onValueChange={function(value) { if (value) applyPreset(value); }}>
             <SelectTrigger aria-label="Load preset" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: CREAM, fontSize: 10, padding: '5px 8px', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', minWidth: 110 }}>
               <SelectValue placeholder="Load Preset…" />
             </SelectTrigger>
             <SelectContent>
-              {Object.keys(PRESETS).map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              {Object.keys(PRESETS).map(function(p) { return <SelectItem key={p} value={p}>{p}</SelectItem>; })}
             </SelectContent>
           </Select>
           {/* Load layout */}
           {layouts.length > 0 && (
-            <Select value={selectedLayout || ''} onValueChange={v => setSelectedLayout(v || null)}>
+            <Select value={selectedLayout || ''} onValueChange={function(v) { return setSelectedLayout(v || null); }}>
               <SelectTrigger aria-label="Select layout" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: CREAM, fontSize: 10, padding: '5px 8px', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', minWidth: 120 }}>
                 <SelectValue placeholder="New Layout" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="">New Layout</SelectItem>
-                {layouts.map(l => <SelectItem key={l.id} value={l.id}>{l.name}{l.is_active ? ' ●' : ''}</SelectItem>)}
+                {layouts.map(function(l) { return <SelectItem key={l.id} value={l.id}>{l.name}{l.is_active ? ' ●' : ''}</SelectItem>; })}
               </SelectContent>
             </Select>
           )}
-          <input value={layoutName} onChange={e => setLayoutName(e.target.value)}
+          <input value={layoutName} onChange={function(e) { return setLayoutName(e.target.value); }}
             className="px-2 py-1.5 rounded-lg text-[10px] outline-none w-32"
             style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: CREAM }}
             maxLength={80} />
-          <button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}
+          <button onClick={function() { return saveMut.mutate(); }} disabled={saveMut.isPending}
             className="flex items-center gap-1 px-3 py-1.5 rounded-lg font-black uppercase text-[10px]"
             style={{ background: BURGUNDY, color: GOLD, border: `1px solid rgba(212,175,55,0.3)`, ...T }}>
             <Save className="w-3 h-3" /> Save
           </button>
           {selectedLayout && (
-            <button onClick={() => toggleActiveMut.mutate(selectedLayout)}
+            <button onClick={function() { return toggleActiveMut.mutate(selectedLayout); }}
               className="flex items-center gap-1 px-3 py-1.5 rounded-lg font-black uppercase text-[10px]"
               style={{ background: (activeLayout && activeLayout.id) === selectedLayout ? 'rgba(109,191,126,0.15)' : 'rgba(255,255,255,0.06)', color: (activeLayout && activeLayout.id) === selectedLayout ? '#6DBF7E' : CREAM + '60', border: '1px solid rgba(255,255,255,0.1)', ...T }}>
               {(activeLayout && activeLayout.id) === selectedLayout ? '● Active' : 'Set Active'}
             </button>
           )}
-          <button onClick={() => { navigator.clipboard.writeText(obsUrl).then(() => toast.success('OBS URL copied!')).catch(() => toast.error('Copy failed.')); }}
+          <button onClick={function() { navigator.clipboard.writeText(obsUrl).then(function() { return toast.success('OBS URL copied!'); }).catch(function() { return toast.error('Copy failed.'); }); }}
             className="flex items-center gap-1 px-3 py-1.5 rounded-lg font-black uppercase text-[10px]"
             style={{ background: 'rgba(201,168,76,0.08)', color: '#C9A84C', border: '1px solid rgba(201,168,76,0.2)', ...T }}>
             <Copy className="w-3 h-3" /> OBS URL
@@ -298,8 +298,8 @@ export default function OverlayBuilderPage() {
         <div className="w-44 shrink-0 overflow-y-auto p-3 space-y-2"
           style={{ background: '#161616', borderRight: '1px solid rgba(255,255,255,0.06)' }}>
           <p className="text-[11px] font-black uppercase mb-2" style={{ color: CREAM + '35', ...T }}>Elements</p>
-          {ELEMENT_TYPES.map(t => (
-            <button key={t.id} onClick={() => addElement(t.id)}
+          {ELEMENT_TYPES.map(function(t) { return (
+            <button key={t.id} onClick={function() { return addElement(t.id); }}
               className="w-full flex items-center gap-2 p-2 rounded-xl transition-all text-left"
               style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
               <span className="text-lg shrink-0">{t.icon}</span>
@@ -308,7 +308,7 @@ export default function OverlayBuilderPage() {
                 <p className="text-[7px]" style={{ color: CREAM + '30' }}>{t.desc}</p>
               </div>
             </button>
-          ))}
+          ); })}
         </div>
 
         {/* Center: Canvas */}
@@ -323,14 +323,14 @@ export default function OverlayBuilderPage() {
               }} />
             {/* Reference label */}
             <div className="absolute top-1 left-2 text-[7px] font-black opacity-30" style={{ color: GOLD, ...T }}>1920×1080 reference</div>
-            {elements.map(el => (
+            {elements.map(function(el) { return (
               <ElementOnCanvas
                 key={el.id}
                 el={el}
                 selected={selected === el.id}
-                onClick={() => setSelected(el.id)}
+                onClick={function() { return setSelected(el.id); }}
               />
-            ))}
+            ); })}
             {elements.length === 0 && (
               <div className="absolute inset-0 flex items-center justify-center">
                 <div className="text-center">
@@ -348,8 +348,8 @@ export default function OverlayBuilderPage() {
           <ConfigPanel
             element={selectedEl}
             goals={goals}
-            onChange={(patch) => selectedEl && updateElement(selectedEl.id, patch)}
-            onRemove={() => selectedEl && removeElement(selectedEl.id)}
+            onChange={function(patch) { return selectedEl && updateElement(selectedEl.id, patch); }}
+            onRemove={function() { return selectedEl && removeElement(selectedEl.id); }}
           />
         </div>
       </div>

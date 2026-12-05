@@ -5,9 +5,9 @@ import ZEGOMobileAppBanner from '../components/zego/ZEGOMobileAppBanner';
 // ── Secondary panels are code-split into their own chunks ──────────────────
 // They ride along only when needed, so the Home screen paints fast on mobile
 // WebViews instead of waiting on the whole studio/monetization bundle.
-var ActivitySidebar              = lazy(() => import('../components/shared/ActivitySidebar'));
-var QuickActionPanel             = lazy(() => import('../components/shared/QuickActionPanel'));
-var SwanAIRecommendations        = lazy(() => import('../components/live/SwanAIRecommendations'));
+var ActivitySidebar              = lazy(function() { return import('../components/shared/ActivitySidebar'); });
+var QuickActionPanel             = lazy(function() { return import('../components/shared/QuickActionPanel'); });
+var SwanAIRecommendations        = lazy(function() { return import('../components/live/SwanAIRecommendations'); });
 import GridLines from '../components/home/GridLines';
 import NebulaBg from '../components/home/NebulaBg';
 import StarField from '../components/home/StarField';
@@ -21,21 +21,21 @@ import { motion, AnimatePresence } from 'framer-motion';
 import FeaturedContentSection from '../components/home/FeaturedContent';
 import ContentRecommendations from '../components/social/ContentRecommendations';
 
-var MilestoneAlerts              = lazy(() => import('../components/creator/MilestoneAlerts'));
-var AlertConfig                  = lazy(() => import('../components/live/AlertConfig'));
-var ShopDashboard                = lazy(() => import('../components/merch/ShopDashboard'));
-var BackgroundCustomizer         = lazy(() => import('../components/settings/BackgroundCustomizer'));
-var StreamGoals                  = lazy(() => import('../components/live/StreamGoals'));
+var MilestoneAlerts              = lazy(function() { return import('../components/creator/MilestoneAlerts'); });
+var AlertConfig                  = lazy(function() { return import('../components/live/AlertConfig'); });
+var ShopDashboard                = lazy(function() { return import('../components/merch/ShopDashboard'); });
+var BackgroundCustomizer         = lazy(function() { return import('../components/settings/BackgroundCustomizer'); });
+var StreamGoals                  = lazy(function() { return import('../components/live/StreamGoals'); });
 import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
-var StreamerMonetizationCenter   = lazy(() => import('../components/monetization/StreamerMonetizationCenter'));
-var RewardShop                   = lazy(() => import('../components/loyalty/RewardShop'));
-var HostAlertCenter              = lazy(() => import('../components/live/HostAlertCenter'));
-var ViewerCount                  = lazy(() => import('../components/live/ViewerCount'));
+var StreamerMonetizationCenter   = lazy(function() { return import('../components/monetization/StreamerMonetizationCenter'); });
+var RewardShop                   = lazy(function() { return import('../components/loyalty/RewardShop'); });
+var HostAlertCenter              = lazy(function() { return import('../components/live/HostAlertCenter'); });
+var ViewerCount                  = lazy(function() { return import('../components/live/ViewerCount'); });
 import SwanyBotWidget from '../components/guide/ARIAWidget';
-var CollaborationMatcher         = lazy(() => import('../components/social/CollaborationMatcher'));
-var CreatorBridge                = lazy(() => import('../components/social/CreatorBridge'));
-var OnboardingFlow               = lazy(() => import('../components/onboarding/OnboardingFlow'));
-var OnlinePresence               = lazy(() => import('../components/shared/OnlinePresence'));
+var CollaborationMatcher         = lazy(function() { return import('../components/social/CollaborationMatcher'); });
+var CreatorBridge                = lazy(function() { return import('../components/social/CreatorBridge'); });
+var OnboardingFlow               = lazy(function() { return import('../components/onboarding/OnboardingFlow'); });
+var OnlinePresence               = lazy(function() { return import('../components/shared/OnlinePresence'); });
 import PullToRefresh from '../components/shared/PullToRefresh';
 import FollowButton from '../components/shared/FollowButton';
 import HeroStage from '../components/home/HeroStage';
@@ -97,7 +97,7 @@ function TopLiveStripSkeleton() {
       </div>
       <div className="overflow-x-auto pb-3" style={{ scrollbarWidth: 'none' }}>
         <div className="flex gap-2.5 px-4" style={{ width: 'max-content' }}>
-          {Array.from({ length: 5 }).map((_, i) => (
+          {Array.from({ length: 5 }).map(function(_, i) { return (
             <div key={i} className="rounded-xl overflow-hidden shrink-0 animate-pulse"
               style={{ width: 116, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,184,0,0.06)' }}>
               <div style={{ height: 72, background: 'rgba(255,255,255,0.04)' }} />
@@ -106,7 +106,7 @@ function TopLiveStripSkeleton() {
                 <div className="h-2 rounded" style={{ background: 'rgba(255,255,255,0.04)', width: '55%' }} />
               </div>
             </div>
-          ))}
+          ); })}
         </div>
       </div>
     </div>
@@ -1075,8 +1075,8 @@ export default function Home() {
       <ZEGOMobileAppBanner />
       <NotificationBell />
       <Suspense fallback={null}>
-        <ActivitySidebar isOpen={activityOpen} onClose={() => setActivityOpen(false)} />
-        <QuickActionPanel isOpen={quickActionsOpen} onClose={() => setQuickActionsOpen(false)} />
+        <ActivitySidebar isOpen={activityOpen} onClose={function() { return setActivityOpen(false); }} />
+        <QuickActionPanel isOpen={quickActionsOpen} onClose={function() { return setQuickActionsOpen(false); }} />
       </Suspense>
       {/* ── NEW USER ONBOARDING BANNER ── */}
       {showOnboardingBanner && (
@@ -1085,7 +1085,7 @@ export default function Home() {
           animate={{ opacity: 1, y: 0 }}
           className="relative z-20 mx-4 mt-3 mb-1 rounded-2xl overflow-hidden cursor-pointer"
           style={{ background: 'linear-gradient(135deg, rgba(255,21,100,0.35) 0%, rgba(255,184,0,0.18) 100%)', border: '1px solid rgba(255,184,0,0.3)' }}
-          onClick={() => { navigate(createPageUrl('Onboarding')); }}
+          onClick={function() { navigate(createPageUrl('Onboarding')); }}
         >
           <div className="flex items-center gap-3 px-4 py-3">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
@@ -1365,8 +1365,8 @@ export default function Home() {
       <NebulaBg />
       <StarField count={80} />
       <Suspense fallback={null}>
-        <QuickActionPanel isOpen={showQuickAction} onClose={() => setShowQuickAction(false)} />
-        <OnboardingFlow isOpen={showOnboarding} onClose={() => setShowOnboarding(false)} />
+        <QuickActionPanel isOpen={showQuickAction} onClose={function() { return setShowQuickAction(false); }} />
+        <OnboardingFlow isOpen={showOnboarding} onClose={function() { return setShowOnboarding(false); }} />
       </Suspense>
       <SwanyBotWidget />
       {/* ContentRec stays eager — it sits above the fold and must not pop in late */}

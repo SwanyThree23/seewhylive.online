@@ -52,14 +52,14 @@ function LiveBadge() {
 function AudioWave({ active }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 2, height: 28 }}>
-      {BARS.map((h, i) => (
+      {BARS.map(function(h, i) { return (
         <div key={i} className={active ? 'wave-bar' : ''} style={{
           width: 3, borderRadius: 2, background: GOLD,
           height: `${h * 100}%`,
           animationDelay: `${i * 0.09}s`,
           opacity: active ? 1 : 0.25,
         }} />
-      ))}
+      ); })}
     </div>
   );
 }
@@ -114,47 +114,47 @@ export default function EmbedPage() {
   var [selectedMethod, setMethod]   = useState(null);
 
   // ── Styles injected once ──────────────────────────────────────────────────
-  useEffect(() => {
+  useEffect(function() {
     var tag = document.createElement('style');
     tag.textContent = GLOBAL_CSS;
     document.head.appendChild(tag);
     document.body.style.cssText = 'margin:0;padding:0;overflow:hidden;background:#080B18;';
-    return () => {
+    return function() {
       document.head.removeChild(tag);
       document.body.style.cssText = '';
     };
   }, []);
 
   // ── Room fetch ────────────────────────────────────────────────────────────
-  useEffect(() => {
+  useEffect(function() {
     if (!roomId) { setError(true); setLoading(false); return; }
     base44.entities.Room.filter({ id: roomId })
-      .then(rooms => {
+      .then(function(rooms) {
         if ((rooms && rooms.length)) setRoom(rooms[0]);
         else setError(true);
       })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
+      .catch(function() { return setError(true); })
+      .finally(function() { return setLoading(false); });
   }, [roomId]);
 
   // ── HLS playback ──────────────────────────────────────────────────────────
-  useEffect(() => {
+  useEffect(function() {
     if (!room || !videoRef.current) return;
     var vid = videoRef.current;
     vid.src = `https://seewhylive.online:8888/${roomId}/index.m3u8`;
     vid.muted = muted;
-    vid.play().catch(() => {});
+    vid.play().catch(function() {});
   }, [room, roomId]);
 
-  useEffect(() => {
+  useEffect(function() {
     if (videoRef.current) videoRef.current.muted = muted;
   }, [muted]);
 
   // ── 120-second Golden Paywall countdown ──────────────────────────────────
-  useEffect(() => {
+  useEffect(function() {
     if (paywallLocked) return;
-    var tid = setInterval(() => {
-      setTimeLeft(prev => {
+    var tid = setInterval(function() {
+      setTimeLeft(function(prev) {
         var next = prev - 1;
         // Ramp up blur in the final BLUR_START_SECS seconds
         if (next <= BLUR_START_SECS && next > 0) {
@@ -169,12 +169,12 @@ export default function EmbedPage() {
         return next;
       });
     }, 1000);
-    return () => clearInterval(tid);
+    return function() { return clearInterval(tid); };
   }, [paywallLocked]);
 
   function extend15() {
     setExtended(true);
-    setTimeLeft(t => t + 15);
+    setTimeLeft(function(t) { return t + 15; });
   }
 
   // Preview progress: how much of the bar is "consumed"
@@ -275,7 +275,7 @@ export default function EmbedPage() {
             </span>
           )}
           <button
-            onClick={() => setMuted(m => !m)}
+            onClick={function() { return setMuted(function(m) { return !m; }); }}
             style={{
               width: 30, height: 30, borderRadius: '50%',
               background: 'rgba(0,0,0,.5)', border: '1px solid rgba(255,255,255,.2)',
@@ -414,10 +414,10 @@ export default function EmbedPage() {
                 PAY WITH
               </div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-                {PAY_METHODS.map(m => (
+                {PAY_METHODS.map(function(m) { return (
                   <button
                     key={m}
-                    onClick={() => setMethod(m === selectedMethod ? null : m)}
+                    onClick={function() { return setMethod(m === selectedMethod ? null : m); }}
                     style={{
                       padding: '7px 16px',
                       borderRadius: 8,
@@ -431,7 +431,7 @@ export default function EmbedPage() {
                   >
                     {m}
                   </button>
-                ))}
+                ); })}
               </div>
             </div>
 

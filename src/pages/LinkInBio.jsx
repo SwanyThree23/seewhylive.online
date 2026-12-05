@@ -51,9 +51,9 @@ export default function LinkInBio() {
   var [payOpen, setPayOpen] = useState(false);
   var [payLinks, setPayLinks] = useState(null);
 
-  useEffect(() => {
+  useEffect(function() {
     var cancelled = false;
-    (async () => {
+    (async function() {
       var id = creatorId;
       if (!id) {
         var me = await base44.auth.me();
@@ -87,7 +87,7 @@ export default function LinkInBio() {
       setStats({ viewers: isLive ? (liveRooms[0].viewer_count || 0) : viewers, tips, topStream });
       setLoading(false);
     })();
-    return () => { cancelled = true; };
+    return function() { cancelled = true; };
   }, [userId]);
 
   var shareUrl = `${window.location.origin}/link-in-bio${creatorId ? `/${creatorId}` : ''}`;
@@ -101,7 +101,7 @@ export default function LinkInBio() {
     }
     await navigator.clipboard.writeText(shareUrl);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(function() { return setCopied(false); }, 2000);
   }
 
   var links = SOCIALS.filter(function(s) { var sl = profile && profile.social_links; return sl && sl[s.key]; });
@@ -131,7 +131,7 @@ export default function LinkInBio() {
       <div className="max-w-md mx-auto px-4 pb-16 pt-3">
         <div className="flex items-center justify-between mb-4">
           <button
-            onClick={() => window.history.back()}
+            onClick={function() { return window.history.back(); }}
             aria-label="Go back"
             className="flex items-center justify-center rounded-xl"
             style={{ width: 44, height: 44, background: 'rgba(255,255,255,0.05)', border: `1px solid ${C.line}`, color: C.muted }}

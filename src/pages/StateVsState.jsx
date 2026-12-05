@@ -123,7 +123,7 @@ function Btn({ label, icon, onClick, variant = 'gold', size = 'md', disabled = f
 }
 
 function StateCircle({ stateId, size = 36 }) {
-  var s = STATES_DATA.find(x => x.id === stateId);
+  var s = STATES_DATA.find(function(x) { return x.id === stateId; });
   if (!s) return (
     <div style={{
       width: size, height: size, borderRadius: '50%',
@@ -151,22 +151,22 @@ function StateCircle({ stateId, size = 36 }) {
 }
 
 function getState(id) {
-  return STATES_DATA.find(x => x.id === id) || null;
+  return STATES_DATA.find(function(x) { return x.id === id; }) || null;
 }
 
 function BracketView({ matches, wlMap = {} }) {
   var rounds = ['QF', 'SF', 'FINAL'];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {rounds.map(round => {
-        var rMatches = matches.filter(m => m.round === round);
+      {rounds.map(function(round) {
+        var rMatches = matches.filter(function(m) { return m.round === round; });
         return (
           <div key={round}>
             <div style={{ ...T, fontSize: 11, fontWeight: 700, color: GOLD, letterSpacing: '0.12em', marginBottom: 8 }}>
               — {round} —
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {rMatches.map(m => {
+              {rMatches.map(function(m) {
                 var isLive = m.status === 'live';
                 var isDone = m.status === 'complete';
                 var sA = getState(m.teamA);
@@ -236,7 +236,7 @@ function BracketView({ matches, wlMap = {} }) {
 function RostersView({ wlMap = {} }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {STATES_DATA.map(s => (
+      {STATES_DATA.map(function(s) { return (
         <GCard key={s.id}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
             <StateCircle stateId={s.id} size={44} />
@@ -246,7 +246,7 @@ function RostersView({ wlMap = {} }) {
             </div>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
-            {s.players.map(p => (
+            {s.players.map(function(p) { return (
               <span key={p} style={{
                 background: s.color + '22',
                 border: `1px solid ${s.color}44`,
@@ -257,11 +257,11 @@ function RostersView({ wlMap = {} }) {
                 fontFamily: 'Barlow Condensed, sans-serif',
                 fontWeight: 600,
               }}>{p}</span>
-            ))}
+            ); })}
           </div>
           <Btn label="JOIN TEAM" variant="ghost" size="sm" />
         </GCard>
-      ))}
+      ); })}
     </div>
   );
 }
@@ -273,13 +273,13 @@ function LiveMatchView() {
 
   var { data: matchRec } = useQuery({
     queryKey: ['svs-live-match'],
-    queryFn: () => base44.entities.PKBattle.filter({ room_id: SVS_MATCH_ID }, '-created_date', 1),
-    select: data => data[0] || null,
+    queryFn: function() { return base44.entities.PKBattle.filter({ room_id: SVS_MATCH_ID }, '-created_date', 1); },
+    select: function(data) { return data[0] || null; },
     refetchInterval: 15000,
   });
 
-  useEffect(() => {
-    var unsub = base44.entities.PKBattle.subscribe(e => {
+  useEffect(function() {
+    var unsub = base44.entities.PKBattle.subscribe(function(e) {
       if ((e.data && e.data.room_id) === SVS_MATCH_ID) qc.invalidateQueries({ queryKey: ['svs-live-match'] });
     });
     return unsub;
@@ -290,40 +290,42 @@ function LiveMatchView() {
 
   var { data: playMsgs = [] } = useQuery({
     queryKey: ['svs-play-log'],
-    queryFn: () => base44.entities.Message.filter({ room_id: SVS_MATCH_ID, type: 'play_log' }, '-created_date', 20),
+    queryFn: function() { return base44.entities.Message.filter({ room_id: SVS_MATCH_ID, type: 'play_log' }, '-created_date', 20); },
     refetchInterval: 20000,
   });
 
-  useEffect(() => {
-    var unsub = base44.entities.Message.subscribe(e => {
+  useEffect(function() {
+    var unsub = base44.entities.Message.subscribe(function(e) {
       if ((e.data && e.data.room_id) === SVS_MATCH_ID) qc.invalidateQueries({ queryKey: ['svs-play-log'] });
     });
     return unsub;
   }, [qc]);
 
   var addGameMut = useMutation({
-    mutationFn: async (side) => {
+    mutationFn: async function(side) {
       var newWa = scoreWa + (side === 'wa' ? 1 : 0);
       var newFl = scoreFl + (side === 'fl' ? 1 : 0);
       var payload = { creator_tips: newWa, challenger_tips: newFl, status: 'live' };
       if (matchRec) return base44.entities.PKBattle.update(matchRec.id, payload);
       return base44.entities.PKBattle.create({ room_id: SVS_MATCH_ID, creator_name: 'wa', challenger_name: 'fl', ...payload });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['svs-live-match'] }),
+    onSuccess: function() { return qc.invalidateQueries({ queryKey: ['svs-live-match'] }); },
   });
 
   var addPlayMut = useMutation({
-    mutationFn: () => base44.entities.Message.create({
-      room_id: SVS_MATCH_ID,
-      type: 'play_log',
-      user_name: 'Host',
-      content: 'Manual log play (+1)',
-    }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['svs-play-log'] }),
+    mutationFn: function() {
+      return base44.entities.Message.create({
+        room_id: SVS_MATCH_ID,
+        type: 'play_log',
+        user_name: 'Host',
+        content: 'Manual log play (+1)',
+      });
+    },
+    onSuccess: function() { return qc.invalidateQueries({ queryKey: ['svs-play-log'] }); },
   });
 
   var plays = playMsgs.length > 0
-    ? playMsgs.map(p => {
+    ? playMsgs.map(function(p) {
         var m = p.content.match(/^(.*?)\s*\(\+(\d+)\)$/);
         return {
           id: p.id,
@@ -360,14 +362,14 @@ function LiveMatchView() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 8 }}>
-          <Btn label="+1 GAME WA" variant="state" size="sm" disabled={addGameMut.isPending} onClick={() => addGameMut.mutate('wa')} />
-          <Btn label="+1 GAME FL" variant="ruby" size="sm" disabled={addGameMut.isPending} onClick={() => addGameMut.mutate('fl')} />
+          <Btn label="+1 GAME WA" variant="state" size="sm" disabled={addGameMut.isPending} onClick={function() { return addGameMut.mutate('wa'); }} />
+          <Btn label="+1 GAME FL" variant="ruby" size="sm" disabled={addGameMut.isPending} onClick={function() { return addGameMut.mutate('fl'); }} />
         </div>
       </GCard>
       <GCard>
         <div style={{ ...T, fontSize: 13, fontWeight: 700, color: GOLD, marginBottom: 10, letterSpacing: '0.06em' }}>LIVE PLAY LOG</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {plays.map((p, i) => (
+          {plays.map(function(p, i) { return (
             <div key={p.id || i} style={{
               display: 'flex', alignItems: 'center', gap: 10,
               padding: '8px 10px', background: BG3, borderRadius: 8,
@@ -378,10 +380,10 @@ function LiveMatchView() {
               <span style={{ ...T, fontSize: 11, color: 'rgba(255,255,255,0.5)', flex: 2 }}>{p.action}</span>
               <span style={{ ...T, fontSize: 12, color: GOLD, fontWeight: 700, minWidth: 28, textAlign: 'right' }}>+{p.pts}</span>
             </div>
-          ))}
+          ); })}
         </div>
         <div style={{ marginTop: 12 }}>
-          <Btn label="+ LOG PLAY" variant="ghost" size="sm" disabled={addPlayMut.isPending} onClick={() => addPlayMut.mutate()} />
+          <Btn label="+ LOG PLAY" variant="ghost" size="sm" disabled={addPlayMut.isPending} onClick={function() { return addPlayMut.mutate(); }} />
         </div>
       </GCard>
     </div>
@@ -389,10 +391,10 @@ function LiveMatchView() {
 }
 
 function StandingsView({ wlMap = {} }) {
-  var sorted = [...STATES_DATA].sort((a, b) => b.pts - a.pts);
+  var sorted = [...STATES_DATA].sort(function(a, b) { return b.pts - a.pts; });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {sorted.map((s, i) => {
+      {sorted.map(function(s, i) {
         var isFirst = i === 0;
         return (
           <div key={s.id} style={{
@@ -456,14 +458,14 @@ function JudgesView() {
   var [copiedRuling, setCopiedRuling] = useState(false);
   var intervalRef = useRef(null);
 
-  useEffect(() => {
+  useEffect(function() {
     if (timerRunning && timerSecs > 0) {
-      intervalRef.current = setInterval(() => setTimerSecs(s => s - 1), 1000);
+      intervalRef.current = setInterval(function() { return setTimerSecs(function(s) { return s - 1; }); }, 1000);
     } else {
       clearInterval(intervalRef.current);
       if (timerSecs === 0) setTimerRunning(false);
     }
-    return () => clearInterval(intervalRef.current);
+    return function() { return clearInterval(intervalRef.current); };
   }, [timerRunning, timerSecs]);
 
   var timerColor = timerSecs <= 30 ? RED2 : timerSecs <= 60 ? GOLD : TEAL;
@@ -472,25 +474,25 @@ function JudgesView() {
   function lockRound(i) {
     var r = rounds[i];
     if (!r.home.trim() || !r.away.trim()) return;
-    setRounds(prev => prev.map((x, idx) => idx === i ? { ...x, locked: true } : x));
+    setRounds(function(prev) { return prev.map(function(x, idx) { return idx === i ? Object.assign({}, x, { locked: true }) : x; }); });
   }
 
   function broadcastRuling() {
     if (!ruling.trim()) return;
-    setRulingLog(log => [{ text: ruling, ts: new Date().toLocaleTimeString() }, ...log]);
+    setRulingLog(function(log) { return [{ text: ruling, ts: new Date().toLocaleTimeString() }, ...log]; });
     setRuling('');
   }
 
   function copyRuling(text) {
-    navigator.clipboard.writeText(text).then(() => {
+    navigator.clipboard.writeText(text).then(function() {
       setCopiedRuling(true);
-      setTimeout(() => setCopiedRuling(false), 1500);
+      setTimeout(function() { return setCopiedRuling(false); }, 1500);
     });
   }
 
-  var lockedCount = rounds.filter(r => r.locked).length;
-  var homeTotal = rounds.filter(r => r.locked).reduce((s, r) => s + (parseInt(r.home) || 0), 0);
-  var awayTotal = rounds.filter(r => r.locked).reduce((s, r) => s + (parseInt(r.away) || 0), 0);
+  var lockedCount = rounds.filter(function(r) { return r.locked; }).length;
+  var homeTotal = rounds.filter(function(r) { return r.locked; }).reduce(function(s, r) { return s + (parseInt(r.home) || 0); }, 0);
+  var awayTotal = rounds.filter(function(r) { return r.locked; }).reduce(function(s, r) { return s + (parseInt(r.away) || 0); }, 0);
 
   var preCheckSteps = [
     'Confirm judge credentials active (role = judge)',
@@ -541,20 +543,20 @@ function JudgesView() {
                 label={timerRunning ? '⏸ PAUSE' : '▶ START'}
                 variant={timerRunning ? 'ruby' : 'gold'}
                 size="sm"
-                onClick={() => setTimerRunning(r => !r)}
+                onClick={function() { return setTimerRunning(function(r) { return !r; }); }}
               />
               <Btn
                 label="RESET"
                 variant="ghost"
                 size="sm"
-                onClick={() => { setTimerRunning(false); setTimerSecs(480); }}
+                onClick={function() { setTimerRunning(false); setTimerSecs(480); }}
               />
             </div>
             <Btn
               label={matchPaused ? '▶ RESUME MATCH' : '⏸ PAUSE MATCH'}
               variant={matchPaused ? 'state' : 'ruby'}
               size="sm"
-              onClick={() => setMatchPaused(p => !p)}
+              onClick={function() { return setMatchPaused(function(p) { return !p; }); }}
             />
           </div>
         </div>
@@ -577,7 +579,7 @@ function JudgesView() {
             label={disputeOpen ? '✓ RESOLVE DISPUTE' : '⚖️ OPEN DISPUTE'}
             variant={disputeOpen ? 'state' : 'ghost'}
             size="sm"
-            onClick={() => { setDisputeOpen(d => !d); if (!matchPaused) setMatchPaused(true); }}
+            onClick={function() { setDisputeOpen(function(d) { return !d; }); if (!matchPaused) setMatchPaused(true); }}
           />
         </div>
       </GCard>
@@ -598,7 +600,7 @@ function JudgesView() {
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {rounds.map((r, i) => (
+          {rounds.map(function(r, i) { return (
             <div key={i} style={{
               padding: '10px 12px',
               background: r.locked ? `${TEAL}0E` : BG3,
@@ -620,33 +622,33 @@ function JudgesView() {
                     <input
                       type="number" min="0" placeholder="WA pts"
                       value={r.home}
-                      onChange={e => setRounds(prev => prev.map((x, idx) => idx === i ? { ...x, home: e.target.value } : x))}
-                      style={{ ...inputStyle, width: 72 }}
+                      onChange={function(e) { return setRounds(function(prev) { return prev.map(function(x, idx) { return idx === i ? Object.assign({}, x, { home: e.target.value }) : x; }); }); }}
+                      style={Object.assign({}, inputStyle, { width: 72 })}
                     />
                     <input
                       type="number" min="0" placeholder="FL pts"
                       value={r.away}
-                      onChange={e => setRounds(prev => prev.map((x, idx) => idx === i ? { ...x, away: e.target.value } : x))}
+                      onChange={function(e) { return setRounds(function(prev) { return prev.map(function(x, idx) { return idx === i ? Object.assign({}, x, { away: e.target.value }) : x; }); }); }}
                       style={{ ...inputStyle, width: 72 }}
                     />
                     <input
                       placeholder="Notes (optional)"
                       value={r.notes}
-                      onChange={e => setRounds(prev => prev.map((x, idx) => idx === i ? { ...x, notes: e.target.value } : x))}
-                      style={{ ...inputStyle, flex: 1, minWidth: 100 }}
+                      onChange={function(e) { return setRounds(function(prev) { return prev.map(function(x, idx) { return idx === i ? Object.assign({}, x, { notes: e.target.value }) : x; }); }); }}
+                      style={Object.assign({}, inputStyle, { flex: 1, minWidth: 100 })}
                     />
                     <Btn
                       label="LOCK"
                       variant="gold"
                       size="sm"
                       disabled={!r.home.trim() || !r.away.trim()}
-                      onClick={() => lockRound(i)}
+                      onClick={function() { return lockRound(i); }}
                     />
                   </div>
                 )}
               </div>
             </div>
-          ))}
+          ); })}
         </div>
         <div style={{ ...T, fontSize: 11, color: 'rgba(255,255,255,0.3)', marginTop: 8 }}>
           {lockedCount}/5 rounds locked · Best of 5 · First to 3 wins
@@ -660,7 +662,7 @@ function JudgesView() {
         </div>
         <textarea
           value={ruling}
-          onChange={e => setRuling(e.target.value)}
+          onChange={function(e) { return setRuling(e.target.value); }}
           placeholder="Type an official ruling, foul call, or announcement to broadcast to all viewers…"
           rows={3}
           style={{ ...inputStyle, resize: 'vertical', marginBottom: 8 }}
@@ -677,7 +679,7 @@ function JudgesView() {
         {rulingLog.length > 0 && (
           <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ ...T, fontSize: 10, color: 'rgba(255,255,255,0.3)', fontWeight: 700, letterSpacing: '0.1em' }}>RULING LOG</div>
-            {rulingLog.map((r, i) => (
+            {rulingLog.map(function(r, i) { return (
               <div key={i} style={{
                 display: 'flex', alignItems: 'flex-start', gap: 8,
                 padding: '8px 10px',
@@ -687,13 +689,13 @@ function JudgesView() {
                 <span style={{ ...T, fontSize: 10, color: GOLD, minWidth: 50, flexShrink: 0 }}>{r.ts}</span>
                 <span style={{ ...T, fontSize: 12, color: '#fff', flex: 1 }}>{r.text}</span>
                 <button
-                  onClick={() => copyRuling(r.text)}
+                  onClick={function() { return copyRuling(r.text); }}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', ...T, fontSize: 10, color: copiedRuling ? TEAL : 'rgba(255,255,255,0.3)', flexShrink: 0 }}
                 >
                   {copiedRuling ? '✓' : '📋'}
                 </button>
               </div>
-            ))}
+            ); })}
           </div>
         )}
       </GCard>
@@ -703,7 +705,7 @@ function JudgesView() {
         <div style={{ ...T, fontSize: 13, fontWeight: 700, color: GOLD, letterSpacing: '0.08em', marginBottom: 10 }}>
           ⚖️ SCORING RULES — QUICK REF
         </div>
-        {ROUND_RULES.map(r => (
+        {ROUND_RULES.map(function(r) { return (
           <div key={r.rule} style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,0.05)',
@@ -711,7 +713,7 @@ function JudgesView() {
             <span style={{ ...T, fontSize: 12, color: 'rgba(255,255,255,0.65)' }}>{r.rule}</span>
             <span style={{ ...T, fontSize: 12, color: GOLD, fontWeight: 700 }}>{r.pts}</span>
           </div>
-        ))}
+        ); })}
         <Link to="/StreamRefDash" style={{ textDecoration: 'none' }}>
           <div style={{ ...T, fontSize: 11, color: CYAN, marginTop: 10, textAlign: 'right', fontWeight: 700 }}>
             Full Judges Reference → StreamRefDash ⚖️
@@ -724,10 +726,10 @@ function JudgesView() {
         <div style={{ ...T, fontSize: 13, fontWeight: 700, color: GOLD, letterSpacing: '0.08em', marginBottom: 8 }}>
           ✅ PRE-MATCH JUDGE CHECKLIST
         </div>
-        {preCheckSteps.map((step, i) => (
+        {preCheckSteps.map(function(step, i) { return (
           <div
             key={i}
-            onClick={() => setCheckDone(d => d.map((v, j) => j === i ? !v : v))}
+            onClick={function() { return setCheckDone(function(d) { return d.map(function(v, j) { return j === i ? !v : v; }); }); }}
             style={{
               display: 'flex', alignItems: 'flex-start', gap: 10,
               padding: '8px 4px', cursor: 'pointer',
@@ -743,7 +745,7 @@ function JudgesView() {
               textDecoration: checkDone[i] ? 'line-through' : 'none',
             }}>{step}</span>
           </div>
-        ))}
+        ); })}
         <div style={{ ...T, fontSize: 11, color: GOLD, marginTop: 8 }}>
           {checkDone.filter(Boolean).length} / {preCheckSteps.length} complete
         </div>
@@ -757,28 +759,28 @@ var TABS = ['BRACKET', 'ROSTERS', 'LIVE MATCH', 'STANDINGS', 'JUDGES'];
 
 export default function StateVsState() {
   var qc = useQueryClient();
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var [tab, setTab] = useState('BRACKET');
   var roomId = new URLSearchParams(window.location.search).get('room_id');
 
   var { data: bracketRecords = [] } = useQuery({
     queryKey: ['svs-bracket-records'],
-    queryFn: () => base44.entities.PKBattle.filter({ room_id: SVS_BRACKET_ID }, '-created_date', 20),
+    queryFn: function() { return base44.entities.PKBattle.filter({ room_id: SVS_BRACKET_ID }, '-created_date', 20); },
     refetchInterval: 30000,
   });
 
-  useEffect(() => {
-    var unsub = base44.entities.PKBattle.subscribe(e => {
+  useEffect(function() {
+    var unsub = base44.entities.PKBattle.subscribe(function(e) {
       if ((e.data && e.data.room_id) === SVS_BRACKET_ID) qc.invalidateQueries({ queryKey: ['svs-bracket-records'] });
     });
     return unsub;
   }, [qc]);
 
-  var matches = useMemo(() => {
+  var matches = useMemo(function() {
     if (!bracketRecords.length) return BRACKET_MATCHES;
     var map = {};
-    bracketRecords.forEach(r => { map[`${r.creator_name}:${r.challenger_name}`] = r; });
-    return BRACKET_MATCHES.map(m => {
+    bracketRecords.forEach(function(r) { map[`${r.creator_name}:${r.challenger_name}`] = r; });
+    return BRACKET_MATCHES.map(function(m) {
       var hit = map[`${m.teamA}:${m.teamB}`];
       if (!hit) return m;
       return {
@@ -790,15 +792,15 @@ export default function StateVsState() {
     });
   }, [bracketRecords]);
 
-  var wlMap = useMemo(() => {
+  var wlMap = useMemo(function() {
     if (!bracketRecords.length) {
       var fallback = {};
-      STATES_DATA.forEach(s => { fallback[s.id] = { ...s.record }; });
+      STATES_DATA.forEach(function(s) { fallback[s.id] = { ...s.record }; });
       return fallback;
     }
     var map = {};
-    STATES_DATA.forEach(s => { map[s.id] = { w: 0, l: 0 }; });
-    matches.filter(m => m.status === 'complete').forEach(m => {
+    STATES_DATA.forEach(function(s) { map[s.id] = { w: 0, l: 0 }; });
+    matches.filter(function(m) { return m.status === 'complete'; }).forEach(function(m) {
       var aWon = m.scoreA > m.scoreB;
       if (map[m.teamA] !== undefined) map[m.teamA][aWon ? 'w' : 'l']++;
       if (map[m.teamB] !== undefined) map[m.teamB][aWon ? 'l' : 'w']++;
@@ -808,7 +810,7 @@ export default function StateVsState() {
 
   var { data: svsBattles = [] } = useQuery({
     queryKey: ['svsActiveBattles'],
-    queryFn: () => base44.entities.PKBattle.filter({ status: 'live' }, '-created_date', 5),
+    queryFn: function() { return base44.entities.PKBattle.filter({ status: 'live' }, '-created_date', 5); },
     refetchInterval: 15000,
   });
   var activeBattle = svsBattles[0] || null;
@@ -860,12 +862,12 @@ export default function StateVsState() {
         paddingBottom: 4,
         scrollbarWidth: 'none',
       }}>
-        {TABS.map(t => {
+        {TABS.map(function(t) {
           var active = tab === t;
           return (
             <button
               key={t}
-              onClick={() => setTab(t)}
+              onClick={function() { return setTab(t); }}
               style={{
                 background: active ? GOLD : BG3,
                 color: active ? '#000' : 'rgba(255,255,255,0.6)',

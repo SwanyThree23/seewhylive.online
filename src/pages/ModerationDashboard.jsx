@@ -346,7 +346,7 @@ export default function ModerationDashboardPage() {
       <div className="px-4 md:px-8 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
           <StatCard icon={Flag} label="Flags Today" value={todayFlags.length} color="#D4854A" />
-          <StatCard icon={Zap} label="Actions Taken" value={moderations.filter(m => m.action_taken && m.action_taken !== 'none').length} color={GOLD} />
+          <StatCard icon={Zap} label="Actions Taken" value={moderations.filter(function(m) { return m.action_taken && m.action_taken !== 'none'; }).length} color={GOLD} />
           <StatCard icon={Eye} label="Auto-Detected" value={autoDetected.length} color="#D4AF37" />
           <StatCard icon={TrendingUp} label="Human Overrides" value={humanOverrides.length} color="#C9A84C" />
         </div>

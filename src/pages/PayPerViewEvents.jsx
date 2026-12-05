@@ -245,10 +245,10 @@ export default function PayPerViewEventsPage() {
   var [purchasing, setPurchasing] = useState(null);
   var queryClient = useQueryClient();
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -256,14 +256,14 @@ export default function PayPerViewEventsPage() {
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
 
   var { data: events = [], isLoading } = useQuery({
     queryKey: ['ppv-events', filter],
-    queryFn: async () => {
+    queryFn: async function() {
       if (filter === 'all') return base44.entities.PayPerViewEvent.filter({}, '-event_date', 20);
       return base44.entities.PayPerViewEvent.filter({ status: filter }, '-event_date', 20);
     },
@@ -272,11 +272,11 @@ export default function PayPerViewEventsPage() {
 
   var { data: myAccess = [] } = useQuery({
     queryKey: ['my-ppv-access', (user && user.id)],
-    queryFn: () => base44.entities.PayPerViewAccess.filter({ user_id: user.id }),
+    queryFn: function() { return base44.entities.PayPerViewAccess.filter({ user_id: user.id }); },
     enabled: !!(user && user.id),
   });
 
-  var myEventIds = myAccess.map(a => a.event_id);
+  var myEventIds = myAccess.map(function(a) { return a.event_id; });
 
   async function handlePurchase(event) {
     if (!user) { toast.error('Sign in to purchase'); return; }
@@ -309,10 +309,10 @@ export default function PayPerViewEventsPage() {
     }
   }
 
-  var totalRevenue   = events.filter(e => e.creator_id === (user && user.id)).reduce((s, e) => s + (e.revenue || 0), 0);
+  var totalRevenue   = events.filter(function(e) { return e.creator_id === (user && user.id); }).reduce(function(s, e) { return s + (e.revenue || 0); }, 0);
   var creatorEarning = Math.floor(totalRevenue * CREATOR_SHARE * 100) / 100;
-  var liveEvents     = events.filter(e => e.status === 'live');
-  var filtered       = filter === 'all' ? events : events.filter(e => e.status === filter);
+  var liveEvents     = events.filter(function(e) { return e.status === 'live'; });
+  var filtered       = filter === 'all' ? events : events.filter(function(e) { return e.status === filter; });
 
   return (
     <div className="min-h-screen pb-24" style={{ background: BG }}>
@@ -332,15 +332,15 @@ export default function PayPerViewEventsPage() {
           <div className="grid grid-cols-3 gap-3">
             {[
               { label: 'Live Now',     value: liveEvents.length,                        icon: '🔴', color: '#EF4444' },
-              { label: 'Upcoming',     value: events.filter(e => e.status === 'upcoming').length, icon: '📅', color: GOLD },
+              { label: 'Upcoming',     value: events.filter(function(e) { return e.status === 'upcoming'; }).length, icon: '📅', color: GOLD },
               { label: 'My Access',    value: myAccess.length,                          icon: '🎟️', color: GRN },
-            ].map(s => (
+            ].map(function(s) { return (
               <div key={s.label} className="p-3 rounded-xl text-center" style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid rgba(212,175,55,0.12)` }}>
                 <div className="text-lg mb-0.5">{s.icon}</div>
                 <div className="text-xl font-black" style={{ color: s.color, fontFamily: MONO }}>{s.value}</div>
                 <div className="text-[10px]" style={{ color: 'rgba(255,255,255,0.4)', fontFamily: FONT }}>{s.label}</div>
               </div>
-            ))}
+            ); })}
           </div>
         </div>
       </div>
@@ -353,8 +353,8 @@ export default function PayPerViewEventsPage() {
             { id: 'browse',  label: 'Browse Events' },
             { id: 'mine',    label: 'My Tickets' },
             { id: 'create',  label: '+ Create Event' },
-          ].map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)}
+          ].map(function(t) { return (
+            <button key={t.id} onClick={function() { return setTab(t.id); }}
               className="flex-1 py-2 rounded-lg font-black text-[12px] uppercase transition-all"
               style={{
                 background: tab === t.id ? GOLD : 'transparent',
@@ -364,7 +364,7 @@ export default function PayPerViewEventsPage() {
               }}>
               {t.label}
             </button>
-          ))}
+          ); })}
         </div>
 
         {/* Browse tab */}
@@ -372,8 +372,8 @@ export default function PayPerViewEventsPage() {
           <>
             {/* Filter pills */}
             <div className="flex gap-2 mb-5 flex-wrap">
-              {['all', 'live', 'upcoming', 'ended'].map(f => (
-                <button key={f} onClick={() => setFilter(f)}
+              {['all', 'live', 'upcoming', 'ended'].map(function(f) { return (
+                <button key={f} onClick={function() { return setFilter(f); }}
                   className="px-3 py-1 rounded-full font-black uppercase text-[11px] capitalize transition-all"
                   style={{
                     background: filter === f ? GOLD : 'rgba(255,255,255,0.06)',
@@ -383,21 +383,21 @@ export default function PayPerViewEventsPage() {
                   }}>
                   {f}
                 </button>
-              ))}
+              ); })}
             </div>
 
             {isLoading ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {[...Array(4)].map((_, i) => (
+                {[...Array(4)].map(function(_, i) { return (
                   <div key={i} className="h-64 rounded-2xl animate-pulse" style={{ background: 'rgba(255,255,255,0.04)' }} />
-                ))}
+                ); })}
               </div>
             ) : filtered.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filtered.map(event => (
+                {filtered.map(function(event) { return (
                   <EventCard key={event.id} event={event} user={user} myEventIds={myEventIds}
                     onPurchase={handlePurchase} purchasing={purchasing} />
-                ))}
+                ); })}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-20 gap-3">
@@ -418,16 +418,16 @@ export default function PayPerViewEventsPage() {
           <>
             {myAccess.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {events.filter(e => myEventIds.includes(e.id)).map(event => (
+                {events.filter(function(e) { return myEventIds.includes(e.id); }).map(function(event) { return (
                   <EventCard key={event.id} event={event} user={user} myEventIds={myEventIds}
                     onPurchase={handlePurchase} purchasing={purchasing} />
-                ))}
+                ); })}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-20 gap-3">
                 <div className="text-4xl">🎟️</div>
                 <p className="font-black text-sm uppercase" style={{ color: 'rgba(255,255,255,0.2)', fontFamily: FONT }}>No tickets yet</p>
-                <button onClick={() => setTab('browse')}
+                <button onClick={function() { return setTab('browse'); }}
                   className="px-5 py-2 rounded-xl font-black text-[11px] uppercase"
                   style={{ background: `${GOLD}18`, border: `1px solid ${GOLD}35`, color: GOLD, fontFamily: FONT }}>
                   Browse events →
@@ -452,7 +452,7 @@ export default function PayPerViewEventsPage() {
                 </div>
               </div>
             )}
-            <CreateEventForm onSuccess={() => {
+            <CreateEventForm onSuccess={function() {
               queryClient.invalidateQueries({ queryKey: ['ppv-events'] });
               setTab('browse');
             }} />
@@ -462,7 +462,7 @@ export default function PayPerViewEventsPage() {
         {(user && user.id) && (
           <div className="mt-6 rounded-2xl p-5" style={{ background: 'rgba(13,6,24,0.9)', border: '1px solid rgba(212,175,55,0.1)' }}>
             <p className="font-black text-sm text-white mb-3" style={{ fontFamily: FONT }}>Payment Methods</p>
-            <PaymentMethodSelector creatorId={user.id} roomId={activeRoomId} onPaymentComplete={() => {}} />
+            <PaymentMethodSelector creatorId={user.id} roomId={activeRoomId} onPaymentComplete={function() {}} />
           </div>
         )}
 
@@ -480,18 +480,18 @@ export default function PayPerViewEventsPage() {
             { label: 'Payouts',       page: 'Payouts' },
             { label: 'Creator Dashboard', page: 'CreatorDashboard' },
             { label: 'Subscriptions', page: 'CreatorSubscriptions' },
-          ].map(({ label, page }) => (
+          ].map(function({ label, page }) { return (
             <Link key={page} to={createPageUrl(page)}>
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-black text-[11px] uppercase transition-all hover:brightness-110"
                 style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.45)', fontFamily: FONT }}>
                 {label} <ChevronRight className="w-3 h-3" />
               </div>
             </Link>
-          ))}
+          ); })}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 24 }}>
-          <PayPerViewCard event={null} onPurchase={() => {}} />
+          <PayPerViewCard event={null} onPurchase={function() {}} />
           <PayPerViewManager userId={(user && user.id)} />
           <VirtualGoodsStore creatorId={(user && user.id)} userId={(user && user.id)} />
           <OnlineUsersGrid compact maxVisible={10} />

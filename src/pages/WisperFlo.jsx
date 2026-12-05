@@ -64,7 +64,7 @@ function reducer(state, action) {
     case 'SET_TRANSLATING': return { ...state, translating: action.payload };
     case 'PIN_MSG': {
       var pins = state.pinnedMsgs;
-      if (pins.includes(action.payload)) return { ...state, pinnedMsgs: pins.filter(p => p !== action.payload) };
+      if (pins.includes(action.payload)) return { ...state, pinnedMsgs: pins.filter(function(p) { return p !== action.payload; }) };
       if (pins.length >= 3) return { ...state, pinnedMsgs: [...pins.slice(1), action.payload] };
       return { ...state, pinnedMsgs: [...pins, action.payload] };
     }
@@ -90,7 +90,7 @@ function MsgBubble({ msg, isHost, pinned, expanded, onExpand, onPin, onGem, gemC
   }
   return (
     <div
-      onClick={() => onExpand(msg.id)}
+      onClick={function() { return onExpand(msg.id); }}
       style={{ padding: '6px 12px', cursor: 'pointer', borderRadius: 8, background: expanded ? 'rgba(212,175,55,0.06)' : 'transparent', transition: 'background 0.15s', borderLeft: pinned ? '2px solid #d4af37' : '2px solid transparent' }}
     >
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
@@ -106,17 +106,17 @@ function MsgBubble({ msg, isHost, pinned, expanded, onExpand, onPin, onGem, gemC
       )}
       {expanded && (
         <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-          <button onClick={e => { e.stopPropagation(); onGem(msg.id); }}
+          <button onClick={function(e) { e.stopPropagation(); onGem(msg.id); }}
             style={{ padding: '3px 8px', background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.25)', borderRadius: 6, color: '#d4af37', fontSize: 11, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
             💎 {gemCount || 0}
           </button>
           {isHost && (
-            <button onClick={e => { e.stopPropagation(); onPin(msg.id); }}
+            <button onClick={function(e) { e.stopPropagation(); onPin(msg.id); }}
               style={{ padding: '3px 8px', background: pinned ? 'rgba(212,175,55,0.2)' : 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 6, color: pinned ? '#d4af37' : 'rgba(255,255,255,0.5)', fontSize: 11, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
               <Pin size={10} style={{ display: 'inline', marginRight: 4 }} />{pinned ? 'Unpin' : 'Pin'}
             </button>
           )}
-          <button onClick={e => { e.stopPropagation(); onTranslate(msg); }}
+          <button onClick={function(e) { e.stopPropagation(); onTranslate(msg); }}
             style={{ padding: '3px 8px', background: 'rgba(212,133,74,0.08)', border: '1px solid rgba(212,133,74,0.2)', borderRadius: 6, color: '#D4854A', fontSize: 11, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
             {translating ? '...' : '🌐 Translate'}
           </button>
@@ -138,13 +138,13 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
 
   var { data: dbMessages } = useQuery({
     queryKey: ['wisperflo-msgs', resolvedRoomId],
-    queryFn: () => base44.entities.Message.filter({ room_id: resolvedRoomId }, '-created_date', 60).then(r => r.reverse()).catch(() => []),
+    queryFn: function() { return base44.entities.Message.filter({ room_id: resolvedRoomId }, '-created_date', 60).then(function(r) { return r.reverse(); }).catch(function() { return []; }); },
     refetchInterval: 4000,
   });
 
-  useEffect(() => {
+  useEffect(function() {
     if (!resolvedRoomId) return;
-    var unsub = base44.entities.Message.subscribe(event => {
+    var unsub = base44.entities.Message.subscribe(function(event) {
       if (event.data && event.data.room_id === resolvedRoomId && event.type === 'create') {
         qc.invalidateQueries({ queryKey: ['wisperflo-msgs', resolvedRoomId] });
       }
@@ -153,9 +153,9 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
   }, [resolvedRoomId]);
 
   var allMessages = [...(dbMessages || []), ...state.localMessages];
-  var pinned = allMessages.filter(m => state.pinnedMsgs.includes(m.id));
+  var pinned = allMessages.filter(function(m) { return state.pinnedMsgs.includes(m.id); });
 
-  useEffect(() => {
+  useEffect(function() {
     if (bottomRef.current) bottomRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [allMessages.length]);
 
@@ -168,7 +168,7 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
     var local = { id: 'local_' + Date.now(), user_name: (currentUser && currentUser.full_name) || 'You', content, lang: 'en', created_date: new Date().toISOString(), user_id: uid };
     dispatch({ type: 'ADD_LOCAL', payload: local });
     if (uid) {
-      base44.entities.Message.create({ room_id: resolvedRoomId, user_id: uid, user_name: (currentUser && currentUser.full_name) || 'You', content }).catch(() => {});
+      base44.entities.Message.create({ room_id: resolvedRoomId, user_id: uid, user_name: (currentUser && currentUser.full_name) || 'You', content }).catch(function() {});
     }
   }
 
@@ -176,7 +176,7 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
     var cacheKey = msg.id + '_' + state.translateTarget;
     if (state.translationCache[cacheKey]) return;
     dispatch({ type: 'SET_TRANSLATING', payload: msg.id });
-    var result = await base44.functions.invoke('translateText', { text: msg.content, target_language: state.translateTarget }).catch(() => null);
+    var result = await base44.functions.invoke('translateText', { text: msg.content, target_language: state.translateTarget }).catch(function() { return null; });
     var translated = (result && result.data && result.data.translated_text) || msg.content;
     dispatch({ type: 'SET_TRANSLATION', key: cacheKey, value: translated });
   }
@@ -192,22 +192,22 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
           {/* Translate selector */}
           <div style={{ position: 'relative' }}>
-            <button onClick={() => dispatch({ type: 'TOGGLE_TRANSLATE_MENU' })}
+            <button onClick={function() { return dispatch({ type: 'TOGGLE_TRANSLATE_MENU' }); }}
               style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '3px 8px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 6, cursor: 'pointer', color: 'rgba(255,255,255,0.6)', fontSize: 11, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
               <Globe size={11} /> {LANG_FLAGS[state.translateTarget]} <ChevronDown size={10} />
             </button>
             {state.showTranslateMenu && (
               <div style={{ position: 'absolute', top: '100%', right: 0, background: '#1a0a2e', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, zIndex: 50, minWidth: 130, padding: 4 }}>
-                {Object.entries(LANG_FLAGS).map(([code, flag]) => (
-                  <button key={code} onClick={() => dispatch({ type: 'SET_TRANSLATE_TARGET', payload: code })}
+                {Object.entries(LANG_FLAGS).map(function([code, flag]) { return (
+                  <button key={code} onClick={function() { return dispatch({ type: 'SET_TRANSLATE_TARGET', payload: code }); }}
                     style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '6px 10px', background: state.translateTarget === code ? 'rgba(212,175,55,0.1)' : 'none', border: 'none', cursor: 'pointer', color: state.translateTarget === code ? '#d4af37' : 'rgba(255,255,255,0.7)', fontSize: 12, fontFamily: 'Barlow Condensed, sans-serif', borderRadius: 6 }}>
                     {flag} {LANG_LABELS[code]}
                   </button>
-                ))}
+                ); })}
               </div>
             )}
           </div>
-          <button onClick={() => dispatch({ type: 'TOGGLE_SETTINGS' })}
+          <button onClick={function() { return dispatch({ type: 'TOGGLE_SETTINGS' }); }}
             style={{ padding: '3px 8px', background: state.showSettings ? 'rgba(212,175,55,0.1)' : 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 6, cursor: 'pointer', color: 'rgba(255,255,255,0.6)', fontSize: 11, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
             ⚙
           </button>
@@ -222,19 +222,19 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
               <Clock size={12} color="rgba(255,255,255,0.4)" />
               <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', fontFamily: 'Barlow Condensed, sans-serif' }}>Slow Mode:</span>
               <div style={{ display: 'flex', gap: 4 }}>
-                {SLOW_MODE_OPTIONS.map(opt => (
-                  <button key={opt.value} onClick={() => dispatch({ type: 'SET_SLOW_MODE', payload: opt.value })}
+                {SLOW_MODE_OPTIONS.map(function(opt) { return (
+                  <button key={opt.value} onClick={function() { return dispatch({ type: 'SET_SLOW_MODE', payload: opt.value }); }}
                     style={{ padding: '2px 8px', borderRadius: 99, border: state.slowMode === opt.value ? '1px solid #d4af37' : '1px solid rgba(255,255,255,0.1)', background: state.slowMode === opt.value ? 'rgba(212,175,55,0.15)' : 'transparent', color: state.slowMode === opt.value ? '#d4af37' : 'rgba(255,255,255,0.4)', fontSize: 10, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
                     {opt.label}
                   </button>
-                ))}
+                ); })}
               </div>
             </div>
             {isHost && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
                 <Lock size={12} color="rgba(255,255,255,0.4)" />
                 <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', fontFamily: 'Barlow Condensed, sans-serif' }}>Sub Only</span>
-                <button onClick={() => dispatch({ type: 'TOGGLE_SUB_ONLY' })}
+                <button onClick={function() { return dispatch({ type: 'TOGGLE_SUB_ONLY' }); }}
                   style={{ width: 32, height: 16, borderRadius: 8, border: 'none', background: state.subscriberOnly ? '#d4af37' : 'rgba(255,255,255,0.15)', cursor: 'pointer', position: 'relative' }}>
                   <div style={{ width: 12, height: 12, borderRadius: '50%', background: '#fff', position: 'absolute', top: 2, left: state.subscriberOnly ? 18 : 2, transition: 'left 0.2s' }} />
                 </button>
@@ -247,43 +247,43 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
       {/* Pinned messages */}
       {pinned.length > 0 && (
         <div style={{ padding: '6px 12px', background: 'rgba(212,175,55,0.05)', borderBottom: '1px solid rgba(212,175,55,0.12)', flexShrink: 0 }}>
-          {pinned.map(msg => (
+          {pinned.map(function(msg) { return (
             <div key={msg.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <Pin size={10} color="#d4af37" />
               <span style={{ fontSize: 11, color: '#d4af37', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>{msg.user_name}:</span>
               <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)' }}>{msg.content.slice(0, 60)}{msg.content.length > 60 ? '...' : ''}</span>
             </div>
-          ))}
+          ); })}
         </div>
       )}
 
       {/* Messages */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
-        {allMessages.map(msg => (
+        {allMessages.map(function(msg) { return (
           <MsgBubble
             key={msg.id}
             msg={msg}
             isHost={isHost}
             pinned={state.pinnedMsgs.includes(msg.id)}
             expanded={state.expandedMsg === msg.id}
-            onExpand={id => dispatch({ type: 'SET_EXPANDED', payload: id })}
-            onPin={id => dispatch({ type: 'PIN_MSG', payload: id })}
-            onGem={id => dispatch({ type: 'ADD_GEM', msgId: id })}
+            onExpand={function(id) { return dispatch({ type: 'SET_EXPANDED', payload: id }); }}
+            onPin={function(id) { return dispatch({ type: 'PIN_MSG', payload: id }); }}
+            onGem={function(id) { return dispatch({ type: 'ADD_GEM', msgId: id }); }}
             gemCount={state.gemCounts[msg.id]}
             onTranslate={handleTranslate}
             translation={state.translationCache[msg.id + '_' + state.translateTarget]}
             translating={state.translating === msg.id}
           />
-        ))}
+        ); })}
         <div ref={bottomRef} />
       </div>
 
       {/* Gem emotes */}
       <div style={{ display: 'flex', gap: 4, padding: '4px 12px', borderTop: '1px solid rgba(255,255,255,0.06)', flexShrink: 0, overflowX: 'auto' }}>
-        {GEM_EMOTES.map(e => (
-          <button key={e} onClick={() => { dispatch({ type: 'SET_INPUT', payload: state.input + e }); inputRef.current && inputRef.current.focus(); }}
+        {GEM_EMOTES.map(function(e) { return (
+          <button key={e} onClick={function() { dispatch({ type: 'SET_INPUT', payload: state.input + e }); inputRef.current && inputRef.current.focus(); }}
             style={{ fontSize: 16, background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px', borderRadius: 6, flexShrink: 0 }}>{e}</button>
-        ))}
+        ); })}
       </div>
 
       {/* Input */}
@@ -291,8 +291,8 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
         <input
           ref={inputRef}
           value={state.input}
-          onChange={e => dispatch({ type: 'SET_INPUT', payload: e.target.value })}
-          onKeyDown={e => e.key === 'Enter' && canSend && sendMsg()}
+          onChange={function(e) { return dispatch({ type: 'SET_INPUT', payload: e.target.value }); }}
+          onKeyDown={function(e) { return e.key === 'Enter' && canSend && sendMsg(); }}
           placeholder={slowCooldown > 0 ? `Slow mode: ${slowCooldown}s` : state.subscriberOnly ? 'Subscribers only' : 'Send a message...'}
           disabled={slowCooldown > 0}
           maxLength={500}
@@ -304,15 +304,15 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
         </button>
       </div>
       <WhisperPanel roomId={roomId} currentUser={currentUser} />
-      <AggregatedChat roomId={roomId} currentUser={currentUser} isHost={isHost} onMessagesChange={() => {}} />
-      <GiftAnimation event={null} onDone={() => {}} />
+      <AggregatedChat roomId={roomId} currentUser={currentUser} isHost={isHost} onMessagesChange={function() {}} />
+      <GiftAnimation event={null} onDone={function() {}} />
       <EnhancedStreamChat roomId={roomId} userId={(currentUser && currentUser.id)} userName={(currentUser && currentUser.full_name)} userRole={null} />
       <OnlineUsersGrid compact maxVisible={12} />
       <ContentRecommendations />
       <EnhancedPollingSystem roomId={roomId} hostId={(currentUser && currentUser.id)} isHost={isHost} />
       <CollaborationMatcher />
       <ShareToSocial content={{ title: 'WisperFlo Chat', url: window.location.href }} />
-      <TippingModal isOpen={false} onClose={() => {}} recipient={null} roomId={roomId} communityId={null} />
+      <TippingModal isOpen={false} onClose={function() {}} recipient={null} roomId={roomId} communityId={null} />
       <StreamGoals isHost={isHost} currentTips={goalMetrics.tipTotal} currentSubs={goalMetrics.subCount} currentViewers={0} />
       {/* Creator Studios */}
       <div style={{ margin: '0 0 16px', padding: 16, borderRadius: 16, border: '1px solid rgba(123,45,139,0.22)', background: 'rgba(13,6,24,0.5)' }}>

@@ -110,44 +110,44 @@ export default function AnalyticsPage() {
     enabled: (user && user.role) === 'admin',
   });
 
-  var totalViews = rooms.reduce((s, r) => s + (r.viewer_count || 0), 0);
-  var totalRevenue = transactions.reduce((s, t) => s + (t.creator_payout || 0) + (t.platform_cut || 0), 0);
+  var totalViews = rooms.reduce(function(s, r) { return s + (r.viewer_count || 0); }, 0);
+  var totalRevenue = transactions.reduce(function(s, t) { return s + (t.creator_payout || 0) + (t.platform_cut || 0); }, 0);
   var avgViewers = rooms.length > 0 ? (totalViews / rooms.length).toFixed(0) : 0;
-  var activeSubscriptions = subscriptions.filter(s => s.status === 'active').length;
-  var liveRooms = rooms.filter(r => r.status === 'live').length;
+  var activeSubscriptions = subscriptions.filter(function(s) { return s.status === 'active'; }).length;
+  var liveRooms = rooms.filter(function(r) { return r.status === 'live'; }).length;
 
-  var statusGroups = rooms.reduce((acc, r) => { acc[r.status] = (acc[r.status] || 0) + 1; return acc; }, {});
-  var statusPieData = Object.entries(statusGroups).map(([name, value]) => ({ name, value }));
+  var statusGroups = rooms.reduce(function(acc, r) { acc[r.status] = (acc[r.status] || 0) + 1; return acc; }, {});
+  var statusPieData = Object.entries(statusGroups).map(function([name, value]) { return ({ name, value }); });
 
-  var revenueByMonth = transactions.reduce((acc, t) => {
+  var revenueByMonth = transactions.reduce(function(acc, t) {
     var month = new Date(t.created_date).toLocaleString('default', { month: 'short', year: '2-digit' });
     acc[month] = (acc[month] || 0) + (t.creator_payout || 0) + (t.platform_cut || 0);
     return acc;
   }, {});
-  var revenueChartData = Object.entries(revenueByMonth).slice(-6).map(([month, revenue]) => ({ month, revenue }));
+  var revenueChartData = Object.entries(revenueByMonth).slice(-6).map(function([month, revenue]) { return ({ month, revenue }); });
 
-  var categoryGroups = rooms.reduce((acc, r) => {
+  var categoryGroups = rooms.reduce(function(acc, r) {
     var cat = (r.tags && r.tags[0]) || 'other';
     acc[cat] = (acc[cat] || 0) + 1;
     return acc;
   }, {});
-  var categoryData = Object.entries(categoryGroups).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, count]) => ({ name, count }));
+  var categoryData = Object.entries(categoryGroups).sort(function(a, b) { return b[1] - a[1]; }).slice(0, 6).map(function([name, count]) { return ({ name, count }); });
 
-  var topRooms = [...rooms].sort((a, b) => (b.viewer_count || 0) - (a.viewer_count || 0)).slice(0, 8).map(r => ({ name: r.title.slice(0, 20), viewers: r.viewer_count || 0 }));
+  var topRooms = [...rooms].sort(function(a, b) { return (b.viewer_count || 0); } - (a.viewer_count || 0)).slice(0, 8).map(function(r) { return ({ name: r.title.slice(0, 20), viewers: r.viewer_count || 0 }); });
 
-  var userGrowth = allUsers.reduce((acc, u) => {
+  var userGrowth = allUsers.reduce(function(acc, u) {
     var month = new Date(u.created_date).toLocaleString('default', { month: 'short', year: '2-digit' });
     acc[month] = (acc[month] || 0) + 1;
     return acc;
   }, {});
-  var userGrowthData = Object.entries(userGrowth).slice(-6).map(([month, count]) => ({ month, count }));
+  var userGrowthData = Object.entries(userGrowth).slice(-6).map(function([month, count]) { return ({ month, count }); });
 
   var isAdmin = (user && user.role) === 'admin';
-  var visibleTabs = isAdmin ? TABS : TABS.filter(t => t !== 'platform');
+  var visibleTabs = isAdmin ? TABS : TABS.filter(function(t) { return t !== 'platform'; });
 
-  var emptyState = (msg) => (
+  var emptyState = function(msg) { return (
     <div className="h-48 flex items-center justify-center text-sm" style={{ color: 'rgba(255,255,255,0.25)', ...T }}>{msg}</div>
-  );
+  ); };
 
   return (
     <div className="min-h-screen pb-10" style={{ background: BG }}>
@@ -181,13 +181,13 @@ export default function AnalyticsPage() {
 
         {/* Tab bar */}
         <div className="flex border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
-          {visibleTabs.map(tab => (
-            <button key={tab} onClick={() => setActiveTab(tab)}
+          {visibleTabs.map(function(tab) { return (
+            <button key={tab} onClick={function() { return setActiveTab(tab); }}
               className="flex-1 py-2.5 text-[11px] font-black uppercase border-b-2 transition-all capitalize"
               style={{ ...T, color: activeTab === tab ? GOLD : 'rgba(255,255,255,0.35)', borderBottomColor: activeTab === tab ? GOLD : 'transparent', background: activeTab === tab ? 'rgba(212,175,55,0.05)' : 'transparent' }}>
               {tab}
             </button>
-          ))}
+          ); })}
         </div>
 
         {/* REVENUE */}
@@ -200,8 +200,8 @@ export default function AnalyticsPage() {
                     <LineChart data={revenueChartData}>
                       <CartesianGrid strokeDasharray="3 3" {...CHART_THEME.cartesian} />
                       <XAxis dataKey="month" tick={CHART_THEME.tick} />
-                      <YAxis tick={CHART_THEME.tick} tickFormatter={v => `$${v}`} />
-                      <Tooltip {...CHART_THEME.tooltip} formatter={v => [`$${v.toFixed(2)}`, 'Revenue']} />
+                      <YAxis tick={CHART_THEME.tick} tickFormatter={function(v) { return `$${v}`; }} />
+                      <Tooltip {...CHART_THEME.tooltip} formatter={function(v) { return [`$${v.toFixed(2)}`, 'Revenue']; }} />
                       <Line type="monotone" dataKey="revenue" stroke={GOLD} strokeWidth={2} dot={{ r: 4, fill: GOLD }} />
                     </LineChart>
                   </ResponsiveContainer>
@@ -211,7 +211,7 @@ export default function AnalyticsPage() {
               <DarkCard title="Recent Transactions" desc={`Latest ${Math.min(transactions.length, 8)} payments received`}>
                 {transactions.length === 0 ? emptyState('No transactions yet') : (
                   <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-                    {transactions.slice(0, 12).map(t => (
+                    {transactions.slice(0, 12).map(function(t) { return (
                       <div key={t.id} className="flex items-center justify-between py-2 border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
                         <div>
                           <p className="text-xs font-black text-white" style={T}>{t.sender_name || 'Anonymous'}</p>
@@ -219,7 +219,7 @@ export default function AnalyticsPage() {
                         </div>
                         <span className="text-sm font-black" style={{ color: '#6DBF7E', fontFamily: 'Orbitron, monospace' }}>+${(t.amount || 0).toFixed(2)}</span>
                       </div>
-                    ))}
+                    ); })}
                   </div>
                 )}
               </DarkCard>
@@ -231,9 +231,9 @@ export default function AnalyticsPage() {
                   { status: 'active', color: '#6DBF7E', bg: 'rgba(109,191,126,0.06)' },
                   { status: 'cancelled', color: '#C0392B', bg: 'rgba(192,57,43,0.06)' },
                   { status: 'expired', color: 'rgba(255,255,255,0.35)', bg: 'rgba(255,255,255,0.03)' },
-                ].map(({ status, color, bg }) => {
-                  var count = subscriptions.filter(s => s.status === status).length;
-                  var revenue = subscriptions.filter(s => s.status === status).reduce((s, sub) => s + (sub.price || 0), 0);
+                ].map(function({ status, color, bg }) {
+                  var count = subscriptions.filter(function(s) { return s.status === status; }).length;
+                  var revenue = subscriptions.filter(function(s) { return s.status === status; }).reduce(function(s, sub) { return s + (sub.price || 0); }, 0);
                   return (
                     <div key={status} className="rounded-xl p-4" style={{ background: bg, border: `1px solid ${color}22` }}>
                       <p className="text-2xl font-black" style={{ color, fontFamily: 'Orbitron, monospace' }}>{count}</p>
@@ -270,9 +270,9 @@ export default function AnalyticsPage() {
                   <ResponsiveContainer width="100%" height={220}>
                     <PieChart>
                       <Pie data={statusPieData} dataKey="value" nameKey="name" outerRadius={80}
-                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                        label={function({ name, percent }) { return `${name} ${(percent * 100).toFixed(0)}%`; }}
                         labelLine={false} style={{ fontSize: 10, fill: 'rgba(255,255,255,0.5)' }}>
-                        {statusPieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                        {statusPieData.map(function(_, i) { return <Cell key={i} fill={COLORS[i % COLORS.length]} />; })}
                       </Pie>
                       <Tooltip {...CHART_THEME.tooltip} />
                     </PieChart>
@@ -284,7 +284,7 @@ export default function AnalyticsPage() {
             <DarkCard title="All Rooms">
               {rooms.length === 0 ? emptyState('No rooms yet') : (
                 <div className="space-y-2">
-                  {rooms.slice(0, 15).map(room => (
+                  {rooms.slice(0, 15).map(function(room) { return (
                     <div key={room.id} className="flex items-center justify-between p-3 rounded-xl"
                       style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
                       <div>
@@ -300,7 +300,7 @@ export default function AnalyticsPage() {
                         }}>{room.status}</span>
                       </div>
                     </div>
-                  ))}
+                  ); })}
                 </div>
               )}
             </DarkCard>
@@ -314,15 +314,15 @@ export default function AnalyticsPage() {
               <div className="space-y-2">
                 {[
                   { label: 'Total Messages', value: messages.length },
-                  { label: 'Unique Chatters', value: new Set(messages.map(m => m.user_id)).size },
-                  { label: 'Avg Message Length', value: `${messages.length > 0 ? Math.round(messages.reduce((s, m) => s + (m.content && m.content.length || 0), 0) / messages.length) : 0} chars` },
-                ].map(({ label, value }) => (
+                  { label: 'Unique Chatters', value: new Set(messages.map(function(m) { return m.user_id; })).size },
+                  { label: 'Avg Message Length', value: `${messages.length > 0 ? Math.round(messages.reduce(function(s, m) { return s + (m.content && m.content.length || 0); }, 0) / messages.length) : 0} chars` },
+                ].map(function({ label, value }) { return (
                   <div key={label} className="flex items-center justify-between p-3 rounded-xl"
                     style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
                     <span className="text-sm" style={{ color: 'rgba(255,255,255,0.5)', ...T }}>{label}</span>
                     <span className="font-black text-sm" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}>{value}</span>
                   </div>
-                ))}
+                ); })}
               </div>
             </DarkCard>
 
@@ -363,12 +363,12 @@ export default function AnalyticsPage() {
               <div className="space-y-2">
                 {[
                   { label: 'Total Users', value: allUsers.length, icon: Users },
-                  { label: 'Admin Users', value: allUsers.filter(u => u.role === 'admin').length, icon: Crown },
+                  { label: 'Admin Users', value: allUsers.filter(function(u) { return u.role === 'admin'; }).length, icon: Crown },
                   { label: 'Total Rooms', value: rooms.length, icon: Radio },
                   { label: 'Total Messages', value: messages.length, icon: MessageSquare },
                   { label: 'Total Transactions', value: transactions.length, icon: DollarSign },
                   { label: 'Platform Revenue', value: `$${totalRevenue.toFixed(2)}`, icon: TrendingUp },
-                ].map(({ label, value, icon: Icon }) => (
+                ].map(function({ label, value, icon: Icon }) { return (
                   <div key={label} className="flex items-center justify-between p-3 rounded-xl"
                     style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
                     <div className="flex items-center gap-2 text-sm" style={{ color: 'rgba(255,255,255,0.5)', ...T }}>
@@ -377,7 +377,7 @@ export default function AnalyticsPage() {
                     </div>
                     <span className="font-black text-sm" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}>{value}</span>
                   </div>
-                ))}
+                ); })}
               </div>
             </DarkCard>
           </div>
@@ -404,11 +404,11 @@ export default function AnalyticsPage() {
             { label: '🎬 Micro Drama',       href: 'EpisodeCreatorStudio'  },
             { label: '🎵 AI Music',          href: 'AIMusic'               },
             { label: '📤 Export Data',       href: 'DataExport'            },
-          ].map(item => (
+          ].map(function(item) { return (
             <Link key={item.href} to={createPageUrl(item.href)} style={{ textDecoration: 'none' }}>
               <span className="font-black uppercase text-[10px] px-3 py-1.5 rounded-xl" style={{ background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.2)', color: '#D4AF37', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.06em', display: 'block', cursor: 'pointer' }}>{item.label}</span>
             </Link>
-          ))}
+          ); })}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 24 }}>
           <OnlineUsersGrid compact maxVisible={8} />

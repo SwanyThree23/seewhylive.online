@@ -58,7 +58,7 @@ function reducer(state, action) {
       var newBracket = JSON.parse(JSON.stringify(state.bracket));
       var newLog = [...state.matchLog];
       for (var round of rounds) {
-        var idx = newBracket[round].findIndex(m => m.id === action.matchId);
+        var idx = newBracket[round].findIndex(function(m) { return m.id === action.matchId; });
         if (idx !== -1) {
           var match = newBracket[round][idx];
           if (action.side === 'A') match.scoreA += 1;
@@ -90,7 +90,7 @@ function MatchCard({ match, active, onClick }) {
   var hasWinner = match.winner !== null;
   return (
     <div
-      onClick={() => !match.winner && onClick(match.id)}
+      onClick={function() { return !match.winner && onClick(match.id); }}
       style={{
         background: match.live ? 'rgba(220,38,38,0.1)' : 'rgba(255,255,255,0.03)',
         border: match.live ? '1px solid rgba(220,38,38,0.4)' : active ? '1px solid rgba(212,175,55,0.4)' : '1px solid rgba(255,255,255,0.08)',
@@ -127,7 +127,7 @@ function MatchCard({ match, active, onClick }) {
 
 function findActiveMatch(bracket, id) {
   for (var round of ['quarterfinals', 'semifinals', 'finals']) {
-    var m = bracket[round].find(x => x.id === id);
+    var m = bracket[round].find(function(x) { return x.id === id; });
     if (m) return m;
   }
   return null;
@@ -140,30 +140,30 @@ export default function SVSArena() {
   var qc = useQueryClient();
   var [state, dispatch] = useReducer(reducer, initState);
   var activeMatch = findActiveMatch(state.bracket, state.activeMatch);
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
 
   // ── Fetch persisted bracket from DB ──────────────────────────────────────
   // We store each match as a PKBattle record whose creator_name = stateA,
   // challenger_name = stateB, and creator_tips/challenger_tips hold the score.
   var { data: dbMatches = [], refetch: refetchBracket } = useQuery({
     queryKey: ['svsBracket'],
-    queryFn:  () => base44.entities.PKBattle.filter({ room_id: SVS_BRACKET_ID }, '-created_date', 20),
+    queryFn:  function() { return base44.entities.PKBattle.filter({ room_id: SVS_BRACKET_ID }, '-created_date', 20); },
     refetchInterval: 30000,
   });
 
-  useEffect(() => {
-    var unsub = base44.entities.PKBattle.subscribe(e => {
+  useEffect(function() {
+    var unsub = base44.entities.PKBattle.subscribe(function(e) {
       if ((e.data && e.data.room_id) === SVS_BRACKET_ID) refetchBracket();
     });
     return unsub;
   }, [refetchBracket]);
 
   // Merge DB scores into local bracket on first load and on refetch
-  useEffect(() => {
+  useEffect(function() {
     if (!dbMatches.length) return;
     // Build a map: "stateA:stateB" → { scoreA, scoreB, winner, dbId }
     var map = {};
-    dbMatches.forEach(m => {
+    dbMatches.forEach(function(m) {
       var key = `${m.creator_name}:${m.challenger_name}`;
       map[key] = {
         scoreA: m.creator_tips    || 0,
@@ -174,8 +174,8 @@ export default function SVSArena() {
     });
 
     var hydrated = JSON.parse(JSON.stringify(INIT_BRACKET));
-    ['quarterfinals', 'semifinals', 'finals'].forEach(round => {
-      hydrated[round].forEach(match => {
+    ['quarterfinals', 'semifinals', 'finals'].forEach(function(round) {
+      hydrated[round].forEach(function(match) {
         var hit = map[`${match.stateA}:${match.stateB}`];
         if (hit) {
           match.scoreA  = hit.scoreA;
@@ -190,9 +190,9 @@ export default function SVSArena() {
 
   // ── Persist score to DB when SCORE action fires ───────────────────────────
   var scoreMutation = useMutation({
-    mutationFn: async ({ match, newScoreA, newScoreB, hasWinner }) => {
+    mutationFn: async function({ match, newScoreA, newScoreB, hasWinner }) {
       var existing = dbMatches.find(
-        m => m.creator_name === match.stateA && m.challenger_name === match.stateB
+        function(m) { return m.creator_name === match.stateA && m.challenger_name === match.stateB; }
       );
       var payload = {
         creator_tips:    newScoreA,
@@ -209,11 +209,11 @@ export default function SVSArena() {
         ...payload,
       });
     },
-    onSuccess: () => qc.invalidateQueries(['svsBracket']),
+    onSuccess: function() { return qc.invalidateQueries(['svsBracket']); },
   });
 
   // Wrap dispatch to intercept SCORE actions
-  var dispatchWithSync = useCallback((action) => {
+  var dispatchWithSync = useCallback(function(action) {
     dispatch(action);
     if (action.type !== 'SCORE') return;
 
@@ -228,7 +228,7 @@ export default function SVSArena() {
 
   var { data: rawBattles = [] } = useQuery({
     queryKey: ['svsLiveBattles'],
-    queryFn: () => base44.entities.PKBattle.filter({ status: 'live' }, '-created_date', 10),
+    queryFn: function() { return base44.entities.PKBattle.filter({ status: 'live' }, '-created_date', 10); },
     refetchInterval: 15000,
   });
   var liveBattles = rawBattles;
@@ -253,12 +253,12 @@ export default function SVSArena() {
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid rgba(255,255,255,0.08)', background: 'rgba(0,0,0,0.3)', padding: '0 16px' }}>
-        {['bracket', 'scoring', 'rosters', 'history'].map(tab => (
-          <button key={tab} onClick={() => dispatch({ type: 'SET_TAB', payload: tab })}
+        {['bracket', 'scoring', 'rosters', 'history'].map(function(tab) { return (
+          <button key={tab} onClick={function() { return dispatch({ type: 'SET_TAB', payload: tab }); }}
             style={{ padding: '11px 16px', background: 'none', border: 'none', borderBottom: state.tab === tab ? '2px solid #d4af37' : '2px solid transparent', color: state.tab === tab ? '#d4af37' : 'rgba(255,255,255,0.4)', fontSize: 13, fontWeight: 900, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
             {tab === 'bracket' ? '🏆 Bracket' : tab === 'scoring' ? '⚡ Live Scoring' : tab === 'rosters' ? '👥 Rosters' : '📜 History'}
           </button>
-        ))}
+        ); })}
       </div>
 
       <div style={{ maxWidth: 1000, margin: '0 auto', padding: '20px 16px' }}>
@@ -270,16 +270,16 @@ export default function SVSArena() {
               { label: 'QUARTERFINALS', key: 'quarterfinals' },
               { label: 'SEMIFINALS', key: 'semifinals' },
               { label: 'FINALS', key: 'finals' },
-            ].map(round => (
+            ].map(function(round) { return (
               <div key={round.key}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: round.key === 'finals' ? '#d4af37' : 'rgba(255,255,255,0.4)', letterSpacing: '0.15em', marginBottom: 10, fontFamily: 'Barlow Condensed, sans-serif' }}>{round.label}</div>
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                  {state.bracket[round.key].map(match => (
-                    <MatchCard key={match.id} match={match} active={state.activeMatch === match.id} onClick={id => dispatch({ type: 'SET_ACTIVE', payload: id })} />
-                  ))}
+                  {state.bracket[round.key].map(function(match) { return (
+                    <MatchCard key={match.id} match={match} active={state.activeMatch === match.id} onClick={function(id) { return dispatch({ type: 'SET_ACTIVE', payload: id }); }} />
+                  ); })}
                 </div>
               </div>
-            ))}
+            ); })}
           </div>
         )}
 
@@ -291,12 +291,12 @@ export default function SVSArena() {
               <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 14 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.12em', marginBottom: 10, fontFamily: 'Barlow Condensed, sans-serif' }}>SELECT MATCH</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {[...state.bracket.quarterfinals, ...state.bracket.semifinals, ...state.bracket.finals].map(m => (
-                    <button key={m.id} onClick={() => dispatch({ type: 'SET_ACTIVE', payload: m.id })}
+                  {[...state.bracket.quarterfinals, ...state.bracket.semifinals, ...state.bracket.finals].map(function(m) { return (
+                    <button key={m.id} onClick={function() { return dispatch({ type: 'SET_ACTIVE', payload: m.id }); }}
                       style={{ padding: '5px 12px', borderRadius: 8, border: state.activeMatch === m.id ? '1px solid #d4af37' : '1px solid rgba(255,255,255,0.1)', background: state.activeMatch === m.id ? 'rgba(212,175,55,0.12)' : 'rgba(255,255,255,0.04)', color: state.activeMatch === m.id ? '#d4af37' : 'rgba(255,255,255,0.5)', fontSize: 11, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>
                       {m.stateA} vs {m.stateB}
                     </button>
-                  ))}
+                  ); })}
                 </div>
               </div>
 
@@ -311,7 +311,7 @@ export default function SVSArena() {
                     <div style={{ textAlign: 'center' }}>
                       <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', fontFamily: 'Barlow Condensed, sans-serif', marginBottom: 8 }}>{activeMatch.stateA}</div>
                       <div style={{ fontSize: 72, fontWeight: 900, color: '#4A90D9', fontFamily: 'Barlow Condensed, sans-serif', lineHeight: 1 }}>{activeMatch.scoreA}</div>
-                      <button onClick={() => dispatchWithSync({ type: 'SCORE', matchId: activeMatch.id, side: 'A' })}
+                      <button onClick={function() { return dispatchWithSync({ type: 'SCORE', matchId: activeMatch.id, side: 'A' }); }}
                         style={{ marginTop: 12, padding: '10px 24px', background: 'rgba(74,144,217,0.2)', border: '1px solid rgba(74,144,217,0.4)', borderRadius: 8, color: '#4A90D9', fontWeight: 900, fontSize: 15, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Plus size={14} /> +1 POINT
                       </button>
@@ -323,7 +323,7 @@ export default function SVSArena() {
                     <div style={{ textAlign: 'center' }}>
                       <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', fontFamily: 'Barlow Condensed, sans-serif', marginBottom: 8 }}>{activeMatch.stateB}</div>
                       <div style={{ fontSize: 72, fontWeight: 900, color: '#C4170C', fontFamily: 'Barlow Condensed, sans-serif', lineHeight: 1 }}>{activeMatch.scoreB}</div>
-                      <button onClick={() => dispatchWithSync({ type: 'SCORE', matchId: activeMatch.id, side: 'B' })}
+                      <button onClick={function() { return dispatchWithSync({ type: 'SCORE', matchId: activeMatch.id, side: 'B' }); }}
                         style={{ marginTop: 12, padding: '10px 24px', background: 'rgba(196,23,12,0.2)', border: '1px solid rgba(196,23,12,0.4)', borderRadius: 8, color: '#ef4444', fontWeight: 900, fontSize: 15, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Plus size={14} /> +1 POINT
                       </button>
@@ -347,13 +347,13 @@ export default function SVSArena() {
               <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {state.matchLog.length === 0 ? (
                   <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.2)', fontSize: 12, marginTop: 20, fontFamily: 'Barlow Condensed, sans-serif' }}>No events yet</div>
-                ) : state.matchLog.map(log => (
+                ) : state.matchLog.map(function(log) { return (
                   <div key={log.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                     <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', fontFamily: 'Barlow Condensed, sans-serif', flexShrink: 0 }}>{log.ts}</span>
                     <span style={{ fontSize: 12, color: '#fff', flex: 1 }}>{log.text}</span>
                     <span style={{ fontSize: 11, color: '#d4af37', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700, flexShrink: 0 }}>{log.scoreA}—{log.scoreB}</span>
                   </div>
-                ))}
+                ); })}
               </div>
             </div>
           </div>
@@ -377,7 +377,7 @@ export default function SVSArena() {
                 No championship history yet — results will be recorded here after each season.
               </div>
             )}
-            {HISTORY.map(h => (
+            {HISTORY.map(function(h) { return (
               <div key={h.year} style={{ background: 'rgba(212,175,55,0.06)', border: '1px solid rgba(212,175,55,0.2)', borderRadius: 14, padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
                 <div style={{ textAlign: 'center', minWidth: 60 }}>
                   <div style={{ fontSize: 28, fontWeight: 900, color: '#d4af37', fontFamily: 'Barlow Condensed, sans-serif', lineHeight: 1 }}>{h.year}</div>
@@ -395,7 +395,7 @@ export default function SVSArena() {
                   <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>PEAK VIEWERS</div>
                 </div>
               </div>
-            ))}
+            ); })}
           </div>
         )}
       </div>

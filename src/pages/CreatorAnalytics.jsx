@@ -83,16 +83,16 @@ var TOOLTIP_STYLE = { background: 'rgba(7,5,10,0.95)', border: '1px solid rgba(2
 
 export default function CreatorAnalytics() {
   var [state, dispatch] = useReducer(reducer, initState);
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
 
-  var totalGross = MONTHLY_REVENUE.reduce((s, r) => s + r.gross, 0);
+  var totalGross = MONTHLY_REVENUE.reduce(function(s, r) { return s + r.gross; }, 0);
   var creatorTotal = creatorCut(totalGross);
   var feeTotal = platformFee(totalGross);
 
@@ -108,23 +108,23 @@ export default function CreatorAnalytics() {
           <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>SeeWhy LIVE · 90% Creator Split</div>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
-          {RANGES.map(r => (
-            <button key={r} onClick={() => dispatch({ type: 'SET_RANGE', payload: r })}
+          {RANGES.map(function(r) { return (
+            <button key={r} onClick={function() { return dispatch({ type: 'SET_RANGE', payload: r }); }}
               style={{ padding: '5px 12px', borderRadius: 8, border: state.range === r ? '1px solid #d4af37' : '1px solid rgba(255,255,255,0.12)', background: state.range === r ? 'rgba(212,175,55,0.15)' : 'rgba(255,255,255,0.04)', color: state.range === r ? '#d4af37' : 'rgba(255,255,255,0.5)', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif' }}>
               {r}
             </button>
-          ))}
+          ); })}
         </div>
       </div>
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid rgba(255,255,255,0.08)', background: 'rgba(0,0,0,0.3)', padding: '0 16px', overflowX: 'auto' }}>
-        {TABS.map(tab => (
-          <button key={tab} onClick={() => dispatch({ type: 'SET_TAB', payload: tab })}
+        {TABS.map(function(tab) { return (
+          <button key={tab} onClick={function() { return dispatch({ type: 'SET_TAB', payload: tab }); }}
             style={{ padding: '11px 16px', background: 'none', border: 'none', borderBottom: state.tab === tab ? '2px solid #d4af37' : '2px solid transparent', color: state.tab === tab ? '#d4af37' : 'rgba(255,255,255,0.4)', fontSize: 13, fontWeight: 900, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
             {tab}
           </button>
-        ))}
+        ); })}
       </div>
 
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '20px 16px' }}>
@@ -147,7 +147,7 @@ export default function CreatorAnalytics() {
                   <BarChart data={MONTHLY_REVENUE}>
                     <XAxis dataKey="month" tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 11 }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} formatter={v => ['$' + v, 'Gross']} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} formatter={function(v) { return ['$' + v, 'Gross']; }} />
                     <Bar dataKey="gross" fill="#d4af37" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -157,19 +157,19 @@ export default function CreatorAnalytics() {
                 <ResponsiveContainer width="100%" height={140}>
                   <PieChart>
                     <Pie data={TRAFFIC_SOURCES} dataKey="value" cx="50%" cy="50%" outerRadius={60} innerRadius={30}>
-                      {TRAFFIC_SOURCES.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                      {TRAFFIC_SOURCES.map(function(entry, i) { return <Cell key={i} fill={entry.color} />; })}
                     </Pie>
-                    <Tooltip contentStyle={TOOLTIP_STYLE} formatter={v => [v + '%', 'Share']} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} formatter={function(v) { return [v + '%', 'Share']; }} />
                   </PieChart>
                 </ResponsiveContainer>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {TRAFFIC_SOURCES.map(s => (
+                  {TRAFFIC_SOURCES.map(function(s) { return (
                     <div key={s.name} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <div style={{ width: 8, height: 8, borderRadius: '50%', background: s.color, flexShrink: 0 }} />
                       <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', fontFamily: 'Barlow Condensed, sans-serif' }}>{s.name}</span>
                       <span style={{ marginLeft: 'auto', fontSize: 11, color: s.color, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700 }}>{s.value}%</span>
                     </div>
-                  ))}
+                  ); })}
                 </div>
               </div>
             </div>
@@ -190,12 +190,12 @@ export default function CreatorAnalytics() {
             <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 16 }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.12em', marginBottom: 12, fontFamily: 'Barlow Condensed, sans-serif' }}>REVENUE BY SOURCE</div>
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-                {[{ label: 'Gems', value: '$4,820', color: '#d4af37' }, { label: 'Subscriptions', value: '$3,140', color: '#C0392B' }, { label: 'PPV', value: '$2,090', color: '#D4854A' }, { label: 'Tips', value: '$1,690', color: '#D4854A' }].map(s => (
+                {[{ label: 'Gems', value: '$4,820', color: '#d4af37' }, { label: 'Subscriptions', value: '$3,140', color: '#C0392B' }, { label: 'PPV', value: '$2,090', color: '#D4854A' }, { label: 'Tips', value: '$1,690', color: '#D4854A' }].map(function(s) { return (
                   <div key={s.label} style={{ flex: 1, minWidth: 100, padding: '12px', background: 'rgba(255,255,255,0.03)', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
                     <div style={{ fontSize: 20, fontWeight: 900, color: s.color, fontFamily: 'Barlow Condensed, sans-serif' }}>{s.value}</div>
                     <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: 'Barlow Condensed, sans-serif' }}>{s.label}</div>
                   </div>
-                ))}
+                ); })}
               </div>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={MONTHLY_REVENUE}>
@@ -238,8 +238,8 @@ export default function CreatorAnalytics() {
               <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 16 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.4)', letterSpacing: '0.12em', marginBottom: 12, fontFamily: 'Barlow Condensed, sans-serif' }}>GEM BREAKDOWN</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {GEM_TYPES.map(gem => {
-                    var total = GEM_TYPES.reduce((s, g) => s + g.value, 0);
+                  {GEM_TYPES.map(function(gem) {
+                    var total = GEM_TYPES.reduce(function(s, g) { return s + g.value; }, 0);
                     var pct = Math.round((gem.value / total) * 100);
                     return (
                       <div key={gem.name}>
@@ -298,7 +298,7 @@ export default function CreatorAnalytics() {
                   </defs>
                   <XAxis dataKey="min" tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 11 }} axisLine={false} tickLine={false} label={{ value: 'minutes', position: 'insideBottom', fill: 'rgba(255,255,255,0.3)', fontSize: 10, dy: 6 }} />
                   <YAxis tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} axisLine={false} tickLine={false} unit="%" />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} formatter={v => [v + '%', 'Retention']} />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} formatter={function(v) { return [v + '%', 'Retention']; }} />
                   <Area type="monotone" dataKey="pct" stroke="#D4854A" fill="url(#retGrad)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>

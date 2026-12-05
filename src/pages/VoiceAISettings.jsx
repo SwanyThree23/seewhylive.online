@@ -48,7 +48,7 @@ function load() {
 
 function Toggle({ value, onChange }) {
   return (
-    <button onClick={() => onChange(!value)} style={{
+    <button onClick={function() { return onChange(!value); }} style={{
       width: 48, height: 26, borderRadius: 13, border: 'none', cursor: 'pointer',
       background: value ? GOLD : 'rgba(255,255,255,0.12)',
       position: 'relative', transition: 'background 0.2s', flexShrink: 0,
@@ -63,17 +63,17 @@ function Toggle({ value, onChange }) {
 }
 
 export default function VoiceAISettings() {
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['activeRoom', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var { data: userCommunity } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: () => base44.entities.Community.filter({ owner_id: (user && user.id) }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
   });
   var userCommunityId = (userCommunity && userCommunity.id) || null;
@@ -81,14 +81,14 @@ export default function VoiceAISettings() {
   var [saved, setSaved] = useState(false);
   var [showZEGOSettings, setShowZEGOSettings] = useState(false);
 
-  var update = useCallback((key, val) => {
-    setVs(prev => {
+  var update = useCallback(function(key, val) {
+    setVs(function(prev) {
       var next = { ...prev, [key]: val };
       localStorage.setItem(LS_KEY, JSON.stringify(next));
       return next;
     });
     setSaved(true);
-    setTimeout(() => setSaved(false), 1500);
+    setTimeout(function() { return setSaved(false); }, 1500);
   }, []);
 
   function testVoice() {
@@ -96,11 +96,11 @@ export default function VoiceAISettings() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ input: "SeeWhy LIVE — Voice AI ready. Let's go!", voice: vs.voice, speed: vs.speed }),
-    }).then(r => r.blob()).then(b => {
+    }).then(function(r) { return r.blob(); }).then(function(b) {
       var a = new Audio(URL.createObjectURL(b));
       a.volume = vs.volume;
       a.play();
-    }).catch(() => {});
+    }).catch(function() {});
   }
 
   return (
@@ -140,7 +140,7 @@ export default function VoiceAISettings() {
               <div style={{ ...T, fontSize: 15, fontWeight: 700, color: TEXT }}>Voice AI Enabled</div>
               <div style={{ ...MONO, fontSize: 10, color: TEXTM, marginTop: 2 }}>All AI personas speak out loud</div>
             </div>
-            <Toggle value={vs.enabled} onChange={v => update('enabled', v)} />
+            <Toggle value={vs.enabled} onChange={function(v) { return update('enabled', v); }} />
           </div>
           <div style={{ height: 1, background: `rgba(255,255,255,0.05)` }} />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -148,7 +148,7 @@ export default function VoiceAISettings() {
               <div style={{ ...T, fontSize: 15, fontWeight: 700, color: TEXT }}>Auto-Speak Replies</div>
               <div style={{ ...MONO, fontSize: 10, color: TEXTM, marginTop: 2 }}>Speak every AI response automatically</div>
             </div>
-            <Toggle value={vs.autoSpeak} onChange={v => update('autoSpeak', v)} />
+            <Toggle value={vs.autoSpeak} onChange={function(v) { return update('autoSpeak', v); }} />
           </div>
         </div>
 
@@ -156,11 +156,11 @@ export default function VoiceAISettings() {
         <div style={{ background: BG3, borderRadius: 16, border: `1px solid ${SLATE}`, padding: '16px 18px' }}>
           <div style={{ ...MONO, fontSize: 9, color: TEXTM, letterSpacing: '0.12em', marginBottom: 12 }}>SELECT VOICE</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {VOICES.map(v => (
+            {VOICES.map(function(v) { return (
               <motion.button
                 key={v.id}
                 whileTap={{ scale: 0.97 }}
-                onClick={() => update('voice', v.id)}
+                onClick={function() { return update('voice', v.id); }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px',
                   borderRadius: 12, border: `1px solid ${vs.voice === v.id ? GOLD + '88' : 'rgba(255,255,255,0.07)'}`,
@@ -174,7 +174,7 @@ export default function VoiceAISettings() {
                   <div style={{ ...MONO, fontSize: 10, color: TEXTM, marginTop: 1 }}>{v.desc}</div>
                 </div>
               </motion.button>
-            ))}
+            ); })}
           </div>
         </div>
 
@@ -188,7 +188,7 @@ export default function VoiceAISettings() {
             </div>
             <input
               type="range" min={0} max={1} step={0.05} value={vs.volume}
-              onChange={e => update('volume', parseFloat(e.target.value))}
+              onChange={function(e) { return update('volume', parseFloat(e.target.value)); }}
               style={{ width: '100%', accentColor: GOLD }}
             />
           </div>
@@ -199,7 +199,7 @@ export default function VoiceAISettings() {
             </div>
             <input
               type="range" min={0.5} max={2.0} step={0.1} value={vs.speed}
-              onChange={e => update('speed', parseFloat(e.target.value))}
+              onChange={function(e) { return update('speed', parseFloat(e.target.value)); }}
               style={{ width: '100%', accentColor: GOLD }}
             />
           </div>
@@ -232,13 +232,13 @@ export default function VoiceAISettings() {
             { to: createPageUrl('JoyceAI'),  label: '🤖 Joyce AI',  color: 'rgba(212,175,55,0.12)', border: 'rgba(212,175,55,0.25)', text: GOLD },
             { to: createPageUrl('AuraAI'),   label: '✨ Aura AI',   color: 'rgba(212,175,55,0.08)', border: 'rgba(212,175,55,0.2)',  text: GOLD },
             { to: createPageUrl('SwanyBotPage'), label: '🎮 SwanyBot', color: 'rgba(204,119,85,0.1)', border: 'rgba(204,119,85,0.25)', text: '#CC7755' },
-          ].map(item => (
+          ].map(function(item) { return (
             <Link key={item.to} to={item.to} style={{ textDecoration: 'none' }}>
               <button style={{ ...T, padding: '7px 16px', borderRadius: PILL, border: `1px solid ${item.border}`, background: item.color, color: item.text, cursor: 'pointer', fontSize: 12, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
                 {item.label}
               </button>
             </Link>
-          ))}
+          ); })}
         </div>
 
         <div style={{ ...MONO, fontSize: 9, color: TEXTM, textAlign: 'center', paddingBottom: 24 }}>
@@ -246,7 +246,7 @@ export default function VoiceAISettings() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 20 }}>
-          <ZEGOSettingsDrawer isOpen={showZEGOSettings} onClose={() => setShowZEGOSettings(false)} roomId={activeRoomId} />
+          <ZEGOSettingsDrawer isOpen={showZEGOSettings} onClose={function() { return setShowZEGOSettings(false); }} roomId={activeRoomId} />
           {/* Creator Studios */}
           <div style={{ margin: '0 0 16px', padding: 16, borderRadius: 16, border: '1px solid rgba(123,45,139,0.22)', background: 'rgba(13,6,24,0.5)' }}>
             <p style={{ fontSize: 11, fontWeight: 900, fontFamily: 'Barlow Condensed, sans-serif', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(176,102,204,0.7)', marginBottom: 12 }}>Creator Studios</p>
@@ -273,8 +273,8 @@ export default function VoiceAISettings() {
               </div>
             </Link>
           </div>
-          <BackgroundCustomizer onBackgroundChange={() => {}} />
-          <AIPersonaCustomizer roomId={activeRoomId} sessionId={activeRoomId} onCustomized={() => {}} />
+          <BackgroundCustomizer onBackgroundChange={function() {}} />
+          <AIPersonaCustomizer roomId={activeRoomId} sessionId={activeRoomId} onCustomized={function() {}} />
           <AIStreamSummary roomId={activeRoomId} isHost={true} streamTitle="" viewerCount={0} elapsedSeconds={0} />
           <AuraEmotionDisplay roomId={activeRoomId} sessionId={activeRoomId} />
           <ContentRecommendations />

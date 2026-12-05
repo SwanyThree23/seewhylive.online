@@ -64,13 +64,13 @@ function LayoutPreview({ id }) {
     marginBottom: '12px',
   };
 
-  var r = (style) => (
+  var r = function(style) { return (
     <div style={{
       position: 'absolute',
       borderRadius: '4px',
       ...style,
     }} />
-  );
+  ); };
 
   var previews = {
     single: (
@@ -172,7 +172,7 @@ function PresetCard({ preset, isActive, onApply }) {
 
       <motion.button
         whileTap={{ scale: 0.96 }}
-        onClick={() => onApply(preset)}
+        onClick={function() { return onApply(preset); }}
         style={{
           ...T,
           width: '100%',
@@ -232,7 +232,7 @@ function CustomCard({ tpl, isActive, onApply, onEdit, onDelete }) {
         </div>
         <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
           <button
-            onClick={() => onEdit(tpl)}
+            onClick={function() { return onEdit(tpl); }}
             style={{
               width: '26px', height: '26px', borderRadius: '6px',
               background: 'rgba(255,255,255,0.05)', border: 'none', cursor: 'pointer',
@@ -242,7 +242,7 @@ function CustomCard({ tpl, isActive, onApply, onEdit, onDelete }) {
             <Edit3 size={12} color='rgba(255,255,255,0.5)' />
           </button>
           <button
-            onClick={() => onDelete(tpl)}
+            onClick={function() { return onDelete(tpl); }}
             style={{
               width: '26px', height: '26px', borderRadius: '6px',
               background: 'rgba(255,50,50,0.08)', border: 'none', cursor: 'pointer',
@@ -256,7 +256,7 @@ function CustomCard({ tpl, isActive, onApply, onEdit, onDelete }) {
 
       <motion.button
         whileTap={{ scale: 0.96 }}
-        onClick={() => onApply(tpl)}
+        onClick={function() { return onApply(tpl); }}
         style={{
           ...T,
           width: '100%',
@@ -289,14 +289,13 @@ function CreateForm({ userId, onSuccess }) {
   var [selectedBase, setBase] = useState('single');
 
   var { mutate: save, isPending } = useMutation({
-    mutationFn: () =>
-      base44.entities.SceneTemplate.create({
+    mutationFn: function() { return base44.entities.SceneTemplate.create({
         creator_id:  userId,
         name:        name.trim(),
         description: description.trim(),
         layout_type: selectedBase,
-      }),
-    onSuccess: (template) => {
+      }); },
+    onSuccess: function(template) {
       toast.success('Template saved!');
       qc.invalidateQueries({ queryKey: ['scene-templates', userId] });
       setName('');
@@ -307,11 +306,11 @@ function CreateForm({ userId, onSuccess }) {
           user_id: userId,
           type: 'milestone',
           title: `Created scene template: ${(template && template.name) || 'Scene Template'}`,
-        }).catch(() => {});
+        }).catch(function() {});
       }
       if (onSuccess) onSuccess();
     },
-    onError: (err) => {
+    onError: function(err) {
       toast.error((err && err.message) || 'Failed to save template');
     },
   });
@@ -337,7 +336,7 @@ function CreateForm({ userId, onSuccess }) {
         </label>
         <input
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={function(e) { return setName(e.target.value); }}
           placeholder="e.g. My Sports Layout"
           style={inputStyle}
         />
@@ -349,7 +348,7 @@ function CreateForm({ userId, onSuccess }) {
         </label>
         <input
           value={description}
-          onChange={(e) => setDesc(e.target.value)}
+          onChange={function(e) { return setDesc(e.target.value); }}
           placeholder="Short description (optional)"
           style={inputStyle}
         />
@@ -360,10 +359,10 @@ function CreateForm({ userId, onSuccess }) {
           Base Layout
         </label>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-          {PRESETS.map((p) => (
+          {PRESETS.map(function(p) { return (
             <button
               key={p.id}
-              onClick={() => setBase(p.id)}
+              onClick={function() { return setBase(p.id); }}
               style={{
                 ...T,
                 padding: '5px 12px',
@@ -379,13 +378,13 @@ function CreateForm({ userId, onSuccess }) {
             >
               {p.name}
             </button>
-          ))}
+          ); })}
         </div>
       </div>
 
       <motion.button
         whileTap={{ scale: 0.97 }}
-        onClick={() => name.trim() && save()}
+        onClick={function() { return name.trim() && save(); }}
         disabled={!name.trim() || isPending}
         style={{
           ...T,
@@ -461,7 +460,7 @@ function EditModal({ tpl, onClose, onSave, isSaving }) {
           width: '100%',
           maxWidth: '380px',
         }}
-        onClick={e => e.stopPropagation()}
+        onClick={function(e) { return e.stopPropagation(); }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
           <span style={{ ...T, fontSize: '18px', fontWeight: 800, color: GOLD }}>Edit Template</span>
@@ -473,18 +472,18 @@ function EditModal({ tpl, onClose, onSave, isSaving }) {
             <label style={{ ...T, fontSize: '11px', color: 'rgba(255,255,255,0.45)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '5px' }}>
               Name
             </label>
-            <input value={name} onChange={e => setName(e.target.value)} style={inputStyle} maxLength={80} />
+            <input value={name} onChange={function(e) { return setName(e.target.value); }} style={inputStyle} maxLength={80} />
           </div>
           <div>
             <label style={{ ...T, fontSize: '11px', color: 'rgba(255,255,255,0.45)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '5px' }}>
               Description
             </label>
-            <input value={desc} onChange={e => setDesc(e.target.value)} placeholder="Short description (optional)" style={inputStyle} maxLength={160} />
+            <input value={desc} onChange={function(e) { return setDesc(e.target.value); }} placeholder="Short description (optional)" style={inputStyle} maxLength={160} />
           </div>
           <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
             <motion.button
               whileTap={{ scale: 0.97 }}
-              onClick={() => onSave({ name: name.trim(), description: desc.trim() })}
+              onClick={function() { return onSave({ name: name.trim(), description: desc.trim() }); }}
               disabled={!name.trim() || isSaving}
               style={{
                 ...T, flex: 1, padding: '10px 0', borderRadius: '10px', border: 'none',
@@ -516,10 +515,10 @@ export default function SceneTemplates() {
   var [showCreate, setShowCreate]         = useState(false);
   var [editingTpl, setEditingTpl]         = useState(null);
 
-  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
+  var { data: user } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); }});
   var { data: activeRoom } = useQuery({
     queryKey: ['scenetemplates-active-room', (user && user.id)],
-    queryFn: () => base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(r => r[0] || null),
+    queryFn: function() { return base44.entities.Room.filter({ host_id: user.id, status: 'live' }).then(function(r) { return r[0] || null; }); },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
@@ -528,27 +527,27 @@ export default function SceneTemplates() {
 
   var { data: customTemplates = [], isLoading: loadingCustom } = useQuery({
     queryKey: ['scene-templates', (user && user.id)],
-    queryFn:  () => base44.entities.SceneTemplate.filter({ creator_id: user.id }),
+    queryFn:  function() { return base44.entities.SceneTemplate.filter({ creator_id: user.id }); },
     enabled:  !!(user && user.id),
   });
 
   var { mutate: deleteTemplate } = useMutation({
-    mutationFn: (tpl) => base44.entities.SceneTemplate.delete(tpl.id),
-    onSuccess: () => {
+    mutationFn: function(tpl) { return base44.entities.SceneTemplate.delete(tpl.id); },
+    onSuccess: function() {
       toast.success('Template deleted');
       qc.invalidateQueries({ queryKey: ['scene-templates', (user && user.id)] });
     },
-    onError: () => toast.error('Failed to delete template'),
+    onError: function() { return toast.error('Failed to delete template'); },
   });
 
   var { mutate: updateTemplate, isPending: isUpdating } = useMutation({
-    mutationFn: ({ id, ...fields }) => base44.entities.SceneTemplate.update(id, fields),
-    onSuccess: () => {
+    mutationFn: function({ id, ...fields }) { return base44.entities.SceneTemplate.update(id, fields); },
+    onSuccess: function() {
       toast.success('Template updated');
       qc.invalidateQueries(['scene-templates', (user && user.id)]);
       setEditingTpl(null);
     },
-    onError: () => toast.error('Failed to update template'),
+    onError: function() { return toast.error('Failed to update template'); },
   });
 
   function handleApply(item) {
@@ -572,8 +571,8 @@ export default function SceneTemplates() {
           <EditModal
             tpl={editingTpl}
             isSaving={isUpdating}
-            onClose={() => setEditingTpl(null)}
-            onSave={(fields) => updateTemplate({ id: editingTpl.id, ...fields })}
+            onClose={function() { return setEditingTpl(null); }}
+            onSave={function(fields) { return updateTemplate({ id: editingTpl.id, ...fields }); }}
           />
         )}
       </AnimatePresence>
@@ -605,7 +604,7 @@ export default function SceneTemplates() {
 
         <motion.button
           whileTap={{ scale: 0.95 }}
-          onClick={() => setShowCreate((v) => !v)}
+          onClick={function() { return setShowCreate(function(v) { return !v; }); }}
           style={{
             ...T,
             display: 'flex', alignItems: 'center', gap: '6px',
@@ -645,14 +644,14 @@ export default function SceneTemplates() {
             gridTemplateColumns: 'repeat(2, 1fr)',
             gap: '12px',
           }}>
-            {PRESETS.map((preset) => (
+            {PRESETS.map(function(preset) { return (
               <PresetCard
                 key={preset.id}
                 preset={preset}
                 isActive={activeTemplate === preset.id}
                 onApply={handleApply}
               />
-            ))}
+            ); })}
           </div>
         </div>
 
@@ -703,7 +702,7 @@ export default function SceneTemplates() {
               gridTemplateColumns: 'repeat(2, 1fr)',
               gap: '12px',
             }}>
-              {customTemplates.map((tpl) => (
+              {customTemplates.map(function(tpl) { return (
                 <CustomCard
                   key={tpl.id}
                   tpl={tpl}
@@ -712,7 +711,7 @@ export default function SceneTemplates() {
                   onEdit={handleEdit}
                   onDelete={handleDelete}
                 />
-              ))}
+              ); })}
             </div>
           )}
         </div>
@@ -720,7 +719,7 @@ export default function SceneTemplates() {
         {/* ── Create Template (collapsible) ─────────────────────────────────── */}
         <div>
           <button
-            onClick={() => setShowCreate((v) => !v)}
+            onClick={function() { return setShowCreate(function(v) { return !v; }); }}
             style={{
               ...T,
               width: '100%',
@@ -770,7 +769,7 @@ export default function SceneTemplates() {
                 }}>
                   <CreateForm
                     userId={(user && user.id)}
-                    onSuccess={() => setShowCreate(false)}
+                    onSuccess={function() { return setShowCreate(false); }}
                   />
                 </div>
               </motion.div>
