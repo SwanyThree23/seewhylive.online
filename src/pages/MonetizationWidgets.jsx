@@ -67,7 +67,11 @@ export default function MonetizationWidgets() {
 
   var myRoomsQ = useQuery({
     queryKey: ['my-live-rooms', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
     enabled: !!user,
   });
   var myRooms = myRoomsQ.data || [];

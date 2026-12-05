@@ -553,10 +553,10 @@ export default function MonetizationPage() {
 
   var roomQuery = useQuery({
     queryKey: ['userRoom', (user && user.id)],
-    queryFn: async function() {
-      if (!(user && user.id)) return null;
-      var rooms = await Promise.resolve([]);
-      return (rooms && rooms[0]);
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? (d[0] || null) : (d && d.streams ? (d.streams[0] || null) : null); });
     },
     enabled: !!(user && user.id),
   });
@@ -564,7 +564,11 @@ export default function MonetizationPage() {
 
   var transactionsQuery = useQuery({
     queryKey: ['userEarnings', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return (d && d.recentEarnings) ? d.recentEarnings : []; });
+    },
     enabled: !!(user && user.id),
   });
   var transactions = transactionsQuery.data || [];
@@ -578,7 +582,11 @@ export default function MonetizationPage() {
 
   var tipsQuery = useQuery({
     queryKey: ['creatorTips', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return (d && d.recentEarnings) ? d.recentEarnings : []; });
+    },
     enabled: !!(user && user.id),
   });
   var tips = tipsQuery.data || [];
