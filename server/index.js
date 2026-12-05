@@ -2125,6 +2125,15 @@ app.get('/api/schedule/public', function(req, res) {
   } catch(e) { return res.status(500).json({ error: 'Server error' }); }
 });
 
+// GET /api/schedule/my-rsvps  — returns event IDs the current user has RSVP'd to
+app.get('/api/schedule/my-rsvps', requireAuth, function(req, res) {
+  try {
+    var rows = db.prepare('SELECT schedule_id FROM schedule_rsvps WHERE user_id = ?').all(req.user.id);
+    var ids = rows.map(function(r) { return r.schedule_id; });
+    return res.json({ rsvps: ids });
+  } catch(e) { return res.status(500).json({ error: 'Server error' }); }
+});
+
 // GET /api/state-rankings  — public, returns current state rankings
 app.get('/api/state-rankings', function(req, res) {
   try {

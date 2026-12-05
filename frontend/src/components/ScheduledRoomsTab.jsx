@@ -40,19 +40,31 @@ export default function ScheduledRoomsTab({ addToast }) {
 
   function load() {
     setLoading(true);
-    fetch('/api/schedule/public')
-      .then(function(r) { return r.ok ? r.json() : null; })
-      .then(function(d) {
-        if (!d) return;
-        var evts = d.events || [];
+    var tok = localStorage.getItem('sw_token') || '';
+    var eventsP = fetch('/api/schedule/public')
+      .then(function(r) { return r.ok ? r.json() : { events: [] }; })
+      .then(function(d) { return (d && d.events) || []; })
+      .catch(function() { return []; });
+    var rsvpsP = tok
+      ? fetch('/api/schedule/my-rsvps', { headers: { 'Authorization': 'Bearer ' + tok } })
+          .then(function(r) { return r.ok ? r.json() : { rsvps: [] }; })
+          .then(function(d) { return (d && d.rsvps) || []; })
+          .catch(function() { return []; })
+      : Promise.resolve([]);
+    Promise.all([eventsP, rsvpsP])
+      .then(function(results) {
+        var evts    = results[0];
+        var rsvpIds = results[1];
         setEvents(evts);
-        // check which ones we've RSVPd — use a simple per-event check stored in localStorage
+        var map = {};
+        rsvpIds.forEach(function(id) { map[id] = true; });
+        // Also merge any offline localStorage RSVPs (new ones not yet synced)
         try {
           var stored = JSON.parse(localStorage.getItem('sw_rsvps') || '{}');
-          setRsvpd(stored);
+          Object.assign(map, stored);
         } catch(_) {}
+        setRsvpd(map);
       })
-      .catch(function() {})
       .finally(function() { setLoading(false); });
   }
 
