@@ -71,17 +71,19 @@ export default function CommunitiesPage() {
 
   var { data: allCommunities = [], isLoading } = useQuery({
     queryKey: ['communities', selectedCategory],
-    queryFn: async function() {
-      if (selectedCategory === 'all') return Promise.resolve([]);
-      return Promise.resolve([]);
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
     },
   });
 
   var { data: myMemberships = [] } = useQuery({
     queryKey: ['myMemberships'],
-    queryFn: async function() {
-      if (!user) return [];
-      return Promise.resolve([]);
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
     },
     enabled: !!user,
   });

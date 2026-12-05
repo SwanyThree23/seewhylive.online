@@ -56,20 +56,15 @@ export default function CommunityPage() {
 
   var { data: community, isLoading } = useQuery({
     queryKey: ['userCommunity', (user && user.id)],
-    queryFn: async function() {
+    queryFn: function() {
       if (communityIdParam) {
-        var list = await Promise.resolve([]);
-        return (list && list[0]) || null;
+        return fetch(API_BASE + '/streams/' + encodeURIComponent(communityIdParam), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+          .then(function(r) { return r.ok ? r.json() : null; });
       }
-      if (!(user && user.id)) return null;
-      var owned = await Promise.resolve([]);
-      if (owned && owned[0]) return owned[0];
-      var memberships = await Promise.resolve([]);
-      if (memberships && memberships[0] && memberships[0].community_id) {
-        var joined = await Promise.resolve([]);
-        return (joined && joined[0]) || null;
-      }
-      return null;
+      if (!(user && user.id)) return Promise.resolve(null);
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(d) { return Array.isArray(d) ? (d[0] || null) : (d && d.streams ? (d.streams[0] || null) : d); });
     },
     enabled: !!communityIdParam || !!(user && user.id),
   });
@@ -96,7 +91,11 @@ export default function CommunityPage() {
 
   var { data: liveRooms = [] } = useQuery({
     queryKey: ['community-live-rooms', (community && community.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
     enabled: !!(community && community.id),
     refetchInterval: 20000,
   });
