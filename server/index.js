@@ -1874,6 +1874,24 @@ app.get('/api/dm/threads', requireAuth, function(req, res) {
   }
 });
 
+// GET /api/chat/history?roomId=<id>&limit=<n> — recent chat messages for AI moderation
+app.get('/api/chat/history', requireAuth, function(req, res) {
+  try {
+    var roomId = String(req.query.roomId || '').slice(0, 100);
+    if (!roomId) return res.status(400).json({ error: 'roomId required' });
+    var limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
+    var rows = db.prepare(
+      'SELECT id, user_id, username, message, ts FROM chat_history WHERE room_id = ? ORDER BY ts DESC LIMIT ?'
+    ).all(roomId, limit);
+    return res.json(rows.map(function(r) {
+      return { id: r.id, user_id: r.user_id, user_name: r.username, content: r.message, ts: r.ts };
+    }));
+  } catch (err) {
+    logger.error('[chat/history] ' + err.message);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // GET /api/dm/threads/:threadId/messages
 app.get('/api/dm/threads/:threadId/messages', requireAuth, function(req, res) {
   try {
