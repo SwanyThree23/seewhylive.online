@@ -599,12 +599,17 @@ export default function WatchPartyPage() {
     var mounted = true;
     var join = async function() {
       try {
-        var existing = await Promise.resolve([]);
+        var r = await fetch(API_BASE + '/streams/' + encodeURIComponent(party.id) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } });
+        var existing = r.ok ? await r.json() : [];
+        var list = Array.isArray(existing) ? existing : (existing && existing.participants ? existing.participants : []);
+        var already = list.find(function(p) { return p.user_id === (user && user.id); });
         if (!mounted) return;
-        if (existing.length === 0) {
-          await Promise.resolve({ id: null });
-          if (!mounted) return;
-          await Promise.resolve({ ok: true });
+        if (!already) {
+          await fetch(API_BASE + '/streams/' + encodeURIComponent(party.id) + '/participants', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+            body: JSON.stringify({ role: 'viewer' }),
+          });
           if (mounted) qc.invalidateQueries({ queryKey: ['watchparty-members', party.id] });
         }
       } catch {}
@@ -750,7 +755,12 @@ export default function WatchPartyPage() {
   var changeVideo = async function(source) {
     if (!isHost || !(party && party.id)) return;
     try {
-      await Promise.resolve({ ok: true });
+      var r = await fetch(API_BASE + '/streams/' + encodeURIComponent(party.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ video_url: source }),
+      });
+      if (!r.ok) throw new Error('update failed');
       qc.invalidateQueries({ queryKey: ['watchparty', partyId] });
       toast.success('Video changed!');
     } catch { toast.error('Failed to change video.'); }
