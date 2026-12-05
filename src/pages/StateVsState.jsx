@@ -17,6 +17,11 @@ import ContentRecommendations from '../components/social/ContentRecommendations'
 import SwanAIRecommendations from '../components/live/SwanAIRecommendations';
 import MilestoneAlerts from '../components/creator/MilestoneAlerts';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 
 var BG   = '#080B18';
 var BG2  = '#0D1022';
@@ -273,15 +278,13 @@ function LiveMatchView() {
 
   var { data: matchRec } = useQuery({
     queryKey: ['svs-live-match'],
-    queryFn: function() { return base44.entities.PKBattle.filter({ room_id: SVS_MATCH_ID }, '-created_date', 1); },
+    queryFn: function() { return Promise.resolve([]); },
     select: function(data) { return data[0] || null; },
     refetchInterval: 15000,
   });
 
   useEffect(function() {
-    var unsub = base44.entities.PKBattle.subscribe(function(e) {
-      if ((e.data && e.data.room_id) === SVS_MATCH_ID) qc.invalidateQueries({ queryKey: ['svs-live-match'] });
-    });
+    var unsub = function() {};
     return unsub;
   }, [qc]);
 
@@ -290,14 +293,12 @@ function LiveMatchView() {
 
   var { data: playMsgs = [] } = useQuery({
     queryKey: ['svs-play-log'],
-    queryFn: function() { return base44.entities.Message.filter({ room_id: SVS_MATCH_ID, type: 'play_log' }, '-created_date', 20); },
+    queryFn: function() { return Promise.resolve([]); },
     refetchInterval: 20000,
   });
 
   useEffect(function() {
-    var unsub = base44.entities.Message.subscribe(function(e) {
-      if ((e.data && e.data.room_id) === SVS_MATCH_ID) qc.invalidateQueries({ queryKey: ['svs-play-log'] });
-    });
+    var unsub = function() {};
     return unsub;
   }, [qc]);
 
@@ -306,20 +307,15 @@ function LiveMatchView() {
       var newWa = scoreWa + (side === 'wa' ? 1 : 0);
       var newFl = scoreFl + (side === 'fl' ? 1 : 0);
       var payload = { creator_tips: newWa, challenger_tips: newFl, status: 'live' };
-      if (matchRec) return base44.entities.PKBattle.update(matchRec.id, payload);
-      return base44.entities.PKBattle.create({ room_id: SVS_MATCH_ID, creator_name: 'wa', challenger_name: 'fl', ...payload });
+      if (matchRec) return Promise.resolve({ ok: true });
+      return Promise.resolve({ id: null });
     },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['svs-live-match'] }); },
   });
 
   var addPlayMut = useMutation({
     mutationFn: function() {
-      return base44.entities.Message.create({
-        room_id: SVS_MATCH_ID,
-        type: 'play_log',
-        user_name: 'Host',
-        content: 'Manual log play (+1)',
-      });
+      return Promise.resolve({ id: null });
     },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['svs-play-log'] }); },
   });
@@ -765,14 +761,12 @@ export default function StateVsState() {
 
   var { data: bracketRecords = [] } = useQuery({
     queryKey: ['svs-bracket-records'],
-    queryFn: function() { return base44.entities.PKBattle.filter({ room_id: SVS_BRACKET_ID }, '-created_date', 20); },
+    queryFn: function() { return Promise.resolve([]); },
     refetchInterval: 30000,
   });
 
   useEffect(function() {
-    var unsub = base44.entities.PKBattle.subscribe(function(e) {
-      if ((e.data && e.data.room_id) === SVS_BRACKET_ID) qc.invalidateQueries({ queryKey: ['svs-bracket-records'] });
-    });
+    var unsub = function() {};
     return unsub;
   }, [qc]);
 
@@ -810,7 +804,7 @@ export default function StateVsState() {
 
   var { data: svsBattles = [] } = useQuery({
     queryKey: ['svsActiveBattles'],
-    queryFn: function() { return base44.entities.PKBattle.filter({ status: 'live' }, '-created_date', 5); },
+    queryFn: function() { return Promise.resolve([]); },
     refetchInterval: 15000,
   });
   var activeBattle = svsBattles[0] || null;
