@@ -140,8 +140,8 @@ export default function TributeWall() {
     if (!selected || aiWriting) return;
     setAiWriting(true);
     try {
-      var res = await Promise.resolve({ content: '' });
-      setTributeMsg((res && res.message) || (res && res.toString && res.toString()) || '');
+      var _tribR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Write a heartfelt tribute message for a fallen domino legend named ' + (selected && selected.name) + '. 2-3 sentences, respectful and celebratory of their legacy.', system: 'You are TributeWall AI for SeeWhy LIVE. Write only the tribute text, no preamble.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      setTributeMsg(_tribR.text || '');
     } catch {
       setTributeMsg(`${selected.name}, your legacy lives in every domino game played in your honor. Thank you for building this culture. Rest easy, Legend. 🙏`);
     }

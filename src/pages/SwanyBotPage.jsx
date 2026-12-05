@@ -146,8 +146,8 @@ export default function SwanyBotPage() {
     setLoading(true);
     try {
       var history = next.map(function(m) { return m.role + ': ' + m.text; }).join('\n');
-      var res = await Promise.resolve({ content: '' });
-      var reply = res || "I got you — what else you need to know about the culture?";
+      var _swanyR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: userText, system: 'You are SwanyBot, the SeeWhy LIVE domino culture AI. Be knowledgeable, hype, and culturally authentic. Chat history:\n' + history }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var reply = (_swanyR.text || '') || "I got you — what else you need to know about the culture?";
       setMessages(function(m) { return [...m, { role: 'assistant', text: reply }]; });
       speakText(reply);
     } catch {
