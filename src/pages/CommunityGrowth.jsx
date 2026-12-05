@@ -67,7 +67,10 @@ export default function CommunityGrowthPage() {
 
   var communityQuery = useQuery({
     queryKey: ['community', communityId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(communityId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!communityId,
   });
   var community = communityQuery.data || null;
