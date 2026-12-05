@@ -1069,9 +1069,7 @@ export default function BroadcastStudio() {
   var sendRaiseHand = async function() {
     if (!partyId || !(user && user.id)) return;
     try {
-      await Promise.resolve({ ok: true }),
-        type: 'system',
-      });
+      await Promise.resolve({ ok: true });
       toast.success('✋ Hand raised — waiting for host');
     } catch {
       toast.error('Failed to raise hand.');
