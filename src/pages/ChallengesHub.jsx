@@ -35,6 +35,12 @@ import HostAlertCenter from '../components/live/HostAlertCenter';
 import ViewerCount from '../components/live/ViewerCount';
 import BackgroundCustomizer from '../components/settings/BackgroundCustomizer';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var GOLD = '#D4AF37';
 var BURGUNDY = '#800020';
 var CREAM = '#F5E6D3';
@@ -69,17 +75,9 @@ function ChallengeCountdown(props) {
 }
 
 function LeaderboardDrawer(props) {
-  var challengeId = props.challengeId;
   var title = props.title;
   var open = props.open;
   var onClose = props.onClose;
-
-  var participantsQuery = useQuery({
-    queryKey: ['ch-participants', challengeId],
-    queryFn: function() { return base44.entities.ChallengeParticipant.filter({ challenge_id: challengeId }, '-score', 20); },
-    enabled: open && !!challengeId,
-  });
-  var participants = participantsQuery.data || [];
 
   return (
     <AnimatePresence>
@@ -95,21 +93,8 @@ function LeaderboardDrawer(props) {
               <span className="font-black uppercase text-[11px]" style={{ color: GOLD, fontFamily: 'Barlow Condensed, sans-serif' }}>🏆 {title}</span>
               <button onClick={onClose} className="text-[11px]" style={{ color: CREAM + '40' }}>Close</button>
             </div>
-            <div className="p-3 space-y-1.5">
-              {participants.map(function(p, i) {
-                return (
-                <div key={p.id} className="flex items-center gap-3 px-3 py-2 rounded-lg"
-                  style={{ background: i < 3 ? 'rgba(212,175,55,0.07)' : 'rgba(255,255,255,0.03)', border: i < 3 ? '1px solid rgba(212,175,55,0.2)' : '1px solid rgba(255,255,255,0.05)' }}>
-                  <span className="w-6 text-center text-sm shrink-0">{i < 3 ? (['🥇','🥈','🥉'])[i] : i + 1}</span>
-                  <div className="flex-1">
-                    <p className="text-[10px] font-bold text-white">{p.user_id && p.user_id.slice(0, 12)}</p>
-                    <p className="text-[11px]" style={{ color: CREAM + '40' }}>{p.completed ? '✓ Completed' : 'Progress: ' + (p.progress || 0)}</p>
-                  </div>
-                  <span className="font-black text-sm" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}>{p.score || 0}</span>
-                </div>
-                );
-              })}
-              {participants.length === 0 && <p className="text-center py-4 text-[10px]" style={{ color: CREAM + '30' }}>No participants yet</p>}
+            <div className="p-6 text-center">
+              <p className="text-[11px]" style={{ color: CREAM + '30' }}>Leaderboard coming soon</p>
             </div>
           </motion.div>
         </>
@@ -120,13 +105,10 @@ function LeaderboardDrawer(props) {
 
 function ChallengeCard(props) {
   var challenge = props.challenge;
-  var onJoin = props.onJoin;
-  var userId = props.userId;
-  var myParticipation = props.myParticipation;
+  var onComplete = props.onComplete;
+  var isCompleted = props.isCompleted;
   var showLeaderboard = props.showLeaderboard;
   var tc = TYPE_COLORS[(challenge.challenge_type || '').toLowerCase()] || { color: GOLD, label: 'CHALLENGE' };
-  var progress = challenge.goal_value > 0 ? Math.min(100, Math.round((challenge.participant_count || 0) / challenge.goal_value * 100)) : 0;
-  var hasJoined = !!myParticipation;
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ background: 'rgba(8,11,24,0.97)', border: '1px solid ' + tc.color + '20' }}>
@@ -138,10 +120,10 @@ function ChallengeCard(props) {
                 style={{ background: tc.color + '15', color: tc.color, border: '1px solid ' + tc.color + '25', fontFamily: 'Barlow Condensed, sans-serif' }}>
                 {tc.label}
               </span>
-              {challenge.reward_type && (
+              {challenge.points_reward > 0 && (
                 <span className="text-[7px] px-1.5 py-0.5 rounded font-black uppercase"
                   style={{ background: GOLD + '12', color: GOLD, border: '1px solid ' + GOLD + '25', fontFamily: 'Barlow Condensed, sans-serif' }}>
-                  {challenge.reward_type}
+                  {challenge.points_reward} pts
                 </span>
               )}
               <span className="text-[7px] px-1.5 py-0.5 rounded font-black uppercase"
@@ -152,40 +134,26 @@ function ChallengeCard(props) {
             <h4 className="font-black text-[12px] text-white">{challenge.title}</h4>
             {challenge.description && <p className="text-[11px] mt-0.5" style={{ color: CREAM + '40' }}>{challenge.description}</p>}
           </div>
-          {challenge.end_date && (
+          {challenge.ends_at && (
             <div className="text-right shrink-0">
               <p className="text-[7px]" style={{ color: CREAM + '30' }}>Ends in</p>
-              <p className="font-black text-[11px]" style={{ color: GOLD, fontFamily: 'Barlow Condensed, sans-serif' }}><ChallengeCountdown endDate={challenge.end_date} /></p>
+              <p className="font-black text-[11px]" style={{ color: GOLD, fontFamily: 'Barlow Condensed, sans-serif' }}><ChallengeCountdown endDate={challenge.ends_at} /></p>
             </div>
           )}
-        </div>
-
-        {/* Progress bar */}
-        <div>
-          <div className="flex justify-between text-[11px] mb-1">
-            <div className="flex items-center gap-1">
-              <Users className="w-2.5 h-2.5" style={{ color: CREAM + '40' }} />
-              <span style={{ color: CREAM + '50' }}>{challenge.participant_count || 0} joined</span>
-            </div>
-            <span style={{ color: tc.color }}>{progress}%</span>
-          </div>
-          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.07)' }}>
-            <div className="h-full rounded-full" style={{ width: progress + '%', background: tc.color }} />
-          </div>
         </div>
 
         <div className="flex gap-1.5">
-          {!hasJoined && challenge.status === 'active' && (
-            <button onClick={function() { onJoin(challenge); }}
+          {!isCompleted && challenge.status === 'active' && (
+            <button onClick={function() { onComplete(challenge); }}
               className="flex-1 py-2 rounded-xl font-black uppercase text-[10px]"
               style={{ background: BURGUNDY, color: GOLD, border: '1px solid rgba(212,175,55,0.3)', fontFamily: 'Barlow Condensed, sans-serif' }}>
-              ⚡ Join Challenge
+              ⚡ Complete Challenge
             </button>
           )}
-          {hasJoined && (
+          {isCompleted && (
             <div className="flex-1 py-2 rounded-xl text-center font-black uppercase text-[11px]"
               style={{ background: 'rgba(109,191,126,0.08)', color: '#6DBF7E', border: '1px solid rgba(109,191,126,0.2)', fontFamily: 'Barlow Condensed, sans-serif' }}>
-              ✓ Joined · {myParticipation.progress || 0} progress
+              ✓ Completed
             </div>
           )}
           <button onClick={showLeaderboard}
@@ -211,95 +179,67 @@ export default function ChallengesHubPage() {
   var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return base44.auth.me(); } });
   var user = userQuery.data || null;
 
-  var activeRoomQuery = useQuery({
-    queryKey: ['activeRoom', (user && user.id)],
-    queryFn: function() { return base44.entities.Room.filter({ host_id: (user && user.id), status: 'live' }).then(function(r) { return r[0] || null; }); },
-    enabled: !!(user && user.id),
-    refetchInterval: 30000,
-  });
-  var activeRoom = activeRoomQuery.data || null;
-  var activeRoomId = (activeRoom && activeRoom.id) || null;
-
-  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
-
-  var userCommunityQuery = useQuery({
-    queryKey: ['userCommunity', (user && user.id)],
-    queryFn: function() { return base44.entities.Community.filter({ owner_id: (user && user.id) }).then(function(r) { return r[0] || null; }); },
-    enabled: !!(user && user.id),
-  });
-  var userCommunity = userCommunityQuery.data || null;
-  var userCommunityId = (userCommunity && userCommunity.id) || null;
+  var goalMetrics = useStreamGoalMetrics((user && user.id) || null, null);
 
   var activeChallengesQuery = useQuery({
     queryKey: ['ch-active'],
-    queryFn: function() { return base44.entities.Challenge.filter({ status: 'active' }, 'end_date', 20); },
+    queryFn: function() {
+      return fetch(API_BASE + '/challenges')
+        .then(function(r) { return r.json(); })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
     refetchInterval: 30000,
   });
   var activeChallenges = activeChallengesQuery.data || [];
 
-  var upcomingChallengesQuery = useQuery({
-    queryKey: ['ch-upcoming'],
-    queryFn: function() { return base44.entities.Challenge.filter({ status: 'upcoming' }, 'start_date', 10); },
-  });
-  var upcomingChallenges = upcomingChallengesQuery.data || [];
-
-  var myParticipationsQuery = useQuery({
+  var myCompletionsQuery = useQuery({
     queryKey: ['ch-mine', (user && user.id)],
-    queryFn: function() { return base44.entities.ChallengeParticipant.filter({ user_id: (user && user.id) }); },
+    queryFn: function() {
+      var t = getToken();
+      if (!t) return [];
+      return fetch(API_BASE + '/challenges/me/completions', {
+        headers: { Authorization: 'Bearer ' + t },
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
     enabled: !!(user && user.id),
   });
-  var myParticipations = myParticipationsQuery.data || [];
+  var myCompletions = myCompletionsQuery.data || [];
 
-  var joinMut = useMutation({
+  var completedIds = {};
+  myCompletions.forEach(function(c) { completedIds[c.challenge_id] = true; });
+
+  var completeMut = useMutation({
     mutationFn: function(challenge) {
-      return base44.entities.ChallengeParticipant.create({
-        challenge_id: challenge.id,
-        user_id: (user && user.id),
-        progress: 0,
-        score: 0,
-        completed: false,
+      var t = getToken();
+      if (!t) throw new Error('Sign in to complete challenges');
+      return fetch(API_BASE + '/challenges/' + challenge.id + '/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
+      }).then(function(r) { return r.json(); }).then(function(d) {
+        if (d.error) throw new Error(d.error);
+        return d;
       });
     },
-    onMutate: async function(challenge) {
-      await qc.cancelQueries({ queryKey: ['ch-mine'] });
-      var prev = qc.getQueryData(['ch-mine']);
-      qc.setQueryData(['ch-mine'], function(old) {
-        var base = old || [];
-        return base.concat([{ challenge_id: challenge.id, user_id: (user && user.id), progress: 0, score: 0, completed: false, id: '__optimistic__' }]);
-      });
-      return { prev: prev };
-    },
-    onError: function(_err, _challenge, ctx) {
-      if (ctx && ctx.prev !== undefined) qc.setQueryData(['ch-mine'], ctx.prev);
-      toast.error('Action failed.');
-    },
-    onSuccess: function(_, challenge) {
+    onSuccess: function() {
       qc.invalidateQueries({ queryKey: ['ch-mine'] });
-      toast.success('Joined challenge!');
-      if (user && user.id) {
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'challenge_joined',
-          title: 'Joined challenge: ' + ((challenge && challenge.title) || 'Challenge'),
-        }).catch(function() {});
-      }
+      toast.success('Challenge completed! Points awarded!');
+    },
+    onError: function(err) {
+      toast.error(err.message || 'Action failed.');
     },
   });
-
-  var myCompleted = myParticipations.filter(function(p) { return p.completed; });
-  var myActive = myParticipations.filter(function(p) { return !p.completed; });
 
   var TABS = [
     { id: 'active',    label: '⚡ Active (' + activeChallenges.length + ')' },
-    { id: 'my',        label: '📊 My Progress (' + myParticipations.length + ')' },
-    { id: 'upcoming',  label: '🗓 Upcoming' },
-    { id: 'completed', label: '✅ Completed (' + myCompleted.length + ')' },
+    { id: 'completed', label: '✅ Completed (' + myCompletions.length + ')' },
   ];
 
   return (
     <div className="min-h-screen" style={{ background: '#080B18' }}>
       <AnimatePresence>
-        {lbOpen && <LeaderboardDrawer challengeId={lbOpen.id} title={lbOpen.title} open={true} onClose={function() { setLbOpen(null); }} />}
+        {lbOpen && <LeaderboardDrawer title={lbOpen.title} open={true} onClose={function() { setLbOpen(null); }} />}
       </AnimatePresence>
 
       {/* Header */}
@@ -333,75 +273,9 @@ export default function ChallengesHubPage() {
                   : activeChallenges.map(function(c) {
                     return (
                     <ChallengeCard key={c.id} challenge={c}
-                      onJoin={function(ch) { joinMut.mutate(ch); }}
-                      userId={(user && user.id)}
-                      myParticipation={myParticipations.find(function(p) { return p.challenge_id === c.id; })}
+                      onComplete={function(ch) { completeMut.mutate(ch); }}
+                      isCompleted={!!completedIds[c.id]}
                       showLeaderboard={function() { setLbOpen(c); }} />
-                    );
-                  })}
-              </div>
-            )}
-
-            {activeTab === 'my' && (
-              <div className="space-y-3">
-                {myParticipations.length === 0
-                  ? <p className="text-center py-10 text-[11px]" style={{ color: CREAM + '25' }}>You haven't joined any challenges yet</p>
-                  : myParticipations.map(function(p) {
-                    var challenge = activeChallenges.concat(upcomingChallenges).find(function(c) { return c.id === p.challenge_id; });
-                    var goalValue = (challenge && challenge.goal_value) || 100;
-                    var progress = Math.min(100, Math.round(((p.progress || 0) / goalValue) * 100));
-                    return (
-                      <div key={p.id} className="rounded-xl p-4 space-y-2"
-                        style={{ background: 'rgba(8,11,24,0.97)', border: p.completed ? '1px solid rgba(109,191,126,0.25)' : '1px solid rgba(255,255,255,0.08)' }}>
-                        <div className="flex items-center justify-between">
-                          <p className="font-bold text-[11px] text-white">{(challenge && challenge.title) || ('Challenge ' + (p.challenge_id && p.challenge_id.slice(0,8)))}</p>
-                          <div className="flex items-center gap-1.5">
-                            {p.completed && (
-                              <span className="text-[7px] px-1.5 py-0.5 rounded font-black uppercase"
-                                style={{ background: 'rgba(109,191,126,0.12)', color: '#6DBF7E', fontFamily: 'Barlow Condensed, sans-serif' }}>✓ DONE</span>
-                            )}
-                            <span className="font-black text-sm" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}>{p.score || 0}</span>
-                          </div>
-                        </div>
-                        <div className="space-y-0.5">
-                          <div className="flex justify-between text-[11px]">
-                            <span style={{ color: CREAM + '40' }}>Progress: {p.progress || 0}</span>
-                            <span style={{ color: GOLD }}>{progress}%</span>
-                          </div>
-                          <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.07)' }}>
-                            <div className="h-full rounded-full" style={{ width: progress + '%', background: GOLD }} />
-                          </div>
-                        </div>
-                        <button onClick={function() { if (challenge) setLbOpen(challenge); }}
-                          className="text-[11px] font-black uppercase" style={{ color: GOLD, fontFamily: 'Barlow Condensed, sans-serif' }}>
-                          🏆 View Leaderboard →
-                        </button>
-                      </div>
-                    );
-                  })}
-              </div>
-            )}
-
-            {activeTab === 'upcoming' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {upcomingChallenges.length === 0
-                  ? <p className="text-center py-10 text-[11px] col-span-2" style={{ color: CREAM + '25' }}>No upcoming challenges</p>
-                  : upcomingChallenges.map(function(c) {
-                    var tc = TYPE_COLORS[(c.challenge_type || '').toLowerCase()] || { color: GOLD, label: 'CHALLENGE' };
-                    var diff = new Date(c.start_date).getTime() - Date.now();
-                    var d = Math.floor(diff / 86400000);
-                    var h = Math.floor((diff % 86400000) / 3600000);
-                    return (
-                      <div key={c.id} className="rounded-xl p-4 space-y-2"
-                        style={{ background: 'rgba(8,11,24,0.97)', border: '1px solid ' + tc.color + '20' }}>
-                        <span className="text-[7px] font-black uppercase px-1.5 py-0.5 rounded"
-                          style={{ background: tc.color + '15', color: tc.color, fontFamily: 'Barlow Condensed, sans-serif' }}>{tc.label}</span>
-                        <p className="font-bold text-[11px] text-white">{c.title}</p>
-                        <div className="flex items-center gap-1 text-[11px]">
-                          <Clock className="w-3 h-3" style={{ color: GOLD + '70' }} />
-                          <span style={{ color: GOLD }}>Starts in {d > 0 ? (d + 'd ' + h + 'h') : (h + 'h')}</span>
-                        </div>
-                      </div>
                     );
                   })}
               </div>
@@ -409,23 +283,26 @@ export default function ChallengesHubPage() {
 
             {activeTab === 'completed' && (
               <div className="space-y-2">
-                {myCompleted.length === 0
+                {myCompletions.length === 0
                   ? <p className="text-center py-10 text-[11px]" style={{ color: CREAM + '25' }}>No completed challenges yet</p>
-                  : myCompleted.map(function(p) {
+                  : myCompletions.map(function(p) {
+                    var challenge = activeChallenges.find(function(c) { return c.id === p.challenge_id; });
                     return (
-                    <div key={p.id} className="rounded-xl p-4 flex items-center gap-3"
+                    <div key={p.challenge_id} className="rounded-xl p-4 flex items-center gap-3"
                       style={{ background: 'rgba(8,11,24,0.97)', border: '1px solid rgba(109,191,126,0.2)' }}>
                       <div className="w-9 h-9 rounded-xl flex items-center justify-center"
                         style={{ background: 'rgba(109,191,126,0.12)', border: '1px solid rgba(109,191,126,0.25)' }}>
                         <Check className="w-4 h-4" style={{ color: '#6DBF7E' }} />
                       </div>
                       <div className="flex-1">
-                        <p className="font-bold text-[11px] text-white">Challenge {p.challenge_id && p.challenge_id.slice(0, 8)}</p>
+                        <p className="font-bold text-[11px] text-white">{(challenge && challenge.title) || ('Challenge ' + (p.challenge_id && p.challenge_id.slice(0, 8)))}</p>
                         <p className="text-[11px]" style={{ color: CREAM + '40' }}>
-                          Rank: {p.rank || '—'} · Completed {p.updated_date ? new Date(p.updated_date).toLocaleDateString() : ''}
+                          Completed {p.completed_at ? new Date(p.completed_at).toLocaleDateString() : ''}
                         </p>
                       </div>
-                      <p className="font-black text-sm" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}>{p.score || 0} pts</p>
+                      {challenge && challenge.points_reward > 0 && (
+                        <p className="font-black text-sm" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}>{challenge.points_reward} pts</p>
+                      )}
                     </div>
                     );
                   })}
@@ -435,15 +312,15 @@ export default function ChallengesHubPage() {
         </AnimatePresence>
 
         <div className="mt-4 space-y-4">
-          <LeaderboardPanel roomId={activeRoomId} />
+          <LeaderboardPanel roomId={null} />
           {(user && user.id) && <LoyaltyBadge userId={user.id} creatorId={user.id} />}
           <ChallengeLeaderboard challengeId={null} />
-          <ChallengeAnalytics communityId={userCommunityId} />
+          <ChallengeAnalytics communityId={null} />
         </div>
 
         <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <EngagementBadgesDisplay roomId={activeRoomId} userId={(user && user.id)} creatorId={(user && user.id)} />
-          <SocialLeaderboard roomId={activeRoomId} />
+          <EngagementBadgesDisplay roomId={null} userId={(user && user.id)} creatorId={(user && user.id)} />
+          <SocialLeaderboard roomId={null} />
           <PointsEarnWidget userId={(user && user.id)} />
         </div>
 
