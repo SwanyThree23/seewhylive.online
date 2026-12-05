@@ -205,7 +205,13 @@ function WaitingRoom(props) {
   // Poll for admission
   var entryQuery = useQuery({
     queryKey: ['greenroom-wl-status', (waitlistEntry && waitlistEntry.id)],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      var wid = waitlistEntry && waitlistEntry.id;
+      var rid = new URLSearchParams(window.location.search).get('room_id');
+      if (!wid || !rid) return Promise.resolve(null);
+      return fetch(API_BASE + '/rooms/' + encodeURIComponent(rid) + '/join-requests/' + encodeURIComponent(wid), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!(waitlistEntry && waitlistEntry.id),
     refetchInterval: 2000,
   });
@@ -224,7 +230,15 @@ function WaitingRoom(props) {
   }, [(entry && entry.status)]);
 
   var cancelMut = useMutation({
-    mutationFn: function() { return Promise.resolve({ ok: true }); },
+    mutationFn: function() {
+      var wid = waitlistEntry && waitlistEntry.id;
+      var rid = new URLSearchParams(window.location.search).get('room_id');
+      if (!wid || !rid) return Promise.resolve({ ok: true });
+      return fetch(API_BASE + '/rooms/' + encodeURIComponent(rid) + '/join-requests/' + encodeURIComponent(wid), {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('cancel failed')); });
+    },
     onError: function() { toast.error('Failed to cancel. Please try again.'); },
     onSuccess: function() { onCancel(); },
   });
@@ -450,27 +464,31 @@ export default function GreenroomPage() {
         ready_at: new Date().toISOString(),
         display_name_override: displayName,
       };
-      var session;
-      try { session = await Promise.resolve({ id: null }); } catch { session = { id: null }; }
-
       if (destType === 'new_room') {
-        var newRoom = await Promise.resolve({ id: null });
-        return { action: 'navigate', path: '/LiveRoom?id=' + newRoom.id };
+        var nr = await fetch(API_BASE + '/stream-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ title: displayName ? displayName + "'s Room" : 'Live Room', status: 'live', viewer_count: 0, category: 'live' }),
+        });
+        if (!nr.ok) return Promise.reject(new Error('create_failed'));
+        var nrd = await nr.json();
+        var nrArr = (nrd && nrd.stream) || [];
+        var nrs = Array.isArray(nrArr) ? nrArr[0] : nrArr;
+        if (!nrs || !nrs.id) return Promise.reject(new Error('no_stream_id'));
+        return { action: 'navigate', path: '/LiveRoom?id=' + nrs.id };
       }
 
       if (destType === 'watch_party') {
         return { action: 'navigate', path: '/WatchParty?id=' + roomId };
       }
 
-      // room or panel — create waitlist entry
-      var existingWL = await Promise.resolve([]);
-      var wlEntry;
-      if (existingWL.length > 0) {
-        wlEntry = existingWL[0];
-      } else {
-        var allWaiting = await Promise.resolve([]);
-        wlEntry = await Promise.resolve({ id: null });
-      }
+      // room or panel — create join request
+      var jrRes = await fetch(API_BASE + '/rooms/' + encodeURIComponent(roomId) + '/join-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ message: joinMessage }),
+      });
+      var wlEntry = jrRes.ok ? await jrRes.json() : { id: null };
       return { action: 'wait', wlEntry };
     },
     onSuccess: function(result) {
@@ -485,7 +503,6 @@ export default function GreenroomPage() {
 
   var hostReadyMut = useMutation({
     mutationFn: async function() {
-      await Promise.resolve({ id: null }).catch(function() {});
       // Go Live / Panel always enters SeeWhyLIVEv17
       if (!roomId || destType === 'room' || destType === 'panel') {
         return '/SeeWhyLIVEv17?direct=1';
