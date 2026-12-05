@@ -20,13 +20,23 @@ export default function MomentDetail() {
 
   var { data: clip, isLoading } = useQuery({
     queryKey: ['moment', id],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/public?limit=50', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { vods: [] }; })
+        .then(function(d) {
+          var list = Array.isArray(d) ? d : (d && d.vods ? d.vods : []);
+          return list.find(function(v) { return v.id === id; }) || null;
+        });
+    },
     enabled: !!id,
   });
 
   var { data: room } = useQuery({
     queryKey: ['moment-room', (clip && clip.room_id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(clip.room_id), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!(clip && clip.room_id),
   });
 
