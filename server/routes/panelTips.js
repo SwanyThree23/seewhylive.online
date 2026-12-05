@@ -23,6 +23,21 @@ function getSqliteDb() {
 
 var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// GET /api/panel-tips/:streamId — recent confirmed tips for the stream (last 50)
+router.get('/:streamId', requireAuth, async function(req, res) {
+  var streamId = req.params.streamId;
+  if (!UUID_RE.test(streamId)) return res.status(400).json({ error: 'invalid stream id' });
+  try {
+    var rows = await db.query(
+      'SELECT id, sender_id AS user_id, sender_name, amount_cents AS amount, message, created_at AS created_date FROM panel_tips WHERE stream_id=$1 AND tenant_id=$2 AND status=$3 ORDER BY created_at DESC LIMIT 50',
+      [streamId, req.tenantId, 'confirmed']
+    );
+    return res.json(rows.rows);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // POST /api/panel-tips/:streamId — create a Stripe PaymentIntent for a panel tip
 // Body: { amountCents, message, senderName }
 router.post('/:streamId', requireAuth, async function(req, res) {
