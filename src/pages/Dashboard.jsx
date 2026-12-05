@@ -1170,15 +1170,28 @@ function SettingsTab({ user }) {
   });
   var savePrefs = useMutation({
     mutationFn: function() {
-      return (userPref && userPref.id)
-        ? Promise.resolve({ ok: true })
-        : Promise.resolve({ ok: true });
+      return fetch(API_BASE + '/users/me/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({
+          notifyNewStream:  prefs['tip_alerts']          !== false,
+          notifyTip:        prefs['new_subscriber']      !== false,
+          notifySubscriber: prefs['raid_received']       !== false,
+          notifyEmailDigest: prefs['challenge_completed'] === true,
+        }),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Save failed')); });
     },
     onSuccess: function() { toast.success('Preferences saved!'); },
     onError: function() { toast.error('Action failed.'); },
   });
   var toggleDest = useMutation({
-    mutationFn: function(params) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(params) {
+      return fetch(API_BASE + '/rtmp/destinations/' + encodeURIComponent(params.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ is_enabled: params.is_enabled }),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Update failed')); });
+    },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['db-rtmp'] }); },
     onError: function() { toast.error('Action failed.'); },
   });

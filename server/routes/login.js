@@ -161,4 +161,34 @@ router.post('/reset-password', loginRateLimit, async function(req, res) {
   }
 });
 
+router.post('/verify-otp', loginRateLimit, async function(req, res) {
+  try {
+    var email = String(req.body.email || '').slice(0, 254).trim().toLowerCase();
+    var token = String(req.body.token || '').trim();
+    if (!email || !token) return res.status(400).json({ error: 'email and token are required' });
+    var result = await supabaseAuth.auth.verifyOtp({ email: email, token: token, type: 'email' });
+    if (result.error) return res.status(400).json({ error: result.error.message });
+    var session = result.data && result.data.session;
+    var accessToken = session && session.access_token;
+    if (!accessToken) return res.status(400).json({ error: 'Verification succeeded but no session returned' });
+    return res.json({ ok: true, access_token: accessToken });
+  } catch (err) {
+    logger.error('[verify-otp]', err.message);
+    return res.status(500).json({ error: 'Verification failed' });
+  }
+});
+
+router.post('/resend-otp', loginRateLimit, async function(req, res) {
+  try {
+    var email = String(req.body.email || '').slice(0, 254).trim().toLowerCase();
+    if (!email) return res.status(400).json({ error: 'email is required' });
+    var result = await supabaseAuth.auth.resend({ type: 'signup', email: email });
+    if (result.error) return res.status(400).json({ error: result.error.message });
+    return res.json({ ok: true });
+  } catch (err) {
+    logger.error('[resend-otp]', err.message);
+    return res.status(500).json({ error: 'Failed to resend code' });
+  }
+});
+
 module.exports = router;
