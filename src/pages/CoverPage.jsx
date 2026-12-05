@@ -49,7 +49,11 @@ export default function CoverPage() {
 
   var liveRoomsQ = useQuery({
     queryKey: ['cover-live-rooms'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
   });
   var liveRooms = liveRoomsQ.data || null;
 

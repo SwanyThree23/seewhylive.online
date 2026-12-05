@@ -95,7 +95,11 @@ export default function PayoutCenter() {
   var userCommunityId = (userCommunity && userCommunity.id) || null;
   var { data: payouts } = useQuery({
     queryKey: ['payout-records'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/creator/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return (d && d.recentEarnings) ? d.recentEarnings : []; });
+    },
     enabled: !!(user && user.id),
   });
 

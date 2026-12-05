@@ -89,11 +89,10 @@ export default function NewsletterPage() {
 
   var { data: communities = [] } = useQuery({
     queryKey: ['userCommunities', (user && user.id)],
-    queryFn: async function() {
-      var memberships = await Promise.resolve([]);
-      var ids = memberships.map(function(m) { return m.community_id; });
-      if (ids.length === 0) return [];
-      return await Promise.resolve([]);
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
     },
     enabled: !!user,
   });

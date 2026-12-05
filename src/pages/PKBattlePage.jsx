@@ -385,7 +385,11 @@ export default function PKBattlePage() {
 
   var battleQuery = useQuery({
     queryKey: ['pk-battle', battleId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/battles/active', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return (d && d.battle) ? d.battle : (Array.isArray(d) ? (d[0] || null) : null); });
+    },
     enabled: !!battleId,
     refetchInterval: 3000,
   });
