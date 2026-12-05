@@ -250,7 +250,13 @@ function InvitationsTab({ user, battles, onBattleSelect }) {
   var activeBattles = battles.filter(function(b) { return b.status === 'active'; });
 
   var createMutation = useMutation({
-    mutationFn: function(data) { return Promise.resolve({ id: null }); },
+    mutationFn: function(data) {
+      return fetch(API_BASE + '/battles', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed')); });
+    },
     onSuccess: function(b) {
       qc.invalidateQueries({ queryKey: ['pk-battles'] });
       setShowCreateForm(false);
@@ -259,15 +265,20 @@ function InvitationsTab({ user, battles, onBattleSelect }) {
       setInviteMessage('');
       toast.success('Battle invitation sent!');
       if (onBattleSelect) { onBattleSelect(b); }
-      if (user && user.id) {
-        Promise.resolve({ id: null });
-      }
     },
     onError: function() { toast.error('Action failed.'); },
   });
 
   var respondMutation = useMutation({
-    mutationFn: function(vars) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(vars) {
+      var id = vars.id; var status = vars.status;
+      if (status !== 'accepted') return Promise.resolve({ ok: true });
+      return fetch(API_BASE + '/battles/' + encodeURIComponent(id) + '/accept', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(vars),
+      }).then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('Failed')); });
+    },
     onSuccess: function(_, vars) {
       qc.invalidateQueries({ queryKey: ['pk-battles'] });
       toast.success(vars.status === 'accepted' ? 'Battle accepted! Get ready!' : 'Invitation declined.');
@@ -688,7 +699,11 @@ export default function PKBattleManager() {
 
   var { data: battles = [] } = useQuery({
     queryKey: ['pk-battles'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/battles/active', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.battles ? d.battles : (d && d.battle ? [d.battle] : [])); });
+    },
     refetchInterval: 5000,
   });
 
