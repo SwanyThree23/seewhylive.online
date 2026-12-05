@@ -66,6 +66,58 @@ router.get('/:id/join-requests', requireAuth, validateId, async function(req, re
   }
 });
 
+// POST /api/rooms/:id/join-requests — viewer requests to join a panel/room
+router.post('/:id/join-requests', requireAuth, validateId, async function(req, res) {
+  try {
+    var now = new Date().toISOString();
+    var body = req.body || {};
+    var safeMsg = typeof body.message === 'string' ? body.message.slice(0, 500) : '';
+    // Upsert — if a pending request already exists, return it
+    var existing = await db.query(
+      "SELECT id, status FROM room_join_requests WHERE stream_id=$1 AND user_id=$2 AND tenant_id=$3 AND status='pending' LIMIT 1",
+      [req.params.id, req.user.id, req.tenantId]
+    );
+    if (existing.rows[0]) return res.status(200).json(existing.rows[0]);
+    var result = await db.query(
+      'INSERT INTO room_join_requests (stream_id, user_id, tenant_id, status, message, requested_at) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, status',
+      [req.params.id, req.user.id, req.tenantId, 'pending', safeMsg, now]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/rooms/:id/join-requests/:requestId — viewer polls their own request status
+router.get('/:id/join-requests/:requestId', requireAuth, validateId, async function(req, res) {
+  if (!UUID_RE.test(req.params.requestId)) return res.status(400).json({ error: 'invalid request id' });
+  try {
+    var result = await db.query(
+      'SELECT id, status FROM room_join_requests WHERE id=$1 AND stream_id=$2 AND user_id=$3 AND tenant_id=$4 LIMIT 1',
+      [req.params.requestId, req.params.id, req.user.id, req.tenantId]
+    );
+    if (!result.rows[0]) return res.status(404).json({ error: 'not found' });
+    res.json(result.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// DELETE /api/rooms/:id/join-requests/:requestId — viewer cancels their request
+router.delete('/:id/join-requests/:requestId', requireAuth, validateId, async function(req, res) {
+  if (!UUID_RE.test(req.params.requestId)) return res.status(400).json({ error: 'invalid request id' });
+  try {
+    var result = await db.query(
+      "DELETE FROM room_join_requests WHERE id=$1 AND stream_id=$2 AND user_id=$3 AND tenant_id=$4 AND status='pending' RETURNING id",
+      [req.params.requestId, req.params.id, req.user.id, req.tenantId]
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'not found or already processed' });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 router.get('/:id/panel', requireAuth, validateId, async function(req, res) {
   try {
     var privacyResult = await db.query(
