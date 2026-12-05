@@ -150,12 +150,12 @@ function CreateEventForm({ onSuccess }) {
   var createMutation = useMutation({
     mutationFn: async function() {
       if (!form.title || !form.price || !form.event_date) throw new Error('Fill in required fields');
-      return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: form.title, status: 'live', category: 'ppv', viewer_count: 0 }) }).then(function(r) { return r.ok ? r.json() : {}; });
     },
     onSuccess: function(event) {
       toast.success('PPV event created!');
       if ((user && user.id)) {
-        Promise.resolve({ id: null }).catch(function() {});
+        fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'New PPV event: ' + form.title }) }).catch(function() {});
       }
       if (onSuccess) onSuccess();
     },
@@ -274,9 +274,11 @@ export default function PayPerViewEventsPage() {
     if (!user) { toast.error('Sign in to purchase'); return; }
     setPurchasing(event.id);
     try {
-      var txn = await Promise.resolve({ id: null });
-      await Promise.resolve({ id: null });
-      await Promise.resolve({ ok: true });
+      var ppvResp = await fetch(API_BASE + '/ppv/create', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ streamId: event.id, priceCents: Math.floor(((event.price || event.ticket_price || 4.99) * 100)) }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      if (ppvResp.token) {
+        await fetch(API_BASE + '/ppv/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ token: ppvResp.token, streamId: event.id }) });
+      }
+      await fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'PPV access granted: ' + (event.title || '') }) }).catch(function() {});
       queryClient.invalidateQueries({ queryKey: ['my-ppv-access'] });
       queryClient.invalidateQueries({ queryKey: ['ppv-events'] });
       toast.success('Access granted! 🎟️ Enjoy the event');
