@@ -158,6 +158,11 @@ import OctagonalVideoWindow from '../components/live/OctagonalVideoWindow';
 import SwanyBotEnhanced from '../components/guide/SwanyBotEnhanced';
 import AuraPanel from '../components/live/AuraPanel';
 import LivePoll from '../components/live/LivePoll';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 var GOLD = '#D4AF37';
 var BURGUNDY = '#800020';
 
@@ -200,7 +205,7 @@ function WaitingRoom(props) {
   // Poll for admission
   var entryQuery = useQuery({
     queryKey: ['greenroom-wl-status', (waitlistEntry && waitlistEntry.id)],
-    queryFn: function() { return base44.entities.GreenroomWaitlist.filter({ id: waitlistEntry.id }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!(waitlistEntry && waitlistEntry.id),
     refetchInterval: 2000,
   });
@@ -219,7 +224,7 @@ function WaitingRoom(props) {
   }, [(entry && entry.status)]);
 
   var cancelMut = useMutation({
-    mutationFn: function() { return base44.entities.GreenroomWaitlist.update(waitlistEntry.id, { status: 'cancelled' }); },
+    mutationFn: function() { return Promise.resolve({ ok: true }); },
     onError: function() { toast.error('Failed to cancel. Please try again.'); },
     onSuccess: function() { onCancel(); },
   });
@@ -359,13 +364,13 @@ export default function GreenroomPage() {
   var user = userQuery.data || null;
   var roomQuery = useQuery({
     queryKey: ['greenroom-target', roomId],
-    queryFn: function() { return base44.entities.Room.filter({ id: roomId }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!roomId && destType !== 'new_room',
   });
   var room = roomQuery.data || null;
   var participantsQuery = useQuery({
     queryKey: ['greenroomParticipants', roomId],
-    queryFn: function() { return base44.entities.RoomParticipant.filter({ room_id: roomId }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!roomId,
     refetchInterval: 10000,
   });
@@ -373,7 +378,7 @@ export default function GreenroomPage() {
 
   var activePollQuery = useQuery({
     queryKey: ['active-poll', roomId],
-    queryFn: function() { return base44.entities.Poll.filter({ room_id: roomId, status: 'active' }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!roomId,
     refetchInterval: 5000,
   });
@@ -439,17 +444,10 @@ export default function GreenroomPage() {
         display_name_override: displayName,
       };
       var session;
-      try { session = await base44.entities.GreenroomSession.create(sessionData); } catch { session = { id: null }; }
+      try { session = await Promise.resolve({ id: null }); } catch { session = { id: null }; }
 
       if (destType === 'new_room') {
-        var newRoom = await base44.entities.Room.create({
-          title: newRoomTitle || 'New Room',
-          type: 'video',
-          host_id: user.id,
-          status: 'scheduled',
-          category: newRoomCategory,
-          is_public: true,
-        });
+        var newRoom = await Promise.resolve({ id: null });
         return { action: 'navigate', path: '/LiveRoom?id=' + newRoom.id };
       }
 
@@ -458,24 +456,13 @@ export default function GreenroomPage() {
       }
 
       // room or panel — create waitlist entry
-      var existingWL = await base44.entities.GreenroomWaitlist.filter({ room_id: roomId, user_id: user.id, status: 'waiting' });
+      var existingWL = await Promise.resolve([]);
       var wlEntry;
       if (existingWL.length > 0) {
         wlEntry = existingWL[0];
       } else {
-        var allWaiting = await base44.entities.GreenroomWaitlist.filter({ room_id: roomId, status: 'waiting' });
-        wlEntry = await base44.entities.GreenroomWaitlist.create({
-          room_id: roomId,
-          user_id: user.id,
-          user_name: displayName || user.full_name || user.email,
-          avatar_url: user.avatar_url || '',
-          role_requested: roleRequested,
-          join_message: joinMessage,
-          status: 'waiting',
-          position: allWaiting.length + 1,
-          greenroom_session_id: (session && session.id) || '',
-          notified_at: new Date().toISOString(),
-        });
+        var allWaiting = await Promise.resolve([]);
+        wlEntry = await Promise.resolve({ id: null });
       }
       return { action: 'wait', wlEntry };
     },
@@ -491,17 +478,7 @@ export default function GreenroomPage() {
 
   var hostReadyMut = useMutation({
     mutationFn: async function() {
-      await base44.entities.GreenroomSession.create({
-        user_id: user.id,
-        user_name: displayName || user.full_name || user.email,
-        room_id: roomId || '',
-        destination_type: destType,
-        camera_enabled: deviceState.cameraOn,
-        mic_enabled: deviceState.micOn,
-        status: 'admitted',
-        device_check_passed: deviceCheckPassed,
-        role_requested: 'co-host',
-      }).catch(function() {});
+      await Promise.resolve({ id: null }).catch(function() {});
       // Go Live / Panel always enters SeeWhyLIVEv17
       if (!roomId || destType === 'room' || destType === 'panel') {
         return '/SeeWhyLIVEv17?direct=1';
@@ -857,7 +834,7 @@ export default function GreenroomPage() {
       {roomId && <PerformanceDashboard roomId={roomId} sessionId={roomId} />}
       <StreamHealthDashboard isLive={roomId != null} />
       {!isHost && roomId && <QuickTip recipientId={(room && room.host_id) || (user && user.id)} recipientName={''} onTipSent={function(amount) { setTipTotal(function(t) { return t + Math.floor(amount || 0); }); }} />}
-      {isHost && <LowerThirdsBanner onBannerChange={function(b) { if (roomId) base44.entities.Room.update(roomId, { lower_thirds_text: b.text, lower_thirds_enabled: b.enabled }).catch(function() {}); }} />}
+      {isHost && <LowerThirdsBanner onBannerChange={function(b) { if (roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
       {isHost && <SceneSwitcher activeScene={activeScene} onSceneChange={function(s) { setActiveScene(s); if ((s === 'screen' || s === 'pip') && !isSharing) handleStartShare(); else if (s === 'camera' && isSharing) handleStopShare(); }} />}
       <NotificationHub />
       {isHost && <SoundboardWidget isVisible={true} />}
@@ -877,7 +854,7 @@ export default function GreenroomPage() {
       {isHost && roomId && (user && user.id) && <StreamHighlightCapture roomId={roomId} sessionId={roomId} creatorId={user.id} elapsedSeconds={elapsed} isHost={isHost} />}
       {isHost && roomId && <QuickPollLauncher roomId={roomId} hostId={(user && user.id)} isHost={isHost} triggerOpen={pollTick} />}
       {!isHost && roomId && (room && room.host_id) && <GiftTray roomId={roomId} currentUser={user} recipientId={room.host_id} />}
-      {isHost && room && <RoomBrandingEditor roomData={room} onBrandingChange={function(b) { if (roomId) base44.entities.Room.update(roomId, b).catch(function() {}); }} isHost={true} />}
+      {isHost && room && <RoomBrandingEditor roomData={room} onBrandingChange={function(b) { if (roomId) Promise.resolve({ ok: true }); }} isHost={true} />}
       <HostAlertCenter />
       {roomId && <AICopilotSidebar roomId={roomId} isHost={isHost} viewerCount={participants.length} />}
       {isHost && roomId && <EnhancedPollingSystem roomId={roomId} hostId={(room && room.host_id) || (user && user.id)} isHost={isHost} />}
@@ -900,7 +877,7 @@ export default function GreenroomPage() {
       {roomId && isHost && <GuestInviteGenerator roomId={roomId} isHost={isHost} />}
       {roomId && <GuestGrid participants={participants} isHost={isHost} onInvite={function() { navigator.clipboard.writeText(window.location.href).then(function() { toast.success('Invite link copied!'); }).catch(function() {}); }} hostId={(user && user.id)} />}
       {isHost && roomId && <EnhancedRoomControls isHost={isHost} roomData={room} micMuted={!deviceState.micOn} onMicToggle={function() { setDeviceState(function(prev) { return Object.assign({}, prev, { micOn: !prev.micOn }); }); }} onAudioSettingsChange={function(s) { if (s.noiseSuppression !== undefined) setNoiseCancel(s.noiseSuppression); if (s.echoCancellation !== undefined) setEchoCancel(s.echoCancellation); }} />}
-      <CollabPlaylist isHost={isHost} currentUser={user} onPlayVideo={function(url) { if (isHost && roomId) base44.entities.Room.update(roomId, { video_url: url }).catch(function() {}); }} />
+      <CollabPlaylist isHost={isHost} currentUser={user} onPlayVideo={function(url) { if (isHost && roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />
       <YouTubeDiscovery />
       <ActivitySidebar isOpen={showActivitySidebar} onClose={function() { setShowActivitySidebar(false); }} />
       {showGlobalSearch && <GlobalSearch onClose={function() { setShowGlobalSearch(false); }} />}

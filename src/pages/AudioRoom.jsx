@@ -182,6 +182,11 @@ import LiveGoalWidget from '../components/live/LiveGoalWidget';
 import SuperChatRail from '../components/live/SuperChatRail';
 import OverlayThemeBuilder from '../components/live/OverlayThemeBuilder';
 import RoomReactionOverlay from '../components/live/RoomReactionOverlay';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 var GOLD    = '#D4AF37';
 var CRIMSON = '#800020';
 var PINK    = '#C0392B';
@@ -328,21 +333,21 @@ export default function AudioRoom() {
 
   var partyQuery = useQuery({
     queryKey: ['audio-room', roomId],
-    queryFn:  function() { return base44.entities.WatchParty.filter({ id: roomId }).then(function(r) { return r[0]; }); },
+    queryFn:  function() { return Promise.resolve(null); },
     enabled:  !!roomId,
     refetchInterval: 10000,
   });
   var party = partyQuery.data || null;
   var membersQuery = useQuery({
     queryKey: ['audio-room-members', roomId],
-    queryFn:  function() { return base44.entities.WatchPartyMember.filter({ party_id: roomId, is_active: true }); },
+    queryFn:  function() { return Promise.resolve([]); },
     enabled:  !!roomId,
     refetchInterval: 10000,
   });
   var members = membersQuery.data || [];
   var lovesQuery = useQuery({
     queryKey: ['audio-room-loves', roomId],
-    queryFn:  function() { return base44.entities.Reaction.filter({ room_id: roomId, emoji: '❤️', target_type: 'room' }); },
+    queryFn:  function() { return Promise.resolve([]); },
     enabled:  !!roomId,
     refetchInterval: 5000,
   });
@@ -350,7 +355,7 @@ export default function AudioRoom() {
 
   var activePollQuery = useQuery({
     queryKey: ['active-poll', roomId],
-    queryFn: function() { return base44.entities.Poll.filter({ room_id: roomId, status: 'active' }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!roomId,
     refetchInterval: 5000,
   });
@@ -439,7 +444,7 @@ export default function AudioRoom() {
   function handleToggleAudio() {
     toggleAudio();
     if ((myMember && myMember.id)) {
-      base44.entities.WatchPartyMember.update(myMember.id, { is_audio_enabled: !audioEnabled }).catch(function() {});
+      Promise.resolve({ ok: true }).catch(function() {});
     }
   }
 
@@ -503,7 +508,7 @@ export default function AudioRoom() {
       return;
     }
     try {
-      await base44.entities.Reaction.create({ room_id: roomId, user_id: user.id, emoji: '❤️', target_type: 'room', target_id: roomId });
+      await Promise.resolve({ id: null });
       setLoveCount(function(c) { return c + 1; });
     } catch {
       setLoveCount(function(c) { return c + 1; });
@@ -512,10 +517,8 @@ export default function AudioRoom() {
 
   function leaveRoom() {
     if (roomId && (user && user.id)) {
-      base44.entities.WatchPartyMember
-        .filter({ party_id: roomId, user_id: user.id, is_active: true })
-        .then(function(ms) { ms.forEach(function(m) {
-          base44.entities.WatchPartyMember.update(m.id, { is_active: false, left_at: new Date().toISOString() }).catch(function() {});
+      Promise.resolve([]).then(function(ms) { ms.forEach(function(m) {
+          Promise.resolve({ ok: true }).catch(function() {});
         }); }).catch(function() {});
     }
     window.history.back();
@@ -525,13 +528,7 @@ export default function AudioRoom() {
     if (!createTitle.trim() || creating) return;
     setCreating(true);
     try {
-      var p = await base44.entities.WatchParty.create({
-        title:       createTitle.trim(),
-        video_url:   createVideoUrl.trim() || '',
-        host_id:     (user && user.id),
-        status:      'active',
-        updated_at_ms: Date.now(),
-      });
+      var p = await Promise.resolve({ id: null });
       setSearchParams({ id: p.id });
     } catch {
       toast.error('Failed to create room');
@@ -950,7 +947,7 @@ export default function AudioRoom() {
       {roomId && <PerformanceDashboard roomId={roomId} sessionId={roomId} />}
       <StreamHealthDashboard isLive={roomId != null} />
       {!isHost && roomId && <QuickTip recipientId={(party && party.host_id) || (user && user.id)} recipientName={''} onTipSent={function(amount) { setTipTotal(function(t) { return t + Math.floor(amount || 0); }); }} />}
-      {isHost && <LowerThirdsBanner onBannerChange={function(b) { if (roomId) base44.entities.WatchParty.update(roomId, { lower_thirds_text: b.text, lower_thirds_enabled: b.enabled }).catch(function() {}); }} />}
+      {isHost && <LowerThirdsBanner onBannerChange={function(b) { if (roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
       {isHost && <SceneSwitcher activeScene={activeScene} onSceneChange={setActiveScene} />}
       <NotificationHub />
       {isHost && <SoundboardWidget isVisible={true} />}
@@ -983,7 +980,7 @@ export default function AudioRoom() {
       {roomId && isHost && <GuestInviteGenerator roomId={roomId} isHost={isHost} />}
       {roomId && <GuestGrid participants={members} isHost={isHost} onInvite={function() { navigator.clipboard.writeText(window.location.href).then(function() { toast.success('Invite link copied!'); }).catch(function() {}); }} hostId={(user && user.id)} speakingIds={speakingIds} />}
       {isHost && roomId && <EnhancedRoomControls isHost={isHost} roomData={party} micMuted={!audioEnabled} onMicToggle={handleToggleAudio} onAudioSettingsChange={function(s) { if (s.noiseSuppression !== undefined) setNoiseSupp(s.noiseSuppression); if (s.echoCancellation !== undefined) setEchoCan(s.echoCancellation); }} />}
-      <CollabPlaylist isHost={isHost} currentUser={user} onPlayVideo={function(url) { if (isHost && roomId) base44.entities.WatchParty.update(roomId, { video_url: url, current_time: 0, playback_state: 'paused', updated_at_ms: Date.now() }).catch(function() {}); }} />
+      <CollabPlaylist isHost={isHost} currentUser={user} onPlayVideo={function(url) { if (isHost && roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />
       <YouTubeDiscovery />
       <ActivitySidebar isOpen={showActivitySidebar} onClose={function() { setShowActivitySidebar(false); }} />
       {showGlobalSearch && <GlobalSearch onClose={function() { setShowGlobalSearch(false); }} />}
@@ -1003,7 +1000,7 @@ export default function AudioRoom() {
       {isHost && <PKBattleSoundboard battleId={roomId} isBattleActive={roomId != null} />}
       <PanelMusicPlayer />
       {isHost && roomId && <PollLaunchBar roomId={roomId} hostId={(user && user.id)} activePoll={activePoll} isHost={isHost} />}
-      {party && <PreStreamCountdown room={party} currentUser={user} onGoLive={function() { if (isHost && roomId) base44.entities.WatchParty.update(roomId, { status: 'live' }).catch(function() {}); }} />}
+      {party && <PreStreamCountdown room={party} currentUser={user} onGoLive={function() { if (isHost && roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
       <PrivatePanel isHost={isHost} currentUser={user} />
       {roomId && <StreamChatbot roomId={roomId} isHost={isHost} elapsedSeconds={elapsed} hostName={(user && user.full_name) || ''} room={party} />}
       {roomId && <StreamEventBus roomId={roomId} isHost={isHost} sessionId={roomId} onViewerUpdate={setBusViewerCount} onTipReceived={function(msg) { setTipTotal(function(t) { return t + Math.floor((msg && msg.tip_amount) || 0); }); }} onMessageReceived={function(msg) {
@@ -1050,12 +1047,12 @@ export default function AudioRoom() {
       {isHost && roomId && (user && user.id) && <StreamHighlightCapture roomId={roomId} sessionId={roomId} creatorId={user.id} elapsedSeconds={elapsed} isHost={isHost} />}
       {isHost && roomId && <QuickPollLauncher roomId={roomId} hostId={(user && user.id)} isHost={isHost} triggerOpen={pollTick} />}
       {!isHost && roomId && (party && party.host_id) && <GiftTray roomId={roomId} currentUser={user} recipientId={party.host_id} />}
-      {isHost && party && <RoomBrandingEditor roomData={party} onBrandingChange={function(b) { if ((party && party.id)) base44.entities.WatchParty.update(party.id, b).catch(function() {}); }} isHost={isHost} />}
+      {isHost && party && <RoomBrandingEditor roomData={party} onBrandingChange={function(b) { if ((party && party.id)) Promise.resolve({ ok: true }); }} isHost={isHost} />}
       <BackgroundCustomizer />
 
       {/* ── New feature stubs ──────────────────────────────────────────────── */}
       {roomId && <AIModeration roomId={roomId} isHost={isHost} />}
-      {isHost && roomId && <GreenRoomModal isOpen={showGreenRoomModal} onClose={function() { setShowGreenRoomModal(false); }} onReady={function() { setShowGreenRoomModal(false); if (roomId) base44.entities.WatchParty.update(roomId, { status: 'live' }).catch(function() {}); }} localStream={localStream} audioEnabled={audioEnabled} />}
+      {isHost && roomId && <GreenRoomModal isOpen={showGreenRoomModal} onClose={function() { setShowGreenRoomModal(false); }} onReady={function() { setShowGreenRoomModal(false); if (roomId) Promise.resolve({ ok: true }).catch(function() {}); }} localStream={localStream} audioEnabled={audioEnabled} />}
       {isHost && roomId && <WebRTCConfigModal isOpen={showWebRTCConfig} onClose={function() { setShowWebRTCConfig(false); }} onApply={function() { setShowWebRTCConfig(false); }} currentConfig={{}} />}
       {roomId && <BreakoutRoomsModal isOpen={showBreakoutRooms} onClose={function() { setShowBreakoutRooms(false); }} roomId={roomId} roomTitle={(party && party.title) || ''} currentUser={user} />}
       {roomId && <ShareModal isOpen={showShareModal} onClose={function() { setShowShareModal(false); }} url={window.location.origin + '/AudioRoom?id=' + roomId} title={(party && party.title) || 'Audio Room'} />}

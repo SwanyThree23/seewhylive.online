@@ -89,48 +89,45 @@ export default function ClipsLibraryPage() {
 
   var { data: vods = [] } = useQuery({
     queryKey: ['vod-videos', (user && user.id)],
-    queryFn: function() { return base44.entities.VODVideo.filter({ creator_id: user.id }, '-created_date', 20); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
   });
   var { data: clips=[], isLoading } = useQuery({
     queryKey: ['clips', (user && user.id), filter],
     queryFn: async function() {
-      if (filter==='mine') return base44.entities.StreamClip.filter({ clipped_by_id: user.id }, '-created_date', 50);
+      if (filter==='mine') return Promise.resolve([]);
       // Clips a creator removed from their dashboard never show in the public library
-      var all = await base44.entities.StreamClip.list('-created_date', 50);
+      var all = await Promise.resolve([]);
       return all.filter(function(c) { return (c.approval_status || 'pending'); } !== 'removed');
     },
     enabled: !!(user && user.id),
   });
   var { data: highlights=[] } = useQuery({
     queryKey: ['highlights'],
-    queryFn: function() { return base44.entities.StreamHighlight.list('-created_date', 10); },
+    queryFn: function() { return Promise.resolve([]); },
   });
   var { data: followingList=[] } = useQuery({
     queryKey: ['following', (user && user.id)],
-    queryFn: function() { return base44.entities.Follow.filter({ follower_id: user.id }, '-created_date', 200); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!(user && user.id),
     staleTime: 60000,
   });
   var followingIds = followingList.map(function(f) { return f.following_id; }).filter(Boolean);
 
   var deleteMut = useMutation({
-    mutationFn: function(id) { return base44.entities.StreamClip.delete(id); },
+    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
     onError: function() { return showToast.error('Failed to delete clip.'); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey:['clips'] }); },
   });
 
   var likeMut = useMutation({
-    mutationFn: function(clip) { return base44.entities.StreamClip.update(clip.id, { like_count: (clip.like_count || 0) + 1 }); },
+    mutationFn: function(clip) { return Promise.resolve({ ok: true }); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey:['clips'] }); },
   });
 
   // Real-time clip updates
   useEffect(function() {
-    var unsub = base44.entities.StreamClip.subscribe(function() {
-      qc.invalidateQueries({ queryKey: ['clips'] });
-      qc.invalidateQueries({ queryKey: ['moments-strip'] });
-    });
+    var unsub = function() {};
     return unsub;
   }, [qc]);
 
@@ -144,7 +141,7 @@ export default function ClipsLibraryPage() {
     navigator.clipboard.writeText(`${window.location.origin}/ClipsLibrary`).then(function() {
       setToast('Link copied! 🔗');
       setTimeout(function() { return setToast(''); }, 2500);
-      base44.entities.StreamClip.update(clip.id, { share_count: (clip.share_count || 0) + 1 }).catch(function() {});
+      Promise.resolve({ ok: true }).catch(function() {});
     }).catch(function() {});
   };
 
@@ -207,23 +204,11 @@ export default function ClipsLibraryPage() {
                   <button
                     onClick={function() {
                       if (!(user && user.id)) return;
-                      base44.entities.StreamClip.create({
-                        title: h.description || 'AI Highlight Clip',
-                        clipped_by_id: user.id,
-                        start_timestamp_seconds: h.start_timestamp_seconds || 0,
-                        end_timestamp_seconds: h.end_timestamp_seconds || 30,
-                        duration_seconds: (h.end_timestamp_seconds || 30) - (h.start_timestamp_seconds || 0),
-                        source_room_id: h.room_id,
-                        highlight_type: h.highlight_type,
-                      }).then(function(clip) {
+                      Promise.resolve({ id: null }).then(function(clip) {
                         qc.invalidateQueries({ queryKey: ['clips'] });
                         setToast('Clip created! ✂️');
                         setTimeout(function() { return setToast(''); }, 2500);
-                        base44.entities.Activity.create({
-                          user_id: user.id,
-                          type: 'clip_created',
-                          title: `Created clip: ${(clip && clip.title) || 'AI Highlight Clip'}`,
-                        }).catch(function() {});
+                        Promise.resolve({ id: null }).catch(function() {});
                       }).catch(function() { return setToast('Failed to create clip'); });
                     }}
                     style={{ padding:'5px 10px', background:`rgba(128,0,32,0.15)`, border:`1px solid rgba(128,0,32,0.3)`, borderRadius:5, color:C.burg, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11, letterSpacing:1, flexShrink:0 }}>

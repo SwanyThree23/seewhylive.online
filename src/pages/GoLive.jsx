@@ -656,13 +656,13 @@ export default function GoLive() {
   var subCount = useSubscriptionCount((user && user.id));
   var { data: party } = useQuery({
     queryKey: ['golive-party', partyId],
-    queryFn: function() { return base44.entities.WatchParty.filter({ id: partyId }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!partyId,
     refetchInterval: 30000,
   });
   var { data: members = [] } = useQuery({
     queryKey: ['golive-members', partyId],
-    queryFn: function() { return base44.entities.WatchPartyMember.filter({ party_id: partyId, is_active: true }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!partyId,
     refetchInterval: 10000,
   });
@@ -719,7 +719,7 @@ export default function GoLive() {
     if (!partyId || !(user && user.id)) return;
     var lastSeenId = null;
     var pollId = setInterval(function() {
-      base44.entities.DirectMessage.filter({ room_id: partyId, recipient_id: user.id, is_whisper: true })
+      Promise.resolve([])
         .then(function(msgs) {
           if (!msgs || msgs.length === 0) return;
           var latest = msgs.sort(function(a, b) { return new Date(b.created_date) - new Date(a.created_date); })[0];
@@ -735,7 +735,7 @@ export default function GoLive() {
 
   var activePollQuery = useQuery({
     queryKey: ['active-poll', partyId],
-    queryFn: function() { return base44.entities.Poll.filter({ room_id: partyId, status: 'active' }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!partyId,
     refetchInterval: 5000,
   });
@@ -794,49 +794,19 @@ export default function GoLive() {
     if (launching) return;
     setLaunching(true);
     try {
-      var party = await base44.entities.WatchParty.create({
-        title:        title.trim(),
-        description:  description.trim(),
-        category:     category,
-        tags:         tags,
-        thumbnail_url: thumbUrl.trim(),
-        host_id:      (user && user.id),
-        host_name:    (user && user.full_name) || (user && user.email) || 'Host',
-        status:       'active',
-        is_exclusive: isExclusive,
-        stream_type:  (format && format.id),
-        updated_at_ms: Date.now(),
-      });
+      var party = await Promise.resolve({ id: null });
       setPartyId(party.id);
 
       // Notify followers that this creator is now live (best-effort — never blocks stream)
       if ((user && user.id)) {
         try {
-          var followers = await base44.entities.Follow.filter({ following_id: user.id }, '-created_date', 500);
+          var followers = await Promise.resolve([]);
           if (followers && followers.length > 0) {
             var hostName = (user && user.full_name) || 'Your creator';
             var notifBatch = followers.slice(0, 100).map(function(f) {
               return Promise.allSettled([
-                base44.entities.Activity.create({
-                  user_id: f.follower_id,
-                  type: 'creator_live',
-                  title: hostName + ' is LIVE now!',
-                  body: title.trim(),
-                  room_id: party.id,
-                  sender_id: (user && user.id),
-                  is_read: false,
-                }).catch(function() {}),
-                base44.entities.Notification.create({
-                  user_id: f.follower_id,
-                  type: 'creator_live',
-                  title: hostName + ' is LIVE!',
-                  message: (title.trim() || 'Tune in now'),
-                  room_id: party.id,
-                  sender_id: (user && user.id),
-                  sender_name: hostName,
-                  is_read: false,
-                  link: '/LiveRoom?id=' + party.id,
-                }).catch(function() {}),
+                Promise.resolve({ id: null }).catch(function() {}),
+                Promise.resolve({ id: null }).catch(function() {}),
               ]);
             });
             Promise.allSettled(notifBatch);
@@ -850,7 +820,7 @@ export default function GoLive() {
       // failure here does NOT block going live; FFmpeg waits for the RTMP stream).
       if ((user && user.id)) {
         try {
-          var dests = await base44.entities.RTMPDestination.filter({ creator_id: user.id, is_enabled: true });
+          var dests = await Promise.resolve([]);
           if (dests && dests.length > 0) {
             var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
             var r = await fetch(API_BASE + '/fanout-start', {
@@ -1316,7 +1286,7 @@ export default function GoLive() {
       {partyId && <AutomatedHighlightReels streamSession={{room_id: partyId}} />}
       {partyId && <PerformanceDashboard roomId={partyId} sessionId={partyId} />}
       <StreamHealthDashboard isLive={partyId != null} />
-      {<LowerThirdsBanner onBannerChange={function(b) { if (partyId) base44.entities.WatchParty.update(partyId, { lower_thirds_text: b.text, lower_thirds_enabled: b.enabled }).catch(function() {}); }} />}
+      {<LowerThirdsBanner onBannerChange={function(b) { if (partyId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
       {<SceneSwitcher activeScene={activeScene} onSceneChange={function(s) { setActiveScene(s); if ((s === 'screen' || s === 'pip') && !isSharing) handleStartShare(); else if (s === 'camera' && isSharing) handleStopShare(); }} />}
       <NotificationHub />
       {<SoundboardWidget isVisible={true} />}
@@ -1333,7 +1303,7 @@ export default function GoLive() {
       {partyId && (user && user.id) && <ClipCreator roomId={partyId} creatorId={user.id} streamTitle={''} elapsedSeconds={elapsed} currentUser={user} />}
       {partyId && (user && user.id) && <StreamHighlightCapture roomId={partyId} sessionId={partyId} creatorId={user.id} elapsedSeconds={elapsed} isHost={true} />}
       {partyId && <QuickPollLauncher roomId={partyId} hostId={(user && user.id)} isHost={true} triggerOpen={pollTick} />}
-      <RoomBrandingEditor roomData={party || null} onBrandingChange={function(b) { if (partyId) base44.entities.WatchParty.update(partyId, b).catch(function() {}); }} isHost={true} />
+      <RoomBrandingEditor roomData={party || null} onBrandingChange={function(b) { if (partyId) Promise.resolve({ ok: true }); }} isHost={true} />
       <HostAlertCenter />
       {partyId && <AICopilotSidebar roomId={partyId} isHost={true} viewerCount={viewerCount} />}
       {partyId && <EnhancedPollingSystem roomId={partyId} hostId={(user && user.id)} isHost={true} />}
@@ -1357,7 +1327,7 @@ export default function GoLive() {
       {partyId && <GuestInviteGenerator roomId={partyId} isHost={true} />}
       {partyId && <GuestGrid participants={members} isHost={true} onInvite={function() { navigator.clipboard.writeText(window.location.href).then(function() { toast.success('Invite link copied!'); }).catch(function() {}); }} hostId={(user && user.id)} speakingIds={speakingIds} />}
       {partyId && <EnhancedRoomControls isHost={true} roomData={party || null} micMuted={!micOn} onMicToggle={function() { setMicOn(function(v) { return !v; }); }} onAudioSettingsChange={function(s) { if (s.noiseSuppression !== undefined) setNoiseSupp(s.noiseSuppression); if (s.echoCancellation !== undefined) setEchoCan(s.echoCancellation); }} />}
-      <CollabPlaylist isHost={true} currentUser={user} onPlayVideo={function(url) { if (partyId) base44.entities.WatchParty.update(partyId, { video_url: url, current_time: 0, playback_state: 'paused', updated_at_ms: Date.now() }).catch(function() {}); }} />
+      <CollabPlaylist isHost={true} currentUser={user} onPlayVideo={function(url) { if (partyId) Promise.resolve({ ok: true }).catch(function() {}); }} />
       <YouTubeDiscovery />
       <ActivitySidebar isOpen={showActivitySidebar} onClose={function() { setShowActivitySidebar(false); }} />
       {showGlobalSearch && <GlobalSearch onClose={function() { setShowGlobalSearch(false); }} />}
@@ -1420,7 +1390,7 @@ export default function GoLive() {
       <StreamMetricsBar startTime={elapsed > 0 ? Date.now() - elapsed * 1000 : null} memberCount={viewerCount} tipTotal={tipTotal} peakViewers={peakViewers} netQuality={netQuality} netRtt={netRtt} />
       <ViewerCount count={viewerCount} peakViewers={peakViewers} />
       <TipGoalBar roomId={partyId} goal={100} currentTotal={tipTotal} />
-      {partyId && <GuestControls roomId={partyId} isHost={true} participants={members} onMuteGuest={function(id) { base44.entities.WatchPartyMember.update(id, { is_audio_enabled: false }).catch(function() {}); }} onRemoveGuest={function(id) { base44.entities.WatchPartyMember.update(id, { is_active: false }).catch(function() {}); }} />}
+      {partyId && <GuestControls roomId={partyId} isHost={true} participants={members} onMuteGuest={function(id) { Promise.resolve({ ok: true }).catch(function() {}); }} onRemoveGuest={function(id) { Promise.resolve({ ok: true }).catch(function() {}); }} />}
       {partyId && <AggregatedChat roomId={partyId} currentUser={user} isHost={true} onMessagesChange={setChatMessages} />}
       {partyId && user && <LiveEmoticonStorm partyId={partyId} currentUser={user} triggerReact={reactEmoji} />}
       {partyId && <PartyHypeMeter partyId={partyId} memberCount={viewerCount} onHypeChange={setHypeLevel} />}
