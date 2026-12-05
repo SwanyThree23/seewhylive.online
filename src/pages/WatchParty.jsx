@@ -380,7 +380,9 @@ function AISummaryButton({ members, elapsed, partyId }) {
   async function handleSummary() {
     setLoading(true);
     try {
-      var result = await Promise.resolve({ content: '' });
+      var _msgs = members.slice(0, 50).map(function(m) { return (m.name || m.user_name || m.id || 'Viewer') + ' watched ' + Math.floor(elapsed / 60) + ' min'; }).join('\n');
+      var _sumR = await fetch(API_BASE + '/summarize-chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ messages: _msgs }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var result = (_sumR.summary || 'No summary available.');
       toast.success(result || 'No summary available.');
     } catch (err) {
       toast.error('AI Summary failed — try again.');
@@ -462,8 +464,8 @@ export default function WatchPartyPage() {
   async function generateWpAriaWelcome() {
     setWpAriaLoading(true);
     try {
-      var result = await Promise.resolve({ content: '' });
-      setWpAriaMessage(result.message || '');
+      var result = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Generate a warm, hype welcome message for a SeeWhy LIVE watch party (1-2 sentences, conversational, creator-first vibe).', system: 'You are ARIA, the SeeWhy LIVE watch party AI host. Be warm, brief, and energetic.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      setWpAriaMessage((result.text || result.message || ''));
     } catch {
       setWpAriaMessage('Welcome to the watch party! Great to have you here — enjoy the show!');
     } finally {

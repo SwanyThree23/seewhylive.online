@@ -489,7 +489,10 @@ function PodcastPanel() {
     try {
       var srcCtx = sources.map(function(s) { return '- ' + s.label + ': ' + s.content; }).join('\n');
       var nlmCtx = nlmSources.slice(0, 3).map(function(s) { return '- ' + s.label + ' [' + s.notebookId.slice(0, 8) + '...]'; }).join('\n');
-      var result = await Promise.resolve({ content: '' });
+      var _p41Msg = 'Create a SeeWhy LIVE podcast episode outline. Topic: ' + topic + '.\nSources:\n' + srcCtx + '\nNLM Sources:\n' + nlmCtx + '\nReturn ONLY valid JSON with keys: title, tagline, duration (e.g. "38 min"), topics (string[]), segments (array of {title,host,duration,notes}), cold_open, call_to_action.';
+      var _p41AiR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: _p41Msg, system: 'You are Joyce AI, the SeeWhy LIVE podcast AI. Respond ONLY with valid JSON, no markdown fences.' }) }).then(function(r) { if (!r.ok) throw new Error('AI error'); return r.json(); });
+      var result;
+      try { result = JSON.parse((_p41AiR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch(e) { result = { content: _p41AiR.text || '' }; }
       setEp(result);
       setTab('outline');
     } catch (e) {
@@ -610,7 +613,10 @@ function MusicPanel() {
     if (!prompt.trim()) { toast('Describe your track concept', setToastMsg); return; }
     setLoading(true);
     try {
-      var result = await Promise.resolve({ content: '' });
+      var _m41Msg = 'Create a music track production plan for SeeWhy LIVE. Concept: ' + prompt + '. Genre: ' + genre + '. BPM: ' + bpm + '. Key: ' + keyV + '. Return ONLY valid JSON with keys: title, vibe, arrangement (array of {section,bars,notes}), hook, mix_tips (string[]), release_strategy.';
+      var _m41AiR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: _m41Msg, system: 'You are SwanyBot, the SeeWhy LIVE music AI. Respond ONLY with valid JSON, no markdown fences.' }) }).then(function(r) { if (!r.ok) throw new Error('AI error'); return r.json(); });
+      var result;
+      try { result = JSON.parse((_m41AiR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch(e) { result = { content: _m41AiR.text || '' }; }
       setTrack(result);
     } catch (e) {
       toast('Failed to generate — try again', setToastMsg);
@@ -1010,7 +1016,10 @@ function InsForgePanel() {
     if (!prompt.trim()) { toast('Describe your asset concept', setToastMsg); return; }
     setLoading(true);
     try {
-      var result = await Promise.resolve({ content: '' });
+      var _i41Msg = 'Create a design brief for a ' + sel.label + ' for SeeWhy LIVE. Brief: ' + prompt + '. Return ONLY valid JSON with keys: title, headline, subline, copy_lines (string[]), color_palette (hex string[]), layout_notes, cta, brand_elements (string[]), dimensions.';
+      var _i41AiR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: _i41Msg, system: 'You are GuardianAI INS Forge, the SeeWhy LIVE graphic AI. Respond ONLY with valid JSON, no markdown fences.' }) }).then(function(r) { if (!r.ok) throw new Error('AI error'); return r.json(); });
+      var result;
+      try { result = JSON.parse((_i41AiR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch(e) { result = { content: _i41AiR.text || '' }; }
       setRes(result);
     } catch (e) {
       toast('Generation failed — try again', setToastMsg);
@@ -1096,7 +1105,7 @@ function JoyceAIPanel() {
     setLoading(true);
     try {
       var history = msgs.slice(-8).map(function(m) { return (m.r === 'user' ? 'USER' : 'JOYCE AI') + ': ' + m.c; }).join('\n');
-      var result = await Promise.resolve({ content: '' });
+      var result = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: q, system: 'You are Joyce AI, the SeeWhy LIVE live show AI co-host. Help with live streaming, domino culture, and show production. Keep answers punchy and broadcast-ready. Conversation history:\n' + history }) }).then(function(r) { return r.ok ? r.json() : {}; });
       var reply = typeof result === 'string' ? result : (result.response || result.text || result.content || JSON.stringify(result));
       setMsgs(function(prev) { return prev.concat([{ r: 'assistant', c: reply }]); });
     } catch (e) {
@@ -1267,8 +1276,8 @@ function TranscriptionPanel() {
     setTranslated('');
     var src = history.slice(0, 5).join(' ');
     try {
-      var result = await Promise.resolve({ content: '' });
-      setTranslated(typeof result === 'string' ? result : ((result && result.text) || (result && result.content) || JSON.stringify(result)));
+      var result = await fetch(API_BASE + '/translate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ text: src, targetLang: targetLang }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      setTranslated(typeof result === 'string' ? result : ((result && result.translated) || (result && result.text) || (result && result.content) || JSON.stringify(result)));
     } catch (e) {
       setTranslated('Translation failed — check AI connection.');
     }
