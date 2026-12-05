@@ -49,14 +49,22 @@ export default function MyDashboard() {
 
   var { data: liveRooms } = useQuery({
     queryKey: ['my-live-rooms', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/my-live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
     enabled: !!(user && user.id),
     refetchInterval: 30000,
   });
 
   var { data: upcomingRooms } = useQuery({
     queryKey: ['my-upcoming-rooms', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
     enabled: !!(user && user.id),
   });
 

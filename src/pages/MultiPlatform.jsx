@@ -145,7 +145,11 @@ export default function MultiPlatform() {
 
   var recentActivitiesQueryResult = useQuery({
     queryKey: ['multiplatform-events'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/notifications', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return (d && d.notifications) ? d.notifications : (Array.isArray(d) ? d : []); });
+    },
     refetchInterval: 30000,
   });
   var recentActivities = recentActivitiesQueryResult.data || [];
