@@ -1,0 +1,2 @@
+ALTER TABLE streams ADD COLUMN IF NOT EXISTS current_time FLOAT DEFAULT 0;
+ALTER TABLE streams ADD COLUMN IF NOT EXISTS playback_state TEXT DEFAULT 'paused';

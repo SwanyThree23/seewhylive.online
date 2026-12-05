@@ -121,7 +121,11 @@ function useSyncEngine({ party, isHost, onTimeSync }) {
   var pushState = useCallback(async function(playerState) {
     if (!isHost || !(party && party.id)) return;
     try {
-      await Promise.resolve({ ok: true });
+      await fetch(API_BASE + '/streams/' + encodeURIComponent(party.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ current_time: playerState.currentTime || 0, playback_state: playerState.playing ? 'playing' : 'paused' }),
+      });
     } catch {}
   }, [isHost, (party && party.id)]);
 
@@ -621,20 +625,11 @@ export default function WatchPartyPage() {
   useEffect(function() {
     return function() {
       if (!party || !user) return;
-      Promise.resolve([])
-        .then(function(activeMembers) {
-          activeMembers.forEach(function(m) {
-            Promise.resolve({ ok: true }).catch(function() {});
-          });
-          if (activeMembers.length > 0) {
-            Promise.resolve([]).then(function(arr) {
-              var current = arr[0];
-              if (!current) return;
-              var newCount = Math.max(0, (current.participant_count || 1) - 1);
-              Promise.resolve({ ok: true }).catch(function() {});
-            }).catch(function() {});
-          }
-        }).catch(function() {});
+      fetch(API_BASE + '/streams/' + encodeURIComponent(party.id) + '/participants/leave', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        keepalive: true,
+      }).catch(function() {});
     };
   }, [(party && party.id), (user && user.id)]);
 
@@ -1418,7 +1413,7 @@ export default function WatchPartyPage() {
                   <AISummaryButton members={members} elapsed={elapsed} partyId={partyId} />
                 </div>
                 {isHost && (
-                  <HostControls isHost={isHost} party={party} onUpdate={function(updates) { if ((party && party.id)) Promise.resolve({ ok: true }); }} />
+                  <HostControls isHost={isHost} party={party} onUpdate={function(updates) { if ((party && party.id)) fetch(API_BASE + '/streams/' + encodeURIComponent(party.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify(updates) }).catch(function() {}); }} />
                 )}
                 <AggregatedChat roomId={party.room_id || partyId} currentUser={user} isHost={isHost} />
                 {(party && party.host_id) && (
@@ -1440,7 +1435,7 @@ export default function WatchPartyPage() {
                 currentUser={user}
                 onPlayVideo={function(url) {
                   if (isHost && (party && party.id)) {
-                    Promise.resolve({ ok: true }).catch(function() {});
+                    changeVideo(url);
                   }
                 }}
               />
@@ -1524,7 +1519,7 @@ export default function WatchPartyPage() {
                 remoteStreams={remoteStreams}
                 onSyncEvent={function(type, payload) {
                   if (isHost && (party && party.id)) {
-                    Promise.resolve({ ok: true }).catch(function() {});
+                    pushState({ playing: type === 'play', currentTime: (payload && payload.time) || 0 });
                   }
                 }}
                 syncEvent={party ? { type: party.playback_state === 'playing' ? 'play' : 'pause', payload: { time: party.current_time }, ts: party.updated_at_ms } : null}

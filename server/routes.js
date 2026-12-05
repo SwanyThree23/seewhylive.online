@@ -426,7 +426,7 @@ router.get('/streams/:id', async function(req, res) {
     var id = String(req.params.id || '').trim().slice(0, 128);
     if (!id) return res.status(400).json({ error: 'id required' });
     var rows = await db.query(
-      'SELECT id, title, status, viewer_count, peak_viewers, is_live, started_at, category, creator_id, tenant_id, host_id, is_exclusive, description, video_url FROM streams WHERE id = $1 LIMIT 1',
+      'SELECT id, title, status, viewer_count, peak_viewers, is_live, started_at, category, creator_id, tenant_id, host_id, is_exclusive, description, video_url, current_time, playback_state FROM streams WHERE id = $1 LIMIT 1',
       [id]
     );
     if (!rows.rows[0]) return res.status(404).json({ error: 'Stream not found' });
@@ -453,10 +453,18 @@ router.patch('/streams/:id', requireAuth, streamWriteRateLimit, async function(r
       if (vu && !/^https?:\/\//i.test(vu)) return res.status(400).json({ error: 'video_url must begin with http(s)://' });
       setClauses.push('video_url=$' + idx++); vals.push(vu || null);
     }
+    if (req.body.current_time !== undefined) {
+      var ct = parseFloat(req.body.current_time);
+      if (!isNaN(ct) && ct >= 0) { setClauses.push('current_time=$' + idx++); vals.push(ct); }
+    }
+    if (typeof req.body.playback_state === 'string') {
+      var ps = req.body.playback_state === 'playing' ? 'playing' : 'paused';
+      setClauses.push('playback_state=$' + idx++); vals.push(ps);
+    }
     if (setClauses.length === 0) return res.status(400).json({ error: 'nothing to update' });
     vals.push(id); vals.push(req.user.id);
     var result = await db.query(
-      'UPDATE streams SET ' + setClauses.join(', ') + ' WHERE id=$' + idx + ' AND creator_id=$' + (idx + 1) + ' RETURNING id, title, video_url',
+      'UPDATE streams SET ' + setClauses.join(', ') + ' WHERE id=$' + idx + ' AND creator_id=$' + (idx + 1) + ' RETURNING id, title, video_url, current_time, playback_state',
       vals
     );
     if (result.rowCount === 0) return res.status(404).json({ error: 'not found or forbidden' });
