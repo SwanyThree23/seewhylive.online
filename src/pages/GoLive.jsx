@@ -808,7 +808,10 @@ export default function GoLive() {
       // Notify followers that this creator is now live (best-effort — never blocks stream)
       if ((user && user.id)) {
         try {
-          var followers = await Promise.resolve([]);
+          var followers = await fetch(API_BASE + '/follows/followers', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+            .then(function(r) { return r.ok ? r.json() : []; })
+            .then(function(d) { return Array.isArray(d) ? d : []; })
+            .catch(function() { return []; });
           if (followers && followers.length > 0) {
             var hostName = (user && user.full_name) || 'Your creator';
             var notifBatch = followers.slice(0, 100).map(function(f) {
@@ -828,7 +831,10 @@ export default function GoLive() {
       // failure here does NOT block going live; FFmpeg waits for the RTMP stream).
       if ((user && user.id)) {
         try {
-          var dests = await Promise.resolve([]);
+          var dests = await fetch(API_BASE + '/rtmp/destinations', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+            .then(function(r) { return r.ok ? r.json() : {}; })
+            .then(function(d) { return Array.isArray(d) ? d : (d && d.destinations ? d.destinations : []); })
+            .catch(function() { return []; });
           if (dests && dests.length > 0) {
             var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
             var r = await fetch(API_BASE + '/fanout-start', {
