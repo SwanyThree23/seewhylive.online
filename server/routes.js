@@ -392,6 +392,20 @@ router.get('/streams/count', function(req, res) {
   }
 });
 
+// Returns the caller's currently-live stream (if any) from the Postgres streams table.
+// Used by many creator pages that previously called base44.entities.Room.filter({ host_id, status: 'live' }).
+router.get('/streams/my-live', requireAuth, async function(req, res) {
+  try {
+    var rows = await db.query(
+      'SELECT id, title, status, viewer_count, peak_viewers, is_live, started_at, category FROM streams WHERE creator_id = $1 AND tenant_id = $2 AND is_live = true ORDER BY started_at DESC LIMIT 1',
+      [req.user.id, req.tenantId]
+    );
+    return res.json(rows.rows[0] || null);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // ─── ANALYTICS routes ─────────────────────────────────────────────────────────
 
 router.get('/creator/analytics', requireAuth, function(req, res) {
