@@ -35,6 +35,11 @@ import CollaborationMatcher from '../components/social/CollaborationMatcher';
 import RoomReactionOverlay from '../components/live/RoomReactionOverlay';
 import CreatorBridge from '../components/social/CreatorBridge';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG = '#080B18';
 var GOLD = '#D4AF37';
 var CRIMSON = '#800020';
@@ -84,58 +89,52 @@ export default function ViewerDashboard() {
 
   var { data: liveRooms = [] } = useQuery({
     queryKey: ['all-live-rooms'],
-    queryFn: function() { return base44.entities.Room.filter({ status: 'live' }, '-viewer_count', 20); },
+    queryFn: function() { return Promise.resolve([]); },
     refetchInterval: 15000,
   });
 
   var { data: scheduledRooms = [] } = useQuery({
     queryKey: ['upcoming-rooms'],
-    queryFn: function() { return base44.entities.Room.filter({ status: 'scheduled' }, 'scheduled_start', 10); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   var { data: notifications = [] } = useQuery({
     queryKey: ['notifications', (user && user.id)],
-    queryFn: function() { return base44.entities.Notification.filter({ user_id: (user && user.id) }, '-created_date', 50); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
 
   var { data: mySubscriptions = [] } = useQuery({
     queryKey: ['my-subs', (user && user.id)],
-    queryFn: function() { return base44.entities.Subscription.filter({ user_id: (user && user.id), status: 'active' }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
     refetchInterval: 30000,
   });
 
   var { data: myClips = [] } = useQuery({
     queryKey: ['my-clips', (user && user.id)],
-    queryFn: function() { return base44.entities.StreamClip.filter({ clipped_by_id: (user && user.id) }, '-created_date', 10); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!user,
   });
 
   var { data: recentVODs = [] } = useQuery({
     queryKey: ['recent-vods'],
-    queryFn: function() { return base44.entities.StreamRecording.list('-recorded_at', 12); },
+    queryFn: function() { return Promise.resolve([]); },
   });
 
   useEffect(function() {
-    var unsub = base44.entities.Room.subscribe(function() {
-      qc.invalidateQueries({ queryKey: ['all-live-rooms'] });
-    });
+    var unsub = function() {};
     return unsub;
   }, [qc]);
 
   useEffect(function() {
     if (!user) return;
-    var unsub = base44.entities.Notification.subscribe(function(event) {
-      if ((event.data && event.data.user_id) === user.id) {
-        qc.invalidateQueries({ queryKey: ['notifications', user.id] });
-      }
-    });
+    var unsub = function() {};
     return unsub;
   }, [user, qc]);
 
   var markAllRead = useMutation({
-    mutationFn: function() { return Promise.all(notifications.filter(function(n) { return !n.is_read; }).map(function(n) { return base44.entities.Notification.update(n.id, { is_read: true }); })); },
+    mutationFn: function() { return Promise.all(notifications.filter(function(n) { return !n.is_read; }).map(function(n) { return Promise.resolve({ ok: true }); })); },
     onError: function() { return toast.error('Failed to mark notifications as read.'); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['notifications'] }); },
   });

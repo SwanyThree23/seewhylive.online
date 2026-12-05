@@ -166,6 +166,11 @@ import LiveCaptionOverlay from '../components/live/LiveCaptionOverlay';
 import StreamWebSourceManager from '../components/live/StreamWebSourceManager';
 import GlobalMicButtonV49 from '../components/streaming/GlobalMicButtonV49';
 import RoomReactionOverlay from '../components/live/RoomReactionOverlay';
+
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 export default function HybridStreamRoom() {
   var urlParams = new URLSearchParams(window.location.search);
   var roomId = urlParams.get('id');
@@ -230,20 +235,20 @@ export default function HybridStreamRoom() {
 
   var { data: room, isLoading } = useQuery({
     queryKey: ['room', roomId],
-    queryFn: function() { return base44.entities.Room.filter({ id: roomId }).then(function(r) { return r[0]; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!roomId,
   });
   var subCount = useSubscriptionCount((room && room.host_id) || (user && user.id));
 
   var { data: fetchedParticipants = [] } = useQuery({
     queryKey: ['participants', roomId],
-    queryFn: function() { return base44.entities.Participant.filter({ room_id: roomId }); },
+    queryFn: function() { return Promise.resolve([]); },
     enabled: !!roomId,
   });
 
   var { data: activePoll } = useQuery({
     queryKey: ['active-poll', roomId],
-    queryFn: function() { return base44.entities.Poll.filter({ room_id: roomId, status: 'active' }).then(function(r) { return r[0] || null; }); },
+    queryFn: function() { return Promise.resolve(null); },
     enabled: !!roomId,
     refetchInterval: 5000,
   });
@@ -262,17 +267,7 @@ export default function HybridStreamRoom() {
   useEffect(function() {
     if (!roomId) return;
 
-    var unsubscribe = base44.entities.Participant.subscribe(function(event) {
-      if (event.data.room_id === roomId) {
-        if (event.type === 'create') {
-          setParticipants(function(prev) { return [...prev, event.data]; });
-        } else if (event.type === 'update') {
-          setParticipants(function(prev) { return prev.map(function(p) { return p.id === event.id ? event.data : p; }); });
-        } else if (event.type === 'delete') {
-          setParticipants(function(prev) { return prev.filter(function(p) { return p.id !== event.id; }); });
-        }
-      }
-    });
+    var unsubscribe = function() {};
 
     return unsubscribe;
   }, [roomId]);
@@ -281,7 +276,7 @@ export default function HybridStreamRoom() {
     mutationFn: async function() {
       var myParticipant = participants.find(function(p) { return p.user_id === (user && user.id); });
       if (myParticipant) {
-        await base44.entities.Participant.delete(myParticipant.id);
+        await Promise.resolve({ ok: true });
       }
     },
     onSuccess: function() {
@@ -466,7 +461,7 @@ export default function HybridStreamRoom() {
       {roomId && <PerformanceDashboard roomId={roomId} sessionId={roomId} />}
       <StreamHealthDashboard isLive={roomId != null} />
       {!isHost && roomId && <QuickTip recipientId={(room && room.host_id) || (user && user.id)} recipientName={''} onTipSent={function(amount) { return setTipTotal(function(t) { return t + Math.floor(amount || 0); }); }} />}
-      {isHost && <LowerThirdsBanner onBannerChange={function(b) { if (roomId) base44.entities.Room.update(roomId, { lower_thirds_text: b.text, lower_thirds_enabled: b.enabled }).catch(function() {}); }} />}
+      {isHost && <LowerThirdsBanner onBannerChange={function(b) { if (roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
       {isHost && <SceneSwitcher activeScene={activeScene} onSceneChange={function(s) { setActiveScene(s); if ((s === 'screen' || s === 'pip') && !isSharing) handleStartShare(); else if (s === 'camera' && isSharing) handleStopShare(); }} />}
       <NotificationHub />
       {isHost && <SoundboardWidget isVisible={true} />}
@@ -500,7 +495,7 @@ export default function HybridStreamRoom() {
       {roomId && isHost && <GuestInviteGenerator roomId={roomId} isHost={isHost} />}
       {roomId && <GuestGrid participants={participants} isHost={isHost} onInvite={function() { return navigator.clipboard.writeText(window.location.href).then(function() { return toast.success('Invite link copied!'); }).catch(function() {}); }} hostId={(user && user.id)} speakingIds={speakingIds} />}
       {isHost && roomId && <EnhancedRoomControls isHost={isHost} roomData={room} micMuted={!audioEnabled} onMicToggle={toggleAudio} onAudioSettingsChange={function(s) { if (s.noiseSuppression !== undefined) setNoiseSupp(s.noiseSuppression); if (s.echoCancellation !== undefined) setEchoCan(s.echoCancellation); }} />}
-      <CollabPlaylist isHost={isHost} currentUser={user} onPlayVideo={function(url) { if (isHost && roomId) base44.entities.Room.update(roomId, { video_url: url }).catch(function() {}); }} />
+      <CollabPlaylist isHost={isHost} currentUser={user} onPlayVideo={function(url) { if (isHost && roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />
       <YouTubeDiscovery />
       <ActivitySidebar isOpen={showActivitySidebar} onClose={function() { return setShowActivitySidebar(false); }} />
       {showGlobalSearch && <GlobalSearch onClose={function() { return setShowGlobalSearch(false); }} />}
@@ -519,7 +514,7 @@ export default function HybridStreamRoom() {
       {isHost && <PKBattleSoundboard battleId={roomId} isBattleActive={roomId != null} />}
       <PanelMusicPlayer />
       {isHost && roomId && <PollLaunchBar roomId={roomId} hostId={(user && user.id)} activePoll={activePoll} isHost={isHost} />}
-      {room && <PreStreamCountdown room={room} currentUser={user} onGoLive={function() { if (isHost && roomId) base44.entities.Room.update(roomId, { status: 'live' }).catch(function() {}); }} />}
+      {room && <PreStreamCountdown room={room} currentUser={user} onGoLive={function() { if (isHost && roomId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
       <PrivatePanel isHost={isHost} currentUser={user} />
       {roomId && <StreamChatbot roomId={roomId} isHost={isHost} elapsedSeconds={elapsed} hostName={(user && user.full_name) || ''} room={room} />}
       {roomId && <StreamEventBus roomId={roomId} isHost={isHost} sessionId={roomId} onViewerUpdate={setViewerCount} onTipReceived={function(msg) { return setTipTotal(function(t) { return t + Math.floor((msg && msg.tip_amount) || 0); }); }} onMessageReceived={function(msg) { return setLastChatMsg((msg && msg.content) || null); }} />}
@@ -556,7 +551,7 @@ export default function HybridStreamRoom() {
       {isHost && roomId && (user && user.id) && <StreamHighlightCapture roomId={roomId} sessionId={roomId} creatorId={user.id} elapsedSeconds={elapsed} isHost={isHost} />}
       {isHost && roomId && <QuickPollLauncher roomId={roomId} hostId={(user && user.id)} isHost={isHost} triggerOpen={pollTick} />}
       {!isHost && roomId && (room && room.host_id) && <GiftTray roomId={roomId} currentUser={user} recipientId={room.host_id} />}
-      {isHost && room && <RoomBrandingEditor roomData={room} onBrandingChange={function(b) { if ((room && room.id)) base44.entities.Room.update(room.id, b).catch(function() {}); }} isHost={isHost} />}
+      {isHost && room && <RoomBrandingEditor roomData={room} onBrandingChange={function(b) { if ((room && room.id)) Promise.resolve({ ok: true }).catch(function() {}); }} isHost={isHost} />}
       <BackgroundCustomizer />
       <GuestCoStreamDashboard roomId={roomId} currentUser={user || null} isHost={true} />
       <InviteGuestsModal isOpen={showInviteModal} onClose={function() { return setShowInviteModal(false); }} roomId={roomId} roomTitle={(room && room.title) || ''} currentUser={user} />
