@@ -161,7 +161,7 @@ export default function GuardianAI() {
     setScanning(true);
     setScanStep('Fetching recent messages…');
     try {
-      var messages = await Promise.resolve([]);
+      var messages = await fetch(API_BASE + '/chat/history?roomId=' + (activeRoomId || '') + '&limit=200', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; });
       if (!messages.length) { toast.info('No messages to scan.'); setScanning(false); setScanStep(''); return; }
 
       setScanStep('Running Guardian AI analysis…');
@@ -170,7 +170,8 @@ export default function GuardianAI() {
       if (!unscanned.length) { toast.info('All recent messages already scanned.'); setScanning(false); setScanStep(''); return; }
 
       var promptLines = unscanned.map(function(m) { return 'ID:' + m.id + ' User:' + (m.user_name || 'anon') + ' Msg:"' + m.content + '"'; }).join('\n');
-      var result = await Promise.resolve({ content: '' });
+      var _guardR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Analyze these chat messages for violations. Return JSON: { results: [{ id, violation_type: "safe"|"spam"|"hate_speech"|"harassment", ai_confidence: 0.0-1.0, ai_explanation: string }] }. Messages:\n' + promptLines, system: 'You are Guardian AI for SeeWhy LIVE. Respond ONLY with valid JSON with a results array.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var result; try { result = JSON.parse((_guardR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch (_) { result = { results: [] }; }
 
       setScanStep('Logging results…');
       var scanResults = (result && result.results) || [];

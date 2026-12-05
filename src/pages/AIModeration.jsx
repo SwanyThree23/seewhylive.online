@@ -93,14 +93,16 @@ export default function AIModerationPage() {
     setIsScanning(true);
     setScanProgress(10);
     try {
-      var messages = await Promise.resolve([]);
+      var messages = await fetch(API_BASE + '/chat/history?roomId=' + (activeRoomId || '') + '&limit=200', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).catch(function() { return []; });
       setScanProgress(30);
       if (messages.length === 0) { toast.info('No messages to scan yet.'); setIsScanning(false); setScanProgress(0); return; }
       var scannedIds = new Set(moderations.map(function(m) { return m.content_id; }));
       var unscanned = messages.filter(function(m) { return !scannedIds.has(m.id); });
       if (unscanned.length === 0) { toast.info('All recent messages already scanned.'); setIsScanning(false); setScanProgress(0); return; }
       setScanProgress(50);
-      var result = await Promise.resolve({ content: '' });
+      var _modLines = unscanned.slice(0, 50).map(function(m) { return 'ID:' + m.id + ' User:' + (m.user_name || 'anon') + ' Msg:"' + m.content + '"'; }).join('\n');
+      var _modR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Analyze these chat messages for violations. Return JSON: { results: [{ id, violation_type: "safe"|"spam"|"hate_speech"|"harassment"|"explicit", ai_confidence: 0.0-1.0, ai_explanation: string }] }. Messages:\n' + _modLines, system: 'You are a content moderation AI for SeeWhy LIVE. Respond ONLY with valid JSON with a results array.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var result; try { result = JSON.parse((_modR.text || '').replace(/```json\n?/g, '').replace(/```/g, '').trim()); } catch (_) { result = { results: [] }; }
       setScanProgress(80);
       var scanResults = (result && result.results) || [];
       var violations = scanResults.filter(function(r) { return r.violation_type !== 'safe'; });
