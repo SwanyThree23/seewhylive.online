@@ -150,8 +150,12 @@ User prompt: ${state.prompt}
 
 Write the content now. Make it authentic, platform-native, and ready to post. Include relevant hashtags if appropriate.`;
 
-    var result = await Promise.resolve({ content: '' });
-    dispatch({ type: 'GENERATED', payload: typeof result === 'string' ? result : (result && result.content) || 'Content generated. Edit as needed.' });
+    try {
+      var _insStudioR = await fetch(API_BASE + '/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: fullPrompt, system: 'You are INS Forge, the SeeWhy LIVE content creation AI. Write only the final content, no preamble.' }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      dispatch({ type: 'GENERATED', payload: _insStudioR.text || 'Content generated. Edit as needed.' });
+    } catch (_) {
+      dispatch({ type: 'GENERATED', payload: 'Content generation failed — try again.' });
+    }
   }
 
   async function handleSave() {
