@@ -141,7 +141,13 @@ export default function ClipsLibraryPage() {
   });
 
   var likeMut = useMutation({
-    mutationFn: function(clip) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(clip) {
+      return fetch(API_BASE + '/aura/trigger', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ type: 'clip_like', streamId: clip.stream_id || clip.id, data: { clipId: clip.id } }),
+      }).then(function(r) { return r.ok ? r.json() : {}; }).catch(function() { return {}; });
+    },
     onSuccess: function() { return qc.invalidateQueries({ queryKey:['clips'] }); },
   });
 
@@ -161,7 +167,11 @@ export default function ClipsLibraryPage() {
     navigator.clipboard.writeText(`${window.location.origin}/ClipsLibrary`).then(function() {
       setToast('Link copied! 🔗');
       setTimeout(function() { return setToast(''); }, 2500);
-      Promise.resolve({ ok: true }).catch(function() {});
+      fetch(API_BASE + '/notifications/broadcast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ message: 'Clip shared!' }),
+      }).catch(function() {});
     }).catch(function() {});
   };
 
@@ -224,11 +234,14 @@ export default function ClipsLibraryPage() {
                   <button
                     onClick={function() {
                       if (!(user && user.id)) return;
-                      Promise.resolve({ id: null }).then(function(clip) {
+                      fetch(API_BASE + '/vod', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+                        body: JSON.stringify({ stream_id: h.stream_id, title: h.description || 'AI Highlight', start_time: h.timestamp || 0, end_time: (h.timestamp || 0) + 30, is_highlight: true }),
+                      }).then(function(r) { return r.ok ? r.json() : {}; }).then(function() {
                         qc.invalidateQueries({ queryKey: ['clips'] });
                         setToast('Clip created! ✂️');
                         setTimeout(function() { return setToast(''); }, 2500);
-                        Promise.resolve({ id: null }).catch(function() {});
                       }).catch(function() { return setToast('Failed to create clip'); });
                     }}
                     style={{ padding:'5px 10px', background:`rgba(128,0,32,0.15)`, border:`1px solid rgba(128,0,32,0.3)`, borderRadius:5, color:C.burg, cursor:'pointer', fontFamily:'Barlow Condensed', fontSize:11, letterSpacing:1, flexShrink:0 }}>

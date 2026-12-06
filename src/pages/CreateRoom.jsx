@@ -92,11 +92,9 @@ export default function CreateRoomPage() {
     queryKey: ['myCommunities'],
     queryFn: async function() {
       if (!user) return [];
-      var memberships = await Promise.resolve([]);
-      var ids = memberships.map(function(m) { return m.community_id; });
-      if (ids.length === 0) return [];
-      var all = await Promise.resolve([]);
-      return all.filter(function(c) { return ids.includes(c.id); });
+      return fetch(API_BASE + '/streams/live', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : {}; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
     },
     enabled: !!user,
   });
@@ -104,13 +102,21 @@ export default function CreateRoomPage() {
   var createRoomMutation = useMutation({
     mutationFn: async function(roomData) {
       var room = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: roomData.title || '', status: roomData.status || 'live', viewer_count: 0, category: roomData.type || roomData.category || 'live' }) }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return (d && d.stream && d.stream[0]) ? d.stream[0] : (d && d.stream ? d.stream : {}); });
-      await Promise.resolve({ id: null });
+      await fetch(API_BASE + '/streams/' + encodeURIComponent(room.id) + '/participants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ user_id: (user && user.id), display_name: (user && (user.full_name || user.email)) || '', role: 'host' }),
+      }).then(function(r) { return r.ok ? r.json() : {}; }).catch(function() {});
       return room;
     },
     onSuccess: function(room) {
       toast.success('Room created successfully!');
       if ((user && user.id)) {
-        Promise.resolve({ id: null });
+        fetch(API_BASE + '/notifications/broadcast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ message: 'Room created: ' + (room && room.id ? room.id : '') }),
+        }).catch(function() {});
       }
       window.location.href = `/LiveRoom?id=${room.id}`;
     },

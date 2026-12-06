@@ -719,7 +719,13 @@ function CommunityTab({ user }) {
   });
 
   var endPollMut = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ status: 'ended' }),
+      }).then(function(r) { return r.ok ? r.json() : {}; }).catch(function() { return {}; });
+    },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['db-polls'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
@@ -921,7 +927,13 @@ function MonetizationTab({ user }) {
   var dashActiveRoomId = (dashActiveRoom && dashActiveRoom.id) || null;
   var qc = useQueryClient();
   var toggleTierMut = useMutation({
-    mutationFn: function(params) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(params) {
+      return fetch(API_BASE + '/subscriptions/tiers/' + encodeURIComponent(params.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ is_active: params.is_active }),
+      }).then(function(r) { return r.ok ? r.json() : {}; }).catch(function() { return {}; });
+    },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['db-tiers'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
