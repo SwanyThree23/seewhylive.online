@@ -135,13 +135,13 @@ export default function CommunitySettingsPage() {
   var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); }});
 
   var updateMutation = useMutation({
-    mutationFn: function(data) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(data) { return fetch(API_BASE + '/streams/' + encodeURIComponent(communityId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify(data) }).then(function(r) { return r.ok ? r.json() : { ok: false }; }); },
     onSuccess: function() {
       toast.success('Community settings saved!');
       queryClient.invalidateQueries({ queryKey: ['community-settings'] });
       queryClient.invalidateQueries({ queryKey: ['search-communities'] });
       if ((currentUser && currentUser.id)) {
-        Promise.resolve({ id: null });
+        fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Community settings updated' }) });
       }
     },
     onError: function() { return toast.error('Failed to save community settings.'); },
@@ -317,7 +317,7 @@ export default function CommunitySettingsPage() {
               <button
                 onClick={function() {
                   if (window.confirm('Are you sure you want to permanently delete this community? This cannot be undone.')) {
-                    Promise.resolve({ ok: true });
+                    fetch(API_BASE + '/streams/' + encodeURIComponent(communityId), { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + getToken() } });
                   }
                 }}
                 className="w-full py-2.5 rounded-xl font-black uppercase text-xs"

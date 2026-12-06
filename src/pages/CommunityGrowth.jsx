@@ -77,7 +77,7 @@ export default function CommunityGrowthPage() {
 
   var membershipQuery = useQuery({
     queryKey: ['membership', communityId, (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/streams/' + encodeURIComponent(communityId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { var list = Array.isArray(d) ? d : []; return list.find(function(p) { return p.user_id === (user && user.id); }) || null; }); },
     enabled: !!communityId && !!user,
   });
   var membership = membershipQuery.data || null;
