@@ -50,7 +50,10 @@ export default function PublicStreamViewer() {
 
   var { data: chatMessages = [] } = useQuery({
     queryKey: ['public-chat', roomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/chat/history?roomId=' + encodeURIComponent(roomId) + '&limit=100')
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!roomId && chatOpen,
     refetchInterval: 5000,
   });

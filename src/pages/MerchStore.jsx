@@ -309,7 +309,10 @@ export default function MerchStorePage() {
 
   var { data: orders = [] } = useQuery({
     queryKey: ['merch-orders', targetCreatorId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/merch/orders?creator_id=' + encodeURIComponent(targetCreatorId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!targetCreatorId && isOwnStore,
   });
 

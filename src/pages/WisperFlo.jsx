@@ -143,7 +143,10 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
 
   var { data: dbMessages } = useQuery({
     queryKey: ['wisperflo-msgs', resolvedRoomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/chat/history?roomId=' + encodeURIComponent(resolvedRoomId) + '&limit=100', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     refetchInterval: 4000,
   });
 

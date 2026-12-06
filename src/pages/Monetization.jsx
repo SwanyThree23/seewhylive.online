@@ -593,7 +593,11 @@ export default function MonetizationPage() {
 
   var ppvEventsQuery = useQuery({
     queryKey: ['ppv-events-monetization', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/live?creator_id=' + encodeURIComponent((user && user.id) || ''), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.streams ? d.streams : []); });
+    },
     enabled: !!(user && user.id),
   });
   var ppvEvents = ppvEventsQuery.data || [];

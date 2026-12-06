@@ -82,7 +82,10 @@ export default function ClipRevenue() {
   var reactionsQ = useQuery({
     queryKey: ['clip-revenue-reactions', userId, roomIds.join('|')],
     enabled: !!userId && roomIds.length > 0,
-    queryFn: function () { return Promise.resolve([]); },
+    queryFn: function () {
+      return fetch(API_BASE + '/streams/reactions?creator_id=' + encodeURIComponent(userId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
   });
 
   var tipsQ = useQuery({
@@ -98,7 +101,10 @@ export default function ClipRevenue() {
   var ordersQ = useQuery({
     queryKey: ['clip-revenue-orders', userId],
     enabled: !!userId,
-    queryFn: function () { return Promise.resolve([]); },
+    queryFn: function () {
+      return fetch(API_BASE + '/merch/orders?creator_id=' + encodeURIComponent(userId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
   });
 
   var reactions = reactionsQ.data || [];
