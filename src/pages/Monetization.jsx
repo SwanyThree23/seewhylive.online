@@ -575,7 +575,7 @@ export default function MonetizationPage() {
 
   var subscriptionsQuery = useQuery({
     queryKey: ['activeSubscribers', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/subscriptions?creator_id=' + encodeURIComponent((user && user.id) || ''), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { return Array.isArray(d) ? d : []; }); },
     enabled: !!(user && user.id),
   });
   var subscriptions = subscriptionsQuery.data || [];

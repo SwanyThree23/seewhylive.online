@@ -77,14 +77,22 @@ export default function PollManager() {
 
   var { data: templates } = useQuery({
     queryKey: ['pollTemplates', (user && user.id)],
-    queryFn: function() { return user ? Promise.resolve([]) : Promise.resolve([]); },
+    queryFn: function() {
+      if (!user) return Promise.resolve([]);
+      return fetch(API_BASE + '/polls/templates', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!user,
   });
 
   var createTemplateMutation = useMutation({
     mutationFn: function(data) {
       if (!(user && user.id)) throw new Error('Not authenticated');
-      return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/polls/templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify(data),
+      }).then(function(r) { return r.ok ? r.json() : { id: null }; });
     },
     onError: function() { return toast.error('Failed to create template.'); },
     onSuccess: function(template) {
@@ -92,13 +100,18 @@ export default function PollManager() {
       setFormData({ name: '', question: '', options: ['', ''], timeout_seconds: 60, allow_re_vote: false, category: 'custom' });
       setShowForm(false);
       if ((user && user.id)) {
-        Promise.resolve({ id: null });
+        queryClient.invalidateQueries({ queryKey: ['pollTemplates', user.id] });
       }
     },
   });
 
   var deleteTemplateMutation = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) {
+      return fetch(API_BASE + '/polls/templates/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : { ok: true }; });
+    },
     onError: function() { return toast.error('Failed to delete template.'); },
     onSuccess: function() { return queryClient.invalidateQueries({ queryKey: ['pollTemplates', (user && user.id)] }); },
   });

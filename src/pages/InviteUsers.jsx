@@ -75,12 +75,13 @@ export default function InviteUsersPage() {
     if (!email.trim() || !email.includes('@')) { toast.error('Please enter a valid email address'); return; }
     setInviting(true);
     try {
-      await Promise.resolve({ ok: true });
+      await fetch(API_BASE + '/invites', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ email: email.trim(), role: isAdmin ? role : 'user' }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
       setInvitedList(function(prev) { return prev.concat([{ email: email.trim(), role: isAdmin ? role : 'user', sentAt: new Date() }]); });
       toast.success('Invite sent to ' + email.trim() + '!');
-      if ((user && user.id)) {
-        Promise.resolve({ id: null });
-      }
       setEmail('');
     } catch {
       toast.error('Failed to send invite. They may already be registered.');

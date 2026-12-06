@@ -108,7 +108,11 @@ export default function VideoViewer() {
     setLiked(newLiked);
     setLikeCount(function(c) { return newLiked ? c + 1 : Math.max(0, c - 1); });
     try {
-      await Promise.resolve({ ok: true });
+      await fetch(API_BASE + '/streams/' + encodeURIComponent(room.id) + '/like', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ liked: newLiked }),
+      }).catch(function() {});
     } catch (e) { /* best-effort */ }
   }
 
@@ -118,7 +122,11 @@ export default function VideoViewer() {
     if (!text || !room || !me) return;
     setPosting(true);
     try {
-      var msg = await Promise.resolve({ id: null });
+      var msg = await fetch(API_BASE + '/streams/' + encodeURIComponent(room.id) + '/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ body: text }),
+      }).then(function(r) { return r.ok ? r.json() : { id: null, body: text }; });
       setComments(function(prev) { return prev.concat([msg]); });
       setCommentText('');
     } catch (e) { /* ignore */ }

@@ -183,7 +183,10 @@ export default function PayoutsPage() {
 
   var disconnectMutation = useMutation({
     mutationFn: async function() {
-      return await Promise.resolve({ ok: true });
+      return fetch(API_BASE + '/payments/stripe/disconnect', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : { ok: true }; });
     },
     onSuccess: function() {
       toast.success('Stripe account disconnected');

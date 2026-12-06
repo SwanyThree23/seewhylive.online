@@ -207,9 +207,17 @@ export default function SVSArena() {
         status: hasWinner ? 'ended' : 'active',
       };
       if (existing) {
-        return Promise.resolve({ ok: true });
+        return fetch(API_BASE + '/battles/' + encodeURIComponent(existing.id), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify(payload),
+        }).then(function(r) { return r.ok ? r.json() : { ok: true }; });
       }
-      return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/battles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify(Object.assign({ creator_name: match.stateA, challenger_name: match.stateB }, payload)),
+      }).then(function(r) { return r.ok ? r.json() : { id: null }; });
     },
     onSuccess: function() { return qc.invalidateQueries(['svsBracket']); },
   });

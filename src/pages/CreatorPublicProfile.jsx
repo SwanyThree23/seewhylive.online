@@ -277,7 +277,7 @@ export default function CreatorPublicProfile() {
       .catch(function() { qc.setQueryData(followStatusKey, isFollowing); });
     if (!isFollowing) {
       setFollowToast('Following!');
-      Promise.resolve({ id: null });
+      fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'You have a new follower!' }) });
     } else {
       setFollowToast('Unfollowed');
     }

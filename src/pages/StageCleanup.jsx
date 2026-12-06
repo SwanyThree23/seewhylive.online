@@ -90,7 +90,7 @@ export default function StageCleanupPage() {
 
   var deleteMutation = useMutation({
     mutationFn: async function(ids) {
-      await Promise.all(ids.map(function(id) { return Promise.resolve({ ok: true }); }));
+      await Promise.all(ids.map(function(id) { return fetch(API_BASE + '/streams/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ status: 'ended' }) }).then(function(r) { return r.ok ? r.json() : { ok: false }; }); }));
       return ids.length;
     },
     onSuccess: function(count) {

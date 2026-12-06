@@ -169,7 +169,7 @@ export default function WisperFlo({ roomId, isHost, currentUser }) {
     var local = { id: 'local_' + Date.now(), user_name: (currentUser && currentUser.full_name) || 'You', content, lang: 'en', created_date: new Date().toISOString(), user_id: uid };
     dispatch({ type: 'ADD_LOCAL', payload: local });
     if (uid) {
-      Promise.resolve({ id: null });
+      fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: content }) });
     }
   }
 

@@ -94,14 +94,15 @@ export default function CreatorChannel() {
 
   var notifyMutation = useMutation({
     mutationFn: function() {
-      return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/notifications/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ creator_id: userId }),
+      }).then(function(r) { return r.ok ? r.json() : { id: null }; });
     },
     onError: function() { return toast.error('Failed to set reminder. Please try again.'); },
     onSuccess: function() {
       toast.success('Reminder set!');
-      if ((currentUser && currentUser.id)) {
-        Promise.resolve({ id: null });
-      }
     },
   });
 

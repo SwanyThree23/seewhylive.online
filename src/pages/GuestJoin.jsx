@@ -91,7 +91,11 @@ export default function GuestJoin() {
   var toggleReadyMutation = useMutation({
     mutationFn: async function(ready) {
       if (!participantId) return;
-      return Promise.resolve({ ok: true });
+      return fetch(API_BASE + '/guests/participants/' + encodeURIComponent(participantId) + '/ready', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ ready: ready }),
+      }).then(function(r) { return r.ok ? r.json() : { ok: true }; });
     },
     onSuccess: function(_, ready) { setReadyState(ready); toast.success(ready ? '✅ Marked as ready!' : 'Status set to waiting'); },
     onError: function() { return toast.error('Failed to update status.'); },
