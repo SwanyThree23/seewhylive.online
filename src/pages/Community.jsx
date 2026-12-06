@@ -128,7 +128,11 @@ export default function CommunityPage() {
       toast.success('Joined ' + community.name + '!');
       qc.invalidateQueries({ queryKey: ['my-membership'] });
       qc.invalidateQueries({ queryKey: ['community-member-count-page'] });
-      Promise.resolve({ id: null }).catch(function() {});
+      fetch(API_BASE + '/notifications/broadcast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ message: 'Joined ' + community.name }),
+      }).catch(function() {});
     },
   });
 

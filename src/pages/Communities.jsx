@@ -92,11 +92,11 @@ export default function CommunitiesPage() {
     mutationFn: async function(communityId) {
       var existing = myMemberships.find(function(m) { return m.community_id === communityId; });
       if (existing) { toast.info('Already a member'); return; }
-      await Promise.resolve({ id: null });
-      var community = allCommunities.find(function(c) { return c.id === communityId; });
-      if (community) {
-        await Promise.resolve({ ok: true });
-      }
+      await fetch(API_BASE + '/streams/' + encodeURIComponent(communityId) + '/participants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ user_id: (user && user.id), display_name: (user && (user.full_name || user.email)) || '', role: 'viewer' }),
+      }).then(function(r) { return r.ok ? r.json() : {}; }).catch(function() {});
     },
     onMutate: async function(communityId) {
       await queryClient.cancelQueries({ queryKey: ['myMemberships'] });
@@ -124,7 +124,11 @@ export default function CommunitiesPage() {
       toast.success('Joined community!');
       if ((user && user.id)) {
         var community = allCommunities.find(function(c) { return c.id === communityId; });
-        Promise.resolve({ id: null });
+        fetch(API_BASE + '/notifications/broadcast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ message: 'Joined community: ' + ((community && community.name) || communityId) }),
+        }).catch(function() {});
       }
     },
   });
