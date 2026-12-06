@@ -219,7 +219,11 @@ function useSyncEngine({ party, isController, onTimeSync }) {
   var pushState = useCallback(async function(playerState) {
     if (!isController || !(party && party.id)) return;
     try {
-      await Promise.resolve({ ok: true });
+      await fetch(API_BASE + '/streams/' + encodeURIComponent(party.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ current_time: (playerState && playerState.time) || 0, playback_state: (playerState && playerState.playing) ? 'playing' : 'paused' }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
     } catch {}
   }, [isController, (party && party.id)]);
 
@@ -970,7 +974,11 @@ export default function BroadcastStudio() {
     onSuccess: function(res) { var p = res.party; var mode = res.mode;
       setStudioMode(mode);
       if ((user && user.id)) {
-        Promise.resolve({ ok: true }).catch(function() {});
+        fetch(API_BASE + '/streams/' + encodeURIComponent(p.id) + '/participants', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ user_id: user.id, display_name: user.full_name || user.email || '', role: 'host' }),
+        }).catch(function() {});
       }
       window.location.href = window.location.pathname + '?id=' + p.id;
     },
@@ -982,7 +990,11 @@ export default function BroadcastStudio() {
     onSuccess: function() {
       toast.success('Broadcast ended');
       if ((user && user.id)) {
-        Promise.resolve({ ok: true }).catch(function() {});
+        fetch(API_BASE + '/notifications/broadcast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ message: 'Broadcast ended.' }),
+        }).catch(function() {});
       }
       setSearchParams({});
     },
@@ -1000,7 +1012,11 @@ export default function BroadcastStudio() {
       setAiMusicTrack(data);
       setAiMusicPlaying(true);
       if ((party && party.id)) {
-        Promise.resolve({ ok: true }).catch(function() {});
+        fetch(API_BASE + '/streams/' + encodeURIComponent(party.id), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ title: data.title }),
+        }).catch(function() {});
       }
       toast.success('🎵 Now playing: ' + data.title);
     } catch {
@@ -1078,7 +1094,11 @@ export default function BroadcastStudio() {
 
   var kickMember = async function(member) {
     try {
-      await Promise.resolve({ ok: true });
+      await fetch(API_BASE + '/streams/' + encodeURIComponent(partyId) + '/participants/leave', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ user_id: member.user_id || member.id }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
       toast.success(member.user_name + ' removed from broadcast');
       qc.invalidateQueries({ queryKey: ['broadcast-members', partyId] });
     } catch { toast.error('Failed to remove member.'); }
@@ -1242,7 +1262,11 @@ export default function BroadcastStudio() {
                 isCoHost={isCoHost}
                 onSelect={function(src) {
                   var safeSelectUrl = isSafeUrl(src.url) ? src.url : '';
-                  Promise.resolve({ ok: true }).then(function() {
+                  fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+                    body: JSON.stringify({ video_url: safeSelectUrl }),
+                  }).then(function() {
                     qc.invalidateQueries({ queryKey: ['broadcast-party', partyId] });
                     setStudioMode('watch');
                   }).catch(function() { toast.error('Failed to update video.'); });
@@ -1505,10 +1529,12 @@ export default function BroadcastStudio() {
               onClick={function() {
                 var next = !isExclusive;
                 setIsExclusive(next);
-                if (partyId && next) {
-                  Promise.resolve({ ok: true });
-                } else if (partyId && !next) {
-                  Promise.resolve({ ok: true });
+                if (partyId) {
+                  fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+                    body: JSON.stringify({ is_exclusive: next }),
+                  }).catch(function() {});
                 }
               }}
               className="tap-44"
@@ -1876,7 +1902,7 @@ export default function BroadcastStudio() {
       {(user && user.id) && <LoyaltyBadge userId={user.id} creatorId={(party && party.host_id) || (user && user.id)} />}
       {partyId && <GuestGrid participants={members} isHost={isHost} onInvite={function() { navigator.clipboard.writeText(window.location.href).then(function() { toast.success('Invite link copied!'); }).catch(function() {}); }} hostId={(user && user.id)} speakingIds={speakingIds} />}
       {isHost && partyId && <EnhancedRoomControls isHost={isHost} roomData={party} micMuted={!audioEnabled} onMicToggle={handleToggleAudio} onAudioSettingsChange={function(s) { if (s.noiseSuppression !== undefined) setNoiseSupp(s.noiseSuppression); if (s.echoCancellation !== undefined) setEchoCan(s.echoCancellation); }} />}
-      <CollabPlaylist isHost={isHost} currentUser={user} onPlayVideo={function(url) { if (isHost && partyId) Promise.resolve({ ok: true }).catch(function() {}); }} />
+      <CollabPlaylist isHost={isHost} currentUser={user} onPlayVideo={function(url) { if (isHost && partyId) fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ video_url: url }) }).catch(function() {}); }} />
       <YouTubeDiscovery />
       <ActivitySidebar isOpen={showActivitySidebar} onClose={function() { setShowActivitySidebar(false); }} />
       {showGlobalSearch && <GlobalSearch onClose={function() { setShowGlobalSearch(false); }} />}
@@ -1892,7 +1918,7 @@ export default function BroadcastStudio() {
       {isHost && <PKBattleSoundboard battleId={partyId} isBattleActive={partyId != null} />}
       <PanelMusicPlayer />
       {isHost && partyId && <PollLaunchBar roomId={partyId} hostId={(user && user.id)} activePoll={activePoll} isHost={isHost} />}
-      {party && <PreStreamCountdown room={party} currentUser={user} onGoLive={function() { if (isHost && partyId) Promise.resolve({ ok: true }).catch(function() {}); }} />}
+      {party && <PreStreamCountdown room={party} currentUser={user} onGoLive={function() { if (isHost && partyId) fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ playback_state: 'playing' }) }).catch(function() {}); }} />}
       <PrivatePanel isHost={isHost} currentUser={user} />
       {partyId && <StreamChatbot roomId={partyId} isHost={isHost} elapsedSeconds={elapsed} hostName={(user && user.full_name) || ''} room={party} />}
       {partyId && <StreamEventBus roomId={partyId} isHost={isHost} sessionId={partyId} onViewerUpdate={setBusViewerCount} onTipReceived={function(msg) { setTipTotal(function(t) { return t + Math.floor((msg && msg.tip_amount) || 0); }); }} onMessageReceived={function(msg) { if ((msg && msg.content)) setChatMessages(function(prev) { return prev.concat([msg]); }); }} />}
@@ -1927,7 +1953,7 @@ export default function BroadcastStudio() {
       {isHost && partyId && (user && user.id) && <StreamHighlightCapture roomId={partyId} sessionId={partyId} creatorId={user.id} elapsedSeconds={elapsed} isHost={isHost} />}
       {isHost && partyId && <QuickPollLauncher roomId={partyId} hostId={(user && user.id)} isHost={isHost} />}
       {!isHost && partyId && (party && party.host_id) && <GiftTray roomId={partyId} currentUser={user} recipientId={party.host_id} />}
-      {isHost && party && <RoomBrandingEditor roomData={party} onBrandingChange={function(b) { if ((party && party.id)) Promise.resolve({ ok: true }); }} isHost={isHost} />}
+      {isHost && party && <RoomBrandingEditor roomData={party} onBrandingChange={function(b) { if ((party && party.id)) fetch(API_BASE + '/streams/' + encodeURIComponent(party.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: b.title }) }).catch(function() {}); }} isHost={isHost} />}
       {/* Creator Studios */}
       <div style={{ margin: '0 0 16px', padding: 16, borderRadius: 16, border: '1px solid rgba(123,45,139,0.22)', background: 'rgba(13,6,24,0.5)' }}>
         <p style={{ fontSize: 11, fontWeight: 900, fontFamily: 'Barlow Condensed, sans-serif', textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(176,102,204,0.7)', marginBottom: 12 }}>Creator Studios</p>
@@ -1977,8 +2003,8 @@ export default function BroadcastStudio() {
       {isHost && partyId && <StreamHealthMonitor isLive={true} />}
       {isHost && partyId && <BreakoutRoomsModal isOpen={showBreakoutRooms} onClose={function() { setShowBreakoutRooms(false); }} roomId={partyId} roomTitle={(party && party.title) || ''} currentUser={user} />}
       {isHost && partyId && <CoStreamHub roomId={partyId} isHost={isHost} isCoHost={false} currentUser={user} compact={false} speakingIds={speakingIds} />}
-      {isHost && <GreenRoomModal isOpen={showGreenRoomModal} onClose={function() { setShowGreenRoomModal(false); }} onReady={function() { setShowGreenRoomModal(false); if (partyId) Promise.resolve({ ok: true }).catch(function() {}); }} localStream={localStream} audioEnabled={audioEnabled} />}
-      {isHost && party && user && <GreenRoomPreflight isOpen={showPreflight} onClose={function() { setShowPreflight(false); }} onGoLive={function() { if (partyId) Promise.resolve({ ok: true }).catch(function() {}); }} party={party} user={user} />}
+      {isHost && <GreenRoomModal isOpen={showGreenRoomModal} onClose={function() { setShowGreenRoomModal(false); }} onReady={function() { setShowGreenRoomModal(false); if (partyId) fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ status: 'live' }) }).catch(function() {}); }} localStream={localStream} audioEnabled={audioEnabled} />}
+      {isHost && party && user && <GreenRoomPreflight isOpen={showPreflight} onClose={function() { setShowPreflight(false); }} onGoLive={function() { if (partyId) fetch(API_BASE + '/streams/' + encodeURIComponent(partyId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ playback_state: 'playing' }) }).catch(function() {}); }} party={party} user={user} />}
       {isHost && (user && user.id) && <OverlayThemeBuilder creatorId={(party && party.host_id) || (user && user.id)} />}
       {isHost && showClipCreator && partyId && (user && user.id) && <ClipCreatorSheet roomId={partyId} sessionId={partyId} creatorId={user.id} elapsedSeconds={elapsed} roomTitle={(party && party.title) || ''} onClose={function() { setShowClipCreator(false); }} />}
       {isHost && showAuraPanelDrawer && partyId && <AuraPanelDrawer roomId={partyId} hostId={(party && party.host_id) || (user && user.id)} onClose={function() { setShowAuraPanelDrawer(false); }} />}
