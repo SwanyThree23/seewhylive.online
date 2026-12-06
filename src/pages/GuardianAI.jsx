@@ -133,7 +133,7 @@ export default function GuardianAI() {
 
   var { data: moderations = [], isLoading } = useQuery({
     queryKey: ['guardian-moderations'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/moderation/bans', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { return Array.isArray(d) ? d : (d && d.bans ? d.bans : []); }); },
     refetchInterval: 15000,
   });
 
@@ -180,8 +180,8 @@ export default function GuardianAI() {
           ? (r.ai_confidence >= banT / 100 ? 'banned' : r.ai_confidence >= muteT / 100 ? 'muted' : 'flagged')
           : 'none';
         return Promise.all([
-          Promise.resolve({ id: null }),
-          Promise.resolve({ id: null }),
+          fetch(API_BASE + '/moderation/ban', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ content_id: r.id, violation_type: r.violation_type, action_taken: action, ai_confidence: r.ai_confidence, ai_explanation: r.ai_explanation || '' }) }).then(function(res) { return res.ok ? res.json() : { id: null }; }),
+          fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Guardian AI: ' + action + ' on ' + (r.violation_type || 'safe') }) }).then(function(res) { return res.ok ? res.json() : { id: null }; }),
         ]);
       }));
 

@@ -124,7 +124,7 @@ export default function NewsletterHubPage() {
     onSuccess: function() { qc.invalidateQueries({ queryKey:['newsletters'] }); showToast('Saved! ✓'); setForm({title:'',content:'',preview_text:'',scheduled_for:''}); setTab('drafts'); },
   });
   var sendMut = useMutation({
-    mutationFn: function(data) { return Promise.resolve({ id: null }); },
+    mutationFn: function(data) { return fetch(API_BASE + '/newsletters/' + encodeURIComponent(data.id || ''), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ status: 'sent' }) }).then(function(r) { return r.ok ? r.json() : { id: null }; }); },
     onError: function() { showToast.error('Failed to send newsletter.'); },
     onSuccess: function(newsletter) {
       qc.invalidateQueries({ queryKey:['newsletters'] });
@@ -132,12 +132,12 @@ export default function NewsletterHubPage() {
       setForm({title:'',content:'',preview_text:'',scheduled_for:''});
       setTab('sent');
       if ((user && user.id)) {
-        Promise.resolve({ id: null });
+        fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Newsletter sent: ' + ((newsletter && newsletter.title) || '') }) });
       }
     },
   });
   var deleteMut = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) { return fetch(API_BASE + '/newsletters/' + encodeURIComponent(id), { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : { ok: false }; }); },
     onError: function() { showToast.error('Failed to delete newsletter.'); },
     onSuccess: function() { return qc.invalidateQueries({ queryKey:['newsletters'] }); },
   });
