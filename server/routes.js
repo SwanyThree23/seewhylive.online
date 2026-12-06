@@ -2657,5 +2657,54 @@ router.delete('/polls/templates/:id', requireAuth, function(req, res) {
   }
 });
 
+// --- Stream Likes ---
+router.get('/streams/:id/likes', function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    sdb.prepare('CREATE TABLE IF NOT EXISTS stream_likes (id TEXT PRIMARY KEY, stream_id TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER DEFAULT 0)').run();
+    var rows = sdb.prepare('SELECT * FROM stream_likes WHERE stream_id = ? ORDER BY created_at DESC LIMIT 500').all(req.params.id);
+    return res.json(rows);
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
+router.post('/streams/:id/like', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    sdb.prepare('CREATE TABLE IF NOT EXISTS stream_likes (id TEXT PRIMARY KEY, stream_id TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER DEFAULT 0)').run();
+    var existing = sdb.prepare('SELECT id FROM stream_likes WHERE stream_id = ? AND user_id = ?').get(req.params.id, req.user.id);
+    if (existing) return res.json({ ok: true, liked: true });
+    var id = require('crypto').randomUUID();
+    sdb.prepare('INSERT INTO stream_likes (id, stream_id, user_id, created_at) VALUES (?, ?, ?, ?)').run(id, req.params.id, req.user.id, Date.now());
+    return res.status(201).json({ ok: true, liked: true });
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
+// --- Stream Goals ---
+function initStreamGoalsTable(sdb) {
+  sdb.prepare('CREATE TABLE IF NOT EXISTS stream_goals (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, title TEXT DEFAULT \'\', goal_type TEXT DEFAULT \'subscribers\', target_value INTEGER DEFAULT 0, current_value INTEGER DEFAULT 0, status TEXT DEFAULT \'active\', created_at INTEGER DEFAULT 0)').run();
+}
+
+router.get('/stream-goals', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initStreamGoalsTable(sdb);
+    var rows = sdb.prepare('SELECT * FROM stream_goals WHERE creator_id = ? AND status = \'active\' ORDER BY created_at DESC LIMIT 20').all(req.user.id);
+    return res.json(rows);
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
+router.post('/stream-goals', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initStreamGoalsTable(sdb);
+    var id = require('crypto').randomUUID();
+    var title = String(req.body.title || '').slice(0, 150).trim();
+    var goalType = String(req.body.goal_type || 'subscribers').slice(0, 50);
+    var targetValue = Math.max(0, parseInt(req.body.target_value, 10) || 0);
+    sdb.prepare('INSERT INTO stream_goals (id, creator_id, title, goal_type, target_value, current_value, status, created_at) VALUES (?, ?, ?, ?, ?, 0, \'active\', ?)').run(id, req.user.id, title, goalType, targetValue, Date.now());
+    return res.status(201).json({ ok: true, id: id });
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
 module.exports = router;
 
