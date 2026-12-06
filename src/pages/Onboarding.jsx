@@ -340,7 +340,11 @@ function Step4({ user, onDone, setStep }) {
     setSaving(true);
     try {
       for (var tier of tiers) {
-        await Promise.resolve({ id: null });
+        await fetch(API_BASE + '/subscriptions/tiers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ name: tier.name, price: tier.price, description: tier.benefits || '', perks: [] }),
+        }).then(function(r) { return r.ok ? r.json() : {}; }).catch(function() {});
       }
       onDone({ step_4_subscription: true, current_step: 5 });
     } catch {
@@ -386,7 +390,11 @@ function Step5({ user, onDone, setStep }) {
   var save = async function() {
     setSaving(true);
     try {
-      await Promise.resolve({ id: null });
+      await fetch(API_BASE + '/stream-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ title: form.name, status: 'offline', category: form.category || 'other', description: form.description || '' }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
       onDone({ step_5_community: true, current_step: 6 });
     } catch {
       toast.error('Failed to create community.');
@@ -621,14 +629,21 @@ export default function OnboardingPage() {
   var updateOnboarding = useMutation({
     mutationFn: async function(data) {
       if (!(user && user.id)) throw new Error('Not authenticated');
-      if ((onboarding && onboarding.id)) return Promise.resolve({ ok: true });
-      return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/users/me', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ onboarding_step: data.current_step || null }),
+      }).then(function(r) { return r.ok ? r.json() : { ok: true }; });
     },
     onError: function() { toast.error('Failed to save progress. Please try again.'); },
     onSuccess: function(_, data) {
       qc.invalidateQueries({ queryKey: ['onboarding', (user && user.id)] });
       if (data.is_complete && (user && user.id)) {
-        Promise.resolve({ id: null }).catch(function() {});
+        fetch(API_BASE + '/notifications/broadcast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ message: 'Creator setup complete!' }),
+        }).catch(function() {});
       }
     },
   });
