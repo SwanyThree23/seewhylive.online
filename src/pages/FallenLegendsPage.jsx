@@ -143,7 +143,7 @@ export default function FallenLegendsPage() {
 
   var submitLegend = useMutation({
     mutationFn: function() {
-      return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/aura/trigger', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ type: 'fallen_legend_nomination', name: state.form.name, years: state.form.years, region: state.form.region }) }).then(function(r) { return r.ok ? r.json() : { id: null }; });
     },
     onSuccess: function() {
       dispatch({ type: 'SUBMIT_DONE' });

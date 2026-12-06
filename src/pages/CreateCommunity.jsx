@@ -79,9 +79,11 @@ export default function CreateCommunityPage() {
 
   var createMutation = useMutation({
     mutationFn: async function(data) {
-      var community = await Promise.resolve({ id: null });
-      await Promise.resolve({ id: null });
-      await Promise.resolve({ id: null });
+      var community = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify(data) }).then(function(r) { return r.ok ? r.json() : { id: null }; });
+      if (community && community.id) {
+        await fetch(API_BASE + '/streams/' + encodeURIComponent(community.id) + '/participants', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ user_id: data.owner_id, role: 'owner' }) });
+        await fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'New community created: ' + data.name }) });
+      }
       return community;
     },
     onSuccess: function(c) { toast.success('Community created!'); navigate(`/Community?id=${c.id}`); },

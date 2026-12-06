@@ -129,24 +129,24 @@ function MembersTab({ communityId, currentUserId }) {
 
   var { data: members = [], isLoading } = useQuery({
     queryKey: ['community-members-admin', communityId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/streams/' + encodeURIComponent(communityId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { return Array.isArray(d) ? d : []; }); },
     enabled: !!communityId,
   });
 
   var updateRoleMut = useMutation({
-    mutationFn: function(vars) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(vars) { return fetch(API_BASE + '/streams/' + encodeURIComponent(communityId) + '/participants', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ user_id: vars.id, role: vars.role }) }).then(function(r) { return r.ok ? r.json() : { ok: false }; }); },
     onSuccess: function(_result, vars) {
       toast.success('Role updated');
       qc.invalidateQueries({ queryKey: ['community-members-admin'] });
       if (currentUserId) {
-        Promise.resolve({ id: null });
+        fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Member role updated' }) });
       }
     },
     onError: function() { toast.error('Action failed.'); },
   });
 
   var removeMut = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) { return fetch(API_BASE + '/streams/' + encodeURIComponent(communityId) + '/participants/leave', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ user_id: id }) }).then(function(r) { return r.ok ? r.json() : { ok: false }; }); },
     onSuccess: function() { toast.success('Member removed'); qc.invalidateQueries({ queryKey: ['community-members-admin'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
@@ -241,7 +241,7 @@ export default function CommunityAdminPage() {
   });
   var { data: membership } = useQuery({
     queryKey: ['membership', communityId, (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/streams/' + encodeURIComponent(communityId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { var list = Array.isArray(d) ? d : []; return list.find(function(p) { return p.user_id === (user && user.id); }) || null; }); },
     enabled: !!communityId && !!user,
   });
 

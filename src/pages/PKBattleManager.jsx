@@ -272,7 +272,12 @@ function InvitationsTab({ user, battles, onBattleSelect }) {
   var respondMutation = useMutation({
     mutationFn: function(vars) {
       var id = vars.id; var status = vars.status;
-      if (status !== 'accepted') return Promise.resolve({ ok: true });
+      if (status !== 'accepted') {
+        return fetch(API_BASE + '/battles/' + encodeURIComponent(id) + '/decline', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + getToken() },
+        }).then(function(r) { return r.ok ? r.json() : {}; }).catch(function() { return { ok: true }; });
+      }
       return fetch(API_BASE + '/battles/' + encodeURIComponent(id) + '/accept', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + getToken(), 'Content-Type': 'application/json' },
@@ -723,7 +728,11 @@ export default function PKBattleManager() {
     var winnerId = creatorScore >= challengerScore ? currentBattle.creator_id : currentBattle.challenger_id;
     var winnerName = creatorScore >= challengerScore ? currentBattle.creator_name : (currentBattle.challenger_name || 'Challenger');
 
-    Promise.resolve({ ok: true });
+    fetch(API_BASE + '/notifications/broadcast', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+      body: JSON.stringify({ message: winnerName + ' won the battle!' }),
+    }).catch(function() {});
   }, [currentBattle && currentBattle.id, currentBattle && currentBattle.status]);
 
   // Start a battle (host control)

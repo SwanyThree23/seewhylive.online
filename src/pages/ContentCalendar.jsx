@@ -140,7 +140,7 @@ export default function ContentCalendarPage() {
           setFormData({ content_type: 'room', title: '', description: '', scheduled_for: new Date().toISOString(), recurrence: 'none' });
           toast.success('Event scheduled!');
           if (user && user.id) {
-            Promise.resolve({ id: null });
+            fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'Content event scheduled' }) });
           }
         } else {
           toast.error((d && d.error) || 'Failed to schedule event');
