@@ -220,14 +220,22 @@ export default function LoyaltyHubPage() {
       if (!(mainLoyalty && mainLoyalty.id)) throw new Error('No loyalty record found');
       var newPoints = (mainLoyalty.loyalty_points || 0) - reward.points_required;
       if (newPoints < 0) throw new Error('Insufficient points');
-      await Promise.resolve({ ok: true });
+      await fetch(API_BASE + '/rewards/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ reward_id: reward.id, points_cost: reward.points_required }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
       return reward;
     },
     onSuccess: function(reward) {
       toast.success(`Redeemed: ${reward.name}!`);
       qc.invalidateQueries({ queryKey: ['lh-loyalties', (user && user.id)] });
       if ((user && user.id)) {
-        Promise.resolve({ id: null });
+        fetch(API_BASE + '/notifications/broadcast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ message: 'Reward redeemed: ' + (reward && reward.name ? reward.name : '') }),
+        }).catch(function() {});
       }
     },
     onError: function(e) { return toast.error(e.message || 'Redemption failed'); },
