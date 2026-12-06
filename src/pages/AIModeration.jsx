@@ -75,12 +75,21 @@ export default function AIModerationPage() {
 
   var { data: moderations = [] } = useQuery({
     queryKey: ['moderations'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/moderation/bans', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
   });
 
   var reviewMutation = useMutation({
-    mutationFn: async function({ id, decision, action }) {
-      return await Promise.resolve({ ok: true });
+    mutationFn: async function(args) {
+      var id = args.id; var decision = args.decision; var action = args.action;
+      return await fetch(API_BASE + '/moderation/ban', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ content_id: id, decision: decision, action: action }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
     },
     onSuccess: function() {
       toast.success('Review submitted');
@@ -106,7 +115,11 @@ export default function AIModerationPage() {
       setScanProgress(80);
       var scanResults = (result && result.results) || [];
       var violations = scanResults.filter(function(r) { return r.violation_type !== 'safe'; });
-      await Promise.all(scanResults.map(function(r) { return Promise.resolve({ id: null }); }));
+      await fetch(API_BASE + '/notifications/broadcast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ message: 'AI scan: ' + scanResults.length + ' messages scanned, ' + violations.length + ' violation(s) found.' }),
+      }).catch(function() {});
       setScanProgress(100);
       toast.success('Scanned ' + scanResults.length + ' messages — ' + violations.length + ' violation(s) found.');
       queryClient.invalidateQueries({ queryKey: ['moderations'] });

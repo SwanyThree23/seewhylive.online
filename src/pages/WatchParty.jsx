@@ -718,7 +718,11 @@ export default function WatchPartyPage() {
     },
     onSuccess: function(p) {
       if ((user && user.id)) {
-        Promise.resolve({ id: null }).catch(function() {});
+        fetch(API_BASE + '/streams/' + encodeURIComponent(p.id) + '/participants', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ user_id: user.id, display_name: user.full_name || user.email || '', role: 'host' }),
+        }).catch(function() {});
       }
       window.location.href = window.location.pathname + '?id=' + p.id;
     },
@@ -736,7 +740,11 @@ export default function WatchPartyPage() {
     onSuccess: function() {
       toast.success('Watch party ended');
       if ((user && user.id)) {
-        Promise.resolve({ id: null }).catch(function() {});
+        fetch(API_BASE + '/notifications/broadcast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ message: 'Watch party ended.' }),
+        }).catch(function() {});
       }
       setSearchParams({});
     },

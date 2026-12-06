@@ -137,24 +137,45 @@ export default function LoyaltyProgram() {
   var leaderboard = leaderboardQuery.data || [];
 
   var createRewardMutation = useMutation({
-    mutationFn: function(data) { return Promise.resolve({ id: null }); },
+    mutationFn: function(data) {
+      return fetch(API_BASE + '/loyalty/rewards', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ name: data.name, description: data.description || '', points_required: data.points_required || 100 }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
+    },
     onSuccess: function(reward) {
       qc.invalidateQueries({ queryKey: ['loyalty-rewards'] });
       setShowRewardForm(false);
       toast.success('Reward created!');
       if ((user && user.id)) {
-        Promise.resolve({ id: null });
+        fetch(API_BASE + '/notifications/broadcast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ message: 'New loyalty reward: ' + (reward && reward.name ? reward.name : '') }),
+        }).catch(function() {});
       }
     },
     onError: function() { toast.error('Action failed.'); },
   });
   var toggleRewardMutation = useMutation({
-    mutationFn: function(params) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(params) {
+      return fetch(API_BASE + '/loyalty/rewards/' + encodeURIComponent(params.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ is_active: params.is_active }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
+    },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['loyalty-rewards'] }); },
     onError: function() { toast.error('Action failed.'); },
   });
   var deleteRewardMutation = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) {
+      return fetch(API_BASE + '/loyalty/rewards/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : {}; });
+    },
     onSuccess: function() { qc.invalidateQueries({ queryKey: ['loyalty-rewards'] }); },
     onError: function() { toast.error('Action failed.'); },
   });

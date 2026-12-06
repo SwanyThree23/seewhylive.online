@@ -50,7 +50,11 @@ function ProductSheet({ item, onClose, user }) {
 
   var orderMutation = useMutation({
     mutationFn: function() {
-      return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/ppv/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ streamId: item.id, priceCents: Math.floor(item.price_usd * qty * 100) }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
     },
     onSuccess: function() { setSuccess(true); queryClient.invalidateQueries(['merch-items']); },
     onError: function() { toast.error('Order failed — please try again'); },
@@ -312,12 +316,24 @@ export default function MerchStorePage() {
   var queryClient = useQueryClient();
 
   var toggleItemMutation = useMutation({
-    mutationFn: function(args) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(args) {
+      return fetch(API_BASE + '/merch/items/' + encodeURIComponent(args.id) + '/active', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ active: args.active }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
+    },
     onSuccess: function() { queryClient.invalidateQueries(['merch-all-items', targetCreatorId]); },
   });
 
   var updateOrderMutation = useMutation({
-    mutationFn: function(args) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(args) {
+      return fetch(API_BASE + '/merch/items/' + encodeURIComponent(args.id) + '/stock', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ delta: args.delta || -1 }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
+    },
     onSuccess: function() { queryClient.invalidateQueries(['merch-orders', targetCreatorId]); },
   });
 

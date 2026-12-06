@@ -2326,6 +2326,21 @@ router.patch('/merch/items/:itemId/stock', requireAuth, merchRateLimit, function
   }
 });
 
+// PATCH /api/merch/items/:itemId/active — toggle active state
+router.patch('/merch/items/:itemId/active', requireAuth, merchRateLimit, function(req, res) {
+  try {
+    var itemId = String(req.params.itemId || '').slice(0, 64);
+    var mdb = _getMerchDb();
+    var row = mdb.prepare('SELECT id, active FROM merch_items WHERE id = ? AND creator_id = ?').get(itemId, req.user.id);
+    if (!row) return res.status(404).json({ error: 'item not found' });
+    var newActive = typeof req.body.active === 'boolean' ? (req.body.active ? 1 : 0) : (row.active ? 0 : 1);
+    mdb.prepare('UPDATE merch_items SET active = ?, updated_at = ? WHERE id = ?').run(newActive, Math.floor(Date.now() / 1000), itemId);
+    return res.json({ id: itemId, active: !!newActive });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // POST /api/notifications/broadcast — creator notifies followers of a live stream (best-effort)
 router.post('/notifications/broadcast', requireAuth, async function(req, res) {
   try {
@@ -2436,6 +2451,73 @@ router.delete('/subscriptions/:id', requireAuth, async function(req, res) {
       [id, req.user.id, req.tenantId]
     );
     if (result.rowCount === 0) return res.status(404).json({ error: 'not found' });
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ─── LOYALTY REWARDS (SQLite-backed) ─────────────────────────────────────────
+
+function initLoyaltyRewardsTable(sdb) {
+  sdb.prepare('CREATE TABLE IF NOT EXISTS loyalty_rewards (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT DEFAULT \'\', points_required INTEGER DEFAULT 100, is_active INTEGER DEFAULT 1, created_at INTEGER DEFAULT 0)').run();
+}
+
+router.get('/loyalty/rewards', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initLoyaltyRewardsTable(sdb);
+    var creatorId = req.query.creator_id ? String(req.query.creator_id).trim() : req.user.id;
+    var rows = sdb.prepare('SELECT id, creator_id, name, description, points_required, is_active, created_at FROM loyalty_rewards WHERE creator_id = ? ORDER BY points_required ASC LIMIT 50').all(creatorId);
+    return res.json(rows.map(function(r) { return Object.assign({}, r, { is_active: !!r.is_active }); }));
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.post('/loyalty/rewards', requireAuth, function(req, res) {
+  try {
+    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    var sdb = getRoutesDb();
+    initLoyaltyRewardsTable(sdb);
+    var id = require('crypto').randomUUID();
+    var name = String(req.body.name || '').slice(0, 80).trim();
+    if (!name) return res.status(400).json({ error: 'name required' });
+    var description = String(req.body.description || '').slice(0, 300);
+    var pointsRequired = Math.max(1, parseInt(req.body.points_required, 10) || 100);
+    sdb.prepare('INSERT INTO loyalty_rewards (id, creator_id, name, description, points_required, is_active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)').run(id, req.user.id, name, description, pointsRequired, Date.now());
+    return res.status(201).json({ ok: true, id: id, name: name, points_required: pointsRequired });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.patch('/loyalty/rewards/:id', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initLoyaltyRewardsTable(sdb);
+    var id = req.params.id;
+    if (!id || id.length > 128) return res.status(400).json({ error: 'invalid id' });
+    var existing = sdb.prepare('SELECT id FROM loyalty_rewards WHERE id = ? AND creator_id = ?').get(id, req.user.id);
+    if (!existing) return res.status(404).json({ error: 'not found' });
+    if (typeof req.body.is_active === 'boolean' || typeof req.body.is_active === 'number') {
+      sdb.prepare('UPDATE loyalty_rewards SET is_active = ? WHERE id = ?').run(req.body.is_active ? 1 : 0, id);
+    }
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.delete('/loyalty/rewards/:id', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initLoyaltyRewardsTable(sdb);
+    var id = req.params.id;
+    if (!id || id.length > 128) return res.status(400).json({ error: 'invalid id' });
+    sdb.prepare('DELETE FROM loyalty_rewards WHERE id = ? AND creator_id = ?').run(id, req.user.id);
     return res.json({ ok: true });
   } catch (err) {
     return res.status(500).json({ error: 'Internal server error' });
