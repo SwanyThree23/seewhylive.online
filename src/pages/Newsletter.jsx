@@ -99,19 +99,25 @@ export default function NewsletterPage() {
 
   var { data: newsletters = [] } = useQuery({
     queryKey: ['newsletters', selectedCommunity],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/newsletters?community_id=' + encodeURIComponent(selectedCommunity), { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!selectedCommunity,
   });
 
   var createMutation = useMutation({
-    mutationFn: function(data) { return Promise.resolve({ id: null }); },
-    onSuccess: function(newsletter) {
+    mutationFn: function(data) {
+      return fetch(API_BASE + '/newsletters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify(data),
+      }).then(function(r) { return r.ok ? r.json() : { id: null }; });
+    },
+    onSuccess: function() {
       toast.success('Newsletter created!');
       queryClient.invalidateQueries({ queryKey: ['newsletters'] });
       setTitle(''); setContent(''); setPreviewText('');
-      if ((user && user.id)) {
-        Promise.resolve({ id: null });
-      }
     },
     onError: function() { return toast.error('Action failed.'); },
   });

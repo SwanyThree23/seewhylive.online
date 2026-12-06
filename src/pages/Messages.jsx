@@ -144,7 +144,13 @@ export default function Messages() {
   });
 
   var markReadMutation = useMutation({
-    mutationFn: function() { return Promise.resolve({ ok: true }); },
+    mutationFn: function(tid) {
+      if (!tid) return Promise.resolve({ ok: true });
+      return fetch(API_BASE + '/dm/threads/' + encodeURIComponent(tid) + '/read', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : { ok: true }; });
+    },
     onSuccess: function() {},
     onError: function() {},
   });

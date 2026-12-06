@@ -103,7 +103,7 @@ export default function INSForge() {
 
   var { data: recentBriefs = [] } = useQuery({
     queryKey: ['insforge-briefs', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/scene-templates', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { return Array.isArray(d) ? d : []; }); },
     enabled: !!(user && user.id),
   });
 

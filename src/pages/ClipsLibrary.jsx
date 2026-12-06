@@ -117,7 +117,7 @@ export default function ClipsLibraryPage() {
   });
   var { data: highlights=[] } = useQuery({
     queryKey: ['highlights'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/vod/public', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { return Array.isArray(d) ? d : (d && d.vods ? d.vods : []); }); },
   });
   var { data: followingList=[] } = useQuery({
     queryKey: ['following', (user && user.id)],

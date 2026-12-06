@@ -116,22 +116,44 @@ export default function INSForgeStudio() {
 
   var { data: library } = useQuery({
     queryKey: ['content-library', user && user.id],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/content-library', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!(user && user.id),
   });
 
   var saveContent = useMutation({
-    mutationFn: function(data) { return Promise.resolve({ id: null }); },
+    mutationFn: function(data) {
+      return fetch(API_BASE + '/content-library', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify(data),
+      }).then(function(r) { return r.ok ? r.json() : { id: null }; });
+    },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['content-library'] }); },
   });
 
   var deleteContent = useMutation({
-    mutationFn: function(id) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(id) {
+      return fetch(API_BASE + '/content-library/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : { ok: true }; });
+    },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['content-library'] }); },
   });
 
   var scheduleContent = useMutation({
-    mutationFn: function({ id, scheduledFor }) { return Promise.resolve({ ok: true }); },
+    mutationFn: function(args) {
+      var id = args.id;
+      var scheduledFor = args.scheduledFor;
+      return fetch(API_BASE + '/content-library/' + encodeURIComponent(id) + '/schedule', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ scheduled_for: scheduledFor }),
+      }).then(function(r) { return r.ok ? r.json() : { ok: true }; });
+    },
     onSuccess: function() { dispatch({ type: 'SET_SCHEDULING', payload: null }); qc.invalidateQueries({ queryKey: ['content-library'] }); },
   });
 

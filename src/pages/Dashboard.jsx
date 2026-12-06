@@ -465,7 +465,7 @@ function ContentTab({ user }) {
   });
   var { data: highlights = [] } = useQuery({
     queryKey: ['db-highlights', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/vod/public?limit=20', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { return Array.isArray(d) ? d : (d && d.vods ? d.vods : []); }); },
     enabled: !!(user && user.id),
   });
 

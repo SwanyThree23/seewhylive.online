@@ -322,7 +322,7 @@ export default function GreenroomEnhanced() {
         <StreamMetadataEditor />
 
         {/* Room branding (logo, banner colors) */}
-        <RoomBrandingEditor roomData={activeRoom || null} onBrandingChange={function(b) { if (activeRoomId) Promise.resolve({ ok: true }); }} isHost={true} />
+        <RoomBrandingEditor roomData={activeRoom || null} onBrandingChange={function(b) { if (activeRoomId) fetch(API_BASE + '/streams/' + encodeURIComponent(activeRoomId), { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify(b) }); }} isHost={true} />
 
         {/* Guest connector + queue */}
         <GuestConnector roomId={activeRoomId} roomName="SeeWhy Studio" />

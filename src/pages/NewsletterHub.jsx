@@ -105,12 +105,21 @@ export default function NewsletterHubPage() {
   var activeChallengeId = null;
   var { data: letters=[], isLoading } = useQuery({
     queryKey: ['newsletters', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/newsletters', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!(user && user.id),
   });
 
   var saveMut = useMutation({
-    mutationFn: function(data) { return Promise.resolve({ id: null }); },
+    mutationFn: function(data) {
+      return fetch(API_BASE + '/newsletters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify(Object.assign({}, data, { status: 'draft' })),
+      }).then(function(r) { return r.ok ? r.json() : { id: null }; });
+    },
     onError: function() { showToast.error('Failed to save newsletter.'); },
     onSuccess: function() { qc.invalidateQueries({ queryKey:['newsletters'] }); showToast('Saved! ✓'); setForm({title:'',content:'',preview_text:'',scheduled_for:''}); setTab('drafts'); },
   });

@@ -416,7 +416,13 @@ export default function PKBattlePage() {
   }, [(battle && battle.status), (battle && battle.ends_at)]);
 
   var createBattle = useMutation({
-    mutationFn: function() { return Promise.resolve({ id: null }); },
+    mutationFn: function() {
+      return fetch(API_BASE + '/battles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ duration: duration, left_name: leftName || 'Left', right_name: rightName || 'Right' }),
+      }).then(function(r) { return r.ok ? r.json() : { id: null }; });
+    },
     onSuccess: function(b) {
       battleDurationRef.current = duration;
       setSearchParams({ id: b.id });
@@ -461,7 +467,11 @@ export default function PKBattlePage() {
 
       var newVal = leftVotes + totalPts;
       setLeftVotes(newVal);
-      if (battleId) Promise.resolve({ ok: true });
+      if (battleId) fetch(API_BASE + '/battles/' + encodeURIComponent(battleId) + '/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ side: 'left', points: totalPts }),
+      }).catch(function() {});
     } else {
       var lastRight = rightLastGiftRef.current;
       rightLastGiftRef.current = now;
@@ -483,7 +493,11 @@ export default function PKBattlePage() {
 
       var newRightVal = rightVotes + totalPts;
       setRightVotes(newRightVal);
-      if (battleId) Promise.resolve({ ok: true });
+      if (battleId) fetch(API_BASE + '/battles/' + encodeURIComponent(battleId) + '/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ side: 'right', points: totalPts }),
+      }).catch(function() {});
     }
   };
 
@@ -498,7 +512,11 @@ export default function PKBattlePage() {
         var w = leftVotes >= rightVotes ? ((battle && battle.title && battle.title.split(' vs ')[0]) || 'Left') : ((battle && battle.title && battle.title.split(' vs ')[1]) || 'Right');
         setWinner(w);
         setPkRound(function(r) { return r + 1; });
-        Promise.resolve({ ok: true });
+        fetch(API_BASE + '/battles/' + encodeURIComponent(battleId) + '/end', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ winner: w, left_score: leftVotes, right_score: rightVotes }),
+        }).catch(function() {});
       }
     };
     tick();

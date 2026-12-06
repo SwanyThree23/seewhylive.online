@@ -311,15 +311,30 @@ function LiveMatchView() {
       var newWa = scoreWa + (side === 'wa' ? 1 : 0);
       var newFl = scoreFl + (side === 'fl' ? 1 : 0);
       var payload = { creator_tips: newWa, challenger_tips: newFl, status: 'live' };
-      if (matchRec) return Promise.resolve({ ok: true });
-      return Promise.resolve({ id: null });
+      if (matchRec) {
+        return fetch(API_BASE + '/battles/' + encodeURIComponent(matchRec.id), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify(payload),
+        }).then(function(r) { return r.ok ? r.json() : { ok: true }; });
+      }
+      return fetch(API_BASE + '/battles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify(Object.assign({ creator_name: wa && wa.name, challenger_name: fl && fl.name }, payload)),
+      }).then(function(r) { return r.ok ? r.json() : { id: null }; });
     },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['svs-live-match'] }); },
   });
 
   var addPlayMut = useMutation({
-    mutationFn: function() {
-      return Promise.resolve({ id: null });
+    mutationFn: function(msg) {
+      if (!matchRec) return Promise.resolve({ id: null });
+      return fetch(API_BASE + '/battles/' + encodeURIComponent(matchRec.id) + '/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ message: msg || '' }),
+      }).then(function(r) { return r.ok ? r.json() : { id: null }; });
     },
     onSuccess: function() { return qc.invalidateQueries({ queryKey: ['svs-play-log'] }); },
   });
