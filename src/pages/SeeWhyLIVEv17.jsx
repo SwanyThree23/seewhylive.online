@@ -1219,7 +1219,7 @@ function MonetizationWidget({ onTipAlert, creatorId }) {
   // Load recent active subscriptions from DB
   useEffect(function(){
     if (!creatorId) return;
-    Promise.resolve([]);
+    fetch(API_BASE + '/subscriptions?creator_id=' + encodeURIComponent(creatorId), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { setRecentSubs(Array.isArray(d) ? d : []); }).catch(function() {});
   }, [creatorId]);
 
   function sendTip(e){ e&&e.preventDefault();
@@ -1308,7 +1308,7 @@ function LiveAnalytics({ roomId }) {
   useEffect(function(){
     if (!roomId) return;
     function syncRoom() {
-      Promise.resolve([]);
+      fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { var pts = Array.isArray(d) ? d : []; setViewers(pts.length); setPeakViewers(function(prev) { return Math.max(prev, pts.length); }); }).catch(function() {});
     }
     syncRoom();
     var interval = setInterval(syncRoom, 30000);
@@ -1713,7 +1713,7 @@ export default function SeeWhyLIVEv17() {
 
   var { data: unreadDMs = [] } = useQuery({
     queryKey: ["unread-dms", (currentUser && currentUser.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return fetch(API_BASE + '/dm/threads', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }).then(function(d) { return Array.isArray(d) ? d : []; }); },
     enabled: !!(currentUser && currentUser.id),
     refetchInterval: 15000,
   });
