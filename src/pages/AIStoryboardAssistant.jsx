@@ -54,12 +54,20 @@ export default function AIStoryboardAssistant() {
 
   var { data: discussions = [] } = useQuery({
     queryKey: ['storyboard-discussions'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/vod/public', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { vods: [] }; })
+        .then(function(d) { return Array.isArray(d) ? d : (d && d.vods ? d.vods : []); });
+    },
   });
 
   var { data: saved = [] } = useQuery({
     queryKey: ['storyboards'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/scene-templates', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
   });
 
   var toggleDiscussion = function(id) {
@@ -97,7 +105,11 @@ export default function AIStoryboardAssistant() {
     setSaving(true);
     try {
       var me = await fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; });
-      await Promise.resolve({ id: null });
+      await fetch(API_BASE + '/vod', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ title: result.title || 'Storyboard', creator_id: (me && me.id) || '', description: result.logline || '', scenes: result.scenes || [] }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
       queryClient.invalidateQueries({ queryKey: ['storyboards'] });
       toast.success('Storyboard saved.');
     } catch (e) {
@@ -108,7 +120,10 @@ export default function AIStoryboardAssistant() {
   };
 
   var remove = async function(id) {
-    await Promise.resolve({ ok: true });
+    await fetch(API_BASE + '/scene-templates/' + encodeURIComponent(id), {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + getToken() },
+    }).then(function(r) { return r.ok ? r.json() : {}; }).catch(function() {});
     queryClient.invalidateQueries({ queryKey: ['storyboards'] });
     toast.success('Storyboard deleted.');
   };

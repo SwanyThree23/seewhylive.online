@@ -737,7 +737,8 @@ export default function GoLive() {
     if (!partyId || !(user && user.id)) return;
     var lastSeenId = null;
     var pollId = setInterval(function() {
-      Promise.resolve([])
+      fetch(API_BASE + '/streams/' + encodeURIComponent(partyId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
         .then(function(msgs) {
           if (!msgs || msgs.length === 0) return;
           var latest = msgs.sort(function(a, b) { return new Date(b.created_date) - new Date(a.created_date); })[0];

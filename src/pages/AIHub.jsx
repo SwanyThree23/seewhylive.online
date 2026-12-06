@@ -160,12 +160,22 @@ export default function AIHub() {
   var subCount = useSubscriptionCount((user && user.id) || null);
   var { data: recentRoomMessages = [] } = useQuery({
     queryKey: ['aihub-recent-messages', activeRoomId],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(activeRoomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
     enabled: !!activeRoomId,
     refetchInterval: 10000,
   });
   var ariaPostMut = useMutation({
-    mutationFn: function(msg) { return Promise.resolve({ id: null }); },
+    mutationFn: function(msg) {
+      return fetch(API_BASE + '/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+        body: JSON.stringify({ message: msg }),
+      }).then(function(r) { return r.ok ? r.json() : {}; });
+    },
   });
   var [tipTotal, setTipTotal] = useState(0);
   var [busViewerCount, setBusViewerCount] = useState(0);
