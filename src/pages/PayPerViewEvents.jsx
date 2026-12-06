@@ -264,7 +264,10 @@ export default function PayPerViewEventsPage() {
 
   var { data: myAccess = [] } = useQuery({
     queryKey: ['my-ppv-access', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/ppv/my-access', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!(user && user.id),
   });
 

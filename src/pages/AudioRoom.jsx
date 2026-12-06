@@ -354,7 +354,10 @@ export default function AudioRoom() {
   var members = membersQuery.data || [];
   var lovesQuery = useQuery({
     queryKey: ['audio-room-loves', roomId],
-    queryFn:  function() { return Promise.resolve([]); },
+    queryFn:  function() {
+      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/likes', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled:  !!roomId,
     refetchInterval: 5000,
   });

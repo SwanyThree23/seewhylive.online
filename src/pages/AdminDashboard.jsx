@@ -166,7 +166,10 @@ export default function AdminDashboard() {
 
   var messagesQuery = useQuery({
     queryKey: ['adminMessages'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/moderation/logs', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!isAdminOrOwner
   });
   var messages = messagesQuery.data || [];

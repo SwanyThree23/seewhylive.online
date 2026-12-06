@@ -62,7 +62,10 @@ export default function AdvancedAnalyticsPage() {
 
   var { data: metrics = [] } = useQuery({
     queryKey: ['performanceMetrics'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/analytics/performance', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
   });
 
   var { data: rooms = [] } = useQuery({

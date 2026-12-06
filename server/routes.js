@@ -2524,6 +2524,91 @@ router.delete('/loyalty/rewards/:id', requireAuth, function(req, res) {
   }
 });
 
+// --- Merch Orders (SQLite) ---
+function initMerchOrdersTable(sdb) {
+  sdb.prepare('CREATE TABLE IF NOT EXISTS merch_orders (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, buyer_id TEXT NOT NULL, item_id TEXT NOT NULL, item_name TEXT DEFAULT \'\', quantity INTEGER DEFAULT 1, total_cents INTEGER DEFAULT 0, status TEXT DEFAULT \'pending\', created_at INTEGER DEFAULT 0)').run();
+}
+
+router.get('/merch/orders', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initMerchOrdersTable(sdb);
+    var creatorId = req.query.creator_id ? String(req.query.creator_id).slice(0, 128) : req.user.id;
+    var rows = sdb.prepare('SELECT * FROM merch_orders WHERE creator_id = ? ORDER BY created_at DESC LIMIT 200').all(creatorId);
+    return res.json(rows);
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
+// --- Analytics Performance ---
+router.get('/analytics/performance', requireAuth, function(req, res) {
+  try {
+    return res.json([]);
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
+// --- PPV My Access (SQLite) ---
+function initPpvAccessTable(sdb) {
+  sdb.prepare('CREATE TABLE IF NOT EXISTS ppv_access (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, event_id TEXT NOT NULL, purchased_at INTEGER DEFAULT 0)').run();
+}
+
+router.get('/ppv/my-access', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initPpvAccessTable(sdb);
+    var rows = sdb.prepare('SELECT * FROM ppv_access WHERE user_id = ? ORDER BY purchased_at DESC LIMIT 100').all(req.user.id);
+    return res.json(rows);
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
+// --- Moderation Logs (SQLite) ---
+function initModerationLogsTable(sdb) {
+  sdb.prepare('CREATE TABLE IF NOT EXISTS moderation_logs (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, message_id TEXT DEFAULT \'\', user_name TEXT DEFAULT \'\', violation_type TEXT DEFAULT \'\', ai_confidence REAL DEFAULT 0, action TEXT DEFAULT \'none\', room_id TEXT DEFAULT \'\', created_at INTEGER DEFAULT 0)').run();
+}
+
+router.get('/moderation/logs', requireAuth, function(req, res) {
+  try {
+    if (req.user.role !== 'admin' && req.user.role !== 'owner' && req.user.role !== 'host') {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    var sdb = getRoutesDb();
+    initModerationLogsTable(sdb);
+    var rows = sdb.prepare('SELECT * FROM moderation_logs WHERE creator_id = ? ORDER BY created_at DESC LIMIT 200').all(req.user.id);
+    return res.json(rows);
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
+router.post('/moderation/log', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initModerationLogsTable(sdb);
+    var id = require('crypto').randomUUID();
+    var messageId = String(req.body.message_id || '').slice(0, 128);
+    var userName = String(req.body.user_name || '').slice(0, 100);
+    var violationType = String(req.body.violation_type || '').slice(0, 50);
+    var aiConfidence = parseFloat(req.body.ai_confidence) || 0;
+    var action = String(req.body.action || 'none').slice(0, 50);
+    var roomId = String(req.body.room_id || '').slice(0, 128);
+    sdb.prepare('INSERT INTO moderation_logs (id, creator_id, message_id, user_name, violation_type, ai_confidence, action, room_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(id, req.user.id, messageId, userName, violationType, aiConfidence, action, roomId, Date.now());
+    return res.status(201).json({ ok: true, id: id });
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
+router.post('/moderation/action', requireAuth, function(req, res) {
+  try {
+    var targetName = String(req.body.target_name || '').slice(0, 100).trim();
+    var action = String(req.body.action || '').slice(0, 50);
+    var roomId = String(req.body.room_id || '').slice(0, 128);
+    return res.json({ ok: true, target: targetName, action: action, room_id: roomId });
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
+// --- Stream Reactions ---
+router.get('/streams/reactions', requireAuth, function(req, res) {
+  try {
+    return res.json([]);
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
 // --- Poll Templates (SQLite) ---
 function initPollTemplatesTable(sdb) {
   sdb.prepare('CREATE TABLE IF NOT EXISTS poll_templates (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, name TEXT NOT NULL, question TEXT NOT NULL, options TEXT DEFAULT \'[]\', timeout_seconds INTEGER DEFAULT 60, allow_re_vote INTEGER DEFAULT 0, category TEXT DEFAULT \'custom\', created_at INTEGER DEFAULT 0)').run();

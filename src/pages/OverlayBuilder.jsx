@@ -180,7 +180,10 @@ export default function OverlayBuilderPage() {
   });
   var { data: goals = [] } = useQuery({
     queryKey: ['overlay-goals', (user && user.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/stream-goals', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
     enabled: !!(user && user.id),
   });
 
