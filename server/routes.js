@@ -2524,5 +2524,53 @@ router.delete('/loyalty/rewards/:id', requireAuth, function(req, res) {
   }
 });
 
+// --- Poll Templates (SQLite) ---
+function initPollTemplatesTable(sdb) {
+  sdb.prepare('CREATE TABLE IF NOT EXISTS poll_templates (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, name TEXT NOT NULL, question TEXT NOT NULL, options TEXT DEFAULT \'[]\', timeout_seconds INTEGER DEFAULT 60, allow_re_vote INTEGER DEFAULT 0, category TEXT DEFAULT \'custom\', created_at INTEGER DEFAULT 0)').run();
+}
+
+router.get('/polls/templates', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initPollTemplatesTable(sdb);
+    var rows = sdb.prepare('SELECT id, creator_id, name, question, options, timeout_seconds, allow_re_vote, category, created_at FROM poll_templates WHERE creator_id = ? ORDER BY created_at DESC LIMIT 100').all(req.user.id);
+    return res.json(rows.map(function(r) { return Object.assign({}, r, { allow_re_vote: !!r.allow_re_vote, options: JSON.parse(r.options || '[]') }); }));
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.post('/polls/templates', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initPollTemplatesTable(sdb);
+    var id = require('crypto').randomUUID();
+    var name = String(req.body.name || '').slice(0, 100).trim();
+    var question = String(req.body.question || '').slice(0, 300).trim();
+    if (!name || !question) return res.status(400).json({ error: 'name and question required' });
+    var options = JSON.stringify(Array.isArray(req.body.options) ? req.body.options.slice(0, 10) : []);
+    var timeoutSeconds = Math.max(10, Math.min(3600, parseInt(req.body.timeout_seconds, 10) || 60));
+    var allowReVote = req.body.allow_re_vote ? 1 : 0;
+    var category = String(req.body.category || 'custom').slice(0, 50);
+    sdb.prepare('INSERT INTO poll_templates (id, creator_id, name, question, options, timeout_seconds, allow_re_vote, category, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(id, req.user.id, name, question, options, timeoutSeconds, allowReVote, category, Date.now());
+    return res.status(201).json({ ok: true, id: id, name: name });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.delete('/polls/templates/:id', requireAuth, function(req, res) {
+  try {
+    var sdb = getRoutesDb();
+    initPollTemplatesTable(sdb);
+    var id = req.params.id;
+    if (!id || id.length > 128) return res.status(400).json({ error: 'invalid id' });
+    sdb.prepare('DELETE FROM poll_templates WHERE id = ? AND creator_id = ?').run(id, req.user.id);
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 module.exports = router;
 
