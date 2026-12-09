@@ -2989,3 +2989,11 @@ body.a11y-focus-highlight *:focus {
     font-size: 16px !important;
   }
 }
+
+/* Live room card — speaking pulse around a stage face */
+@keyframes lrcPulse {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(201,168,76,.9)) drop-shadow(0 0 6px rgba(201,168,76,.45)); }
+  50%      { filter: drop-shadow(0 0 4px rgba(201,168,76,1))  drop-shadow(0 0 14px rgba(201,168,76,.7)); }
+}
+.lrc-speaking { animation: lrcPulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .lrc-speaking { animation: none; filter: drop-shadow(0 0 4px rgba(201,168,76,1)); } }

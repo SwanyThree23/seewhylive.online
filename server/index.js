@@ -443,6 +443,16 @@ db.exec(`CREATE TABLE IF NOT EXISTS community_posts (
 )`);
 db.prepare('CREATE INDEX IF NOT EXISTS idx_community_posts_room ON community_posts(room_id, created_at)').run();
 
+// Ended rooms whose chat may be shown as a public "conversation continues" thread.
+// A room that was ever private stays private (was_private is sticky).
+db.exec(`CREATE TABLE IF NOT EXISTS room_threads (
+  room_id     TEXT PRIMARY KEY,
+  host_name   TEXT NOT NULL DEFAULT '',
+  title       TEXT NOT NULL DEFAULT '',
+  ended_at    INTEGER NOT NULL,
+  was_private INTEGER NOT NULL DEFAULT 0
+)`);
+
 // User notifications
 db.exec(`CREATE TABLE IF NOT EXISTS user_notifications (
   id         TEXT    PRIMARY KEY,
@@ -841,6 +851,7 @@ var spotlightState      = new Map();  // roomId → { guestId, username } when s
 var roomTimerState      = new Map();  // roomId → { seconds, startTs } when countdown timer is running
 var roomRaisedHands     = new Map();  // roomId → Map<guestId, { username, ts }> for raised hands
 var stageQueue = require('./lib/stageQueue');
+var liveCards = require('./lib/liveCards');
 // Close every producer a user has in a room (used when they leave the stage).
 function _stageCloseProducers(userId, roomId) {
   var ids = mediasoup.getProducerIdsByGuest(userId, roomId) || [];
@@ -1235,6 +1246,7 @@ function addUserSocket(room, userId, socketId) {
   if (!room.userSockets) room.userSockets = new Map();
   if (!room.userSockets.has(userId)) room.userSockets.set(userId, new Set());
   room.userSockets.get(userId).add(socketId);
+  liveCards.noteVisitor(room, userId);
 }
 
 // Returns true when socketId was the last connection for this userId (user fully left).
@@ -2481,6 +2493,8 @@ app.get('/api/schedule/:id/rsvps', requireAuth, function(req, res) {
 
 // ─── Community Posts ───────────────────────────────────────────────────────
 
+var wrapScreen = require('./lib/wrapScreen');
+
 var communityRateLimit = rateLimit({ windowMs: 60 * 1000, max: 10, message: { error: 'Too many posts' } });
 
 // GET /api/community?roomId=  — public, most recent 50 posts for a room
@@ -2493,6 +2507,29 @@ app.get('/api/community', function(req, res) {
     ).all(roomId);
     return res.json({ posts: rows });
   } catch(e) { return res.status(500).json({ error: 'Server error' }); }
+});
+
+// GET /api/rooms/:roomId/thread — public "conversation continues" thread for an
+// ended or live public room: host announcements + the saved room chat.
+var threadRateLimit = rateLimit({ windowMs: 60 * 1000, max: 30, message: { error: 'Too many requests' } });
+app.get('/api/rooms/:roomId/thread', threadRateLimit, function(req, res) {
+  var roomId = String(req.params.roomId || '').trim().slice(0, 64);
+  if (!wrapScreen.isRoomId(roomId)) return res.status(400).json({ error: 'invalid room' });
+  if (roomPrivateMap.has(roomId)) return res.status(404).json({ error: 'Not found' });
+  try {
+    var _thr = db.prepare('SELECT host_name, title, ended_at, was_private FROM room_threads WHERE room_id = ?').get(roomId);
+    if (!_thr || _thr.was_private) return res.status(404).json({ error: 'Not found' });
+    var posts = db.prepare(
+      'SELECT id, author_name, body, created_at FROM community_posts WHERE room_id = ? ORDER BY created_at DESC LIMIT 20'
+    ).all(roomId);
+    var chat = db.prepare(
+      'SELECT id, username, message, ts FROM chat_history WHERE room_id = ? ORDER BY ts DESC LIMIT 200'
+    ).all(roomId).reverse();
+    return res.json(wrapScreen.publicThread(_thr, posts, chat));
+  } catch (e) {
+    logger.error('[rooms/thread] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
 });
 
 // POST /api/community  — host/cohost/owner/admin only
@@ -3146,11 +3183,13 @@ app.get('/api/rooms/live', function(req, res) {
   rooms.forEach(function(room, roomId) {
     if (roomPrivateMap.has(roomId)) return; // never expose private rooms in discovery
     var viewerCount = room.viewers ? room.viewers.size : 0;
-    if (viewerCount < 1) return;
+    var hereNow = getViewerCount(room);
+    if (hereNow < 1) return;
     var hostName = '';
     if (room.hostSocketId && io.sockets.sockets.get(room.hostSocketId)) {
       hostName = io.sockets.sockets.get(room.hostSocketId).data.username || '';
     }
+    var _stage = liveCards.summarizeStage(room, buildGuestList(room), Date.now());
     result.push({
       roomId:    roomId,
       viewers:   viewerCount,
@@ -3160,10 +3199,14 @@ app.get('/api/rooms/live', function(req, res) {
       isLive:    !!room.isLive,
       title:     room.streamTitle || '',
       category:  room.streamCategory || '',
-      startedAt: room.liveStartedAt || null
+      startedAt: room.liveStartedAt || null,
+      hereNow:   hereNow,
+      total:     liveCards.totalVisitors(room, hereNow),
+      stageCount: _stage.stageCount,
+      stage:     _stage.stage
     });
   });
-  result.sort(function(a, b) { return b.viewers - a.viewers; });
+  result.sort(function(a, b) { return b.hereNow - a.hereNow; });
   res.json({ ts: Date.now(), rooms: result });
 });
 
@@ -4790,6 +4833,7 @@ io.on('connection', function(socket) {
     if (_spNow - (speakingThrottle.get(socket.data.userId) || 0) < 250) return;
     speakingThrottle.set(socket.data.userId, _spNow);
     var _isSpeaking = data && !!data.speaking;
+    if (rooms.has(roomId)) liveCards.noteSpeaking(rooms.get(roomId), guestId, _isSpeaking, _spNow);
     io.volatile.to(roomId).emit('speaking', { guestId: guestId, speaking: _isSpeaking });
     // Upgrade active-speaker video to r2 (900 kbps) while speaking; drop back to r1
     // (300 kbps default) when silent — O(subscribers) but fine for ≤20 seats.
@@ -5447,6 +5491,7 @@ io.on('connection', function(socket) {
     if (!roomId) return;
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return;
     if (data.enabled) roomPrivateMap.set(roomId, true); else roomPrivateMap.delete(roomId);
+    if (data.enabled && rooms.has(roomId)) rooms.get(roomId).everPrivate = true;
     io.to(roomId).emit('room-private', { enabled: Boolean(data.enabled), ts: Math.floor(Date.now() / 1000) });
   });
 
@@ -7196,10 +7241,34 @@ io.on('connection', function(socket) {
     var _rcSc      = 0;
     try { _rcClips = (db.prepare('SELECT COUNT(*) as c FROM clip_markers WHERE room_id = ?').get(roomId) || {}).c || 0; } catch(e) {}
     try { _rcSc    = (db.prepare('SELECT COUNT(*) as c FROM super_chats   WHERE room_id = ?').get(roomId) || {}).c || 0; } catch(e) {}
-    io.to(roomId).emit('broadcast-ended', {
-      roomId: roomId, ts: now,
-      peakViewers: _rcPeak, sessionRevenueCents: _rcRevenue,
-      topGifters: _rcTop, clipCount: _rcClips, superChatCount: _rcSc,
+    // Hosts get the full recap (earnings, gifters); everyone else gets the
+    // public "that's a wrap" payload — revenue never goes to viewers.
+    var _rcHostSids = room && room.hostSocketIds ? Array.from(room.hostSocketIds) : [];
+    if (room && room.hostSocketId && _rcHostSids.indexOf(room.hostSocketId) < 0) _rcHostSids.push(room.hostSocketId);
+    if (_rcHostSids.indexOf(socket.id) < 0) _rcHostSids.push(socket.id);
+    var _rcHostName = '';
+    var _rcHostSock = room && room.hostSocketId ? io.sockets.sockets.get(room.hostSocketId) : null;
+    _rcHostName = (_rcHostSock && _rcHostSock.data.username) || socket.data.username || '';
+    var _rcPrivate = roomPrivateMap.has(roomId) || !!(room && room.everPrivate);
+    try {
+      db.prepare('INSERT INTO room_threads (room_id, host_name, title, ended_at, was_private) VALUES (?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(room_id) DO UPDATE SET host_name = excluded.host_name, title = excluded.title, ended_at = excluded.ended_at, ' +
+        'was_private = MAX(room_threads.was_private, excluded.was_private)')
+        .run(roomId, String(_rcHostName).slice(0, 80), String((room && room.streamTitle) || '').slice(0, 120), now, _rcPrivate ? 1 : 0);
+    } catch (_rtErr) { logger.error('[end-broadcast] room_threads: ' + _rtErr.message); }
+    var _rcChat = 0;
+    try { _rcChat = (db.prepare('SELECT COUNT(*) as c FROM chat_history WHERE room_id = ?').get(roomId) || {}).c || 0; } catch(e) {}
+    io.to(roomId).except(_rcHostSids).emit('broadcast-ended', wrapScreen.publicWrap({
+      roomId: roomId, ts: now, hostName: _rcHostName,
+      title: room && room.streamTitle, chatCount: _rcChat, peakViewers: _rcPeak,
+      threadAvailable: !_rcPrivate
+    }));
+    _rcHostSids.forEach(function(_sid) {
+      io.to(_sid).emit('broadcast-ended', {
+        roomId: roomId, ts: now, recap: true,
+        peakViewers: _rcPeak, sessionRevenueCents: _rcRevenue,
+        topGifters: _rcTop, clipCount: _rcClips, superChatCount: _rcSc,
+      });
     });
 
     // Fire outbound webhooks for room.ended

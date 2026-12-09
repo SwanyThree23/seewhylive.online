@@ -883,6 +883,9 @@ export default function App() {
       var durationSecs = liveStartRef.current ? Math.floor((Date.now() - liveStartRef.current) / 1000) : 0;
       liveStartRef.current = null;
       addToast('Stream ended', 'info');
+      // Viewers get the public "that's a wrap" payload (recap === false) and
+      // LiveRoomPage shows them the wrap screen — the earnings recap is host-only.
+      if (data && data.recap === false) return;
       var recap = {
         durationSecs:   durationSecs,
         peakViewers:    (data && data.peakViewers)         || peakViewerRef.current,
