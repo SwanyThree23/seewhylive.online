@@ -56,7 +56,10 @@ var KEYS = {
     var id = str(v, 64);
     return id && /^[\w-]{1,64}$/.test(id) ? id : undefined;
   },
-  stageLocked: function(v) { return typeof v === 'boolean' ? v : undefined; }
+  stageLocked: function(v) { return typeof v === 'boolean' ? v : undefined; },
+  // Guest Destinations: may panelists push the show to their own channels?
+  // null (unset) = allowed; false = host switched it off.
+  coStream: function(v) { return typeof v === 'boolean' ? v : undefined; }
 };
 
 var EDIT_ROLES = { host: 1, owner: 1, admin: 1, cohost: 1 };

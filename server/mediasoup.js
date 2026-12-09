@@ -279,7 +279,7 @@ function resumeProducer(producerId) {
 function getProducerInfo(producerId) {
   var entry = producers[producerId];
   if (!entry) return null;
-  return { kind: entry.kind, guestId: entry.guestId };
+  return { kind: entry.kind, guestId: entry.guestId, appData: entry.appData || {} };
 }
 
 function getProducerIdsByGuest(guestId, roomId) {

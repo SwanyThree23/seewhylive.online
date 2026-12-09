@@ -22,6 +22,8 @@ import VoiceChangerSheet from './VoiceChangerSheet.jsx';
 import { createVoiceFx } from '../voiceFx.js';
 import { useRoomState, usePresence } from '../roomSync.js';
 import PresenceBar from './PresenceBar.jsx';
+import CoStreamSheet from './CoStreamSheet.jsx';
+import { createProgramMixer } from '../programMixer.js';
 
 var MAX_STAGE = 20;
 
@@ -436,6 +438,73 @@ export default function LiveRoomPage({
     if (!roomSync.ready || roomLayout === stageLayout) return;
     roomSync.patch('layout', stageLayout);
   }, [stageLayout, roomSync.ready]);
+
+  // ── Phase 3: program feed + Guest Destinations ─────────────────────────
+  // While live, the host's studio composites the whole stage (tiles, chyron,
+  // ticker, BRB, mixed audio) and produces it as the 'program' feed. The RTMP
+  // bridge carries it to platform fanouts and every guest's own channels.
+  var [costreamOpen,  setCostreamOpen]  = useState(false);
+  var [programSource, setProgramSource] = useState(null);   // 'program' | 'camera' | null
+  var [programOn,     setProgramOn]     = useState(function() { try { return localStorage.getItem('sw_program') !== 'off'; } catch (e) { return true; } });
+  var [myCoStreams,   setMyCoStreams]   = useState(0);
+  var programCtxRef = useRef({});
+  programCtxRef.current = {
+    keys: roomSync.keys,
+    layout: stageLayout,
+    muted: isMuted
+  };
+  useEffect(function() {
+    if (role !== 'host' || !isLive || !rtcReady || isStageDisplay || !programOn) return undefined;
+    var mixer = createProgramMixer({
+      getRoot: function() { return document.querySelector('[data-testid="stage-section"]'); },
+      getLayout: function() { return programCtxRef.current.layout; },
+      getOverlays: function() {
+        var k = programCtxRef.current.keys || {};
+        return {
+          chyron: k.chyron ? k.chyron.value : null,
+          ticker: k.ticker ? k.ticker.value : null,
+          brb: k.brb ? k.brb.value : null
+        };
+      },
+      getMicTrack: function() {
+        if (programCtxRef.current.muted) return null;
+        var ap = rtcManager.producers && rtcManager.producers.audio;
+        return ap && !ap.paused && ap.track ? ap.track : null;
+      }
+    });
+    var stream = mixer.start();
+    var cancelled = false;
+    var producing = false;
+    var ensure = function() {
+      if (cancelled || producing || rtcManager.hasProgram()) return;
+      if (!rtcManager.sendTransport) return;
+      producing = true;
+      rtcManager.produceProgram(stream.getVideoTracks()[0], stream.getAudioTracks()[0] || null)
+        .catch(function(err) { console.warn('[program] produce failed', err && err.message); })
+        .then(function() { producing = false; if (cancelled) rtcManager.stopProgram(); });
+    };
+    ensure();
+    // Re-produce after an ICE restart / transport rebuild drops it.
+    var health = setInterval(ensure, 5000);
+    return function() {
+      cancelled = true;
+      clearInterval(health);
+      rtcManager.stopProgram();
+      mixer.stop();
+    };
+  }, [role, isLive, rtcReady, isStageDisplay, programOn]);
+  useEffect(function() {
+    if (!socket) return undefined;
+    var onFeed = function(d) { setProgramSource(d && d.source ? d.source : null); };
+    var onMine = function(d) {
+      var list = (d && d.sessions) || [];
+      setMyCoStreams(list.filter(function(x) { return x.status === 'live' || x.status === 'starting' || x.status === 'restarting'; }).length);
+    };
+    socket.on('program-feed', onFeed);
+    socket.on('costream:update', onMine);
+    return function() { socket.off('program-feed', onFeed); socket.off('costream:update', onMine); };
+  }, [socket]);
+  useEffect(function() { if (!isLive) { setProgramSource(null); setMyCoStreams(0); } }, [isLive]);
 
   // Stage display: hide the cursor when idle and keep the screen awake.
   useEffect(function() {
@@ -913,6 +982,10 @@ export default function LiveRoomPage({
       }
     };
     socket.on('join-room-ack', onJoinRoomAck);
+    // Mounted after the ack already arrived → replay it once so WebRTC connects.
+    if (socket.swLastJoinAck && !rtcManager.sendTransport && !rtcManager._connecting) {
+      onJoinRoomAck(socket.swLastJoinAck);
+    }
 
     socket.on('speaking', function(data) {
       if (!data || !data.guestId) return;
@@ -3773,6 +3846,30 @@ export default function LiveRoomPage({
                   title="Phone remote · TV / projector"
                   style={{ display: 'inline-flex', alignItems: 'center', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: GOLD, fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
                   📺
+                </button>
+              )}
+              {role && role !== 'viewer' && !isStageDisplay && (
+                <button
+                  data-testid="open-costream"
+                  onClick={function() { setCostreamOpen(true); }}
+                  aria-label="Co-stream to my channels"
+                  title="Go live on your own channels"
+                  style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 4, background: myCoStreams ? 'rgba(255,26,60,.15)' : 'rgba(201,168,76,.12)', border: '1px solid ' + (myCoStreams ? 'rgba(255,26,60,.5)' : 'rgba(201,168,76,.4)'), borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: myCoStreams ? RED : GOLD, fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>
+                  📡{myCoStreams ? ' ' + myCoStreams : ''}
+                </button>
+              )}
+              {role === 'host' && isLive && (
+                <button
+                  data-testid="program-chip"
+                  onClick={function() {
+                    var next = !programOn;
+                    setProgramOn(next);
+                    try { localStorage.setItem('sw_program', next ? 'on' : 'off'); } catch (e) {}
+                    addToast(next ? 'Sending the full stage to your destinations' : 'Sending your camera only', 'info');
+                  }}
+                  title={programOn ? 'Destinations get the full stage mix. Tap to send camera only.' : 'Destinations get your camera only. Tap to send the full stage.'}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'transparent', border: '1px solid ' + (programSource === 'program' ? 'rgba(46,204,113,.5)' : BORDER), borderRadius: 999, padding: '0 10px', minHeight: 32, color: programSource === 'program' ? '#2ECC71' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, fontWeight: 700, letterSpacing: .4, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                  {programSource === 'program' ? '🎛 FULL STAGE' : programOn ? '🎛 MIXING…' : '📷 CAM ONLY'}
                 </button>
               )}
               {stageLocked && (
@@ -8342,6 +8439,19 @@ export default function LiveRoomPage({
         }}>
         📤
       </button>
+      )}
+
+      {/* ════════════════ MY CHANNELS (guest co-streaming) ════════════════ */}
+      {costreamOpen && (
+        <CoStreamSheet
+          socket={socket}
+          userId={userId}
+          isHost={role === 'host' || role === 'cohost'}
+          addToast={addToast}
+          allowed={!(roomSync.keys.coStream && roomSync.keys.coStream.value === false)}
+          onToggleAllowed={function(next) { roomSync.patch('coStream', next); }}
+          onClose={function() { setCostreamOpen(false); }}
+        />
       )}
 
       {/* ════════════════ SCREENS SHEET (phone remote + TV) ════════════════ */}

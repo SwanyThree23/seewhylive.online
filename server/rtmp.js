@@ -56,7 +56,7 @@ function buildFfmpegArgs(roomId, destinations) {
     throw new Error('buildFfmpegArgs: invalid roomId');
   }
 
-  var inputUrl = 'rtmp://localhost:1935/live/' + roomId;
+  var inputUrl = 'rtmp://127.0.0.1:1935/live/' + roomId;
   var hlsPath  = HLS_DIR + '/' + roomId + '/index.m3u8';
   var dashPath = DASH_DIR + '/' + roomId + '/manifest.mpd';
 

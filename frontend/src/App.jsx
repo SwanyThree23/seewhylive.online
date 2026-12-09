@@ -961,6 +961,9 @@ export default function App() {
 
     socket.on('join-room-ack', function(ackData) {
       if (!ackData) return;
+      // LiveRoomPage may mount after this fires (fast join, tab switch): it
+      // replays the latest ack so WebRTC still connects.
+      socket.swLastJoinAck = ackData.error ? null : ackData;
       if (ackData.error) {
         addToast('Failed to go live: ' + ackData.error, 'error');
         setActiveTab('discover');
