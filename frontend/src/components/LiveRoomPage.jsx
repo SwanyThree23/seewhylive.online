@@ -15,6 +15,7 @@ import PowerPlayPanel from './PowerPlayPanel.jsx';
 import GoldenWallPanel from './GoldenWallPanel.jsx';
 import GlobalMicButtonV49 from './streaming/GlobalMicButtonV49.jsx';
 import ShareSheet from './share/ShareSheet.jsx';
+import { setMediaRtt, getNetState, onNetState, fmtMs, fmtSince, rttColor } from '../netStats.js';
 import TTSSuperChatModal from './TTSSuperChatModal.jsx';
 import WrapScreen from './WrapScreen.jsx';
 import VoiceChangerSheet from './VoiceChangerSheet.jsx';
@@ -95,14 +96,6 @@ var DP_PLATFORMS = [
 ];
 
 // ─── Social share platforms ─────────────────────────────────────────────────
-var SOC_PLATFORMS = [
-  { id: 'facebook',  emoji: '📘', name: 'Facebook',   open: true,  buildUrl: function(u,t){ return 'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u)+'&quote='+encodeURIComponent(t); } },
-  { id: 'twitter',   emoji: '🐦', name: 'X / Twitter', open: true,  buildUrl: function(u,t){ return 'https://twitter.com/intent/tweet?text='+encodeURIComponent(t+' '+u); } },
-  { id: 'whatsapp',  emoji: '💬', name: 'WhatsApp',   open: true,  buildUrl: function(u,t){ return 'https://wa.me/?text='+encodeURIComponent(t+' '+u); } },
-  { id: 'instagram', emoji: '📸', name: 'Instagram',  open: false, buildUrl: null },
-  { id: 'tiktok',    emoji: '🎵', name: 'TikTok',     open: false, buildUrl: null },
-  { id: 'snapchat',  emoji: '👻', name: 'Snapchat',   open: false, buildUrl: null },
-];
 
 // ─── Sub-components ────────────────────────────────────────────────────────
 
@@ -199,6 +192,28 @@ function AudienceCircle({ g, speaking, handRaised, onInvite, isTopGifter }) {
         <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, letterSpacing: .5 }}>+ INVITE</span>
       )}
     </div>
+  );
+}
+
+// Latency + join info for one participant (host views).
+function NetChip({ stat }) {
+  if (!stat) return null;
+  var mono = { fontFamily: "'DM Mono',monospace", fontSize: 10, letterSpacing: .3, whiteSpace: 'nowrap' };
+  return (
+    <span data-testid="net-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+      {typeof stat.rttMs === 'number' && (
+        <span title="Latency" style={Object.assign({ color: rttColor(stat.rttMs), display: 'inline-flex', alignItems: 'center', gap: 3 }, mono)}>
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: rttColor(stat.rttMs), display: 'inline-block' }} />
+          {fmtMs(stat.rttMs)}
+        </span>
+      )}
+      {typeof stat.joinMs === 'number' && (
+        <span title="Time it took to join" style={Object.assign({ color: '#A89878' }, mono)}>join {fmtMs(stat.joinMs)}</span>
+      )}
+      {stat.joinedAt ? (
+        <span title="In the room for" style={Object.assign({ color: '#A89878' }, mono)}>· {fmtSince(stat.joinedAt)}</span>
+      ) : null}
+    </span>
   );
 }
 
@@ -386,6 +401,11 @@ export default function LiveRoomPage({
   var [chatOpen,      setChatOpen]      = useState(false);
   var [chatInput,     setChatInput]     = useState('');
   var [handRaised,    setHandRaised]    = useState(false);
+  var [netByUser,     setNetByUser]     = useState({});   // host view: { [userId]: { rttMs, joinMs, joinedAt } }
+  var [myNet,         setMyNet]         = useState(function() { return Object.assign({}, getNetState()); });
+  useEffect(function() {
+    return onNetState(function(st) { setMyNet(Object.assign({}, st)); });
+  }, []);
   var [speakingIds,   setSpeakingIds]   = useState({});
   var [showAllAud,    setShowAllAud]    = useState(false);
   var [medConf,       setMedConf]       = useState(mediaConfig || null);
@@ -435,7 +455,8 @@ export default function LiveRoomPage({
   var [qaMyVotes,      setQaMyVotes]      = useState({});
   var [showShareSheet, setShowShareSheet] = useState(false);
   var [panelMode,      setPanelMode]      = useState('grid'); // grid | list — for 20-person layout hint
-  var [raisedHands,    setRaisedHands]    = useState({});    // { [guestId]: timestamp } — persistent raised-hand indicators
+  var [raisedHands,    setRaisedHands]    = useState({});
+  var [handNames,      setHandNames]      = useState({});    // { [guestId]: username } from hand-raise events    // { [guestId]: timestamp } — persistent raised-hand indicators
   var [pinnedId,       setPinnedId]       = useState(null);  // guestId | null — pinned/spotlight cell in grid
   var [cellMenuId,     setCellMenuId]     = useState(null);  // guestId | null — host cell action menu
   var [musicBanner,    setMusicBanner]    = useState(null);   // {title,style,emoji,sharedBy} | null
@@ -756,7 +777,7 @@ export default function LiveRoomPage({
     if (!socket) return;
 
     var mounted = true;
-    var onStatsUpdate = function(s) { setStreamStats(s); };
+    var onStatsUpdate = function(s) { setStreamStats(s); if (s && typeof s.rttMs === 'number') setMediaRtt(s.rttMs); };
 
     var onJoinRoomAck = async function(data) {
       if (!data || data.error) {
@@ -953,12 +974,20 @@ export default function LiveRoomPage({
       if (!data) return;
       if ((role === 'host' || role === 'cohost') && addToastRef.current) addToastRef.current('✋ ' + (data.username || data.guestId) + ' wants on stage', 'info');
       setRaisedHands(function(h) { var n = Object.assign({}, h); n[data.guestId] = data.ts || Date.now(); return n; });
+      if (data.username && data.username !== data.guestId) {
+        setHandNames(function(m) { var n = Object.assign({}, m); n[data.guestId] = String(data.username).slice(0, 32); return n; });
+      }
       setActivityLog(function(prev) { return [{ id: Date.now() + '_hand_' + data.guestId, type: 'hand', msg: '✋ ' + (data.username || data.guestId) + ' raised hand', ts: Date.now() }].concat(prev).slice(0, 100); });
     });
 
     socket.on('hand-lower', function(data) {
       if (!data) return;
       setRaisedHands(function(h) { var n = Object.assign({}, h); delete n[data.guestId]; return n; });
+      if (data.guestId === userId) setHandRaised(false);
+    });
+
+    socket.on('net-stats', function(data) {
+      if (data && data.stats && typeof data.stats === 'object') setNetByUser(data.stats);
     });
 
     socket.on('mute-all', function() {
@@ -1454,6 +1483,7 @@ export default function LiveRoomPage({
       socket.off('speaking');
       socket.off('hand-raise');
       socket.off('hand-lower');
+      socket.off('net-stats');
       socket.off('stage-invite', onStageInvite);
       socket.off('poll-update');
       socket.off('qa-question');
@@ -2204,6 +2234,34 @@ export default function LiveRoomPage({
     setShowGifInput(false);
   }
 
+  // One tap: the server promotes anyone who raised a hand or asked to join.
+  var bringOnStage = function(gid, uname) {
+    if (!socket || !gid) return;
+    socket.emit('stage-join-approve', { roomId: roomId, guestId: gid });
+    setRaisedHands(function(h) { var n = Object.assign({}, h); delete n[gid]; return n; });
+    setJoinRequests(function(prev) { return prev.filter(function(r) { return r.guestId !== gid; }); });
+    if (addToast) addToast('Bringing ' + (uname || 'guest') + ' on stage', 'success');
+  };
+
+  var roomShareUrl = (typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online') +
+    (roomId && roomId !== '6990f5f2-4823-453e-a1fc-dc9d00000000' ? ('/?room=' + encodeURIComponent(roomId)) : '/');
+
+  // Native share sheet where available, otherwise copy to clipboard.
+  var shareRoomLink = function() {
+    var title = (streamInfo && streamInfo.title) ? streamInfo.title : 'SeeWhy LIVE';
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      navigator.share({ title: title, text: 'Watch live on SeeWhy LIVE', url: roomShareUrl }).catch(function() {});
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(roomShareUrl).then(function() {
+        if (addToast) addToast('Room link copied', 'success');
+      }).catch(function() { setShowShareSheet(true); });
+      return;
+    }
+    setShowShareSheet(true);
+  };
+
   var raiseHand = function() {
     var next = !handRaised;
     setHandRaised(next);
@@ -2439,17 +2497,7 @@ export default function LiveRoomPage({
     }
   }
 
-  var openSocialShare = function(platform, roomUrl, msg) {
-    if (platform.open && platform.buildUrl) {
-      window.open(platform.buildUrl(roomUrl, msg), '_blank', 'noopener,width=600,height=450');
-    } else {
-      navigator.clipboard.writeText(msg + ' ' + roomUrl).then(function() {
-        if (addToast) addToast(platform.name + ': link copied — paste to share!', 'success');
-      }).catch(function() {
-        if (addToast) addToast('Link: ' + roomUrl, 'info');
-      });
-    }
-  }
+
 
   var startRecording = function() {
     navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function(stream) {
@@ -3522,6 +3570,7 @@ export default function LiveRoomPage({
                       <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: qualColor, letterSpacing: .5 }}>{st.bitratekbps} kbps</span>
                     </div>
                     {st.rttMs != null && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: st.rttMs > 150 ? RED : MUTED }}>RTT {st.rttMs}ms</span>}
+                    {typeof myNet.joinMs === 'number' && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>join {fmtMs(myNet.joinMs)}</span>}
                     {st.lossPct != null && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: st.lossPct > 2 ? RED : MUTED }}>loss {st.lossPct.toFixed(1)}%</span>}
                     {worstConsumer && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: worstConsumer[1].bitratekbps < 80 ? RED : MUTED }}>↓ {worstConsumer[1].bitratekbps} kbps</span>}
                   </div>
@@ -3603,6 +3652,7 @@ export default function LiveRoomPage({
                   <div key={req.guestId} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 10px', background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 8, marginBottom: 3, animation: 'fadeSlideIn .2s ease' }}>
                     <span style={{ fontSize: 12, lineHeight: 1 }}>📩</span>
                     <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: TEXT, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{req.username}</span>
+                    <NetChip stat={netByUser[req.guestId]} />
                     <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, flexShrink: 0 }}>wants on stage</span>
                     <button onClick={function() {
                       if (socket) socket.emit('stage-join-approve', { roomId: roomId, guestId: req.guestId });
@@ -3631,6 +3681,13 @@ export default function LiveRoomPage({
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontWeight: 700, fontSize: 20, color: TEXT, letterSpacing: .3 }}>Stage</span>
               <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: MUTED, letterSpacing: 1 }}>{onStage.length}/{MAX_STAGE}</span>
+              <button
+                data-testid="share-room-link"
+                onClick={shareRoomLink}
+                aria-label="Share room link"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 999, padding: '0 12px', minHeight: 32, color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, letterSpacing: .5, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                🔗 SHARE
+              </button>
               {stageLocked && (
                 <span title="Stage locked — no new guests can join" style={{ fontSize: 12, lineHeight: 1 }}>🔒</span>
               )}
@@ -5084,12 +5141,12 @@ export default function LiveRoomPage({
                     onClick={function() {
                       var nextGid = handQueue[0];
                       if (!nextGid || !socket) return;
-                      var nextEntry = allGuestMap[nextGid] || { guestId: nextGid, username: nextGid };
-                      socket.emit('stage-invite', { roomId: roomId, guestId: nextGid });
-                      socket.emit('spotlight-guest', { roomId: roomId, guestId: nextGid, username: nextEntry.username || nextGid });
-                      setRaisedHands(function(h) { var n = Object.assign({}, h); delete n[nextGid]; return n; });
+                      var nextEntry = allGuestMap[nextGid];
+                      var nextName = (nextEntry && nextEntry.username && nextEntry.username !== nextGid) ? nextEntry.username : (handNames[nextGid] || 'Guest');
+                      bringOnStage(nextGid, nextName);
+                      socket.emit('spotlight-guest', { roomId: roomId, guestId: nextGid, username: nextName });
                     }}
-                    title="Invite #1 and spotlight them"
+                    title="Bring #1 on stage and spotlight them"
                     style={{ background: TEAL, border: 'none', borderRadius: 5, padding: '2px 8px', fontSize: 7, color: BG, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .5, fontWeight: 700, flexShrink: 0 }}>
                     CALL NEXT
                   </button>
@@ -5105,8 +5162,8 @@ export default function LiveRoomPage({
               </div>
             </div>
             {handQueue.map(function(gid, idx) {
-              var entry = allGuestMap[gid] || audienceList.find(function(x) { return (x.guestId || x.userId) === gid; }) || { guestId: gid, username: gid };
-              var uname = entry.username || gid;
+              var entry = allGuestMap[gid] || audienceList.find(function(x) { return (x.guestId || x.userId) === gid; });
+              var uname = (entry && entry.username && entry.username !== gid) ? entry.username : (handNames[gid] || 'Guest');
               var canInvite = onStage.length < MAX_STAGE;
               return (
                 <div key={gid} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderBottom: idx < handQueue.length - 1 ? '1px solid rgba(255,140,0,.1)' : 'none' }}>
@@ -5114,12 +5171,17 @@ export default function LiveRoomPage({
                   <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(135deg,rgba(212,133,74,.3),rgba(14,12,9,.8))', border: '1px solid rgba(255,140,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: GOLD }}>{uname.charAt(0).toUpperCase()}</span>
                   </div>
-                  <span style={{ flex: 1, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{uname}</span>
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{uname}</span>
+                    <NetChip stat={netByUser[gid]} />
+                  </span>
                   {canInvite && (
                     <button
-                      onClick={function() { if (socket) { socket.emit('stage-invite', { roomId: roomId, guestId: gid }); setRaisedHands(function(h) { var n = Object.assign({}, h); delete n[gid]; return n; }); } }}
-                      style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#0E0C09', background: GOLD, border: 'none', borderRadius: 6, padding: '3px 8px', cursor: 'pointer', letterSpacing: .5, flexShrink: 0 }}>
-                      INVITE
+                      data-testid="bring-on-stage"
+                      aria-label={'Bring ' + uname + ' on stage'}
+                      onClick={function() { bringOnStage(gid, uname); }}
+                      style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, color: '#0E0C09', background: GOLD, border: 'none', borderRadius: 8, padding: '0 12px', minHeight: 36, cursor: 'pointer', letterSpacing: .5, flexShrink: 0 }}>
+                      BRING ON
                     </button>
                   )}
                   {!canInvite && (
@@ -7570,51 +7632,7 @@ export default function LiveRoomPage({
       })()}
 
       {/* ════════════════ SOCIAL SHARE SHEET ════════════════ */}
-      {showShareSheet && (function() {
-        var roomUrl = window.location.origin + (roomId !== '6990f5f2-4823-453e-a1fc-dc9d00000000' ? ('?room=' + roomId) : '');
-        var shareMsg = 'Watch live on SeeWhy LIVE! ' + (streamInfo && streamInfo.title ? streamInfo.title + ' — ' : '') + 'No app needed 🔴';
-        return (
-          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.78)', display: 'flex', alignItems: 'flex-end', zIndex: 72, animation: 'fadeSlideIn .2s ease' }} onClick={function(e) { if (e.target === e.currentTarget) setShowShareSheet(false); }}>
-            <div style={{ width: '100%', background: SURF, borderRadius: '20px 20px 0 0', padding: '20px 18px 34px', border: '1px solid ' + BORDER }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                <div>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1 }}>Share This Live</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: .5 }}>Outsiders can watch without the app</div>
-                </div>
-                <button onClick={function() { setShowShareSheet(false); }} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 22, cursor: 'pointer', padding: '0 4px', lineHeight: 1 }}>✕</button>
-              </div>
-              {/* Link preview */}
-              <div style={{ background: CARD, border: '1px solid ' + BORDER, borderRadius: 10, padding: '10px 12px', marginTop: 14, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: TEAL, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{roomUrl}</span>
-                <button onClick={function() { navigator.clipboard.writeText(roomUrl).then(function() { if (addToast) addToast('Link copied!', 'success'); }); }}
-                  style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 8, padding: '5px 10px', color: TEAL, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
-                  COPY
-                </button>
-              </div>
-              {/* Native share */}
-              {typeof navigator !== 'undefined' && navigator.share && (
-                <button onClick={function() { navigator.share({ title: 'SeeWhy LIVE', text: shareMsg, url: roomUrl }); setShowShareSheet(false); }}
-                  style={{ width: '100%', background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 12, padding: '13px', color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: 'pointer', letterSpacing: 2, marginBottom: 12 }}>
-                  📤 SHARE VIA PHONE
-                </button>
-              )}
-              {/* Platform grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
-                {SOC_PLATFORMS.map(function(p) {
-                  return (
-                    <button key={p.id} onClick={function() { openSocialShare(p, roomUrl, shareMsg); setShowShareSheet(false); }}
-                      style={{ background: CARD2, border: '1.5px solid ' + BORDER, borderRadius: 14, padding: '14px 8px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, transition: 'background .15s' }}>
-                      <span style={{ fontSize: 26 }}>{p.emoji}</span>
-                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: TEXT, textAlign: 'center' }}>{p.name}</span>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5 }}>{p.open ? 'OPENS APP' : 'COPY LINK'}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {/* Share sheet: see <ShareSheet> below (one sheet, correct room link). */}
 
       {/* ════════════════ EXPANDED CELL OVERLAY ════════════════ */}
       {expandedCell && (function() {
@@ -8246,7 +8264,7 @@ export default function LiveRoomPage({
       {/* ════════════════ SHARE SHEET ════════════════ */}
       {showShareSheet && (
         <ShareSheet
-          shareUrl={typeof window !== 'undefined' ? window.location.href : ''}
+          shareUrl={roomShareUrl}
           title={'Join ' + ((streamInfo && streamInfo.title) || username + ' on SeeWhy LIVE')}
           onClose={function() { setShowShareSheet(false); }}
         />

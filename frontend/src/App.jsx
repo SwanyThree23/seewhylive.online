@@ -4,6 +4,7 @@ import { SOUNDS, playSound } from './utils/soundFx.js';
 import { creatorCents, platformCents, getPlatformHandles } from './platformConfig.js';
 import { usePushNotifications } from './usePushNotifications.js';
 import rtcManager from './webrtc.js';
+import { markJoined, startNetReporter } from './netStats.js';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { TourModal } from './design/ui.jsx';
@@ -469,6 +470,7 @@ export default function App() {
   var roleRef        = useRef(role);
   var usernameRef    = useRef(username);
   var activeTabRef   = useRef(activeTab);
+  var firstJoinDoneRef = useRef(false);
   var uptimeRef = useRef(null);
   var liveStartRef = useRef(null);
   var peakViewerRef = useRef(0);
@@ -642,8 +644,16 @@ export default function App() {
       // rtcManager.connect() which rebuilds fresh transports against the new
       // server-side socket session.
       rtcManager.destroy();
+      var _joinEmitAt = Date.now();
       socket.emit('join-room', joinPayload, function(ack) {
-        if (ack && ack.error) addToast('Room join failed: ' + ack.error, 'error');
+        if (ack && ack.error) { addToast('Room join failed: ' + ack.error, 'error'); return; }
+        // First join: page load → in room. Rejoin: emit → ack.
+        if (!firstJoinDoneRef.current) {
+          firstJoinDoneRef.current = true;
+          markJoined(window.performance && performance.now ? performance.now() : Date.now() - _joinEmitAt);
+        } else {
+          markJoined(Date.now() - _joinEmitAt);
+        }
       });
       // Ask other devices of this user to share their current state
       socket.emit('user:request-state');
@@ -654,6 +664,7 @@ export default function App() {
     };
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
+    var stopNetReporter = startNetReporter(socket);
 
     socket.on('roster-update', function(data) {
       if (!data || !data.guests) return;
@@ -1349,6 +1360,7 @@ export default function App() {
     });
 
     return function() {
+      stopNetReporter();
       socket.off('connect',    onConnect);
       socket.off('disconnect', onDisconnect);
       socket.off('roster-update');

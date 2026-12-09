@@ -852,6 +852,7 @@ var roomTimerState      = new Map();  // roomId → { seconds, startTs } when co
 var roomRaisedHands     = new Map();  // roomId → Map<guestId, { username, ts }> for raised hands
 var stageQueue = require('./lib/stageQueue');
 var liveCards = require('./lib/liveCards');
+var netStats     = require('./lib/netStats');
 // Close every producer a user has in a room (used when they leave the stage).
 function _stageCloseProducers(userId, roomId) {
   var ids = mediasoup.getProducerIdsByGuest(userId, roomId) || [];
@@ -1233,6 +1234,7 @@ function getRoom(roomId) {
       hostUserId:    null,
       watchParty:    null,
       presence:      new Map(),
+      netStats:      new Map(),  // socketId → { userId, rttMs, joinMs, joinedAt, at } (host-only digest)
       userSockets:   new Map()   // userId → Set<socketId> — multi-device tracking
     });
   }
@@ -1271,6 +1273,21 @@ function buildGuestList(room) {
   });
   return Array.from(_seen.values());
 }
+
+// Every 5 s, send hosts/co-hosts each participant's latency and join time.
+setInterval(function() {
+  var _nsNow = Date.now();
+  rooms.forEach(function(room, roomId) {
+    if (!room.netStats || room.netStats.size === 0) return;
+    var hostSids = [];
+    room.guests.forEach(function(g, sid) {
+      if (g.role === 'host' || g.role === 'cohost' || g.role === 'owner' || g.role === 'admin') hostSids.push(sid);
+    });
+    if (hostSids.length === 0) return;
+    var stats = netStats.digest(room.netStats, _nsNow);
+    hostSids.forEach(function(sid) { io.to(sid).emit('net-stats', { stats: stats, ts: _nsNow }); });
+  });
+}, 5000);
 
 // Returns unique user count (deduplicates multi-device users).
 function getViewerCount(room) {
@@ -3543,6 +3560,7 @@ io.on('connection', function(socket) {
     }
 
     socket.join(roomId);
+    if (socket.data.roomId !== roomId || !socket.data.joinedRoomAt) socket.data.joinedRoomAt = Date.now();
     socket.data.roomId   = roomId;
     socket.data.guestId  = guestId;
     socket.data.username = username;
@@ -3711,6 +3729,26 @@ io.on('connection', function(socket) {
   });
 
   // ── ping-presence ──────────────────────────────────────────────────────
+  // ── net-ping / net-report: latency + join time for the host's queue ─────
+  // net-ping just echoes, so the client can time a round trip. net-report
+  // carries the client's own numbers (media RTT when on stage, else socket RTT).
+  socket.on('net-ping', function(ts, ack) {
+    if (typeof ack === 'function') ack(typeof ts === 'number' ? ts : 0);
+  });
+
+  socket.on('net-report', function(data) {
+    var roomId = socket.data.roomId;
+    var room = roomId ? rooms.get(roomId) : null;
+    if (!room) return;
+    if (!room.netStats) room.netStats = new Map();
+    var prev = room.netStats.get(socket.id);
+    var next = netStats.acceptReport(prev, data, Date.now());
+    if (!next) return;
+    next.userId = String(socket.data.userId || socket.id);
+    next.joinedAt = socket.data.joinedRoomAt || null;
+    room.netStats.set(socket.id, next);
+  });
+
   socket.on('ping-presence', function() {
     var roomId = socket.data.roomId;
     if (!roomId) return;
@@ -5099,17 +5137,28 @@ io.on('connection', function(socket) {
     var guestId = String(data.guestId);
     var room = rooms.get(roomId);
     var _sjaMap = pendingJoinRequests.get(roomId);
-    // Approve only someone who asked.
-    if (!room || !_sjaMap || !_sjaMap.has(guestId)) return;
+    var _sjaHands = roomRaisedHands.get(roomId);
+    // Approve only someone who asked: a stage request or a raised hand both count,
+    // so the host can bring a raised hand on stage in one tap (no second prompt).
+    var _sjaAsked = !!(_sjaMap && _sjaMap.has(guestId));
+    var _sjaHand  = !!(_sjaHands && _sjaHands.has(guestId));
+    if (!room || (!_sjaAsked && !_sjaHand)) return;
+    var _sjaClear = function() {
+      if (_sjaMap) { _sjaMap.delete(guestId); if (_sjaMap.size === 0) pendingJoinRequests.delete(roomId); }
+      if (_sjaHand) {
+        _sjaHands.delete(guestId);
+        if (_sjaHands.size === 0) roomRaisedHands.delete(roomId);
+        io.to(roomId).emit('hand-lower', { guestId: guestId });
+      }
+    };
     var result = stageQueue.promote({ io: io, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: _stageCloseProducers }, roomId, room, guestId);
     if (!result.ok) {
       // stage_full keeps them in the queue; not_in_room drops the stale request.
-      if (result.reason === 'not_in_room') { _sjaMap.delete(guestId); if (_sjaMap.size === 0) pendingJoinRequests.delete(roomId); }
+      if (result.reason === 'not_in_room') _sjaClear();
       socket.emit('stage-join-failed', { guestId: guestId, reason: result.reason });
       return;
     }
-    _sjaMap.delete(guestId);
-    if (_sjaMap.size === 0) pendingJoinRequests.delete(roomId);
+    _sjaClear();
     // The room event already reaches the guest's own sockets.
     io.to(roomId).emit('stage-join-approved', { guestId: guestId });
   });
@@ -7891,6 +7940,7 @@ io.on('connection', function(socket) {
     }
 
     room.presence.delete(socket.id);
+    if (room.netStats) room.netStats.delete(socket.id);
 
     // Update host-socket tracking for multi-device host support
     if (room.hostSocketIds) {
