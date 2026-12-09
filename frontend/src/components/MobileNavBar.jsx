@@ -124,7 +124,7 @@ export default function MobileNavBar(props) {
             {MORE_TABS.map(function(t) {
               var isActive = activeTab === t.id;
               return (
-                <div key={t.id} onClick={function() { goTo(t.id); }} style={{
+                <div key={t.id} data-help={'nav-' + t.id} onClick={function() { goTo(t.id); }} style={{
                   display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
                   padding: '10px 4px', borderRadius: 12, cursor: 'pointer',
                   background: isActive ? 'rgba(128,0,32,.25)' : CARD,
@@ -171,7 +171,7 @@ export default function MobileNavBar(props) {
               goTo(item.id);
             };
             return (
-              <div key={item.id} onClick={handleCenterTap}
+              <div key={item.id} data-help={'nav-' + item.id} onClick={handleCenterTap}
                 style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer', position: 'relative', userSelect: 'none', WebkitUserSelect: 'none' }}>
                 <div style={{ position: 'relative' }}>
                   {isLive && (
@@ -202,7 +202,7 @@ export default function MobileNavBar(props) {
           }
 
           return (
-            <div key={item.id + idx} onClick={function() { goTo(item.id); }}
+            <div key={item.id + idx} data-help={'nav-' + item.id} onClick={function() { goTo(item.id); }}
               style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, cursor: 'pointer', padding: '8px 0', position: 'relative', userSelect: 'none', WebkitUserSelect: 'none' }}>
               {/* Active indicator line */}
               {(isActive || (isMoreBtn && isMoreActive)) && (
