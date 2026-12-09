@@ -2449,6 +2449,8 @@ app.get('/api/schedule/:id/rsvps', requireAuth, function(req, res) {
 
 // ─── Community Posts ───────────────────────────────────────────────────────
 
+var wrapScreen = require('./lib/wrapScreen');
+
 var communityRateLimit = rateLimit({ windowMs: 60 * 1000, max: 10, message: { error: 'Too many posts' } });
 
 // GET /api/community?roomId=  — public, most recent 50 posts for a room

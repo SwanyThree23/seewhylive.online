@@ -33,6 +33,8 @@ test('publicThread maps rows and drops user ids', function() {
 
 test('index.js: revenue recap goes to host sockets only; thread endpoint respects privacy', function() {
   var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  assert.match(src, /var wrapScreen = require\('\.\/lib\/wrapScreen'\);/);
+  assert.ok(src.indexOf("var wrapScreen = require") < src.indexOf('wrapScreen.publicWrap('), 'wrapScreen required before use');
   var end = src.slice(src.indexOf('var _rcHostSids'));
   end = end.slice(0, end.indexOf('// Fire outbound webhooks for room.ended'));
   assert.match(end, /io\.to\(roomId\)\.except\(_rcHostSids\)\.emit\('broadcast-ended', wrapScreen\.publicWrap\(/);
