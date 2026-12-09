@@ -5,6 +5,7 @@ import { creatorCents, platformCents, getPlatformHandles } from './platformConfi
 import { usePushNotifications } from './usePushNotifications.js';
 import rtcManager from './webrtc.js';
 import { markJoined, startNetReporter } from './netStats.js';
+import { getViewMode, isPairScreen } from './roomSync.js';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { TourModal } from './design/ui.jsx';
@@ -92,6 +93,12 @@ var ScheduledRoomsTab  = React.lazy(function() { return import('./components/Sch
 var AccessibilityTab   = React.lazy(function() { return import('./components/AccessibilityTab.jsx'); });
 
 var APP_ID = '6990f5f2-4823-453e-a1fc-dc9d00000000';
+// Multi-device views (Phase 2): ?view=stage (TV / projector board),
+// ?view=control (phone remote), ?pair (TV pairing code entry).
+var VIEW_MODE = getViewMode();
+var PAIR_MODE = isPairScreen();
+var ControlPanel = React.lazy(function() { return import('./components/ControlPanel.jsx'); });
+var PairScreen   = React.lazy(function() { return import('./components/PairScreen.jsx'); });
 var TABS = [
   { id: 'room',      label: '🎙 ROOM' },
   { id: 'fades',     label: '⚡ FADES' },
@@ -345,7 +352,7 @@ var GiftPayConfirmModal = function(props) {
 injectMotion();
 
 export default function App() {
-  var [splash, setSplash] = useState(true);
+  var [splash, setSplash] = useState(VIEW_MODE === 'participant' && !PAIR_MODE);
   var [activeTab, setActiveTab] = useState(function() {
     try { if (new URLSearchParams(window.location.search).get('vod')) return 'vod'; } catch (e) {}
     return 'room';
@@ -621,7 +628,8 @@ export default function App() {
   // Keep roleRef and usernameRef current so socket callbacks read live values
   // without needing role/username in the socket useEffect deps (which would
   // re-register all 60+ listeners on every role or username change).
-  roleRef.current     = role;
+  // The stage display only watches: never publish a camera from the TV.
+  roleRef.current     = VIEW_MODE === 'stage' ? 'viewer' : role;
   usernameRef.current = username;
   activeTabRef.current = activeTab;
 
@@ -1503,6 +1511,55 @@ export default function App() {
     return function() { clearInterval(healthInterval); };
   }, []);
 
+  if (PAIR_MODE) {
+    return (
+      <Suspense fallback={null}>
+        <PairScreen socket={socketRef.current} />
+      </Suspense>
+    );
+  }
+
+  if (VIEW_MODE === 'stage') {
+    // No name prompt on a TV, but the age gate still applies.
+    if (showAgeGate) {
+      return <AgeGate role="viewer" onConfirm={function() { setShowAgeGate(false); }} />;
+    }
+    return (
+      <div data-testid="stage-display" style={{ height: '100dvh', background: '#000', color: '#F0E8D4', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+        <ErrorBoundary>
+          {paidRoom.enabled && !paidUnlocked ? (
+            <PaywallScreen priceCents={paidRoom.priceCents} onUnlock={function() { setPaidUnlocked(true); }} addToast={addToast} />
+          ) : (
+            <LiveRoomPage
+              socket={socketRef.current}
+              guests={guests}
+              chat={chat}
+              setChat={setChat}
+              isLive={isLive}
+              setIsLive={setIsLive}
+              initialStreamTitle={initialStreamTitle}
+              userId={userId}
+              username={username}
+              role="viewer"
+              roomId={APP_ID}
+              branding={branding}
+              addToast={addToast}
+              overlayConfig={overlayConfig}
+              viewerCount={viewerCount}
+              streamInfo={streamInfo}
+              streamGoal={streamGoal}
+              setStreamGoal={setStreamGoal}
+              sessionEarningsCents={0}
+              viewMode="stage"
+              onLeave={function() { window.location.replace(window.location.origin + '/'); }}
+            />
+          )}
+        </ErrorBoundary>
+        <Toasts toasts={toasts} />
+      </div>
+    );
+  }
+
   if (showNameModal) {
     return (
       <div style={{ position: 'fixed', inset: 0, background: '#0E0C09', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 24 }}>
@@ -1561,6 +1618,34 @@ export default function App() {
 
   if (showAgeGate) {
     return <AgeGate role={role} onConfirm={function() { setShowAgeGate(false); }} />;
+  }
+
+  if (VIEW_MODE === 'control') {
+    return (
+      <div style={{ minHeight: '100dvh', background: '#0E0C09' }}>
+        <ErrorBoundary>
+          <Suspense fallback={<div style={{ padding: 24, fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', letterSpacing: 2 }}>LOADING REMOTE...</div>}>
+            <ControlPanel
+              socket={socketRef.current}
+              role={role}
+              userId={userId}
+              username={username}
+              isLive={isLive}
+              viewerCount={viewerCount}
+              guests={guests}
+              addToast={addToast}
+              onClaimHost={function() {
+                var tok = '';
+                try { tok = localStorage.getItem('sw_token') || ''; } catch (e) {}
+                if (!tok) { setShowLoginModal(true); return; }
+                handleGoLive();
+              }}
+            />
+          </Suspense>
+        </ErrorBoundary>
+        <Toasts toasts={toasts} />
+      </div>
+    );
   }
 
   if (splash) {

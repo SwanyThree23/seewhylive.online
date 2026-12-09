@@ -20,6 +20,8 @@ import TTSSuperChatModal from './TTSSuperChatModal.jsx';
 import WrapScreen from './WrapScreen.jsx';
 import VoiceChangerSheet from './VoiceChangerSheet.jsx';
 import { createVoiceFx } from '../voiceFx.js';
+import { useRoomState, usePresence } from '../roomSync.js';
+import PresenceBar from './PresenceBar.jsx';
 
 var MAX_STAGE = 20;
 
@@ -391,9 +393,16 @@ export default function LiveRoomPage({
   userId, username, role, roomId, branding,
   addToast, overlayConfig, viewerCount, mediaConfig,
   streamInfo, streamGoal, setStreamGoal, sessionEarningsCents, onLeave,
-  setChat, initialStreamTitle,
+  setChat, initialStreamTitle, viewMode,
 }) {
   var chat = initialChat || [];
+  // Multi-device (Phase 2): ?view=stage renders this page as a TV board.
+  var isStageDisplay = viewMode === 'stage';
+  var roomSync = useRoomState(socket);
+  var presenceSync = usePresence(socket, isStageDisplay ? 'stage' : 'participant');
+  var [cursorIdle,  setCursorIdle]  = useState(false);
+  var [screensOpen, setScreensOpen] = useState(false);
+  var [screenPair,  setScreenPair]  = useState(null);
   var [rtcReady,      setRtcReady]      = useState(false);
   var [isMuted,       setIsMuted]       = useState(false);
   var [micLevel,      setMicLevel]      = useState(0);
@@ -412,6 +421,52 @@ export default function LiveRoomPage({
   var [reactsOpen,    setReactsOpen]    = useState(false);
   var [floatReacts,   setFloatReacts]   = useState([]);
   var [stageLayout,    setStageLayout]    = useState(function() { try { return localStorage.getItem('sw_layout') || 'grid'; } catch(e) { return 'grid'; } });   // 'grid' | 'featured'
+  // Room-wide layout: a host device (studio or phone remote) sets it, every
+  // screen follows. Local host changes are published back.
+  var layoutFromRoomRef = useRef(false);
+  var roomLayout = roomSync.keys.layout ? roomSync.keys.layout.value : null;
+  useEffect(function() {
+    if (!roomLayout || roomLayout === stageLayout) return;
+    layoutFromRoomRef.current = true;
+    setStageLayout(roomLayout);
+  }, [roomLayout]);
+  useEffect(function() {
+    if (layoutFromRoomRef.current) { layoutFromRoomRef.current = false; return; }
+    if (role !== 'host' && role !== 'cohost') return;
+    if (!roomSync.ready || roomLayout === stageLayout) return;
+    roomSync.patch('layout', stageLayout);
+  }, [stageLayout, roomSync.ready]);
+
+  // Stage display: hide the cursor when idle and keep the screen awake.
+  useEffect(function() {
+    if (!isStageDisplay) return;
+    var t = null;
+    var lock = null;
+    var wake = function() {
+      setCursorIdle(false);
+      if (t) clearTimeout(t);
+      t = setTimeout(function() { setCursorIdle(true); }, 3000);
+    };
+    var askLock = function() {
+      try {
+        if (navigator.wakeLock && document.visibilityState === 'visible') {
+          navigator.wakeLock.request('screen').then(function(l) { lock = l; }).catch(function() {});
+        }
+      } catch (e) {}
+    };
+    wake();
+    askLock();
+    window.addEventListener('mousemove', wake);
+    window.addEventListener('keydown', wake);
+    document.addEventListener('visibilitychange', askLock);
+    return function() {
+      if (t) clearTimeout(t);
+      window.removeEventListener('mousemove', wake);
+      window.removeEventListener('keydown', wake);
+      document.removeEventListener('visibilitychange', askLock);
+      try { if (lock) lock.release(); } catch (e) {}
+    };
+  }, [isStageDisplay]);
   var [featuredId,     setFeaturedId]     = useState(userId);
   var [cinemaMode,     setCinemaMode]     = useState(false);  // hide thumbnail strip in featured layout
   var [stageLocked,    setStageLocked]    = useState(false);  // stage entry locked by host
@@ -3382,6 +3437,13 @@ export default function LiveRoomPage({
         )}
       </div>
 
+      {/* ── Who's here, on which devices, and who is editing what (hosts) ── */}
+      {(role === 'host' || role === 'cohost') && presenceSync.users.length > 1 && (
+        <div style={{ background: SURF, borderBottom: '1px solid ' + BORDER, padding: '5px 14px', flexShrink: 0 }}>
+          <PresenceBar users={presenceSync.users} myUserId={userId} myActivity={presenceSync.myActivity} compact />
+        </div>
+      )}
+
       {/* ════════════════ STREAM GOAL BAR ════════════════ */}
       {streamGoal && isLive && (function() {
         var earned = Math.floor(sessionEarningsCents || 0);
@@ -3436,8 +3498,22 @@ export default function LiveRoomPage({
       {/* ════════════════ SCROLLABLE BODY ════════════════ */}
       <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
 
-        {/* ── Stage Section ── */}
-        <div style={{ padding: '12px 14px 6px', position: 'relative', overflow: 'hidden', background: stageBg || 'transparent' }}>
+        {/* ── Stage Section ── (full-screen board in stage display / theater mode) */}
+        <div data-testid="stage-section" style={(isStageDisplay || theaterMode)
+          ? { position: 'fixed', top: 0, left: 0, bottom: 0, right: theaterMode && !isStageDisplay && theaterChatVisible ? 280 : 0, zIndex: 1990, background: stageBg || '#000', padding: 'calc(env(safe-area-inset-top, 0px) + ' + (isStageDisplay ? 56 : 64) + 'px) 16px 16px', overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', cursor: isStageDisplay && cursorIdle ? 'none' : 'auto' }
+          : { padding: '12px 14px 6px', position: 'relative', overflow: 'hidden', background: stageBg || 'transparent' }}>
+          {isStageDisplay && (
+            <div data-testid="stage-display-badge" style={{ position: 'absolute', top: 'calc(env(safe-area-inset-top, 0px) + 12px)', left: 16, right: 16, zIndex: 5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, pointerEvents: 'none', opacity: cursorIdle ? 0.7 : 1, transition: 'opacity .4s' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: isLive ? RED : 'rgba(138,122,98,.35)', borderRadius: 999, padding: '4px 12px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(13px, 1.4vw, 20px)', color: '#fff', letterSpacing: 2 }}>
+                  {isLive && <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#fff', animation: 'livePulse 1.2s infinite' }} />}
+                  {isLive ? 'LIVE' : 'OFF AIR'}
+                </span>
+                {activeStreamTitle && <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 'clamp(14px, 1.6vw, 24px)', color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{activeStreamTitle}</span>}
+              </div>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 'clamp(10px, 1vw, 14px)', color: 'rgba(240,232,212,.75)', whiteSpace: 'nowrap' }}>👁 {viewerCount || 0} · {typeof window !== 'undefined' ? window.location.host : ''}</span>
+            </div>
+          )}
           {/* Stage tint overlay */}
           {stageTint && (
             <div style={{ position: 'absolute', inset: 0, background: stageTint, opacity: 0.08, pointerEvents: 'none', zIndex: 1 }} />
@@ -3677,6 +3753,7 @@ export default function LiveRoomPage({
           )}
 
           {/* Stage header */}
+          {!isStageDisplay && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontWeight: 700, fontSize: 20, color: TEXT, letterSpacing: .3 }}>Stage</span>
@@ -3688,6 +3765,16 @@ export default function LiveRoomPage({
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 999, padding: '0 12px', minHeight: 32, color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, letterSpacing: .5, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
                 🔗 SHARE
               </button>
+              {(role === 'host' || role === 'cohost') && (
+                <button
+                  data-testid="open-screens"
+                  onClick={function() { setScreensOpen(true); }}
+                  aria-label="Phone remote and TV screens"
+                  title="Phone remote · TV / projector"
+                  style={{ display: 'inline-flex', alignItems: 'center', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: GOLD, fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
+                  📺
+                </button>
+              )}
               {stageLocked && (
                 <span title="Stage locked — no new guests can join" style={{ fontSize: 12, lineHeight: 1 }}>🔒</span>
               )}
@@ -3995,6 +4082,7 @@ export default function LiveRoomPage({
               </div>
             </div>
           </div>
+          )}
 
           {/* ── Stage health bar (host/cohost) ── */}
           {(role === 'host' || role === 'cohost') && onStage.length > 1 && (function() {
@@ -6364,20 +6452,11 @@ export default function LiveRoomPage({
 
       {/* ════════════════ THEATER MODE OVERLAY ════════════════ */}
       {theaterMode && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 2000, background: '#000', display: 'flex' }}>
-          {/* Video fills screen */}
-          <div
-            style={{ flex: 1, position: 'relative', overflow: 'hidden' }}
-            onClick={function() { setTheaterChatVisible(function(v) { return !v; }); }}
-          >
-            {/* Reuse the current stage view inside theater mode */}
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'rgba(201,168,76,.4)', letterSpacing: 3 }}>
-                {stageLayout === 'featured' ? 'FEATURED VIEW' : 'GRID VIEW'} — THEATER MODE
-              </div>
-            </div>
+        <div data-testid="theater-overlay" style={{ position: 'fixed', inset: 0, zIndex: 2000, background: 'transparent', display: 'flex', pointerEvents: 'none' }}>
+          {/* The real stage section sits underneath, full-screen (see Stage Section). */}
+          <div style={{ flex: 1, position: 'relative', overflow: 'hidden', pointerEvents: 'none' }}>
             {/* Exit + controls bar (always visible at top) */}
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, padding: '12px 16px', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'linear-gradient(rgba(0,0,0,.7),transparent)', zIndex: 10 }}>
+            <div style={{ pointerEvents: 'auto', position: 'absolute', top: 0, left: 0, right: 0, padding: '12px 16px', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'linear-gradient(rgba(0,0,0,.7),transparent)', zIndex: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {isLive && <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: RED, borderRadius: 999, padding: '3px 9px' }}>
                   <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#fff', animation: 'livePulse 1.2s infinite' }} />
@@ -6407,15 +6486,17 @@ export default function LiveRoomPage({
                 ⊡ EXIT THEATER
               </button>
             </div>
-            {/* Tap hint */}
-            <div style={{ position: 'absolute', bottom: 60, left: '50%', transform: 'translateX(-50%)', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'rgba(240,232,212,.3)', letterSpacing: 1, pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-              TAP TO {theaterChatVisible ? 'HIDE' : 'SHOW'} CHAT
-            </div>
+            {/* Chat toggle */}
+            <button
+              onClick={function() { setTheaterChatVisible(function(v) { return !v; }); }}
+              style={{ pointerEvents: 'auto', position: 'absolute', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)', right: 16, minHeight: 40, padding: '0 14px', background: 'rgba(14,12,9,.75)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 999, fontFamily: "'DM Mono',monospace", fontSize: 10, color: GOLD, letterSpacing: 1, cursor: 'pointer' }}>
+              💬 {theaterChatVisible ? 'HIDE' : 'SHOW'} CHAT
+            </button>
           </div>
 
           {/* Floating chat panel */}
           {theaterChatVisible && (
-            <div style={{ width: 280, flexShrink: 0, background: 'rgba(14,12,9,.88)', borderLeft: '1px solid rgba(201,168,76,.12)', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ pointerEvents: 'auto', width: 280, flexShrink: 0, background: 'rgba(14,12,9,.88)', borderLeft: '1px solid rgba(201,168,76,.12)', display: 'flex', flexDirection: 'column' }}>
               <div style={{ padding: '10px 12px', borderBottom: '1px solid rgba(201,168,76,.1)', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 2 }}>
                 💬 LIVE CHAT
               </div>
@@ -8087,7 +8168,7 @@ export default function LiveRoomPage({
 
       {/* ════════════════ FLOATING MIC BUTTON ════════════════ */}
       {/* Visible for non-host/cohost panel participants with RTC active */}
-      {rtcReady && role !== 'host' && role !== 'cohost' && (
+      {rtcReady && !isStageDisplay && role !== 'host' && role !== 'cohost' && (
         <GlobalMicButtonV49
           audioEnabled={!isMuted}
           toggleAudio={toggleMute}
@@ -8238,6 +8319,7 @@ export default function LiveRoomPage({
       )}
 
       {/* ════════════════ FLOATING SHARE BUTTON ════════════════ */}
+      {!isStageDisplay && (
       <button
         onClick={function() { setShowShareSheet(true); }}
         title="Share room"
@@ -8260,6 +8342,65 @@ export default function LiveRoomPage({
         }}>
         📤
       </button>
+      )}
+
+      {/* ════════════════ SCREENS SHEET (phone remote + TV) ════════════════ */}
+      {screensOpen && (function() {
+        var origin = window.location.origin;
+        var remoteUrl = origin + '/?view=control';
+        var stageUrl = origin + '/?view=stage';
+        var copy = function(url, what) {
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(url).then(function() { addToast(what + ' link copied', 'success'); }).catch(function() { addToast(url, 'info'); });
+          } else { addToast(url, 'info'); }
+        };
+        var pairTv = function() {
+          if (!socket) return;
+          socket.timeout(5000).emit('display:pair-create', { view: 'stage' }, function(err, res) {
+            if (err || !res || !res.ok) { addToast('Could not create a TV code' + (res && res.error ? ' (' + res.error + ')' : ''), 'error'); return; }
+            setScreenPair(res);
+          });
+        };
+        var rowBtn = { minHeight: 40, padding: '0 12px', background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 8, color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 1.5, cursor: 'pointer', whiteSpace: 'nowrap' };
+        return (
+          <div role="dialog" aria-modal="true" aria-label="Multi-screen" onClick={function() { setScreensOpen(false); }}
+            style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+            <div data-testid="screens-sheet" onClick={function(e) { e.stopPropagation(); }}
+              style={{ width: '100%', maxWidth: 520, background: SURF, borderTop: '1px solid ' + BORDER, borderRadius: '16px 16px 0 0', padding: '16px 16px calc(env(safe-area-inset-bottom, 0px) + 18px)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: GOLD, letterSpacing: 2 }}>MULTI-SCREEN</div>
+                <button aria-label="Close" onClick={function() { setScreensOpen(false); }} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 20, cursor: 'pointer', minWidth: 44, minHeight: 44 }}>×</button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: TEXT }}>📱 Phone remote</div>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: MUTED, lineHeight: 1.35 }}>Queue, lower thirds, ticker, layout, BRB and mute from your phone while this screen runs the show. Sign in with the same account.</div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button style={rowBtn} onClick={function() { copy(remoteUrl, 'Remote'); }}>COPY LINK</button>
+                  <a href={remoteUrl} target="_blank" rel="noopener noreferrer" style={Object.assign({}, rowBtn, { display: 'inline-flex', alignItems: 'center', textDecoration: 'none' })}>OPEN</a>
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: TEXT }}>📺 TV / projector</div>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: MUTED, lineHeight: 1.35 }}>Full-screen stage, no controls, follows the layout you pick. On the TV open <b style={{ color: TEXT }}>{window.location.host}/?pair</b> and enter the code — no sign-in.</div>
+                {screenPair && screenPair.expiresAt * 1000 > Date.now() ? (
+                  <div data-testid="screens-pair-code" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 44, letterSpacing: 8, color: GOLD, lineHeight: 1 }}>{screenPair.code.slice(0, 3)} {screenPair.code.slice(3)}</div>
+                ) : null}
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button data-testid="screens-pair" style={Object.assign({}, rowBtn, { background: GOLD, color: '#0E0C09' })} onClick={pairTv}>PAIR A TV</button>
+                  <button style={rowBtn} onClick={function() { copy(stageUrl, 'Stage display'); }}>COPY LINK</button>
+                  <a href={stageUrl} target="_blank" rel="noopener noreferrer" style={Object.assign({}, rowBtn, { display: 'inline-flex', alignItems: 'center', textDecoration: 'none' })}>OPEN</a>
+                </div>
+              </div>
+              {presenceSync.users.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: 1.5 }}>CONNECTED</div>
+                  <PresenceBar users={presenceSync.users} myUserId={userId} myActivity={presenceSync.myActivity} />
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ════════════════ SHARE SHEET ════════════════ */}
       {showShareSheet && (
