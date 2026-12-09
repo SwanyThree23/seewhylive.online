@@ -29,10 +29,10 @@ readBufferCount: 512
 # Without them every external publish is refused (fail closed).
 authMethod: http
 authHTTPAddress: http://127.0.0.1:3001/api/rtmp/authorize
-# Playback is public; skip the HTTP round trip for readers.
-authHTTPExclude:
-  - action: read
-  - action: playback
+# Reads go through the backend too: loopback readers are always allowed, remote
+# RTMP players only for rooms that are not private/paid/subscribers-only (or
+# with a signed embed token as ?t=). See ingestAuth.decide and docs/EMBED.md.
+authHTTPExclude: []
 
 ###############################################################################
 # API (internal management)
@@ -58,7 +58,9 @@ srt: no
 # HLS — output
 ###############################################################################
 hls: yes
-hlsAddress: :8888
+# Loopback only: viewers get HLS from nginx (/hls/, gated by auth_request),
+# never from MediaMTX's own HLS server.
+hlsAddress: 127.0.0.1:8888
 hlsAlwaysRemux: yes
 hlsSegmentCount: 7
 hlsSegmentDuration: 2s

@@ -120,6 +120,8 @@ echo "  ✓ PM2 running & saved"
 # ── 10. Deploy nginx config + reload ────────────────────────────────────────
 echo "▶ Deploying nginx config..."
 NGINX_CONF="$REPO_DIR/nginx/nginx.conf"
+# HLS access-check cache (proxy_cache_path in nginx.conf; docs/EMBED.md).
+mkdir -p /var/cache/nginx/hls_auth
 if [ -f "$NGINX_CONF" ]; then
   cp "$NGINX_CONF" /etc/nginx/nginx.conf
   echo "  ✓ nginx.conf deployed"
