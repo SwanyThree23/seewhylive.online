@@ -200,6 +200,7 @@ var TOOLS = [
     },
     run: function(args, deps) {
       var roomId = requireRoomId(args);
+      if (!deps.roomExists(roomId)) throw new ToolInputError('no live room: ' + roomId);
       var messageId = str(args.messageId, 64);
       if (!messageId) throw new ToolInputError('messageId is required');
       return Promise.resolve(deps.pinMessage(roomId, messageId)).then(function(pinned) {
@@ -216,6 +217,7 @@ var TOOLS = [
     inputSchema: { type: 'object', properties: { roomId: ROOM_ID_SCHEMA }, required: ['roomId'], additionalProperties: false },
     run: function(args, deps) {
       var roomId = requireRoomId(args);
+      if (!deps.roomExists(roomId)) throw new ToolInputError('no live room: ' + roomId);
       deps.unpinMessage(roomId);
       return { roomId: roomId, pinned: null };
     }
