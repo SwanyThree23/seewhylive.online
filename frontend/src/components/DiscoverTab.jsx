@@ -4,6 +4,7 @@ import SignalBars from './SignalBars';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import PullToRefresh from './PullToRefresh.jsx';
 import LiveRoomCard from './LiveRoomCard.jsx';
+import PromoBanner from './PromoBanner.jsx';
 
 var GENRE_COLORS = {
   Tournament: '#C0392B',
@@ -1525,6 +1526,7 @@ export default function DiscoverTab(props) {
       renderToggleBtn('STREAMS', 'streams'),
       renderToggleBtn('CREATORS', 'creators')
     ),
+    React.createElement(PromoBanner, null),
     renderContentTabs(),
     renderCategoryPills(),
     loading
