@@ -44,3 +44,22 @@ test('index.js route returns counts only and blocks private rooms', function() {
   assert.doesNotMatch(route, /SELECT (?!ts FROM)/); // only timestamps leave the DB
   assert.ok(src.indexOf("var replayActivity = require('./lib/replayActivity')") < src.indexOf('replayActivity.parseWindow('));
 });
+
+test('moments: offsets from window start, hide socket ids and auto labels', function() {
+  var out = ra.moments([
+    { id: 'a', ts: 1100, label: '✂️ Clipped by Lea', marked_by: 'Lea' },
+    { id: 'b', ts: 1500, label: 'Big drop', marked_by: 'AbCdEfGhIjKlMnOpQrSt' },
+    { id: 'c', ts: 900, label: null, marked_by: null }
+  ], 1000);
+  assert.deepStrictEqual(out[0], { id: 'a', offset: 100, label: null, by: 'Lea' });
+  assert.deepStrictEqual(out[1], { id: 'b', offset: 500, label: 'Big drop', by: null });
+  assert.strictEqual(out[2].offset, 0);
+});
+
+test('index.js moments route blocks private rooms and selects no user ids', function() {
+  var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  var route = src.slice(src.indexOf("app.get('/api/replay/moments'"));
+  route = route.slice(0, route.indexOf('\n});'));
+  assert.match(route, /roomPrivateMap\.has\(roomId\)/);
+  assert.match(route, /SELECT id, ts, label, marked_by FROM clip_markers/);
+});
