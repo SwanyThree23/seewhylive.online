@@ -3,9 +3,14 @@ name: Build & Deploy to VPS
 on:
   push:
     branches:
-      - claude/seewhy-live-v33-build-v0L5Z
+      # Production deploys come from main only. A working branch must not
+      # reach the live site without a reviewed merge.
       - main
   workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
