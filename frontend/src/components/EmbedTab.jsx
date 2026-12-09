@@ -173,7 +173,10 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
 
   // Token is passed as a request header (xhrSetup below) — never in the URL
   // so it is not written to CDN access logs or Referer headers.
-  var HLS_URL = 'https://srv1581658.hstgr.cloud/hls/' + roomId + '/index.m3u8';
+  // MediaMTX remuxes every room's program feed to /hls/live/<roomId>/ (fMP4,
+  // standard HLS — see deploy/mediamtx.yml). Same origin as the app.
+  var HLS_ORIGIN = (typeof window !== 'undefined' && window.location) ? window.location.origin : 'https://seewhylive.online';
+  var HLS_URL = HLS_ORIGIN + '/hls/live/' + roomId + '/index.m3u8';
 
   useEffect(function() {
     if (!isLive) return;
@@ -182,7 +185,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
       setPlayerReady(true);
       return;
     }
-    var hlsCfg = { enableWorker: true, lowLatencyMode: true };
+    var hlsCfg = { enableWorker: true, lowLatencyMode: false };
     if (ppvToken) {
       // Deliver the PPV token via request header rather than a URL param.
       // Requires the CDN nginx config to accept X-PPV-Token instead of ?token=
@@ -453,7 +456,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
               wordBreak: 'break-all'
             }}
           >
-            {'https://srv1581658.hstgr.cloud/hls/' + roomId + '/index.m3u8'}
+            {HLS_URL}
           </div>
         </div>
       </div>
