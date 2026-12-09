@@ -17,6 +17,8 @@ require.cache[dbPath] = {
   exports: { query: fakeQuery, pool: { query: fakeQuery }, isPgUp: function() { return true; } },
 };
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret';
+// The logger writes to /var/log/seewhy, which CI (not root) can't create.
+process.env.LOG_DIR = process.env.LOG_DIR || require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'seewhy-test-logs-'));
 
 function startApi(router) {
   var app = express();
