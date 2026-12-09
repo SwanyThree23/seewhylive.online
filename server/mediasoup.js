@@ -275,6 +275,13 @@ function resumeProducer(producerId) {
   });
 }
 
+// Public info about a producer (for pause/resume broadcasts): kind + owner.
+function getProducerInfo(producerId) {
+  var entry = producers[producerId];
+  if (!entry) return null;
+  return { kind: entry.kind, guestId: entry.guestId };
+}
+
 function getProducerIdsByGuest(guestId, roomId) {
   var ids = [];
   Object.keys(producers).forEach(function(pid) {
@@ -556,6 +563,7 @@ module.exports = {
   pauseProducer: pauseProducer,
   resumeProducer: resumeProducer,
   getProducerIdsByGuest: getProducerIdsByGuest,
+  getProducerInfo: getProducerInfo,
   getRouterRtpCapabilities: getRouterRtpCapabilities,
   getRoomProducers: getRoomProducers,
   cleanupRoom: cleanupRoom,

@@ -3792,7 +3792,8 @@ io.on('connection', function(socket) {
     if (!producerId) return;
     if (producerOwners.get(producerId) !== socket.data.guestId) return;
     mediasoup.pauseProducer(producerId);
-    if (roomId) io.to(roomId).emit('producer-paused', { producerId: producerId });
+    var _ppInfo = mediasoup.getProducerInfo(producerId) || {};
+    if (roomId) io.to(roomId).emit('producer-paused', { producerId: producerId, kind: _ppInfo.kind || null, guestId: socket.data.guestId });
   });
 
   // ── producer-resume ────────────────────────────────────────────────────
@@ -3803,7 +3804,8 @@ io.on('connection', function(socket) {
     if (!producerId) return;
     if (producerOwners.get(producerId) !== socket.data.guestId) return;
     mediasoup.resumeProducer(producerId);
-    if (roomId) io.to(roomId).emit('producer-resumed', { producerId: producerId });
+    var _prInfo = mediasoup.getProducerInfo(producerId) || {};
+    if (roomId) io.to(roomId).emit('producer-resumed', { producerId: producerId, kind: _prInfo.kind || null, guestId: socket.data.guestId });
   });
 
   // ── stage-invite ───────────────────────────────────────────────────────

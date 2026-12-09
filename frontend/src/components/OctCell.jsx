@@ -10,6 +10,13 @@ var _PP_ANIM =
   '@keyframes ppCrown{0%{transform:translateY(-8px) scale(.8);opacity:0}60%{transform:translateY(2px) scale(1.1);opacity:1}100%{transform:translateY(0) scale(1);opacity:1}}' +
   '@keyframes ppEject{0%{transform:translateY(0) scale(1);opacity:1}100%{transform:translateY(-120%) scale(.4);opacity:0}}';
 
+export function stageRoleLabel(isHost, role) {
+  if (isHost || role === 'host') return 'Host';
+  if (role === 'cohost' || role === 'co-host') return 'Co-host';
+  if (role === 'mod' || role === 'moderator') return 'Mod';
+  return 'Guest';
+}
+
 function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onTap, socket, roomId, userId, rtcManager, mediaConfig, isMuted, isCamOff, onMuteToggle, onCamToggle, onCameraTrack, giftTotal, activeEffect, onPowerPlay, isScreenSharing, remoteQuality, mirrorOverride, remoteVolume }) {
   var videoRef       = useRef(null);
   var analyserRef    = useRef(null);
@@ -775,8 +782,12 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
             MOD
           </div>
         )}
-        {guest && guest.role === 'cohost' && (
-          <div style={{ position: 'absolute', top: 4, left: 4, background: 'rgba(201,168,76,.9)', borderRadius: 4, padding: '1px 5px', fontSize: 8, fontFamily: "'DM Mono',monospace", color: '#0E0C09', fontWeight: 700, letterSpacing: 1, zIndex: 5 }}>CO-HOST</div>
+        {/* Mic-off badge — own cell uses local state, remote cells the paused/host-muted flags */}
+        {(isOwnCell ? isMuted : !!(guest && (guest.remoteMicOff || guest.remoteMuted))) && (
+          <div data-testid="mic-off-badge" title="Mic off" aria-label="Mic off"
+            style={{ position: 'absolute', bottom: fill ? 8 : 6, right: fill ? 8 : 6, zIndex: 6, width: 22, height: 22, borderRadius: '50%', background: 'rgba(14,12,9,.85)', border: '1px solid rgba(255,107,129,.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, lineHeight: 1 }}>
+            🔇
+          </div>
         )}
         <div style={{ position: 'absolute', bottom: 0, left: '50%', pointerEvents: 'none', width: 0, height: 0 }}>
           {flyReactions.map(function(r) {
@@ -795,6 +806,9 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
           <div style={{ textAlign: 'center', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: speaking && !isMuted ? color : '#F0E8D4', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {guestName}
             {isOwnCell && <span style={{ color: '#8A7A62', fontStyle: 'italic' }}> (YOU)</span>}
+          </div>
+          <div data-testid="stage-role" style={{ textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 8, letterSpacing: .5, color: '#8A7A62', marginTop: 1 }}>
+            {stageRoleLabel(isHost, guest && guest.role)}
           </div>
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 1, height: 12, marginTop: 2 }}>
             {eqBars.map(function(h, i) {
@@ -858,6 +872,7 @@ function areOctCellPropsEqual(prev, next) {
     pg.teamColor        === ng.teamColor       &&
     pg.remoteMuted     === ng.remoteMuted     &&
     pg.remoteCamOff    === ng.remoteCamOff    &&
+    pg.remoteMicOff    === ng.remoteMicOff    &&
     pg.username        === ng.username        &&
     pg.guestId         === ng.guestId         &&
     pg.userId          === ng.userId          &&
