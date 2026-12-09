@@ -197,11 +197,11 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
                     </div>
                     <div style={{ background: 'rgba(14,12,9,.6)', borderRadius: 6, padding: '6px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#C9A84C', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, marginRight: 8 }}>
-                        {'https://2.24.194.112' + s.hlsUrl}
+                        {window.location.origin + s.hlsUrl}
                       </div>
                       <button
                         onClick={function() {
-                          try { navigator.clipboard.writeText('https://2.24.194.112' + s.hlsUrl); } catch(e) {}
+                          try { navigator.clipboard.writeText(window.location.origin + s.hlsUrl); } catch(e) {}
                           if (addToast) addToast('HLS URL copied', 'success');
                         }}
                         style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 5, padding: '3px 9px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer', flexShrink: 0 }}>
@@ -242,8 +242,8 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
           {/* HLS output info */}
           <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#C9A84C', letterSpacing: 2, marginBottom: 4 }}>HLS OUTPUT</div>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4' }}>https://2.24.194.112/hls/&lt;stream-key&gt;/index.m3u8</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginTop: 3 }}>2s fragments · 10 segment playlist · compatible with any HLS player</div>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4' }}>{window.location.origin + '/hls/live/<room-id>/index.m3u8'}</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginTop: 3 }}>fMP4 · 2s segments · works in hls.js, Safari &amp; iOS</div>
           </div>
 
           {activeOut.length === 0 && (
