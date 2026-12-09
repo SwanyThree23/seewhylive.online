@@ -1,3 +1,4 @@
+import ObsWhipCard from './ObsWhipCard.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 
 // Guest Destinations (Phase 3): every panelist can carry the show to their
@@ -316,6 +317,8 @@ export default function CoStreamSheet(props) {
             })}
           </div>
         )}
+
+        {isHost && props.roomId && <ObsWhipCard roomId={props.roomId} addToast={addToast} />}
       </div>
     </div>
   );

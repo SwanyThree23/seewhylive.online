@@ -49,6 +49,42 @@ var mediaCodecs = [
       'level-asymmetry-allowed': 1,
       'x-google-start-bitrate': 1000
     }
+  },
+  // H.264 Main, High and Constrained High: OBS/x264 and hardware encoders publish these over
+  // WHIP. Listed after Constrained Baseline so browsers keep their usual pick.
+  {
+    kind: 'video',
+    mimeType: 'video/H264',
+    clockRate: 90000,
+    parameters: {
+      'packetization-mode': 1,
+      'profile-level-id': '4d0032',
+      'level-asymmetry-allowed': 1,
+      'x-google-start-bitrate': 1000
+    }
+  },
+  {
+    kind: 'video',
+    mimeType: 'video/H264',
+    clockRate: 90000,
+    parameters: {
+      'packetization-mode': 1,
+      'profile-level-id': '640032',
+      'level-asymmetry-allowed': 1,
+      'x-google-start-bitrate': 1000
+    }
+  },
+  // Constrained High (browsers and some hardware encoders).
+  {
+    kind: 'video',
+    mimeType: 'video/H264',
+    clockRate: 90000,
+    parameters: {
+      'packetization-mode': 1,
+      'profile-level-id': '640c32',
+      'level-asymmetry-allowed': 1,
+      'x-google-start-bitrate': 1000
+    }
   }
 ];
 
@@ -437,6 +473,43 @@ function cleanupRoom(roomId) {
   }
 }
 
+// ─── Auxiliary routers (WHEP playback) ───────────────────────────────────
+// A WHEP player's offer fixes the payload types it will receive with, and a
+// Consumer always sends with its router's payload types. lib/whip.js builds a
+// small router whose codecs carry the player's payload types and pipes the
+// room's program producers into it (router.pipeToRouter).
+
+function getProducerObject(producerId) {
+  var entry = producers[producerId];
+  return entry ? entry.producer : null;
+}
+
+async function createAuxRouter(codecs) {
+  var worker = pickWorker();
+  var router = await worker.createRouter({ mediaCodecs: codecs });
+  routerWorker[router.id] = worker;
+  router.observer.on('close', function() { delete routerWorker[router.id]; });
+  return router;
+}
+
+async function pipeProducerTo(producerId, targetRouter) {
+  var entry = producers[producerId];
+  if (!entry || !entry.roomId || !routers[entry.roomId]) throw new Error('Producer not found: ' + producerId);
+  return routers[entry.roomId].pipeToRouter({ producerId: producerId, router: targetRouter });
+}
+
+async function createWebRtcTransportOn(router) {
+  var transport = await router.createWebRtcTransport({
+    listenIps: [{ ip: '0.0.0.0', announcedIp: ANNOUNCED_IP }],
+    enableUdp: true, enableTcp: true, preferUdp: true,
+    initialAvailableOutgoingBitrate: 1000000
+  });
+  transport.routerId = router.id;
+  transports[transport.id] = transport;
+  transport.observer.on('close', function() { delete transports[transport.id]; });
+  return { transport: transport };
+}
+
 function getWorkerCount() {
   return workers.length;
 }
@@ -551,6 +624,10 @@ function logResourceSnapshot() {
 setInterval(logResourceSnapshot, 30000);
 
 module.exports = {
+  getProducerObject: getProducerObject,
+  createAuxRouter: createAuxRouter,
+  pipeProducerTo: pipeProducerTo,
+  createWebRtcTransportOn: createWebRtcTransportOn,
   createWorkers: createWorkers,
   getOrCreateRouter: getOrCreateRouter,
   createWebRtcTransport: createWebRtcTransport,

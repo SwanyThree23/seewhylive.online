@@ -8446,6 +8446,7 @@ export default function LiveRoomPage({
         <CoStreamSheet
           socket={socket}
           userId={userId}
+          roomId={roomId}
           isHost={role === 'host' || role === 'cohost'}
           addToast={addToast}
           allowed={!(roomSync.keys.coStream && roomSync.keys.coStream.value === false)}

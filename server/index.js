@@ -545,7 +545,15 @@ app.post(
 app.use(helmet());
 var _corsOrigins = (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',').map(function(s) { return s.trim(); });
 var _corsOrigin  = _corsOrigins.length === 1 ? _corsOrigins[0] : _corsOrigins;
-app.use(cors({ origin: _corsOrigin }));
+// WHIP/WHEP (lib/whip.js) are public protocol endpoints that outside players
+// and encoders call from any origin, and they must read the Location header.
+// Everything else keeps the site allowlist.
+var _whipCors = cors({ origin: true, methods: ['POST', 'PATCH', 'DELETE', 'OPTIONS'], allowedHeaders: ['Authorization', 'Content-Type', 'If-Match'], exposedHeaders: ['Location', 'ETag', 'Link'], maxAge: 600 });
+var _siteCors = cors({ origin: _corsOrigin });
+app.use(function(req, res, next) {
+  if (/^\/api\/(whip|whep)\//.test(req.path) && !/^\/api\/whip\/info\//.test(req.path)) return _whipCors(req, res, next);
+  return _siteCors(req, res, next);
+});
 app.use(resolveTenant);
 
 /* Global rate limit — generous for a live streaming app */
@@ -901,8 +909,13 @@ function pickBridgeProducers(roomId, hostGuestId) {
   var camV = cam.filter(function(p) { return p.kind === 'video'; });
   var cv = camV.filter(function(p) { return !(p.appData && p.appData.source === 'screen'); })[0] || camV[0];
   var ca = cam.filter(function(p) { return p.kind === 'audio'; })[0];
-  if (!cv && !ca) return null;
-  return { audio: ca ? ca.producerId : null, video: cv ? cv.producerId : null, source: 'camera' };
+  if (cv || ca) return { audio: ca ? ca.producerId : null, video: cv ? cv.producerId : null, source: 'camera' };
+  // OBS-only show: the host publishes over WHIP and has no browser camera.
+  var obs = all.filter(function(p) { return p.appData && p.appData.source === 'whip' && p.appData.ownerId === hostGuestId; });
+  var ov = obs.filter(function(p) { return p.kind === 'video'; })[0];
+  var oa = obs.filter(function(p) { return p.kind === 'audio'; })[0];
+  if (!ov && !oa) return null;
+  return { audio: oa ? oa.producerId : null, video: ov ? ov.producerId : null, source: 'whip' };
 }
 
 function refreshBridge(roomId) {
@@ -1411,6 +1424,11 @@ function buildGuestList(room) {
       _seen.set(g.guestId, { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1 });
     }
   });
+  if (room.whipFeeds) {
+    room.whipFeeds.forEach(function(f) {
+      _seen.set(f.feedId, { guestId: f.feedId, username: f.label, role: 'guest', deviceCount: 1, source: 'whip' });
+    });
+  }
   return Array.from(_seen.values());
 }
 
@@ -3612,6 +3630,86 @@ var mcpBridge = require('./lib/mcpBridge').createMcpBridge({
 app.all('/api/mcp', mcpBridge.handler);
 // Any signed-in user can see whether the bridge is on and its per-tool call
 // stats (no secrets: the token itself is never returned).
+// ─── WHIP ingest / WHEP playback (see server/lib/whip.js, docs/WHIP_WHEP.md) ──
+function _whipHostOf(roomId) {
+  var live = rooms.get(roomId);
+  if (live && live.hostUserId) return live.hostUserId;
+  try {
+    var row = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId);
+    return row ? row.host_id : null;
+  } catch (e) { return null; }
+}
+function _whipKeyOwner(key) {
+  if (!/^[a-f0-9]{40}$/.test(String(key || ''))) return null;
+  var row = db.prepare('SELECT user_id FROM ingest_credentials WHERE stream_key = ?').get(key);
+  return row ? row.user_id : null;
+}
+var whip = require('./lib/whip').create({
+  mediasoup: mediasoup,
+  logger: logger,
+  limits: {
+    whipPerRoom: parseInt(process.env.WHIP_MAX_PER_ROOM, 10) || 4,
+    whepPerRoom: parseInt(process.env.WHEP_MAX_PER_ROOM, 10) || 100,
+    whepTotal: parseInt(process.env.WHEP_MAX_TOTAL, 10) || 500
+  },
+  authorizePublish: function(roomId, key) {
+    var userId = _whipKeyOwner(key);
+    if (!userId) return { ok: false, status: 401, error: 'unknown ingest key' };
+    var hostId = _whipHostOf(roomId);
+    if (!hostId) return { ok: false, status: 404, error: 'no such room: create it in SeeWhy first' };
+    if (hostId !== userId) return { ok: false, status: 403, error: 'only the room host can publish' };
+    var name = '';
+    try { var pr = db.prepare('SELECT display_name, username FROM user_profiles WHERE user_id = ?').get(userId); name = pr ? (pr.display_name || pr.username || '') : ''; } catch (e) {}
+    return { ok: true, userId: userId, label: (String(name).slice(0, 40) || 'Host') + ' · OBS' };
+  },
+  authorizeWatch: function(roomId, key) {
+    if (!rooms.has(roomId)) return { ok: false, status: 404, error: 'room is not live' };
+    var gated = roomPrivateMap.has(roomId) || subOnlyRooms.has(roomId) ||
+      (roomPaywallMap.has(roomId) && (roomPaywallMap.get(roomId) || {}).amountCents > 0);
+    if (!gated) return { ok: true };
+    // Gated rooms: only the host's own ingest key (e.g. a confidence monitor).
+    if (key && _whipKeyOwner(key) === _whipHostOf(roomId)) return { ok: true };
+    return { ok: false, status: 403, error: 'this room is private, paid or subscribers-only: watch it in the SeeWhy app' };
+  },
+  pickPlaybackProducers: function(roomId) {
+    var room = rooms.get(roomId);
+    if (!room) return null;
+    return pickBridgeProducers(roomId, room.hostGuestId || room.hostUserId || room.whipHostId);
+  },
+  onPublishStart: function(roomId, feed) {
+    var room = getRoom(roomId);
+    if (!room.whipFeeds) room.whipFeeds = new Map();
+    room.whipFeeds.set(feed.feedId, feed);
+    room.whipHostId = feed.userId;
+    feed.producers.forEach(function(p) {
+      io.to(roomId).emit('new-producer', { producerId: p.producerId, guestId: feed.feedId, kind: p.kind, appData: { source: 'whip' } });
+    });
+    io.to(roomId).emit('roster-update', { guests: buildGuestList(room) });
+    if (room.isLive) refreshBridge(roomId);
+  },
+  onPublishEnd: function(roomId, feed) {
+    var room = rooms.get(roomId);
+    feed.producers.forEach(function(p) { io.to(roomId).emit('producer-closed', { producerId: p.producerId }); });
+    if (!room) return;
+    if (room.whipFeeds) room.whipFeeds.delete(feed.feedId);
+    io.to(roomId).emit('roster-update', { guests: buildGuestList(room) });
+    if (room.isLive) refreshBridge(roomId);
+    if (room.viewers.size === 0 && room.guests.size === 0 && !(room.whipFeeds && room.whipFeeds.size)) {
+      mediasoup.cleanupRoom(roomId);
+      rooms.delete(roomId);
+    }
+  }
+});
+app.use('/api', whip.router);
+// Host's WHIP/WHEP setup: endpoint URLs for the rooms they host, plus counts.
+app.get('/api/whip/info/:roomId', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  var userId = req.user.userId || req.user.id;
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId) || _whipHostOf(roomId) !== userId) return res.status(403).json({ error: 'forbidden' });
+  var st = whip.stats().rooms[roomId] || { whip: 0, whep: 0 };
+  res.json({ whipPath: '/api/whip/' + roomId, whepPath: '/api/whep/' + roomId, keyFrom: '/api/ingest-credentials', publishing: st.whip, watching: st.whep });
+});
+
 app.get('/api/mcp/bridge-status', requireAuth, function(req, res) {
   var st = mcpBridge.status();
   st.endpointPath = '/api/mcp';
@@ -4674,8 +4772,11 @@ io.on('connection', function(socket) {
     if (!data) return;
     var roomId  = socket.data.roomId;
     var guestId = String(data.guestId || '');
-    if (!roomId || !guestId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(guestId)) return;
+    if (!roomId || !guestId) return;
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost' && socket.data.role !== 'owner' && socket.data.role !== 'admin') return;
+    // An OBS/WHIP feed is not a socket user: kicking it ends the WHIP session.
+    if (/^whip-[a-f0-9]{10}$/.test(guestId)) { whip.closeFeed(roomId, guestId, 'kicked'); return; }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(guestId)) return;
     if (guestId === socket.data.userId) return;
 
     var producerIds = mediasoup.getProducerIdsByGuest(guestId, roomId);
@@ -8551,7 +8652,7 @@ io.on('connection', function(socket) {
 
     // Remove empty rooms and free mediasoup router so it doesn't leak when
     // a room ends without an explicit end-broadcast (e.g. host just disconnects).
-    if (room.viewers.size === 0 && room.guests.size === 0) {
+    if (room.viewers.size === 0 && room.guests.size === 0 && !(room.whipFeeds && room.whipFeeds.size)) {
       mediasoup.cleanupRoom(roomId);
       rooms.delete(roomId);
       stageRooms.delete(roomId);
