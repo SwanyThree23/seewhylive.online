@@ -949,7 +949,7 @@ export default function App() {
               var p = ackData.existingProducers[i];
               if (p.guestId !== gid) continue;
               if (p.kind === 'video') { update.producerId = p.producerId; update.remoteCamOff = !!p.paused; }
-              if (p.kind === 'audio') update.audioProducerId = p.producerId;
+              if (p.kind === 'audio') { update.audioProducerId = p.producerId; update.remoteMicOff = !!p.paused; }
             }
             return update;
           });
@@ -962,7 +962,7 @@ export default function App() {
               added[p.guestId] = { guestId: p.guestId, userId: p.guestId };
             }
             if (p.kind === 'video') { added[p.guestId].producerId = p.producerId; added[p.guestId].remoteCamOff = !!p.paused; }
-            if (p.kind === 'audio') added[p.guestId].audioProducerId = p.producerId;
+            if (p.kind === 'audio') { added[p.guestId].audioProducerId = p.producerId; added[p.guestId].remoteMicOff = !!p.paused; }
           }
           var addedArr = Object.keys(added).map(function(k) { return added[k]; });
           return addedArr.length ? updated.concat(addedArr) : updated;
@@ -994,25 +994,23 @@ export default function App() {
       });
     });
 
-    socket.on('producer-paused', function(data) {
+    // Mic pauses (kind 'audio') mark the guest's mic off; video pauses mark cam off.
+    var _onProducerPauseState = function(data, paused) {
       if (!data || !data.producerId) return;
       setGuests(function(prev) {
         return prev.map(function(g) {
+          var gid = g.guestId ? g.guestId : g.userId;
+          if (data.kind === 'audio') {
+            if (!data.guestId || gid !== data.guestId) return g;
+            return Object.assign({}, g, { remoteMicOff: paused, remoteMuted: paused ? g.remoteMuted : false });
+          }
           if (g.producerId !== data.producerId) return g;
-          return Object.assign({}, g, { remoteCamOff: true });
+          return Object.assign({}, g, { remoteCamOff: paused });
         });
       });
-    });
-
-    socket.on('producer-resumed', function(data) {
-      if (!data || !data.producerId) return;
-      setGuests(function(prev) {
-        return prev.map(function(g) {
-          if (g.producerId !== data.producerId) return g;
-          return Object.assign({}, g, { remoteCamOff: false });
-        });
-      });
-    });
+    };
+    socket.on('producer-paused', function(data) { _onProducerPauseState(data, true); });
+    socket.on('producer-resumed', function(data) { _onProducerPauseState(data, false); });
 
     socket.on('guest-muted', function(data) {
       if (!data || !data.guestId) return;
