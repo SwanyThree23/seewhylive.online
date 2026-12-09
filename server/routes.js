@@ -2591,13 +2591,13 @@ router.post('/moderation/log', requireAuth, function(req, res) {
   } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
 });
 
+// POST /api/moderation/action used to answer { ok: true } without doing
+// anything, so a host could "ban" someone who stayed in the room. It now
+// says so; use the real endpoints, which check the caller's role.
 router.post('/moderation/action', requireAuth, function(req, res) {
-  try {
-    var targetName = String(req.body.target_name || '').slice(0, 100).trim();
-    var action = String(req.body.action || '').slice(0, 50);
-    var roomId = String(req.body.room_id || '').slice(0, 128);
-    return res.json({ ok: true, target: targetName, action: action, room_id: roomId });
-  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+  return res.status(501).json({
+    error: 'Not implemented. Use POST /api/moderation/ban or /api/moderation/shadow-ban.',
+  });
 });
 
 // --- Stream Reactions ---
