@@ -83,6 +83,16 @@ function formatLiveDuration(secs) {
 var RECUR_LABELS = { none: 'One-time', weekly: 'Weekly', biweekly: 'Bi-weekly' };
 var RECUR_COLORS = { none: '#8A7A62', weekly: '#C9A84C', biweekly: '#C9A84C' };
 
+// Pre-filled X post for an upcoming live. Uses X's public compose link, so the
+// creator posts from their own account; no X API key or Premium needed.
+export function xAnnounceUrl(ev, origin) {
+  var when = new Date(ev.time);
+  var whenStr = when.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  var title = String(ev.title || 'my live').slice(0, 120);
+  var text = '\uD83D\uDD34 Going live on SeeWhyLIVE: ' + title + ' \u2014 ' + whenStr + '. Come hang out!';
+  return 'https://x.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(origin || 'https://seewhylive.online');
+}
+
 function rowToEvent(row) {
   return {
     id:        row.id,
@@ -418,6 +428,16 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
                       style={{ background: reminders.indexOf(ev.id) >= 0 ? 'rgba(201,168,76,.2)' : 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,' + (reminders.indexOf(ev.id) >= 0 ? '.5' : '.2') + ')', borderRadius: 6, padding: '4px 10px', color: reminders.indexOf(ev.id) >= 0 ? '#C9A84C' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1, marginTop: 4 }}>
                       {reminders.indexOf(ev.id) >= 0 ? 'REMIND SET' : 'REMIND ME'}
                     </button>
+                  )}
+                  {ev.status === 'SCHED' && new Date(ev.time).getTime() > Date.now() && (
+                    <a
+                      data-testid="announce-x"
+                      href={xAnnounceUrl(ev, window.location.origin)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: 'inline-block', marginLeft: 6, marginTop: 4, background: 'rgba(240,232,212,.06)', border: '1px solid rgba(240,232,212,.25)', borderRadius: 6, padding: '4px 10px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 8, letterSpacing: 1, textDecoration: 'none' }}>
+                      ANNOUNCE ON X
+                    </a>
                   )}
 
                   {/* Status buttons */}
