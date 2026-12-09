@@ -1,0 +1,46 @@
+'use strict';
+var test = require('node:test');
+var assert = require('node:assert');
+var fs = require('fs');
+var path = require('path');
+var ra = require('../lib/replayActivity');
+
+test('parseWindow validates and clamps', function() {
+  assert.strictEqual(ra.parseWindow({}), null);
+  assert.strictEqual(ra.parseWindow({ from: '100', to: '50' }), null);
+  var w = ra.parseWindow({ from: '1000', to: String(1000 + ra.MAX_WINDOW_SECS * 2), buckets: '999' });
+  assert.strictEqual(w.to - w.from, ra.MAX_WINDOW_SECS);
+  assert.strictEqual(w.buckets, 120);
+  assert.strictEqual(ra.parseWindow({ from: '1', to: '2', buckets: '1' }).buckets, 10);
+});
+
+test('bucketize counts inside the window only', function() {
+  var out = ra.bucketize([0, 5, 10, 99, 100, 150], [50, 51], 0, 100, 10);
+  assert.strictEqual(out.buckets.length, 10);
+  assert.deepStrictEqual(out.buckets[0], { chat: 2, gifts: 0 });
+  assert.deepStrictEqual(out.buckets[1], { chat: 1, gifts: 0 });
+  assert.deepStrictEqual(out.buckets[5], { chat: 0, gifts: 2 });
+  assert.strictEqual(out.buckets[9].chat, 2); // 99 and 100 (edge) land in the last bucket
+});
+
+test('peaks are spaced, ordered by time and labeled', function() {
+  var chat = []; for (var i = 0; i < 20; i++) chat.push(10);
+  chat.push(11); chat.push(85);
+  var out = ra.bucketize(chat, [60, 61, 62], 0, 100, 10);
+  var offsets = out.peaks.map(function(p) { return p.offset; });
+  assert.deepStrictEqual(offsets, [10, 60]);
+  assert.strictEqual(out.peaks[0].kind, 'chat');
+  assert.strictEqual(out.peaks[1].kind, 'gifts');
+  out.peaks.forEach(function(p) { assert.deepStrictEqual(Object.keys(p).sort(), ['chat', 'gifts', 'kind', 'offset']); });
+});
+
+test('index.js route returns counts only and blocks private rooms', function() {
+  var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  var route = src.slice(src.indexOf("app.get('/api/replay/activity'"));
+  route = route.slice(0, route.indexOf('\n});'));
+  assert.match(route, /roomPrivateMap\.has\(roomId\)/);
+  assert.match(route, /SELECT ts FROM chat_history/);
+  assert.match(route, /SELECT ts FROM gifts/);
+  assert.doesNotMatch(route, /SELECT (?!ts FROM)/); // only timestamps leave the DB
+  assert.ok(src.indexOf("var replayActivity = require('./lib/replayActivity')") < src.indexOf('replayActivity.parseWindow('));
+});

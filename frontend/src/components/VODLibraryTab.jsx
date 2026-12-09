@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
+import ReplayPlayer from './ReplayPlayer.jsx';
 import { listClips, loadClip, deleteClip } from '../clipStore.js';
 
 var BG    = '#0E0C09';
@@ -51,7 +52,11 @@ function fmtDate(ts) {
 }
 
 export default function VODLibraryTab({ addToast, isLive }) {
-  var [tab,           setTab]           = useState('clips');
+  // ?vod=<id> deep link (shared replay) opens straight into that replay
+  var deepVodId = (function() {
+    try { return new URLSearchParams(window.location.search).get('vod') || ''; } catch (e) { return ''; }
+  }());
+  var [tab,           setTab]           = useState(deepVodId ? 'streams' : 'clips');
   var [clips,         setClips]         = useState([]);
   var [playingClip,   setPlayingClip]   = useState(null);  // { meta, url }
   var [loadingId,     setLoadingId]     = useState(null);
@@ -72,7 +77,13 @@ export default function VODLibraryTab({ addToast, isLive }) {
     fetch('/api/vod/public?limit=20')
       .then(function(r) { return r.ok ? r.json() : null; })
       .then(function(d) {
-        if (d && Array.isArray(d.vods)) setPublicVods(d.vods);
+        if (d && Array.isArray(d.vods)) {
+          setPublicVods(d.vods);
+          if (deepVodId) {
+            var hit = d.vods.find(function(v) { return v.id === deepVodId; });
+            if (hit) setPlayingVod(hit);
+          }
+        }
       })
       .catch(function() {});
   }, [tab]);
@@ -269,24 +280,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
       {tab === 'streams' && (
         <div style={{ padding: 16 }}>
           {playingVod && (
-            <div style={{ background: CARD, border: '1px solid ' + BORDER, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
-              <div style={{ position: 'relative', paddingTop: '56.25%', background: '#000' }}>
-                <video
-                  src={playingVod.playback_url}
-                  controls={true}
-                  autoPlay={true}
-                  playsInline={true}
-                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#000' }}
-                />
-              </div>
-              <div style={{ padding: '10px 14px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div>
-                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: TEXT }}>{playingVod.title || 'Live Recording'}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginTop: 2 }}>{fmtDur(playingVod.duration_seconds)} · {fmtDate(playingVod.created_at)}</div>
-                </div>
-                <button onClick={function() { setPlayingVod(null); }} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>✕</button>
-              </div>
-            </div>
+            <ReplayPlayer vod={playingVod} onClose={function() { setPlayingVod(null); }} />
           )}
 
           {publicVods.length === 0 ? (

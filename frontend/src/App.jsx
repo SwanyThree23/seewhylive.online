@@ -343,7 +343,10 @@ injectMotion();
 
 export default function App() {
   var [splash, setSplash] = useState(true);
-  var [activeTab, setActiveTab] = useState('room');
+  var [activeTab, setActiveTab] = useState(function() {
+    try { if (new URLSearchParams(window.location.search).get('vod')) return 'vod'; } catch (e) {}
+    return 'room';
+  });
   var [isLive, setIsLive] = useState(false);
   var [initialStreamTitle, setInitialStreamTitle] = useState('');
   var [viewerCount, setViewerCount] = useState(0);
