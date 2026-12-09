@@ -635,7 +635,13 @@ var dmRateLimit = rateLimit({
 });
 // NOTE: stripeOnboardRateLimit is applied on the route itself (after requireAuth)
 // so req.user.id is available for per-user keying.
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({
+  limit: '2mb',
+  // Keep the exact bytes for webhooks that sign the raw body.
+  verify: function(req, res, buf) {
+    if (req.originalUrl && req.originalUrl.indexOf('/api/integrations/chatter') === 0) req.rawBody = buf;
+  }
+}));
 
 // Light-weight per-path call counter + ring-buffer call log (in-memory, resets on restart)
 var _apiCallCounts = {};
@@ -714,7 +720,12 @@ app.use('/api/n8n', n8nRouter);
 
 var outboundWebhooksRouter = require('./routes/outboundWebhooks');
 app.use('/api/outbound-webhooks', outboundWebhooksRouter);
-app.use('/api/integrations/chatter', require('./routes/chatterWebhook'));
+var chatterWebhookRouter = require('./routes/chatterWebhook');
+chatterWebhookRouter.setRoomHostLookup(function(roomId) {
+  var row = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId);
+  return row ? row.host_id : null;
+});
+app.use('/api/integrations/chatter', chatterWebhookRouter);
 var webhookService = require('./services/webhookService');
 var webhooks       = require('./lib/webhooks');
 

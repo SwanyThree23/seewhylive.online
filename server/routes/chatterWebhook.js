@@ -4,6 +4,11 @@ var express = require('express');
 var router = express.Router();
 var crypto = require('crypto');
 var { pool } = require('../db');
+var requireAuth = require('../middleware/auth');
+
+// Set by index.js: function(roomId) -> host user id or null. Used so only the
+// room's host (or an admin) can read its Chatter events.
+var _getRoomHost = null;
 
 var EVENT_TYPE_MAP = {
   'message.created': 'chat',
@@ -13,11 +18,15 @@ var EVENT_TYPE_MAP = {
   'room.ended': 'room_status',
 };
 
+// HMAC-SHA256 of the exact request bytes, hex. A missing secret, a missing
+// signature or any mismatch is a failure: never "skip" the check.
 function verifySignature(payload, signature, secret) {
-  if (!signature || !secret) return true; // skip if no secret configured
+  if (!payload || !signature || !secret) return false;
   var expected = crypto.createHmac('sha256', secret).update(payload).digest('hex');
+  var given = String(signature).trim().replace(/^sha256=/i, '');
+  if (given.length !== expected.length) return false;
   try {
-    return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+    return crypto.timingSafeEqual(Buffer.from(given, 'utf8'), Buffer.from(expected, 'utf8'));
   } catch(e) {
     return false;
   }
@@ -26,11 +35,15 @@ function verifySignature(payload, signature, secret) {
 // POST /api/integrations/chatter — receive Chatter Social webhook events
 router.post('/', async function(req, res) {
   try {
-    var rawBody = JSON.stringify(req.body);
-    var signature = req.headers['x-chatter-signature'] || null;
     var webhookSecret = process.env.CHATTER_WEBHOOK_SECRET || '';
-
-    if (webhookSecret && !verifySignature(rawBody, signature, webhookSecret)) {
+    if (!webhookSecret) {
+      // Fail closed: without a secret anyone could post fake chat and tips.
+      return res.status(503).json({ error: 'Chatter webhook is not configured' });
+    }
+    // req.rawBody is captured by express.json's verify hook in index.js.
+    // The signature covers the exact bytes Chatter sent, not re-serialized JSON.
+    var signature = req.headers['x-chatter-signature'] || null;
+    if (!verifySignature(req.rawBody, signature, webhookSecret)) {
       return res.status(401).json({ error: 'Invalid webhook signature' });
     }
 
@@ -59,10 +72,16 @@ router.post('/', async function(req, res) {
 });
 
 // GET /api/integrations/chatter/events?room_id=&limit=50
-router.get('/events', async function(req, res) {
+// Signed-in room host (or admin) only: rooms can be private.
+router.get('/events', requireAuth, async function(req, res) {
   try {
     var roomId = String(req.query.room_id || '').trim().slice(0, 128);
     if (!roomId) return res.json({ events: [] });
+    var isAdmin = req.user.role === 'admin' || req.user.role === 'owner';
+    if (!isAdmin) {
+      var hostId = _getRoomHost ? _getRoomHost(roomId) : null;
+      if (!hostId || hostId !== req.user.id) return res.status(403).json({ error: 'forbidden' });
+    }
     var limit = Math.min(parseInt(req.query.limit) || 50, 200);
     var result = await pool.query(
       'SELECT id, source_platform, event_type, sender_name, sender_avatar, content, amount, currency, is_highlighted, created_at FROM unified_room_events WHERE room_id = $1 ORDER BY created_at DESC LIMIT $2',
@@ -76,3 +95,5 @@ router.get('/events', async function(req, res) {
 });
 
 module.exports = router;
+module.exports.verifySignature = verifySignature;
+module.exports.setRoomHostLookup = function(fn) { _getRoomHost = fn; };
