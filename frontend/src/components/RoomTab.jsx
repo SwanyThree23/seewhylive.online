@@ -234,7 +234,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
     var onJoinRoomAck = function(data) {
       if (!data) return;
       if (data.watchParty && data.watchParty.url) setWatchPartyUrl(data.watchParty.url);
-      rtcManager.connect(socket, roomId, userId, role)
+      rtcManager.connect(socket, roomId, userId, data.myRole || role)
         .then(function() { setRtcReady(true); addToast('WebRTC ready', 'success'); })
         .catch(function(e) { console.error('[RoomTab] connect() REJECTED', e); addToast('WebRTC: ' + e.message, 'error'); });
     }

@@ -1135,6 +1135,18 @@ export default function App() {
       });
       // If this is the current user, update our own role immediately
       if (data.guestId === userId) {
+        // Moving between viewer and the stage changes what this socket may do
+        // (viewers can't publish). Rejoin so the server hands out a send
+        // transport and LiveRoomPage rebuilds WebRTC with the new role.
+        var _wasViewer = roleRef.current === 'viewer';
+        var _isViewer  = data.role === 'viewer';
+        if (_wasViewer !== _isViewer) {
+          rtcManager.destroy();
+          socket.emit('join-room', Object.assign({}, joinPayload, { role: data.role, username: usernameRef.current }), function(ack) {
+            if (ack && ack.error) addToast('Could not switch to stage: ' + ack.error, 'error');
+          });
+        }
+        roleRef.current = data.role;
         setRole(data.role);
         if (data.role === 'cohost') {
           addToast('🌟 You are now a Co-Host! You have moderator controls.', 'success');

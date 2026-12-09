@@ -840,6 +840,13 @@ var sentimentState      = new Map();  // roomId → { question, yesCount, noCoun
 var spotlightState      = new Map();  // roomId → { guestId, username } when spotlight is active
 var roomTimerState      = new Map();  // roomId → { seconds, startTs } when countdown timer is running
 var roomRaisedHands     = new Map();  // roomId → Map<guestId, { username, ts }> for raised hands
+var stageQueue = require('./lib/stageQueue');
+// Close every producer a user has in a room (used when they leave the stage).
+function _stageCloseProducers(userId, roomId) {
+  var ids = mediasoup.getProducerIdsByGuest(userId, roomId) || [];
+  ids.forEach(function(pid) { producerOwners.delete(pid); mediasoup.closeProducer(pid); });
+  return ids;
+}
 var pendingJoinRequests = new Map();  // roomId → Map<guestId, { username, ts }> for locked-stage join requests
 var qaAnsweringState    = new Map();  // roomId → { id, username, text } when host is answering a Q&A question
 var pkMatchmakeQueue    = new Map();  // type → [{ socketId, userId, username, roomId, ts }]
@@ -3268,6 +3275,12 @@ io.on('connection', function(socket) {
       return;
     }
 
+    // Stage queue: while the stage is locked, claiming 'guest' is not enough —
+    // the host must have approved you. Until then you wait as a viewer.
+    if (role === 'guest' && _elevatedJwt.indexOf(_jwtRole) < 0 && stageQueue.mustWait(rooms.get(roomId), guestId)) {
+      role = 'viewer';
+    }
+
     // Verify token for host/guest roles
     if (role === 'host' || role === 'guest') {
       if (!data.token && !socket.data.decoded) {
@@ -3374,6 +3387,7 @@ io.on('connection', function(socket) {
       }
     } else {
       var _wasAlreadyViewer = room.viewers.has(socket.id);
+      room.guests.delete(socket.id); // rejoining as viewer after leaving the stage
       room.viewers.add(socket.id);
       addUserSocket(room, guestId, socket.id);
       if (!_wasAlreadyViewer) {
@@ -3431,6 +3445,7 @@ io.on('connection', function(socket) {
           };
           Object.assign(ackPayload, getJoinStateForRoom(roomId));
           ackPayload.mySocketId    = socket.id;
+          ackPayload.myRole        = role;
           ackPayload.hostPresent   = !!room.hostSocketId;
           ackPayload.myDeviceCount = (room.userSockets && room.userSockets.get(guestId)) ? room.userSockets.get(guestId).size : 1;
 
@@ -3492,6 +3507,7 @@ io.on('connection', function(socket) {
           }
           Object.assign(viewerAck, getJoinStateForRoom(roomId));
           viewerAck.mySocketId    = socket.id;
+          viewerAck.myRole        = role;
           viewerAck.hostPresent   = !!room.hostSocketId;
           viewerAck.myDeviceCount = (room.userSockets && room.userSockets.get(guestId)) ? room.userSockets.get(guestId).size : 1;
           io.to(socket.id).emit('join-room-ack', viewerAck);
@@ -3753,8 +3769,11 @@ io.on('connection', function(socket) {
     if (!data) return;
     var roomId  = socket.data.roomId;
     var guestId = String(data.guestId || '');
-    if (!roomId || !guestId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(guestId)) return;
-    // Find the target viewer's socket and send them a pending invite
+    if (!roomId || !stageQueue.isUserId(guestId)) return;
+    var room = rooms.get(roomId);
+    if (!room) return;
+    // Record the invite: stage-invite-accept only works for someone actually invited.
+    stageQueue.addInvite(room, guestId, Date.now());
     var found = false;
     io.sockets.sockets.forEach(function(s) {
       if (s.data.userId === guestId && s.data.roomId === roomId) {
@@ -3766,23 +3785,23 @@ io.on('connection', function(socket) {
         found = true;
       }
     });
-    // Fallback: if viewer not found via socket (e.g. reconnecting), add them directly
-    if (!found) {
-      io.to(roomId).emit('stage-invite', { guestId: guestId, invitedBy: socket.data.userId });
-      io.to(roomId).emit('hand-lower',   { guestId: guestId });
-    }
+    if (!found) socket.emit('stage-join-failed', { guestId: guestId, reason: 'not_in_room' });
   });
 
   socket.on('stage-invite-all', function() {
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost' && socket.data.role !== 'owner' && socket.data.role !== 'admin') return;
     var roomId = socket.data.roomId;
     if (!roomId) return;
+    var room = rooms.get(roomId);
+    if (!room) return;
+    var _now = Date.now();
     io.sockets.sockets.forEach(function(s) {
-      if (s.data.roomId === roomId && (s.data.role === 'viewer' || s.data.role === 'guest') && s.id !== socket.id) {
+      if (s.data.roomId === roomId && s.data.role === 'viewer' && s.id !== socket.id && stageQueue.isUserId(s.data.userId)) {
+        stageQueue.addInvite(room, s.data.userId, _now);
         s.emit('stage-invite-pending', {
           invitedBy: socket.data.username || 'Host',
           hostSocketId: socket.id,
-          guestId: s.data.userId || s.data.guestId || '',
+          guestId: s.data.userId,
         });
       }
     });
@@ -3791,14 +3810,21 @@ io.on('connection', function(socket) {
   socket.on('stage-invite-accept', function(data) {
     var roomId  = socket.data.roomId;
     var guestId = socket.data.userId;
-    if (!roomId || !guestId || guestId.startsWith('anon')) return;
+    if (!roomId || !stageQueue.isUserId(guestId)) return;
+    var room = rooms.get(roomId);
+    if (!room) return;
+    // Only someone the host invited (within the last minute) can accept.
+    if (!stageQueue.takeInvite(room, guestId, Date.now())) return;
+    var result = stageQueue.promote({ io: io, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: _stageCloseProducers }, roomId, room, guestId);
+    var hostSock = data && data.hostSocketId ? io.sockets.sockets.get(data.hostSocketId) : null;
+    if (!result.ok) {
+      socket.emit('stage-join-denied', { guestId: guestId, reason: result.reason });
+      if (hostSock) hostSock.emit('stage-join-failed', { guestId: guestId, reason: result.reason });
+      return;
+    }
     io.to(roomId).emit('stage-invite', { guestId: guestId, invitedBy: (data && data.hostSocketId) || '' });
     io.to(roomId).emit('hand-lower',   { guestId: guestId });
-    // Notify the host
-    if (data && data.hostSocketId) {
-      var hostSock = io.sockets.sockets.get(data.hostSocketId);
-      if (hostSock) hostSock.emit('stage-invite-accepted', { username: socket.data.username || guestId });
-    }
+    if (hostSock) hostSock.emit('stage-invite-accepted', { username: socket.data.username || guestId });
   });
 
   socket.on('stage-invite-decline', function(data) {
@@ -3870,7 +3896,10 @@ io.on('connection', function(socket) {
     if (!data) return;
     var roomId  = socket.data.roomId;
     var guestId = String(data.guestId || '');
-    if (!roomId || !guestId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(guestId)) return;
+    if (!roomId || !stageQueue.isUserId(guestId)) return;
+    var room = rooms.get(roomId);
+    // Off stage for real: back to viewer, camera and mic closed.
+    if (room) stageQueue.demote({ io: io, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: _stageCloseProducers }, roomId, room, guestId);
     io.to(roomId).emit('stage-remove', { guestId: guestId });
   });
 
@@ -3932,6 +3961,7 @@ io.on('connection', function(socket) {
 
     var room = rooms.get(roomId);
     if (room) {
+      if (room.stageApproved) room.stageApproved.delete(guestId);
       // Remove all sockets for this user (handles multi-device)
       var _kickSids = [];
       room.guests.forEach(function(g, sid) {
@@ -4862,19 +4892,19 @@ io.on('connection', function(socket) {
     var roomId = socket.data.roomId;
     if (!roomId) return;
     var room = rooms.get(roomId);
-    if (!room || !room.stageLocked) {
-      socket.emit('stage-join-denied', { reason: 'stage_not_locked' });
-      return;
-    }
-    var hostSockets = Array.from(io.sockets.sockets.values()).filter(function(s) {
-      return s.data.roomId === roomId && (s.data.role === 'host' || s.data.role === 'owner' || s.data.role === 'cohost');
-    });
+    if (!room) return;
     var _sjrGuestId = socket.data.userId;
+    // Signed-in viewers only; anyone already on stage has nothing to ask for.
+    if (!stageQueue.isUserId(_sjrGuestId)) { socket.emit('stage-join-denied', { reason: 'sign_in_required' }); return; }
+    if (stageQueue.isOnStage(room, _sjrGuestId)) return;
     var _sjrMap = pendingJoinRequests.get(roomId);
     if (!_sjrMap) { _sjrMap = new Map(); pendingJoinRequests.set(roomId, _sjrMap); }
+    if (!_sjrMap.has(_sjrGuestId) && _sjrMap.size >= 50) { socket.emit('stage-join-denied', { reason: 'queue_full' }); return; }
     _sjrMap.set(_sjrGuestId, { username: socket.data.username || _sjrGuestId, ts: Math.floor(Date.now() / 1000) });
-    hostSockets.forEach(function(s) {
-      s.emit('stage-join-requested', { guestId: _sjrGuestId, username: socket.data.username || _sjrGuestId });
+    io.sockets.sockets.forEach(function(s) {
+      if (s.data.roomId === roomId && (s.data.role === 'host' || s.data.role === 'owner' || s.data.role === 'cohost')) {
+        s.emit('stage-join-requested', { guestId: _sjrGuestId, username: socket.data.username || _sjrGuestId });
+      }
     });
   });
 
@@ -4882,13 +4912,22 @@ io.on('connection', function(socket) {
     var roomId = socket.data.roomId;
     if (!roomId || !data || !data.guestId) return;
     if (socket.data.role !== 'host' && socket.data.role !== 'owner' && socket.data.role !== 'cohost') return;
+    var guestId = String(data.guestId);
+    var room = rooms.get(roomId);
     var _sjaMap = pendingJoinRequests.get(roomId);
-    if (_sjaMap) { _sjaMap.delete(data.guestId); if (_sjaMap.size === 0) pendingJoinRequests.delete(roomId); }
-    io.to(roomId).emit('stage-join-approved', { guestId: data.guestId });
-    var targetSockets = Array.from(io.sockets.sockets.values()).filter(function(s) {
-      return s.data.roomId === roomId && s.data.userId === data.guestId;
-    });
-    targetSockets.forEach(function(s) { s.emit('stage-join-approved', { guestId: data.guestId }); });
+    // Approve only someone who asked.
+    if (!room || !_sjaMap || !_sjaMap.has(guestId)) return;
+    var result = stageQueue.promote({ io: io, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: _stageCloseProducers }, roomId, room, guestId);
+    if (!result.ok) {
+      // stage_full keeps them in the queue; not_in_room drops the stale request.
+      if (result.reason === 'not_in_room') { _sjaMap.delete(guestId); if (_sjaMap.size === 0) pendingJoinRequests.delete(roomId); }
+      socket.emit('stage-join-failed', { guestId: guestId, reason: result.reason });
+      return;
+    }
+    _sjaMap.delete(guestId);
+    if (_sjaMap.size === 0) pendingJoinRequests.delete(roomId);
+    // The room event already reaches the guest's own sockets.
+    io.to(roomId).emit('stage-join-approved', { guestId: guestId });
   });
 
   socket.on('stage-join-deny', function(data) {

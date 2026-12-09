@@ -461,6 +461,8 @@ export default function LiveRoomPage({
   var [recSeconds,     setRecSeconds]     = useState(0);
   var [recUrl,         setRecUrl]         = useState(null);
   var addToastRef    = useRef(addToast);
+  var roleRef        = useRef(role);
+  roleRef.current    = role;
   addToastRef.current = addToast;
   var recTimerRef    = useRef(null);
   var mediaRecRef    = useRef(null);
@@ -812,7 +814,10 @@ export default function LiveRoomPage({
       if (data.privateMode)    setPrivateMode(true);
       if (data.subscriberOnly) setSubscriberOnly(true);
       try {
-        await rtcManager.connect(socket, roomId, userId, role);
+        // The server's answer is the truth (e.g. a locked stage keeps you a viewer
+        // until approved); this listener outlives role changes, so don't use the
+        // role captured when it was registered.
+        await rtcManager.connect(socket, roomId, userId, data.myRole || roleRef.current);
         if (!mounted) return;
         setRtcReady(true);
         // Wire up stream health stats; guard against duplicate registration on reconnect
@@ -1074,9 +1079,26 @@ export default function LiveRoomPage({
       if (data && data.guestId) {
         setJoinRequests(function(prev) { return prev.filter(function(r) { return r.guestId !== data.guestId; }); });
       }
-      if (!data || data.guestId === userId) {
-        if (addToastRef.current) addToastRef.current('Host declined your stage request', 'info');
+      if (!data || !data.guestId || data.guestId === userId) {
+        var _why = {
+          stage_full:       'The stage is full right now',
+          sign_in_required: 'Sign in to ask to join the stage',
+          queue_full:       'The stage queue is full — try again soon',
+        }[data && data.reason] || 'Host declined your stage request';
+        if (addToastRef.current) addToastRef.current(_why, 'info');
       }
+    });
+
+    // Host side: approving or inviting someone didn't work.
+    socket.on('stage-join-failed', function(data) {
+      if (!data) return;
+      var _msg = data.reason === 'stage_full' ? 'Stage is full — remove someone first'
+        : data.reason === 'not_in_room' ? 'That viewer has left the room'
+        : 'Could not bring them on stage';
+      if (data.reason === 'not_in_room' && data.guestId) {
+        setJoinRequests(function(prev) { return prev.filter(function(r) { return r.guestId !== data.guestId; }); });
+      }
+      if (addToastRef.current) addToastRef.current(_msg, 'error');
     });
 
     socket.on('stage-join-approved', function(data) {
@@ -1449,6 +1471,7 @@ export default function LiveRoomPage({
       socket.off('broadcast-overlay');
       socket.off('stage-join-requested');
       socket.off('stage-join-denied');
+      socket.off('stage-join-failed');
       socket.off('stage-join-approved');
       socket.off('room-audio-only');
       socket.off('room-private');
