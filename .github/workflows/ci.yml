@@ -48,3 +48,25 @@ jobs:
 
       - name: Build
         run: cd frontend && npm run build
+
+  test-server:
+    name: Server tests (server/)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install dependencies
+        run: cd server && npm ci
+
+      - name: Syntax check
+        run: cd server && node --check index.js && node --check routes.js
+
+      - name: Tests
+        run: cd server && npm test

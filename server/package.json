@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "start:legacy": "node index.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.24.3",
