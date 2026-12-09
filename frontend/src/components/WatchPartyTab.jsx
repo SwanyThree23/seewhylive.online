@@ -181,6 +181,7 @@ export default function WatchPartyTab(props) {
   var tickRef          = useRef(null);
   var ytDivRef         = useRef(null);
   var sourceTypeRef    = useRef(sourceType);
+  var lastSyncSrcRef   = useRef('');
   var floatTimersRef   = useRef(new Set());
   var queueRef         = useRef(queue);
 
@@ -296,6 +297,26 @@ export default function WatchPartyTab(props) {
       }
     };
   }, [videoId, ytReady]);
+
+  // Payload for watch-party-sync. The server drops a sync whose url isn't
+  // https://, so a YouTube party must not send url: '' (SYNC ALL was a no-op).
+  var syncPayload = function(pos, isPlaying) {
+    var p = { roomId: roomId, videoId: videoId || null, type: sourceTypeRef.current, position: pos, playing: !!isPlaying };
+    if (directUrl) p.url = directUrl;
+    return p;
+  };
+
+  // Host heartbeat: while a recorded video plays, re-broadcast the position
+  // every 10s. Viewers only seek when they've drifted > 2s (see onWatchSync),
+  // so in-sync viewers never stutter.
+  useEffect(function() {
+    if (!isHost || !socket || !roomId || !watchPartyActive || !playing) return undefined;
+    if (sourceType === 'twitch' || (!videoId && !directUrl)) return undefined;
+    var hb = setInterval(function() {
+      socket.emit('watch-party-sync', syncPayload(posRef.current, true));
+    }, 10000);
+    return function() { clearInterval(hb); };
+  }, [isHost, socket, roomId, watchPartyActive, playing, sourceType, videoId, directUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─────────────────────────────────────────────
   // Position ticker while playing
@@ -434,9 +455,17 @@ export default function WatchPartyTab(props) {
         setWatchPartyActive(true);
       }
       if (typeof data.position === 'number') {
-        setPosition(Math.floor(data.position));
-        posRef.current = data.position;
-        _playerSeekTo(data.position);
+        // Same video, still playing, within 2s → leave the player alone
+        // (heartbeats arrive every 10s; seeking each time would stutter).
+        var src = String(data.videoId || data.url || data.channel || '');
+        var sameSrc = src && src === lastSyncSrcRef.current;
+        lastSyncSrcRef.current = src;
+        var drift = Math.abs(data.position - posRef.current);
+        if (!sameSrc || !data.playing || drift > 2) {
+          setPosition(Math.floor(data.position));
+          posRef.current = data.position;
+          _playerSeekTo(data.position);
+        }
       }
       if (data.playing) {
         setPlaying(true);
@@ -755,17 +784,7 @@ export default function WatchPartyTab(props) {
   }
 
   var handleSyncAll = function() {
-    var pos = posRef.current;
-    if (socket && roomId) {
-      socket.emit('watch-party-sync', {
-        roomId:   roomId,
-        videoId:  videoId || null,
-        url:      directUrl || '',
-        type:     sourceType,
-        position: pos,
-        playing:  playing
-      });
-    }
+    if (socket && roomId) socket.emit('watch-party-sync', syncPayload(posRef.current, playing));
     if (addToast) addToast('Synced all viewers to current position', 'success');
   }
 
