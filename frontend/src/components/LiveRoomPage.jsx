@@ -449,6 +449,7 @@ export default function LiveRoomPage({
   var [myCoStreams,   setMyCoStreams]   = useState(0);
   var programCtxRef = useRef({});
   programCtxRef.current = {
+    volumes: guestVolumes,
     keys: roomSync.keys,
     layout: stageLayout,
     muted: isMuted
@@ -465,6 +466,10 @@ export default function LiveRoomPage({
           ticker: k.ticker ? k.ticker.value : null,
           brb: k.brb ? k.brb.value : null
         };
+      },
+      getGain: function(gid) {
+        var v = (programCtxRef.current.volumes || {})[gid];
+        return typeof v === 'number' ? v : 1;
       },
       getMicTrack: function() {
         if (programCtxRef.current.muted) return null;
@@ -1118,10 +1123,42 @@ export default function LiveRoomPage({
       if (data && data.stats && typeof data.stats === 'object') setNetByUser(data.stats);
     });
 
-    socket.on('mute-all', function() {
+    socket.on('mute-all', function(data) {
+      // The host (and whoever pressed it) keeps their mic.
+      if ((data && data.by === userId) || roleRef.current === 'host' || roleRef.current === 'cohost') return;
       setIsMuted(true);
       if (addToastRef.current) addToastRef.current('🔇 Host muted all participants', 'info');
     });
+
+    // Host mute aimed at me: my mic goes off and the server won't let it back
+    // on until the host lifts it.
+    var _onSelfMuted = function(data) {
+      if (!data || data.guestId !== userId) return;
+      setIsMuted(true);
+      if (addToastRef.current) addToastRef.current('🔇 ' + (data.by || 'The host') + ' muted you', 'info');
+    };
+    var _onSelfUnmuted = function(data) {
+      if (!data || data.guestId !== userId) return;
+      if (addToastRef.current) addToastRef.current('🎙 The host lifted your mute. Tap the mic to talk.', 'info');
+    };
+    var _onMuteLocked = function() {
+      setIsMuted(true);
+      if (addToastRef.current) addToastRef.current('🔇 The host has muted you', 'warn');
+    };
+    // Host devices share one broadcast mix: take the server's levels.
+    var _onMixVolumes = function(data) {
+      if (!data || !data.volumes || typeof data.volumes !== 'object') return;
+      setGuestVolumes(function(prev) {
+        var next = {};
+        Object.keys(prev).forEach(function(k) { next[k] = 1; });
+        Object.keys(data.volumes).forEach(function(k) { var v = Number(data.volumes[k]); if (isFinite(v)) next[k] = v; });
+        return next;
+      });
+    };
+    socket.on('mix-volumes', _onMixVolumes);
+    socket.on('guest-muted', _onSelfMuted);
+    socket.on('guest-unmuted', _onSelfUnmuted);
+    socket.on('host-mute-locked', _onMuteLocked);
 
     socket.on('please-reconnect', function(data) {
       var who = (data && data.by) ? data.by : 'Host';
@@ -1160,9 +1197,10 @@ export default function LiveRoomPage({
       setTickerActive(true);
     });
 
-    socket.on('unmute-all', function() {
-      setIsMuted(false);
-      if (addToastRef.current) addToastRef.current('🎙 Host unmuted all participants', 'info');
+    socket.on('unmute-all', function(data) {
+      // Lifts host mutes only. Nobody's mic is switched on for them.
+      if ((data && data.by === userId) || roleRef.current === 'host' || roleRef.current === 'cohost') return;
+      if (addToastRef.current) addToastRef.current('🎙 The host lifted the mute. Tap the mic to talk.', 'info');
     });
 
     socket.on('confetti-burst', function() {
@@ -1636,6 +1674,10 @@ export default function LiveRoomPage({
       socket.off('spotlight-guest');
       socket.off('spotlight-end');
       socket.off('mute-all');
+      socket.off('guest-muted', _onSelfMuted);
+      socket.off('mix-volumes', _onMixVolumes);
+      socket.off('guest-unmuted', _onSelfUnmuted);
+      socket.off('host-mute-locked', _onMuteLocked);
       socket.off('please-reconnect');
       socket.off('stage-lock-update');
       socket.off('lower-all-hands');
@@ -3452,8 +3494,8 @@ export default function LiveRoomPage({
               {(role === 'host' || role === 'cohost') && (
                 <button onClick={function() {
                   if (socket) socket.emit('unmute-all', { roomId: roomId });
-                  if (addToast) addToast('🎙 All participants unmuted', 'info');
-                }} title="Unmute all participants" style={{ background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>🎙</button>
+                  if (addToast) addToast('🎙 Mutes lifted: guests can unmute themselves', 'info');
+                }} title="Lift all host mutes (guests unmute themselves)" style={{ background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>🎙</button>
               )}
               {Object.keys(guestGiftTotals).some(function(k) { return guestGiftTotals[k] > 0; }) && (
                 <button onClick={function() { setShowGiftStrip(function(v) { return !v; }); }}
@@ -4043,12 +4085,12 @@ export default function LiveRoomPage({
                 </div>
               )}
               {/* Mute all (host/cohost) */}
-              {(role === 'host' || role === 'cohost') && onStage.some(function(g) { var gid = g.guestId || g.userId; return gid !== userId && !g.remoteMuted; }) && (
+              {(role === 'host' || role === 'cohost') && onStage.some(function(g) { var gid = g.guestId || g.userId; return gid !== userId && !g.hostMuted; }) && (
                 <button
                   onClick={function() {
                     onStage.forEach(function(g) {
                       var gid = g.guestId || g.userId;
-                      if (gid === userId || g.remoteMuted) return;
+                      if (gid === userId || g.hostMuted) return;
                       if (socket) socket.emit('mute-guest', { roomId: roomId, guestId: gid });
                     });
                     if (addToastRef.current) addToastRef.current('All guests muted', 'info');
@@ -4302,10 +4344,11 @@ export default function LiveRoomPage({
                           </button>
                         )}
                         <button
-                          onClick={function(e) { e.stopPropagation(); if (socket) socket.emit(g.remoteMuted ? 'unmute-guest' : 'mute-guest', { roomId: roomId, guestId: gid }); }}
-                          title={g.remoteMuted ? 'Unmute' : 'Mute'}
-                          style={{ width: 28, height: 28, background: g.remoteMuted ? 'rgba(255,26,60,.18)' : CARD2, border: 'none', borderRadius: 7, color: g.remoteMuted ? RED : MUTED, cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          {g.remoteMuted ? '🎙' : '🔇'}
+                          onClick={function(e) { e.stopPropagation(); if (socket) socket.emit(g.hostMuted ? 'unmute-guest' : 'mute-guest', { roomId: roomId, guestId: gid }); }}
+                          title={g.hostMuted ? 'Lift host mute (they unmute themselves)' : 'Mute (they can\'t unmute until you lift it)'}
+                          data-testid="host-mute-btn"
+                          style={{ width: 28, height: 28, background: g.hostMuted ? 'rgba(255,26,60,.18)' : CARD2, border: 'none', borderRadius: 7, color: g.hostMuted ? RED : MUTED, cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          {g.hostMuted ? '🎙' : '🔇'}
                         </button>
                         <button
                           onClick={function(e) { e.stopPropagation(); if (socket) socket.emit('stage-remove', { roomId: roomId, guestId: gid }); }}
@@ -4525,7 +4568,7 @@ export default function LiveRoomPage({
                         {[
                           { label: isPinned ? '📌 Unpin' : '📌 Pin (local)', action: 'pin' },
                           { label: spotlight && spotlight.guestId === gid ? '🔦 End spotlight' : '🔦 Spotlight all', action: 'spotlight' },
-                          { label: g.remoteMuted ? '🎙 Unmute' : '🔇 Mute', action: 'mute' },
+                          { label: g.hostMuted ? '🎙 Lift mute' : '🔇 Mute', action: 'mute' },
                           { label: g.role === 'cohost' ? '⬇ Demote to Guest' : '⬆ Promote to Co-host', action: 'promote', hide: role !== 'host' },
                           { label: (localLowerThirds[gid] && localLowerThirds[gid].visible) ? '📛 Hide name card' : '📛 Show name card', action: 'namecard' },
                           { label: '✏️ Edit name card', action: 'ltEdit' },
@@ -4559,7 +4602,7 @@ export default function LiveRoomPage({
                                     if (socket) socket.emit('spotlight-guest', { roomId: roomId, guestId: gid, username: g.username || gid });
                                   }
                                 } else if (item.action === 'mute') {
-                                  if (socket) socket.emit(g.remoteMuted ? 'unmute-guest' : 'mute-guest', { roomId: roomId, guestId: gid });
+                                  if (socket) socket.emit(g.hostMuted ? 'unmute-guest' : 'mute-guest', { roomId: roomId, guestId: gid });
                                 } else if (item.action === 'invite') {
                                   if (socket) socket.emit('stage-invite', { roomId: roomId, guestId: gid });
                                 } else if (item.action === 'reconnect') {
@@ -4843,9 +4886,12 @@ export default function LiveRoomPage({
                               <input
                                 type="range" min="0" max="100"
                                 value={Math.round((guestVolumes[gid] !== undefined ? guestVolumes[gid] : 1) * 100)}
+                                data-testid="mix-volume"
+                                title="Level in the broadcast mix (and what you hear)"
                                 onChange={function(e) {
                                   var vol = parseInt(e.target.value, 10) / 100;
                                   setGuestVolumes(function(prev) { var next = Object.assign({}, prev); next[gid] = vol; return next; });
+                                  if (socket) socket.emit('set-mix-volume', { roomId: roomId, guestId: gid, volume: vol });
                                 }}
                                 onClick={function(e) { e.stopPropagation(); }}
                                 style={{ flex: 1, height: 3, cursor: 'pointer', accentColor: GOLD }} />

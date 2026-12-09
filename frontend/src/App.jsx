@@ -1050,10 +1050,9 @@ export default function App() {
         return prev.map(function(g) {
           var gid = g.guestId ? g.guestId : g.userId;
           if (gid !== data.guestId) return g;
-          return Object.assign({}, g, { remoteMuted: true });
+          return Object.assign({}, g, { remoteMuted: true, hostMuted: true });
         });
       });
-      addToast('Host muted a guest', 'info');
     });
 
     socket.on('muted', function() {
@@ -1075,7 +1074,8 @@ export default function App() {
         return prev.map(function(g) {
           var gid = g.guestId ? g.guestId : g.userId;
           if (gid !== data.guestId) return g;
-          return Object.assign({}, g, { remoteMuted: false });
+          // Lifting a host mute doesn't turn the mic on; producer-resumed does.
+          return Object.assign({}, g, { hostMuted: false });
         });
       });
     });

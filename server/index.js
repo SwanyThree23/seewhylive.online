@@ -859,6 +859,7 @@ var spotlightState      = new Map();  // roomId → { guestId, username } when s
 var roomTimerState      = new Map();  // roomId → { seconds, startTs } when countdown timer is running
 var roomRaisedHands     = new Map();  // roomId → Map<guestId, { username, ts }> for raised hands
 var stageQueue = require('./lib/stageQueue');
+var hostControls = require('./lib/hostControls');
 var liveCards = require('./lib/liveCards');
 var netStats     = require('./lib/netStats');
 // ── Phase 2 multi-device sync: versioned room state, presence roster, TV pairing ──
@@ -1421,15 +1422,23 @@ function buildGuestList(room) {
     if (_seen.has(g.guestId)) {
       _seen.get(g.guestId).deviceCount++;
     } else {
-      _seen.set(g.guestId, { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1 });
+      _seen.set(g.guestId, { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1, hostMuted: !!(room.hostMuted && room.hostMuted.has(g.guestId)) });
     }
   });
   if (room.whipFeeds) {
     room.whipFeeds.forEach(function(f) {
-      _seen.set(f.feedId, { guestId: f.feedId, username: f.label, role: 'guest', deviceCount: 1, source: 'whip' });
+      _seen.set(f.feedId, { guestId: f.feedId, username: f.label, role: 'guest', deviceCount: 1, source: 'whip', hostMuted: !!(room.hostMuted && room.hostMuted.has(f.feedId)) });
     });
   }
   return Array.from(_seen.values());
+}
+
+// Mix volumes go to host-role sockets only (their studio builds the program mix).
+function _emitMixVolumes(roomId, room) {
+  var payload = { volumes: hostControls.mixVolumes(room) };
+  room.guests.forEach(function(g, sid) {
+    if (hostControls.canControl(g.role)) io.to(sid).emit('mix-volumes', payload);
+  });
 }
 
 // Every 5 s, send hosts/co-hosts each participant's latency and join time.
@@ -3979,6 +3988,9 @@ io.on('connection', function(socket) {
         room.hostUserId   = guestId;
         // DB INSERT already handled in the transaction above.
       }
+      if (hostControls.canControl(role) && room.mixVolumes && room.mixVolumes.size) {
+        socket.emit('mix-volumes', { volumes: hostControls.mixVolumes(room) });
+      }
     } else {
       var _wasAlreadyViewer = room.viewers.has(socket.id);
       room.guests.delete(socket.id); // rejoining as viewer after leaving the stage
@@ -4476,6 +4488,11 @@ io.on('connection', function(socket) {
           return;
         }
 
+        // A host-muted guest's new mic starts paused.
+        if (kind === 'audio' && hostControls.isHostMuted(rooms.get(roomId), guestId)) {
+          mediasoup.pauseProducer(producerId);
+          socket.emit('host-mute-locked', { guestId: guestId });
+        }
         maybeRefreshForHost(roomId, guestId);
         // Notify everyone in the room about the new producer
         if (roomId) {
@@ -4577,8 +4594,12 @@ io.on('connection', function(socket) {
     var roomId     = socket.data.roomId;
     if (!producerId) return;
     if (producerOwners.get(producerId) !== socket.data.guestId) return;
-    mediasoup.resumeProducer(producerId);
     var _prInfo = mediasoup.getProducerInfo(producerId) || {};
+    if (_prInfo.kind === 'audio' && hostControls.isHostMuted(rooms.get(roomId), socket.data.guestId)) {
+      socket.emit('host-mute-locked', { guestId: socket.data.guestId });
+      return;
+    }
+    mediasoup.resumeProducer(producerId);
     if (roomId) io.to(roomId).emit('producer-resumed', { producerId: producerId, kind: _prInfo.kind || null, guestId: socket.data.guestId });
   });
 
@@ -4743,28 +4764,64 @@ io.on('connection', function(socket) {
     io.to(roomId).emit('guest-mic-state', { guestId: guestId, muted: muted });
   });
 
-  // ── mute-guest ─────────────────────────────────────────────────────────
+  // ── mute-guest / unmute-guest ──────────────────────────────────────────
+  // Host mute pauses the guest's audio only (camera stays on) and is enforced
+  // here: while it holds, the guest's own producer-resume for audio is refused
+  // and any new mic they publish starts paused. Unmute lifts the lock but does
+  // not switch anyone's mic on: the guest unmutes themselves. (An OBS/WHIP feed
+  // has no one to do that, so its audio resumes directly.)
+  function _hostMuteAudio(roomId, guestId, on) {
+    mediasoup.getProducerIdsByGuest(guestId, roomId).forEach(function(pid) {
+      var info = mediasoup.getProducerInfo(pid);
+      if (!info || info.kind !== 'audio' || (info.appData && info.appData.source === 'program')) return;
+      if (on) {
+        mediasoup.pauseProducer(pid);
+        io.to(roomId).emit('producer-paused', { producerId: pid, kind: 'audio', guestId: guestId });
+      } else if (hostControls.isWhipFeed(guestId)) {
+        mediasoup.resumeProducer(pid);
+        io.to(roomId).emit('producer-resumed', { producerId: pid, kind: 'audio', guestId: guestId });
+      }
+    });
+  }
+  function _canHostMute(room, guestId) {
+    if (!hostControls.canControl(socket.data.role) || !hostControls.isTargetId(guestId)) return false;
+    if (guestId === socket.data.userId) return false;
+    // Co-hosts can't mute the host.
+    if (room.hostUserId === guestId && socket.data.role !== 'host' && socket.data.role !== 'owner' && socket.data.role !== 'admin') return false;
+    return true;
+  }
   socket.on('mute-guest', function(data) {
     if (!data) return;
     var roomId  = socket.data.roomId;
     var guestId = String(data.guestId || '');
-    if (!roomId || !guestId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(guestId)) return;
-    if (socket.data.role !== 'host' && socket.data.role !== 'cohost' && socket.data.role !== 'owner' && socket.data.role !== 'admin') return;
-    var producerIds = mediasoup.getProducerIdsByGuest(guestId, roomId);
-    producerIds.forEach(function(pid) { mediasoup.pauseProducer(pid); });
-    io.to(roomId).emit('guest-muted', { guestId: guestId });
+    var room = roomId && rooms.get(roomId);
+    if (!room || !_canHostMute(room, guestId)) return;
+    hostControls.setHostMuted(room, guestId, true);
+    _hostMuteAudio(roomId, guestId, true);
+    io.to(roomId).emit('guest-muted', { guestId: guestId, by: socket.data.username || 'Host' });
   });
 
-  // ── unmute-guest ───────────────────────────────────────────────────────
   socket.on('unmute-guest', function(data) {
     if (!data) return;
     var roomId  = socket.data.roomId;
     var guestId = String(data.guestId || '');
-    if (!roomId || !guestId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(guestId)) return;
-    if (socket.data.role !== 'host' && socket.data.role !== 'cohost' && socket.data.role !== 'owner' && socket.data.role !== 'admin') return;
-    var producerIds = mediasoup.getProducerIdsByGuest(guestId, roomId);
-    producerIds.forEach(function(pid) { mediasoup.resumeProducer(pid); });
+    var room = roomId && rooms.get(roomId);
+    if (!room || !_canHostMute(room, guestId)) return;
+    hostControls.setHostMuted(room, guestId, false);
+    _hostMuteAudio(roomId, guestId, false);
     io.to(roomId).emit('guest-unmuted', { guestId: guestId });
+  });
+
+  // ── set-mix-volume: per-guest level in the program (broadcast) mix ──────
+  socket.on('set-mix-volume', function(data) {
+    if (!data || !hostControls.canControl(socket.data.role)) return;
+    var roomId  = socket.data.roomId;
+    var guestId = String(data.guestId || '');
+    var vol = hostControls.clampVolume(data.volume);
+    var room = roomId && rooms.get(roomId);
+    if (!room || !hostControls.isTargetId(guestId) || vol === null) return;
+    hostControls.setMixVolume(room, guestId, vol);
+    _emitMixVolumes(roomId, room);
   });
 
   // ── kick-guest ─────────────────────────────────────────────────────────
@@ -4785,6 +4842,7 @@ io.on('connection', function(socket) {
     var room = rooms.get(roomId);
     if (room) {
       if (room.stageApproved) room.stageApproved.delete(guestId);
+      hostControls.forget(room, guestId);
       // Remove all sockets for this user (handles multi-device)
       var _kickSids = [];
       room.guests.forEach(function(g, sid) {
@@ -5679,6 +5737,20 @@ io.on('connection', function(socket) {
     var roomId = socket.data.roomId;
     if (!roomId) return;
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return;
+    var _maRoom = rooms.get(roomId);
+    if (_maRoom) {
+      var _maSeen = {};
+      _maRoom.guests.forEach(function(g) {
+        if (_maSeen[g.guestId] || hostControls.canControl(g.role) || g.guestId === socket.data.userId) return;
+        _maSeen[g.guestId] = 1;
+        hostControls.setHostMuted(_maRoom, g.guestId, true);
+        _hostMuteAudio(roomId, g.guestId, true);
+      });
+      if (_maRoom.whipFeeds) _maRoom.whipFeeds.forEach(function(f) {
+        hostControls.setHostMuted(_maRoom, f.feedId, true);
+        _hostMuteAudio(roomId, f.feedId, true);
+      });
+    }
     io.to(roomId).emit('mute-all', { by: socket.data.userId });
     io.to(roomId).emit('chat-message', {
       userId:   'system',
@@ -5845,7 +5917,15 @@ io.on('connection', function(socket) {
     var roomId = socket.data.roomId;
     if (!roomId) return;
     if (socket.data.role !== 'host' && socket.data.role !== 'owner' && socket.data.role !== 'cohost') return;
-    io.to(roomId).emit('unmute-all');
+    var _uaRoom = rooms.get(roomId);
+    if (_uaRoom && _uaRoom.hostMuted) {
+      Array.from(_uaRoom.hostMuted).forEach(function(gid) {
+        hostControls.setHostMuted(_uaRoom, gid, false);
+        _hostMuteAudio(roomId, gid, false);
+      });
+    }
+    // Lifts host mutes only: nobody's mic is switched on for them.
+    io.to(roomId).emit('unmute-all', { by: socket.data.userId });
   });
 
   // ── brb-start / brb-end ────────────────────────────────────────────────
