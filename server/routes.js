@@ -667,8 +667,8 @@ router.get('/admin/users', requireAuth, async function(req, res) {
     var limit = Math.min(parseInt(req.query.limit, 10) || 50, 200);
     var offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
     var rows = await db.query(
-      'SELECT id, username, display_name, email, account_type AS role, created_at, is_banned FROM users ORDER BY created_at DESC LIMIT $1 OFFSET $2',
-      [limit, offset]
+      'SELECT id, username, display_name, email, account_type AS role, created_at, is_banned FROM users WHERE tenant_id = $3 ORDER BY created_at DESC LIMIT $1 OFFSET $2',
+      [limit, offset, req.tenantId]
     );
     return res.json(rows.rows);
   } catch (err) {
@@ -681,12 +681,16 @@ router.patch('/admin/users/:id/role', requireAuth, async function(req, res) {
   var VALID_ROLES = ['host', 'cohost', 'guest', 'viewer', 'admin', 'owner', 'standard'];
   var role = String(req.body.role || '');
   if (!VALID_ROLES.includes(role)) return res.status(400).json({ error: 'invalid role' });
+  var targetId = String(req.params.id || '');
+  if (targetId === req.user.id) return res.status(400).json({ error: 'you cannot change your own role' });
   try {
+    // Same tenant only: an admin of one dashboard can't touch another's users.
     var result = await db.query(
-      'UPDATE users SET account_type = $1 WHERE id = $2 RETURNING id, username, account_type AS role',
-      [role, req.params.id]
+      'UPDATE users SET account_type = $1 WHERE id = $2 AND tenant_id = $3 RETURNING id, username, account_type AS role',
+      [role, targetId, req.tenantId]
     );
     if (result.rowCount === 0) return res.status(404).json({ error: 'user not found' });
+    logger.info('[admin] role change', { actor: req.user.id, target: targetId, role: role, tenant: req.tenantId });
     return res.json({ ok: true, user: result.rows[0] });
   } catch (err) {
     return res.status(500).json({ error: 'Internal server error' });
