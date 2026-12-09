@@ -1919,6 +1919,29 @@ app.get('/api/dm/threads', requireAuth, function(req, res) {
   }
 });
 
+// GET /api/replay/activity?roomId=&from=&to=&buckets= — public activity timeline
+// for a replay: per-bucket chat and gift COUNTS only (no text, names or amounts).
+var replayActivity = require('./lib/replayActivity');
+var replayActivityRateLimit = rateLimit({ windowMs: 60 * 1000, max: 30, message: { error: 'Too many requests' } });
+app.get('/api/replay/activity', replayActivityRateLimit, function(req, res) {
+  var roomId = String(req.query.roomId || '');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId)) return res.status(400).json({ error: 'invalid room' });
+  if (roomPrivateMap.has(roomId)) return res.status(404).json({ error: 'Not found' });
+  var win = replayActivity.parseWindow(req.query);
+  if (!win) return res.status(400).json({ error: 'from and to (unix seconds) required' });
+  try {
+    var chatTs = db.prepare('SELECT ts FROM chat_history WHERE room_id = ? AND ts BETWEEN ? AND ? LIMIT 50000')
+      .all(roomId, win.from, win.to).map(function(r) { return r.ts; });
+    var giftTs = db.prepare('SELECT ts FROM gifts WHERE room_id = ? AND ts BETWEEN ? AND ? LIMIT 50000')
+      .all(roomId, win.from, win.to).map(function(r) { return r.ts; });
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json(replayActivity.bucketize(chatTs, giftTs, win.from, win.to, win.buckets));
+  } catch (e) {
+    logger.error('[replay/activity] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/chat/history?roomId=<id>&limit=<n> — recent chat messages for AI moderation
 app.get('/api/chat/history', requireAuth, function(req, res) {
   try {

@@ -1,0 +1,222 @@
+import React, { useEffect, useRef, useState } from 'react';
+
+// Replay player: the recording plus an activity timeline (where chat and
+// gifts spiked), jump-to chapters, playback speed, bookmarks and sharing.
+
+var GOLD = '#C9A84C';
+var CHAT = '#5FB8A8';
+var INK = '#F0E8D4';
+var MUTED = '#8A7A62';
+var FONT = "'Barlow Condensed',sans-serif";
+var MONO = "'DM Mono',monospace";
+var SPEEDS = [1, 1.25, 1.5, 2];
+
+export function fmtClock(secs) {
+  secs = Math.max(0, Math.floor(secs || 0));
+  var h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+  var mm = h ? String(m).padStart(2, '0') : String(m);
+  return (h ? h + ':' : '') + mm + ':' + String(s).padStart(2, '0');
+}
+
+function toUnix(ts) {
+  if (!ts) return 0;
+  if (typeof ts === 'number') return ts > 1e12 ? Math.floor(ts / 1000) : ts;
+  var t = Date.parse(ts);
+  return isFinite(t) ? Math.floor(t / 1000) : 0;
+}
+
+function loadBookmarks(id) {
+  try { var v = JSON.parse(localStorage.getItem('sw_replay_bm_' + id) || '[]'); return Array.isArray(v) ? v : []; }
+  catch (e) { return []; }
+}
+function saveBookmarks(id, list) {
+  try { localStorage.setItem('sw_replay_bm_' + id, JSON.stringify(list.slice(0, 50))); } catch (e) {}
+}
+
+function Pill(props) {
+  return (
+    <span style={Object.assign({
+      display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 11px', borderRadius: 999,
+      border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.04)',
+      color: INK, fontFamily: FONT, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap'
+    }, props.style || {})}>{props.children}</span>
+  );
+}
+
+export default function ReplayPlayer(props) {
+  var vod = props.vod || {};
+  var videoRef = useRef(null);
+  var [cur, setCur] = useState(0);
+  var [dur, setDur] = useState(vod.duration_seconds || 0);
+  var [speedIdx, setSpeedIdx] = useState(0);
+  var [activity, setActivity] = useState(null);
+  var [bookmarks, setBookmarks] = useState(function() { return loadBookmarks(vod.id); });
+  var [copied, setCopied] = useState(false);
+
+  useEffect(function() {
+    setBookmarks(loadBookmarks(vod.id));
+    setActivity(null);
+    var from = toUnix(vod.created_at);
+    var len = vod.duration_seconds || 0;
+    if (!vod.stream_id || !from || len < 10) return;
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    fetch('/api/replay/activity?roomId=' + encodeURIComponent(vod.stream_id) + '&from=' + from + '&to=' + (from + len) + '&buckets=60',
+      ctrl ? { signal: ctrl.signal } : undefined)
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(d) { if (d && Array.isArray(d.buckets)) setActivity(d); })
+      .catch(function() {});
+    return function() { if (ctrl) ctrl.abort(); };
+  }, [vod.id]);
+
+  var seek = function(secs) {
+    var v = videoRef.current;
+    if (!v) return;
+    v.currentTime = Math.max(0, Math.min(secs, (v.duration || dur || secs)));
+    if (v.paused) v.play().catch(function() {});
+  };
+
+  var cycleSpeed = function() {
+    var next = (speedIdx + 1) % SPEEDS.length;
+    setSpeedIdx(next);
+    if (videoRef.current) videoRef.current.playbackRate = SPEEDS[next];
+  };
+
+  var addBookmark = function() {
+    var t = Math.floor(cur);
+    if (bookmarks.some(function(b) { return Math.abs(b - t) < 3; })) return;
+    var next = bookmarks.concat([t]).sort(function(a, b) { return a - b; });
+    setBookmarks(next);
+    saveBookmarks(vod.id, next);
+  };
+
+  var shareUrl = (typeof window !== 'undefined' ? window.location.origin : '') + '/?vod=' + encodeURIComponent(vod.id || '');
+  var shareText = (vod.title || 'Live replay') + ' — watch the replay on SeeWhy LIVE';
+  var copyLink = function() {
+    try {
+      navigator.clipboard.writeText(shareUrl).then(function() { setCopied(true); setTimeout(function() { setCopied(false); }, 2000); });
+    } catch (e) {}
+  };
+  var nativeShare = function() {
+    if (navigator.share) navigator.share({ title: vod.title || 'Replay', text: shareText, url: shareUrl }).catch(function() {});
+    else copyLink();
+  };
+
+  var buckets = activity ? activity.buckets : [];
+  var maxScore = buckets.reduce(function(m, b) { return Math.max(m, b.chat + b.gifts * 3); }, 0) || 1;
+  var total = dur || vod.duration_seconds || 1;
+  var pct = Math.min(100, (cur / total) * 100);
+
+  var onTimelineClick = function(e) {
+    var rect = e.currentTarget.getBoundingClientRect();
+    var frac = (e.clientX - rect.left) / rect.width;
+    seek(frac * total);
+  };
+
+  return (
+    <div data-testid="replay-player" style={{ background: 'linear-gradient(180deg,#1A1510,#0E0C09)', border: '1px solid rgba(201,168,76,.18)', borderRadius: 20, overflow: 'hidden', marginBottom: 14 }}>
+      <div style={{ position: 'relative', paddingTop: '56.25%', background: '#000' }}>
+        <video
+          ref={videoRef}
+          src={vod.playback_url}
+          controls={true}
+          autoPlay={true}
+          playsInline={true}
+          onTimeUpdate={function(e) { setCur(e.currentTarget.currentTime); }}
+          onLoadedMetadata={function(e) { if (isFinite(e.currentTarget.duration)) setDur(e.currentTarget.duration); e.currentTarget.playbackRate = SPEEDS[speedIdx]; }}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#000' }}
+        />
+      </div>
+
+      <div style={{ padding: '14px 16px 16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+          <div style={{ fontFamily: FONT, fontSize: 22, fontWeight: 700, color: INK, lineHeight: 1.15 }}>{vod.title || 'Live Recording'}</div>
+          {props.onClose && (
+            <button onClick={props.onClose} aria-label="Close replay" style={{ background: 'none', border: 'none', color: MUTED, fontSize: 20, cursor: 'pointer', lineHeight: 1 }}>✕</button>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+          <Pill style={{ color: GOLD, borderColor: 'rgba(201,168,76,.45)', background: 'rgba(201,168,76,.1)' }}>▶ REPLAY</Pill>
+          {vod.view_count > 0 && <Pill>👥 {vod.view_count} replayed</Pill>}
+          {vod.created_at && <Pill>{new Date(toUnix(vod.created_at) * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' })}</Pill>}
+        </div>
+
+        {/* time / bookmark / speed / total */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, fontFamily: MONO, fontSize: 12, color: INK }}>
+          <span>{fmtClock(cur)}</span>
+          <span style={{ display: 'flex', gap: 8 }}>
+            <button onClick={addBookmark} aria-label="Bookmark this moment" title="Bookmark this moment"
+              style={{ background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 999, color: GOLD, padding: '4px 12px', cursor: 'pointer', fontFamily: MONO, fontSize: 12 }}>🔖</button>
+            <button onClick={cycleSpeed} aria-label="Playback speed"
+              style={{ background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 999, color: INK, padding: '4px 12px', cursor: 'pointer', fontFamily: MONO, fontSize: 12 }}>{SPEEDS[speedIdx]}×</button>
+          </span>
+          <span>{fmtClock(total)}</span>
+        </div>
+
+        {/* activity timeline */}
+        <div
+          data-testid="replay-timeline"
+          role="slider" aria-label="Replay timeline" aria-valuemin={0} aria-valuemax={Math.floor(total)} aria-valuenow={Math.floor(cur)} tabIndex={0}
+          onClick={onTimelineClick}
+          onKeyDown={function(e) {
+            if (e.key === 'ArrowRight') seek(cur + 10);
+            else if (e.key === 'ArrowLeft') seek(cur - 10);
+          }}
+          style={{ position: 'relative', marginTop: 10, height: 56, borderRadius: 16, background: 'rgba(255,255,255,.035)', border: '1px solid rgba(255,255,255,.07)', padding: '8px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 2 }}
+        >
+          {buckets.length > 0 ? buckets.map(function(b, i) {
+            var score = b.chat + b.gifts * 3;
+            var h = score ? 18 + Math.round((score / maxScore) * 82) : 14;
+            var played = ((i + 0.5) / buckets.length) * 100 <= pct;
+            return (
+              <span key={i} style={{
+                flex: 1, height: h + '%', borderRadius: 2,
+                background: b.gifts * 3 >= b.chat && b.gifts > 0 ? GOLD : (b.chat ? CHAT : 'rgba(240,232,212,.18)'),
+                opacity: played ? 1 : 0.55
+              }} />
+            );
+          }) : (
+            <span style={{ flex: 1, height: 4, borderRadius: 2, background: 'linear-gradient(90deg,' + GOLD + ' ' + pct + '%, rgba(240,232,212,.18) ' + pct + '%)' }} />
+          )}
+          <span aria-hidden="true" style={{ position: 'absolute', top: 4, bottom: 4, left: 'calc(10px + (100% - 20px) * ' + (pct / 100) + ')', width: 3, borderRadius: 2, background: '#fff', boxShadow: '0 0 8px rgba(255,255,255,.8)' }} />
+          {bookmarks.map(function(t) {
+            return <span key={'bm' + t} aria-hidden="true" style={{ position: 'absolute', top: -4, left: 'calc(10px + (100% - 20px) * ' + Math.min(1, t / total) + ')', width: 6, height: 6, marginLeft: -3, borderRadius: 999, background: GOLD }} />;
+          })}
+        </div>
+
+        {/* chapters: peaks + bookmarks */}
+        {((activity && activity.peaks.length) || bookmarks.length) ? (
+          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginTop: 12, paddingBottom: 2 }}>
+            {(activity ? activity.peaks : []).map(function(p) {
+              return (
+                <button key={'pk' + p.offset} onClick={function() { seek(p.offset); }}
+                  style={{ flexShrink: 0, background: 'rgba(255,255,255,.04)', border: '1px solid ' + (p.kind === 'gifts' ? 'rgba(201,168,76,.4)' : 'rgba(95,184,168,.4)'), borderRadius: 12, padding: '6px 10px', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 13 }}>
+                  {p.kind === 'gifts' ? '🎁 Gift rush' : '💬 Chat spike'} · {fmtClock(p.offset)}
+                </button>
+              );
+            })}
+            {bookmarks.map(function(t) {
+              return (
+                <button key={'bmc' + t} onClick={function() { seek(t); }}
+                  style={{ flexShrink: 0, background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 12, padding: '6px 10px', color: GOLD, cursor: 'pointer', fontFamily: FONT, fontSize: 13 }}>
+                  🔖 {fmtClock(t)}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* share row */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginTop: 14 }}>
+          <a href={'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText) + '&url=' + encodeURIComponent(shareUrl)}
+            target="_blank" rel="noopener noreferrer" aria-label="Share on X"
+            style={{ textAlign: 'center', padding: '12px 0', borderRadius: 16, background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', color: INK, textDecoration: 'none', fontFamily: FONT, fontSize: 16, fontWeight: 700 }}>𝕏</a>
+          <button onClick={copyLink} aria-label="Copy link"
+            style={{ padding: '12px 0', borderRadius: 16, background: copied ? 'rgba(34,197,94,.15)' : 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', color: copied ? '#22c55e' : INK, cursor: 'pointer', fontFamily: FONT, fontSize: 15, fontWeight: 700 }}>{copied ? 'Copied' : '🔗 Link'}</button>
+          <button onClick={nativeShare} aria-label="Share"
+            style={{ padding: '12px 0', borderRadius: 16, background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 15, fontWeight: 700 }}>⤴ Share</button>
+        </div>
+      </div>
+    </div>
+  );
+}
