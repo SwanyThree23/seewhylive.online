@@ -188,7 +188,11 @@ function Step1({ onboarding, user, onDone, setStep }) {
   var save = async function() {
     setSaving(true);
     try {
-      await fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ full_name: form.display_name, bio: form.bio, avatar_url: form.avatar, category: form.category }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      // PUT /api/users/me accepts displayName, bio and avatarEmoji only.
+      // (It ignored the old full_name / avatar_url / category fields, so the
+      // display name was never saved while the page said it was.)
+      var r = await fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ displayName: form.display_name, bio: form.bio, avatarEmoji: form.avatar }) });
+      if (!r.ok) throw new Error('save failed');
       onDone({ step_1_profile: true, current_step: 2 });
     } catch {
       toast.error('Failed to save profile.');

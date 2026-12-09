@@ -2562,16 +2562,21 @@ router.get('/analytics/performance', requireAuth, function(req, res) {
 });
 
 // --- PPV My Access (SQLite) ---
-function initPpvAccessTable(sdb) {
-  sdb.prepare('CREATE TABLE IF NOT EXISTS ppv_access (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, event_id TEXT NOT NULL, purchased_at INTEGER DEFAULT 0)').run();
-}
-
+// GET /api/ppv/my-access — streams the caller has paid for.
+// Reads ppv_unlocks (written by stripe.js on confirmed payment). It used to
+// read a separate ppv_access table that nothing writes, so buyers saw none.
 router.get('/ppv/my-access', requireAuth, function(req, res) {
   try {
     var sdb = getRoutesDb();
-    initPpvAccessTable(sdb);
-    var rows = sdb.prepare('SELECT * FROM ppv_access WHERE user_id = ? ORDER BY purchased_at DESC LIMIT 100').all(req.user.id);
-    return res.json(rows);
+    var exists = sdb.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'ppv_unlocks'").get();
+    if (!exists) return res.json([]);
+    var rows = sdb.prepare(
+      "SELECT room_id, amount_cents, COALESCE(completed_at, created_at) AS purchased_at FROM ppv_unlocks " +
+      "WHERE viewer_id = ? AND status = 'succeeded' ORDER BY purchased_at DESC LIMIT 100"
+    ).all(req.user.id);
+    return res.json(rows.map(function(r) {
+      return { event_id: r.room_id, amount_cents: r.amount_cents, purchased_at: r.purchased_at };
+    }));
   } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
 });
 
