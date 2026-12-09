@@ -24,6 +24,7 @@ import WelcomeAudio from './components/WelcomeAudio.jsx';
 import AgeGate from './components/AgeGate.jsx';
 import LoveTap from './components/LoveTap.jsx';
 import StreamGoalBar from './components/StreamGoalBar.jsx';
+import WhatsNew, { shouldShowWhatsNew } from './components/WhatsNew.jsx';
 /* Conditionally-shown overlays — lazy-split so they don't bloat the initial bundle */
 var GiftLeaderboardOverlay = React.lazy(function() { return import('./components/GiftLeaderboardOverlay.jsx'); });
 var DonationAlert          = React.lazy(function() { return import('./components/DonationAlert.jsx'); });
@@ -348,6 +349,14 @@ export default function App() {
     return 'room';
   });
   var [isLive, setIsLive] = useState(false);
+  // "What's new" carousel: once per release, not over a shared ?vod / ?room deep link
+  var [showWhatsNew, setShowWhatsNew] = useState(function() {
+    try {
+      var q = new URLSearchParams(window.location.search);
+      if (q.get('vod') || q.get('room')) return false;
+    } catch (e) {}
+    return shouldShowWhatsNew();
+  });
   var [initialStreamTitle, setInitialStreamTitle] = useState('');
   var [viewerCount, setViewerCount] = useState(0);
 
@@ -2287,6 +2296,10 @@ export default function App() {
       </Suspense>
       </ErrorBoundary>
       </main>
+
+      {showWhatsNew && !streamRecap && (
+        <WhatsNew onClose={function() { setShowWhatsNew(false); }} onNavigate={setActiveTab} />
+      )}
 
       {/* Stream Recap Modal */}
       {streamRecap && (
