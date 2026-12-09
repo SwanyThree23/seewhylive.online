@@ -2341,31 +2341,44 @@ router.patch('/merch/items/:itemId/active', requireAuth, merchRateLimit, functio
   }
 });
 
-// POST /api/notifications/broadcast — creator notifies followers of a live stream (best-effort)
+// POST /api/notifications/broadcast — tell followers the creator went live.
+// Body: { stream_id }. Only for the caller's own live stream; the type is
+// always 'creator_live' and the text comes from the stream row, so the
+// endpoint can't be used to send arbitrary (or official-looking) messages.
+// One broadcast per creator per 10 minutes.
+var BROADCAST_COOLDOWN_MS = 10 * 60 * 1000;
+var _broadcastLastAt = {};
 router.post('/notifications/broadcast', requireAuth, async function(req, res) {
   try {
-    var type     = String(req.body.type || 'creator_live').slice(0, 60);
-    var streamId = String(req.body.stream_id || '').trim().slice(0, 128);
-    var title    = String(req.body.title || '').slice(0, 120);
-    // Fetch followers for the creator who is sending this notification
-    var followResult = await db.query(
-      'SELECT follower_id FROM follows WHERE following_id=$1 AND tenant_id=$2 LIMIT 1000',
-      [req.user.id, req.tenantId]
+    var streamId = String(req.body.stream_id || '').trim();
+    if (!ROUTES_UUID_RE.test(streamId)) return res.status(400).json({ error: 'stream_id required' });
+
+    var streamRes = await db.query(
+      "SELECT id, title FROM streams WHERE id=$1 AND creator_id=$2 AND status='live' LIMIT 1",
+      [streamId, req.user.id]
     );
-    var followerIds = followResult.rows.map(function(r) { return r.follower_id; });
-    if (followerIds.length === 0) return res.json({ ok: true, sent: 0 });
-    var now = new Date().toISOString();
-    var rows = followerIds.map(function(uid) {
-      return ['INSERT INTO notifications (user_id, tenant_id, type, body, related_id, created_at) VALUES ($1,$2,$3,$4,$5,$6)', [uid, req.tenantId, type, title, streamId, now]];
-    });
-    for (var i = 0; i < rows.length; i++) {
-      await db.query(rows[i][0], rows[i][1]).catch(function() {});
+    var stream = streamRes.rows[0];
+    if (!stream) return res.status(403).json({ error: 'only for your own live stream' });
+
+    var key = (req.tenantId || '') + ':' + req.user.id;
+    var last = _broadcastLastAt[key] || 0;
+    if (Date.now() - last < BROADCAST_COOLDOWN_MS) {
+      return res.status(429).json({ error: 'followers were already notified recently' });
     }
-    return res.json({ ok: true, sent: followerIds.length });
+    _broadcastLastAt[key] = Date.now();
+
+    var title = String(stream.title || 'Live now').slice(0, 120);
+    var result = await db.query(
+      "INSERT INTO notifications (user_id, tenant_id, type, body, related_id, created_at) " +
+      "SELECT follower_id, $2, 'creator_live', $3, $4, $5 FROM follows WHERE following_id=$1 AND tenant_id=$2 LIMIT 1000",
+      [req.user.id, req.tenantId, title, streamId, new Date().toISOString()]
+    );
+    return res.json({ ok: true, sent: result.rowCount || 0 });
   } catch (err) {
     return res.status(500).json({ error: 'Internal server error' });
   }
 });
+router._resetBroadcastCooldown = function() { _broadcastLastAt = {}; }; // tests only
 
 // ── Creator subscription tiers ──────────────────────────────────────────────
 
