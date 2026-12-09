@@ -18,6 +18,7 @@ import PullToRefresh from './components/PullToRefresh.jsx';
 import Ticker from './components/Ticker.jsx';
 import BrandChyron from './components/BrandChyron.jsx';
 import MobileNavBar from './components/MobileNavBar.jsx';
+import HelpAssistant from './components/HelpAssistant.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Login from './components/Login.jsx';
 import WelcomeAudio from './components/WelcomeAudio.jsx';
@@ -2411,6 +2412,7 @@ export default function App() {
         <MobileNavBar activeTab={activeTab} setActiveTab={function(tab) { setActiveTab(tab); if (tab === 'dms') setDmUnread(0); }} isLive={isLive} onGoLive={handleGoLive} auraUnread={auraUnread} dmUnread={dmUnread} onAuraClick={function() { setAuraUnread(0); }} onResetTab={function() { setTabResetKey(function(k) { return k + 1; }); }} />
       )}
       <WelcomeAudio socket={socketRef.current} />
+      <HelpAssistant inRoom={activeTab === 'room'} />
 
       {/* Panel emoji reactions overlay */}
       {panelReactions.length > 0 && (

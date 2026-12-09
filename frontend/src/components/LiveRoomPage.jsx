@@ -200,7 +200,7 @@ function AudienceCircle({ g, speaking, handRaised, onInvite, isTopGifter }) {
   );
 }
 
-function IconBtn({ icon, label, active, danger, badge, onPress, size }) {
+function IconBtn({ icon, label, active, danger, badge, onPress, size, help }) {
   var sz  = size || 42;
   var bg  = active && danger  ? 'rgba(255,26,60,.25)'
           : active            ? 'rgba(201,168,76,.18)'
@@ -212,7 +212,7 @@ function IconBtn({ icon, label, active, danger, badge, onPress, size }) {
           : active            ? TEAL
           :                     MUTED;
   return (
-    <button onClick={onPress} style={{
+    <button onClick={onPress} data-help={help} style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
       background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px',
       position: 'relative', userSelect: 'none',
@@ -6365,6 +6365,7 @@ export default function LiveRoomPage({
           <IconBtn
             icon="💬"
             label="Chat"
+            help="room-chat"
             active={chatOpen}
             badge={chatOpen ? 0 : (chat && chat.length > 99 ? 99 : (chat && chat.length) || 0)}
             onPress={function() { setChatOpen(function(v) { return !v; }); }}
@@ -6409,6 +6410,7 @@ export default function LiveRoomPage({
           <IconBtn
             icon={isMuted ? '🔇' : '🎙'}
             label={isMuted ? 'Unmute' : 'Mute'}
+            help="room-mute"
             active={isMuted}
             danger={true}
             onPress={toggleMute}
@@ -6417,6 +6419,7 @@ export default function LiveRoomPage({
             <IconBtn
               icon={isCamOff ? '📵' : '📷'}
               label={isCamOff ? 'Cam Off' : 'Cam On'}
+              help="room-camera"
               active={isCamOff}
               danger={isCamOff}
               onPress={toggleCam}
@@ -6468,6 +6471,7 @@ export default function LiveRoomPage({
             <IconBtn
               icon="🎛"
               label="Devices"
+              help="room-devices"
               active={showDevicePicker}
               activeColor={TEAL}
               onPress={function() { setShowDevicePicker(function(v) { return !v; }); }}
@@ -6568,6 +6572,7 @@ export default function LiveRoomPage({
             <IconBtn
               icon="✋"
               label={handRaised ? (myQueuePos > 0 ? '#' + myQueuePos : 'Hand ✓') : 'Hand'}
+              help="room-hand"
               active={handRaised}
               activeColor='rgba(255,140,0,.9)'
               onPress={raiseHand}
@@ -6866,6 +6871,7 @@ export default function LiveRoomPage({
             <IconBtn
               icon={isScreenSharing ? '🛑' : '🖥'}
               label={isScreenSharing ? 'Stop' : 'Screen'}
+              help="room-screen"
               active={isScreenSharing}
               danger={isScreenSharing}
               onPress={isScreenSharing ? stopScreenShare : startScreenShare}

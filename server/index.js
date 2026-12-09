@@ -2956,6 +2956,50 @@ app.get('/api/keys/meta/:guestId', requireAuth, function(req, res) {
   }
 });
 
+// ─── Help assistant (explain-only; points at a button, never acts) ───────
+var helpAssistant = require('./lib/helpAssistant');
+var helpAskRateLimit = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  message: { error: 'Too many help questions. Please wait a moment.' }
+});
+
+app.get('/api/help/topics', function(req, res) {
+  res.json({ topics: helpAssistant.TOPICS.map(function(t) { return { id: t.id, title: t.title }; }) });
+});
+
+app.post('/api/help/ask', helpAskRateLimit, function(req, res) {
+  var body = req.body || {};
+  var question = helpAssistant.cleanQuestion(body.question);
+  if (typeof body.topic === 'string' && !question) {
+    var picked = helpAssistant.TOPICS.filter(function(t) { return t.id === body.topic; })[0];
+    if (picked) return res.json(helpAssistant.parseReply(JSON.stringify({ answer: picked.answer, topic: picked.id }), ''));
+  }
+  if (!question) return res.status(400).json({ error: 'question required' });
+  if (!process.env.OPENROUTER_API_KEY) return res.json(helpAssistant.fallback(question));
+  var done = false;
+  var timer = setTimeout(function() {
+    if (done) return; done = true; res.json(helpAssistant.fallback(question));
+  }, 8000);
+  require('./llm').getClient().messages.create({
+    model: 'anthropic/claude-haiku-4.5',
+    max_tokens: 200,
+    system: helpAssistant.systemPrompt(),
+    messages: [{ role: 'user', content: question }]
+  }).then(function(r) {
+    if (done) return; done = true; clearTimeout(timer);
+    var text = r.content && r.content[0] && r.content[0].text ? r.content[0].text : '';
+    res.json(helpAssistant.parseReply(text, question));
+  }).catch(function(err) {
+    if (done) return; done = true; clearTimeout(timer);
+    logger.warn('[help/ask] ' + err.message);
+    res.json(helpAssistant.fallback(question));
+  });
+});
+
 // ─── AI Chat proxy ───────────────────────────────────────────────────────
 // Per-user throttle maps for the three AI proxy endpoints.
 // Keys are user IDs; values are the timestamp of the last allowed call.
