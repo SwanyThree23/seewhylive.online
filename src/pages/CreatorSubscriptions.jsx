@@ -343,23 +343,18 @@ function SubscriberView({ user, creatorId, creatorName }) {
     if (!(user && user.id)) { toast.error('Sign in to subscribe'); return; }
     setLoadingId(tier.id);
     try {
-      var now = new Date();
-      var end = new Date();
-      end.setMonth(end.getMonth() + 1);
-      var perks = usingDefaults
-        ? tier.perks
-        : [...FEATURE_LABELS.filter(function(f) { return tier[f.key]; }).map(function(f) { return f.label; }), ...(tier.benefits || [])];
-
-      var r = await fetch(API_BASE + '/subscriptions', {
+      // Paid checkout: the subscription becomes active only after Stripe
+      // confirms payment (webhook). Nothing is granted from the browser.
+      var r = await fetch(API_BASE + '/payments/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
-        body: JSON.stringify({ creator_id: creatorId, tier_id: tier.id, tier_name: tier.name, price: tier.price }),
+        body: JSON.stringify({ creatorId: creatorId, tier: tier.tier || 'fan', amountCents: Math.round(Number(tier.price || 0) * 100) }),
       });
-      if (!r.ok) throw new Error('Subscribe failed');
-      toast.success('Welcome to ' + tier.name + '! 🎉');
-      qc.invalidateQueries({ queryKey: ['userSubs'] });
-    } catch {
-      toast.error('Subscription failed');
+      var data = await r.json().catch(function() { return {}; });
+      if (!r.ok || !data.url) throw new Error((data && data.error) || 'Could not start checkout');
+      window.location.href = data.url;
+    } catch (e) {
+      toast.error((e && e.message) || 'Subscription failed');
     } finally {
       setLoadingId(null);
     }
