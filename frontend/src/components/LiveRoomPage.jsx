@@ -16,6 +16,7 @@ import GoldenWallPanel from './GoldenWallPanel.jsx';
 import GlobalMicButtonV49 from './streaming/GlobalMicButtonV49.jsx';
 import ShareSheet from './share/ShareSheet.jsx';
 import TTSSuperChatModal from './TTSSuperChatModal.jsx';
+import WrapScreen from './WrapScreen.jsx';
 
 var MAX_STAGE = 20;
 
@@ -405,7 +406,8 @@ export default function LiveRoomPage({
   var [liveKeysVisible, setLiveKeysVisible] = useState({});       // { youtube: false, ... }
   var [fanoutStatus,    setFanoutStatus]    = useState([]);        // [{ platform }] active fanout platforms
   var [activeStreamTitle, setActiveStreamTitle] = useState(initialStreamTitle || ''); // confirmed title from go-live-confirmed
-  var [streamRecap,       setStreamRecap]       = useState(null); // post-broadcast stats from broadcast-ended
+  var [streamRecap,       setStreamRecap]       = useState(null); // post-broadcast stats from broadcast-ended (host only)
+  var [wrapInfo,          setWrapInfo]          = useState(null); // viewer "that's a wrap" screen
   var [recapShareCopied,  setRecapShareCopied]  = useState(false);
   var [customRtmpEnabled, setCustomRtmpEnabled] = useState(false);
   var [customRtmpUrl,     setCustomRtmpUrl]     = useState(function() {
@@ -1396,6 +1398,11 @@ export default function LiveRoomPage({
 
     socket.on('broadcast-ended', function(data) {
       setActiveStreamTitle('');
+      if (data && data.recap === false) {
+        var _r = roleRef.current;
+        if (_r !== 'host' && _r !== 'cohost') setWrapInfo(data);
+        return;
+      }
       if (data) setStreamRecap(Object.assign({}, data, { duration: streamDurationRef.current }));
       if (addToastRef.current) addToastRef.current('Stream ended', 'info');
     });
@@ -5876,6 +5883,14 @@ export default function LiveRoomPage({
             <button onClick={function() { setShowSubModal(false); }} style={{ width: '100%', background: 'transparent', border: 'none', padding: '10px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 15, color: MUTED, cursor: 'pointer' }}>Cancel</button>
           </div>
         </div>
+      )}
+
+      {wrapInfo && (
+        <WrapScreen
+          info={wrapInfo}
+          onHome={function() { window.location.href = window.location.origin + '/'; }}
+          onClose={function() { setWrapInfo(null); }}
+        />
       )}
 
       {/* ════════════════ STREAM RECAP MODAL ════════════════ */}
