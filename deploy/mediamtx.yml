@@ -61,7 +61,13 @@ hls: yes
 hlsAddress: :8888
 hlsAlwaysRemux: yes
 hlsSegmentCount: 7
-hlsSegmentDuration: 1s
+hlsSegmentDuration: 2s
+# Standard (non low-latency) fMP4 HLS. The default "lowLatency" variant cuts
+# parts whose duration drifts with the encoder's frame timing, which MediaMTX
+# itself flags as "will cause an error in iOS clients" — iPhones stall on it.
+# HLS is the viewer fallback (WebRTC is the primary path), so stability wins
+# over the extra ~2 s. 2 s segments match the bridge's GOP (-g 60 @ 30 fps).
+hlsVariant: fmp4
 hlsAllowOrigin: "*"
 hlsDirectory: /var/www/html/hls
 
