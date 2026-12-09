@@ -1,0 +1,289 @@
+// SeeWhy LIVE embeddable player (/embed/<roomId>). Plain JS, no React: it is
+// framed on other sites, so it stays small and loads hls.js only when needed.
+//
+// URL options (all optional):
+//   t=<token>        signed watch link from the host (needed for private,
+//                    paid and subscribers-only rooms)
+//   autoplay=0       do not start on load (default: start, muted)
+//   muted=0          try to start with sound (browsers may refuse; the
+//                    player then starts muted and shows "Tap to unmute")
+//   controls=0       hide the browser's video controls
+//   latency=low      WebRTC (WHEP, ~0.5 s) with HLS as the fallback;
+//                    default is HLS (~6-10 s, scales best)
+//
+// postMessage API (see docs/EMBED.md):
+//   out: { source: 'seewhy-embed', event, roomId, data }
+//        event = ready | live | offline | play | pause | volume | error | state
+//   in:  { target: 'seewhy-embed', command, value?, id? }
+//        command = play | pause | mute | unmute | setVolume | getState
+
+import { parseOptions, sameOriginOk } from './options.js';
+
+var opts = parseOptions(window.location);
+var roomId = opts.roomId;
+var token = opts.token;
+
+var video = document.getElementById('v');
+var ov = document.getElementById('ov');
+var ovT = document.getElementById('ovT');
+var ovS = document.getElementById('ovS');
+var ovB = document.getElementById('ovB');
+var unmuteBtn = document.getElementById('unmute');
+var badge = document.getElementById('badge');
+
+video.controls = opts.controls;
+video.muted = opts.muted;
+
+var state = 'loading';       // loading | needs-token | offline | connecting | live | error
+var mode = null;             // 'whep' | 'hls'
+var boundOrigin = null;      // the site a token is bound to (from /api/embed/info)
+var info = null;
+var hls = null;
+var pc = null;
+var whepResource = null;
+var retryTimer = null;
+var failures = 0;
+var announced = false;
+
+// ── postMessage ──────────────────────────────────────────────────────────
+function post(event, data) {
+  if (window.parent === window) return;
+  try {
+    window.parent.postMessage({ source: 'seewhy-embed', event: event, roomId: roomId, data: data || {} }, boundOrigin || '*');
+  } catch (e) {}
+}
+function snapshot() {
+  return {
+    state: state, mode: mode, paused: video.paused, muted: video.muted,
+    volume: Math.round(video.volume * 100) / 100,
+    title: info && info.title ? info.title : null
+  };
+}
+window.addEventListener('message', function(e) {
+  if (e.source !== window.parent) return;
+  if (!sameOriginOk(boundOrigin, e.origin)) return;
+  var m = e.data;
+  if (!m || m.target !== 'seewhy-embed' || typeof m.command !== 'string') return;
+  switch (m.command) {
+    case 'play': playNow(); break;
+    case 'pause': video.pause(); break;
+    case 'mute': video.muted = true; break;
+    case 'unmute': video.muted = false; unmuteBtn.hidden = true; playNow(); break;
+    case 'setVolume':
+      var v = Number(m.value);
+      if (isFinite(v)) { video.volume = Math.max(0, Math.min(1, v)); if (v > 0 && video.muted) { video.muted = false; unmuteBtn.hidden = true; } }
+      break;
+    case 'getState': post('state', Object.assign(snapshot(), { id: m.id })); break;
+  }
+});
+
+// ── UI states ────────────────────────────────────────────────────────────
+function setState(s, title, sub, button) {
+  var prev = state;
+  state = s;
+  ov.setAttribute('data-state', s);
+  ov.hidden = s === 'live';
+  badge.hidden = s !== 'live';
+  ovT.textContent = title || '';
+  ovS.textContent = sub || '';
+  ovB.hidden = !button;
+  if (button) ovB.textContent = button;
+  if (s !== prev) {
+    if (s === 'live') post('live', { mode: mode });
+    else if (s === 'offline') post('offline', {});
+  }
+}
+ovB.addEventListener('click', function() {
+  if (state === 'paused-start') { setState('connecting', 'Connecting…'); connect(); return; }
+  failures = 0;
+  check();
+});
+unmuteBtn.addEventListener('click', function() {
+  video.muted = false;
+  unmuteBtn.hidden = true;
+  playNow();
+});
+
+video.addEventListener('playing', function() { if (state !== 'live') setState('live'); post('play', {}); });
+video.addEventListener('pause', function() { post('pause', {}); });
+video.addEventListener('volumechange', function() {
+  if (announced) post('volume', { volume: Math.round(video.volume * 100) / 100, muted: video.muted });
+  if (!video.muted) unmuteBtn.hidden = true;
+});
+
+function playNow() {
+  var p = video.play();
+  if (p && p.catch) {
+    p.catch(function() {
+      // Autoplay with sound refused: start muted and offer the button.
+      if (!video.muted) { video.muted = true; unmuteBtn.hidden = false; video.play().catch(function() {}); }
+    });
+  }
+}
+
+// ── Teardown / retry ─────────────────────────────────────────────────────
+function teardown() {
+  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  if (pc) { try { pc.close(); } catch (e) {} pc = null; }
+  if (whepResource) {
+    var url = whepResource; whepResource = null;
+    try { fetch(url, { method: 'DELETE', keepalive: true, headers: token ? { Authorization: 'Bearer ' + token } : {} }).catch(function() {}); } catch (e) {}
+  }
+  if (video.srcObject) video.srcObject = null;
+  video.removeAttribute('src');
+  mode = null;
+}
+function scheduleCheck(ms) {
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(check, ms);
+}
+function lost(reason) {
+  teardown();
+  failures++;
+  if (failures > 1) post('error', { message: reason || 'playback failed' });
+  setState('connecting', 'Reconnecting…', '');
+  scheduleCheck(Math.min(15000, 1500 * failures));
+}
+window.addEventListener('pagehide', teardown);
+
+// ── Room info ────────────────────────────────────────────────────────────
+function check() {
+  clearTimeout(retryTimer);
+  var headers = token ? { 'X-Embed-Token': token } : {};
+  fetch('/api/embed/info/' + encodeURIComponent(roomId), { headers: headers, cache: 'no-store' })
+    .then(function(r) { return r.json().then(function(j) { return { status: r.status, body: j }; }); })
+    .then(function(res) {
+      var j = res.body || {};
+      if (res.status === 403) {
+        teardown();
+        setState('needs-token', j.reason === 'token' ? 'Link expired' : 'Private stream', j.message || 'Ask the host for a watch link.');
+        post('error', { message: j.message || 'not allowed', reason: j.reason || 'gated' });
+        return;
+      }
+      if (res.status !== 200 || !j.ok) throw new Error('info ' + res.status);
+      info = j;
+      if (j.origin) boundOrigin = j.origin;
+      if (!announced) { announced = true; post('ready', snapshot()); }
+      if (!j.live) {
+        teardown();
+        setState('offline', 'Offline', 'The stream starts here when the host goes live.');
+        scheduleCheck(15000);
+        return;
+      }
+      if (mode) return; // already playing
+      if (!opts.autoplay && failures === 0 && state === 'loading') {
+        setState('paused-start', info.title || 'Live now', '', 'Watch');
+        return;
+      }
+      setState('connecting', 'Connecting…');
+      connect();
+    })
+    .catch(function() {
+      setState('error', 'Can’t reach SeeWhy LIVE', 'Retrying…', 'Retry now');
+      scheduleCheck(Math.min(15000, 3000 * (++failures)));
+    });
+}
+
+function connect() {
+  var wantWhep = opts.latency === 'low' && info.whepReady && typeof RTCPeerConnection === 'function';
+  if (wantWhep) {
+    startWhep().catch(function() { teardown(); startHls(); });
+  } else {
+    startHls();
+  }
+}
+
+// ── WHEP (WebRTC) ────────────────────────────────────────────────────────
+function startWhep() {
+  mode = 'whep';
+  pc = new RTCPeerConnection({ bundlePolicy: 'max-bundle' });
+  var my = pc;
+  pc.addTransceiver('video', { direction: 'recvonly' });
+  pc.addTransceiver('audio', { direction: 'recvonly' });
+  var ms = new MediaStream();
+  pc.ontrack = function(e) {
+    ms.addTrack(e.track);
+    if (video.srcObject !== ms) video.srcObject = ms;
+    playNow();
+  };
+  pc.onconnectionstatechange = function() {
+    if (pc !== my) return;
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') lost('webrtc ' + pc.connectionState);
+    else if (pc.connectionState === 'connected') failures = 0;
+  };
+  return pc.createOffer()
+    .then(function(o) { return my.setLocalDescription(o); })
+    .then(function() { return iceGathered(my, 2000); })
+    .then(function() {
+      var h = { 'Content-Type': 'application/sdp' };
+      if (token) h.Authorization = 'Bearer ' + token;
+      return fetch(info.whep, { method: 'POST', headers: h, body: my.localDescription.sdp });
+    })
+    .then(function(r) {
+      if (r.status !== 201) throw new Error('whep ' + r.status);
+      var loc = r.headers.get('Location');
+      if (loc) whepResource = new URL(loc, window.location.href).href;
+      return r.text();
+    })
+    .then(function(sdp) {
+      if (pc !== my) throw new Error('superseded');
+      return my.setRemoteDescription({ type: 'answer', sdp: sdp });
+    })
+    .then(function() {
+      // No media within 8 s → fall back to HLS.
+      return new Promise(function(resolve, reject) {
+        var t = setTimeout(function() { reject(new Error('whep timeout')); }, 8000);
+        video.addEventListener('playing', function once() { clearTimeout(t); video.removeEventListener('playing', once); resolve(); });
+      });
+    });
+}
+function iceGathered(p, maxMs) {
+  if (p.iceGatheringState === 'complete') return Promise.resolve();
+  return new Promise(function(resolve) {
+    var t = setTimeout(resolve, maxMs);
+    p.addEventListener('icegatheringstatechange', function() {
+      if (p.iceGatheringState === 'complete') { clearTimeout(t); resolve(); }
+    });
+  });
+}
+
+// ── HLS ──────────────────────────────────────────────────────────────────
+function startHls() {
+  mode = 'hls';
+  var src = info.hls;
+  return import('hls.js').then(function(mod) {
+    var Hls = mod.default;
+    if (mode !== 'hls') return;
+    if (Hls.isSupported()) {
+      hls = new Hls({
+        enableWorker: true,
+        liveSyncDurationCount: 3,
+        xhrSetup: function(xhr) { if (token) xhr.setRequestHeader('X-Embed-Token', token); }
+      });
+      var my = hls;
+      hls.on(Hls.Events.MANIFEST_PARSED, function() { playNow(); });
+      hls.on(Hls.Events.ERROR, function(ev, data) {
+        if (hls !== my || !data.fatal) return;
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { my.recoverMediaError(); return; }
+        lost('hls ' + (data.details || data.type));
+      });
+      hls.loadSource(src);
+      hls.attachMedia(video);
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      // Native HLS (older iOS) cannot send headers; the token rides on the
+      // playlist URL. Gated rooms play best with latency=low (WHEP) there.
+      video.src = src + (token ? '?t=' + encodeURIComponent(token) : '');
+      video.addEventListener('error', function onErr() { video.removeEventListener('error', onErr); lost('native hls'); });
+      playNow();
+    } else {
+      setState('error', 'Can’t play here', 'This browser supports neither HLS nor WebRTC playback.');
+    }
+  });
+}
+
+document.getElementById('brand').href = window.location.origin + '/';
+if (!roomId) {
+  setState('error', 'Bad link', 'This embed link has no room id.');
+} else {
+  check();
+}

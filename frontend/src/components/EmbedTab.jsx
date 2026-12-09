@@ -4,6 +4,87 @@ import Hls from 'hls.js';
 var PPV_PRICE_USD = 4.99;
 var CREATOR_SPLIT = 0.90;
 var PREVIEW_SECONDS = 120;
+var SITE_ORIGIN = (typeof window !== 'undefined' && window.location) ? window.location.origin : 'https://seewhylive.online';
+
+// <iframe> snippet for the player at `src` (already holding ?t= when signed).
+function embedIframe(src, o) {
+  var extra = [];
+  if (o.latency) extra.push('latency=low');
+  if (o.sound) extra.push('muted=0');
+  if (extra.length) src += (src.indexOf('?') >= 0 ? '&' : '?') + extra.join('&');
+  return '<iframe src="' + src + '" width="640" height="360" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>';
+}
+
+var _lbl = { fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: '#8A7A62' };
+var _inp = { background: 'rgba(0,0,0,.35)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 6, color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 13, padding: '8px 10px', outline: 'none', boxSizing: 'border-box' };
+
+// Signed watch links: the only way outsiders can watch a private, paid or
+// subscribers-only room (and a way to share any room with an expiry).
+function WatchLinkCard({ roomId }) {
+  var hoursS = useState('24'); var hours = hoursS[0]; var setHours = hoursS[1];
+  var siteS = useState(''); var site = siteS[0]; var setSite = siteS[1];
+  var lowS = useState(false); var low = lowS[0]; var setLow = lowS[1];
+  var busyS = useState(false); var busy = busyS[0]; var setBusy = busyS[1];
+  var linkS = useState(null); var link = linkS[0]; var setLink = linkS[1];
+  var msgS = useState(''); var msg = msgS[0]; var setMsg = msgS[1];
+
+  function call(path, body) {
+    return fetch(path, { method: 'POST', headers: _authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) })
+      .then(function(r) { return r.json().then(function(j) { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); });
+  }
+  function create() {
+    setBusy(true); setMsg('');
+    call('/api/embed/token', { roomId: roomId, hours: parseInt(hours, 10), origin: site.trim() || undefined })
+      .then(function(j) { setLink(j); })
+      .catch(function(e) { setMsg(e.message); })
+      .then(function() { setBusy(false); });
+  }
+  function revoke() {
+    if (!window.confirm('Stop every watch link made for this room so far?')) return;
+    call('/api/embed/revoke', { roomId: roomId })
+      .then(function() { setLink(null); setMsg('All earlier links stopped working.'); })
+      .catch(function(e) { setMsg(e.message); });
+  }
+  var code = link ? embedIframe(SITE_ORIGIN + link.embedPath, { latency: low }) : '';
+  var btn = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 2, border: 'none', borderRadius: 6, padding: '9px 18px', cursor: 'pointer' };
+  return (
+    <div data-testid="watch-link-card" style={{ marginBottom: 24, padding: 16, border: '1px solid rgba(201,168,76,.25)', borderRadius: 8, background: 'rgba(201,168,76,.04)' }}>
+      <h3 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: '#F0E8D4', margin: '0 0 4px 0' }}>SIGNED WATCH LINK</h3>
+      <div style={Object.assign({}, _lbl, { marginBottom: 12 })}>Lets people outside the app watch, even when the room is private, paid or subscribers-only. Anyone with the link can watch until it expires.</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 10 }}>
+        <label style={_lbl}>Expires after{' '}
+          <select data-testid="watch-link-hours" value={hours} onChange={function(e) { setHours(e.target.value); }} style={_inp}>
+            <option value="3">3 hours</option>
+            <option value="24">1 day</option>
+            <option value="168">7 days</option>
+            <option value="720">30 days</option>
+          </select>
+        </label>
+        <input data-testid="watch-link-site" placeholder="Only on this site (optional): https://yoursite.com" value={site} onChange={function(e) { setSite(e.target.value); }} style={Object.assign({}, _inp, { flex: '1 1 260px' })} />
+        <label style={Object.assign({}, _lbl, { display: 'flex', alignItems: 'center', gap: 6 })}>
+          <input type="checkbox" checked={low} onChange={function(e) { setLow(e.target.checked); }} /> Low latency (WebRTC)
+        </label>
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button data-testid="watch-link-create" disabled={busy} onClick={create} style={Object.assign({}, btn, { color: '#0E0C09', background: '#C9A84C' })}>{busy ? 'CREATING…' : 'CREATE LINK'}</button>
+        <button data-testid="watch-link-revoke" onClick={revoke} style={Object.assign({}, btn, { color: '#FF1A3C', background: 'transparent', border: '1px solid rgba(255,26,60,.4)' })}>STOP ALL LINKS</button>
+      </div>
+      {msg && <div data-testid="watch-link-msg" style={Object.assign({}, _lbl, { marginTop: 10, color: '#E8C46A' })}>{msg}</div>}
+      {link && (
+        <div style={{ marginTop: 12 }}>
+          <div style={Object.assign({}, _lbl, { marginBottom: 6 })}>
+            Expires {new Date(link.expiresAt).toLocaleString()}{link.origin ? ' · only on ' + link.origin : ''}
+          </div>
+          <textarea data-testid="watch-link-code" readOnly value={code} rows={3} style={Object.assign({}, _inp, { width: '100%', resize: 'none', marginBottom: 8 })} />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button onClick={function() { navigator.clipboard.writeText(code).catch(function() {}); }} style={Object.assign({}, btn, { color: '#0E0C09', background: '#C9A84C' })}>COPY EMBED CODE</button>
+            <button onClick={function() { navigator.clipboard.writeText(SITE_ORIGIN + link.embedPath).catch(function() {}); }} style={Object.assign({}, btn, { color: '#C9A84C', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)' })}>COPY LINK</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function _authHeaders(extra) {
   var tok = localStorage.getItem('sw_token') || '';
@@ -186,12 +267,15 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
       return;
     }
     var hlsCfg = { enableWorker: true, lowLatencyMode: false };
-    if (ppvToken) {
-      // Deliver the PPV token via request header rather than a URL param.
-      // Requires the CDN nginx config to accept X-PPV-Token instead of ?token=
-      var _tok = ppvToken;
-      hlsCfg.xhrSetup = function(xhr) { xhr.setRequestHeader('X-PPV-Token', _tok); };
-    }
+    // Private, paid and subscribers-only rooms: nginx asks the backend
+    // (/api/hls/authorize) and lets the host and signed-in viewers in the
+    // room through on their JWT.
+    var _jwt = localStorage.getItem('sw_token') || '';
+    var _tok = ppvToken;
+    hlsCfg.xhrSetup = function(xhr) {
+      if (_jwt) xhr.setRequestHeader('Authorization', 'Bearer ' + _jwt);
+      if (_tok) xhr.setRequestHeader('X-PPV-Token', _tok);
+    };
     var hls = new Hls(hlsCfg);
     hlsRef.current = hls;
     hls.loadSource(HLS_URL);
@@ -235,8 +319,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
   }, [ppvToken, isLive, ppvEnabled]);
 
   useEffect(function() {
-    var code = '<iframe src="https://srv1581658.hstgr.cloud/embed/' + roomId + '" width="640" height="360" frameborder="0" allowfullscreen></iframe>';
-    setEmbedCode(code);
+    setEmbedCode(embedIframe(SITE_ORIGIN + '/embed/' + roomId, {}));
   }, [roomId]);
 
   var handleUnlock = function(token) {
@@ -392,6 +475,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
           >
             EMBED CODE
           </h3>
+          <div style={Object.assign({}, _lbl, { marginBottom: 8 })}>Works for public rooms. For private, paid or subscribers-only rooms, use a signed watch link below.</div>
           <textarea
             readOnly
             value={embedCode}
@@ -419,7 +503,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
             </button>
             <button
               onClick={function() {
-                var url = 'https://seewhylive.online/watch/' + roomId;
+                var url = SITE_ORIGIN + '/embed/' + roomId;
                 if (navigator.share) {
                   navigator.share({ title: 'SeeWhy LIVE', url: url }).catch(function() {});
                 } else {
@@ -431,6 +515,8 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
             </button>
           </div>
         </div>
+
+        <WatchLinkCard roomId={roomId} />
 
         <div style={{ marginBottom: '4px' }}>
           <h3

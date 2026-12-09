@@ -1816,6 +1816,9 @@ router.post('/rtmp/authorize', async function(req, res) {
     var verdict = await ingestAuth.decide(req.body, async function(streamId) {
       var result = await db.query('SELECT stream_key FROM streams WHERE id = $1', [streamId]);
       return result.rowCount ? result.rows[0].stream_key : null;
+    }, {
+      isGated: req.app.locals.isRoomGated,
+      readTokenOk: function(id, t) { return !!(req.app.locals.embedTokenOk && req.app.locals.embedTokenOk(id, t)); }
     });
     if (!verdict.allow) {
       logger.warn('[rtmp/authorize] denied', { reason: verdict.reason, streamId: verdict.streamId, action: req.body && req.body.action, protocol: req.body && req.body.protocol });

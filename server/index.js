@@ -565,7 +565,9 @@ app.use(rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   validate: { xForwardedForHeader: false },
-  skip: function(req) { return req.path === '/api/health' || req.path.startsWith('/socket.io'); }
+  // /api/hls/authorize is nginx's auth_request subrequest: every viewer's
+  // playlist and segment fetch arrives from 127.0.0.1.
+  skip: function(req) { return req.path === '/api/health' || req.path === '/api/hls/authorize' || req.path.startsWith('/socket.io'); }
 }));
 
 /* AI endpoint — tighter limit to protect Anthropic API key costs */
@@ -3764,10 +3766,10 @@ var whip = require('./lib/whip').create({
   },
   authorizeWatch: function(roomId, key) {
     if (!rooms.has(roomId)) return { ok: false, status: 404, error: 'room is not live' };
-    var gated = roomPrivateMap.has(roomId) || subOnlyRooms.has(roomId) ||
-      (roomPaywallMap.has(roomId) && (roomPaywallMap.get(roomId) || {}).amountCents > 0);
-    if (!gated) return { ok: true };
-    // Gated rooms: only the host's own ingest key (e.g. a confidence monitor).
+    if (!_isRoomGated(roomId)) return { ok: true };
+    // Gated rooms: a signed embed (audience) token, or the host's own ingest
+    // key (e.g. a confidence monitor).
+    if (key && _embedTokenOk(roomId, key)) return { ok: true };
     if (key && _whipKeyOwner(key) === _whipHostOf(roomId)) return { ok: true };
     return { ok: false, status: 403, error: 'this room is private, paid or subscribers-only: watch it in the SeeWhy app' };
   },
@@ -3877,6 +3879,154 @@ app.get('/api/active-rooms', function(req, res) {
     }
   });
   res.json({ rooms: rooms_out });
+});
+
+// ─── Embeddable player (see docs/EMBED.md) ────────────────────────────────
+// Outsiders watch in an <iframe src="/embed/<roomId>?t=<token>">. Public rooms
+// need no token; private, paid and subscribers-only rooms need a signed
+// audience token the host mints here. The same token unlocks WHEP and HLS.
+var audienceToken = require('./lib/audienceToken');
+var _embedSecret = process.env.EMBED_TOKEN_SECRET || process.env.JWT_SECRET || '';
+var _embedTok = _embedSecret ? audienceToken.create(_embedSecret) : null;
+db.exec('CREATE TABLE IF NOT EXISTS embed_revocations (room_id TEXT PRIMARY KEY, not_before INTEGER NOT NULL)');
+var ROOM_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+var EMBED_HLS_DIR = process.env.HLS_DIR || '/var/www/html/hls';
+function _isRoomGated(roomId) {
+  return roomPrivateMap.has(roomId) || subOnlyRooms.has(roomId) ||
+    (roomPaywallMap.has(roomId) && (roomPaywallMap.get(roomId) || {}).amountCents > 0);
+}
+function _embedNotBefore(roomId) {
+  var row = db.prepare('SELECT not_before FROM embed_revocations WHERE room_id = ?').get(roomId);
+  return row ? row.not_before : 0;
+}
+// → token payload, or null.
+function _embedTokenOk(roomId, token) {
+  if (!_embedTok || !audienceToken.looksLikeToken(token)) return null;
+  return _embedTok.verify(token, roomId, { notBefore: _embedNotBefore(roomId) });
+}
+// A signed-in user may watch a gated room's HLS while they are in the room
+// (they passed the room's join checks) or when they host it.
+function _jwtUserId(req) {
+  var m = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ''));
+  if (!m || !process.env.JWT_SECRET || audienceToken.looksLikeToken(m[1])) return null;
+  try {
+    var d = jwt.verify(m[1], process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    return d.userId || d.sub || d.id || null;
+  } catch (e) { return null; }
+}
+function _userMayWatch(roomId, userId) {
+  if (!userId) return false;
+  if (_whipHostOf(roomId) === userId) return true;
+  var room = rooms.get(roomId);
+  var socks = room && room.userSockets && room.userSockets.get(userId);
+  return !!(socks && socks.size);
+}
+function _embedTokenFrom(req) {
+  var t = req.get('x-embed-token') || (req.query && req.query.t) || '';
+  if (!t) {
+    var m = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ''));
+    if (m && audienceToken.looksLikeToken(m[1])) t = m[1];
+  }
+  return String(t);
+}
+
+// Host: mint a link. Body { roomId, hours?: 1..720, origin?: "https://site" }.
+app.post('/api/embed/token', requireAuth, function(req, res) {
+  var b = req.body || {};
+  var roomId = String(b.roomId || '');
+  var userId = req.user.userId || req.user.id;
+  if (!ROOM_ID_RE.test(roomId) || _whipHostOf(roomId) !== userId) return res.status(403).json({ error: 'forbidden' });
+  if (!_embedTok) return res.status(503).json({ error: 'embed tokens are not configured (EMBED_TOKEN_SECRET)' });
+  var hours = Math.min(720, Math.max(1, parseInt(b.hours, 10) || 24));
+  var origin = null;
+  if (b.origin) {
+    origin = audienceToken.normOrigin(b.origin);
+    if (!origin) return res.status(400).json({ error: 'origin must look like https://example.com' });
+  }
+  // A token minted in the same second as a revoke must still work.
+  var now = Math.max(Date.now(), _embedNotBefore(roomId) * 1000);
+  var out = _embedTok.sign(roomId, { ttlSeconds: hours * 3600, origin: origin, now: now });
+  var base = req.protocol + '://' + req.get('host');
+  res.json({
+    token: out.token,
+    expiresAt: out.payload.exp * 1000,
+    origin: origin,
+    embedPath: '/embed/' + roomId + '?t=' + out.token,
+    embedUrl: base + '/embed/' + roomId + '?t=' + out.token
+  });
+});
+// Host: revoke every link minted for the room so far.
+app.post('/api/embed/revoke', requireAuth, function(req, res) {
+  var roomId = String((req.body || {}).roomId || '');
+  var userId = req.user.userId || req.user.id;
+  if (!ROOM_ID_RE.test(roomId) || _whipHostOf(roomId) !== userId) return res.status(403).json({ error: 'forbidden' });
+  var nb = Math.floor(Date.now() / 1000) + 1;
+  db.prepare('INSERT INTO embed_revocations (room_id, not_before) VALUES (?, ?) ON CONFLICT(room_id) DO UPDATE SET not_before = excluded.not_before').run(roomId, nb);
+  res.json({ ok: true, revokedBefore: nb * 1000 });
+});
+// Player: what to play. A gated room without a valid token says only that.
+app.get('/api/embed/info/:roomId', function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).json({ error: 'bad room id' });
+  res.set('Cache-Control', 'no-store');
+  var tok = _embedTokenFrom(req);
+  var p = tok ? _embedTokenOk(roomId, tok) : null;
+  if (tok && !p) return res.status(403).json({ ok: false, reason: 'token', message: 'This link has expired or was revoked.' });
+  if (_isRoomGated(roomId) && !p && !_userMayWatch(roomId, _jwtUserId(req))) {
+    return res.status(403).json({ ok: false, reason: 'gated', message: 'This stream is private, paid or for subscribers. Ask the host for a watch link.' });
+  }
+  var room = rooms.get(roomId);
+  var live = !!(room && (room.isLive || (room.whipFeeds && room.whipFeeds.size)));
+  // RTMP-only streams (OBS → MediaMTX) have no socket room: a fresh playlist means live.
+  var hlsFresh = false;
+  try { hlsFresh = Date.now() - fs.statSync(path.join(EMBED_HLS_DIR, 'live', roomId, 'index.m3u8')).mtimeMs < 15000; } catch (e) {}
+  res.json({
+    ok: true,
+    live: live || hlsFresh,
+    title: live ? String(room.streamTitle || 'Live').slice(0, 120) : null,
+    whepReady: live,
+    hls: '/hls/live/' + roomId + '/index.m3u8',
+    whep: '/api/whep/' + roomId,
+    origin: p && p.o ? p.o : null,
+    expiresAt: p ? p.exp * 1000 : null
+  });
+});
+// nginx auth_request for /hls/ (nginx/nginx.conf). 204 = serve, 403 = refuse.
+// X-Original-URI is the viewer's request: /hls/live/<roomId>/..., the legacy
+// /hls/<roomId>/... or /hls/<roomId>.m3u8.
+app.get('/api/hls/authorize', function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  var uri = String(req.get('x-original-uri') || '');
+  var m = /^\/hls\/(?:live\/)?([A-Za-z0-9_-]{1,64})(?:[\/.?]|$)/.exec(uri);
+  if (!m) return res.status(403).end();
+  var roomId = m[1];
+  if (!_isRoomGated(roomId)) return res.status(204).end();
+  var tok = req.get('x-embed-token') || '';
+  if (!tok) { var q = /[?&]t=([A-Za-z0-9._-]+)/.exec(uri); if (q) tok = q[1]; }
+  if (tok && _embedTokenOk(roomId, tok)) return res.status(204).end();
+  if (_userMayWatch(roomId, _jwtUserId(req))) return res.status(204).end();
+  return res.status(403).end();
+});
+app.locals.isRoomGated = _isRoomGated;
+app.locals.embedTokenOk = _embedTokenOk;
+
+// The player page (frontend/embed.html → dist/embed.html). It may be framed by
+// any site, or only by the site a token is bound to.
+var EMBED_HTML = path.join(__dirname, '..', 'frontend', 'dist', 'embed.html');
+app.get('/embed/:roomId', function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).type('text/plain').send('bad room id');
+  if (!fs.existsSync(EMBED_HTML)) return res.status(503).type('text/plain').send('player not built');
+  var p = req.query.t ? _embedTokenOk(roomId, String(req.query.t)) : null;
+  var ancestors = p && p.o ? p.o : '*';
+  res.removeHeader('X-Frame-Options');
+  res.set('Content-Security-Policy',
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+    "media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; " +
+    'frame-ancestors ' + ancestors);
+  res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.set('Cache-Control', 'no-cache');
+  res.sendFile(EMBED_HTML);
 });
 
 // ─── New API routes (analytics, search, moderation, aura, payments) ──────

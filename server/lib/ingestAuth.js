@@ -47,10 +47,23 @@ function parseRequest(body) {
 }
 
 // lookupKey(streamId) → Promise<string|null> (the stream's stream_key)
+// opts.isGated(streamId) → bool: the room is private, paid or subscribers-only.
+// opts.readTokenOk(streamId, token) → bool: a signed embed token (?t=).
 // Resolves { allow: bool, reason: string, streamId }.
-async function decide(body, lookupKey) {
+async function decide(body, lookupKey, opts) {
+  opts = opts || {};
   var r = parseRequest(body);
-  if (OPEN_ACTIONS[r.action]) return { allow: true, reason: 'read', streamId: r.streamId };
+  if (OPEN_ACTIONS[r.action]) {
+    // Local readers (the HLS muxer's own server, Guest Destinations relays)
+    // always; remote players only for rooms that are not gated, or with a token.
+    if (isLoopback(r.ip) || !r.streamId || !opts.isGated || !opts.isGated(r.streamId)) {
+      return { allow: true, reason: 'read', streamId: r.streamId };
+    }
+    var t = '';
+    try { t = new URLSearchParams(String((body || {}).query || '')).get('t') || ''; } catch (e) { t = ''; }
+    if (t && opts.readTokenOk && opts.readTokenOk(r.streamId, t)) return { allow: true, reason: 'read-token', streamId: r.streamId };
+    return { allow: false, reason: 'gated-read', streamId: r.streamId };
+  }
   if (LOCAL_ONLY_ACTIONS[r.action]) {
     return isLoopback(r.ip)
       ? { allow: true, reason: 'local-' + r.action, streamId: null }
