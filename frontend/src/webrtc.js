@@ -19,6 +19,7 @@ class SeeWhyRTC {
     this.sendTransport = null;
     this.recvTransport = null;
     this.producers = {};
+    this.programProducers = {};   // Phase 3: host stage composite → RTMP bridge
     this.consumers = {};
     this.listeners = {};
     this.statsInterval = null;
@@ -69,6 +70,8 @@ class SeeWhyRTC {
       if (_ap && _ap.track) _savedTracks.audio = _ap.track;
       if (_vp || _ap) this._emit('beforeReconnect', _savedTracks);
       Object.values(this.producers).forEach(function(p) { p.close(); });
+      Object.values(this.programProducers).forEach(function(p) { try { p.close(); } catch (e) {} });
+      this.programProducers = {};
       Object.values(this.consumers).forEach(function(c) { c.close(); });
       // Tell the server to free the old server-side transports (ports/resources) before
       // creating new ones — only needed on same-socket reconnect; a full socket disconnect
@@ -518,6 +521,54 @@ class SeeWhyRTC {
     }
   }
 
+  // Program feed (Phase 3): the host's stage composite. Not a stage tile —
+  // the server routes it only to the RTMP bridge (platforms + guest channels).
+  async produceProgram(videoTrack, audioTrack) {
+    if (!this.sendTransport) throw new Error('Send transport not initialized');
+    this.stopProgram();
+    var made = {};
+    try {
+      if (videoTrack) {
+        made.video = await this.sendTransport.produce({
+          track: videoTrack,
+          encodings: [{ maxBitrate: 2500000, maxFramerate: 30 }],
+          codecOptions: { videoGoogleStartBitrate: 1500 },
+          appData: { source: 'program' }
+        });
+      }
+      if (audioTrack) {
+        made.audio = await this.sendTransport.produce({
+          track: audioTrack,
+          codecOptions: { opusStereo: true, opusDtx: false, opusFec: true, opusMaxPlaybackRate: 48000, opusMaxAverageBitrate: 128000 },
+          appData: { source: 'program' }
+        });
+      }
+    } catch (err) {
+      this.programProducers = made;
+      this.stopProgram();
+      throw err;
+    }
+    this.programProducers = made;
+    return { video: made.video ? made.video.id : null, audio: made.audio ? made.audio.id : null };
+  }
+
+  hasProgram() {
+    var v = this.programProducers.video;
+    return !!(v && !v.closed);
+  }
+
+  stopProgram() {
+    var self = this;
+    Object.keys(this.programProducers).forEach(function(kind) {
+      var p = self.programProducers[kind];
+      if (!p) return;
+      var id = p.id;
+      try { p.close(); } catch (e) {}
+      if (self.socket && id) self.socket.emit('producer-closed', { producerId: id });
+    });
+    this.programProducers = {};
+  }
+
   closeProducer(kind) {
     if (!this.producers[kind]) return;
     var producerId = this.producers[kind].id;
@@ -541,6 +592,8 @@ class SeeWhyRTC {
     }
     if (this.statsInterval) { clearInterval(this.statsInterval); this.statsInterval = null; }
     Object.values(this.producers).forEach(function(p) { return p.close(); });
+    Object.values(this.programProducers).forEach(function(p) { try { p.close(); } catch (e) {} });
+    this.programProducers = {};
     Object.values(this.consumers).forEach(function(c) { return c.close(); });
     if (this.sendTransport) { this.sendTransport.close(); this.sendTransport = null; }
     if (this.recvTransport) { this.recvTransport.close(); this.recvTransport = null; }

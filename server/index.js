@@ -861,6 +861,82 @@ var statePatchThrottle = new Map();   // socketId → last patch ts
 var pairClaimLimit     = new Map();   // ip → { n, since }
 var _rosterTimers      = new Map();   // roomId → pending coalesced broadcast
 
+// ── Phase 3: Guest Destinations (co-streaming) + program feed ─────────────
+var HOST_ROLES = { host: 1, owner: 1, admin: 1, cohost: 1 };
+var guestFanout = require('./lib/guestFanout').create({
+  spawn: function(cmd, args) { return require('child_process').spawn(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'] }); },
+  db: db,
+  logger: logger,
+  inputUrl: function(roomId) { return 'rtmp://127.0.0.1:1935/live/' + roomId; },
+  onUpdate: function(roomId, userId) { emitCoStream(roomId, userId); }
+});
+var costreamThrottle = new Map();      // socketId → last start ts
+// Dev/E2E only: let a custom destination point at a local RTMP server.
+var COSTREAM_TEST_HOSTS = process.env.NODE_ENV === 'production' ? [] :
+  String(process.env.COSTREAM_ALLOW_HOSTS || '').split(',').map(function(h) { return h.trim(); }).filter(Boolean);
+var _bridgeRefreshTimers = new Map();  // roomId → debounce timer
+
+function emitCoStream(roomId, userId) {
+  var all = guestFanout.list(roomId);
+  if (userId) {
+    io.to('user:' + userId).emit('costream:update', { roomId: roomId, sessions: all.filter(function(x) { return x.userId === userId; }) });
+  }
+  io.sockets.sockets.forEach(function(s) {
+    if (s.data.roomId === roomId && HOST_ROLES[s.data.role]) s.emit('costream:room', { roomId: roomId, sessions: all });
+  });
+}
+
+// Program feed = the host browser's composite of the whole stage (video grid
+// + mixed audio), produced with appData.source 'program'. The RTMP bridge
+// prefers it over the host's camera so platform fanouts AND every guest's
+// destinations carry the full show.
+function pickBridgeProducers(roomId, hostGuestId) {
+  var all = mediasoup.getRoomProducers(roomId);
+  // Only the broadcasting host's own composite counts (a co-host can't hijack it).
+  var prog = all.filter(function(p) { return p.appData && p.appData.source === 'program' && p.guestId === hostGuestId; });
+  var pv = prog.filter(function(p) { return p.kind === 'video'; })[0];
+  var pa = prog.filter(function(p) { return p.kind === 'audio'; })[0];
+  if (pv) return { audio: pa ? pa.producerId : null, video: pv.producerId, source: 'program' };
+  var cam = all.filter(function(p) { return p.guestId === hostGuestId && !(p.appData && p.appData.source === 'program'); });
+  var camV = cam.filter(function(p) { return p.kind === 'video'; });
+  var cv = camV.filter(function(p) { return !(p.appData && p.appData.source === 'screen'); })[0] || camV[0];
+  var ca = cam.filter(function(p) { return p.kind === 'audio'; })[0];
+  if (!cv && !ca) return null;
+  return { audio: ca ? ca.producerId : null, video: cv ? cv.producerId : null, source: 'camera' };
+}
+
+function refreshBridge(roomId) {
+  if (_bridgeRefreshTimers.has(roomId)) clearTimeout(_bridgeRefreshTimers.get(roomId));
+  _bridgeRefreshTimers.set(roomId, setTimeout(function() {
+    _bridgeRefreshTimers.delete(roomId);
+    var room = rooms.get(roomId);
+    if (!room || !room.isLive) return;
+    var want = pickBridgeProducers(roomId, room.hostGuestId || room.hostUserId);
+    var cur = bridge.getProducerIds(roomId);
+    if (want && cur && cur.audio === want.audio && cur.video === want.video) return;
+    bridge.stopBridge(roomId).then(function() {
+      if (!want || !rooms.has(roomId)) return;
+      return bridge.startBridge(roomId, { audio: want.audio, video: want.video }).then(function() {
+        room.programSource = want.source;
+        io.sockets.sockets.forEach(function(s) {
+          if (s.data.roomId === roomId && HOST_ROLES[s.data.role]) s.emit('program-feed', { source: want.source });
+        });
+      });
+    }).catch(function(err) { logger.error('[program] bridge refresh failed: ' + err.message); });
+  }, 800));
+}
+
+// Host media changed (re-publish, close, disconnect): re-point the bridge.
+// Cheap when nothing changed — refreshBridge compares producer ids first.
+function maybeRefreshForHost(roomId, guestId) {
+  var room = roomId ? rooms.get(roomId) : null;
+  if (room && room.isLive && guestId && guestId === (room.hostGuestId || room.hostUserId)) refreshBridge(roomId);
+}
+
+function withoutProgram(list) {
+  return list.filter(function(p) { return !(p.appData && p.appData.source === 'program'); });
+}
+
 function scheduleRoster(roomId) {
   if (!roomId || _rosterTimers.has(roomId)) return;
   _rosterTimers.set(roomId, setTimeout(function() {
@@ -914,6 +990,7 @@ function applyLegacyState(roomId, key, value, socket) {
       io.to(roomId).emit('spotlight-end');
     }
   }
+  if (key === 'coStream' && value === false) guestFanout.stopRoom(roomId, 'turned off by host');
   // 'layout' has no legacy event: clients read it from state:changed.
 }
 // Close every producer a user has in a room (used when they leave the stage).
@@ -3688,7 +3765,7 @@ io.on('connection', function(socket) {
           if (!socket.data.ownedTransportIds) socket.data.ownedTransportIds = [];
           socket.data.ownedTransportIds.push(sendTransport.params.id, recvTransport.params.id);
 
-          var existingProducers = mediasoup.getRoomProducers(roomId);
+          var existingProducers = withoutProgram(mediasoup.getRoomProducers(roomId));
           var routerCaps = mediasoup.getRouterRtpCapabilities(roomId);
 
           // Build deduplicated roster
@@ -3753,7 +3830,7 @@ io.on('connection', function(socket) {
         .then(function() {
           if (!socket.connected) return;
           var routerCaps = mediasoup.getRouterRtpCapabilities(roomId);
-          var existingProducers = mediasoup.getRoomProducers(roomId);
+          var existingProducers = withoutProgram(mediasoup.getRoomProducers(roomId));
           var viewerAck = { joined: true, routerRtpCapabilities: routerCaps, existingProducers: existingProducers };
           // Send active watch party state so late-joiners auto-sync.
           // Add elapsed drift for playing sessions so the position is current.
@@ -3869,6 +3946,107 @@ io.on('connection', function(socket) {
       return out.slice(0, 100);
     };
     ack({ ok: true, hands: toList(roomRaisedHands.get(roomId)), requests: toList(pendingJoinRequests.get(roomId)) });
+  });
+
+  // ── Phase 3: Guest Destinations (co-streaming) ───────────────────────
+  socket.on('costream:list', function(_data, ack) {
+    if (typeof ack !== 'function') return;
+    var roomId = socket.data.roomId;
+    if (!roomId) return ack({ ok: false, error: 'not-in-room' });
+    var room = rooms.get(roomId);
+    var uid = String(socket.data.userId || '');
+    var saved = [];
+    if (stageQueue.isUserId(uid)) {
+      try {
+        saved = vault.listGuestKeyMeta(uid)
+          .filter(function(k) { return k.destId.indexOf('costream:') === 0; })
+          .map(function(k) { return k.destId.slice(9); });
+      } catch (e) { saved = []; }
+    }
+    var cs = roomState.get(roomId, 'coStream').value;
+    ack({
+      ok: true,
+      live: !!(room && room.isLive),
+      programFeed: bridge.isBridged(roomId),
+      programSource: room ? (room.programSource || null) : null,
+      allowed: cs !== false,
+      saved: saved,
+      sessions: HOST_ROLES[socket.data.role] ? guestFanout.list(roomId) : guestFanout.list(roomId, uid),
+      limits: { perGuest: guestFanout.MAX_PER_GUEST, perRoom: guestFanout.MAX_PER_ROOM }
+    });
+  });
+
+  socket.on('costream:start', async function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    var uid = String(socket.data.userId || '');
+    if (!roomId) return done({ ok: false, error: 'not-in-room' });
+    if (!stageQueue.isUserId(uid)) return done({ ok: false, error: 'sign-in-required' });
+    var room = rooms.get(roomId);
+    if (!room || !room.isLive) return done({ ok: false, error: 'not-live' });
+    if (!HOST_ROLES[socket.data.role] && !stageQueue.isOnStage(room, uid)) return done({ ok: false, error: 'not-on-stage' });
+    if (roomState.get(roomId, 'coStream').value === false) return done({ ok: false, error: 'disabled-by-host' });
+    if (!bridge.isBridged(roomId)) return done({ ok: false, error: 'no-program-feed' });
+    var now = Date.now();
+    if (now - (costreamThrottle.get(socket.id) || 0) < 3000) return done({ ok: false, error: 'rate' });
+    costreamThrottle.set(socket.id, now);
+
+    var list = data && Array.isArray(data.destinations) ? data.destinations.slice(0, guestFanout.MAX_PER_GUEST) : [];
+    var resolved = [];
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i] || {};
+      var platform = String(d.platform || '');
+      var dest = { platform: platform, streamKey: d.streamKey, rtmpUrl: d.rtmpUrl };
+      var vaultId = 'costream:' + platform;
+      if (d.useSaved) {
+        var stored = null;
+        try { stored = vault.getDecryptedKey(uid, vaultId); } catch (e) { stored = null; }
+        if (!stored) return done({ ok: false, error: 'no-saved-key', platform: platform });
+        if (platform === 'custom') {
+          try { var sj = JSON.parse(stored); dest.rtmpUrl = sj.url; dest.streamKey = sj.key; } catch (e) { return done({ ok: false, error: 'no-saved-key', platform: platform }); }
+        } else {
+          dest.streamKey = stored;
+        }
+      }
+      var r = guestFanout.resolveDest(dest, { allowHosts: COSTREAM_TEST_HOSTS });
+      if (!r.ok) return done({ ok: false, error: r.error, platform: platform });
+      if (r.host && COSTREAM_TEST_HOSTS.indexOf(r.host) === -1) {
+        try {
+          // Every address the name resolves to must be public (no SSRF into the VPS).
+          var addrs = await require('dns').promises.lookup(r.host, { all: true });
+          var priv = !addrs.length || addrs.some(function(a) { return a.family === 6 ? /^(::|::1|::ffff:|f[cd][0-9a-f]{2}:|fe80:)/i.test(a.address) : require('./lib/guestFanout').PRIVATE_RE.test(a.address); });
+          if (priv) return done({ ok: false, error: 'bad-url', platform: platform });
+        } catch (e) { return done({ ok: false, error: 'bad-url', platform: platform }); }
+      }
+      if (d.remember && !d.useSaved) {
+        try { vault.saveKey(uid, vaultId, platform === 'custom' ? JSON.stringify({ url: dest.rtmpUrl, key: dest.streamKey }) : String(dest.streamKey)); }
+        catch (e) { logger.warn('[costream] could not save key to vault: ' + e.message); }
+      }
+      resolved.push({ platform: platform, url: r.url, label: r.label });
+    }
+    // Room may have ended while we awaited DNS.
+    if (!rooms.has(roomId) || !rooms.get(roomId).isLive) return done({ ok: false, error: 'not-live' });
+    done(guestFanout.start(roomId, uid, socket.data.username, resolved));
+  });
+
+  socket.on('costream:stop', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId) return done({ ok: false, error: 'not-in-room' });
+    var uid = String(socket.data.userId || '');
+    // Hosts may stop anyone's co-stream (e.g. a guest misbehaving).
+    var target = data && data.userId && HOST_ROLES[socket.data.role] ? String(data.userId) : uid;
+    var id = data && typeof data.id === 'string' ? data.id : null;
+    done({ ok: true, stopped: guestFanout.stop(roomId, target, id, target === uid ? 'stopped' : 'stopped by host') });
+  });
+
+  socket.on('costream:forget', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var uid = String(socket.data.userId || '');
+    var platform = String((data && data.platform) || '');
+    if (!stageQueue.isUserId(uid) || !guestFanout.PLATFORMS[platform]) return done({ ok: false });
+    try { vault.deleteKey(uid, 'costream:' + platform); } catch (e) {}
+    done({ ok: true });
   });
 
   // ── Phase 2: TV / big-screen pairing codes ────────────────────────────
@@ -4026,6 +4204,8 @@ io.on('connection', function(socket) {
     // Sanitize appData — only allow known safe fields
     var rawAppData = data.appData && typeof data.appData === 'object' ? data.appData : {};
     var safeAppData = rawAppData.source === 'screen' ? { source: 'screen' } : {};
+    var _isProgram = rawAppData.source === 'program' && HOST_ROLES[socket.data.role];
+    if (_isProgram) safeAppData = { source: 'program' };
 
     mediasoup.createProducer(transportId, rtpParameters, kind, guestId, safeAppData)
       .then(function(result) {
@@ -4036,6 +4216,14 @@ io.on('connection', function(socket) {
         if (!socket.data.ownedProducerIds) socket.data.ownedProducerIds = [];
         socket.data.ownedProducerIds.push(producerId);
 
+        // The program composite is for the RTMP bridge only: never a tile.
+        if (_isProgram) {
+          if (roomId) refreshBridge(roomId);
+          if (ack) ack({ producerId: producerId });
+          return;
+        }
+
+        maybeRefreshForHost(roomId, guestId);
         // Notify everyone in the room about the new producer
         if (roomId) {
           io.to(roomId).emit('new-producer', {
@@ -4071,6 +4259,13 @@ io.on('connection', function(socket) {
       return;
     }
 
+    // The program composite only feeds the RTMP bridge — never a client.
+    var _cInfo = mediasoup.getProducerInfo(producerId);
+    if (_cInfo && _cInfo.appData && _cInfo.appData.source === 'program') {
+      if (ack) ack({ error: 'forbidden' });
+      return;
+    }
+
     mediasoup.createConsumer(roomId, transportId, producerId, rtpCapabilities)
       .then(function(result) {
         if (result.consumer && result.consumer.kind === 'video') {
@@ -4098,9 +4293,13 @@ io.on('connection', function(socket) {
     if (!producerId) return;
     if (producerOwners.get(producerId) !== socket.data.guestId) return;
 
+    var _pcInfo = mediasoup.getProducerInfo ? (mediasoup.getProducerInfo(producerId) || {}) : {};
+    var _pcProgram = _pcInfo.appData && _pcInfo.appData.source === 'program';
     producerOwners.delete(producerId);
     mediasoup.closeProducer(producerId);
 
+    if (_pcProgram) { if (roomId) refreshBridge(roomId); return; }
+    maybeRefreshForHost(roomId, socket.data.guestId);
     if (roomId) {
       io.to(roomId).emit('producer-closed', { producerId: producerId });
     }
@@ -4267,6 +4466,7 @@ io.on('connection', function(socket) {
     var room = rooms.get(roomId);
     // Off stage for real: back to viewer, camera and mic closed.
     if (room) stageQueue.demote({ io: io, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: _stageCloseProducers }, roomId, room, guestId);
+    guestFanout.stop(roomId, guestId, null, 'removed from stage');
     io.to(roomId).emit('stage-remove', { guestId: guestId });
   });
 
@@ -6825,16 +7025,12 @@ io.on('connection', function(socket) {
 
     if (!wasAlreadyLive) {
       try {
-        var _hostProducers = mediasoup.getRoomProducers(roomId).filter(function(p) {
-          return p.guestId === socket.data.guestId;
-        });
-        var _audioProducer = _hostProducers.find ? _hostProducers.find(function(p) { return p.kind === 'audio'; }) : null;
-        var _videoProducer = _hostProducers.find ? _hostProducers.find(function(p) { return p.kind === 'video'; }) : null;
-        if (_audioProducer || _videoProducer) {
-          await bridge.startBridge(roomId, {
-            audio: _audioProducer ? _audioProducer.producerId : null,
-            video: _videoProducer ? _videoProducer.producerId : null
-          });
+        room.hostGuestId = socket.data.guestId;
+        var _glPick = pickBridgeProducers(roomId, socket.data.guestId);
+        logger.info('[go-live] bridge source', { roomId: roomId, source: _glPick ? _glPick.source : 'none' });
+        if (_glPick) {
+          await bridge.startBridge(roomId, { audio: _glPick.audio, video: _glPick.video });
+          room.programSource = _glPick.source;
         }
       } catch (bridgeErr) {
         logger.error('[go-live] mediasoup->RTMP bridge failed: ' + bridgeErr.message);
@@ -7521,6 +7717,7 @@ io.on('connection', function(socket) {
     } catch (err) {
       logger.error('[end-broadcast] stopFanout error: ' + err.message);
     }
+    guestFanout.stopRoom(roomId, 'broadcast ended');
 
     bridge.stopBridge(roomId).catch(function(err) {
       logger.error('[end-broadcast] stopBridge error: ' + err.message);
@@ -8064,6 +8261,8 @@ io.on('connection', function(socket) {
 
     var _dcUserId = socket.data.userId;
     var _isLastDevice = removeUserSocket(room, _dcUserId, socket.id);
+    if (_isLastDevice && _dcUserId) guestFanout.stop(roomId, String(_dcUserId), null, 'left the room');
+    costreamThrottle.delete(socket.id);
 
     // Clean up audio stage presence — only when the user's last device disconnects
     // so closing one tab doesn't evict a user who still has other tabs open.
@@ -8159,10 +8358,13 @@ io.on('connection', function(socket) {
     // the same user, killing a multi-device stream when one device disconnects.
     if (socket.data.ownedProducerIds) {
       socket.data.ownedProducerIds.forEach(function(producerId) {
+        var _dcInfo = mediasoup.getProducerInfo(producerId) || {};
         mediasoup.closeProducer(producerId);
+        if (_dcInfo.appData && _dcInfo.appData.source === 'program') return;
         io.to(roomId).emit('producer-closed', { producerId: producerId });
       });
       socket.data.ownedProducerIds = null;
+      maybeRefreshForHost(roomId, socket.data.guestId);
     }
 
     var viewerCount = getViewerCount(room);
@@ -8418,6 +8620,7 @@ process.on('SIGTERM', function() {
       bridge.stopBridge(roomId).catch(function(err) {
         logger.error('[shutdown] stopBridge error for ' + roomId + ': ' + err.message);
       });
+      guestFanout.stopRoom(roomId, 'server restart');
       mediasoup.cleanupRoom(roomId);
     });
 

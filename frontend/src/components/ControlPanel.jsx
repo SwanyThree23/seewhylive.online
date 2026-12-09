@@ -17,7 +17,7 @@ var RED = '#FF1A3C';
 var GREEN = '#6DBF7E';
 var HOST_ROLES = { host: 1, cohost: 1, owner: 1, admin: 1 };
 var LAYOUTS = [{ id: 'grid', label: 'GRID' }, { id: 'featured', label: 'FEATURED' }, { id: 'split', label: 'SPLIT' }];
-var KEY_LABEL = { chyron: 'lower third', ticker: 'ticker', brb: 'BRB', layout: 'layout', pinned: 'pin', stageLocked: 'stage lock', goal: 'goal' };
+var KEY_LABEL = { chyron: 'lower third', ticker: 'ticker', brb: 'BRB', layout: 'layout', pinned: 'pin', stageLocked: 'stage lock', goal: 'goal', coStream: 'co-streaming' };
 
 var label = { fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: 1.5 };
 var card = { background: CARD, border: '1px solid ' + BORDER, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 };
@@ -170,6 +170,7 @@ export default function ControlPanel({ socket, role, userId, username, isLive, v
   var tickerLive = val('ticker');
   var brbOn = !!val('brb');
   var locked = val('stageLocked') === true;
+  var coStreamOn = val('coStream') !== false;
   var layout = val('layout') || 'grid';
   var pinned = val('pinned');
   var onStage = (guests || []).filter(function(g) { var gid = g.guestId || g.userId; return gid && g.role !== 'viewer'; });
@@ -273,6 +274,7 @@ export default function ControlPanel({ socket, role, userId, username, isLive, v
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 6 }}>
               <button type="button" aria-pressed={brbOn} style={btn(null, brbOn)} onClick={function() { apply('brb', brbOn ? null : { msg: 'Be right back' }); }}>{brbOn ? '⏸ END BRB' : '⏸ BRB'}</button>
               <button type="button" aria-pressed={locked} style={btn(null, locked)} onClick={function() { apply('stageLocked', !locked); }}>{locked ? '🔒 LOCKED' : '🔓 OPEN STAGE'}</button>
+              <button type="button" data-testid="control-costream" aria-pressed={coStreamOn} style={btn(null, coStreamOn)} onClick={function() { apply('coStream', !coStreamOn); }}>{coStreamOn ? '📡 CO-STREAM ON' : '📡 CO-STREAM OFF'}</button>
               <button type="button" style={btn()} onClick={function() { if (socket) socket.emit('mute-all'); }}>🔇 MUTE ALL</button>
               <button type="button" style={btn()} onClick={function() { if (socket) socket.emit('unmute-all'); }}>🔊 UNMUTE ALL</button>
             </div>

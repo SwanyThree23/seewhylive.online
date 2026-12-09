@@ -7,8 +7,8 @@
  * fan-out pipeline (rtmp.js) the same way OBS/Streamlabs hosts already do.
  *
  * Approach (standard mediasoup FFmpeg-consumer pattern):
- *   1. Create a PlainTransport per room, consume the host's current audio
- *      and video producers into it over RTP (rtcpMux, comedia: false —
+ *   1. Create a PlainTransport per stream, consume the host's audio and
+ *      video producers into it over RTP (rtcpMux off, comedia: false —
  *      we tell mediasoup exactly where to send RTP instead of relying on
  *      the "learn remote endpoint from first packet" behavior, since the
  *      remote endpoint (FFmpeg) is local and known in advance).
@@ -89,6 +89,7 @@ function _cleanupBridgeResources(bridge) {
   try { if (bridge.transport)      bridge.transport.close();      } catch (e) {}
   try { if (bridge.videoTransport) bridge.videoTransport.close(); } catch (e) {}
   try { if (bridge.sdpPath)        fs.unlinkSync(bridge.sdpPath); } catch (e) {}
+  _releasePorts(bridge);
 }
 
 // ─── Core bridge control ─────────────────────────────────────────────────
@@ -99,6 +100,52 @@ function _cleanupBridgeResources(bridge) {
  * this room. Call this from the 'go-live' handler, before rtmp fan-out
  * is expected to see a live input.
  */
+// FFmpeg listens on RTP port P and RTCP port P+1 (rtcpMux off). Pick even
+// pairs outside mediasoup's worker range (40000-49999) and verify both bind.
+var dgram = require('dgram');
+var BRIDGE_PORT_MIN = 50000;
+var BRIDGE_PORT_MAX = 59998;
+var _reservedPorts = new Set();
+function _probeUdp(port) {
+  return new Promise(function(resolve) {
+    var sock = dgram.createSocket('udp4');
+    sock.once('error', function() { try { sock.close(); } catch (e) {} resolve(false); });
+    sock.bind(port, '127.0.0.1', function() { sock.close(function() { resolve(true); }); });
+  });
+}
+async function _freePortPair() {
+  for (var i = 0; i < 40; i++) {
+    var p = BRIDGE_PORT_MIN + 2 * Math.floor(Math.random() * ((BRIDGE_PORT_MAX - BRIDGE_PORT_MIN) / 2));
+    if (_reservedPorts.has(p)) continue;
+    if (await _probeUdp(p) && await _probeUdp(p + 1)) { _reservedPorts.add(p); return p; }
+  }
+  throw new Error('startBridge: no free UDP port pair for FFmpeg');
+}
+function _releasePorts(bridge) {
+  if (bridge && bridge.ports) bridge.ports.forEach(function(p) { _reservedPorts.delete(p); });
+}
+
+async function _plainConsumer(router, producerId, ffmpegPort) {
+  var transport = await router.createPlainTransport({
+    listenIp: { ip: '127.0.0.1', announcedIp: null },
+    rtcpMux: false,
+    comedia: false
+  });
+  try {
+    // mediasoup sends RTP to FFmpeg's port and RTCP to port+1.
+    await transport.connect({ ip: '127.0.0.1', port: ffmpegPort, rtcpPort: ffmpegPort + 1 });
+    var consumer = await transport.consume({
+      producerId: producerId,
+      rtpCapabilities: router.rtpCapabilities,
+      paused: true
+    });
+    return { transport: transport, consumer: consumer };
+  } catch (err) {
+    try { transport.close(); } catch (e) {}
+    throw err;
+  }
+}
+
 async function startBridge(roomId, producerIds) {
   if (!SAFE_ROOM_RE.test(roomId)) {
     throw new Error('startBridge: invalid roomId');
@@ -115,73 +162,63 @@ async function startBridge(roomId, producerIds) {
     throw new Error('startBridge: no router for room ' + roomId);
   }
 
-  var transport = await router.createPlainTransport({
-    listenIp: { ip: '127.0.0.1', announcedIp: null },
-    rtcpMux: true,
-    comedia: false // we're pushing to a known local FFmpeg process, not learning the endpoint
-  });
-
-  // FFmpeg will listen on these local UDP ports (rtcpMux: true -> one port per stream).
-  var audioPort = transport.tuple.localPort;
-  var videoPort = null;
-
+  var transport = null;       // audio
+  var videoTransport = null;
   var audioConsumer = null;
   var videoConsumer = null;
-  var videoTransport = null;
+  var audioPort = null;
+  var videoPort = null;
+  var ports = [];
 
   try {
     if (producerIds.audio) {
-      audioConsumer = await transport.consume({
-        producerId: producerIds.audio,
-        rtpCapabilities: router.rtpCapabilities,
-        paused: true
-      });
-      await transport.connect({ ip: '127.0.0.1', port: audioPort, rtcpPort: audioConsumer.rtpParameters.rtcp && audioConsumer.rtpParameters.rtcp.reducedSize ? audioPort : audioPort });
+      audioPort = await _freePortPair();
+      ports.push(audioPort);
+      var a = await _plainConsumer(router, producerIds.audio, audioPort);
+      transport = a.transport; audioConsumer = a.consumer;
     }
-
     if (producerIds.video) {
-      // Separate PlainTransport for video (each PlainTransport binds one
-      // local port pair) so audio and video can each get their own SDP m-line
-      // pointed at the correct port.
-      videoTransport = await router.createPlainTransport({
-        listenIp: { ip: '127.0.0.1', announcedIp: null },
-        rtcpMux: true,
-        comedia: false
-      });
-      videoPort = videoTransport.tuple.localPort;
-
-      videoConsumer = await videoTransport.consume({
-        producerId: producerIds.video,
-        rtpCapabilities: router.rtpCapabilities,
-        paused: true
-      });
-      await videoTransport.connect({ ip: '127.0.0.1', port: videoPort });
+      videoPort = await _freePortPair();
+      ports.push(videoPort);
+      var v = await _plainConsumer(router, producerIds.video, videoPort);
+      videoTransport = v.transport; videoConsumer = v.consumer;
     }
 
     var sdpDir = path.join(os.tmpdir(), 'seewhy-bridge');
     fs.mkdirSync(sdpDir, { recursive: true });
     var sdpPath = path.join(sdpDir, roomId + '.sdp');
-    fs.writeFileSync(sdpPath, buildSdp(audioConsumer, videoConsumer, audioPort, videoPort || audioPort));
+    fs.writeFileSync(sdpPath, buildSdp(audioConsumer, videoConsumer, audioPort, videoPort));
 
     // ?src=sfu tells the MediaMTX ready/done hooks this is the in-app feed.
-    var outputUrl = 'rtmp://localhost:1935/live/' + roomId + '?src=sfu';
+    var outputUrl = 'rtmp://127.0.0.1:1935/live/' + roomId + '?src=sfu';
 
     var ffmpegArgs = [
+      '-hide_banner', '-loglevel', 'warning',
       '-protocol_whitelist', 'file,udp,rtp',
-      '-loglevel', 'warning',
+      '-analyzeduration', '3000000', '-probesize', '5000000',
+      '-reorder_queue_size', '512',
       '-fflags', '+genpts',
-      '-i', sdpPath,
-      '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency',
-      '-c:a', 'aac', '-b:a', '128k',
-      '-f', 'flv',
-      outputUrl
+      '-i', sdpPath
     ];
+    // Platforms (YouTube, Twitch…) reject feeds without audio: add silence.
+    if (!audioConsumer) ffmpegArgs.push('-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000');
+    if (videoConsumer) {
+      ffmpegArgs.push('-map', '0:v:0',
+        '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-pix_fmt', 'yuv420p',
+        '-b:v', '2500k', '-maxrate', '2500k', '-bufsize', '5000k',
+        '-r', '30', '-g', '60', '-keyint_min', '60', '-sc_threshold', '0');
+    }
+    ffmpegArgs.push('-map', audioConsumer ? '0:a:0' : '1:a:0', '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2');
+    if (!audioConsumer) ffmpegArgs.push('-shortest');
+    ffmpegArgs.push('-f', 'flv', outputUrl);
 
-    var logDir = '/var/log/seewhy';
-    try { fs.mkdirSync(logDir, { recursive: true }); } catch (e) { /* best effort */ }
-    var logStream;
+    var logDir = process.env.BRIDGE_LOG_DIR || '/var/log/seewhy';
+    try { fs.mkdirSync(logDir, { recursive: true }); } catch (e) { logDir = os.tmpdir(); }
+    var logStream = null;
     try {
       logStream = fs.createWriteStream(path.join(logDir, 'bridge-' + roomId + '.log'), { flags: 'a' });
+      // An unwritable log must never crash the server (unhandled 'error').
+      logStream.on('error', function() {});
     } catch (e) {
       logStream = null;
     }
@@ -200,7 +237,8 @@ async function startBridge(roomId, producerIds) {
       ffmpegProcess: ffmpegProcess,
       sdpPath: sdpPath,
       restartCount: 0,
-      producerIds: producerIds
+      producerIds: producerIds,
+      ports: ports
     };
 
     ffmpegProcess.on('exit', function(code, signal) {
@@ -227,7 +265,16 @@ async function startBridge(roomId, producerIds) {
     // ports — mirrors mediasoup's documented ffmpeg-consumer demo pattern.
     setTimeout(function() {
       if (audioConsumer) audioConsumer.resume().catch(function() {});
-      if (videoConsumer) videoConsumer.resume().catch(function() {});
+      if (videoConsumer) {
+        videoConsumer.resume().then(function() {
+          // FFmpeg can't decode until a keyframe arrives: ask for a few.
+          [0, 1000, 3000, 6000].forEach(function(ms) {
+            setTimeout(function() {
+              if (bridges.get(roomId) === bridge && !videoConsumer.closed) videoConsumer.requestKeyFrame().catch(function() {});
+            }, ms);
+          });
+        }).catch(function() {});
+      }
     }, 1000);
 
     return bridge;
@@ -237,6 +284,7 @@ async function startBridge(roomId, producerIds) {
     try { if (videoConsumer) videoConsumer.close(); } catch (e) {}
     try { if (transport) transport.close(); } catch (e) {}
     try { if (videoTransport) videoTransport.close(); } catch (e) {}
+    ports.forEach(function(p) { _reservedPorts.delete(p); });
     throw err;
   }
 }
@@ -276,8 +324,15 @@ function isBridged(roomId) {
   return bridges.has(roomId);
 }
 
+// Producer ids the running bridge is consuming ({ audio, video }) or null.
+function getProducerIds(roomId) {
+  var b = bridges.get(roomId);
+  return b ? (b.producerIds || null) : null;
+}
+
 module.exports = {
   startBridge: startBridge,
   stopBridge: stopBridge,
-  isBridged: isBridged
+  isBridged: isBridged,
+  getProducerIds: getProducerIds
 };
