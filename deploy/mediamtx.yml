@@ -14,21 +14,45 @@ writeTimeout: 10s
 readBufferCount: 512
 
 ###############################################################################
+# Auth — every publish/read is checked by the backend (MediaMTX >= v1.8)
+###############################################################################
+# POST {ip,action,path,query,protocol,...} → 2xx allows, anything else denies.
+# Publish needs path live/<streamId> plus ?key=<stream_key> (OBS: Server
+# rtmp://<host>/live, Stream key <streamId>?key=<secret>); loopback publishes
+# (the in-app go-live bridge) are allowed. Logic: server/lib/ingestAuth.js.
+#
+# The backend requires RTMP_CALLBACK_SECRET in production. MediaMTX cannot send
+# headers here, so set the full URL WITH the secret in MediaMTX's environment
+# (never commit it):
+#   MTX_AUTHHTTPADDRESS=http://127.0.0.1:3001/api/rtmp/authorize?secret=<RTMP_CALLBACK_SECRET>
+#   RTMP_CALLBACK_SECRET=<same value>   # used by the runOnReady/NotReady hooks
+# Without them every external publish is refused (fail closed).
+authMethod: http
+authHTTPAddress: http://127.0.0.1:3001/api/rtmp/authorize
+# Playback is public; skip the HTTP round trip for readers.
+authHTTPExclude:
+  - action: read
+  - action: playback
+
+###############################################################################
 # API (internal management)
 ###############################################################################
 api: yes
 apiAddress: 127.0.0.1:9997
 
 ###############################################################################
-# RTMP — ingest on 1935
+# RTMP — ingest on 1935 (the only advertised ingest protocol)
 ###############################################################################
 rtmp: yes
 rtmpAddress: :1935
 rtmpEncryption: "no"
-
-# Validate stream key against backend before allowing publish
 rtmpServerKey: ""
 rtmpServerCert: ""
+
+# Not used by SeeWhy — closed so they can't be used as side doors.
+rtsp: no
+webrtc: no
+srt: no
 
 ###############################################################################
 # HLS — output
@@ -45,31 +69,24 @@ hlsDirectory: /var/www/html/hls
 # Paths — per-stream config
 ###############################################################################
 paths:
-  # Default: accept only shell-safe stream keys (alphanum, underscore, hyphen, 4-128 chars).
-  # Restricting the regex prevents shell metacharacters from reaching the
-  # runOnPublish/runOnUnpublish curl commands below.
-  "~^live/([A-Za-z0-9_-]{4,128})$":
+  # Only live/<streamId> (UUID) is served. The regex also keeps shell/JSON
+  # metacharacters out of the hook commands below.
+  "~^live/([0-9a-fA-F-]{36})$":
     source: publisher
-    publishUser: ""
-    publishPass: ""
 
-    # Notify backend when publisher connects
+    # Notify backend when a publisher goes live. $RTMP_CALLBACK_SECRET is
+    # read from MediaMTX's own environment. $MTX_QUERY carries ?src=sfu for
+    # the in-app bridge; the backend never stores or logs it.
     runOnReady: >
-      curl -sf -X POST http://127.0.0.1:3001/api/rtmp/auth
+      curl -sf -m 5 -X POST http://127.0.0.1:3001/api/rtmp/auth
       -H "Content-Type: application/json"
-      -d '{"name":"$MTX_PATH","addr":"$MTX_QUERY"}'
+      -H "X-Rtmp-Secret: $RTMP_CALLBACK_SECRET"
+      -d '{"path":"$MTX_PATH","query":"$MTX_QUERY"}'
     runOnReadyRestart: no
 
-    # Notify backend when publisher disconnects
+    # Notify backend when the publisher disconnects
     runOnNotReady: >
-      curl -sf -X POST http://127.0.0.1:3001/api/rtmp/done
+      curl -sf -m 5 -X POST http://127.0.0.1:3001/api/rtmp/done
       -H "Content-Type: application/json"
-      -d '{"name":"$MTX_PATH"}'
-
-    # HLS output per stream
-
-  # Well-known SeeWhy default stream key — always allowed
-  "live/sw_6991033b_n8gf2vyf":
-    source: publisher
-
-  # BRB / slate placeholder (looped MP4 on disk)
+      -H "X-Rtmp-Secret: $RTMP_CALLBACK_SECRET"
+      -d '{"path":"$MTX_PATH","query":"$MTX_QUERY"}'

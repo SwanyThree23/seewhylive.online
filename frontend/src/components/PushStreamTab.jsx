@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 var RTMP_URL = 'rtmp://seewhylive.online/live';
-var STREAM_KEY_PLACEHOLDER = 'seewhy-stream-key-here';
+var STREAM_KEY_PLACEHOLDER = '— not loaded —';
 
 var QUALITY_PRESETS = [
   { id: '4k',  label: '4K',     res: '3840x2160', fps: 60, bitrate: '20000 kbps', encoder: 'x264 / NVENC' },
@@ -15,47 +15,43 @@ var SETUP_TABS = [
   { id: 'streamlabs', label: 'Streamlabs' },
   { id: 'vmix',       label: 'vMix' },
   { id: 'mobile',     label: 'Mobile' },
-  { id: 'srt',        label: 'SRT' },
 ];
 
-var STEPS = {
-  obs: [
-    'Open OBS Studio → Settings → Stream',
-    'Service: Custom… | Server: ' + RTMP_URL,
-    'Stream Key: (paste your key from KEYS tab)',
-    'Settings → Output → Streaming: set Bitrate & Encoder below',
-    'Click Start Streaming — OBS pushes to SeeWhy LIVE',
-  ],
-  streamlabs: [
-    'Open Streamlabs Desktop → Settings (gear icon)',
-    'Stream tab → Custom RTMP Server',
-    'Server URL: ' + RTMP_URL,
-    'Stream Key: (paste your key from KEYS tab)',
-    'Output tab → set Video Bitrate & Encoder',
-    'Click Go Live',
-  ],
-  vmix: [
-    'Add Input → Camera / NDI / Virtual Camera',
-    'Click Stream button at bottom toolbar',
-    'Destination: Custom RTMP',
-    'URL: ' + RTMP_URL + '  |  Stream Key: (from KEYS tab)',
-    'Set Quality and click Start Streaming',
-  ],
-  mobile: [
-    'Install Larix Broadcaster (iOS / Android)',
-    'Settings → Connections → New Connection',
-    'URL: ' + RTMP_URL + '/<your-stream-key>',
-    'Set Resolution to 720p or 1080p',
-    'Tap the Record button to go live',
-  ],
-  srt: [
-    'SRT Ingest: srt://2.24.194.112:9710',
-    'Passphrase: (request from host)',
-    'In OBS: Settings → Stream → Custom SRT',
-    'Or use ffmpeg: ffmpeg -re -i input.mp4 -c copy -f mpegts srt://2.24.194.112:9710',
-    'Latency 120ms — best for unstable connections',
-  ],
-};
+// Stream key format is <streamId>?key=<secret>: the path stays the public
+// stream id and the secret only travels in the query (see server/lib/ingestAuth.js).
+var buildSteps = function(server) {
+  return {
+    obs: [
+      'Open OBS Studio → Settings → Stream',
+      'Service: Custom… | Server: ' + server,
+      'Stream Key: paste the full key above (it includes ?key=)',
+      'Settings → Output → Streaming: set Bitrate & Encoder below',
+      'Click Start Streaming — OBS pushes to SeeWhy LIVE',
+    ],
+    streamlabs: [
+      'Open Streamlabs Desktop → Settings (gear icon)',
+      'Stream tab → Custom RTMP Server',
+      'Server URL: ' + server,
+      'Stream Key: paste the full key above (it includes ?key=)',
+      'Output tab → set Video Bitrate & Encoder',
+      'Click Go Live',
+    ],
+    vmix: [
+      'Add Input → Camera / NDI / Virtual Camera',
+      'Click Stream button at bottom toolbar',
+      'Destination: Custom RTMP',
+      'URL: ' + server + '  |  Stream Key: the full key above',
+      'Set Quality and click Start Streaming',
+    ],
+    mobile: [
+      'Install Larix Broadcaster (iOS / Android)',
+      'Settings → Connections → New Connection',
+      'URL: ' + server + '/<your-full-stream-key>',
+      'Set Resolution to 720p or 1080p',
+      'Tap the Record button to go live',
+    ],
+  };
+}
 
 export default function PushStreamTab({ isLive, addToast, roomId }) {
   var [activeSetup, setActiveSetup] = useState('obs');
@@ -63,7 +59,8 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
   var [keyVisible, setKeyVisible] = useState(false);
   var [copied, setCopied] = useState('');
   var [streamKey, setStreamKey] = useState('');
-  var [ingestUrl, setIngestUrl] = useState(RTMP_URL);
+  var [serverUrl, setServerUrl] = useState(RTMP_URL);
+  var [keyError, setKeyError] = useState('');
 
   useEffect(function() {
     if (!roomId) return;
@@ -74,8 +71,11 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
       .then(function(r) { return r.json(); })
       .then(function(d) {
         if (d && d.ok && d.stream_key) {
-          setStreamKey(d.stream_key);
-          if (d.ingest_url) setIngestUrl(d.ingest_url.replace(/\?key=.*/, ''));
+          setKeyError('');
+          setStreamKey(d.obs_stream_key || ((d.stream_id || roomId) + '?key=' + d.stream_key));
+          if (d.obs_server) setServerUrl(d.obs_server);
+        } else {
+          setKeyError((d && d.error) || 'No stream key for this room yet');
         }
       })
       .catch(function() {});
@@ -92,7 +92,7 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
   }
 
   var preset = QUALITY_PRESETS.find(function(p) { return p.id === selectedPreset; }) || QUALITY_PRESETS[1];
-  var steps = STEPS[activeSetup] || [];
+  var steps = buildSteps(serverUrl)[activeSetup] || [];
 
   return (
     <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: 430 }}>
@@ -104,7 +104,7 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isLive ? '#F0E8D4' : '#8A7A62' }}>
             {isLive ? '🔴 INGEST ACTIVE' : 'INGEST READY'}
           </div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>{RTMP_URL}</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>{serverUrl}</div>
         </div>
       </div>
 
@@ -113,10 +113,10 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1 }}>SERVER / RTMP URL</div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <div style={{ flex: 1, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 6, padding: '6px 8px', fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#C9A84C', wordBreak: 'break-all' }}>
-            {RTMP_URL}
+            {serverUrl}
           </div>
           <button
-            onClick={function() { copyText(RTMP_URL, 'RTMP URL'); }}
+            onClick={function() { copyText(serverUrl, 'RTMP URL'); }}
             style={{ background: copied === 'RTMP URL' ? 'rgba(201,168,76,.2)' : 'rgba(201,168,76,.1)', border: '1px solid ' + (copied === 'RTMP URL' ? '#C9A84C' : '#C9A84C44'), borderRadius: 6, padding: '6px 10px', color: copied === 'RTMP URL' ? '#C9A84C' : '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
             {copied === 'RTMP URL' ? '✓' : 'COPY'}
           </button>
@@ -133,13 +133,13 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
             {keyVisible ? '🙈' : '👁'}
           </button>
           <button
-            onClick={function() { copyText(streamKey || STREAM_KEY_PLACEHOLDER, 'Stream Key'); }}
+            onClick={function() { if (!streamKey) { addToast(keyError || 'Stream key not loaded yet', 'error'); return; } copyText(streamKey, 'Stream Key'); }}
             style={{ background: copied === 'Stream Key' ? 'rgba(201,168,76,.2)' : 'rgba(201,168,76,.1)', border: '1px solid ' + (copied === 'Stream Key' ? '#C9A84C' : '#C9A84C44'), borderRadius: 6, padding: '6px 10px', color: copied === 'Stream Key' ? '#C9A84C' : '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
             {copied === 'Stream Key' ? '✓' : 'COPY'}
           </button>
         </div>
         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>
-          Save key to KEYS tab for auto-inject on fanout.
+          {keyError ? keyError + ' — sign in as the room owner to load it.' : 'Paste the whole key, including ?key=. Treat it like a password; rotate it in FANOUT if it leaks.'}
         </div>
       </div>
 
