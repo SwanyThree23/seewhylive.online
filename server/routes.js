@@ -1079,12 +1079,36 @@ router.post('/payments/subscribe', requireAuth, subscribePayRateLimit, async fun
     var subscriberId = req.user.id;
     var creatorId = String(req.body.creatorId || '');
     if (!ROUTES_UUID_RE.test(creatorId)) return res.status(400).json({ error: 'invalid creatorId' });
-    var VALID_TIERS = ['fan', 'supporter', 'ride_or_die'];
-    var tier = VALID_TIERS.includes(String(req.body.tier || '')) ? String(req.body.tier) : 'fan';
-    var amountCents = Number(req.body.amountCents) || 0;
+    if (creatorId === subscriberId) return res.status(400).json({ error: 'You cannot subscribe to yourself' });
+
+    // The price always comes from the server, never from the request body:
+    // either the creator's own saved tier (tierId) or the platform default tier.
+    var tier, tierId = null, tierName, amountCents;
+    var reqTierId = String(req.body.tierId || '');
+    if (reqTierId) {
+      if (!ROUTES_UUID_RE.test(reqTierId)) return res.status(400).json({ error: 'invalid tierId' });
+      var tierRows = await db.query(
+        'SELECT id, name, price FROM subscription_tiers WHERE id=$1 AND creator_id=$2 AND tenant_id=$3',
+        [reqTierId, creatorId, req.tenantId]
+      );
+      var row = tierRows.rows[0];
+      if (!row) return res.status(404).json({ error: 'tier not found' });
+      tierId = row.id;
+      tierName = String(row.name || 'Subscription');
+      amountCents = Math.round(Number(row.price) * 100);
+      // Subscriptions store one of three badge levels; a creator's own tier
+      // gets the level whose default price it reaches.
+      tier = amountCents >= 2499 ? 'ride_or_die' : amountCents >= 999 ? 'supporter' : 'fan';
+    } else {
+      var def = _DEFAULT_SUBSCRIBER_TIERS.find(function(t) { return t.tier === String(req.body.tier || 'fan'); });
+      if (!def) return res.status(400).json({ error: 'tier must be fan, supporter, or ride_or_die' });
+      tier = def.tier;
+      tierName = def.name;
+      amountCents = def.amountCents;
+    }
 
     if (!Number.isFinite(amountCents) || amountCents < 100 || amountCents > 50000) {
-      return res.status(400).json({ error: 'amountCents must be between 100 and 50000' });
+      return res.status(400).json({ error: 'This tier\'s price is not between $1 and $500' });
     }
 
     var origin = process.env.FRONTEND_ORIGIN || 'https://seewhylive.online';
@@ -1097,7 +1121,7 @@ router.post('/payments/subscribe', requireAuth, subscribePayRateLimit, async fun
           currency: 'usd',
           unit_amount: amountCents,
           recurring: { interval: 'month' },
-          product_data: { name: tier.charAt(0).toUpperCase() + tier.slice(1) + ' Fan Subscription' },
+          product_data: { name: tierName + ' Subscription' },
         },
         quantity: 1,
       }],
@@ -1106,6 +1130,7 @@ router.post('/payments/subscribe', requireAuth, subscribePayRateLimit, async fun
         subscriberId: subscriberId,
         creatorId: creatorId,
         tier: tier,
+        tierId: tierId || '',
         amountCents: String(amountCents),
       },
       success_url: origin + '/?sub=success&tier=' + encodeURIComponent(tier),

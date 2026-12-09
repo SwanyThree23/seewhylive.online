@@ -56,7 +56,7 @@ var DEFAULT_TIERS = [
     popular: false,
   },
   {
-    id: 'superfan',
+    id: 'supporter',
     name: 'Super Fan',
     price: 9.99,
     color: GOLD,
@@ -66,7 +66,7 @@ var DEFAULT_TIERS = [
     popular: true,
   },
   {
-    id: 'vip',
+    id: 'ride_or_die',
     name: 'VIP',
     price: 24.99,
     color: PINK,
@@ -348,7 +348,8 @@ function SubscriberView({ user, creatorId, creatorName }) {
       var r = await fetch(API_BASE + '/payments/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
-        body: JSON.stringify({ creatorId: creatorId, tier: tier.tier || 'fan', amountCents: Math.round(Number(tier.price || 0) * 100) }),
+        // Only say which tier; the server sets the price.
+        body: JSON.stringify(usingDefaults ? { creatorId: creatorId, tier: tier.id } : { creatorId: creatorId, tierId: tier.id }),
       });
       var data = await r.json().catch(function() { return {}; });
       if (!r.ok || !data.url) throw new Error((data && data.error) || 'Could not start checkout');
