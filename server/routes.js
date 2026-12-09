@@ -13,6 +13,7 @@ var https = require('https');
 var multer = require('multer');
 var requireAuth = require('./middleware/auth');
 var db = require('./db');
+var ingestAuth = require('./lib/ingestAuth');
 var { rateLimit } = require('express-rate-limit');
 
 // ─── Revenue split constants (immutable) ──────────────────────────────────────
@@ -1804,30 +1805,23 @@ function spawnFanout(streamId, ingestUrl, resolvedDests, restartCount) {
   return ffmpeg;
 }
 
+// MediaMTX HTTP auth (authMethod: http). 2xx = allow, anything else = deny.
+// The callback secret comes as ?secret= on authHTTPAddress (MediaMTX can't
+// send headers) or as X-Rtmp-Secret. Decision logic: lib/ingestAuth.js.
 router.post('/rtmp/authorize', async function(req, res) {
-  var _rtmpSecret = process.env.RTMP_CALLBACK_SECRET;
-  if (!_rtmpSecret && process.env.NODE_ENV === 'production') {
+  if (!ingestAuth.callbackSecretOk(req, process.env.RTMP_CALLBACK_SECRET, process.env.NODE_ENV === 'production')) {
     return res.status(401).json({ ok: false, error: 'unauthorized' });
   }
-  if (_rtmpSecret) {
-    var _hdrBufA = Buffer.from(req.headers['x-rtmp-secret'] || '');
-    var _secBufA = Buffer.from(_rtmpSecret);
-    if (_hdrBufA.length !== _secBufA.length || !crypto.timingSafeEqual(_hdrBufA, _secBufA)) {
+  try {
+    var verdict = await ingestAuth.decide(req.body, async function(streamId) {
+      var result = await db.query('SELECT stream_key FROM streams WHERE id = $1', [streamId]);
+      return result.rowCount ? result.rows[0].stream_key : null;
+    });
+    if (!verdict.allow) {
+      logger.warn('[rtmp/authorize] denied', { reason: verdict.reason, streamId: verdict.streamId, action: req.body && req.body.action, protocol: req.body && req.body.protocol });
       return res.status(401).json({ ok: false, error: 'unauthorized' });
     }
-  }
-  try {
-    var mtxPath = req.body.name || '';
-    var query = req.body.query || '';
-    var m = mtxPath.match(/^live\/([0-9a-f-]{36})$/i);
-    if (!m) return res.status(401).json({ ok: false, error: 'unauthorized' });
-    var streamId = m[1];
-    var params = new URLSearchParams(query);
-    var key = params.get('key') || '';
-    if (!key) return res.status(401).json({ ok: false, error: 'unauthorized' });
-    var result = await db.query('SELECT stream_key FROM streams WHERE id = $1', [streamId]);
-    if (result.rowCount === 0) return res.status(401).json({ ok: false, error: 'unauthorized' });
-    if (result.rows[0].stream_key !== key) return res.status(401).json({ ok: false, error: 'unauthorized' });
+    if (verdict.reason === 'key-ok') logger.info('[rtmp/authorize] publish allowed', { streamId: verdict.streamId });
     return res.status(200).json({ ok: true });
   } catch (e) {
     logger.error('[rtmp/authorize] error', { err: e.message });
@@ -1844,10 +1838,8 @@ router.get('/streams/:id/ingest', requireAuth, async function(req, res) {
     if (row.creator_id !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({ ok: false, error: 'forbidden' });
     }
-    var rtmpHost = process.env.RTMP_INGEST_HOST || 'localhost';
-    var rtmpPort = process.env.RTMP_INGEST_PORT || '1935';
-    var ingestUrl = 'rtmp://' + rtmpHost + ':' + rtmpPort + '/live/' + row.id + '?key=' + row.stream_key;
-    return res.status(200).json({ ok: true, ingest_url: ingestUrl, stream_key: row.stream_key });
+    var info = ingestAuth.ingestInfo(row.id, row.stream_key, process.env.RTMP_PUBLIC_HOST || req.hostname, process.env.RTMP_PUBLIC_PORT);
+    return res.status(200).json(Object.assign({ ok: true, stream_id: row.id }, info));
   } catch (e) {
     logger.error('[streams/ingest] error', { err: e.message });
     return res.status(500).json({ ok: false, error: 'server error' });
@@ -1864,39 +1856,31 @@ router.post('/streams/:id/rotate-key', requireAuth, async function(req, res) {
     }
     var newKey = crypto.randomBytes(16).toString('hex');
     await db.query('UPDATE streams SET stream_key = $2 WHERE id = $1', [req.params.id, newKey]);
-    var rtmpHost = process.env.RTMP_INGEST_HOST || 'localhost';
-    var rtmpPort = process.env.RTMP_INGEST_PORT || '1935';
-    var ingestUrl = 'rtmp://' + rtmpHost + ':' + rtmpPort + '/live/' + req.params.id + '?key=' + newKey;
-    return res.status(200).json({ ok: true, stream_key: newKey, ingest_url: ingestUrl });
+    var info = ingestAuth.ingestInfo(req.params.id.toLowerCase(), newKey, process.env.RTMP_PUBLIC_HOST || req.hostname, process.env.RTMP_PUBLIC_PORT);
+    return res.status(200).json(Object.assign({ ok: true, stream_id: req.params.id.toLowerCase() }, info));
   } catch (e) {
     logger.error('[streams/rotate-key] error', { err: e.message });
     return res.status(500).json({ ok: false, error: 'server error' });
   }
 });
 
+// MediaMTX runOnReady hook: an authorised publisher is now live on live/<id>.
+// The SFU go-live bridge publishes with ?src=sfu; its room state is owned by
+// the socket layer, so it is ignored here.
 router.post('/rtmp/auth', async function(req, res) {
-  var rtmpSecret = process.env.RTMP_CALLBACK_SECRET;
-  if (!rtmpSecret && process.env.NODE_ENV === 'production') {
+  if (!ingestAuth.callbackSecretOk(req, process.env.RTMP_CALLBACK_SECRET, process.env.NODE_ENV === 'production')) {
     return res.status(401).json({ ok: false, error: 'unauthorized' });
   }
-  if (rtmpSecret) {
-    var _hdrBufB = Buffer.from(req.headers['x-rtmp-secret'] || '');
-    var _secBufB = Buffer.from(rtmpSecret);
-    if (_hdrBufB.length !== _secBufB.length || !crypto.timingSafeEqual(_hdrBufB, _secBufB)) {
-      return res.status(401).json({ ok: false, error: 'unauthorized' });
-    }
-  }
   try {
-    var mtxPath = req.body.name || '';
-    var m = mtxPath.match(/^live\/([0-9a-f-]{36})$/i);
-    if (!m) return res.status(200).json({ ok: true, note: 'path not a room, ignored' });
-    var streamId = m[1];
+    var parsed = ingestAuth.parseRequest(req.body);
+    if (!parsed.streamId) return res.status(200).json({ ok: true, note: 'path not a stream, ignored' });
+    if (ingestAuth.isSfuQuery(req.body && req.body.query)) return res.status(200).json({ ok: true, note: 'sfu bridge, ignored' });
     var result = await db.query(
       "UPDATE streams SET is_live = true, status = 'live', started_at = now() WHERE id = $1 RETURNING id",
-      [streamId]
+      [parsed.streamId]
     );
     if (result.rowCount === 0) {
-      logger.warn('[rtmp/auth] unknown stream_id', { streamId: streamId });
+      logger.warn('[rtmp/auth] unknown stream_id', { streamId: parsed.streamId });
     }
     return res.status(200).json({ ok: true });
   } catch (e) {
@@ -1905,34 +1889,29 @@ router.post('/rtmp/auth', async function(req, res) {
   }
 });
 
+// MediaMTX runOnNotReady hook: the external encoder disconnected.
 router.post('/rtmp/done', async function(req, res) {
-  var rtmpSecret = process.env.RTMP_CALLBACK_SECRET;
-  if (!rtmpSecret && process.env.NODE_ENV === 'production') {
+  if (!ingestAuth.callbackSecretOk(req, process.env.RTMP_CALLBACK_SECRET, process.env.NODE_ENV === 'production')) {
     return res.status(401).json({ ok: false, error: 'unauthorized' });
   }
-  if (rtmpSecret) {
-    var _hdrBufC = Buffer.from(req.headers['x-rtmp-secret'] || '');
-    var _secBufC = Buffer.from(rtmpSecret);
-    if (_hdrBufC.length !== _secBufC.length || !crypto.timingSafeEqual(_hdrBufC, _secBufC)) {
-      return res.status(401).json({ ok: false, error: 'unauthorized' });
-    }
-  }
   try {
-    var mtxPath = req.body.name || '';
-    var m = mtxPath.match(/^live\/([0-9a-f-]{36})$/i);
-    if (!m) return res.status(200).json({ ok: true });
-    var streamId = m[1];
-    await db.query(
-      "UPDATE streams SET is_live = false, status = 'ended', ended_at = now() WHERE id = $1",
+    var parsed = ingestAuth.parseRequest(req.body);
+    if (!parsed.streamId) return res.status(200).json({ ok: true });
+    // A bridge restart must not end a live mediasoup room for its viewers.
+    if (ingestAuth.isSfuQuery(req.body && req.body.query)) return res.status(200).json({ ok: true, note: 'sfu bridge, ignored' });
+    var streamId = parsed.streamId;
+    var upd = await db.query(
+      "UPDATE streams SET is_live = false, status = 'ended', ended_at = now() WHERE id = $1 AND is_live = true RETURNING id",
       [streamId]
     );
+    if (upd.rowCount === 0) return res.status(200).json({ ok: true, note: 'not an active ingest stream' });
     // Notify connected clients that the RTMP feed dropped
     var ioInst = req.app.get('io');
     if (ioInst) {
       ioInst.to(streamId).emit('broadcast-ended', { roomId: streamId, ts: Math.floor(Date.now() / 1000), reason: 'rtmp_done' });
     }
     // Remove stale HLS segments — execFile avoids any shell interpretation of streamId
-    require('child_process').execFile('rm', ['-rf', '/var/www/html/hls/' + streamId],
+    require('child_process').execFile('rm', ['-rf', '/var/www/html/hls/' + streamId, '/var/www/html/hls/live/' + streamId],
       function(err) { if (err) logger.warn('[rtmp/done] HLS cleanup failed', { err: err.message }); }
     );
     return res.status(200).json({ ok: true });

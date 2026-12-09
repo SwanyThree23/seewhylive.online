@@ -335,13 +335,13 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
             </button>
           </div>
           <div style={{ marginBottom: 8 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginBottom: 4 }}>RTMP INGEST URL</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginBottom: 4 }}>SERVER (OBS → Custom)</div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', background: 'rgba(14,12,9,.8)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 6, padding: '6px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {ingestInfo.ingest_url}
+                {ingestInfo.obs_server || ingestInfo.ingest_url}
               </div>
               <button
-                onClick={function() { if (navigator.clipboard) { navigator.clipboard.writeText(ingestInfo.ingest_url).catch(function() {}); } addToast('Ingest URL copied', 'success'); }}
+                onClick={function() { if (navigator.clipboard) { navigator.clipboard.writeText(ingestInfo.obs_server || ingestInfo.ingest_url).catch(function() {}); } addToast('Server URL copied', 'success'); }}
                 style={{ background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '5px 10px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
                 📋
               </button>
@@ -351,7 +351,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginBottom: 4 }}>STREAM KEY</div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 9, color: keyRevealed ? '#C9A84C' : '#555', background: 'rgba(14,12,9,.8)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 6, padding: '6px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: keyRevealed ? 1 : 2 }}>
-                {keyRevealed ? ingestInfo.stream_key : '••••••••••••••••'}
+                {keyRevealed ? (ingestInfo.obs_stream_key || ingestInfo.stream_key) : '••••••••••••••••'}
               </div>
               <button
                 onClick={function() { setKeyRevealed(function(v) { return !v; }); }}
@@ -360,7 +360,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
               </button>
               {keyRevealed && (
                 <button
-                  onClick={function() { if (navigator.clipboard) { navigator.clipboard.writeText(ingestInfo.stream_key).catch(function() {}); } addToast('Stream key copied', 'success'); }}
+                  onClick={function() { if (navigator.clipboard) { navigator.clipboard.writeText(ingestInfo.obs_stream_key || ingestInfo.stream_key).catch(function() {}); } addToast('Stream key copied', 'success'); }}
                   style={{ background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '5px 10px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
                   📋
                 </button>

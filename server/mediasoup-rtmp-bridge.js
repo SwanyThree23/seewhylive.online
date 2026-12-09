@@ -163,7 +163,8 @@ async function startBridge(roomId, producerIds) {
     var sdpPath = path.join(sdpDir, roomId + '.sdp');
     fs.writeFileSync(sdpPath, buildSdp(audioConsumer, videoConsumer, audioPort, videoPort || audioPort));
 
-    var outputUrl = 'rtmp://localhost:1935/live/' + roomId;
+    // ?src=sfu tells the MediaMTX ready/done hooks this is the in-app feed.
+    var outputUrl = 'rtmp://localhost:1935/live/' + roomId + '?src=sfu';
 
     var ffmpegArgs = [
       '-protocol_whitelist', 'file,udp,rtp',
