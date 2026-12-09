@@ -67,8 +67,12 @@ function promote(ctx, roomId, room, userId) {
     s.data.role = 'guest';
     ctx.addUserSocket(room, userId, s.id);
   });
-  ctx.io.to(roomId).emit('role-changed', { guestId: userId, role: 'guest' });
-  ctx.io.to(roomId).emit('roster-update', { guests: ctx.buildGuestList(room) });
+  // ctx.emitAboutGuest / ctx.emitRoster (optional) keep backstage guests
+  // hidden from sockets that may not see them.
+  if (ctx.emitAboutGuest) ctx.emitAboutGuest(roomId, room, userId, 'role-changed', { guestId: userId, role: 'guest' });
+  else ctx.io.to(roomId).emit('role-changed', { guestId: userId, role: 'guest' });
+  if (ctx.emitRoster) ctx.emitRoster(roomId, room);
+  else ctx.io.to(roomId).emit('roster-update', { guests: ctx.buildGuestList(room) });
   return { ok: true };
 }
 
@@ -91,7 +95,8 @@ function demote(ctx, roomId, room, userId) {
     ctx.io.to(roomId).emit('producer-closed', { producerId: pid });
   });
   ctx.io.to(roomId).emit('role-changed', { guestId: userId, role: 'viewer' });
-  ctx.io.to(roomId).emit('roster-update', { guests: ctx.buildGuestList(room) });
+  if (ctx.emitRoster) ctx.emitRoster(roomId, room);
+  else ctx.io.to(roomId).emit('roster-update', { guests: ctx.buildGuestList(room) });
   return true;
 }
 
