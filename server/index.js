@@ -860,6 +860,7 @@ var roomTimerState      = new Map();  // roomId → { seconds, startTs } when co
 var roomRaisedHands     = new Map();  // roomId → Map<guestId, { username, ts }> for raised hands
 var stageQueue = require('./lib/stageQueue');
 var hostControls = require('./lib/hostControls');
+var backstage = require('./lib/backstage');
 var liveCards = require('./lib/liveCards');
 var netStats     = require('./lib/netStats');
 // ── Phase 2 multi-device sync: versioned room state, presence roster, TV pairing ──
@@ -1008,6 +1009,7 @@ function applyLegacyState(roomId, key, value, socket) {
   // 'layout' has no legacy event: clients read it from state:changed.
 }
 // Close every producer a user has in a room (used when they leave the stage).
+var _stageCtx = { io: io, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest };
 function _stageCloseProducers(userId, roomId) {
   var ids = mediasoup.getProducerIdsByGuest(userId, roomId) || [];
   ids.forEach(function(pid) { producerOwners.delete(pid); mediasoup.closeProducer(pid); });
@@ -1422,7 +1424,7 @@ function buildGuestList(room) {
     if (_seen.has(g.guestId)) {
       _seen.get(g.guestId).deviceCount++;
     } else {
-      _seen.set(g.guestId, { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1, hostMuted: !!(room.hostMuted && room.hostMuted.has(g.guestId)) });
+      _seen.set(g.guestId, { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1, hostMuted: !!(room.hostMuted && room.hostMuted.has(g.guestId)), backstage: backstage.isBackstage(room, g.guestId) });
     }
   });
   if (room.whipFeeds) {
@@ -1431,6 +1433,32 @@ function buildGuestList(room) {
     });
   }
   return Array.from(_seen.values());
+}
+
+// The stage as the public sees it: no backstage guests.
+function publicGuestList(room) {
+  return buildGuestList(room).filter(function(g) { return !g.backstage; });
+}
+// Roster to every socket in the room; backstage guests only reach those
+// allowed to see them (host roles and other backstage guests).
+function emitRoster(roomId, room) {
+  room = room || rooms.get(roomId);
+  if (!room) return;
+  var full = buildGuestList(room);
+  if (!backstage.any(room)) { io.to(roomId).emit('roster-update', { guests: full }); return; }
+  var pub = full.filter(function(g) { return !g.backstage; });
+  var sids = io.sockets.adapter.rooms.get(roomId);
+  if (!sids) return;
+  sids.forEach(function(sid) {
+    io.to(sid).emit('roster-update', { guests: backstage.inAudience(room, sid) ? full : pub });
+  });
+}
+// Emit to the room, but only to sockets that may see this guest.
+function emitAboutGuest(roomId, room, guestId, ev, payload) {
+  if (!room || !backstage.isBackstage(room, guestId)) { io.to(roomId).emit(ev, payload); return; }
+  var sids = io.sockets.adapter.rooms.get(roomId);
+  if (!sids) return;
+  sids.forEach(function(sid) { if (backstage.inAudience(room, sid)) io.to(sid).emit(ev, payload); });
 }
 
 // Mix volumes go to host-role sockets only (their studio builds the program mix).
@@ -3496,7 +3524,7 @@ function liveRoomList() {
     if (room.hostSocketId && io.sockets.sockets.get(room.hostSocketId)) {
       hostName = io.sockets.sockets.get(room.hostSocketId).data.username || '';
     }
-    var _stage = liveCards.summarizeStage(room, buildGuestList(room), Date.now());
+    var _stage = liveCards.summarizeStage(room, publicGuestList(room), Date.now());
     result.push({
       roomId:    roomId,
       viewers:   viewerCount,
@@ -3544,7 +3572,7 @@ var mcpBridge = require('./lib/mcpBridge').createMcpBridge({
       var room = rooms.get(roomId);
       if (!room) return null;
       var hereNow = getViewerCount(room);
-      var stage = liveCards.summarizeStage(room, buildGuestList(room), Date.now());
+      var stage = liveCards.summarizeStage(room, publicGuestList(room), Date.now());
       var gifts = _mcpSum('SELECT COALESCE(SUM(creator_cents),0) AS c FROM gifts WHERE room_id = ?', roomId);
       var supers = _mcpSum('SELECT COALESCE(SUM(creator_cents),0) AS c FROM super_chats WHERE room_id = ?', roomId);
       var ppv = _mcpSum("SELECT COALESCE(SUM(creator_cents),0) AS c FROM ppv_unlocks WHERE room_id = ? AND status = 'succeeded'", roomId);
@@ -3693,7 +3721,7 @@ var whip = require('./lib/whip').create({
     feed.producers.forEach(function(p) {
       io.to(roomId).emit('new-producer', { producerId: p.producerId, guestId: feed.feedId, kind: p.kind, appData: { source: 'whip' } });
     });
-    io.to(roomId).emit('roster-update', { guests: buildGuestList(room) });
+    emitRoster(roomId, room);
     if (room.isLive) refreshBridge(roomId);
   },
   onPublishEnd: function(roomId, feed) {
@@ -3701,7 +3729,7 @@ var whip = require('./lib/whip').create({
     feed.producers.forEach(function(p) { io.to(roomId).emit('producer-closed', { producerId: p.producerId }); });
     if (!room) return;
     if (room.whipFeeds) room.whipFeeds.delete(feed.feedId);
-    io.to(roomId).emit('roster-update', { guests: buildGuestList(room) });
+    emitRoster(roomId, room);
     if (room.isLive) refreshBridge(roomId);
     if (room.viewers.size === 0 && room.guests.size === 0 && !(room.whipFeeds && room.whipFeeds.size)) {
       mediasoup.cleanupRoom(roomId);
@@ -4030,13 +4058,10 @@ io.on('connection', function(socket) {
           if (!socket.data.ownedTransportIds) socket.data.ownedTransportIds = [];
           socket.data.ownedTransportIds.push(sendTransport.params.id, recvTransport.params.id);
 
-          var existingProducers = withoutProgram(mediasoup.getRoomProducers(roomId));
+          var existingProducers = backstage.visibleProducers(room, socket.id, withoutProgram(mediasoup.getRoomProducers(roomId)));
           var routerCaps = mediasoup.getRouterRtpCapabilities(roomId);
 
-          // Build deduplicated roster
-          var guestList = buildGuestList(room);
-
-          io.to(roomId).emit('roster-update', { guests: guestList });
+          emitRoster(roomId, room);
           io.volatile.to(roomId).emit('viewer-count', { count: getViewerCount(room) });
           checkHostAlerts(roomId, getViewerCount(room));
 
@@ -4081,9 +4106,7 @@ io.on('connection', function(socket) {
         });
     } else {
       // Viewer — ensure router exists so they can subscribe to producers
-      var guestList = buildGuestList(room);
-
-      io.to(roomId).emit('roster-update', { guests: guestList });
+      emitRoster(roomId, room);
       io.volatile.to(roomId).emit('viewer-count', { count: getViewerCount(room) });
       checkHostAlerts(roomId, getViewerCount(room));
 
@@ -4095,7 +4118,7 @@ io.on('connection', function(socket) {
         .then(function() {
           if (!socket.connected) return;
           var routerCaps = mediasoup.getRouterRtpCapabilities(roomId);
-          var existingProducers = withoutProgram(mediasoup.getRoomProducers(roomId));
+          var existingProducers = backstage.visibleProducers(room, socket.id, withoutProgram(mediasoup.getRoomProducers(roomId)));
           var viewerAck = { joined: true, routerRtpCapabilities: routerCaps, existingProducers: existingProducers };
           // Send active watch party state so late-joiners auto-sync.
           // Add elapsed drift for playing sessions so the position is current.
@@ -4496,7 +4519,7 @@ io.on('connection', function(socket) {
         maybeRefreshForHost(roomId, guestId);
         // Notify everyone in the room about the new producer
         if (roomId) {
-          io.to(roomId).emit('new-producer', {
+          emitAboutGuest(roomId, rooms.get(roomId), guestId, 'new-producer', {
             producerId: producerId,
             guestId:    guestId,
             kind:       kind,
@@ -4532,6 +4555,11 @@ io.on('connection', function(socket) {
     // The program composite only feeds the RTMP bridge — never a client.
     var _cInfo = mediasoup.getProducerInfo(producerId);
     if (_cInfo && _cInfo.appData && _cInfo.appData.source === 'program') {
+      if (ack) ack({ error: 'forbidden' });
+      return;
+    }
+    var _cRoom = rooms.get(roomId);
+    if (_cInfo && backstage.isBackstage(_cRoom, _cInfo.guestId) && !backstage.inAudience(_cRoom, socket.id)) {
       if (ack) ack({ error: 'forbidden' });
       return;
     }
@@ -4614,6 +4642,8 @@ io.on('connection', function(socket) {
     if (!room) return;
     // Record the invite: stage-invite-accept only works for someone actually invited.
     stageQueue.addInvite(room, guestId, Date.now());
+    if (data.backstage) backstage.markInvite(room, guestId);
+    else backstage.forget(room, guestId);
     var found = false;
     io.sockets.sockets.forEach(function(s) {
       if (s.data.userId === guestId && s.data.roomId === roomId) {
@@ -4655,7 +4685,10 @@ io.on('connection', function(socket) {
     if (!room) return;
     // Only someone the host invited (within the last minute) can accept.
     if (!stageQueue.takeInvite(room, guestId, Date.now())) return;
-    var result = stageQueue.promote({ io: io, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: _stageCloseProducers }, roomId, room, guestId);
+    var _siBack = backstage.takeInvite(room, guestId) && !stageQueue.isOnStage(room, guestId);
+    if (_siBack) backstage.set(room, guestId, true);
+    var result = stageQueue.promote(_stageCtx, roomId, room, guestId);
+    if (!result.ok && _siBack) backstage.set(room, guestId, false);
     var hostSock = data && data.hostSocketId ? io.sockets.sockets.get(data.hostSocketId) : null;
     if (!result.ok) {
       socket.emit('stage-join-denied', { guestId: guestId, reason: result.reason });
@@ -4739,7 +4772,7 @@ io.on('connection', function(socket) {
     if (!roomId || !stageQueue.isUserId(guestId)) return;
     var room = rooms.get(roomId);
     // Off stage for real: back to viewer, camera and mic closed.
-    if (room) stageQueue.demote({ io: io, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: _stageCloseProducers }, roomId, room, guestId);
+    if (room) { backstage.forget(room, guestId); stageQueue.demote(_stageCtx, roomId, room, guestId); }
     guestFanout.stop(roomId, guestId, null, 'removed from stage');
     io.to(roomId).emit('stage-remove', { guestId: guestId });
   });
@@ -4824,6 +4857,56 @@ io.on('connection', function(socket) {
     _emitMixVolumes(roomId, room);
   });
 
+  // ── move-backstage: take an on-stage guest off air, or put them on air ──
+  // Backstage guests keep camera and mic; only host roles and other backstage
+  // guests get their media. Going backstage closes everyone else's consumers
+  // of it; going on air announces their producers to everyone else.
+  socket.on('move-backstage', function(data) {
+    if (!data || !hostControls.canControl(socket.data.role)) return;
+    var roomId  = socket.data.roomId;
+    var guestId = String(data.guestId || '');
+    var on      = !!data.on;
+    var room = roomId && rooms.get(roomId);
+    if (!room || !stageQueue.isUserId(guestId)) return;
+    // Plain guests only: hosts and co-hosts stay on air.
+    var _mbIsGuest = false;
+    room.guests.forEach(function(g) { if (g.guestId === guestId && g.role === 'guest') _mbIsGuest = true; });
+    if (!_mbIsGuest || backstage.isBackstage(room, guestId) === on) return;
+    var sids = io.sockets.adapter.rooms.get(roomId) || new Set();
+    var outsiders = [];
+    sids.forEach(function(sid) {
+      var g = room.guests.get(sid);
+      if (g && g.guestId === guestId) return;           // the guest's own devices
+      if (!backstage.inAudience(room, sid)) outsiders.push(sid);
+    });
+    var pids = mediasoup.getProducerIdsByGuest(guestId, roomId).filter(function(pid) {
+      var info = mediasoup.getProducerInfo(pid);
+      return info && !(info.appData && info.appData.source === 'program');
+    });
+    backstage.set(room, guestId, on);
+    if (on) {
+      var outTransports = new Set();
+      outsiders.forEach(function(sid) {
+        var s = io.sockets.sockets.get(sid);
+        ((s && s.data.ownedTransportIds) || []).forEach(function(t) { outTransports.add(t); });
+      });
+      pids.forEach(function(pid) {
+        mediasoup.closeConsumersOfProducer(pid, function(transportId) { return outTransports.has(transportId); });
+        outsiders.forEach(function(sid) { io.to(sid).emit('producer-closed', { producerId: pid }); });
+      });
+    } else {
+      pids.forEach(function(pid) {
+        var info = mediasoup.getProducerInfo(pid) || {};
+        var payload = { producerId: pid, guestId: guestId, kind: info.kind, appData: info.appData || {} };
+        outsiders.forEach(function(sid) { io.to(sid).emit('new-producer', payload); });
+      });
+    }
+    emitRoster(roomId, room);
+    room.guests.forEach(function(g, sid) {
+      if (g.guestId === guestId) io.to(sid).emit('backstage-moved', { on: on, by: socket.data.username || 'Host' });
+    });
+  });
+
   // ── kick-guest ─────────────────────────────────────────────────────────
   socket.on('kick-guest', function(data) {
     if (!data) return;
@@ -4843,6 +4926,7 @@ io.on('connection', function(socket) {
     if (room) {
       if (room.stageApproved) room.stageApproved.delete(guestId);
       hostControls.forget(room, guestId);
+      backstage.forget(room, guestId);
       // Remove all sockets for this user (handles multi-device)
       var _kickSids = [];
       room.guests.forEach(function(g, sid) {
@@ -4867,7 +4951,7 @@ io.on('connection', function(socket) {
     io.to(roomId).emit('guest-kicked', { guestId: guestId });
 
     if (room) {
-      io.to(roomId).emit('roster-update', { guests: buildGuestList(room) });
+      emitRoster(roomId, room);
     }
   });
 
@@ -4902,7 +4986,7 @@ io.on('connection', function(socket) {
     // Notify other devices of this user via their personal room
     io.to('user:' + guestId).emit('user-sync', { event: 'role_changed', guestId: guestId, role: newRole });
 
-    io.to(roomId).emit('roster-update', { guests: buildGuestList(room) });
+    emitRoster(roomId, room);
   });
 
   // ── update-username ────────────────────────────────────────────────────
@@ -4929,11 +5013,7 @@ io.on('connection', function(socket) {
       // pure viewer sockets which could otherwise spam username-updated to the room.
       io.to(roomId).emit('username-updated', { userId: socket.data.userId || socket.data.guestId, username: newName });
 
-      var guestList = [];
-      room.guests.forEach(function(g) {
-        guestList.push({ guestId: g.guestId, username: g.username, role: g.role });
-      });
-      io.to(roomId).emit('roster-update', { guests: guestList });
+      emitRoster(roomId, room);
     }
   });
 
@@ -5825,7 +5905,11 @@ io.on('connection', function(socket) {
         io.to(roomId).emit('hand-lower', { guestId: guestId });
       }
     };
-    var result = stageQueue.promote({ io: io, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: _stageCloseProducers }, roomId, room, guestId);
+    // "Approve to backstage": they join with camera and mic, but off air.
+    var _sjaBack = !!data.backstage && !stageQueue.isOnStage(room, guestId);
+    if (_sjaBack) backstage.set(room, guestId, true);
+    var result = stageQueue.promote(_stageCtx, roomId, room, guestId);
+    if (!result.ok && _sjaBack) backstage.set(room, guestId, false);
     if (!result.ok) {
       // stage_full keeps them in the queue; not_in_room drops the stale request.
       if (result.reason === 'not_in_room') _sjaClear();
@@ -5834,7 +5918,7 @@ io.on('connection', function(socket) {
     }
     _sjaClear();
     // The room event already reaches the guest's own sockets.
-    io.to(roomId).emit('stage-join-approved', { guestId: guestId });
+    emitAboutGuest(roomId, room, guestId, 'stage-join-approved', { guestId: guestId, backstage: backstage.isBackstage(room, guestId) });
   });
 
   socket.on('stage-join-deny', function(data) {
@@ -8704,7 +8788,7 @@ io.on('connection', function(socket) {
     }
 
     var viewerCount = getViewerCount(room);
-    io.to(roomId).emit('roster-update', { guests: buildGuestList(room) });
+    emitRoster(roomId, room);
     io.volatile.to(roomId).emit('viewer-count', { count: viewerCount });
     checkHostAlerts(roomId, viewerCount);
 

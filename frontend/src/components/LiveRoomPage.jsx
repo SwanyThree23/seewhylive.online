@@ -1308,8 +1308,14 @@ export default function LiveRoomPage({
       if (!data || !data.guestId) return;
       setJoinRequests(function(prev) { return prev.filter(function(r) { return r.guestId !== data.guestId; }); });
       if (data.guestId === userId) {
-        if (addToastRef.current) addToastRef.current('🎤 Host approved — you are now on stage!', 'success');
+        if (addToastRef.current) addToastRef.current(data.backstage
+          ? "🎭 You're backstage: the host can see and hear you. You're not on air yet."
+          : '🎤 Host approved — you are now on stage!', 'success');
       }
+    });
+    socket.on('backstage-moved', function(data) {
+      if (!data || !addToastRef.current) return;
+      addToastRef.current(data.on ? "🎭 You're backstage now: off air." : "🔴 You're on air!", data.on ? 'info' : 'success');
     });
 
     socket.on('lower-all-hands', function() {
@@ -1686,6 +1692,7 @@ export default function LiveRoomPage({
       socket.off('stage-join-denied');
       socket.off('stage-join-failed');
       socket.off('stage-join-approved');
+      socket.off('backstage-moved');
       socket.off('room-audio-only');
       socket.off('room-private');
       socket.off('subscriber-only-changed');
@@ -2824,18 +2831,25 @@ export default function LiveRoomPage({
     return [own].concat(others).slice(0, MAX_STAGE);
   })();
 
+  // Backstage: on camera but off air. The server only sends these entries to
+  // host roles and to other backstage guests; they never enter the stage
+  // (and so never the program feed).
+  var iAmBackstage = !!(allGuestMap[userId] && allGuestMap[userId].backstage);
+  var backstageList = allParticipants.filter(function(g) { return !!g.backstage; });
+
   // On-stage = self + any guest that has a video producer (actively streaming)
   var onStage = allParticipants.filter(function(g) {
     var gid = g.guestId || g.userId;
+    if (g.backstage) return false;
     return gid === userId || g.producerId || g.audioProducerId;
   });
-  if (onStage.length === 0) {
+  if (onStage.length === 0 && !iAmBackstage) {
     onStage = [allGuestMap[userId] || { guestId: userId, username: username, role: role }];
   }
 
   var audienceList = allParticipants.filter(function(g) {
     var gid = g.guestId || g.userId;
-    if (gid === userId) return false;
+    if (gid === userId || g.backstage) return false;
     return !g.producerId && !g.audioProducerId;
   });
 
@@ -3613,6 +3627,65 @@ export default function LiveRoomPage({
       {/* ════════════════ SCROLLABLE BODY ════════════════ */}
       <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
 
+        {/* ── Backstage ── on camera, off air. Outside the stage section and
+            marked data-no-program, so it never reaches the broadcast. */}
+        {backstageList.length > 0 && !isStageDisplay && !theaterMode && (
+          <div data-testid="backstage-strip" data-no-program="true"
+            style={{ margin: '10px 14px 0', padding: '10px 12px', background: 'rgba(201,168,76,.06)', border: '1px dashed rgba(201,168,76,.45)', borderRadius: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.5, color: GOLD }}>🎭 BACKSTAGE</span>
+              <span data-testid="backstage-note" style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: .3 }}>
+                {iAmBackstage
+                  ? "You're backstage: the host can see and hear you. Viewers can't, and you're not in the stream."
+                  : 'Off air. Only hosts and backstage guests see and hear them. Your mic is still live to viewers.'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 2 }}>
+              {backstageList.map(function(g) {
+                var gid = g.guestId || g.userId;
+                var isOwn = gid === userId;
+                return (
+                  <div key={'bs-' + gid} data-testid="backstage-tile" style={{ width: 150, flexShrink: 0 }}>
+                    <div style={{ width: 150, height: 112, borderRadius: 10, overflow: 'hidden', background: BG, border: '1px solid ' + BORDER }}>
+                      <OctCell
+                        guest={g}
+                        fill={true}
+                        isHost={role === 'host'}
+                        fadesMode={false}
+                        branding={branding}
+                        onTap={null}
+                        socket={socket}
+                        roomId={roomId}
+                        userId={userId}
+                        rtcManager={rtcReady ? rtcManager : null}
+                        mediaConfig={isOwn ? medConf : null}
+                        isMuted={isOwn ? isMuted : false}
+                        isCamOff={isOwn ? isCamOff : false}
+                        onMuteToggle={isOwn ? toggleMute : null}
+                        onCamToggle={isOwn ? toggleCam : null}
+                        remoteVolume={isOwn ? undefined : (guestVolumes[gid] !== undefined ? guestVolumes[gid] : 1)}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 5 }}>
+                      <span style={{ flex: 1, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 12, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {(g.username || 'Guest') + (isOwn ? ' (you)' : '')}
+                      </span>
+                      {(role === 'host' || role === 'cohost') && !isOwn && (
+                        <button data-testid="backstage-on-air"
+                          onClick={function() { if (socket) socket.emit('move-backstage', { roomId: roomId, guestId: gid, on: false }); }}
+                          title="Put them on air"
+                          style={{ background: 'rgba(255,26,60,.18)', border: '1px solid rgba(255,26,60,.5)', borderRadius: 6, padding: '3px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: RED, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                          ● ON AIR
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* ── Stage Section ── (full-screen board in stage display / theater mode) */}
         <div data-testid="stage-section" style={(isStageDisplay || theaterMode)
           ? { position: 'fixed', top: 0, left: 0, bottom: 0, right: theaterMode && !isStageDisplay && theaterChatVisible ? 280 : 0, zIndex: 1990, background: stageBg || '#000', padding: 'calc(env(safe-area-inset-top, 0px) + ' + (isStageDisplay ? 56 : 64) + 'px) 16px 16px', overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', cursor: isStageDisplay && cursorIdle ? 'none' : 'auto' }
@@ -3851,6 +3924,13 @@ export default function LiveRoomPage({
                       if (addToastRef.current) addToastRef.current('Approved: ' + req.username, 'success');
                     }} style={{ background: 'rgba(0,200,120,.2)', border: '1px solid rgba(0,200,120,.45)', borderRadius: 6, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#00e676', cursor: 'pointer', letterSpacing: .3, flexShrink: 0 }}>
                       ✓ LET IN
+                    </button>
+                    <button data-testid="approve-backstage" onClick={function() {
+                      if (socket) socket.emit('stage-join-approve', { roomId: roomId, guestId: req.guestId, backstage: true });
+                      setJoinRequests(function(prev) { return prev.filter(function(r) { return r.guestId !== req.guestId; }); });
+                      if (addToastRef.current) addToastRef.current('Backstage: ' + req.username, 'success');
+                    }} title="Let them in off air: you see and hear them, viewers don't" style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.45)', borderRadius: 6, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, cursor: 'pointer' }}>
+                      🎭 BACKSTAGE
                     </button>
                     <button onClick={function() {
                       if (socket) socket.emit('stage-join-deny', { roomId: roomId, guestId: req.guestId });
@@ -4569,6 +4649,7 @@ export default function LiveRoomPage({
                           { label: isPinned ? '📌 Unpin' : '📌 Pin (local)', action: 'pin' },
                           { label: spotlight && spotlight.guestId === gid ? '🔦 End spotlight' : '🔦 Spotlight all', action: 'spotlight' },
                           { label: g.hostMuted ? '🎙 Lift mute' : '🔇 Mute', action: 'mute' },
+                          { label: '🎭 Send backstage', action: 'backstage', hide: g.role !== 'guest' },
                           { label: g.role === 'cohost' ? '⬇ Demote to Guest' : '⬆ Promote to Co-host', action: 'promote', hide: role !== 'host' },
                           { label: (localLowerThirds[gid] && localLowerThirds[gid].visible) ? '📛 Hide name card' : '📛 Show name card', action: 'namecard' },
                           { label: '✏️ Edit name card', action: 'ltEdit' },
@@ -4601,6 +4682,8 @@ export default function LiveRoomPage({
                                   } else {
                                     if (socket) socket.emit('spotlight-guest', { roomId: roomId, guestId: gid, username: g.username || gid });
                                   }
+                                } else if (item.action === 'backstage') {
+                                  if (socket) socket.emit('move-backstage', { roomId: roomId, guestId: gid, on: true });
                                 } else if (item.action === 'mute') {
                                   if (socket) socket.emit(g.hostMuted ? 'unmute-guest' : 'mute-guest', { roomId: roomId, guestId: gid });
                                 } else if (item.action === 'invite') {

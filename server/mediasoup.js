@@ -318,6 +318,20 @@ function getProducerInfo(producerId) {
   return { kind: entry.kind, guestId: entry.guestId, appData: entry.appData || {} };
 }
 
+// Close the consumers of one producer whose transport matches (used when a
+// guest goes backstage: everyone outside the backstage audience loses them).
+function closeConsumersOfProducer(producerId, transportFilter) {
+  var n = 0;
+  Object.keys(consumers).forEach(function(cid) {
+    var c = consumers[cid];
+    if (!c || c.producerId !== producerId || !transportFilter(c._transportId)) return;
+    try { c.close(); } catch (e) { /* already closed */ }
+    delete consumers[cid];
+    n++;
+  });
+  return n;
+}
+
 function getProducerIdsByGuest(guestId, roomId) {
   var ids = [];
   Object.keys(producers).forEach(function(pid) {
@@ -356,6 +370,7 @@ async function createConsumer(routerId, transportId, producerId, rtpCapabilities
   });
 
   consumer.routerId = router.id;
+  consumer._transportId = transportId;
   consumers[consumer.id] = consumer;
 
   // Tag the consumer with the producer's guestId so the speaking handler can
@@ -640,6 +655,7 @@ module.exports = {
   pauseProducer: pauseProducer,
   resumeProducer: resumeProducer,
   getProducerIdsByGuest: getProducerIdsByGuest,
+  closeConsumersOfProducer: closeConsumersOfProducer,
   getProducerInfo: getProducerInfo,
   getRouterRtpCapabilities: getRouterRtpCapabilities,
   getRoomProducers: getRoomProducers,
