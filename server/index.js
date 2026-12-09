@@ -36,6 +36,8 @@ var { rateLimit } = require('express-rate-limit');
 var jwt           = require('jsonwebtoken');
 var { v4: uuidv4 } = require('uuid');
 var crypto        = require('crypto');
+var fs            = require('fs');
+var path          = require('path');
 var Database      = require('better-sqlite3');
 var winston       = require('winston');
 require('winston-daily-rotate-file');
@@ -3667,6 +3669,67 @@ var mcpBridge = require('./lib/mcpBridge').createMcpBridge({
 app.all('/api/mcp', mcpBridge.handler);
 // Any signed-in user can see whether the bridge is on and its per-tool call
 // stats (no secrets: the token itself is never returned).
+// ─── Per-guest (ISO) recording (see server/lib/isoRecorder.js) ──────────────
+db.exec(`CREATE TABLE IF NOT EXISTS iso_recordings (
+  key         TEXT PRIMARY KEY,
+  room_id     TEXT NOT NULL,
+  session_id  TEXT NOT NULL,
+  guest_id    TEXT NOT NULL,
+  guest_name  TEXT,
+  take        INTEGER NOT NULL,
+  seq         INTEGER NOT NULL,
+  bytes       INTEGER,
+  storage     TEXT,
+  status      TEXT NOT NULL,
+  created_at  INTEGER NOT NULL
+)`);
+db.prepare('CREATE INDEX IF NOT EXISTS idx_iso_rec_room ON iso_recordings(room_id, session_id)').run();
+var ISO_DIR = process.env.ISO_RECORDINGS_DIR || path.join(path.dirname(DB_PATH), 'iso-recordings');
+var _isoStore = require('./lib/isoStorage').create({
+  // ISO_STORAGE=local keeps chunks on this server instead of Supabase Storage.
+  mode: process.env.ISO_STORAGE,
+  url: process.env.SUPABASE_URL,
+  key: process.env.SUPABASE_SERVICE_ROLE_KEY,
+  bucket: process.env.ISO_RECORDINGS_BUCKET || 'recordings',
+  keepLocal: process.env.ISO_KEEP_LOCAL === '1'
+});
+var iso = require('./lib/isoRecorder').create({
+  mediasoup: mediasoup,
+  rtp: bridge.rtp,
+  dir: ISO_DIR,
+  segmentSeconds: parseInt(process.env.ISO_SEGMENT_SECONDS, 10) || 300,
+  logger: logger,
+  // Supabase Storage (private bucket) when configured; otherwise chunks stay on disk.
+  upload: function(localPath, key) {
+    return _isoStore ? _isoStore.upload(localPath, key) : Promise.resolve({ storage: 'local' });
+  },
+  onChunk: function(c) {
+    try {
+      db.prepare('INSERT INTO iso_recordings (key, room_id, session_id, guest_id, guest_name, take, seq, bytes, storage, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(key) DO UPDATE SET bytes = excluded.bytes, storage = excluded.storage, status = excluded.status, guest_name = COALESCE(excluded.guest_name, iso_recordings.guest_name)')
+        .run(c.key, c.roomId, c.sessionId, c.guestId, c.name, c.take, c.seq, c.bytes || 0, c.storage || 'local', c.status, Math.floor(Date.now() / 1000));
+    } catch (e) { logger.warn('[iso] chunk row failed: ' + e.message); }
+  }
+});
+// Chunks a crash or restart left on disk: upload them now.
+setTimeout(function() {
+  var n = iso.sweep();
+  if (n) logger.info('[iso] uploading ' + n + ' chunk(s) left from a previous run');
+}, 10000).unref();
+// Start recording everyone on air (backstage guests are not recorded).
+function _isoRecordOnAir(roomId, room) {
+  var seen = {};
+  room.guests.forEach(function(g) {
+    if (seen[g.guestId] || backstage.isBackstage(room, g.guestId)) return;
+    seen[g.guestId] = 1;
+    iso.ensureGuest(roomId, g.guestId, g.username);
+  });
+  if (room.whipFeeds) room.whipFeeds.forEach(function(f) { iso.ensureGuest(roomId, f.feedId, f.label); });
+}
+function _isoToken(key, exp) {
+  return crypto.createHmac('sha256', String(process.env.JWT_SECRET || '')).update('iso:' + key + ':' + exp).digest('hex');
+}
+
 // ─── WHIP ingest / WHEP playback (see server/lib/whip.js, docs/WHIP_WHEP.md) ──
 function _whipHostOf(roomId) {
   var live = rooms.get(roomId);
@@ -3723,6 +3786,7 @@ var whip = require('./lib/whip').create({
     });
     emitRoster(roomId, room);
     if (room.isLive) refreshBridge(roomId);
+    if (iso.isActive(roomId)) iso.ensureGuest(roomId, feed.feedId, feed.label);
   },
   onPublishEnd: function(roomId, feed) {
     var room = rooms.get(roomId);
@@ -3732,6 +3796,7 @@ var whip = require('./lib/whip').create({
     emitRoster(roomId, room);
     if (room.isLive) refreshBridge(roomId);
     if (room.viewers.size === 0 && room.guests.size === 0 && !(room.whipFeeds && room.whipFeeds.size)) {
+      iso.stop(roomId);
       mediasoup.cleanupRoom(roomId);
       rooms.delete(roomId);
     }
@@ -3739,6 +3804,46 @@ var whip = require('./lib/whip').create({
 });
 app.use('/api', whip.router);
 // Host's WHIP/WHEP setup: endpoint URLs for the rooms they host, plus counts.
+// Host: recording status and the room's chunks (with short-lived download links).
+app.get('/api/recordings/iso/:roomId', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  var userId = req.user.userId || req.user.id;
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId) || _whipHostOf(roomId) !== userId) return res.status(403).json({ error: 'forbidden' });
+  var rows = db.prepare('SELECT key, session_id, guest_id, guest_name, take, seq, bytes, storage, status, created_at FROM iso_recordings WHERE room_id = ? ORDER BY created_at DESC, key ASC LIMIT 500').all(roomId);
+  var exp = Math.floor(Date.now() / 1000) + 3600;
+  res.json({
+    status: iso.status(roomId),
+    storage: _isoStore ? 'supabase' : 'local',
+    files: rows.map(function(r) {
+      return {
+        sessionId: r.session_id, guestId: r.guest_id, name: r.guest_name || r.guest_id, take: r.take, seq: r.seq,
+        bytes: r.bytes, storage: r.storage, status: r.status, createdAt: r.created_at,
+        url: r.status === 'pending' ? null : '/api/recordings/iso-file?k=' + encodeURIComponent(r.key) + '&e=' + exp + '&t=' + _isoToken(r.key, exp)
+      };
+    })
+  });
+});
+// Download one chunk. The link itself is the credential (HMAC, 1 hour), so
+// it works in a plain <a href>.
+app.get('/api/recordings/iso-file', function(req, res) {
+  var key = String(req.query.k || ''), exp = parseInt(req.query.e, 10), tok = String(req.query.t || '');
+  var parts = key.split('/');
+  if (parts.length !== 4 || !parts.slice(0, 3).every(function(p) { return /^[A-Za-z0-9_-]{1,64}$/.test(p); }) || !require('./lib/isoRecorder').CHUNK_RE.test(parts[3])) return res.status(400).end();
+  if (!exp || exp < Date.now() / 1000) return res.status(410).json({ error: 'link expired' });
+  var want = _isoToken(key, exp);
+  if (tok.length !== want.length || !crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(want))) return res.status(403).end();
+  var row = db.prepare('SELECT storage, status FROM iso_recordings WHERE key = ?').get(key);
+  if (!row) return res.status(404).end();
+  if (row.storage === 'supabase' && _isoStore) {
+    return _isoStore.signedUrl(key, parts[2] + '-' + parts[3], 600)
+      .then(function(u) { res.redirect(302, u); })
+      .catch(function() { res.status(502).json({ error: 'storage' }); });
+  }
+  var local = path.join(ISO_DIR, parts[0], parts[1], parts[2], parts[3]);
+  if (!fs.existsSync(local)) return res.status(404).end();
+  res.download(local, parts[2] + '-' + parts[3]);
+});
+
 app.get('/api/whip/info/:roomId', requireAuth, function(req, res) {
   var roomId = String(req.params.roomId || '');
   var userId = req.user.userId || req.user.id;
@@ -4016,6 +4121,7 @@ io.on('connection', function(socket) {
         room.hostUserId   = guestId;
         // DB INSERT already handled in the transaction above.
       }
+      if (iso.isActive(roomId)) socket.emit('iso-recording', { active: true, startedAt: iso.status(roomId).startedAt });
       if (hostControls.canControl(role) && room.mixVolumes && room.mixVolumes.size) {
         socket.emit('mix-volumes', { volumes: hostControls.mixVolumes(room) });
       }
@@ -4511,6 +4617,10 @@ io.on('connection', function(socket) {
           return;
         }
 
+        // Per-guest recording picks up the new camera/mic (on-air only).
+        if (roomId && iso.isActive(roomId) && !backstage.isBackstage(rooms.get(roomId), guestId)) {
+          iso.ensureGuest(roomId, guestId, socket.data.username);
+        }
         // A host-muted guest's new mic starts paused.
         if (kind === 'audio' && hostControls.isHostMuted(rooms.get(roomId), guestId)) {
           mediasoup.pauseProducer(producerId);
@@ -4857,6 +4967,36 @@ io.on('connection', function(socket) {
     _emitMixVolumes(roomId, room);
   });
 
+  // ── per-guest (ISO) recording ────────────────────────────────────────
+  // Everyone on air gets their own file, chunked and uploaded as it goes.
+  // The whole room is told (REC notice): people are being recorded.
+  socket.on('iso-record-start', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    var room = roomId && rooms.get(roomId);
+    if (!room || !hostControls.canControl(socket.data.role)) return done({ ok: false, error: 'forbidden' });
+    var already = iso.isActive(roomId);
+    var sess;
+    try { sess = iso.start(roomId, socket.data.userId); } catch (e) { return done({ ok: false, error: 'bad-room' }); }
+    _isoRecordOnAir(roomId, room);
+    if (!already) {
+      logger.info('[iso] recording started', { roomId: roomId, sessionId: sess.sessionId, by: socket.data.userId });
+      io.to(roomId).emit('iso-recording', { active: true, startedAt: sess.startedAt });
+    }
+    done({ ok: true, sessionId: sess.sessionId });
+  });
+  socket.on('iso-record-stop', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || !hostControls.canControl(socket.data.role)) return done({ ok: false, error: 'forbidden' });
+    if (!iso.isActive(roomId)) return done({ ok: true });
+    io.to(roomId).emit('iso-recording', { active: false });
+    iso.stop(roomId).then(function(sess) {
+      logger.info('[iso] recording stopped', { roomId: roomId, sessionId: sess && sess.sessionId });
+      done({ ok: true });
+    });
+  });
+
   // ── move-backstage: take an on-stage guest off air, or put them on air ──
   // Backstage guests keep camera and mic; only host roles and other backstage
   // guests get their media. Going backstage closes everyone else's consumers
@@ -4900,6 +5040,9 @@ io.on('connection', function(socket) {
         var payload = { producerId: pid, guestId: guestId, kind: info.kind, appData: info.appData || {} };
         outsiders.forEach(function(sid) { io.to(sid).emit('new-producer', payload); });
       });
+    }
+    if (iso.isActive(roomId)) {
+      if (on) iso.stopGuest(roomId, guestId); else iso.ensureGuest(roomId, guestId);
     }
     emitRoster(roomId, room);
     room.guests.forEach(function(g, sid) {
@@ -8254,6 +8397,7 @@ io.on('connection', function(socket) {
     }
 
     // Clean up room state
+    if (iso.isActive(roomId)) { iso.stop(roomId); io.to(roomId).emit('iso-recording', { active: false }); }
     rooms.delete(roomId);
     roomState.drop(roomId);
     swanybot.cleanupRoom && swanybot.cleanupRoom(roomId);
@@ -8817,6 +8961,7 @@ io.on('connection', function(socket) {
     // Remove empty rooms and free mediasoup router so it doesn't leak when
     // a room ends without an explicit end-broadcast (e.g. host just disconnects).
     if (room.viewers.size === 0 && room.guests.size === 0 && !(room.whipFeeds && room.whipFeeds.size)) {
+      iso.stop(roomId);
       mediasoup.cleanupRoom(roomId);
       rooms.delete(roomId);
       stageRooms.delete(roomId);

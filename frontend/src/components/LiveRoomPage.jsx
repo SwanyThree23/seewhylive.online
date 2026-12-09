@@ -407,6 +407,7 @@ export default function LiveRoomPage({
   var [screenPair,  setScreenPair]  = useState(null);
   var [rtcReady,      setRtcReady]      = useState(false);
   var [isMuted,       setIsMuted]       = useState(false);
+  var [isoRec,        setIsoRec]        = useState(false);   // per-guest recording running (everyone is told)
   var [micLevel,      setMicLevel]      = useState(0);
   var [isCamOff,      setIsCamOff]      = useState(false);
   var [chatOpen,      setChatOpen]      = useState(false);
@@ -1156,6 +1157,14 @@ export default function LiveRoomPage({
       });
     };
     socket.on('mix-volumes', _onMixVolumes);
+    var _onIsoRec = function(d) {
+      var on = !!(d && d.active);
+      setIsoRec(function(prev) {
+        if (prev !== on && addToastRef.current) addToastRef.current(on ? '⏺ The host is recording each person on stage' : 'Recording stopped', 'info');
+        return on;
+      });
+    };
+    socket.on('iso-recording', _onIsoRec);
     socket.on('guest-muted', _onSelfMuted);
     socket.on('guest-unmuted', _onSelfUnmuted);
     socket.on('host-mute-locked', _onMuteLocked);
@@ -1682,6 +1691,7 @@ export default function LiveRoomPage({
       socket.off('mute-all');
       socket.off('guest-muted', _onSelfMuted);
       socket.off('mix-volumes', _onMixVolumes);
+      socket.off('iso-recording', _onIsoRec);
       socket.off('guest-unmuted', _onSelfUnmuted);
       socket.off('host-mute-locked', _onMuteLocked);
       socket.off('please-reconnect');
@@ -3388,6 +3398,12 @@ export default function LiveRoomPage({
             )}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginTop: 2 }}>
+            {isoRec && (
+              <div data-testid="iso-rec-badge" title="Each person on stage is being recorded"
+                style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,26,60,.14)', border: '1px solid rgba(255,26,60,.5)', borderRadius: 999, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: RED, letterSpacing: .5 }}>
+                ⏺ REC
+              </div>
+            )}
             {privateMode && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(109,30,212,.2)', border: '1px solid rgba(109,30,212,.5)', borderRadius: 999, padding: '3px 8px' }}>
                 <span style={{ fontSize: 9 }}>🔒</span>
@@ -8577,6 +8593,7 @@ export default function LiveRoomPage({
           userId={userId}
           roomId={roomId}
           isHost={role === 'host' || role === 'cohost'}
+          isoRecording={isoRec}
           addToast={addToast}
           allowed={!(roomSync.keys.coStream && roomSync.keys.coStream.value === false)}
           onToggleAllowed={function(next) { roomSync.patch('coStream', next); }}

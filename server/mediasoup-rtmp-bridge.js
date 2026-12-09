@@ -334,5 +334,12 @@ module.exports = {
   startBridge: startBridge,
   stopBridge: stopBridge,
   isBridged: isBridged,
-  getProducerIds: getProducerIds
+  getProducerIds: getProducerIds,
+  // RTP → FFmpeg plumbing, shared with lib/isoRecorder.js
+  rtp: {
+    buildSdp: buildSdp,
+    plainConsumer: _plainConsumer,
+    freePortPair: _freePortPair,
+    releasePorts: function(ports) { (ports || []).forEach(function(p) { _reservedPorts.delete(p); }); }
+  }
 };

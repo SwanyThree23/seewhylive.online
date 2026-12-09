@@ -1,4 +1,5 @@
 import ObsWhipCard from './ObsWhipCard.jsx';
+import IsoRecordCard from './IsoRecordCard.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 
 // Guest Destinations (Phase 3): every panelist can carry the show to their
@@ -319,6 +320,7 @@ export default function CoStreamSheet(props) {
         )}
 
         {isHost && props.roomId && <ObsWhipCard roomId={props.roomId} addToast={addToast} />}
+        {isHost && props.roomId && <IsoRecordCard socket={socket} roomId={props.roomId} addToast={addToast} recording={props.isoRecording} />}
       </div>
     </div>
   );
