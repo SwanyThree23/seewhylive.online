@@ -307,7 +307,6 @@ export default function MultiPlatformIntegration() {
     { icon: '📅', title: 'Stream Scheduler',   desc: 'Schedule streams across platforms', href: '/Greenroom' },
     { icon: '✂️',  title: 'Clip Generator',     desc: 'AI highlight clips from your stream', href: '/clips' },
     { icon: '📊', title: 'Analytics Dashboard', desc: 'Cross-platform viewer analytics', href: '/Dashboard' },
-    { icon: '💌', title: 'Newsletter Hub',      desc: 'Send to your fanbase directly', href: '/newsletter' },
     { icon: '🎁', title: 'Loyalty Hub',         desc: 'Rewards for your top fans', href: '/LoyaltyHub' },
     { icon: '🎙', title: 'Broadcast Studio',    desc: '20-person panel + watch party', href: '/BroadcastStudio' },
   ];
