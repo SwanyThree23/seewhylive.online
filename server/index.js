@@ -3399,6 +3399,33 @@ app.get('/api/streams/live', requireAuth, async function(req, res) {
     // HLS dir doesn't exist yet — no active streams
   }
 
+  // MediaMTX remuxes every published path to <HLS_DIR>/live/<streamId>/ (see
+  // deploy/mediamtx.yml hlsDirectory). Path names are room/stream UUIDs — the
+  // ingest key travels in the query string, never the path.
+  try {
+    var seenIn = {};
+    for (var si = 0; si < streamsIn.length; si++) seenIn[streamsIn[si].roomId] = true;
+    var mtxRoot = pathModule.join(HLS_DIR, 'live');
+    var mtxEntries = await fsModule.promises.readdir(mtxRoot);
+    for (var mi = 0; mi < mtxEntries.length; mi++) {
+      var mName = mtxEntries[mi];
+      if (seenIn[mName] || !/^[A-Za-z0-9_-]{1,64}$/.test(mName)) continue;
+      try {
+        var mStat = await fsModule.promises.stat(pathModule.join(mtxRoot, mName, 'index.m3u8'));
+        var mAge = now - mStat.mtimeMs;
+        var mRoom = rooms.get(mName);
+        streamsIn.push({
+          roomId:    mName,
+          active:    mAge < STALE_MS,
+          ageMs:     Math.floor(mAge),
+          hlsUrl:    '/hls/live/' + mName + '/index.m3u8',
+          viewers:   mRoom ? (mRoom.viewers ? mRoom.viewers.size : 0) : 0,
+          startedAt: Math.floor(mStat.birthtimeMs)
+        });
+      } catch(e) { /* no playlist yet */ }
+    }
+  } catch(e) { /* MediaMTX HLS dir not present */ }
+
   // Streams OUT: fanout processes
   var streamsOut = [];
   try {

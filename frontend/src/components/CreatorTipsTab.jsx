@@ -502,7 +502,7 @@ var TIPS = [
     id: 't37', cat: 'TECH', icon: '🌍', title: 'HLS Playback URL',
     summary: 'Every active RTMP stream generates a public HLS URL for embedding in any player or website.',
     steps: [
-      'While live, your HLS URL is: https://2.24.194.112/hls/<stream-key>.m3u8',
+      'While live, your HLS URL is: https://seewhylive.online/hls/live/<room-id>/index.m3u8 (Embed tab shows the exact one)',
       'Use this URL in any HLS-compatible player (hls.js, Video.js, VLC)',
       'Embed your stream on any website with a <video> tag + hls.js',
       'HLS segments update every 2 seconds with 30s playlist depth',
