@@ -17,6 +17,8 @@ import GlobalMicButtonV49 from './streaming/GlobalMicButtonV49.jsx';
 import ShareSheet from './share/ShareSheet.jsx';
 import TTSSuperChatModal from './TTSSuperChatModal.jsx';
 import WrapScreen from './WrapScreen.jsx';
+import VoiceChangerSheet from './VoiceChangerSheet.jsx';
+import { createVoiceFx } from '../voiceFx.js';
 
 var MAX_STAGE = 20;
 
@@ -565,6 +567,10 @@ export default function LiveRoomPage({
   var [brbInput,           setBrbInput]           = useState('');    // input text for custom BRB message
   var [showBrbInput,       setShowBrbInput]       = useState(false); // show BRB config popover
   var [noiseSuppOn,        setNoiseSuppOn]        = useState(false); // Web Audio noise suppression active
+  var [voicePreset,        setVoicePreset]        = useState('none'); // voice changer preset
+  var [showVoiceSheet,     setShowVoiceSheet]     = useState(false);
+  var [hearMyself,         setHearMyself]         = useState(false);
+  var voiceFxRef           = useRef(null);
   var [pipActive,          setPipActive]          = useState(false); // browser native PiP active
   var [tickerText,         setTickerText]         = useState('');    // current scrolling ticker text
   var [tickerActive,       setTickerActive]       = useState(false); // ticker strip visible
@@ -2724,6 +2730,7 @@ export default function LiveRoomPage({
     navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: nextMic.deviceId } } }).then(function(stream) {
       var track = stream.getAudioTracks()[0];
       if (!track) return;
+      resetVoiceFx(false);
       if (rtcManager && rtcManager.producers && rtcManager.producers['audio']) {
         rtcManager.replaceTrack('audio', track).catch(function() {});
       }
@@ -2751,6 +2758,7 @@ export default function LiveRoomPage({
     navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: mic.deviceId } } }).then(function(stream) {
       var track = stream.getAudioTracks()[0];
       if (!track) return;
+      resetVoiceFx(false);
       if (rtcManager && rtcManager.producers && rtcManager.producers['audio']) {
         rtcManager.replaceTrack('audio', track).catch(function() {});
       }
@@ -2871,6 +2879,45 @@ export default function LiveRoomPage({
       setTimeout(function() { try { ctx.close(); } catch(e) {} }, 2000);
     } catch(e) {}
   };
+
+  // ── Voice changer ─────────────────────────────────────────────────────
+  // Restores the track the voice changer took over and tears the graph down.
+  var resetVoiceFx = function(restore) {
+    var fx = voiceFxRef.current;
+    if (!fx) return;
+    voiceFxRef.current = null;
+    if (restore && rtcManager.producers && rtcManager.producers['audio']) {
+      try { rtcManager.replaceTrack('audio', fx.inputTrack); } catch (e) {}
+    }
+    fx.close();
+    setVoicePreset('none');
+    setHearMyself(false);
+  };
+
+  var pickVoice = function(id) {
+    if (id === 'none') { resetVoiceFx(true); return; }
+    var fx = voiceFxRef.current;
+    if (!fx) {
+      var prod = rtcManager.producers && rtcManager.producers['audio'];
+      if (!prod || !prod.track) { if (addToastRef.current) addToastRef.current('Mic not active', 'error'); return; }
+      try {
+        fx = createVoiceFx(prod.track);
+      } catch (e) {
+        if (addToastRef.current) addToastRef.current('Voice changer unavailable in this browser', 'error');
+        return;
+      }
+      voiceFxRef.current = fx;
+      rtcManager.replaceTrack('audio', fx.track);
+    }
+    setVoicePreset(id);
+    fx.setPreset(id).then(function(ok) {
+      if (!ok && addToastRef.current) addToastRef.current('This voice needs a newer browser — using your normal voice', 'info');
+    });
+  };
+
+  useEffect(function() {
+    return function() { if (voiceFxRef.current) { voiceFxRef.current.close(); voiceFxRef.current = null; } };
+  }, []);
 
   var toggleNoiseSuppression = function() {
     if (noiseSuppOn) {
@@ -5893,6 +5940,16 @@ export default function LiveRoomPage({
         />
       )}
 
+      {showVoiceSheet && (
+        <VoiceChangerSheet
+          preset={voicePreset}
+          hearMyself={hearMyself}
+          onPick={pickVoice}
+          onHearMyself={function(on) { setHearMyself(on); if (voiceFxRef.current) voiceFxRef.current.setMonitor(on); }}
+          onClose={function() { setShowVoiceSheet(false); }}
+        />
+      )}
+
       {/* ════════════════ STREAM RECAP MODAL ════════════════ */}
       {streamRecap && (
         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 80, padding: 20 }}>
@@ -6512,6 +6569,14 @@ export default function LiveRoomPage({
               active={noiseSuppOn}
               activeColor={TEAL}
               onPress={toggleNoiseSuppression}
+            />
+          )}
+          {role !== 'viewer' && (
+            <IconBtn
+              icon="🎭"
+              label={voicePreset !== 'none' ? 'VOICE ✓' : 'VOICE'}
+              active={voicePreset !== 'none'}
+              onPress={function() { setShowVoiceSheet(true); }}
             />
           )}
           {(role === 'host' || role === 'cohost') && (
