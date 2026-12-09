@@ -2472,6 +2472,58 @@ app.get('/api/schedule/:id/rsvps', requireAuth, function(req, res) {
   } catch(e) { return res.status(500).json({ error: 'Server error' }); }
 });
 
+// ─── Promo banner (admin-set announcement with countdown) ─────────────────
+var promoBanner = require('./lib/promoBanner');
+db.exec(`CREATE TABLE IF NOT EXISTS promo_banner (
+  id          INTEGER PRIMARY KEY CHECK (id = 1),
+  text        TEXT NOT NULL,
+  link        TEXT NOT NULL DEFAULT '',
+  closed_text TEXT NOT NULL DEFAULT 'Entries closed',
+  ends_at     INTEGER NOT NULL,
+  draw_at     INTEGER NOT NULL,
+  active      INTEGER NOT NULL DEFAULT 1,
+  updated_by  TEXT,
+  updated_at  INTEGER
+)`);
+
+// GET /api/promo-banner — public: the banner to show now, or { banner: null }
+app.get('/api/promo-banner', function(req, res) {
+  try {
+    var row = db.prepare('SELECT * FROM promo_banner WHERE id = 1').get();
+    res.set('Cache-Control', 'public, max-age=30');
+    return res.json({ banner: promoBanner.publicView(row, Math.floor(Date.now() / 1000)) });
+  } catch (e) {
+    logger.error('[promo-banner GET] ' + e.message);
+    return res.json({ banner: null });
+  }
+});
+
+// PUT /api/promo-banner — admin/owner only: set the banner
+app.put('/api/promo-banner', requireAuth, function(req, res) {
+  if (req.user.role !== 'admin' && req.user.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
+  var now = Math.floor(Date.now() / 1000);
+  var v = promoBanner.validate(req.body, now);
+  if (v.error) return res.status(400).json({ error: v.error });
+  var b = v.banner;
+  try {
+    db.prepare('INSERT INTO promo_banner (id, text, link, closed_text, ends_at, draw_at, active, updated_by, updated_at) VALUES (1, ?, ?, ?, ?, ?, 1, ?, ?) ' +
+      'ON CONFLICT(id) DO UPDATE SET text = excluded.text, link = excluded.link, closed_text = excluded.closed_text, ends_at = excluded.ends_at, ' +
+      'draw_at = excluded.draw_at, active = 1, updated_by = excluded.updated_by, updated_at = excluded.updated_at')
+      .run(b.text, b.link, b.closedText, b.endsAt, b.drawAt, req.user.id, now);
+    return res.json({ success: true, banner: promoBanner.publicView({ active: 1, text: b.text, link: b.link, closed_text: b.closedText, ends_at: b.endsAt, draw_at: b.drawAt }, now) });
+  } catch (e) {
+    logger.error('[promo-banner PUT] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// DELETE /api/promo-banner — admin/owner only: take the banner down
+app.delete('/api/promo-banner', requireAuth, function(req, res) {
+  if (req.user.role !== 'admin' && req.user.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
+  try { db.prepare('UPDATE promo_banner SET active = 0 WHERE id = 1').run(); } catch (e) {}
+  return res.json({ success: true });
+});
+
 // ─── Community Posts ───────────────────────────────────────────────────────
 
 var wrapScreen = require('./lib/wrapScreen');
