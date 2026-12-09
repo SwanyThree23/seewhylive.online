@@ -64,6 +64,20 @@ CREATE TABLE IF NOT EXISTS display_pairings (
 - A `useRoomState` hook applies patches optimistically and rolls back on a refused ack.
 - Remote cursors only where there's a shared surface (the stage board's layout editor and the watch-party board). Cursors over live video would just be noise.
 
+**Shipped (Phase 2):**
+- `server/lib/roomState.js`: per-key versions. Two devices editing different keys never conflict; a stale edit of the same key gets `conflict` plus the current value. Keys: chyron, ticker, brb, goal, layout, pinned, stageLocked. Legacy events write through (`stateTouch`), and successful patches re-emit the legacy event.
+- `server/lib/presenceRoster.js`: one row per user with their devices, plus `activity` / `activityDevice`, so the studio can say "Your phone is editing the lower third…". Plain audience members are left out of the broadcast roster.
+- `server/lib/displayPairing.js`: the `display_pairings` table above. 6-digit single-use codes, 10-minute expiry, at most 3 active codes per host. Claims are limited to 10 per IP per 10 minutes, with X-Real-IP trusted only from nginx on loopback.
+- `stage:queue-get`: hands and requests snapshot for a host device that connects late.
+- Frontend:
+  - `roomSync.js`: `useRoomState` (optimistic, rolls back on refusal) and `usePresence`.
+  - `ControlPanel.jsx` (`?view=control`).
+  - `PairScreen.jsx` (`?pair`).
+  - `?view=stage`: LiveRoomPage's stage section full-screen; cursor auto-hide; wake lock; age gate kept.
+  - `PresenceBar.jsx`, and the 📺 SCREENS sheet.
+  - Theater mode now shows the real stage instead of a placeholder.
+- Remote cursors: deferred. There's no shared editing surface yet (no layout editor or whiteboard) for them to be useful on.
+
 ### Phase 3: Guest Destinations (co-streaming)
 - **Program feed:** the host's browser already renders every panelist. It composites the stage grid to a canvas (`captureStream(30)`) and mixes all audio with WebAudio into one "program" producer flagged `appData.program`. The bridge uses that producer instead of the host's camera. That avoids a server-side composite, which a 2-vCPU VPS can't afford per room.
 - **Per-guest fanouts:** `rtmp.startFanout` is keyed by `roomId:guestId`, all reading the same `live/<roomId>` ingest. Guests pick destinations saved in Vault Pro (`vault.getDecryptedKey`); keys never reach the client.

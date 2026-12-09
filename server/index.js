@@ -853,6 +853,69 @@ var roomRaisedHands     = new Map();  // roomId → Map<guestId, { username, ts 
 var stageQueue = require('./lib/stageQueue');
 var liveCards = require('./lib/liveCards');
 var netStats     = require('./lib/netStats');
+// ── Phase 2 multi-device sync: versioned room state, presence roster, TV pairing ──
+var roomState      = require('./lib/roomState').create();
+var presence       = require('./lib/presenceRoster').create();
+var displayPairing = require('./lib/displayPairing').init(db);
+var statePatchThrottle = new Map();   // socketId → last patch ts
+var pairClaimLimit     = new Map();   // ip → { n, since }
+var _rosterTimers      = new Map();   // roomId → pending coalesced broadcast
+
+function scheduleRoster(roomId) {
+  if (!roomId || _rosterTimers.has(roomId)) return;
+  _rosterTimers.set(roomId, setTimeout(function() {
+    _rosterTimers.delete(roomId);
+    io.to(roomId).emit('presence:roster', { users: presence.roster(roomId), ts: Date.now() });
+  }, 250));
+}
+setInterval(function() { presence.expiredRooms(Date.now()).forEach(scheduleRoster); }, 2000).unref();
+
+// Legacy event write-through: old UI and new state stay in step.
+function stateTouch(roomId, key, value, by) {
+  var r = roomState.touch(roomId, key, value, by || null);
+  if (r) io.to(roomId).emit('state:changed', { key: key, entry: r.entry, v: r.v });
+}
+
+// A successful state:patch also emits the legacy event so existing clients render it.
+function applyLegacyState(roomId, key, value, socket) {
+  var who = socket.data.username || 'Host';
+  var ts = Math.floor(Date.now() / 1000);
+  if (key === 'chyron') {
+    if (value) {
+      var c = { roomId: roomId, text: value.text, subtitle: value.subtitle, type: value.type, color: value.color };
+      chyrons.set(roomId, c);
+      io.to(roomId).emit('chyron-update', c);
+    } else {
+      chyrons.delete(roomId);
+      io.to(roomId).emit('chyron-clear', { roomId: roomId, ts: ts });
+    }
+  } else if (key === 'ticker') {
+    if (value) { tickerState.set(roomId, { text: value.text }); io.to(roomId).emit('ticker', { active: true, text: value.text, from: who }); }
+    else { tickerState.delete(roomId); io.to(roomId).emit('ticker', { active: false }); }
+  } else if (key === 'brb') {
+    if (value) { brbState.set(roomId, { msg: value.msg, ts: ts }); io.to(roomId).emit('brb', { active: true, msg: value.msg, from: who, ts: ts }); }
+    else { brbState.delete(roomId); io.to(roomId).emit('brb', { active: false }); }
+  } else if (key === 'goal') {
+    if (value) { streamGoals.set(roomId, value); io.to(roomId).emit('stream-goal-set', Object.assign({ roomId: roomId }, value)); }
+    else { streamGoals.delete(roomId); io.to(roomId).emit('stream-goal-clear', { roomId: roomId }); }
+  } else if (key === 'stageLocked') {
+    var lr = getRoom(roomId);
+    lr.stageLocked = value;
+    io.to(roomId).emit('stage-lock-update', { locked: value });
+  } else if (key === 'pinned') {
+    if (value) {
+      var pr = rooms.get(roomId);
+      var pg = pr && pr.guests ? pr.guests.get(value) : null;
+      var pname = pg && pg.username ? pg.username : '';
+      spotlightState.set(roomId, { guestId: value, username: pname });
+      io.to(roomId).emit('spotlight-guest', { guestId: value, username: pname });
+    } else {
+      spotlightState.delete(roomId);
+      io.to(roomId).emit('spotlight-end');
+    }
+  }
+  // 'layout' has no legacy event: clients read it from state:changed.
+}
 // Close every producer a user has in a room (used when they leave the stage).
 function _stageCloseProducers(userId, roomId) {
   var ids = mediasoup.getProducerIdsByGuest(userId, roomId) || [];
@@ -3568,6 +3631,8 @@ io.on('connection', function(socket) {
 
     var room = getRoom(roomId);
     room.presence.set(socket.id, Date.now());
+    presence.update(roomId, socket.id, { userId: guestId || socket.id, name: username, role: role }, null, Date.now());
+    scheduleRoster(roomId);
 
     // Participant = any role that can appear in the video grid and produce/consume media.
     // 'owner' and 'admin' are elevated host equivalents; 'cohost' is an invited co-presenter.
@@ -3747,6 +3812,87 @@ io.on('connection', function(socket) {
     next.userId = String(socket.data.userId || socket.id);
     next.joinedAt = socket.data.joinedRoomAt || null;
     room.netStats.set(socket.id, next);
+  });
+
+  // ── Phase 2: versioned room state ───────────────────────────────────
+  socket.on('state:get', function(_data, ack) {
+    if (typeof ack !== 'function') return;
+    var roomId = socket.data.roomId;
+    if (!roomId) return ack({ ok: false, error: 'not-in-room' });
+    var snap = roomState.snapshot(roomId);
+    ack({ ok: true, v: snap.v, keys: snap.keys });
+  });
+
+  socket.on('state:patch', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || !data || typeof data.key !== 'string') return done({ ok: false, error: 'bad-request' });
+    var now = Date.now();
+    if (now - (statePatchThrottle.get(socket.id) || 0) < 150) {
+      return done({ ok: false, error: 'rate', entry: roomState.get(roomId, data.key) });
+    }
+    statePatchThrottle.set(socket.id, now);
+    var res = roomState.patch(roomId, data.key, data.value,
+      typeof data.baseV === 'number' ? data.baseV : undefined,
+      { role: socket.data.role, name: socket.data.username || 'Host' }, now);
+    if (!res.ok) return done(res);
+    applyLegacyState(roomId, data.key, res.entry.value, socket);
+    io.to(roomId).emit('state:changed', { key: data.key, entry: res.entry, v: res.v });
+    done(res);
+  });
+
+  // ── Phase 2: presence roster ("X is editing…", which devices) ────────
+  socket.on('presence:update', function(data) {
+    var roomId = socket.data.roomId;
+    if (!roomId) return;
+    var changed = presence.update(roomId, socket.id,
+      { userId: socket.data.guestId || socket.data.userId || socket.id, name: socket.data.username, role: socket.data.role },
+      data, Date.now());
+    if (changed) scheduleRoster(roomId);
+  });
+
+  socket.on('presence:get', function(_data, ack) {
+    if (typeof ack !== 'function' || !socket.data.roomId) return;
+    ack({ users: presence.roster(socket.data.roomId), ts: Date.now() });
+  });
+
+  // Snapshot of raised hands + locked-stage join requests for a host device
+  // that connects late (phone remote, second laptop).
+  socket.on('stage:queue-get', function(_data, ack) {
+    if (typeof ack !== 'function') return;
+    var roomId = socket.data.roomId;
+    var r = socket.data.role;
+    if (!roomId || (r !== 'host' && r !== 'owner' && r !== 'admin' && r !== 'cohost')) return ack({ ok: false, error: 'forbidden' });
+    var toList = function(m) {
+      var out = [];
+      if (m) m.forEach(function(v, gid) { out.push({ guestId: gid, username: v.username || 'Guest', ts: v.ts || 0 }); });
+      return out.slice(0, 100);
+    };
+    ack({ ok: true, hands: toList(roomRaisedHands.get(roomId)), requests: toList(pendingJoinRequests.get(roomId)) });
+  });
+
+  // ── Phase 2: TV / big-screen pairing codes ────────────────────────────
+  socket.on('display:pair-create', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    var r = socket.data.role;
+    if (!roomId || (r !== 'host' && r !== 'owner' && r !== 'admin' && r !== 'cohost')) return done({ ok: false, error: 'forbidden' });
+    done(displayPairing.create(roomId, String(socket.data.guestId || socket.data.userId || socket.id), data && data.view));
+  });
+
+  socket.on('display:pair-claim', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    // Trust nginx's X-Real-IP only when the connection really comes from nginx.
+    var _peer = String(socket.handshake.address || '');
+    var _viaProxy = /^(::1|127\.|::ffff:127\.)/.test(_peer);
+    var ip = (_viaProxy && socket.handshake.headers['x-real-ip']) || _peer || 'unknown';
+    var now = Date.now();
+    var lim = pairClaimLimit.get(ip);
+    if (!lim || now - lim.since > 600000) { lim = { n: 0, since: now }; pairClaimLimit.set(ip, lim); }
+    if (pairClaimLimit.size > 10000) pairClaimLimit.clear();
+    lim.n += 1;
+    if (lim.n > 10) return done({ ok: false, error: 'rate' });
+    done(displayPairing.claim(data && data.code));
   });
 
   socket.on('ping-presence', function() {
@@ -5226,6 +5372,7 @@ io.on('connection', function(socket) {
     var text = data && data.text ? String(data.text).slice(0, 200) : '';
     tickerState.set(roomId, { text: text });
     io.to(roomId).emit('ticker', { active: true, text: text, from: socket.data.username || 'Host' });
+    stateTouch(roomId, 'ticker', text ? { text: text } : null, socket.data.username);
   });
 
   socket.on('ticker-stop', function() {
@@ -5234,6 +5381,7 @@ io.on('connection', function(socket) {
     if (socket.data.role !== 'host' && socket.data.role !== 'owner' && socket.data.role !== 'cohost') return;
     tickerState.delete(roomId);
     io.to(roomId).emit('ticker', { active: false });
+    stateTouch(roomId, 'ticker', null, socket.data.username);
   });
 
   // ── unmute-all ─────────────────────────────────────────────────────────
@@ -5253,6 +5401,7 @@ io.on('connection', function(socket) {
     var ts  = Math.floor(Date.now() / 1000);
     brbState.set(roomId, { msg: msg, ts: ts });
     io.to(roomId).emit('brb', { active: true, msg: msg, from: socket.data.username || 'Host', ts: ts });
+    stateTouch(roomId, 'brb', { msg: msg }, socket.data.username);
   });
 
   socket.on('brb-end', function() {
@@ -5261,6 +5410,7 @@ io.on('connection', function(socket) {
     if (socket.data.role !== 'host' && socket.data.role !== 'owner' && socket.data.role !== 'cohost') return;
     brbState.delete(roomId);
     io.to(roomId).emit('brb', { active: false });
+    stateTouch(roomId, 'brb', null, socket.data.username);
   });
 
   // ── soundboard ─────────────────────────────────────────────────────────
@@ -5322,6 +5472,7 @@ io.on('connection', function(socket) {
     if (socket.data.role !== 'host' && socket.data.role !== 'owner' && socket.data.role !== 'cohost') return;
     spotlightState.set(roomId, { guestId: data.guestId, username: data.username || '' });
     io.to(roomId).emit('spotlight-guest', { guestId: data.guestId, username: data.username || '' });
+    stateTouch(roomId, 'pinned', String(data.guestId), socket.data.username);
   });
 
   socket.on('spotlight-end', function() {
@@ -5330,6 +5481,7 @@ io.on('connection', function(socket) {
     if (socket.data.role !== 'host' && socket.data.role !== 'owner' && socket.data.role !== 'cohost') return;
     spotlightState.delete(roomId);
     io.to(roomId).emit('spotlight-end');
+    stateTouch(roomId, 'pinned', null, socket.data.username);
   });
 
   // ── stage-reaction ─────────────────────────────────────────────────────
@@ -5375,6 +5527,7 @@ io.on('connection', function(socket) {
     var locked = Boolean(data && data.locked);
     room.stageLocked = locked;
     io.to(roomId).emit('stage-lock-update', { locked: locked });
+    stateTouch(roomId, 'stageLocked', locked, socket.data.username);
   });
 
   // ── overlay-update ────────────────────────────────────────────────────
@@ -6408,6 +6561,7 @@ io.on('connection', function(socket) {
     Object.assign(safe, { roomId: roomId });
     if (typeof safe.text === 'string' && safe.text.trim()) { chyrons.set(roomId, safe); } else { chyrons.delete(roomId); }
     io.to(roomId).emit('chyron-update', safe);
+    stateTouch(roomId, 'chyron', typeof safe.text === 'string' && safe.text.trim() ? safe : null, socket.data.username);
   });
 
   socket.on('chyron-clear', function() {
@@ -6416,6 +6570,7 @@ io.on('connection', function(socket) {
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return;
     chyrons.delete(roomId);
     io.to(roomId).emit('chyron-clear', { roomId: roomId, ts: Math.floor(Date.now() / 1000) });
+    stateTouch(roomId, 'chyron', null, socket.data.username);
   });
 
   socket.on('stream-caption', function(data) {
@@ -7210,6 +7365,7 @@ io.on('connection', function(socket) {
     var _rawTarget = Number(data.target || data.goalCents);
     var goalTarget = (Number.isFinite(_rawTarget) && _rawTarget > 0) ? Math.min(Math.floor(_rawTarget), 10000000) : 0;
     streamGoals.set(sgRoomId, { type: goalType, target: goalTarget, label: goalLabel });
+    stateTouch(sgRoomId, 'goal', goalTarget > 0 ? { type: goalType, target: goalTarget, label: goalLabel } : null, socket.data.username);
     io.to(sgRoomId).emit('stream-goal-set', {
       roomId:  sgRoomId,
       type:    goalType,
@@ -7224,6 +7380,7 @@ io.on('connection', function(socket) {
     if (!sgcRoomId) return;
     streamGoals.delete(sgcRoomId);
     io.to(sgcRoomId).emit('stream-goal-clear', { roomId: sgcRoomId });
+    stateTouch(sgcRoomId, 'goal', null, socket.data.username);
   });
 
   // ── Sound FX handler ────────────────────────────────────────────────────
@@ -7481,6 +7638,7 @@ io.on('connection', function(socket) {
 
     // Clean up room state
     rooms.delete(roomId);
+    roomState.drop(roomId);
     swanybot.cleanupRoom && swanybot.cleanupRoom(roomId);
 
     // Remove stale HLS segments left on disk by nginx-rtmp
@@ -7941,6 +8099,8 @@ io.on('connection', function(socket) {
 
     room.presence.delete(socket.id);
     if (room.netStats) room.netStats.delete(socket.id);
+    if (presence.remove(roomId, socket.id)) scheduleRoster(roomId);
+    statePatchThrottle.delete(socket.id);
 
     // Update host-socket tracking for multi-device host support
     if (room.hostSocketIds) {
