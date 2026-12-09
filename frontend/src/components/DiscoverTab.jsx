@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import SignalBars from './SignalBars';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import PullToRefresh from './PullToRefresh.jsx';
+import LiveRoomCard from './LiveRoomCard.jsx';
 
 var GENRE_COLORS = {
   Tournament: '#C0392B',
@@ -67,6 +68,10 @@ export default function DiscoverTab(props) {
   var creatorsState = useState([]);
   var creators = creatorsState[0];
   var setCreators = creatorsState[1];
+
+  var liveRoomsState = useState([]);
+  var liveRooms = liveRoomsState[0];
+  var setLiveRooms = liveRoomsState[1];
 
   var viewState = useState('streams');
   var view = viewState[0];
@@ -145,6 +150,7 @@ export default function DiscoverTab(props) {
         .then(function(d) {
           if (!d || !Array.isArray(d.rooms)) return;
           setTotalLive(d.rooms.length);
+          setLiveRooms(d.rooms);
           if (d.rooms.length > 0) {
             var realStreams = d.rooms.map(function(room) {
               return {
@@ -1326,6 +1332,27 @@ export default function DiscoverTab(props) {
 
   var filteredCreators = creators;
 
+  var enterRoom = function(roomId) {
+    if (!roomId) { addToast('Room unavailable', 'info'); return; }
+    window.location.href = window.location.origin + '?room=' + encodeURIComponent(roomId);
+  };
+
+  var cardRooms = (activeCategory === 'ALL'
+      ? liveRooms
+      : liveRooms.filter(function(r) { return (r.category || '') === activeCategory; })
+    ).slice(0, 6);
+  var cardRoomIds = {};
+  cardRooms.forEach(function(r) { cardRoomIds[r.roomId] = true; });
+
+  var renderLiveRoomCards = function() {
+    if (!cardRooms.length) return null;
+    return React.createElement('div', { style: { marginBottom: 6 } },
+      cardRooms.map(function(room, i) {
+        return React.createElement(LiveRoomCard, { key: room.roomId, room: room, index: i, onEnter: enterRoom });
+      })
+    );
+  };
+
   var handleRefresh = function() {
     fetch('/api/active-rooms')
       .then(function(r) { return r.json(); })
@@ -1524,7 +1551,12 @@ export default function DiscoverTab(props) {
         : contentTab === 'community'
           ? renderCommunityTab()
           : view === 'streams'
-            ? React.createElement('div', null, filteredStreams.map(renderStreamCard))
+            ? React.createElement('div', null,
+                contentTab === 'live' ? renderLiveRoomCards() : null,
+                (contentTab === 'live'
+                  ? filteredStreams.filter(function(s) { return !cardRoomIds[s.id]; })
+                  : filteredStreams
+                ).map(renderStreamCard))
             : React.createElement('div', null, filteredCreators.map(renderCreatorCard)),
     renderFeaturedYouTube(),
     renderMobileBanner()

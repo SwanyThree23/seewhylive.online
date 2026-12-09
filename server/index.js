@@ -841,6 +841,7 @@ var spotlightState      = new Map();  // roomId → { guestId, username } when s
 var roomTimerState      = new Map();  // roomId → { seconds, startTs } when countdown timer is running
 var roomRaisedHands     = new Map();  // roomId → Map<guestId, { username, ts }> for raised hands
 var stageQueue = require('./lib/stageQueue');
+var liveCards = require('./lib/liveCards');
 // Close every producer a user has in a room (used when they leave the stage).
 function _stageCloseProducers(userId, roomId) {
   var ids = mediasoup.getProducerIdsByGuest(userId, roomId) || [];
@@ -1235,6 +1236,7 @@ function addUserSocket(room, userId, socketId) {
   if (!room.userSockets) room.userSockets = new Map();
   if (!room.userSockets.has(userId)) room.userSockets.set(userId, new Set());
   room.userSockets.get(userId).add(socketId);
+  liveCards.noteVisitor(room, userId);
 }
 
 // Returns true when socketId was the last connection for this userId (user fully left).
@@ -3104,11 +3106,13 @@ app.get('/api/rooms/live', function(req, res) {
   rooms.forEach(function(room, roomId) {
     if (roomPrivateMap.has(roomId)) return; // never expose private rooms in discovery
     var viewerCount = room.viewers ? room.viewers.size : 0;
-    if (viewerCount < 1) return;
+    var hereNow = getViewerCount(room);
+    if (hereNow < 1) return;
     var hostName = '';
     if (room.hostSocketId && io.sockets.sockets.get(room.hostSocketId)) {
       hostName = io.sockets.sockets.get(room.hostSocketId).data.username || '';
     }
+    var _stage = liveCards.summarizeStage(room, buildGuestList(room), Date.now());
     result.push({
       roomId:    roomId,
       viewers:   viewerCount,
@@ -3118,10 +3122,14 @@ app.get('/api/rooms/live', function(req, res) {
       isLive:    !!room.isLive,
       title:     room.streamTitle || '',
       category:  room.streamCategory || '',
-      startedAt: room.liveStartedAt || null
+      startedAt: room.liveStartedAt || null,
+      hereNow:   hereNow,
+      total:     liveCards.totalVisitors(room, hereNow),
+      stageCount: _stage.stageCount,
+      stage:     _stage.stage
     });
   });
-  result.sort(function(a, b) { return b.viewers - a.viewers; });
+  result.sort(function(a, b) { return b.hereNow - a.hereNow; });
   res.json({ ts: Date.now(), rooms: result });
 });
 
@@ -4748,6 +4756,7 @@ io.on('connection', function(socket) {
     if (_spNow - (speakingThrottle.get(socket.data.userId) || 0) < 250) return;
     speakingThrottle.set(socket.data.userId, _spNow);
     var _isSpeaking = data && !!data.speaking;
+    if (rooms.has(roomId)) liveCards.noteSpeaking(rooms.get(roomId), guestId, _isSpeaking, _spNow);
     io.volatile.to(roomId).emit('speaking', { guestId: guestId, speaking: _isSpeaking });
     // Upgrade active-speaker video to r2 (900 kbps) while speaking; drop back to r1
     // (300 kbps default) when silent — O(subscribers) but fine for ≤20 seats.
