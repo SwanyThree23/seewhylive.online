@@ -59,4 +59,19 @@ function bucketize(chatTs, giftTs, from, to, n) {
   };
 }
 
-module.exports = { MAX_WINDOW_SECS: MAX_WINDOW_SECS, parseWindow: parseWindow, bucketize: bucketize };
+var SOCKET_ID_RE = /^[A-Za-z0-9_-]{20}$/; // socket.id fallback in clip-marker — not a name
+var MAX_MOMENTS = 50;
+
+// Clip markers inside a replay window -> moments with an offset into the video.
+function moments(rows, from) {
+  return (rows || []).slice(0, MAX_MOMENTS).map(function(r) {
+    var by = r.marked_by && !SOCKET_ID_RE.test(String(r.marked_by)) ? String(r.marked_by).slice(0, 40) : null;
+    var label = String(r.label || '').replace(/^\u2702\ufe0f?\s*Clipped by .*$/u, '').slice(0, 60);
+    return { id: r.id, offset: Math.max(0, r.ts - from), label: label || null, by: by };
+  });
+}
+
+module.exports = {
+  MAX_WINDOW_SECS: MAX_WINDOW_SECS, MAX_MOMENTS: MAX_MOMENTS,
+  parseWindow: parseWindow, bucketize: bucketize, moments: moments
+};

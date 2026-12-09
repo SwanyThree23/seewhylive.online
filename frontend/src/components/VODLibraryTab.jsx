@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import ReplayPlayer from './ReplayPlayer.jsx';
+import ClipFeed from './ClipFeed.jsx';
 import { listClips, loadClip, deleteClip } from '../clipStore.js';
 
 var BG    = '#0E0C09';
@@ -67,13 +68,16 @@ export default function VODLibraryTab({ addToast, isLive }) {
   var [channels,    setChannels]    = useState(CHANNELS);
   var [publicVods,  setPublicVods]  = useState([]);
   var [playingVod,  setPlayingVod]  = useState(null);
+  var [playStartAt, setPlayStartAt] = useState(function() {
+    try { return parseInt(new URLSearchParams(window.location.search).get('t'), 10) || 0; } catch (e) { return 0; }
+  });
 
   useEffect(function() {
     setClips(listClips());
   }, [tab]);
 
   useEffect(function() {
-    if (tab !== 'streams') return;
+    if (tab !== 'streams' && tab !== 'moments') return;
     fetch('/api/vod/public?limit=20')
       .then(function(r) { return r.ok ? r.json() : null; })
       .then(function(d) {
@@ -205,6 +209,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
           {[
             { id: 'clips',    label: '📹 MY CLIPS' },
             { id: 'streams',  label: '📼 STREAMS'  },
+            { id: 'moments',  label: '✂️ MOMENTS'  },
             { id: 'channels', label: '📡 CHANNELS' },
           ].map(function(t) {
             var isActive = tab === t.id;
@@ -280,7 +285,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
       {tab === 'streams' && (
         <div style={{ padding: 16 }}>
           {playingVod && (
-            <ReplayPlayer vod={playingVod} onClose={function() { setPlayingVod(null); }} />
+            <ReplayPlayer key={playingVod.id + ':' + playStartAt} vod={playingVod} startAt={playStartAt} onClose={function() { setPlayingVod(null); setPlayStartAt(0); }} />
           )}
 
           {publicVods.length === 0 ? (
@@ -318,6 +323,16 @@ export default function VODLibraryTab({ addToast, isLive }) {
       )}
 
       {/* ── CHANNELS TAB ── */}
+      {tab === 'moments' && (
+        <div style={{ padding: 12 }}>
+          <ClipFeed
+            vods={publicVods}
+            addToast={addToast}
+            onOpenReplay={function(vod, at) { setPlayStartAt(Math.floor(at || 0)); setPlayingVod(vod); setTab('streams'); }}
+          />
+        </div>
+      )}
+
       {tab === 'channels' && (
         <div style={{ padding: 16 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>

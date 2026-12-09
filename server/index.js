@@ -1930,6 +1930,25 @@ app.get('/api/replay/activity', replayActivityRateLimit, function(req, res) {
   }
 });
 
+// GET /api/replay/moments?roomId=&from=&to= — public clip moments inside a replay
+// window (offset into the video, label, who clipped it by display name).
+app.get('/api/replay/moments', replayActivityRateLimit, function(req, res) {
+  var roomId = String(req.query.roomId || '');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId)) return res.status(400).json({ error: 'invalid room' });
+  if (roomPrivateMap.has(roomId)) return res.status(404).json({ error: 'Not found' });
+  var win = replayActivity.parseWindow(req.query);
+  if (!win) return res.status(400).json({ error: 'from and to (unix seconds) required' });
+  try {
+    var rows = db.prepare('SELECT id, ts, label, marked_by FROM clip_markers WHERE room_id = ? AND ts BETWEEN ? AND ? ORDER BY ts ASC LIMIT ?')
+      .all(roomId, win.from, win.to, replayActivity.MAX_MOMENTS);
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json({ moments: replayActivity.moments(rows, win.from) });
+  } catch (e) {
+    logger.error('[replay/moments] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/chat/history?roomId=<id>&limit=<n> — recent chat messages for AI moderation
 app.get('/api/chat/history', requireAuth, function(req, res) {
   try {

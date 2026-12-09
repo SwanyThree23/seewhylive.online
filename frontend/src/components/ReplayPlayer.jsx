@@ -122,7 +122,12 @@ export default function ReplayPlayer(props) {
           autoPlay={true}
           playsInline={true}
           onTimeUpdate={function(e) { setCur(e.currentTarget.currentTime); }}
-          onLoadedMetadata={function(e) { if (isFinite(e.currentTarget.duration)) setDur(e.currentTarget.duration); e.currentTarget.playbackRate = SPEEDS[speedIdx]; }}
+          onLoadedMetadata={function(e) {
+            var v = e.currentTarget;
+            if (isFinite(v.duration)) setDur(v.duration);
+            v.playbackRate = SPEEDS[speedIdx];
+            if (props.startAt > 0 && v.currentTime < 1) v.currentTime = Math.min(props.startAt, v.duration || props.startAt);
+          }}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#000' }}
         />
       </div>
