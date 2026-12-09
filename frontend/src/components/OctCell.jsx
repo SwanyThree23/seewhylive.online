@@ -555,6 +555,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
   return (
     <div
       data-name={guest ? (guest.username || '') : ''}
+      data-guest-id={guestId}
       style={{ width: fill ? '100%' : size, height: fill ? '100%' : size, cursor: onTap ? 'pointer' : 'default', position: 'relative', flexShrink: 0 }}
       onClick={onTap ? function() { onTap(guest); } : undefined}
     >

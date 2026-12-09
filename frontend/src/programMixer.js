@@ -163,7 +163,8 @@ var drawOverlays = function(ctx, ov, frame) {
 };
 
 // opts: { getRoot() → Element, getOverlays() → { chyron, ticker, brb },
-//         getLayout() → 'grid'|'featured'|'split', getMicTrack() → MediaStreamTrack|null }
+//         getLayout() → 'grid'|'featured'|'split', getMicTrack() → MediaStreamTrack|null,
+//         getGain(guestId) → 0..1 (per-guest level in the mix; tiles carry data-guest-id) }
 var createProgramMixer = function(opts) {
   var canvas = document.createElement('canvas');
   canvas.width = W;
@@ -212,13 +213,23 @@ var createProgramMixer = function(opts) {
     drawOverlays(ctx, (opts.getOverlays && opts.getOverlays()) || {}, frame);
   };
 
-  var addTrack = function(track) {
-    if (!track || track.kind !== 'audio' || track.readyState !== 'live' || sources[track.id]) return;
-    try {
-      var node = ac.createMediaStreamSource(new MediaStream([track]));
-      node.connect(dest);
-      sources[track.id] = { node: node, track: track };
-    } catch (e) { /* track not usable by WebAudio */ }
+  // Each source goes through its own gain so the host can set per-guest levels.
+  var addTrack = function(track, gid) {
+    if (!track || track.kind !== 'audio' || track.readyState !== 'live') return;
+    var src = sources[track.id];
+    if (!src) {
+      try {
+        var node = ac.createMediaStreamSource(new MediaStream([track]));
+        var gain = ac.createGain();
+        node.connect(gain);
+        gain.connect(dest);
+        src = sources[track.id] = { node: node, gain: gain, track: track };
+      } catch (e) { return; /* track not usable by WebAudio */ }
+    }
+    var g = gid && opts.getGain ? Number(opts.getGain(gid)) : 1;
+    if (!isFinite(g)) g = 1;
+    g = Math.max(0, Math.min(1, g));
+    if (src.gain.gain.value !== g) src.gain.gain.setTargetAtTime(g, ac.currentTime, 0.05);
   };
 
   // Rescan once a second: guests join/leave, tracks get replaced.
@@ -231,15 +242,17 @@ var createProgramMixer = function(opts) {
     Array.prototype.forEach.call(document.querySelectorAll('audio, video'), function(el) {
       var so = el.srcObject;
       if (!so || !so.getAudioTracks || el.closest('[data-no-program]')) return;
+      var tile = el.closest('[data-guest-id]');
+      var gid = tile ? tile.getAttribute('data-guest-id') : null;
       // Local preview carries our own mic: it is mixed once via getMicTrack.
       so.getAudioTracks().forEach(function(t) {
         if (mic && t.id === mic.id) return;
-        if (t.readyState === 'live' && t.enabled) { addTrack(t); seen[t.id] = 1; }
+        if (t.readyState === 'live' && t.enabled) { addTrack(t, gid); seen[t.id] = 1; }
       });
     });
     Object.keys(sources).forEach(function(id) {
       if (seen[id]) return;
-      try { sources[id].node.disconnect(); } catch (e) {}
+      try { sources[id].node.disconnect(); sources[id].gain.disconnect(); } catch (e) {}
       delete sources[id];
     });
   };
@@ -270,7 +283,7 @@ var createProgramMixer = function(opts) {
     stop: function() {
       if (stopTick) { stopTick(); stopTick = null; }
       if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
-      Object.keys(sources).forEach(function(id) { try { sources[id].node.disconnect(); } catch (e) {} });
+      Object.keys(sources).forEach(function(id) { try { sources[id].node.disconnect(); sources[id].gain.disconnect(); } catch (e) {} });
       sources = {};
       if (stream) stream.getTracks().forEach(function(t) { t.stop(); });
       stream = null;
