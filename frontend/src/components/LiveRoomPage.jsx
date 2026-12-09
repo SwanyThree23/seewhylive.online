@@ -6579,6 +6579,7 @@ export default function LiveRoomPage({
             <IconBtn
               icon="🎭"
               label={voicePreset !== 'none' ? 'VOICE ✓' : 'VOICE'}
+              help="room-voice"
               active={voicePreset !== 'none'}
               onPress={function() { setShowVoiceSheet(true); }}
             />
