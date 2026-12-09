@@ -3458,7 +3458,7 @@ app.get('/api/streams/live', requireAuth, async function(req, res) {
 });
 
 // ─── Live Rooms — active rooms with viewer counts for DiscoverTab ─────────
-app.get('/api/rooms/live', function(req, res) {
+function liveRoomList() {
   var result = [];
   rooms.forEach(function(room, roomId) {
     if (roomPrivateMap.has(roomId)) return; // never expose private rooms in discovery
@@ -3487,7 +3487,135 @@ app.get('/api/rooms/live', function(req, res) {
     });
   });
   result.sort(function(a, b) { return b.hereNow - a.hereNow; });
-  res.json({ ts: Date.now(), rooms: result });
+  return result;
+}
+app.get('/api/rooms/live', function(req, res) {
+  res.json({ ts: Date.now(), rooms: liveRoomList() });
+});
+
+// ─── MCP bridge — POST /api/mcp (see server/lib/mcpBridge.js) ─────────────
+// Off unless MCP_BRIDGE_TOKEN is set. Operator credential: reads any room by
+// id and drives on-air overlays / pinned chat, same as a host would.
+function _mcpRoomHostName(room) {
+  var hs = room.hostSocketId && io.sockets.sockets.get(room.hostSocketId);
+  return hs ? (hs.data.username || '') : '';
+}
+function _mcpSum(sql, roomId) {
+  try { return (db.prepare(sql).get(roomId) || {}).c || 0; } catch (e) { return 0; }
+}
+var mcpBridge = require('./lib/mcpBridge').createMcpBridge({
+  token: process.env.MCP_BRIDGE_TOKEN || '',
+  readOnly: process.env.MCP_BRIDGE_READONLY === '1',
+  allowedOrigins: String(process.env.MCP_ALLOWED_ORIGINS || '').split(',').map(function(o) { return o.trim(); }).filter(Boolean),
+  rateLimitPerMin: parseInt(process.env.MCP_RATE_LIMIT_PER_MIN, 10) || 120,
+  logger: logger,
+  deps: {
+    now: function() { return Date.now(); },
+    listRooms: liveRoomList,
+    roomExists: function(roomId) { return rooms.has(roomId); },
+    roomStats: function(roomId) {
+      var room = rooms.get(roomId);
+      if (!room) return null;
+      var hereNow = getViewerCount(room);
+      var stage = liveCards.summarizeStage(room, buildGuestList(room), Date.now());
+      var gifts = _mcpSum('SELECT COALESCE(SUM(creator_cents),0) AS c FROM gifts WHERE room_id = ?', roomId);
+      var supers = _mcpSum('SELECT COALESCE(SUM(creator_cents),0) AS c FROM super_chats WHERE room_id = ?', roomId);
+      var ppv = _mcpSum("SELECT COALESCE(SUM(creator_cents),0) AS c FROM ppv_unlocks WHERE room_id = ? AND status = 'succeeded'", roomId);
+      var oneMinAgo = Math.floor(Date.now() / 1000) - 60;
+      var chatLastMin = 0;
+      try { chatLastMin = (db.prepare('SELECT COUNT(*) AS c FROM chat_history WHERE room_id = ? AND ts > ?').get(roomId, oneMinAgo) || {}).c || 0; } catch (e) {}
+      return {
+        roomId: roomId,
+        isLive: !!room.isLive,
+        isPrivate: roomPrivateMap.has(roomId),
+        title: room.streamTitle || '',
+        category: room.streamCategory || '',
+        hostName: _mcpRoomHostName(room),
+        liveStartedAt: room.liveStartedAt || null,
+        viewers: room.viewers ? room.viewers.size : 0,
+        hereNow: hereNow,
+        totalVisitors: liveCards.totalVisitors(room, hereNow),
+        peakViewers: peakViewers.get(roomId) || 0,
+        stageCount: stage.stageCount,
+        stage: stage.stage,
+        chat: {
+          total: _mcpSum('SELECT COUNT(*) AS c FROM chat_history WHERE room_id = ?', roomId),
+          lastMinute: chatLastMin
+        },
+        earningsCents: {
+          creatorTotal: gifts + supers + ppv,
+          gifts: gifts,
+          superChats: supers,
+          payPerView: ppv,
+          thisSessionGiftsGross: sessionRevenue.get(roomId) || 0
+        },
+        overlay: overlays.get(roomId) || null,
+        pinnedMessage: pinnedMessages.get(roomId) || null
+      };
+    },
+    recentChat: function(roomId, limit, sinceMs) {
+      var rows = db.prepare(
+        'SELECT id, username, message, translated, lang, ts FROM chat_history WHERE room_id = ? AND ts > ? ORDER BY ts DESC LIMIT ?'
+      ).all(roomId, Math.floor((sinceMs || 0) / 1000), limit);
+      return rows.reverse().map(function(r) {
+        var m = { id: r.id, username: r.username, message: r.message, ts: r.ts * 1000 };
+        if (r.translated && r.translated !== r.message) { m.translated = r.translated; m.lang = r.lang; }
+        return m;
+      });
+    },
+    externalEvents: function(roomId, limit) {
+      return pgDb.query(
+        'SELECT id, source_platform, event_type, sender_name, content, amount, currency, is_highlighted, created_at FROM unified_room_events WHERE room_id = $1 ORDER BY created_at DESC LIMIT $2',
+        [roomId, limit]
+      ).then(function(r) {
+        return r.rows.reverse().map(function(e) {
+          var m = { id: 'chatter:' + e.id, source: e.source_platform || 'chatter', type: e.event_type, username: e.sender_name, message: e.content, ts: new Date(e.created_at).getTime() };
+          if (Number(e.amount) > 0) { m.amount = Number(e.amount); m.currency = e.currency; }
+          if (e.is_highlighted) m.highlighted = true;
+          return m;
+        });
+      });
+    },
+    applyOverlay: function(roomId, patch) {
+      var next = require('./lib/mcpBridge').mergeOverlay(overlays.get(roomId), patch);
+      var str = JSON.stringify(next);
+      if (str.length > 4096) throw new Error('overlay too large');
+      overlays.set(roomId, next);
+      io.to(roomId).emit('overlay-update', { overlay: next });
+      return next;
+    },
+    pinMessage: function(roomId, messageId) {
+      var publish = function(p) {
+        if (!p) return null;
+        pinnedMessages.set(roomId, p);
+        io.to(roomId).emit('chat-pinned', p);
+        return p;
+      };
+      if (messageId.indexOf('chatter:') === 0) {
+        var extId = messageId.slice(8);
+        if (!/^[0-9A-Za-z-]{1,64}$/.test(extId)) return null;
+        return pgDb.query('SELECT id, sender_name, content, created_at FROM unified_room_events WHERE room_id = $1 AND id::text = $2', [roomId, extId])
+          .then(function(r) {
+            var e = r.rows[0];
+            return publish(e ? { id: messageId, username: String(e.sender_name || '').slice(0, 80), message: String(e.content || '').slice(0, 300), ts: Math.floor(new Date(e.created_at).getTime() / 1000) } : null);
+          });
+      }
+      var row = db.prepare('SELECT id, username, message, ts FROM chat_history WHERE id = ? AND room_id = ?').get(messageId, roomId);
+      return publish(row ? { id: row.id, username: String(row.username).slice(0, 80), message: String(row.message).slice(0, 300), ts: row.ts } : null);
+    },
+    unpinMessage: function(roomId) {
+      pinnedMessages.delete(roomId);
+      io.to(roomId).emit('chat-unpinned', {});
+    }
+  }
+});
+app.all('/api/mcp', mcpBridge.handler);
+// Any signed-in user can see whether the bridge is on and its per-tool call
+// stats (no secrets: the token itself is never returned).
+app.get('/api/mcp/bridge-status', requireAuth, function(req, res) {
+  var st = mcpBridge.status();
+  st.endpointPath = '/api/mcp';
+  res.json(st);
 });
 
 // ─── /api/active-rooms — for DiscoverTab room listing ─────────────────────

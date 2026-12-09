@@ -55,8 +55,10 @@ test('index.js wires live cards into join, speaking and /api/rooms/live', functi
   var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
   assert.match(src, /liveCards\.noteVisitor\(room, userId\)/);
   assert.match(src, /liveCards\.noteSpeaking\(/);
-  var route = src.slice(src.indexOf("app.get('/api/rooms/live'"));
-  route = route.slice(0, route.indexOf('\n});'));
+  // /api/rooms/live (and the MCP bridge's list_live_rooms) serve liveRoomList().
+  assert.match(src, /app\.get\('\/api\/rooms\/live'[\s\S]{0,120}liveRoomList\(\)/);
+  var route = src.slice(src.indexOf('function liveRoomList()'));
+  route = route.slice(0, route.indexOf('\n}\n'));
   assert.match(route, /roomPrivateMap\.has\(roomId\)/);
   assert.match(route, /liveCards\.summarizeStage\(/);
   assert.match(route, /hereNow:/);

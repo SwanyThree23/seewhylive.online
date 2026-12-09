@@ -24,27 +24,18 @@ var fM = "'DM Mono',monospace";
 var fmtN = function(n) { n = n || 0; if (n >= 1000000) return (n/1000000).toFixed(1)+'M'; if (n >= 1000) return (n/1000).toFixed(1)+'k'; return ''+n; };
 var fmtS = function(s) { s = s || 0; var m = Math.floor(s / 60); var sec = s % 60; return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec; };
 
-var MCP_TOOLS = [
-  {id:'t1',  name:'get_stream_status',   table:'streams',       status:'healthy', latency:'4ms',   calls:847,  color:LIME},
-  {id:'t2',  name:'create_transaction',  table:'transactions',  status:'healthy', latency:'8ms',   calls:47,   color:LIME},
-  {id:'t3',  name:'get_viewer_count',    table:'streams',       status:'healthy', latency:'2ms',   calls:4821, color:LIME},
-  {id:'t4',  name:'list_panelists',      table:'panelists',     status:'healthy', latency:'3ms',   calls:312,  color:LIME},
-  {id:'t5',  name:'moderate_message',    table:'chat_messages', status:'healthy', latency:'420ms', calls:1847, color:TEAL_H},
-  {id:'t6',  name:'get_revenue_split',   table:'transactions',  status:'healthy', latency:'5ms',   calls:234,  color:GOLD_H},
-  {id:'t7',  name:'update_guest_slots',  table:'panelists',     status:'healthy', latency:'6ms',   calls:89,   color:LIME},
-  {id:'t8',  name:'create_clip',         table:'clips',         status:'healthy', latency:'12ms',  calls:143,  color:LIME},
-  {id:'t9',  name:'get_tourn_standings', table:'tournament',    status:'healthy', latency:'7ms',   calls:521,  color:LIME},
-  {id:'t10', name:'send_gift',           table:'gifts',         status:'healthy', latency:'9ms',   calls:388,  color:LIME},
-  {id:'t11', name:'fanout_status',       table:'rtmp_fanout',   status:'healthy', latency:'14ms',  calls:124,  color:'#D4854A'},
-  {id:'t12', name:'vault_access_check',  table:'vault_content', status:'healthy', latency:'6ms',   calls:91,   color:TEAL_H},
-];
+// Tool cards come from the live MCP bridge (GET /api/mcp/bridge-status):
+// the real catalog served at POST /api/mcp, with per-tool call counts.
+var READ_C  = '#C9A84C';
+var WRITE_C = '#FF1A3C';
 
 var fmtT = function() {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
 export default function MCPTab({ addToast, isLive }) {
-  var [tools, setTools]           = useState(MCP_TOOLS.map(function(t) { return Object.assign({}, t); }));
+  var [tools, setTools]           = useState([]);
+  var [bridge, setBridge]         = useState(null);
   var [pinging, setPinging]       = useState(false);
   var [lastPing, setLastPing]     = useState('--:--');
   var [logView, setLogView]       = useState(false);
@@ -66,45 +57,32 @@ export default function MCPTab({ addToast, isLive }) {
       .catch(function() {});
   }, []);
 
-  // Fetch real API call counts
+  // Live MCP bridge status + tool catalog, refreshed every 30s
   useEffect(function() {
     var tok = '';
     try { tok = localStorage.getItem('sw_token') || ''; } catch(e) {}
     if (!tok) return;
-    fetch('/api/mcp/stats', { headers: { 'Authorization': 'Bearer ' + tok } })
-      .then(function(r) { return r.ok ? r.json() : null; })
-      .then(function(d) {
-        if (!d || !d.counts) return;
-        var c = d.counts;
-        var sum = function(keys) {
-          var total = 0;
-          Object.keys(c).forEach(function(k) {
-            for (var i = 0; i < keys.length; i++) {
-              if (k.indexOf(keys[i]) !== -1) { total += c[k]; break; }
-            }
-          });
-          return total;
-        };
-        setTools(function(prev) {
-          return prev.map(function(t) {
-            var n = 0;
-            if (t.id === 't1') n = sum(['/streams', '/active-rooms']);
-            else if (t.id === 't2') n = sum(['/payments', '/fuel']);
-            else if (t.id === 't3') n = sum(['/discover/live', '/streams']);
-            else if (t.id === 't4') n = sum(['/panel-rooms', '/guests']);
-            else if (t.id === 't5') n = sum(['/moderation']);
-            else if (t.id === 't6') n = sum(['/aura', '/payout-history', '/creator/analytics']);
-            else if (t.id === 't7') n = sum(['/invites', '/panel-rooms']);
-            else if (t.id === 't8') n = sum(['/clips']);
-            else if (t.id === 't9') n = sum(['/state-rankings', '/battles', '/leaderboard']);
-            else if (t.id === 't10') n = sum(['/gifts']);
-            else if (t.id === 't11') n = sum(['/fanout']);
-            else if (t.id === 't12') n = sum(['/vault']);
-            return n > 0 ? Object.assign({}, t, { calls: n }) : t;
-          });
-        });
-      })
-      .catch(function() {});
+    var mounted = true;
+    var load = function() {
+      fetch('/api/mcp/bridge-status', { headers: { 'Authorization': 'Bearer ' + tok } })
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(d) {
+          if (!mounted || !d || !d.tools) return;
+          setBridge(d);
+          setTools(d.tools.map(function(t) {
+            return {
+              id: t.name, name: t.name, table: t.description,
+              latency: t.avgMs === null ? '—' : t.avgMs + 'ms',
+              calls: t.calls, errors: t.errors,
+              color: t.readOnly ? READ_C : WRITE_C, readOnly: t.readOnly
+            };
+          }));
+        })
+        .catch(function() {});
+    };
+    load();
+    var iv = setInterval(load, 30000);
+    return function() { mounted = false; clearInterval(iv); };
   }, []);
 
 
@@ -129,7 +107,7 @@ export default function MCPTab({ addToast, isLive }) {
   }, []);
 
   var copyEndpoint = function() {
-    navigator.clipboard.writeText('https://xlrcibziouffgxciecvc.supabase.co/functions/v1/mcp');
+    navigator.clipboard.writeText(window.location.origin + '/api/mcp');
     setCopiedEndpoint(true);
     addToast('MCP endpoint copied to clipboard', 'success');
     setTimeout(function() { setCopiedEndpoint(false); }, 1500);
@@ -154,16 +132,13 @@ export default function MCPTab({ addToast, isLive }) {
     totalCalls += tools[i].calls;
   }
 
-  var latencySum = 0;
+  var latencySum = 0, latencyN = 0;
   for (var li = 0; li < tools.length; li++) {
-    latencySum += (parseInt(tools[li].latency) || 5);
+    var lv = parseInt(tools[li].latency);
+    if (!isNaN(lv)) { latencySum += lv; latencyN++; }
   }
-  var avgLatency = Math.floor(latencySum / tools.length);
-
-  var healthyCount = 0;
-  for (var hi = 0; hi < tools.length; hi++) {
-    if (tools[hi].status === 'healthy') healthyCount++;
-  }
+  var avgLatency = latencyN ? Math.floor(latencySum / latencyN) + 'ms' : '—';
+  var bridgeOn = !!(bridge && bridge.configured);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: BG0 }}>
@@ -197,7 +172,7 @@ export default function MCPTab({ addToast, isLive }) {
               )}
             </div>
             <div style={{ fontFamily: fM, fontSize: 8, color: TEXT_M, marginTop: 3, letterSpacing: 0.5 }}>
-              12 tools &nbsp;·&nbsp; Supabase xlrcibziouffgxciecvc &nbsp;·&nbsp; Last ping: {lastPing}
+              {tools.length} tools &nbsp;·&nbsp; POST /api/mcp &nbsp;·&nbsp; {bridge ? (bridgeOn ? (bridge.readOnly ? 'bridge ON (read-only)' : 'bridge ON') : 'bridge OFF') : 'status unknown'}
             </div>
             {healthCheckedAt && (
               <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, marginTop: 2, letterSpacing: 0.5 }}>
@@ -264,19 +239,19 @@ export default function MCPTab({ addToast, isLive }) {
         {/* 4-stat grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
           <div style={{ background: FAINT, borderRadius: 7, padding: '7px 8px', textAlign: 'center', border: '1px solid ' + BORDER }}>
-            <div style={{ fontFamily: fD, fontSize: 18, color: TEXT, letterSpacing: 1 }}>12</div>
+            <div style={{ fontFamily: fD, fontSize: 18, color: TEXT, letterSpacing: 1 }}>{tools.length}</div>
             <div style={{ fontFamily: fM, fontSize: 7, color: TEXT_M, letterSpacing: 1 }}>TOOLS</div>
           </div>
           <div style={{ background: FAINT, borderRadius: 7, padding: '7px 8px', textAlign: 'center', border: '1px solid ' + BORDER }}>
-            <div style={{ fontFamily: fD, fontSize: 18, color: LIME, letterSpacing: 1 }}>{healthyCount}</div>
-            <div style={{ fontFamily: fM, fontSize: 7, color: TEXT_M, letterSpacing: 1 }}>HEALTHY</div>
+            <div style={{ fontFamily: fD, fontSize: 18, color: bridgeOn ? LIME : WRITE_C, letterSpacing: 1 }}>{bridgeOn ? 'ON' : 'OFF'}</div>
+            <div style={{ fontFamily: fM, fontSize: 7, color: TEXT_M, letterSpacing: 1 }}>BRIDGE</div>
           </div>
           <div style={{ background: FAINT, borderRadius: 7, padding: '7px 8px', textAlign: 'center', border: '1px solid ' + BORDER }}>
             <div style={{ fontFamily: fD, fontSize: 18, color: GOLD, letterSpacing: 1 }}>{fmtN(totalCalls)}</div>
             <div style={{ fontFamily: fM, fontSize: 7, color: TEXT_M, letterSpacing: 1 }}>TOTAL CALLS</div>
           </div>
           <div style={{ background: FAINT, borderRadius: 7, padding: '7px 8px', textAlign: 'center', border: '1px solid ' + BORDER }}>
-            <div style={{ fontFamily: fD, fontSize: 18, color: TEAL, letterSpacing: 1 }}>{avgLatency}ms</div>
+            <div style={{ fontFamily: fD, fontSize: 18, color: TEAL, letterSpacing: 1 }}>{avgLatency}</div>
             <div style={{ fontFamily: fM, fontSize: 7, color: TEXT_M, letterSpacing: 1 }}>AVG LATENCY</div>
           </div>
         </div>
@@ -323,6 +298,15 @@ export default function MCPTab({ addToast, isLive }) {
           </div>
         )}
 
+        {bridge && !bridgeOn && (
+          <div style={{ background: 'rgba(255,26,60,.06)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 9, padding: '10px 12px' }}>
+            <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 12, color: WRITE_C, letterSpacing: 1, marginBottom: 4 }}>MCP BRIDGE IS OFF</div>
+            <div style={{ fontFamily: fM, fontSize: 9, color: TEXT_M, lineHeight: 1.6 }}>
+              Set MCP_BRIDGE_TOKEN in the server .env and restart. Then register {typeof window !== 'undefined' ? window.location.origin : ''}/api/mcp in your MCP client with the header Authorization: Bearer &lt;token&gt;.
+            </div>
+          </div>
+        )}
+
         {/* Tool cards */}
         {tools.map(function(tool) {
           return (
@@ -351,8 +335,8 @@ export default function MCPTab({ addToast, isLive }) {
                 <div style={{ fontFamily: fM, fontSize: 10, color: TEAL, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {tool.name}
                 </div>
-                <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 1 }}>
-                  {tool.table}
+                <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {tool.readOnly ? 'READ' : 'WRITE · ON AIR'} &nbsp;·&nbsp; {tool.table}
                 </div>
               </div>
 
@@ -362,7 +346,7 @@ export default function MCPTab({ addToast, isLive }) {
                   {tool.latency}
                 </div>
                 <div style={{ fontFamily: fM, fontSize: 8, color: TEXT_M, marginTop: 1 }}>
-                  {fmtN(tool.calls)} calls
+                  {fmtN(tool.calls)} calls{tool.errors ? ' · ' + tool.errors + ' err' : ''}
                 </div>
               </div>
 
@@ -371,9 +355,9 @@ export default function MCPTab({ addToast, isLive }) {
                 width: 7,
                 height: 7,
                 borderRadius: '50%',
-                background: LIME,
+                background: bridgeOn ? LIME : MUTED,
                 flexShrink: 0,
-                boxShadow: '0 0 6px ' + LIME,
+                boxShadow: bridgeOn ? '0 0 6px ' + LIME : 'none',
                 animation: 'pulse 2s ease-in-out infinite',
               }} />
             </div>
@@ -415,8 +399,8 @@ export default function MCPTab({ addToast, isLive }) {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontFamily: fM, fontSize: 9, color: TEXT_M }}>MCP Tool ↔ Table Alignment</span>
-              <span style={{ fontFamily: fM, fontSize: 9, color: LIME }}>12/12 ✓</span>
+              <span style={{ fontFamily: fM, fontSize: 9, color: TEXT_M }}>MCP Bridge Tools</span>
+              <span style={{ fontFamily: fM, fontSize: 9, color: bridgeOn ? LIME : WRITE_C }}>{tools.length} {bridgeOn ? 'serving' : 'off'}</span>
             </div>
 
           </div>
