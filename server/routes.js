@@ -2409,9 +2409,17 @@ router.get('/subscriptions', requireAuth, async function(req, res) {
     var conditions = ['s.tenant_id=$1'];
     var vals = [req.tenantId];
     var idx = 2;
-    if (req.query.creator_id) { conditions.push('s.creator_id=$' + idx++); vals.push(String(req.query.creator_id).trim()); }
-    if (req.query.user_id)    { conditions.push('s.user_id=$' + idx++);    vals.push(String(req.query.user_id).trim()); }
-    if (!req.query.creator_id && !req.query.user_id) { conditions.push('(s.creator_id=$' + idx++ + ' OR s.user_id=$' + idx++ + ')'); vals.push(req.user.id); vals.push(req.user.id); }
+    var isAdmin = req.user.role === 'admin' || req.user.role === 'owner';
+    var qCreator = req.query.creator_id ? String(req.query.creator_id).trim() : '';
+    var qUser    = req.query.user_id ? String(req.query.user_id).trim() : '';
+    // Privacy: you may list your own subscriptions, or your own subscribers.
+    // Asking about another user's subscriptions is refused; asking about another
+    // creator only answers "am I subscribed to them".
+    if (qUser && qUser !== req.user.id && !isAdmin) return res.status(403).json({ error: 'forbidden' });
+    if (qCreator && qCreator !== req.user.id && !isAdmin) qUser = req.user.id;
+    if (qCreator) { conditions.push('s.creator_id=$' + idx++); vals.push(qCreator); }
+    if (qUser)    { conditions.push('s.user_id=$' + idx++);    vals.push(qUser); }
+    if (!qCreator && !qUser) { conditions.push('(s.creator_id=$' + idx++ + ' OR s.user_id=$' + idx++ + ')'); vals.push(req.user.id); vals.push(req.user.id); }
     var rows = await db.query(
       'SELECT s.id, s.user_id, s.creator_id, s.tier_id, s.tier_name, s.price, s.status, s.start_date, s.end_date, u.display_name AS user_name FROM creator_subscriptions s LEFT JOIN users u ON u.id=s.user_id WHERE ' + conditions.join(' AND ') + ' ORDER BY s.created_at DESC LIMIT 200',
       vals
@@ -2422,24 +2430,14 @@ router.get('/subscriptions', requireAuth, async function(req, res) {
   }
 });
 
-// POST /api/subscriptions — subscribe/resubscribe
-router.post('/subscriptions', requireAuth, async function(req, res) {
-  try {
-    var creatorId = String(req.body.creator_id || '').trim();
-    var tierId    = String(req.body.tier_id || '').trim();
-    var tierName  = String(req.body.tier_name || '').slice(0, 60);
-    var price     = parseFloat(req.body.price) || 0;
-    if (!creatorId) return res.status(400).json({ error: 'creator_id required' });
-    var end = new Date(); end.setMonth(end.getMonth() + 1);
-    var result = await db.query(
-      'INSERT INTO creator_subscriptions (user_id, creator_id, tenant_id, tier_id, tier_name, price, status, start_date, end_date) VALUES ($1,$2,$3,$4,$5,$6,$7,NOW(),$8) ON CONFLICT (user_id, creator_id, tenant_id) DO UPDATE SET tier_id=$4, tier_name=$5, price=$6, status=$7, end_date=$8 RETURNING id, status, tier_name',
-      [req.user.id, creatorId, req.tenantId, tierId || null, tierName, price, 'active', end.toISOString()]
-    );
-    return res.status(201).json(result.rows[0]);
-  } catch (err) {
-    return res.status(500).json({ error: 'Internal server error' });
-  }
+// POST /api/subscriptions — no longer creates subscriptions.
+// It used to insert an 'active' subscription at a client-chosen price with no
+// payment. Paid subscriptions go through POST /api/payments/subscribe (Stripe
+// Checkout); the Stripe webhook activates them.
+router.post('/subscriptions', requireAuth, function(req, res) {
+  return res.status(402).json({ error: 'Subscriptions require payment', checkout: '/api/payments/subscribe' });
 });
+
 
 // DELETE /api/subscriptions/:id — cancel subscription
 router.delete('/subscriptions/:id', requireAuth, async function(req, res) {
