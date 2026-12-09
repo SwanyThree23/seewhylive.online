@@ -142,10 +142,15 @@ test('pin / unpin, and per-tool stats', async function() {
   assert.strictEqual(no.body.result.isError, true);
   await call(b, { body: rpc('tools/call', { name: 'unpin_chat_message', arguments: { roomId: 'r1' } }) });
   assert.strictEqual(deps.state.pinned, null);
+  // Ended / unknown room: refused before touching state (no stale pins left in memory).
+  var dead = await call(b, { body: rpc('tools/call', { name: 'pin_chat_message', arguments: { roomId: 'gone', messageId: 'm1' } }) });
+  assert.strictEqual(dead.body.result.isError, true);
+  assert.match(dead.body.result.content[0].text, /no live room/);
+  assert.strictEqual(deps.state.pinned, null);
   var st = b.status();
   var pin = st.tools.filter(function(t) { return t.name === 'pin_chat_message'; })[0];
-  assert.strictEqual(pin.calls, 2);
-  assert.strictEqual(pin.errors, 1);
+  assert.strictEqual(pin.calls, 3);
+  assert.strictEqual(pin.errors, 2);
   assert.strictEqual(st.configured, true);
 });
 
