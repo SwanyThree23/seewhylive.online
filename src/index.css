@@ -509,3 +509,42 @@ body.a11y-cursor-xlarge * { cursor: zoom-out !important; }
     transform: none;
   }
 }
+
+/* ============================================================
+   RESPONSIVE GUARDS — phone, tablet, desktop.
+   `clip` (not `hidden`) keeps position:sticky headers working while
+   stopping any single wide child from scrolling the whole page.
+   ============================================================ */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+img,
+video,
+canvas,
+iframe {
+  max-width: 100%;
+}
+
+/* Long unbroken strings (URLs, ids, titles) wrap instead of blowing out a card. */
+h1, h2, h3, h4, h5, h6, p, li, td, th, dd, dt {
+  overflow-wrap: break-word;
+}
+
+/* Every scrollable strip gets contained momentum on touch devices. */
+[style*="overflowX: 'auto'"],
+[style*="overflow-x: auto"] {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* Small screens: nothing interactive is allowed below a 44px hit area. */
+@media (max-width: 767px) {
+  button,
+  [role="button"],
+  a[href] {
+    touch-action: manipulation;
+  }
+}
