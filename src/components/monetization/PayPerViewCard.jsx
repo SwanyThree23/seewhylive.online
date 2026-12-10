@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Lock, Users, DollarSign, Calendar, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { startStripeTip } from '@/lib/stripeTip';
+import { startStripeTip, fetchPaymentStates, paymentWithdrawn } from '@/lib/stripeTip';
 import moment from 'moment';
 
 var GOLD    = '#FFB800';
@@ -42,7 +42,16 @@ export default function PayPerViewCard({ event }) {
         event_id: event.id,
         user_id: user.id,
       });
-      return access.length > 0;
+      if (!access.length) return false;
+      // A card purchase that was later refunded or disputed no longer unlocks
+      // the event. Older rows with no Stripe payment behind them are kept.
+      var txs = await Promise.all(access.map((a) => a.transaction_id
+        ? base44.entities.Transaction.filter({ id: a.transaction_id }).then((r) => r[0] || null, () => null)
+        : null));
+      var sessions = txs.map((t) => (t && t.stripe_session_id) || null);
+      if (sessions.some((id) => !id)) return true;
+      var states = await fetchPaymentStates(sessions);
+      return sessions.some((id) => !paymentWithdrawn(states[id]));
     },
     enabled: !!user,
   });
