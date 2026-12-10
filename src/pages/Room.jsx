@@ -586,7 +586,7 @@ function RoomInner() {
       <TipAlert roomId={roomId} recipientId={(room && room.host_id)} />
 
       {/* Fanbase-style top bar */}
-      <div className="sticky top-0 z-50" style={{ background: 'rgba(8,11,24,0.97)', borderBottom: '1px solid rgba(212,175,55,0.1)', backdropFilter: 'blur(12px)' }}>
+      <div className="sticky top-0 z-50" style={{ background: 'rgba(8,11,24,0.97)', borderBottom: '1px solid rgba(212,175,55,0.18)', backdropFilter: 'blur(12px)', boxShadow: '0 10px 30px rgba(3,3,10,0.5)' }}>
         {/* Row 1: nav + title + badges + actions */}
         <div className="flex items-center gap-2 px-3 h-12">
           <button onClick={function() { leaveRoomMutation.mutate(); }}

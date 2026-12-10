@@ -837,7 +837,7 @@ export default function StateVsState() {
   var activeBattle = svsBattles[0] || null;
 
   return (
-    <div style={{ minHeight: '100vh', background: BG, padding: '16px 16px 96px', fontFamily: 'Barlow Condensed, sans-serif' }}>
+    <div style={{ minHeight: '100vh', background: 'transparent', padding: '16px 16px 96px', fontFamily: 'Barlow Condensed, sans-serif' }}>
       <a href="/Leaderboard" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, textDecoration: 'none', color: 'rgba(255,255,255,0.35)', fontSize: 12, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700, letterSpacing: '0.06em', marginBottom: 12 }} aria-label="Back to Leaderboard">← Leaderboard</a>
       <div style={{
         background: `linear-gradient(160deg, #10142A 0%, #0A0D1C 58%, #240016 190%)`,
@@ -877,12 +877,19 @@ export default function StateVsState() {
       </div>
 
       <div style={{
+        position: 'sticky',
+        top: 'calc(56px + env(safe-area-inset-top, 0px))',
+        zIndex: 30,
         display: 'flex',
         gap: 8,
         overflowX: 'auto',
         marginBottom: 18,
-        paddingBottom: 4,
+        padding: '10px 0 8px',
+        marginTop: -10,
         scrollbarWidth: 'none',
+        background: 'linear-gradient(180deg, rgba(20,24,44,0.94) 72%, rgba(20,24,44,0))',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
       }}>
         {TABS.map(function(t) {
           var active = tab === t;
