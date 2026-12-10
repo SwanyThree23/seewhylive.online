@@ -1,14 +1,14 @@
 'use strict';
 import React, { useState } from 'react';
 
-var BG    = '#0E0C09';
-var SURF  = '#1A1510';
-var CARD  = '#241C12';
-var GOLD  = '#C9A84C';
+var BG    = 'var(--bg)';
+var SURF  = 'var(--surf)';
+var CARD  = 'var(--card)';
+var GOLD  = 'var(--gold)';
 var BURG  = '#800020';
-var TEXT  = '#F0E8D4';
-var MUTED = '#8A7A62';
-var BORDER = 'rgba(201,168,76,.2)';
+var TEXT  = 'var(--text)';
+var MUTED = 'var(--muted)';
+var BORDER = 'rgba(var(--gold-rgb),.2)';
 
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -83,7 +83,7 @@ export default function AgeGate({ role, onConfirm, minAge: minAgeProp, reason, m
   var thisYear = new Date().getFullYear();
   var years = []; for (var yy = thisYear; yy >= thisYear - 110; yy--) years.push(yy);
   var days = []; for (var dd = 1; dd <= 31; dd++) days.push(dd);
-  var sel = { flex: 1, minWidth: 0, background: CARD, border: '1px solid rgba(201,168,76,.25)', borderRadius: 8, padding: '10px 8px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 15, outline: 'none' };
+  var sel = { flex: 1, minWidth: 0, background: CARD, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, padding: '10px 8px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 15, outline: 'none' };
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: BG, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 24 }}>
@@ -103,12 +103,12 @@ export default function AgeGate({ role, onConfirm, minAge: minAgeProp, reason, m
           {/* Role badge */}
           <div style={{ background: 'rgba(128,0,32,.18)', border: '1px solid rgba(128,0,32,.4)', borderRadius: 8, padding: '8px 14px', textAlign: 'center' }}>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 2, marginBottom: 2 }}>JOINING AS</div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: GOLD, letterSpacing: 2 }}>{roleLabel}</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 2 }}>{roleLabel}</div>
           </div>
 
           {/* Age requirement */}
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 52, color: GOLD, lineHeight: 1 }}>{minAge}+</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 52, color: 'var(--gold-ink)', lineHeight: 1 }}>{minAge}+</div>
             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: TEXT, marginTop: 4 }}>
               You must be {minAge} or older to {minAge === 21 ? 'host, co-host or go on camera on' : 'watch'} SeeWhy LIVE
             </div>
@@ -125,7 +125,7 @@ export default function AgeGate({ role, onConfirm, minAge: minAgeProp, reason, m
                 {reason === 'flagged_minor' ? 'Your account was flagged for an age check.' : reason === 'id_required' ? 'Going on camera needs a quick ID check.' : 'Your date of birth is already on file.'} Verify with a photo ID and a live selfie (handled by Stripe; SeeWhy only keeps your verified date of birth).
               </div>
               <button data-testid="age-verify-id" onClick={startIdCheck} disabled={busy || !signedIn}
-                style={{ width: '100%', padding: 13, background: 'linear-gradient(135deg,#C9A84C,#A07830)', border: 'none', borderRadius: 10, color: '#0E0C09', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: 'pointer' }}>
+                style={{ width: '100%', padding: 13, background: 'linear-gradient(135deg,var(--gold),#A07830)', border: 'none', borderRadius: 10, color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: 'pointer' }}>
                 {busy ? 'STARTING…' : '🪪 VERIFY MY ID'}
               </button>
               {!signedIn && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED, textAlign: 'center' }}>Sign in first.</div>}
@@ -156,12 +156,12 @@ export default function AgeGate({ role, onConfirm, minAge: minAgeProp, reason, m
           {/* Checkbox */}
           {!deviceBlocked && !needsId && <div
             onClick={function() { setChecked(function(v) { return !v; }); setError(''); }}
-            style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer', padding: '12px 14px', background: checked ? 'rgba(201,168,76,.08)' : CARD, border: '1px solid ' + (checked ? 'rgba(201,168,76,.4)' : 'rgba(201,168,76,.15)'), borderRadius: 10, transition: 'background .15s' }}>
+            style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer', padding: '12px 14px', background: checked ? 'rgba(var(--gold-rgb),.08)' : CARD, border: '1px solid ' + (checked ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--gold-rgb),.15)'), borderRadius: 10, transition: 'background .15s' }}>
             <div style={{ width: 20, height: 20, borderRadius: 4, border: '2px solid ' + (checked ? GOLD : MUTED), background: checked ? GOLD : 'transparent', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1, transition: 'background .15s' }}>
-              {checked && <span style={{ fontSize: 13, color: '#0E0C09', fontWeight: 900, lineHeight: 1 }}>✓</span>}
+              {checked && <span style={{ fontSize: 13, color: 'var(--bg)', fontWeight: 900, lineHeight: 1 }}>✓</span>}
             </div>
             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: TEXT, lineHeight: 1.4 }}>
-              I confirm this is my real date of birth, that I am <strong style={{ color: GOLD }}>{minAge} or older</strong>, and I agree to SeeWhy LIVE's Terms of Service and Community Guidelines.
+              I confirm this is my real date of birth, that I am <strong style={{ color: 'var(--gold-ink)' }}>{minAge} or older</strong>, and I agree to SeeWhy LIVE's Terms of Service and Community Guidelines.
             </div>
           </div>}
 
@@ -175,7 +175,7 @@ export default function AgeGate({ role, onConfirm, minAge: minAgeProp, reason, m
             data-testid="age-confirm"
             onClick={handleConfirm}
             disabled={!checked || busy}
-            style={{ width: '100%', padding: '14px', background: checked ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(26,21,16,.5)', border: '1px solid ' + (checked ? '#C01838' : 'rgba(201,168,76,.15)'), borderRadius: 10, color: checked ? GOLD : MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: checked ? 'pointer' : 'default', transition: 'background .2s' }}>
+            style={{ width: '100%', padding: '14px', background: checked ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (checked ? '#C01838' : 'rgba(var(--gold-rgb),.15)'), borderRadius: 10, color: checked ? '#F3D27A' : MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: checked ? 'pointer' : 'default', transition: 'background .2s' }}>
             {busy ? 'SAVING…' : 'ENTER SEEWHY LIVE'}
           </button>}
 

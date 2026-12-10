@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 var EMOJIS = ['❤️', '🔥', '🚀', '👏', '😂', '😮', '💯', '🎉', '💜'];
-var GOLD = '#C9A84C';
+var GOLD = 'var(--gold)';
 
 // Individual floating emoji that rises and fades out
 function FloatingEmoji({ emoji, x, onDone }) {

@@ -3,9 +3,9 @@ import React, { useState } from 'react';
 // "That's a wrap" — shown to viewers when the host ends the stream.
 // Offers a next step (the room's saved conversation) instead of a dead end.
 
-var GOLD = '#C9A84C';
-var INK = '#F0E8D4';
-var MUTED = '#8A7A62';
+var GOLD = 'var(--gold)';
+var INK = 'var(--text)';
+var MUTED = 'var(--muted)';
 var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 
@@ -40,22 +40,22 @@ export default function WrapScreen(props) {
   };
 
   var overlay = {
-    position: 'fixed', inset: 0, zIndex: 9500, background: 'rgba(8,7,5,.94)',
+    position: 'fixed', inset: 0, zIndex: 9500, background: 'rgba(var(--bg-rgb),.94)',
     display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18
   };
   var card = {
     width: '100%', maxWidth: 420, maxHeight: '88vh', display: 'flex', flexDirection: 'column',
-    background: 'linear-gradient(180deg,#1A1510,#0E0C09)', border: '1px solid rgba(201,168,76,.25)',
+    background: 'linear-gradient(180deg,var(--surf),var(--bg))', border: '1px solid rgba(var(--gold-rgb),.25)',
     borderRadius: 26, padding: '26px 22px', boxShadow: '0 10px 40px rgba(0,0,0,.6)'
   };
   var primary = {
     width: '100%', padding: '16px 18px', borderRadius: 999, border: 'none', cursor: 'pointer',
-    background: 'linear-gradient(90deg,#C9A84C,#E2C46E)', color: '#0E0C09',
+    background: 'linear-gradient(90deg,var(--gold),#E2C46E)', color: 'var(--on-gold)',
     fontFamily: FONT, fontSize: 19, fontWeight: 700
   };
   var secondary = {
     width: '100%', padding: '15px 18px', borderRadius: 999, cursor: 'pointer', marginTop: 12,
-    background: 'transparent', border: '1px solid rgba(240,232,212,.22)', color: INK,
+    background: 'transparent', border: '1px solid rgba(var(--ink-rgb),.22)', color: INK,
     fontFamily: FONT, fontSize: 19, fontWeight: 700
   };
 
@@ -65,15 +65,15 @@ export default function WrapScreen(props) {
         <div style={card}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <button onClick={function() { setThread(null); }} aria-label="Back"
-              style={{ background: 'none', border: 'none', color: GOLD, fontSize: 22, cursor: 'pointer', padding: 0 }}>←</button>
+              style={{ background: 'none', border: 'none', color: 'var(--gold-ink)', fontSize: 22, cursor: 'pointer', padding: 0 }}>←</button>
             <div style={{ fontFamily: FONT, fontSize: 22, fontWeight: 700, color: INK }}>{where}</div>
           </div>
           {thread.title && <div style={{ fontFamily: MONO, fontSize: 10, color: MUTED, marginTop: 4 }}>From: {thread.title}</div>}
           <div style={{ marginTop: 14, overflowY: 'auto', flex: 1, minHeight: 120 }}>
             {(thread.announcements || []).map(function(a) {
               return (
-                <div key={'a' + a.id} style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 14, padding: '10px 12px', marginBottom: 10 }}>
-                  <div style={{ fontFamily: MONO, fontSize: 9, color: GOLD, letterSpacing: 1 }}>📌 {a.author}</div>
+                <div key={'a' + a.id} style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 14, padding: '10px 12px', marginBottom: 10 }}>
+                  <div style={{ fontFamily: MONO, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>📌 {a.author}</div>
                   <div style={{ fontFamily: FONT, fontSize: 16, color: INK, marginTop: 4, whiteSpace: 'pre-wrap' }}>{a.body}</div>
                 </div>
               );
@@ -83,8 +83,8 @@ export default function WrapScreen(props) {
             )}
             {(thread.messages || []).map(function(m) {
               return (
-                <div key={'m' + m.id} style={{ padding: '7px 2px', borderBottom: '1px solid rgba(255,255,255,.04)' }}>
-                  <span style={{ fontFamily: FONT, fontSize: 15, color: GOLD, fontWeight: 700 }}>{m.user}</span>
+                <div key={'m' + m.id} style={{ padding: '7px 2px', borderBottom: '1px solid rgba(var(--ink-rgb),.04)' }}>
+                  <span style={{ fontFamily: FONT, fontSize: 15, color: 'var(--gold-ink)', fontWeight: 700 }}>{m.user}</span>
                   <span style={{ fontFamily: MONO, fontSize: 9, color: MUTED, marginLeft: 8 }}>{timeOf(m.ts)}</span>
                   <div style={{ fontFamily: FONT, fontSize: 15, color: INK, wordBreak: 'break-word' }}>{m.text}</div>
                 </div>
@@ -100,7 +100,7 @@ export default function WrapScreen(props) {
   return (
     <div style={overlay} role="dialog" aria-label="The stream has ended">
       <div style={card}>
-        <div style={{ width: 64, height: 64, borderRadius: 999, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: GOLD, fontSize: 28 }} aria-hidden="true">✓✓</div>
+        <div style={{ width: 64, height: 64, borderRadius: 999, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold-ink)', fontSize: 28 }} aria-hidden="true">✓✓</div>
         <div style={{ fontFamily: FONT, fontSize: 36, fontWeight: 700, color: INK, marginTop: 18 }}>That's a wrap</div>
         <div style={{ fontFamily: FONT, fontSize: 18, color: INK, opacity: .85, marginTop: 8, lineHeight: 1.35 }}>
           {canContinue

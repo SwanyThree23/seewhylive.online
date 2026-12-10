@@ -5,12 +5,12 @@ import { sourceInfo } from '../chatSources.js';
 // OBS overlay links that read the room's chat, pinned message and alerts.
 // Server: lib/chatBridge.js, lib/overlayFeed.js, docs/UNIFIED_CHAT.md.
 
-var GOLD = '#C9A84C', TEXT = '#F0E8D4', MUTED = '#8A7A62', RED = '#FF1A3C';
+var GOLD = 'var(--gold)', TEXT = 'var(--text)', MUTED = 'var(--muted)', RED = '#FF1A3C';
 var lbl = { fontFamily: "'DM Mono',monospace", fontSize: 11, color: MUTED, letterSpacing: .4 };
-var inp = { fontFamily: "'DM Mono',monospace", fontSize: 12, color: TEXT, background: 'rgba(0,0,0,.35)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 6, padding: '8px 10px', outline: 'none' };
+var inp = { fontFamily: "'DM Mono',monospace", fontSize: 12, color: TEXT, background: 'rgba(0,0,0,.35)', border: '1px solid rgba(var(--ink-rgb),.12)', borderRadius: 6, padding: '8px 10px', outline: 'none' };
 var btn = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 2, border: 'none', borderRadius: 6, padding: '9px 16px', cursor: 'pointer' };
-var gold = Object.assign({}, btn, { color: '#0E0C09', background: GOLD });
-var ghost = Object.assign({}, btn, { color: GOLD, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)' });
+var gold = Object.assign({}, btn, { color: 'var(--bg)', background: GOLD });
+var ghost = Object.assign({}, btn, { color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)' });
 var danger = Object.assign({}, btn, { color: RED, background: 'transparent', border: '1px solid rgba(255,26,60,.4)' });
 
 function auth(extra) {
@@ -23,7 +23,7 @@ function api(method, path, body) {
 }
 function copy(text) { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function() {}); }
 
-var STATE_COLOR = { live: '#3DDC84', connecting: '#E8C46A', reconnecting: '#E8C46A', error: RED, stopped: MUTED };
+var STATE_COLOR = { live: '#3DDC84', connecting: 'var(--gold-hi)', reconnecting: 'var(--gold-hi)', error: RED, stopped: MUTED };
 
 function StateChip({ source, s, testid }) {
   if (!s) return null;
@@ -31,7 +31,7 @@ function StateChip({ source, s, testid }) {
   var c = STATE_COLOR[s.state] || MUTED;
   return (
     <div data-testid={testid} style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: "'DM Mono',monospace", fontSize: 11, color: TEXT, marginTop: 6 }}>
-      <span style={{ color: si.color, border: '1px solid ' + si.color + '66', borderRadius: 4, padding: '0 5px', fontSize: 9 }}>{si.label}</span>
+      <span style={{ color: si.color, border: '1px solid ' + 'color-mix(in srgb,' + si.color + ' 40%,transparent)', borderRadius: 4, padding: '0 5px', fontSize: 9 }}>{si.label}</span>
       <span>{s.channel || s.videoId}</span>
       <span style={{ color: c }}>● {String(s.state || '').toUpperCase()}</span>
       {s.error && s.state !== 'live' && <span style={{ color: MUTED }}>{s.error}</span>}
@@ -115,10 +115,10 @@ export default function UnifiedChatCard({ roomId }) {
   var st = info && info.status;
   var counts = st && st.counts ? Object.keys(st.counts).map(function(k) { return sourceInfo(k).label + ' ' + st.counts[k]; }).join(' · ') : '';
   var h3 = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: TEXT, margin: '0 0 4px 0' };
-  var h4 = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 1.5, color: GOLD, margin: '16px 0 6px 0' };
+  var h4 = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 1.5, color: 'var(--gold-ink)', margin: '16px 0 6px 0' };
 
   return (
-    <div data-testid="unified-chat-card" style={{ marginBottom: 24, padding: 16, border: '1px solid rgba(201,168,76,.25)', borderRadius: 8, background: 'rgba(201,168,76,.04)' }}>
+    <div data-testid="unified-chat-card" style={{ marginBottom: 24, padding: 16, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, background: 'rgba(var(--gold-rgb),.04)' }}>
       <h3 style={h3}>UNIFIED CHAT &amp; OBS OVERLAYS</h3>
       <div style={Object.assign({}, lbl, { marginBottom: 12 })}>Bring chat from the other places you stream to into this room, each message tagged with where it came from. Your word filter applies to it, and it is translated like room chat.</div>
 
@@ -175,7 +175,7 @@ export default function UnifiedChatCard({ roomId }) {
         <button data-testid="uc-relay-revoke" onClick={function() { revoke('chatin'); }} style={danger}>STOP ALL RELAY TOKENS</button>
       </div>
 
-      {msg && <div data-testid="uc-msg" style={Object.assign({}, lbl, { marginTop: 10, color: '#E8C46A' })}>{msg}</div>}
+      {msg && <div data-testid="uc-msg" style={Object.assign({}, lbl, { marginTop: 10, color: 'var(--gold-hi)' })}>{msg}</div>}
     </div>
   );
 }

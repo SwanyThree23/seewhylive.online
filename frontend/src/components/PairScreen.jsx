@@ -4,9 +4,9 @@ import React, { useState, useRef, useEffect } from 'react';
 // (remote → BIG SCREEN → PAIR A TV); the TV claims it once and opens the stage
 // view. No sign-in on the TV; works with a remote's number pad.
 
-var GOLD = '#C9A84C';
-var TEXT = '#F0E8D4';
-var MUTED = '#8A7A62';
+var GOLD = 'var(--gold)';
+var TEXT = 'var(--text)';
+var MUTED = 'var(--muted)';
 
 var ERRORS = { invalid: 'That code is wrong or has expired.', used: 'That code was already used — make a new one.', rate: 'Too many tries. Wait a few minutes.', timeout: 'No answer from the server. Check the connection.' };
 
@@ -36,9 +36,9 @@ export default function PairScreen({ socket }) {
   };
 
   return (
-    <div data-testid="pair-screen" style={{ minHeight: '100dvh', background: '#0E0C09', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, boxSizing: 'border-box' }}>
+    <div data-testid="pair-screen" style={{ minHeight: '100dvh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, boxSizing: 'border-box' }}>
       <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, maxWidth: 640, width: '100%', textAlign: 'center' }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(32px, 6vw, 64px)', color: GOLD, letterSpacing: 4 }}>📺 PAIR THIS SCREEN</div>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(32px, 6vw, 64px)', color: 'var(--gold-ink)', letterSpacing: 4 }}>📺 PAIR THIS SCREEN</div>
         <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 'clamp(16px, 2.4vw, 24px)', color: TEXT, lineHeight: 1.35 }}>
           On your phone: open the room remote → <b>BIG SCREEN</b> → <b>PAIR A TV</b>, then type the 6-digit code here.
         </div>
@@ -53,10 +53,10 @@ export default function PairScreen({ socket }) {
           value={code}
           onChange={function(e) { setCode(e.target.value.replace(/[^\d ]/g, '')); setErr(''); }}
           placeholder="000 000"
-          style={{ width: '100%', maxWidth: 420, textAlign: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(48px, 9vw, 96px)', letterSpacing: 12, color: GOLD, background: 'rgba(26,21,16,.9)', border: '2px solid ' + (err ? '#FF1A3C' : 'rgba(201,168,76,.4)'), borderRadius: 16, padding: '8px 16px', outline: 'none', boxSizing: 'border-box' }}
+          style={{ width: '100%', maxWidth: 420, textAlign: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(48px, 9vw, 96px)', letterSpacing: 12, color: '#F3D27A', background: 'rgba(var(--surf-rgb),.9)', border: '2px solid ' + (err ? '#FF1A3C' : 'rgba(var(--gold-rgb),.4)'), borderRadius: 16, padding: '8px 16px', outline: 'none', boxSizing: 'border-box' }}
         />
         <button type="submit" disabled={busy || code.replace(/\D/g, '').length !== 6}
-          style={{ minHeight: 56, padding: '0 36px', background: GOLD, color: '#0E0C09', border: 'none', borderRadius: 12, fontFamily: "'Bebas Neue',sans-serif", fontSize: 26, letterSpacing: 3, cursor: 'pointer', opacity: busy ? 0.6 : 1 }}>
+          style={{ minHeight: 56, padding: '0 36px', background: GOLD, color: 'var(--on-gold)', border: 'none', borderRadius: 12, fontFamily: "'Bebas Neue',sans-serif", fontSize: 26, letterSpacing: 3, cursor: 'pointer', opacity: busy ? 0.6 : 1 }}>
           {busy ? 'PAIRING…' : 'SHOW THE STAGE'}
         </button>
         <div role="alert" style={{ minHeight: 24, fontFamily: "'DM Mono',monospace", fontSize: 14, color: err ? '#FF6B81' : MUTED }}>

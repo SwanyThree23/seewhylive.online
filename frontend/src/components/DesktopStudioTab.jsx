@@ -2,15 +2,15 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { getSocket } from '../socket.js';
 import rtcManager from '../webrtc.js';
 
-var BG    = '#0E0C09';
-var CARD  = '#1A1510';
-var CARD2 = '#241C12';
-var GOLD  = '#C9A84C';
+var BG    = 'var(--bg)';
+var CARD  = 'var(--surf)';
+var CARD2 = 'var(--card)';
+var GOLD  = 'var(--gold)';
 var RED   = '#FF1A3C';
-var TEXT  = '#F0E8D4';
-var MUTED = '#8A7A62';
-var DIM   = '#2E2318';
-var BORD  = 'rgba(255,255,255,.06)';
+var TEXT  = 'var(--text)';
+var MUTED = 'var(--muted)';
+var DIM   = 'var(--card2)';
+var BORD  = 'rgba(var(--ink-rgb),.06)';
 
 // Camera and screen-share are toggled — only one video source active at a time.
 function DesktopStudioTab() {
@@ -335,7 +335,7 @@ function DesktopStudioTab() {
         isLive && React.createElement('span', { style: { fontSize: 13, color: MUTED, marginLeft: 8 } }, fmtTime(uptime)),
         isLive && React.createElement('span', { style: { fontSize: 13, color: MUTED, marginLeft: 16 } }, viewerCount + ' watching')
       ),
-      React.createElement('span', { style: { fontSize: 20, fontWeight: 700, color: GOLD, letterSpacing: '0.06em' } }, 'Studio')
+      React.createElement('span', { style: { fontSize: 20, fontWeight: 700, color: 'var(--gold-ink)', letterSpacing: '0.06em' } }, 'Studio')
     ),
 
     // Main layout
@@ -370,7 +370,7 @@ function DesktopStudioTab() {
             onClick: camOn ? stopCamera : startCamera,
             style: {
               flex: 1, padding: '10px 0', borderRadius: 7, border: '1px solid ' + (camOn ? GOLD : BORD),
-              background: camOn ? 'rgba(201,168,76,.12)' : CARD, color: camOn ? GOLD : MUTED,
+              background: camOn ? 'rgba(var(--gold-rgb),.12)' : CARD, color: camOn ? GOLD : MUTED,
               fontWeight: 600, fontSize: 13, cursor: 'pointer'
             }
           }, camOn ? '📷 Camera On' : '📷 Camera Off'),
@@ -379,7 +379,7 @@ function DesktopStudioTab() {
             onClick: screenOn ? stopScreenShare : startScreenShare,
             style: {
               flex: 1, padding: '10px 0', borderRadius: 7, border: '1px solid ' + (screenOn ? GOLD : BORD),
-              background: screenOn ? 'rgba(201,168,76,.12)' : CARD, color: screenOn ? GOLD : MUTED,
+              background: screenOn ? 'rgba(var(--gold-rgb),.12)' : CARD, color: screenOn ? GOLD : MUTED,
               fontWeight: 600, fontSize: 13, cursor: 'pointer'
             }
           }, screenOn ? '🖥 Screen On' : '🖥 Share Screen'),
@@ -434,7 +434,7 @@ function DesktopStudioTab() {
         isLive && React.createElement('div', { style: { background: CARD, borderRadius: 8, border: '1px solid ' + BORD, padding: 14 } },
           React.createElement('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } },
             React.createElement('div', { style: { textAlign: 'center' } },
-              React.createElement('div', { style: { fontSize: 22, fontWeight: 700, color: GOLD } }, viewerCount),
+              React.createElement('div', { style: { fontSize: 22, fontWeight: 700, color: 'var(--gold-ink)' } }, viewerCount),
               React.createElement('div', { style: { fontSize: 11, color: MUTED, marginTop: 2 } }, 'Viewers')
             ),
             React.createElement('div', { style: { textAlign: 'center' } },

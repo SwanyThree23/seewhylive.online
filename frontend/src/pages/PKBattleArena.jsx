@@ -143,7 +143,7 @@ var PKBattleArena = function (props) {
   var containerStyle = {
     display: 'flex',
     flexDirection: 'column',
-    backgroundColor: '#0C0806',
+    backgroundColor: 'var(--bg)',
     minHeight: '100vh',
     padding: '16px',
     gap: '12px',

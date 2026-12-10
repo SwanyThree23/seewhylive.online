@@ -12,7 +12,7 @@ function injectPanelGridStyles() {
     '@keyframes panelTileExit{from{opacity:1;transform:scale(1) translateY(0)}to{opacity:0;transform:scale(.78) translateY(10px)}}',
     '@keyframes panelSpeakPulse{0%,100%{box-shadow:0 0 6px rgba(212,175,55,.35)}50%{box-shadow:0 0 20px rgba(212,175,55,.85),0 0 40px rgba(212,175,55,.2)}}',
     '@keyframes pkScoreBump{0%{transform:scale(1.18)}100%{transform:scale(1)}}',
-    '@keyframes speakRing{0%,100%{box-shadow:0 0 0 3px rgba(201,168,76,.55)}50%{box-shadow:0 0 0 5px rgba(201,168,76,.95),0 0 18px rgba(201,168,76,.4)}}',
+    '@keyframes speakRing{0%,100%{box-shadow:0 0 0 3px rgba(var(--gold-rgb),.55)}50%{box-shadow:0 0 0 5px rgba(var(--gold-rgb),.95),0 0 18px rgba(var(--gold-rgb),.4)}}',
     '@keyframes livePulse{0%,100%{opacity:1}50%{opacity:.35}}',
     '@keyframes bgShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}',
   ].join('');
@@ -29,8 +29,8 @@ import PanelPrivacySettings from './PanelPrivacySettings';
 import PanelChatTray from './PanelChatTray';
 import { useAutoSpeakGate } from '../../hooks/useAutoSpeakGate.js';
 
-var GOLD = '#C9A84C';
-var CREAM = '#F0E8D4';
+var GOLD = 'var(--gold)';
+var CREAM = 'var(--text)';
 var RED = '#FF1A3C';
 
 function fmtUptime(s) {
@@ -448,7 +448,7 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
     return (
       <div style={{ padding: '6px 8px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ color: GOLD, fontSize: 11, fontFamily: '"DM Sans", sans-serif', fontWeight: 600, letterSpacing: 0.5, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ color: 'var(--gold-ink)', fontSize: 11, fontFamily: '"DM Sans", sans-serif', fontWeight: 600, letterSpacing: 0.5, display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(255,26,60,.12)', borderRadius: 10, padding: '2px 7px', fontSize: 9, color: RED, border: '1px solid rgba(255,26,60,.28)', letterSpacing: 0.8 }}>
               <span style={{ width: 5, height: 5, borderRadius: '50%', background: RED, flexShrink: 0, animation: 'livePulse 1.5s ease-in-out infinite' }} />
               LIVE
@@ -465,7 +465,7 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
               </span>
             )}
             {currentSpeaker && (
-              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: CREAM, fontWeight: 500, fontSize: 10, background: 'rgba(201,168,76,.12)', borderRadius: 10, padding: '2px 8px', border: '1px solid rgba(201,168,76,.22)' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: CREAM, fontWeight: 500, fontSize: 10, background: 'rgba(var(--gold-rgb),.12)', borderRadius: 10, padding: '2px 8px', border: '1px solid rgba(var(--gold-rgb),.22)' }}>
                 <span style={{ fontSize: 9, flexShrink: 0 }}>🎤</span>
                 <span style={{ maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentSpeaker.name}</span>
                 <span style={{ color: '#888', fontSize: 9, flexShrink: 0 }}>{Math.floor(speakerDuration / 60) + ':' + (speakerDuration % 60 < 10 ? '0' : '') + (speakerDuration % 60)}</span>
@@ -474,7 +474,7 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
             {Object.keys(raisedHands).length > 0 && (
               <span
                 title={Object.values(raisedHands).join(', ')}
-                style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(201,168,76,.18)', borderRadius: 10, padding: '2px 8px', fontSize: 10, color: GOLD, border: '1px solid rgba(201,168,76,.35)', animation: 'panelSpeakPulse 2s ease-in-out infinite', flexShrink: 0, cursor: 'default' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(var(--gold-rgb),.18)', borderRadius: 10, padding: '2px 8px', fontSize: 10, color: 'var(--gold-ink)', border: '1px solid rgba(var(--gold-rgb),.35)', animation: 'panelSpeakPulse 2s ease-in-out infinite', flexShrink: 0, cursor: 'default' }}>
                 ✋ {Object.keys(raisedHands).length}
               </span>
             )}
@@ -495,7 +495,7 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
               title="Share room link"
               style={{
                 background: 'transparent', color: shareCopied ? GOLD : '#888',
-                border: '1px solid ' + (shareCopied ? 'rgba(201,168,76,.4)' : '#333'),
+                border: '1px solid ' + (shareCopied ? 'rgba(var(--gold-rgb),.4)' : '#333'),
                 borderRadius: 6, padding: '4px 8px', fontSize: 11,
                 fontFamily: '"DM Sans", sans-serif', cursor: 'pointer',
                 transition: 'color 0.2s, border-color 0.2s',
@@ -547,9 +547,9 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
                 }}
                 title={brbActive ? 'End BRB — resume stream' : 'Go BRB'}
                 style={{
-                  background: brbActive ? 'rgba(201,168,76,.2)' : 'transparent',
+                  background: brbActive ? 'rgba(var(--gold-rgb),.2)' : 'transparent',
                   color: brbActive ? GOLD : '#888',
-                  border: '1px solid ' + (brbActive ? 'rgba(201,168,76,.4)' : '#333'),
+                  border: '1px solid ' + (brbActive ? 'rgba(var(--gold-rgb),.4)' : '#333'),
                   borderRadius: 6, padding: '4px 8px', fontSize: 11,
                   fontFamily: '"DM Sans", sans-serif', cursor: 'pointer',
                   transition: 'color 0.2s, border-color 0.2s, background 0.2s',
@@ -564,9 +564,9 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
                   onClick={function() { setShowInviteMenu(function(v) { return !v; }); }}
                   title="Invite viewer to panel"
                   style={{
-                    background: showInviteMenu ? 'rgba(201,168,76,.2)' : 'transparent',
+                    background: showInviteMenu ? 'rgba(var(--gold-rgb),.2)' : 'transparent',
                     color: showInviteMenu ? GOLD : '#888',
-                    border: '1px solid ' + (showInviteMenu ? 'rgba(201,168,76,.4)' : '#333'),
+                    border: '1px solid ' + (showInviteMenu ? 'rgba(var(--gold-rgb),.4)' : '#333'),
                     borderRadius: 6, padding: '4px 8px', fontSize: 11,
                     fontFamily: '"DM Sans", sans-serif', cursor: 'pointer',
                   }}
@@ -582,11 +582,11 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
                   return (
                     <div style={{
                       position: 'absolute', top: 32, right: 0, zIndex: 200,
-                      background: '#1A1510', border: '1px solid rgba(201,168,76,.25)',
+                      background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.25)',
                       borderRadius: 8, padding: '8px 0', minWidth: 180, maxHeight: 220,
                       overflowY: 'auto', boxShadow: '0 4px 16px rgba(0,0,0,.6)',
                     }}>
-                      <div style={{ fontFamily: '"DM Mono",monospace', fontSize: 8, color: '#8A7A62', letterSpacing: 2, padding: '0 10px 6px' }}>INVITE TO PANEL</div>
+                      <div style={{ fontFamily: '"DM Mono",monospace', fontSize: 8, color: 'var(--muted)', letterSpacing: 2, padding: '0 10px 6px' }}>INVITE TO PANEL</div>
                       {uninvited.length === 0 && (
                         <div style={{ fontFamily: '"DM Sans",sans-serif', fontSize: 10, color: '#666', textAlign: 'center', padding: '8px 12px' }}>No viewers to invite</div>
                       )}
@@ -594,7 +594,7 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
                         var gid = g.guestId || g.userId;
                         return (
                           <div key={gid} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 10px', cursor: 'default' }}>
-                            <span style={{ flex: 1, fontFamily: '"DM Sans",sans-serif', fontSize: 11, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <span style={{ flex: 1, fontFamily: '"DM Sans",sans-serif', fontSize: 11, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {g.username || gid.slice(0, 8)}
                             </span>
                             <button
@@ -608,8 +608,8 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
                                 setShowInviteMenu(false);
                               }}
                               style={{
-                                background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.35)',
-                                borderRadius: 4, padding: '3px 8px', color: GOLD,
+                                background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.35)',
+                                borderRadius: 4, padding: '3px 8px', color: 'var(--gold-ink)',
                                 fontFamily: '"DM Mono",monospace', fontSize: 8, fontWeight: 700,
                                 cursor: 'pointer', flexShrink: 0,
                               }}
@@ -626,8 +626,8 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
               <button
                 onClick={function() { setShowJoinModal(true); }}
                 style={{
-                  background: 'rgba(201,168,76,.15)', color: GOLD,
-                  border: '1px solid rgba(201,168,76,.4)',
+                  background: 'rgba(var(--gold-rgb),.15)', color: 'var(--gold-ink)',
+                  border: '1px solid rgba(var(--gold-rgb),.4)',
                   borderRadius: 20, padding: '5px 14px', fontSize: 12,
                   fontWeight: 700, fontFamily: '"DM Sans", sans-serif', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: 5,
@@ -696,8 +696,8 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
       {brbBanner && (
         <div style={{
           margin: '4px 8px 0',
-          background: 'rgba(201,168,76,.1)',
-          border: '1px solid rgba(201,168,76,.35)',
+          background: 'rgba(var(--gold-rgb),.1)',
+          border: '1px solid rgba(var(--gold-rgb),.35)',
           borderRadius: 8,
           padding: '5px 10px',
           display: 'flex',
@@ -705,7 +705,7 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
           gap: 8,
         }}>
           <span style={{ fontSize: 14 }}>⏸</span>
-          <span style={{ fontFamily: '"DM Sans", sans-serif', fontSize: 10, color: GOLD, fontWeight: 600 }}>
+          <span style={{ fontFamily: '"DM Sans", sans-serif', fontSize: 10, color: 'var(--gold-ink)', fontWeight: 600 }}>
             {brbBanner.from} is BRB{brbBanner.msg ? ' — ' + brbBanner.msg : ''}
           </span>
         </div>
@@ -716,9 +716,9 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
         <div style={{
           margin: '4px 8px 0',
           background: pkBattle.active
-            ? 'linear-gradient(135deg,rgba(128,0,32,.3),rgba(201,168,76,.15))'
-            : 'rgba(201,168,76,.12)',
-          border: '1px solid ' + (pkBattle.active ? 'rgba(128,0,32,.5)' : 'rgba(201,168,76,.4)'),
+            ? 'linear-gradient(135deg,rgba(128,0,32,.3),rgba(var(--gold-rgb),.15))'
+            : 'rgba(var(--gold-rgb),.12)',
+          border: '1px solid ' + (pkBattle.active ? 'rgba(128,0,32,.5)' : 'rgba(var(--gold-rgb),.4)'),
           borderRadius: 8,
           padding: '6px 10px',
           display: 'flex',
@@ -730,22 +730,22 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
             {pkBattle.active ? '⚔ LIVE' : '🏆 RESULT'}
           </div>
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
-            <span style={{ fontFamily: '"DM Sans",sans-serif', fontWeight: 700, fontSize: 11, color: '#F0E8D4', maxWidth: 70, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontFamily: '"DM Sans",sans-serif', fontWeight: 700, fontSize: 11, color: 'var(--text)', maxWidth: 70, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {pkBattle.challenger}
             </span>
             <span style={{ fontFamily: '"Bebas Neue",sans-serif', fontSize: 18, color: '#FF1A3C', minWidth: 26, textAlign: 'center' }}>
               {pkBattle.challengerScore}
             </span>
-            <span style={{ fontFamily: '"DM Sans",sans-serif', fontSize: 9, color: '#8A7A62' }}>VS</span>
-            <span style={{ fontFamily: '"Bebas Neue",sans-serif', fontSize: 18, color: GOLD, minWidth: 26, textAlign: 'center' }}>
+            <span style={{ fontFamily: '"DM Sans",sans-serif', fontSize: 9, color: 'var(--muted)' }}>VS</span>
+            <span style={{ fontFamily: '"Bebas Neue",sans-serif', fontSize: 18, color: 'var(--gold-ink)', minWidth: 26, textAlign: 'center' }}>
               {pkBattle.defenderScore}
             </span>
-            <span style={{ fontFamily: '"DM Sans",sans-serif', fontWeight: 700, fontSize: 11, color: '#F0E8D4', maxWidth: 70, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontFamily: '"DM Sans",sans-serif', fontWeight: 700, fontSize: 11, color: 'var(--text)', maxWidth: 70, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {pkBattle.defender}
             </span>
           </div>
           {pkBattle.winner && (
-            <div style={{ fontFamily: '"DM Sans",sans-serif', fontSize: 8, color: GOLD, flexShrink: 0 }}>
+            <div style={{ fontFamily: '"DM Sans",sans-serif', fontSize: 8, color: 'var(--gold-ink)', flexShrink: 0 }}>
               🏆 {pkBattle.winner}
             </div>
           )}
@@ -760,7 +760,7 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
             <button
               onClick={function() { setShowJoinModal(true); }}
               style={{
-                background: GOLD, color: '#111', border: 'none',
+                background: GOLD, color: 'var(--bg)', border: 'none',
                 borderRadius: 24, padding: '11px 28px', fontSize: 14,
                 fontWeight: 700, fontFamily: '"DM Sans", sans-serif', cursor: 'pointer',
                 display: 'flex', alignItems: 'center', gap: 7,
@@ -835,9 +835,9 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
             return (
               <div key={slot.user_id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, flexShrink: 0 }}>
                 {slot.avatar_url ? (
-                  <img src={slot.avatar_url} alt={slot.display_name} style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', border: isSpeaking ? ('2px solid ' + GOLD) : '2px solid #2a2a2a', transition: 'border-color 0.2s' }} />
+                  <img src={slot.avatar_url} alt={slot.display_name} style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', border: isSpeaking ? ('2px solid ' + GOLD) : '2px solid var(--card2)', transition: 'border-color 0.2s' }} />
                 ) : (
-                  <div style={{ width: 22, height: 22, borderRadius: '50%', background: '#1e1e1e', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, color: CREAM, fontFamily: '"DM Sans", sans-serif', border: isSpeaking ? ('2px solid ' + GOLD) : '2px solid #2a2a2a', transition: 'border-color 0.2s' }}>
+                  <div style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--surf)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, color: CREAM, fontFamily: '"DM Sans", sans-serif', border: isSpeaking ? ('2px solid ' + GOLD) : '2px solid var(--card2)', transition: 'border-color 0.2s' }}>
                     {(slot.display_name || '?')[0].toUpperCase()}
                   </div>
                 )}
@@ -874,15 +874,15 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
 
       {panelInvite && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999 }}>
-          <div style={{ background: '#1A1510', border: '1px solid rgba(201,168,76,.45)', borderRadius: 14, padding: '24px 22px', maxWidth: 300, width: '90%', textAlign: 'center' }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: GOLD, marginBottom: 6, letterSpacing: 1 }}>PANEL INVITE</div>
+          <div style={{ background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.45)', borderRadius: 14, padding: '24px 22px', maxWidth: 300, width: '90%', textAlign: 'center' }}>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', marginBottom: 6, letterSpacing: 1 }}>PANEL INVITE</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: CREAM, marginBottom: 18, lineHeight: 1.5 }}>
               <strong>{panelInvite.fromUsername}</strong> is inviting you to join the panel
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
               <button
                 onClick={function() { setShowJoinModal(true); setPanelInvite(null); }}
-                style={{ background: 'rgba(201,168,76,.2)', border: '1px solid rgba(201,168,76,.5)', borderRadius: 8, padding: '9px 18px', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
+                style={{ background: 'rgba(var(--gold-rgb),.2)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 8, padding: '9px 18px', color: 'var(--gold-ink)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
                 JOIN PANEL
               </button>
               <button

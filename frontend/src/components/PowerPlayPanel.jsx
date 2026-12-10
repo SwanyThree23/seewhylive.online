@@ -1,13 +1,13 @@
 'use strict';
 import React, { useState } from 'react';
 
-var BG   = '#0E0C09';
-var SURF = '#1A1510';
-var CARD = '#241C12';
-var GOLD = '#C9A84C';
+var BG   = 'var(--bg)';
+var SURF = 'var(--surf)';
+var CARD = 'var(--card)';
+var GOLD = 'var(--gold)';
 var BURG = '#800020';
-var TEXT = '#F0E8D4';
-var MUTED = '#8A7A62';
+var TEXT = 'var(--text)';
+var MUTED = 'var(--muted)';
 var fD = "'Bebas Neue',sans-serif";
 var fU = "'Barlow Condensed',sans-serif";
 var fM = "'DM Mono',monospace";
@@ -51,10 +51,10 @@ export default function PowerPlayPanel({ targetGuest, onSend, onClose, pendingPl
     <div style={{
       position: 'fixed', inset: 0, zIndex: 1200,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: 'rgba(14,12,9,.88)',
+      background: 'rgba(var(--bg-rgb),.88)',
     }} onClick={onClose}>
       <div style={{
-        background: SURF, border: '1px solid rgba(201,168,76,.25)', borderRadius: 16,
+        background: SURF, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 16,
         padding: '18px 16px', width: 340, maxWidth: '94vw', maxHeight: '80vh',
         overflowY: 'auto',
       }} onClick={function(e) { e.stopPropagation(); }}>
@@ -62,10 +62,10 @@ export default function PowerPlayPanel({ targetGuest, onSend, onClose, pendingPl
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <div>
-            <div style={{ fontFamily: fD, fontSize: 18, color: GOLD, letterSpacing: 2 }}>POWER PLAYS</div>
+            <div style={{ fontFamily: fD, fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 2 }}>POWER PLAYS</div>
             <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 2 }}>
               Target: <span style={{ color: TEXT }}>{targetName}</span>
-              {passActive && <span style={{ color: GOLD, marginLeft: 6 }}>· PASS ACTIVE</span>}
+              {passActive && <span style={{ color: 'var(--gold-ink)', marginLeft: 6 }}>· PASS ACTIVE</span>}
             </div>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 18, cursor: 'pointer', padding: 4 }}>✕</button>
@@ -85,8 +85,8 @@ export default function PowerPlayPanel({ targetGuest, onSend, onClose, pendingPl
                 onClick={function() { handleSend(play); }}
                 disabled={!!sentPlayType}
                 style={{
-                  background: isSent ? 'rgba(201,168,76,.2)' : isHover ? 'rgba(201,168,76,.1)' : CARD,
-                  border: '1px solid ' + (isSent ? GOLD : isHover ? 'rgba(201,168,76,.4)' : 'rgba(201,168,76,.15)'),
+                  background: isSent ? 'rgba(var(--gold-rgb),.2)' : isHover ? 'rgba(var(--gold-rgb),.1)' : CARD,
+                  border: '1px solid ' + (isSent ? GOLD : isHover ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--gold-rgb),.15)'),
                   borderRadius: 10, padding: '10px 8px', cursor: sentPlayType ? 'default' : 'pointer',
                   display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
                   transition: 'background .15s, border-color .15s',
@@ -94,7 +94,7 @@ export default function PowerPlayPanel({ targetGuest, onSend, onClose, pendingPl
                 <span style={{ fontSize: 26, lineHeight: 1 }}>{play.emoji}</span>
                 <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 12, color: TEXT, textAlign: 'center' }}>{play.name}</div>
                 <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, textAlign: 'center', lineHeight: 1.3 }}>{play.desc}</div>
-                <div style={{ fontFamily: fD, fontSize: 13, color: GOLD, letterSpacing: 1, marginTop: 2 }}>
+                <div style={{ fontFamily: fD, fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 1, marginTop: 2 }}>
                   {isSent ? (isPendingThis ? '⏳ PENDING' : '✓ SENT') : fmtCents(play.cents)}
                 </div>
                 {play.needsApproval && !isSent && (

@@ -16,8 +16,8 @@ function embedIframe(src, o) {
   return '<iframe src="' + src + '" width="640" height="360" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>';
 }
 
-var _lbl = { fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: '#8A7A62' };
-var _inp = { background: 'rgba(0,0,0,.35)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 6, color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 13, padding: '8px 10px', outline: 'none', boxSizing: 'border-box' };
+var _lbl = { fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--muted)' };
+var _inp = { background: 'rgba(0,0,0,.35)', border: '1px solid rgba(var(--ink-rgb),.12)', borderRadius: 6, color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 13, padding: '8px 10px', outline: 'none', boxSizing: 'border-box' };
 
 // Signed watch links: the only way outsiders can watch a private, paid or
 // subscribers-only room (and a way to share any room with an expiry).
@@ -49,8 +49,8 @@ function WatchLinkCard({ roomId }) {
   var code = link ? embedIframe(SITE_ORIGIN + link.embedPath, { latency: low }) : '';
   var btn = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 2, border: 'none', borderRadius: 6, padding: '9px 18px', cursor: 'pointer' };
   return (
-    <div data-testid="watch-link-card" style={{ marginBottom: 24, padding: 16, border: '1px solid rgba(201,168,76,.25)', borderRadius: 8, background: 'rgba(201,168,76,.04)' }}>
-      <h3 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: '#F0E8D4', margin: '0 0 4px 0' }}>SIGNED WATCH LINK</h3>
+    <div data-testid="watch-link-card" style={{ marginBottom: 24, padding: 16, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, background: 'rgba(var(--gold-rgb),.04)' }}>
+      <h3 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: 'var(--text)', margin: '0 0 4px 0' }}>SIGNED WATCH LINK</h3>
       <div style={Object.assign({}, _lbl, { marginBottom: 12 })}>Lets people outside the app watch, even when the room is private, paid or subscribers-only. Anyone with the link can watch until it expires.</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 10 }}>
         <label style={_lbl}>Expires after{' '}
@@ -67,10 +67,10 @@ function WatchLinkCard({ roomId }) {
         </label>
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button data-testid="watch-link-create" disabled={busy} onClick={create} style={Object.assign({}, btn, { color: '#0E0C09', background: '#C9A84C' })}>{busy ? 'CREATING…' : 'CREATE LINK'}</button>
+        <button data-testid="watch-link-create" disabled={busy} onClick={create} style={Object.assign({}, btn, { color: 'var(--on-gold)', background: 'var(--gold)' })}>{busy ? 'CREATING…' : 'CREATE LINK'}</button>
         <button data-testid="watch-link-revoke" onClick={revoke} style={Object.assign({}, btn, { color: '#FF1A3C', background: 'transparent', border: '1px solid rgba(255,26,60,.4)' })}>STOP ALL LINKS</button>
       </div>
-      {msg && <div data-testid="watch-link-msg" style={Object.assign({}, _lbl, { marginTop: 10, color: '#E8C46A' })}>{msg}</div>}
+      {msg && <div data-testid="watch-link-msg" style={Object.assign({}, _lbl, { marginTop: 10, color: 'var(--gold-hi)' })}>{msg}</div>}
       {link && (
         <div style={{ marginTop: 12 }}>
           <div style={Object.assign({}, _lbl, { marginBottom: 6 })}>
@@ -78,8 +78,8 @@ function WatchLinkCard({ roomId }) {
           </div>
           <textarea data-testid="watch-link-code" readOnly value={code} rows={3} style={Object.assign({}, _inp, { width: '100%', resize: 'none', marginBottom: 8 })} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button onClick={function() { navigator.clipboard.writeText(code).catch(function() {}); }} style={Object.assign({}, btn, { color: '#0E0C09', background: '#C9A84C' })}>COPY EMBED CODE</button>
-            <button onClick={function() { navigator.clipboard.writeText(SITE_ORIGIN + link.embedPath).catch(function() {}); }} style={Object.assign({}, btn, { color: '#C9A84C', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)' })}>COPY LINK</button>
+            <button onClick={function() { navigator.clipboard.writeText(code).catch(function() {}); }} style={Object.assign({}, btn, { color: 'var(--on-gold)', background: 'var(--gold)' })}>COPY EMBED CODE</button>
+            <button onClick={function() { navigator.clipboard.writeText(SITE_ORIGIN + link.embedPath).catch(function() {}); }} style={Object.assign({}, btn, { color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)' })}>COPY LINK</button>
           </div>
         </div>
       )}
@@ -143,8 +143,8 @@ function PaywallForm({ onUnlock, roomId, addToast, ppvPriceCents }) {
         flexDirection: 'column',
         gap: '14px',
         padding: '28px 24px',
-        background: 'rgba(26,21,16,.95)',
-        border: '1px solid rgba(255,255,255,.07)',
+        background: 'rgba(var(--surf-rgb),.95)',
+        border: '1px solid rgba(var(--ink-rgb),.07)',
         borderRadius: '10px',
         width: '100%',
         maxWidth: '380px',
@@ -158,7 +158,7 @@ function PaywallForm({ onUnlock, roomId, addToast, ppvPriceCents }) {
           fontFamily: "'Bebas Neue',sans-serif",
           fontSize: '22px',
           letterSpacing: '2px',
-          color: '#F0E8D4',
+          color: 'var(--text)',
           textAlign: 'center'
         }}
       >
@@ -168,7 +168,7 @@ function PaywallForm({ onUnlock, roomId, addToast, ppvPriceCents }) {
         style={{
           fontFamily: "'Bebas Neue',sans-serif",
           fontSize: '36px',
-          color: '#E8C46A',
+          color: 'var(--gold-hi)',
           textAlign: 'center',
           letterSpacing: '1px'
         }}
@@ -179,7 +179,7 @@ function PaywallForm({ onUnlock, roomId, addToast, ppvPriceCents }) {
         style={{
           fontFamily: "'Barlow Condensed',sans-serif",
           fontSize: '13px',
-          color: '#8A7A62',
+          color: 'var(--muted)',
           textAlign: 'center'
         }}
       >
@@ -208,8 +208,8 @@ function PaywallForm({ onUnlock, roomId, addToast, ppvPriceCents }) {
           fontFamily: "'Bebas Neue',sans-serif",
           fontSize: '17px',
           letterSpacing: '2px',
-          color: '#0E0C09',
-          background: processing ? '#8A7A62' : '#E8C46A',
+          color: 'var(--on-gold)',
+          background: processing ? 'var(--muted)' : 'var(--gold-hi)',
           border: 'none',
           borderRadius: '6px',
           padding: '12px 0',
@@ -334,14 +334,14 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
       style={{
         padding: '20px',
         minHeight: '100%',
-        background: '#0E0C09',
+        background: 'var(--bg)',
         boxSizing: 'border-box'
       }}
     >
       <div
         style={{
-          background: 'rgba(26,21,16,.8)',
-          border: '1px solid rgba(255,255,255,.07)',
+          background: 'rgba(var(--surf-rgb),.8)',
+          border: '1px solid rgba(var(--ink-rgb),.07)',
           borderRadius: '12px',
           padding: '24px',
           backdropFilter: 'blur(12px)'
@@ -352,7 +352,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
             fontFamily: "'Bebas Neue',sans-serif",
             fontSize: '26px',
             letterSpacing: '3px',
-            color: '#F0E8D4',
+            color: 'var(--text)',
             margin: '0 0 20px 0'
           }}
         >
@@ -376,7 +376,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
                 justifyContent: 'center',
                 height: '200px',
                 background: 'rgba(0,0,0,.4)',
-                border: '1px solid rgba(255,255,255,.07)',
+                border: '1px solid rgba(var(--ink-rgb),.07)',
                 borderRadius: '8px',
                 gap: '8px'
               }}
@@ -386,7 +386,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
                   fontFamily: "'Bebas Neue',sans-serif",
                   fontSize: '22px',
                   letterSpacing: '2px',
-                  color: '#F0E8D4'
+                  color: 'var(--text)'
                 }}
               >
                 Stream Offline
@@ -395,7 +395,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
                 style={{
                   fontFamily: "'Barlow Condensed',sans-serif",
                   fontSize: '14px',
-                  color: '#8A7A62'
+                  color: 'var(--muted)'
                 }}
               >
                 Go live to begin streaming
@@ -410,7 +410,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
                 controls={!showPaywall}
                 autoPlay
                 playsInline
-                style={{ width: '100%', maxHeight: 360, background: '#07050A', display: 'block' }}
+                style={{ width: '100%', maxHeight: 360, background: 'var(--bg)', display: 'block' }}
               />
 
               {!ppvToken && !previewExpired && isLive && ppvEnabled && (
@@ -421,7 +421,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
                     right: '12px',
                     fontFamily: "'DM Mono',monospace",
                     fontSize: '12px',
-                    color: '#E8C46A',
+                    color: 'var(--gold-hi)',
                     background: 'rgba(0,0,0,.65)',
                     padding: '4px 10px',
                     borderRadius: '4px',
@@ -433,10 +433,10 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
               )}
 
               {hlsError && (
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(15,12,20,.9)', gap: 10 }}>
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(var(--bg-rgb),.9)', gap: 10 }}>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: '#FF1A3C' }}>STREAM ERROR</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62' }}>{retrying ? 'Reconnecting...' : 'Connection lost'}</div>
-                  {retrying && <div style={{ width: 40, height: 4, background: '#3D3020', borderRadius: 2, overflow: 'hidden' }}><div style={{ height: '100%', background: '#C9A84C', borderRadius: 2, animation: 'none', width: '60%' }} /></div>}
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)' }}>{retrying ? 'Reconnecting...' : 'Connection lost'}</div>
+                  {retrying && <div style={{ width: 40, height: 4, background: 'var(--dim)', borderRadius: 2, overflow: 'hidden' }}><div style={{ height: '100%', background: 'var(--gold)', borderRadius: 2, animation: 'none', width: '60%' }} /></div>}
                 </div>
               )}
 
@@ -451,7 +451,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: 'rgba(15,12,20,.85)',
+                    background: 'rgba(var(--bg-rgb),.85)',
                     backdropFilter: 'blur(6px)',
                     padding: '20px',
                     boxSizing: 'border-box'
@@ -470,7 +470,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
               fontFamily: "'Bebas Neue',sans-serif",
               fontSize: '18px',
               letterSpacing: '2px',
-              color: '#F0E8D4',
+              color: 'var(--text)',
               margin: '0 0 10px 0'
             }}
           >
@@ -484,9 +484,9 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
             style={{
               width: '100%',
               background: 'rgba(0,0,0,.35)',
-              border: '1px solid rgba(255,255,255,.07)',
+              border: '1px solid rgba(var(--ink-rgb),.07)',
               borderRadius: '6px',
-              color: '#F0E8D4',
+              color: 'var(--text)',
               fontFamily: "'DM Mono',monospace",
               fontSize: '13px',
               padding: '10px 12px',
@@ -499,7 +499,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               onClick={function() { navigator.clipboard.writeText(embedCode).then(function() {}).catch(function() {}); }}
-              style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '15px', letterSpacing: '2px', color: '#0E0C09', background: '#C9A84C', border: 'none', borderRadius: '6px', padding: '10px 22px', cursor: 'pointer' }}>
+              style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '15px', letterSpacing: '2px', color: 'var(--on-gold)', background: 'var(--gold)', border: 'none', borderRadius: '6px', padding: '10px 22px', cursor: 'pointer' }}>
               COPY EMBED CODE
             </button>
             <button
@@ -511,7 +511,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
                   navigator.clipboard.writeText(url).then(function() {}).catch(function() {});
                 }
               }}
-              style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '15px', letterSpacing: '2px', color: '#C9A84C', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)', borderRadius: '6px', padding: '10px 18px', cursor: 'pointer' }}>
+              style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '15px', letterSpacing: '2px', color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: '6px', padding: '10px 18px', cursor: 'pointer' }}>
               &#x1F517; SHARE
             </button>
           </div>
@@ -526,7 +526,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
               fontFamily: "'Bebas Neue',sans-serif",
               fontSize: '18px',
               letterSpacing: '2px',
-              color: '#F0E8D4',
+              color: 'var(--text)',
               margin: '0 0 10px 0'
             }}
           >
@@ -536,9 +536,9 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
             style={{
               fontFamily: "'DM Mono',monospace",
               fontSize: '13px',
-              color: '#C9A84C',
+              color: 'var(--gold-ink)',
               background: 'rgba(0,0,0,.35)',
-              border: '1px solid rgba(255,255,255,.07)',
+              border: '1px solid rgba(var(--ink-rgb),.07)',
               borderRadius: '6px',
               padding: '10px 12px',
               wordBreak: 'break-all'

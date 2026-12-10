@@ -16,7 +16,7 @@ var SHARE_PLATFORMS = [
   { id: 'tt',  label: 'TikTok',          icon: '♪',  color: '#69C9D0' },
   { id: 'tw',  label: 'Twitter / X',     icon: '✕',  color: '#1DA1F2' },
   { id: 'fb',  label: 'Facebook',        icon: 'f',  color: '#1877F2' },
-  { id: 'dl',  label: 'Download',        icon: '⬇',  color: '#8A7A62' },
+  { id: 'dl',  label: 'Download',        icon: '⬇',  color: 'var(--muted)' },
 ];
 
 function pad2(n) { return n < 10 ? '0' + n : String(n); }
@@ -331,14 +331,14 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
     <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: 430 }}>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', background: 'rgba(26,21,16,.8)', borderRadius: 10, border: '1px solid #3D3020', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', background: 'rgba(var(--surf-rgb),.8)', borderRadius: 10, border: '1px solid var(--dim)', overflow: 'hidden' }}>
         {[['clips', '🎬 CLIPS'], ['gallery', '📌 GALLERY'], ['edit', '✂️ EDIT'], ['share', '📤 SHARE']].map(function(t) {
           var active = tab === t[0];
           return (
             <button
               key={t[0]}
               onClick={function() { setTab(t[0]); }}
-              style={{ flex: 1, padding: '9px 0', background: active ? 'rgba(128,0,32,.35)' : 'transparent', border: 'none', borderBottom: active ? '2px solid #C9A84C' : '2px solid transparent', color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+              style={{ flex: 1, padding: '9px 0', background: active ? 'rgba(128,0,32,.35)' : 'transparent', border: 'none', borderBottom: active ? '2px solid var(--gold)' : '2px solid transparent', color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
               {t[1]}
             </button>
           );
@@ -350,20 +350,20 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
         <div>
           {/* Header with clips count badge */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#8A7A62', letterSpacing: 1 }}>SAVED CLIPS</div>
-            <div style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 5, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C', letterSpacing: 1 }}>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--muted)', letterSpacing: 1 }}>SAVED CLIPS</div>
+            <div style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 5, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold)', letterSpacing: 1 }}>
               {clips.length} CLIPS
             </div>
           </div>
 
           {/* Record controls */}
-          <div style={{ background: 'rgba(128,0,32,.12)', border: '1px solid ' + (recording ? '#FF1A3C66' : '#3D3020'), borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+          <div style={{ background: 'rgba(128,0,32,.12)', border: '1px solid ' + (recording ? '#FF1A3C66' : 'var(--dim)'), borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: recording ? '#FF1A3C' : '#8A7A62' }}>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: recording ? '#FF1A3C' : 'var(--muted)' }}>
                 {recording ? (liveClipping ? '⚡ LIVE CLIP' : '🔴 RECORDING') : 'RECORD CLIP'}
               </div>
               {recording && (
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#F0E8D4', marginTop: 2 }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--text)', marginTop: 2 }}>
                   {fmtDur(recSecs)}
                 </div>
               )}
@@ -372,14 +372,14 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
               {isLive && !recording && (
                 <button
                   onClick={startLiveClip}
-                  style={{ background: 'linear-gradient(135deg,#C9A84C,#E8C46A)', border: 'none', borderRadius: 8, padding: '8px 12px', color: '#07050A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 0.5 }}>
+                  style={{ background: 'linear-gradient(135deg,var(--gold),var(--gold-hi))', border: 'none', borderRadius: 8, padding: '8px 12px', color: 'var(--on-gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 0.5 }}>
                   ⚡ LIVE CLIP
                 </button>
               )}
               {!recording ? (
                 <button
                   onClick={startRec}
-                  style={{ background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, padding: '8px 18px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                  style={{ background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, padding: '8px 18px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                   ● REC
                 </button>
               ) : (
@@ -395,22 +395,22 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
           {/* Clip list */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {clips.length === 0 && (
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', textAlign: 'center', padding: 16 }}>No clips yet — hit REC to capture a moment.</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', textAlign: 'center', padding: 16 }}>No clips yet — hit REC to capture a moment.</div>
             )}
             {clips.map(function(clip) {
               return (
-                <div key={clip.id} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 42, height: 42, borderRadius: 8, background: 'rgba(128,0,32,.25)', border: '1px solid #C9A84C22', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
+                <div key={clip.id} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ width: 42, height: 42, borderRadius: 8, background: 'rgba(128,0,32,.25)', border: '1px solid color-mix(in srgb,var(--gold) 13%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
                     {clip.thumbnail}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {clip.title}
                     </div>
                     <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C' }}>{fmtDur(clip.duration)}</span>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>{clip.size}</span>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>{fmtAgo(clip.ts)}</span>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>{fmtDur(clip.duration)}</span>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{clip.size}</span>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{fmtAgo(clip.ts)}</span>
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
@@ -424,17 +424,17 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
                           if (addToast) addToast('Failed to pin clip', 'error');
                         });
                       }}
-                      style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 6, padding: '5px 7px', color: '#C9A84C', fontSize: 10, cursor: 'pointer' }}>
+                      style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 6, padding: '5px 7px', color: 'var(--gold)', fontSize: 10, cursor: 'pointer' }}>
                       📌
                     </button>
                     <button
                       onClick={function() { openPreview(clip); }}
-                      style={{ background: previewClip && previewClip.id === clip.id ? 'rgba(201,168,76,.25)' : 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 6, padding: '5px 8px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
+                      style={{ background: previewClip && previewClip.id === clip.id ? 'rgba(var(--gold-rgb),.25)' : 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 6, padding: '5px 8px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
                       ▶
                     </button>
                     <button
                       onClick={function() { openEdit(clip); }}
-                      style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '5px 8px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
+                      style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 8px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
                       EDIT
                     </button>
                     <button
@@ -450,35 +450,35 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
 
           {/* Waveform Preview Panel */}
           {previewClip && (
-            <div style={{ background: '#1A1510', border: '1px solid rgba(201,168,76,.3)', borderRadius: 12, padding: '14px 14px 16px', marginTop: 8 }}>
+            <div style={{ background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 12, padding: '14px 14px 16px', marginTop: 8 }}>
 
               {/* Header */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 18 }}>{previewClip.thumbnail}</span>
                   <div>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{previewClip.title}</div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 1 }}>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{previewClip.title}</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1 }}>
                       {fmtScrubTime(previewScrub, previewClip.duration)} selected
                     </div>
                   </div>
                 </div>
                 <button
                   onClick={function() { setPreviewClip(null); setPreviewPlaying(false); }}
-                  style={{ background: 'none', border: 'none', color: '#8A7A62', fontSize: 16, cursor: 'pointer', lineHeight: 1, padding: '0 2px' }}>
+                  style={{ background: 'none', border: 'none', color: 'var(--muted)', fontSize: 16, cursor: 'pointer', lineHeight: 1, padding: '0 2px' }}>
                   ✕
                 </button>
               </div>
 
               {/* Audio / Video / Timing tabs */}
-              <div style={{ display: 'flex', gap: 2, marginBottom: 10, background: 'rgba(14,12,9,.7)', borderRadius: 7, padding: 3 }}>
+              <div style={{ display: 'flex', gap: 2, marginBottom: 10, background: 'rgba(var(--bg-rgb),.7)', borderRadius: 7, padding: 3 }}>
                 {['audio', 'video', 'timing'].map(function(t) {
                   var active = previewTab === t;
                   return (
                     <button
                       key={t}
                       onClick={function() { setPreviewTab(t); }}
-                      style={{ flex: 1, padding: '5px 0', background: active ? 'rgba(201,168,76,.18)' : 'transparent', border: 'none', borderRadius: 5, color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1, textTransform: 'uppercase' }}>
+                      style={{ flex: 1, padding: '5px 0', background: active ? 'rgba(var(--gold-rgb),.18)' : 'transparent', border: 'none', borderRadius: 5, color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1, textTransform: 'uppercase' }}>
                       {t}
                     </button>
                   );
@@ -489,7 +489,7 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
               <div
                 ref={scrubTrackRef}
                 onClick={handleScrubClick}
-                style={{ position: 'relative', cursor: 'crosshair', borderRadius: 6, overflow: 'hidden', marginBottom: 6, background: '#0E0C09' }}>
+                style={{ position: 'relative', cursor: 'crosshair', borderRadius: 6, overflow: 'hidden', marginBottom: 6, background: 'var(--bg)' }}>
                 <canvas
                   ref={waveCanvasRef}
                   width={380}
@@ -500,23 +500,23 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
 
               {/* Timecode row */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62' }}>00:00</span>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 1 }}>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>00:00</span>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1 }}>
                   {fmtScrubTime(previewScrub, previewClip.duration)} / {fmtDur(previewClip.duration)}
                 </span>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62' }}>{fmtDur(previewClip.duration)}</span>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>{fmtDur(previewClip.duration)}</span>
               </div>
 
               {/* Play / Edit buttons */}
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   onClick={function() { setPreviewPlaying(function(p) { return !p; }); }}
-                  style={{ flex: 2, padding: '10px 0', background: previewPlaying ? 'rgba(201,168,76,.15)' : 'linear-gradient(135deg,#C9A84C,#E8C46A)', border: previewPlaying ? '1px solid rgba(201,168,76,.4)' : 'none', borderRadius: 8, color: previewPlaying ? '#C9A84C' : '#07050A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 1 }}>
+                  style={{ flex: 2, padding: '10px 0', background: previewPlaying ? 'rgba(var(--gold-rgb),.15)' : 'linear-gradient(135deg,var(--gold),var(--gold-hi))', border: previewPlaying ? '1px solid rgba(var(--gold-rgb),.4)' : 'none', borderRadius: 8, color: previewPlaying ? 'var(--gold)' : 'var(--bg)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 1 }}>
                   {previewPlaying ? '■ PAUSE' : '▶ PLAY'}
                 </button>
                 <button
                   onClick={function() { openEdit(previewClip); setPreviewClip(null); }}
-                  style={{ flex: 1, padding: '10px 0', background: 'rgba(128,0,32,.2)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
+                  style={{ flex: 1, padding: '10px 0', background: 'rgba(128,0,32,.2)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
                   EDIT →
                 </button>
               </div>
@@ -529,33 +529,33 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
       {tab === 'gallery' && (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#8A7A62', letterSpacing: 1 }}>PINNED GALLERY</div>
-            <div style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 5, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C', letterSpacing: 1 }}>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--muted)', letterSpacing: 1 }}>PINNED GALLERY</div>
+            <div style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 5, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold)', letterSpacing: 1 }}>
               {gallery.length} SAVED
             </div>
           </div>
           {gallery.length === 0 ? (
-            <div style={{ background: 'rgba(26,21,16,.8)', border: '1px dashed rgba(201,168,76,.2)', borderRadius: 10, padding: '32px 20px', textAlign: 'center' }}>
+            <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px dashed rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '32px 20px', textAlign: 'center' }}>
               <div style={{ fontSize: 32, marginBottom: 8 }}>📌</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62' }}>No pinned clips yet</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#3D3020', marginTop: 4 }}>Hit 📌 on any clip in the Clips tab, or clip markers auto-save here</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>No pinned clips yet</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--dim)', marginTop: 4 }}>Hit 📌 on any clip in the Clips tab, or clip markers auto-save here</div>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {gallery.map(function(clip) {
                 return (
-                  <div key={clip.id} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{ width: 42, height: 42, borderRadius: 8, background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
+                  <div key={clip.id} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ width: 42, height: 42, borderRadius: 8, background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
                       {clip.thumbnail || '🎬'}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {clip.title}
                       </div>
                       <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C' }}>{fmtDur(clip.duration || 0)}</span>
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>{clip.size || '—'}</span>
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>{fmtAgo(clip.ts || Date.now())}</span>
+                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>{fmtDur(clip.duration || 0)}</span>
+                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{clip.size || '—'}</span>
+                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{fmtAgo(clip.ts || Date.now())}</span>
                       </div>
                     </div>
                     <button
@@ -580,31 +580,31 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
       {tab === 'edit' && (
         <div>
           {!editClip ? (
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', textAlign: 'center', padding: 16 }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', textAlign: 'center', padding: 16 }}>
               Select a clip from the Clips tab to edit.
             </div>
           ) : (
             <div>
               {/* Preview area */}
-              <div style={{ background: '#07050A', border: '1px solid #3D3020', borderRadius: 10, padding: 16, textAlign: 'center', minHeight: 100, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 12 }}>
+              <div style={{ background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 10, padding: 16, textAlign: 'center', minHeight: 100, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 12 }}>
                 <div style={{ fontSize: 40 }}>{editClip.thumbnail}</div>
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4' }}>{editClip.title}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C' }}>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{editClip.title}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)' }}>
                   {fmtDur(trimIn)} → {fmtDur(trimOut)}  ({fmtDur(trimOut - trimIn)} selected)
                 </div>
               </div>
 
               {/* Trim sliders */}
-              <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '12px 14px', marginBottom: 12 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1, marginBottom: 10 }}>TRIM HANDLES</div>
+              <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px', marginBottom: 12 }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginBottom: 10 }}>TRIM HANDLES</div>
 
                 {/* Timeline bar */}
                 <div style={{ position: 'relative', height: 28, marginBottom: 14 }}>
-                  <div style={{ position: 'absolute', top: 10, left: 0, right: 0, height: 8, background: '#3D3020', borderRadius: 4 }} />
-                  <div style={{ position: 'absolute', top: 10, left: (trimIn / editClip.duration * 100) + '%', right: (100 - trimOut / editClip.duration * 100) + '%', height: 8, background: 'linear-gradient(90deg,#800020,#C9A84C)', borderRadius: 4 }} />
+                  <div style={{ position: 'absolute', top: 10, left: 0, right: 0, height: 8, background: 'var(--dim)', borderRadius: 4 }} />
+                  <div style={{ position: 'absolute', top: 10, left: (trimIn / editClip.duration * 100) + '%', right: (100 - trimOut / editClip.duration * 100) + '%', height: 8, background: 'linear-gradient(90deg,#800020,var(--gold))', borderRadius: 4 }} />
                   {/* In handle */}
                   <div
-                    style={{ position: 'absolute', top: 5, left: 'calc(' + (trimIn / editClip.duration * 100) + '% - 9px)', width: 18, height: 18, background: '#C9A84C', borderRadius: 4, cursor: 'ew-resize', border: '2px solid #F0E8D4', zIndex: 2 }}
+                    style={{ position: 'absolute', top: 5, left: 'calc(' + (trimIn / editClip.duration * 100) + '% - 9px)', width: 18, height: 18, background: 'var(--gold)', borderRadius: 4, cursor: 'ew-resize', border: '2px solid var(--text)', zIndex: 2 }}
                     onMouseDown={function(e) {
                       var bar = e.currentTarget.parentNode.getBoundingClientRect();
                       var move = function(ev) {
@@ -619,7 +619,7 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
                   />
                   {/* Out handle */}
                   <div
-                    style={{ position: 'absolute', top: 5, left: 'calc(' + (trimOut / editClip.duration * 100) + '% - 9px)', width: 18, height: 18, background: '#C9A84C', borderRadius: 4, cursor: 'ew-resize', border: '2px solid #F0E8D4', zIndex: 2 }}
+                    style={{ position: 'absolute', top: 5, left: 'calc(' + (trimOut / editClip.duration * 100) + '% - 9px)', width: 18, height: 18, background: 'var(--gold)', borderRadius: 4, cursor: 'ew-resize', border: '2px solid var(--text)', zIndex: 2 }}
                     onMouseDown={function(e) {
                       var bar = e.currentTarget.parentNode.getBoundingClientRect();
                       var move = function(ev) {
@@ -636,23 +636,23 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
 
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>IN</div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#F0E8D4' }}>{fmtDur(trimIn)}</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>IN</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--text)' }}>{fmtDur(trimIn)}</div>
                   </div>
                   <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>DURATION</div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#C9A84C' }}>{fmtDur(trimOut - trimIn)}</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>DURATION</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--gold-ink)' }}>{fmtDur(trimOut - trimIn)}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>OUT</div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#F0E8D4' }}>{fmtDur(trimOut)}</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>OUT</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--text)' }}>{fmtDur(trimOut)}</div>
                   </div>
                 </div>
               </div>
 
               {/* Export format */}
-              <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1, marginBottom: 8 }}>EXPORT FORMAT</div>
+              <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginBottom: 8 }}>EXPORT FORMAT</div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 10 }}>
                   {EXPORT_FORMATS.map(function(fmt) {
                     var active = selectedFormat === fmt.id;
@@ -660,9 +660,9 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
                       <button
                         key={fmt.id}
                         onClick={function() { setFormat(fmt.id); }}
-                        style={{ background: active ? 'rgba(128,0,32,.3)' : 'rgba(14,12,9,.6)', border: '1px solid ' + (active ? '#C9A84C55' : '#3D3020'), borderRadius: 6, padding: '7px 10px', color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+                        style={{ background: active ? 'rgba(128,0,32,.3)' : 'rgba(var(--bg-rgb),.6)', border: '1px solid ' + (active ? 'color-mix(in srgb,var(--gold) 33%,transparent)' : 'var(--dim)'), borderRadius: 6, padding: '7px 10px', color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
                         <span>{fmt.icon} {fmt.label}</span>
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: active ? '#C9A84C99' : '#8A7A6266' }}>{fmt.size}</span>
+                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: active ? 'color-mix(in srgb,var(--gold) 60%,transparent)' : 'color-mix(in srgb,var(--muted) 40%,transparent)' }}>{fmt.size}</span>
                       </button>
                     );
                   })}
@@ -670,7 +670,7 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
                 <button
                   onClick={exportClip}
                   disabled={exporting || (trimOut - trimIn) < 1}
-                  style={{ width: '100%', padding: '10px', background: exporting ? 'rgba(128,0,32,.3)' : 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: exporting ? 'not-allowed' : 'pointer', opacity: exporting ? 0.7 : 1 }}>
+                  style={{ width: '100%', padding: '10px', background: exporting ? 'rgba(128,0,32,.3)' : 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: exporting ? 'not-allowed' : 'pointer', opacity: exporting ? 0.7 : 1 }}>
                   {exporting ? '⚙️ EXPORTING...' : '📦 EXPORT CLIP'}
                 </button>
               </div>
@@ -683,16 +683,16 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
       {tab === 'share' && (
         <div>
           {!exported ? (
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', textAlign: 'center', padding: 16 }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', textAlign: 'center', padding: 16 }}>
               Export a clip first — go to Edit tab, trim, and hit Export.
             </div>
           ) : (
             <div>
-              <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+              <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <div style={{ fontSize: 18 }}>{exportThumb ? exportThumb : '✅'}</div>
                 <div>
-                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#C9A84C' }}>Clip ready to share</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>
+                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--gold-ink)' }}>Clip ready to share</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>
                     {(EXPORT_FORMATS.find(function(f) { return f.id === exported; }) || {}).label || exported} · {editClip ? fmtDur(trimOut - trimIn) : '—'}
                   </div>
                 </div>
@@ -705,14 +705,14 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
                       key={plat.id}
                       onClick={function() { shareClip(plat.id); }}
                       disabled={isSh}
-                      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: isSh ? plat.color + '22' : 'rgba(26,21,16,.8)', border: '1px solid ' + (isSh ? plat.color + '66' : '#3D3020'), borderRadius: 10, cursor: isSh ? 'not-allowed' : 'pointer', opacity: isSh ? 0.8 : 1 }}>
-                      <div style={{ width: 34, height: 34, borderRadius: 8, background: plat.color + '22', border: '1px solid ' + plat.color + '44', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: plat.color, fontWeight: 700, flexShrink: 0 }}>
+                      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: isSh ? 'color-mix(in srgb,' + plat.color + ' 13%,transparent)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (isSh ? 'color-mix(in srgb,' + plat.color + ' 40%,transparent)' : 'var(--dim)'), borderRadius: 10, cursor: isSh ? 'not-allowed' : 'pointer', opacity: isSh ? 0.8 : 1 }}>
+                      <div style={{ width: 34, height: 34, borderRadius: 8, background: 'color-mix(in srgb,' + plat.color + ' 13%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + plat.color + ' 27%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: plat.color, fontWeight: 700, flexShrink: 0 }}>
                         {plat.icon}
                       </div>
                       <div style={{ flex: 1, textAlign: 'left' }}>
-                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isSh ? plat.color : '#F0E8D4' }}>{plat.label}</div>
+                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isSh ? plat.color : 'var(--text)' }}>{plat.label}</div>
                       </div>
-                      <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: isSh ? plat.color : '#8A7A62' }}>
+                      <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: isSh ? plat.color : 'var(--muted)' }}>
                         {isSh ? '...' : plat.id === 'dl' ? '⬇ SAVE' : '→ SHARE'}
                       </div>
                     </button>

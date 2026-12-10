@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-var BG    = '#0D0B08';
-var CARD  = 'rgba(26,21,16,0.96)';
-var GOLD  = '#C9A84C';
+var BG    = 'var(--bg)';
+var CARD  = 'rgba(var(--surf-rgb),0.96)';
+var GOLD  = 'var(--gold)';
 var DIM   = 'rgba(200,185,165,0.45)';
 var T     = { fontFamily: "'Barlow Condensed',sans-serif" };
 
@@ -56,7 +56,7 @@ function Toggle({ on, onChange, label }) {
         aria-checked={on}
         tabIndex={0}
         onKeyDown={function(e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onChange(!on); } }}
-        style={{ width: 40, height: 22, borderRadius: 99, background: on ? GOLD : 'rgba(255,255,255,0.1)',
+        style={{ width: 40, height: 22, borderRadius: 99, background: on ? GOLD : 'rgba(var(--ink-rgb),0.1)',
           position: 'relative', cursor: 'pointer', transition: 'background 0.2s', flexShrink: 0 }}
       >
         <div style={{ position: 'absolute', top: 3, left: on ? 21 : 3, width: 16, height: 16,
@@ -76,8 +76,8 @@ function Chips({ options, value, onChange }) {
             key={o.value}
             onClick={function() { onChange(o.value); }}
             style={{ ...T, fontSize: 10, fontWeight: 700, padding: '3px 8px', borderRadius: 99,
-              border: '1px solid ' + (active ? GOLD : 'rgba(255,255,255,0.12)'),
-              background: active ? GOLD + '22' : 'transparent',
+              border: '1px solid ' + (active ? GOLD : 'rgba(var(--ink-rgb),0.12)'),
+              background: active ? 'color-mix(in srgb,'+GOLD+' 13%,transparent)' : 'transparent',
               color: active ? GOLD : DIM, cursor: 'pointer', transition: 'all 0.15s' }}
           >
             {o.label}
@@ -91,13 +91,13 @@ function Chips({ options, value, onChange }) {
 function Section({ title, children, defaultOpen }) {
   var [open, setOpen] = useState(defaultOpen !== false);
   return (
-    <div style={{ border: '1px solid rgba(201,168,76,0.15)', borderRadius: 10, overflow: 'hidden', marginBottom: 8 }}>
+    <div style={{ border: '1px solid rgba(var(--gold-rgb),0.15)', borderRadius: 10, overflow: 'hidden', marginBottom: 8 }}>
       <button
         onClick={function() { setOpen(function(v) { return !v; }); }}
         style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '9px 12px', background: 'rgba(201,168,76,0.07)', border: 'none', cursor: 'pointer' }}
+          padding: '9px 12px', background: 'rgba(var(--gold-rgb),0.07)', border: 'none', cursor: 'pointer' }}
       >
-        <span style={{ ...T, fontSize: 13, fontWeight: 900, color: GOLD, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{title}</span>
+        <span style={{ ...T, fontSize: 13, fontWeight: 900, color: 'var(--gold-ink)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{title}</span>
         <span style={{ color: DIM, fontSize: 10 }}>{open ? '▲' : '▼'}</span>
       </button>
       {open && (
@@ -193,7 +193,7 @@ export default function AccessibilityTab() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <span style={{ fontSize: 20 }}>♿</span>
         <div style={{ flex: 1 }}>
-          <div style={{ ...T, fontSize: 16, fontWeight: 900, color: '#F5EFE3', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+          <div style={{ ...T, fontSize: 16, fontWeight: 900, color: 'var(--text)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
             Accessibility
           </div>
           <div style={{ ...T, fontSize: 10, color: DIM, fontWeight: 600 }}>
@@ -202,7 +202,7 @@ export default function AccessibilityTab() {
         </div>
         {anyActive && (
           <span style={{ ...T, fontSize: 9, fontWeight: 900, padding: '2px 8px', borderRadius: 99,
-            background: GOLD + '22', border: '1px solid ' + GOLD + '55', color: GOLD,
+            background: 'color-mix(in srgb,'+GOLD+' 13%,transparent)', border: '1px solid ' + 'color-mix(in srgb,'+GOLD+' 33%,transparent)', color: 'var(--gold-ink)',
             textTransform: 'uppercase', letterSpacing: '0.08em' }}>
             Active
           </span>
@@ -257,17 +257,17 @@ export default function AccessibilityTab() {
         {captions && (
           <div style={{
             background: captionHC ? '#000' : 'rgba(0,0,0,0.82)',
-            border: '1px solid rgba(201,168,76,0.25)',
+            border: '1px solid rgba(var(--gold-rgb),0.25)',
             borderRadius: 8,
             padding: '6px 12px',
             textAlign: 'center',
           }}>
             <span style={{
-              color: captionHC ? '#fff' : 'rgba(255,255,255,0.95)',
+              color: captionHC ? '#fff' : 'rgba(var(--ink-rgb),0.95)',
               fontSize: captionSize === 'small' ? 14 : captionSize === 'large' ? 22 : captionSize === 'xl' ? 28 : 18,
               fontFamily: 'Barlow Condensed, sans-serif',
             }}>
-              {speakerLabels && <strong style={{ color: GOLD }}>Host: </strong>}
+              {speakerLabels && <strong style={{ color: 'var(--gold-ink)' }}>Host: </strong>}
               Sample caption text preview ✓
             </span>
           </div>
@@ -314,8 +314,8 @@ export default function AccessibilityTab() {
         </div>
 
         {highContrast && (
-          <div style={{ background: 'rgba(201,168,76,0.08)', border: '1px solid rgba(201,168,76,0.25)', borderRadius: 6, padding: '6px 10px' }}>
-            <p style={{ ...T, fontSize: 11, color: GOLD, margin: 0 }}>
+          <div style={{ background: 'rgba(var(--gold-rgb),0.08)', border: '1px solid rgba(var(--gold-rgb),0.25)', borderRadius: 6, padding: '6px 10px' }}>
+            <p style={{ ...T, fontSize: 11, color: 'var(--gold-ink)', margin: 0 }}>
               ✓ High contrast active — borders and backgrounds enhanced
             </p>
           </div>
@@ -337,7 +337,7 @@ export default function AccessibilityTab() {
           return (
             <div key={s.key} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <kbd style={{ ...T, fontSize: 10, fontWeight: 900, padding: '2px 7px', borderRadius: 4,
-                background: 'rgba(201,168,76,0.12)', border: '1px solid rgba(201,168,76,0.3)', color: GOLD,
+                background: 'rgba(var(--gold-rgb),0.12)', border: '1px solid rgba(var(--gold-rgb),0.3)', color: 'var(--gold-ink)',
                 whiteSpace: 'nowrap', flexShrink: 0 }}>
                 {s.key}
               </kbd>
@@ -371,7 +371,7 @@ export default function AccessibilityTab() {
           announce('All accessibility settings reset to defaults');
         }}
         style={{ ...T, width: '100%', padding: '9px', borderRadius: 8, marginTop: 4,
-          background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
+          background: 'rgba(var(--ink-rgb),0.05)', border: '1px solid rgba(var(--ink-rgb),0.1)',
           color: 'rgba(200,185,165,0.6)', fontSize: 11, fontWeight: 700, cursor: 'pointer',
           textTransform: 'uppercase', letterSpacing: '0.08em' }}
       >

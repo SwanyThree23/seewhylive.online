@@ -1,11 +1,11 @@
 'use strict';
 import React, { useState, useEffect, useRef } from 'react';
 
-var SURF  = '#1A1510';
-var CARD  = '#241C12';
-var GOLD  = '#C9A84C';
-var TEXT  = '#F0E8D4';
-var MUTED = '#8A7A62';
+var SURF  = 'var(--surf)';
+var CARD  = 'var(--card)';
+var GOLD  = 'var(--gold)';
+var TEXT  = 'var(--text)';
+var MUTED = 'var(--muted)';
 var LIVE  = '#FF1A3C';
 var fD = "'Bebas Neue',sans-serif";
 var fU = "'Barlow Condensed',sans-serif";
@@ -55,7 +55,7 @@ function RequestsPane({ addToast, onAccepted }) {
 
   if (loading) return <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, padding: 16, textAlign: 'center' }}>Loading...</div>;
   if (requests.length === 0) return (
-    <div style={{ background: SURF, border: '1px dashed rgba(201,168,76,.15)', borderRadius: 12, padding: '24px 16px', textAlign: 'center' }}>
+    <div style={{ background: SURF, border: '1px dashed rgba(var(--gold-rgb),.15)', borderRadius: 12, padding: '24px 16px', textAlign: 'center' }}>
       <div style={{ fontFamily: fM, fontSize: 9, color: MUTED }}>No pending message requests</div>
     </div>
   );
@@ -64,12 +64,12 @@ function RequestsPane({ addToast, onAccepted }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {requests.map(function(r) {
         return (
-          <div key={r.id} style={{ background: SURF, border: '1px solid rgba(201,168,76,.12)', borderRadius: 10, padding: '12px 14px' }}>
+          <div key={r.id} style={{ background: SURF, border: '1px solid rgba(var(--gold-rgb),.12)', borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: TEXT, marginBottom: 4 }}>{r.from_user}</div>
             <div style={{ fontFamily: fM, fontSize: 9, color: MUTED, marginBottom: 10, lineHeight: 1.5 }}>{r.body}</div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button onClick={function() { handleAccept(r.id); }}
-                style={{ flex: 1, background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 8, padding: '6px 0', color: GOLD, fontFamily: fD, fontSize: 11, letterSpacing: 1.5, cursor: 'pointer' }}>
+                style={{ flex: 1, background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, padding: '6px 0', color: 'var(--gold-ink)', fontFamily: fD, fontSize: 11, letterSpacing: 1.5, cursor: 'pointer' }}>
                 ACCEPT
               </button>
               <button onClick={function() { handleDecline(r.id); }}
@@ -140,7 +140,7 @@ function ThreadView({ thread, myUserId, onBack, socket }) {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
         <button onClick={onBack}
-          style={{ background: 'transparent', border: 'none', color: GOLD, fontFamily: fD, fontSize: 18, cursor: 'pointer', padding: 0 }}>
+          style={{ background: 'transparent', border: 'none', color: 'var(--gold-ink)', fontFamily: fD, fontSize: 18, cursor: 'pointer', padding: 0 }}>
           ←
         </button>
         <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 16, color: TEXT }}>{otherId}</div>
@@ -152,7 +152,7 @@ function ThreadView({ thread, myUserId, onBack, socket }) {
           var isMine = m.sender_id === myUserId;
           return (
             <div key={m.id} style={{ display: 'flex', justifyContent: isMine ? 'flex-end' : 'flex-start' }}>
-              <div style={{ background: isMine ? 'rgba(201,168,76,.2)' : CARD, border: '1px solid ' + (isMine ? 'rgba(201,168,76,.35)' : 'rgba(201,168,76,.1)'), borderRadius: 10, padding: '8px 12px', maxWidth: '78%' }}>
+              <div style={{ background: isMine ? 'rgba(var(--gold-rgb),.2)' : CARD, border: '1px solid ' + (isMine ? 'rgba(var(--gold-rgb),.35)' : 'rgba(var(--gold-rgb),.1)'), borderRadius: 10, padding: '8px 12px', maxWidth: '78%' }}>
                 <div style={{ fontFamily: fU, fontSize: 12, color: TEXT, lineHeight: 1.4 }}>{m.body}</div>
                 <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, marginTop: 2 }}>{fmtTime(m.created_at)}</div>
               </div>
@@ -163,16 +163,16 @@ function ThreadView({ thread, myUserId, onBack, socket }) {
       </div>
 
       {/* Compose */}
-      <div style={{ display: 'flex', gap: 8, paddingTop: 8, borderTop: '1px solid rgba(201,168,76,.1)' }}>
+      <div style={{ display: 'flex', gap: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--gold-rgb),.1)' }}>
         <input
           value={body}
           onChange={function(e) { setBody(e.target.value.slice(0, 2000)); }}
           onKeyDown={function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
           placeholder="Message..."
-          style={{ flex: 1, background: CARD, border: '1px solid rgba(201,168,76,.2)', borderRadius: 8, padding: '8px 10px', color: TEXT, fontFamily: fU, fontSize: 13, outline: 'none' }}
+          style={{ flex: 1, background: CARD, border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '8px 10px', color: TEXT, fontFamily: fU, fontSize: 13, outline: 'none' }}
         />
         <button onClick={handleSend} disabled={!body.trim() || sending}
-          style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 8, padding: '8px 14px', color: GOLD, fontFamily: fD, fontSize: 12, letterSpacing: 1.5, cursor: body.trim() ? 'pointer' : 'not-allowed', opacity: body.trim() ? 1 : 0.5 }}>
+          style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, padding: '8px 14px', color: 'var(--gold-ink)', fontFamily: fD, fontSize: 12, letterSpacing: 1.5, cursor: body.trim() ? 'pointer' : 'not-allowed', opacity: body.trim() ? 1 : 0.5 }}>
           {sending ? '...' : 'SEND'}
         </button>
       </div>
@@ -271,7 +271,7 @@ export default function DMTab({ addToast, socket }) {
 
       {/* Header */}
       <div>
-        <div style={{ fontFamily: fD, fontSize: 22, color: GOLD, letterSpacing: 2 }}>DIRECT MESSAGES</div>
+        <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>DIRECT MESSAGES</div>
         <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 3, lineHeight: 1.5 }}>
           Private conversations · message requests · universal block support
         </div>
@@ -287,7 +287,7 @@ export default function DMTab({ addToast, socket }) {
         ].map(function(t) {
           return (
             <button key={t.id} onClick={function() { setView(t.id); }}
-              style={{ flex: 1, background: view === t.id ? 'rgba(201,168,76,.2)' : 'transparent', border: '1px solid ' + (view === t.id ? 'rgba(201,168,76,.5)' : 'rgba(201,168,76,.15)'), borderRadius: 8, padding: '6px 4px', color: view === t.id ? GOLD : MUTED, fontFamily: fD, fontSize: 10, letterSpacing: 1, cursor: 'pointer' }}>
+              style={{ flex: 1, background: view === t.id ? 'rgba(var(--gold-rgb),.2)' : 'transparent', border: '1px solid ' + (view === t.id ? 'rgba(var(--gold-rgb),.5)' : 'rgba(var(--gold-rgb),.15)'), borderRadius: 8, padding: '6px 4px', color: view === t.id ? GOLD : MUTED, fontFamily: fD, fontSize: 10, letterSpacing: 1, cursor: 'pointer' }}>
               {t.label}
             </button>
           );
@@ -299,7 +299,7 @@ export default function DMTab({ addToast, socket }) {
         loading ? (
           <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, textAlign: 'center', padding: 20 }}>Loading...</div>
         ) : threads.length === 0 ? (
-          <div style={{ background: SURF, border: '1px dashed rgba(201,168,76,.15)', borderRadius: 12, padding: '24px 16px', textAlign: 'center' }}>
+          <div style={{ background: SURF, border: '1px dashed rgba(var(--gold-rgb),.15)', borderRadius: 12, padding: '24px 16px', textAlign: 'center' }}>
             <div style={{ fontFamily: fM, fontSize: 9, color: MUTED }}>No DMs yet — start a new conversation</div>
           </div>
         ) : (
@@ -308,8 +308,8 @@ export default function DMTab({ addToast, socket }) {
               var otherId = t.user_a === myUserId ? t.user_b : t.user_a;
               return (
                 <div key={t.id} onClick={function() { setActiveThread(t); }}
-                  style={{ background: SURF, border: '1px solid rgba(201,168,76,.1)', borderRadius: 10, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
-                  <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'rgba(201,168,76,.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: fD, fontSize: 16, color: GOLD, flexShrink: 0 }}>
+                  style={{ background: SURF, border: '1px solid rgba(var(--gold-rgb),.1)', borderRadius: 10, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
+                  <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'rgba(var(--gold-rgb),.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: fD, fontSize: 16, color: 'var(--gold-ink)', flexShrink: 0 }}>
                     {otherId.charAt(0).toUpperCase()}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -331,23 +331,23 @@ export default function DMTab({ addToast, socket }) {
 
       {/* NEW */}
       {view === 'new' && (
-        <div style={{ background: SURF, border: '1px solid rgba(201,168,76,.15)', borderRadius: 12, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontFamily: fM, fontSize: 8, color: GOLD, letterSpacing: 2, marginBottom: 2 }}>NEW MESSAGE</div>
+        <div style={{ background: SURF, border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 12, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 2 }}>NEW MESSAGE</div>
           <input
             value={newTo}
             onChange={function(e) { setNewTo(e.target.value.slice(0, 64)); }}
             placeholder="Recipient user ID"
-            style={{ background: CARD, border: '1px solid rgba(201,168,76,.2)', borderRadius: 8, padding: '8px 10px', color: TEXT, fontFamily: fM, fontSize: 9, outline: 'none' }}
+            style={{ background: CARD, border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '8px 10px', color: TEXT, fontFamily: fM, fontSize: 9, outline: 'none' }}
           />
           <textarea
             value={newBody}
             onChange={function(e) { setNewBody(e.target.value.slice(0, 500)); }}
             placeholder="Write your message..."
             rows={4}
-            style={{ background: CARD, border: '1px solid rgba(201,168,76,.2)', borderRadius: 8, padding: '8px 10px', color: TEXT, fontFamily: fU, fontSize: 13, outline: 'none', resize: 'vertical' }}
+            style={{ background: CARD, border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '8px 10px', color: TEXT, fontFamily: fU, fontSize: 13, outline: 'none', resize: 'vertical' }}
           />
           <button onClick={handleNewDM} disabled={!newTo.trim() || !newBody.trim() || sending}
-            style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 8, padding: '9px 0', color: GOLD, fontFamily: fD, fontSize: 13, letterSpacing: 2, cursor: (newTo.trim() && newBody.trim()) ? 'pointer' : 'not-allowed', opacity: (newTo.trim() && newBody.trim()) ? 1 : 0.5 }}>
+            style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, padding: '9px 0', color: 'var(--gold-ink)', fontFamily: fD, fontSize: 13, letterSpacing: 2, cursor: (newTo.trim() && newBody.trim()) ? 'pointer' : 'not-allowed', opacity: (newTo.trim() && newBody.trim()) ? 1 : 0.5 }}>
             {sending ? '...' : 'SEND MESSAGE'}
           </button>
           <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, lineHeight: 1.5 }}>
@@ -358,8 +358,8 @@ export default function DMTab({ addToast, socket }) {
 
       {/* PRIVACY */}
       {view === 'privacy' && (
-        <div style={{ background: SURF, border: '1px solid rgba(201,168,76,.15)', borderRadius: 12, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontFamily: fM, fontSize: 8, color: GOLD, letterSpacing: 2, marginBottom: 2 }}>DM PRIVACY</div>
+        <div style={{ background: SURF, border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 12, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 2 }}>DM PRIVACY</div>
           {[
             { val: 'everyone',  label: 'Everyone', desc: 'Anyone can message you directly' },
             { val: 'requests',  label: 'Requests',  desc: 'Unknown senders must send a request first' },
@@ -367,7 +367,7 @@ export default function DMTab({ addToast, socket }) {
           ].map(function(opt) {
             return (
               <button key={opt.val} onClick={function() { if (!privSaving) handleSavePrivacy(opt.val); }}
-                style={{ background: privacy === opt.val ? 'rgba(201,168,76,.18)' : 'transparent', border: '1px solid ' + (privacy === opt.val ? 'rgba(201,168,76,.5)' : 'rgba(201,168,76,.15)'), borderRadius: 10, padding: '10px 14px', textAlign: 'left', cursor: 'pointer' }}>
+                style={{ background: privacy === opt.val ? 'rgba(var(--gold-rgb),.18)' : 'transparent', border: '1px solid ' + (privacy === opt.val ? 'rgba(var(--gold-rgb),.5)' : 'rgba(var(--gold-rgb),.15)'), borderRadius: 10, padding: '10px 14px', textAlign: 'left', cursor: 'pointer' }}>
                 <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: privacy === opt.val ? GOLD : TEXT }}>{opt.label}</div>
                 <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, marginTop: 2 }}>{opt.desc}</div>
               </button>

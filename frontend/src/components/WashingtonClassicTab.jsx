@@ -3,11 +3,11 @@ import AvatarPortrait from './AvatarPortrait.jsx';
 import SelectSheet from './SelectSheet.jsx';
 
 // ─── Earth Tone Palette ───────────────────────────────────────────────────────
-var BG     = '#0E0C09';
-var SURF   = '#1A1510';
-var CARD   = '#241C12';
-var CARD2  = '#2E2318';
-var DIM    = '#3D3020';
+var BG     = 'var(--bg)';
+var SURF   = 'var(--surf)';
+var CARD   = 'var(--card)';
+var CARD2  = 'var(--card2)';
+var DIM    = 'var(--dim)';
 
 var ROUND_KEYS   = ['qf', 'sf', 'fn'];
 var ROUND_LABELS = { qf: 'QUARTERFINALS', sf: 'SEMIFINALS', fn: 'THE FINALS' };
@@ -31,14 +31,14 @@ var LEADERBOARD = [];
 
 var PLAYER_STATS = [];
 
-var STATUS_COLORS = { LIVE: '#FF1A3C', NEXT: '#D4854A', DONE: '#8A7A62' };
+var STATUS_COLORS = { LIVE: '#FF1A3C', NEXT: '#D4854A', DONE: 'var(--muted)' };
 
 var PRIZE_POOL = [
-  { place: 1,    label: '1ST',         prize: 50000, color: '#C9A84C', icon: '&#x1F947;' },
+  { place: 1,    label: '1ST',         prize: 50000, color: 'var(--gold-ink)', icon: '&#x1F947;' },
   { place: 2,    label: '2ND',         prize: 25000, color: '#C0C0C0', icon: '&#x1F948;' },
   { place: 3,    label: '3RD',         prize: 10000, color: '#cd7f32', icon: '&#x1F949;' },
-  { place: '4',  label: '4TH',         prize: 5000,  color: '#8A7A62', icon: '4️⃣' },
-  { place: '5-8',label: '5TH-8TH',     prize: 1000,  color: '#3D3020', icon: '&#x1F396;' },
+  { place: '4',  label: '4TH',         prize: 5000,  color: 'var(--muted)', icon: '4️⃣' },
+  { place: '5-8',label: '5TH-8TH',     prize: 1000,  color: 'var(--dim)', icon: '&#x1F396;' },
 ];
 var PRIZE_TOTAL = PRIZE_POOL.reduce(function(s, p) { return s + (p.place === '5-8' ? p.prize * 4 : p.prize); }, 0);
 
@@ -50,14 +50,14 @@ function BracketCell(props) {
   var match   = props.match;
   var isFinal = props.isFinal;
   if (!match) return null;
-  var sc = STATUS_COLORS[match.status] || '#8A7A62';
-  var bc = match.status === 'LIVE' ? 'rgba(255,26,60,.45)' : isFinal ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.07)';
-  var p1c = match.winner === match.p1 ? '#C9A84C' : match.p1 === 'TBD' ? '#3D3020' : '#F0E8D4';
-  var p2c = match.winner === match.p2 ? '#C9A84C' : match.p2 === 'TBD' ? '#3D3020' : '#F0E8D4';
+  var sc = STATUS_COLORS[match.status] || 'var(--muted)';
+  var bc = match.status === 'LIVE' ? 'rgba(255,26,60,.45)' : isFinal ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.07)';
+  var p1c = match.winner === match.p1 ? 'var(--gold)' : match.p1 === 'TBD' ? 'var(--dim)' : 'var(--text)';
+  var p2c = match.winner === match.p2 ? 'var(--gold)' : match.p2 === 'TBD' ? 'var(--dim)' : 'var(--text)';
   return (
-    <div style={{ background: isFinal ? 'rgba(128,0,32,.2)' : 'rgba(26,21,16,.95)', border: '1px solid ' + bc, borderRadius: 7, padding: '7px 8px', boxShadow: match.status === 'LIVE' ? '0 0 10px rgba(255,26,60,.15)' : 'none', minHeight: 60 }}>
+    <div style={{ background: isFinal ? 'rgba(128,0,32,.2)' : 'rgba(var(--surf-rgb),.95)', border: '1px solid ' + bc, borderRadius: 7, padding: '7px 8px', boxShadow: match.status === 'LIVE' ? '0 0 10px rgba(255,26,60,.15)' : 'none', minHeight: 60 }}>
       {isFinal && (
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#C9A84C', letterSpacing: 2, marginBottom: 3, textAlign: 'center' }}>&#x1F3C6; FINAL</div>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 3, textAlign: 'center' }}>&#x1F3C6; FINAL</div>
       )}
       <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: p1c, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{match.p1}</div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '3px 0', gap: 4 }}>
@@ -66,7 +66,7 @@ function BracketCell(props) {
       </div>
       <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: p2c, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{match.p2}</div>
       {match.winner && (
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#C9A84C', marginTop: 3 }}>&#x1F3C6; {match.winner}</div>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--gold-ink)', marginTop: 3 }}>&#x1F3C6; {match.winner}</div>
       )}
     </div>
   );
@@ -250,23 +250,23 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
       <div style={{ background: 'rgba(128,0,32,.12)', border: '1px solid rgba(128,0,32,.35)', borderRadius: 10, padding: '10px 14px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#C9A84C', letterSpacing: 3 }}>&#x1F3B2; WASHINGTON CLASSIC</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62' }}>Live domino tournament scoring \xB7 Des Moines, WA</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 3 }}>&#x1F3B2; WASHINGTON CLASSIC</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>Live domino tournament scoring \xB7 Des Moines, WA</div>
           </div>
           <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
             {isHost && (
               <button onClick={function() { setEditMode(function(v) { return !v; }); }}
-                style={{ background: editMode ? 'rgba(212,133,74,.2)' : 'rgba(201,168,76,.1)', border: '1px solid ' + (editMode ? 'rgba(212,133,74,.5)' : 'rgba(201,168,76,.3)'), borderRadius: 6, padding: '5px 10px', color: editMode ? '#D4854A' : '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
+                style={{ background: editMode ? 'rgba(212,133,74,.2)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (editMode ? 'rgba(212,133,74,.5)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 6, padding: '5px 10px', color: editMode ? '#D4854A' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
                 {editMode ? '✓ DONE' : '📝 EDIT'}
               </button>
             )}
-            <button onClick={shareBracket} style={{ background: bracketCopied ? 'rgba(212,133,74,.15)' : 'rgba(201,168,76,.1)', border: '1px solid ' + (bracketCopied ? 'rgba(212,133,74,.4)' : 'rgba(201,168,76,.3)'), borderRadius: 6, padding: '5px 10px', color: bracketCopied ? '#D4854A' : '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
+            <button onClick={shareBracket} style={{ background: bracketCopied ? 'rgba(212,133,74,.15)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (bracketCopied ? 'rgba(212,133,74,.4)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 6, padding: '5px 10px', color: bracketCopied ? '#D4854A' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
               {bracketCopied ? '✓ COPIED' : '📤 SHARE'}
             </button>
           </div>
         </div>
         {champion && (
-          <div style={{ marginTop: 7, padding: '4px 10px', background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 6, fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: '#C9A84C', textAlign: 'center', letterSpacing: 2 }}>
+          <div style={{ marginTop: 7, padding: '4px 10px', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--gold)', textAlign: 'center', letterSpacing: 2 }}>
             &#x1F3C6; CHAMPION: {champion}
           </div>
         )}
@@ -280,22 +280,22 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
               <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 6px #FF1A3C' }} />
               <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 11, color: '#FF1A3C', letterSpacing: 2 }}>LIVE SCORE</span>
             </div>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>auto-updating</span>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>auto-updating</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ textAlign: 'center', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
               <AvatarPortrait username={liveMatchForOverlay.p1} size={44} isLive={true} />
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4' }}>{liveMatchForOverlay.p1}</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: '#C9A84C', lineHeight: 1 }}>{liveScores.p1score}</div>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)' }}>{liveMatchForOverlay.p1}</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: 'var(--gold-ink)', lineHeight: 1 }}>{liveScores.p1score}</div>
               {possession === 0 && (
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#D4854A' }}>&#x25B6; POSSESSION</div>
               )}
             </div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: '#8A7A62', padding: '0 10px' }}>VS</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--muted)', padding: '0 10px' }}>VS</div>
             <div style={{ textAlign: 'center', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
               <AvatarPortrait username={liveMatchForOverlay.p2} size={44} isLive={true} />
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4' }}>{liveMatchForOverlay.p2}</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: '#C9A84C', lineHeight: 1 }}>{liveScores.p2score}</div>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)' }}>{liveMatchForOverlay.p2}</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: 'var(--gold-ink)', lineHeight: 1 }}>{liveScores.p2score}</div>
               {possession === 1 && (
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#D4854A' }}>&#x25B6; POSSESSION</div>
               )}
@@ -305,10 +305,10 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
       )}
 
       {/* Auto-score toggle */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(26,21,16,.6)', border: '1px solid #3D3020', borderRadius: 8, padding: '7px 12px' }}>
-        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1 }}>&#x26A1; LIVE AUTO-SCORING</span>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(var(--surf-rgb),.6)', border: '1px solid var(--dim)', borderRadius: 8, padding: '7px 12px' }}>
+        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1 }}>&#x26A1; LIVE AUTO-SCORING</span>
         <button onClick={function() { setAutoScore(function(v) { return !v; }); }}
-          style={{ background: autoScore ? 'rgba(255,26,60,.2)' : 'rgba(201,168,76,.1)', border: '1px solid ' + (autoScore ? 'rgba(255,26,60,.5)' : 'rgba(201,168,76,.3)'), borderRadius: 999, padding: '3px 14px', color: autoScore ? '#FF6B81' : '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>
+          style={{ background: autoScore ? 'rgba(255,26,60,.2)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (autoScore ? 'rgba(255,26,60,.5)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 999, padding: '3px 14px', color: autoScore ? '#FF6B81' : 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>
           {autoScore ? '&#x23F9; STOP' : '&#x25B6; START'}
         </button>
       </div>
@@ -319,7 +319,7 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
           var isActive = view === t[0];
           return (
             <button key={t[0]} onClick={function() { setView(t[0]); }}
-              style={{ flex: 1, padding: '8px 0', background: isActive ? 'rgba(128,0,32,.3)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (isActive ? '#C9A84C44' : '#241C12'), borderRadius: 8, color: isActive ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+              style={{ flex: 1, padding: '8px 0', background: isActive ? 'rgba(128,0,32,.3)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (isActive ? 'color-mix(in srgb,var(--gold) 27%,transparent)' : 'var(--card)'), borderRadius: 8, color: isActive ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
               {t[1]}
             </button>
           );
@@ -330,28 +330,28 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
       {view === 'brackets' && (
         <div>
           {/* Round selector */}
-          <div style={{ display: 'flex', gap: 3, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: 3, marginBottom: 8 }}>
+          <div style={{ display: 'flex', gap: 3, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: 3, marginBottom: 8 }}>
             {ROUND_KEYS.map(function(rk) {
               var isActive = round === rk;
               var matches  = getRound(rk);
               var done = matches.filter(function(m) { return m.status === 'DONE'; }).length;
               return (
                 <button key={rk} onClick={function() { setRound(rk); setActiveId(null); }}
-                  style={{ flex: 1, padding: '6px 4px', background: isActive ? 'rgba(201,168,76,.12)' : 'transparent', border: 'none', borderRadius: 6, color: isActive ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1, textAlign: 'center' }}>
+                  style={{ flex: 1, padding: '6px 4px', background: isActive ? 'rgba(var(--gold-rgb),.12)' : 'transparent', border: 'none', borderRadius: 6, color: isActive ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1, textAlign: 'center' }}>
                   <div>{ROUND_SHORT[rk]}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020' }}>{done}/{matches.length}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)' }}>{done}/{matches.length}</div>
                 </button>
               );
             })}
           </div>
 
           {/* List / Tree mode toggle */}
-          <div style={{ display: 'flex', gap: 3, marginBottom: 8, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 7, padding: 3 }}>
+          <div style={{ display: 'flex', gap: 3, marginBottom: 8, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 7, padding: 3 }}>
             {[['list', '&#x2630; LIST'], ['tree', '&#x1F333; FULL BRACKET']].map(function(m) {
               var active = bracketMode === m[0];
               return (
                 <button key={m[0]} onClick={function() { setBracketMode(m[0]); }}
-                  style={{ flex: 1, padding: '5px', background: active ? 'rgba(201,168,76,.12)' : 'transparent', border: 'none', borderRadius: 5, color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>
+                  style={{ flex: 1, padding: '5px', background: active ? 'rgba(var(--gold-rgb),.12)' : 'transparent', border: 'none', borderRadius: 5, color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>
                   {m[1]}
                 </button>
               );
@@ -371,12 +371,12 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
                 {/* QF → SF connector */}
                 <div style={{ display: 'flex', flexDirection: 'column', width: 16, flexShrink: 0 }}>
                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ flex: 1, borderRight: '1px solid rgba(201,168,76,.25)', borderBottom: '1px solid rgba(201,168,76,.25)', borderBottomRightRadius: 3 }} />
-                    <div style={{ flex: 1, borderRight: '1px solid rgba(201,168,76,.25)', borderTop: '1px solid rgba(201,168,76,.25)', borderTopRightRadius: 3 }} />
+                    <div style={{ flex: 1, borderRight: '1px solid rgba(var(--gold-rgb),.25)', borderBottom: '1px solid rgba(var(--gold-rgb),.25)', borderBottomRightRadius: 3 }} />
+                    <div style={{ flex: 1, borderRight: '1px solid rgba(var(--gold-rgb),.25)', borderTop: '1px solid rgba(var(--gold-rgb),.25)', borderTopRightRadius: 3 }} />
                   </div>
                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ flex: 1, borderRight: '1px solid rgba(201,168,76,.25)', borderBottom: '1px solid rgba(201,168,76,.25)', borderBottomRightRadius: 3 }} />
-                    <div style={{ flex: 1, borderRight: '1px solid rgba(201,168,76,.25)', borderTop: '1px solid rgba(201,168,76,.25)', borderTopRightRadius: 3 }} />
+                    <div style={{ flex: 1, borderRight: '1px solid rgba(var(--gold-rgb),.25)', borderBottom: '1px solid rgba(var(--gold-rgb),.25)', borderBottomRightRadius: 3 }} />
+                    <div style={{ flex: 1, borderRight: '1px solid rgba(var(--gold-rgb),.25)', borderTop: '1px solid rgba(var(--gold-rgb),.25)', borderTopRightRadius: 3 }} />
                   </div>
                 </div>
 
@@ -387,8 +387,8 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
 
                 {/* SF → Finals connector */}
                 <div style={{ display: 'flex', flexDirection: 'column', width: 16, flexShrink: 0 }}>
-                  <div style={{ flex: 1, borderRight: '1px solid rgba(201,168,76,.4)', borderBottom: '1px solid rgba(201,168,76,.4)', borderBottomRightRadius: 3 }} />
-                  <div style={{ flex: 1, borderRight: '1px solid rgba(201,168,76,.4)', borderTop: '1px solid rgba(201,168,76,.4)', borderTopRightRadius: 3 }} />
+                  <div style={{ flex: 1, borderRight: '1px solid rgba(var(--gold-rgb),.4)', borderBottom: '1px solid rgba(var(--gold-rgb),.4)', borderBottomRightRadius: 3 }} />
+                  <div style={{ flex: 1, borderRight: '1px solid rgba(var(--gold-rgb),.4)', borderTop: '1px solid rgba(var(--gold-rgb),.4)', borderTopRightRadius: 3 }} />
                 </div>
 
                 {/* Finals — centered vertically */}
@@ -399,11 +399,11 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
 
               {/* Round labels below */}
               <div style={{ display: 'flex', marginTop: 6, gap: 0 }}>
-                <div style={{ width: 108, textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1, flexShrink: 0 }}>QF</div>
+                <div style={{ width: 108, textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1, flexShrink: 0 }}>QF</div>
                 <div style={{ width: 16, flexShrink: 0 }} />
-                <div style={{ width: 108, textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1, flexShrink: 0 }}>SEMI</div>
+                <div style={{ width: 108, textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1, flexShrink: 0 }}>SEMI</div>
                 <div style={{ width: 16, flexShrink: 0 }} />
-                <div style={{ flex: 1, textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', letterSpacing: 1 }}>FINALS</div>
+                <div style={{ flex: 1, textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1 }}>FINALS</div>
               </div>
             </div>
           )}
@@ -411,10 +411,10 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
           {/* ── MATCH LIST ── */}
           {bracketMode === 'list' && (
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 3, textAlign: 'center', marginBottom: 8 }}>{ROUND_LABELS[round]}</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 3, textAlign: 'center', marginBottom: 8 }}>{ROUND_LABELS[round]}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {brackets.map(function(b) {
-              var sc = STATUS_COLORS[b.status] || '#8A7A62';
+              var sc = STATUS_COLORS[b.status] || 'var(--muted)';
               var isActiveMatch = activeId === b.id;
               var isTbd = b.p1 === 'TBD' || b.p2 === 'TBD';
               var isLiveMatch = b.status === 'LIVE';
@@ -422,38 +422,38 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
               var displayP1Score = showLiveOverlay ? (liveScores.p1score || 0) : null;
               var displayP2Score = showLiveOverlay ? (liveScores.p2score || 0) : null;
               return (
-                <div key={b.id} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid ' + (isLiveMatch && isLive ? 'rgba(255,26,60,.4)' : b.status === 'LIVE' ? 'rgba(255,26,60,.4)' : '#241C12'), borderRadius: 10, padding: '10px 12px', boxShadow: isLiveMatch && isLive ? '0 0 12px rgba(255,26,60,.1)' : 'none' }}>
+                <div key={b.id} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (isLiveMatch && isLive ? 'rgba(255,26,60,.4)' : b.status === 'LIVE' ? 'rgba(255,26,60,.4)' : 'var(--card)'), borderRadius: 10, padding: '10px 12px', boxShadow: isLiveMatch && isLive ? '0 0 12px rgba(255,26,60,.1)' : 'none' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: isActiveMatch ? 10 : 0 }}>
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: b.winner === b.p1 ? '#C9A84C' : isTbd ? '#3D3020' : '#F0E8D4' }}>{b.p1}</span>
+                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: b.winner === b.p1 ? 'var(--gold)' : isTbd ? 'var(--dim)' : 'var(--text)' }}>{b.p1}</span>
                         {showLiveOverlay ? (
-                          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#C9A84C', letterSpacing: 2, minWidth: 50, textAlign: 'center' }}>
+                          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 2, minWidth: 50, textAlign: 'center' }}>
                             {displayP1Score} - {displayP2Score}
                           </span>
                         ) : (
                           <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: sc, letterSpacing: 2, minWidth: 34, textAlign: 'center' }}>{b.score}</span>
                         )}
-                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: b.winner === b.p2 ? '#C9A84C' : isTbd ? '#3D3020' : '#F0E8D4' }}>{b.p2}</span>
+                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: b.winner === b.p2 ? 'var(--gold)' : isTbd ? 'var(--dim)' : 'var(--text)' }}>{b.p2}</span>
                       </div>
                       {showLiveOverlay && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3 }}>
                           <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 5px #FF1A3C' }} />
                           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF6B81', letterSpacing: 1 }}>LIVE SCORE</span>
-                          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginLeft: 6 }}>
+                          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginLeft: 6 }}>
                             {possession === 0 ? b.p1 : b.p2} &#x25B6; POSSESSION
                           </span>
                         </div>
                       )}
                       {b.winner && (
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#C9A84C', marginTop: 3 }}>&#x1F3C6; {b.winner} advances</div>
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', marginTop: 3 }}>&#x1F3C6; {b.winner} advances</div>
                       )}
                     </div>
                     <div style={{ display: 'flex', gap: 5, flexShrink: 0, alignItems: 'center' }}>
-                      <span style={{ background: sc + '18', border: '1px solid ' + sc + '44', borderRadius: 999, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: sc, letterSpacing: 1 }}>{b.status}</span>
+                      <span style={{ background: 'color-mix(in srgb,' + sc + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + sc + ' 27%,transparent)', borderRadius: 999, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: sc, letterSpacing: 1 }}>{b.status}</span>
                       {b.status !== 'DONE' && !isTbd && (
                         <button onClick={function() { openScore(b); }}
-                          style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 6, padding: '4px 8px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
+                          style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 6, padding: '4px 8px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
                           SCORE
                         </button>
                       )}
@@ -462,25 +462,25 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
                   {isActiveMatch && (
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{b.p1}</span>
+                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{b.p1}</span>
                         <div style={{ display: 'flex', gap: 4 }}>
-                          <button onClick={function() { setS1(function(n) { return Math.max(0, n - 1); }); }} style={{ background: '#241C12', border: '1px solid #241C12', borderRadius: 4, width: 24, height: 24, color: '#F0E8D4', fontSize: 14, cursor: 'pointer' }}>−</button>
-                          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: '#F0E8D4', minWidth: 20, textAlign: 'center' }}>{s1}</span>
-                          <button onClick={function() { setS1(function(n) { return n + 1; }); }} style={{ background: '#800020', border: '1px solid #C01838', borderRadius: 4, width: 24, height: 24, color: '#C9A84C', fontSize: 14, cursor: 'pointer' }}>+</button>
+                          <button onClick={function() { setS1(function(n) { return Math.max(0, n - 1); }); }} style={{ background: 'var(--card)', border: '1px solid var(--card)', borderRadius: 4, width: 24, height: 24, color: 'var(--text)', fontSize: 14, cursor: 'pointer' }}>−</button>
+                          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--text)', minWidth: 20, textAlign: 'center' }}>{s1}</span>
+                          <button onClick={function() { setS1(function(n) { return n + 1; }); }} style={{ background: '#800020', border: '1px solid #C01838', borderRadius: 4, width: 24, height: 24, color: 'var(--gold)', fontSize: 14, cursor: 'pointer' }}>+</button>
                         </div>
                       </div>
-                      <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: '#8A7A62' }}>VS</span>
+                      <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--muted)' }}>VS</span>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{b.p2}</span>
+                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{b.p2}</span>
                         <div style={{ display: 'flex', gap: 4 }}>
-                          <button onClick={function() { setS2(function(n) { return Math.max(0, n - 1); }); }} style={{ background: '#241C12', border: '1px solid #241C12', borderRadius: 4, width: 24, height: 24, color: '#F0E8D4', fontSize: 14, cursor: 'pointer' }}>−</button>
-                          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: '#F0E8D4', minWidth: 20, textAlign: 'center' }}>{s2}</span>
-                          <button onClick={function() { setS2(function(n) { return n + 1; }); }} style={{ background: '#800020', border: '1px solid #C01838', borderRadius: 4, width: 24, height: 24, color: '#C9A84C', fontSize: 14, cursor: 'pointer' }}>+</button>
+                          <button onClick={function() { setS2(function(n) { return Math.max(0, n - 1); }); }} style={{ background: 'var(--card)', border: '1px solid var(--card)', borderRadius: 4, width: 24, height: 24, color: 'var(--text)', fontSize: 14, cursor: 'pointer' }}>−</button>
+                          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--text)', minWidth: 20, textAlign: 'center' }}>{s2}</span>
+                          <button onClick={function() { setS2(function(n) { return n + 1; }); }} style={{ background: '#800020', border: '1px solid #C01838', borderRadius: 4, width: 24, height: 24, color: 'var(--gold)', fontSize: 14, cursor: 'pointer' }}>+</button>
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: 5, marginLeft: 'auto' }}>
-                        <button onClick={function() { setActiveId(null); }} style={{ background: 'none', border: '1px solid #241C12', borderRadius: 6, padding: '5px 10px', color: '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>CANCEL</button>
-                        <button onClick={function() { completeMatch(b); }} style={{ background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 6, padding: '5px 12px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>FINALIZE</button>
+                        <button onClick={function() { setActiveId(null); }} style={{ background: 'none', border: '1px solid var(--card)', borderRadius: 6, padding: '5px 10px', color: 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>CANCEL</button>
+                        <button onClick={function() { completeMatch(b); }} style={{ background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 6, padding: '5px 12px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>FINALIZE</button>
                       </div>
                     </div>
                   )}
@@ -492,19 +492,19 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
                           value={getEditVal(b.id, 'score', b.score)}
                           onChange={function(e) { setEditVal(b.id, 'score', e.target.value); }}
                           placeholder="e.g. 3-2"
-                          style={{ background: '#241C12', border: '1px solid rgba(212,133,74,.35)', borderRadius: 5, padding: '4px 7px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 9, width: 60, outline: 'none' }}
+                          style={{ background: 'var(--card)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 5, padding: '4px 7px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, width: 60, outline: 'none' }}
                         />
                         <SelectSheet
                     value={getEditVal(b.id, 'status', b.status)}
                     options={[{ value: 'NEXT', label: 'NEXT' }, { value: 'LIVE', label: 'LIVE' }, { value: 'DONE', label: 'DONE' }]}
                     onChange={function(v) { setEditVal(b.id, 'status', v); }}
-                    style={{ background: '#241C12', border: '1px solid rgba(212,133,74,.35)', borderRadius: 5, minHeight: 32 }}
+                    style={{ background: 'var(--card)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 5, minHeight: 32 }}
                   />
                         <input
                           value={getEditVal(b.id, 'winner', b.winner || '')}
                           onChange={function(e) { setEditVal(b.id, 'winner', e.target.value); }}
                           placeholder="Winner name"
-                          style={{ background: '#241C12', border: '1px solid rgba(212,133,74,.35)', borderRadius: 5, padding: '4px 7px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 9, width: 90, outline: 'none' }}
+                          style={{ background: 'var(--card)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 5, padding: '4px 7px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, width: 90, outline: 'none' }}
                         />
                         <button onClick={function() { saveEditedMatch(round, b); }}
                           style={{ background: 'rgba(212,133,74,.2)', border: '1px solid rgba(212,133,74,.4)', borderRadius: 5, padding: '4px 10px', color: '#D4854A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
@@ -529,27 +529,27 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
             <div style={{ width: 24, flexShrink: 0 }} />
             <div style={{ width: 18, flexShrink: 0 }} />
             <div style={{ flex: 1 }} />
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020', width: 24, textAlign: 'center' }}>W</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020', width: 24, textAlign: 'center' }}>L</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020', width: 30, textAlign: 'right' }}>PTS</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', width: 24, textAlign: 'center' }}>W</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', width: 24, textAlign: 'center' }}>L</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', width: 30, textAlign: 'right' }}>PTS</div>
           </div>
           {LEADERBOARD.length === 0 && (
-            <div style={{ color: 'rgba(240,232,212,0.4)', fontSize: 11, fontStyle: 'italic', textAlign: 'center', padding: '16px 0' }}>Standings will appear once the tournament begins.</div>
+            <div style={{ color: 'rgba(var(--ink-rgb),0.4)', fontSize: 11, fontStyle: 'italic', textAlign: 'center', padding: '16px 0' }}>Standings will appear once the tournament begins.</div>
           )}
           {LEADERBOARD.map(function(p, i) {
             return (
-              <div key={p.name} style={{ background: i === 0 ? 'rgba(201,168,76,.1)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (i === 0 ? '#C9A84C44' : '#241C12'), borderRadius: 10, padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: i === 0 ? '0 0 12px rgba(201,168,76,.15)' : 'none' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: i === 0 ? '#C9A84C' : i === 1 ? '#C0C0C0' : i === 2 ? '#cd7f32' : '#8A7A62', width: 18, textAlign: 'center', flexShrink: 0 }}>{i + 1}</div>
+              <div key={p.name} style={{ background: i === 0 ? 'rgba(var(--gold-rgb),.1)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (i === 0 ? 'color-mix(in srgb,var(--gold) 27%,transparent)' : 'var(--card)'), borderRadius: 10, padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: i === 0 ? '0 0 12px rgba(var(--gold-rgb),.15)' : 'none' }}>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: i === 0 ? 'var(--gold)' : i === 1 ? '#C0C0C0' : i === 2 ? '#cd7f32' : 'var(--muted)', width: 18, textAlign: 'center', flexShrink: 0 }}>{i + 1}</div>
                 <div style={{ flexShrink: 0 }}>
                   <AvatarPortrait username={p.name} size={36} rank={i < 3 ? i + 1 : undefined} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: p.color, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</div>
-                  {p.streak > 0 && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#C9A84C' }}>{p.streak}&#x1F525; streak</div>}
+                  {p.streak > 0 && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--gold-ink)' }}>{p.streak}&#x1F525; streak</div>}
                 </div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#C9A84C', width: 24, textAlign: 'center', flexShrink: 0 }}>{p.w}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--gold-ink)', width: 24, textAlign: 'center', flexShrink: 0 }}>{p.w}</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#FF4060', width: 24, textAlign: 'center', flexShrink: 0 }}>{p.l}</div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: '#F0E8D4', width: 30, textAlign: 'right', flexShrink: 0 }}>{p.pts}</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--text)', width: 30, textAlign: 'right', flexShrink: 0 }}>{p.pts}</div>
               </div>
             );
           })}
@@ -559,36 +559,36 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
       {/* ── PRIZES ── */}
       {view === 'prizes' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 10, padding: '12px 14px', textAlign: 'center' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 3, marginBottom: 4 }}>TOTAL PRIZE POOL</div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: '#C9A84C', lineHeight: 1 }}>
+          <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px 14px', textAlign: 'center' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 4 }}>TOTAL PRIZE POOL</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: 'var(--gold-ink)', lineHeight: 1 }}>
               ${(PRIZE_TOTAL / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginTop: 4 }}>Washington Classic 2025 \xB7 Des Moines, WA</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 4 }}>Washington Classic 2025 \xB7 Des Moines, WA</div>
           </div>
 
           {PRIZE_POOL.map(function(p) {
             var pct = Math.floor((p.prize / PRIZE_TOTAL) * 100);
             return (
-              <div key={p.label} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid ' + (p.place === 1 ? '#C9A84C44' : '#241C12'), borderRadius: 10, padding: '10px 14px' }}>
+              <div key={p.label} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (p.place === 1 ? 'color-mix(in srgb,var(--gold) 27%,transparent)' : 'var(--card)'), borderRadius: 10, padding: '10px 14px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
                   <span style={{ fontSize: 18, flexShrink: 0 }}>{p.icon}</span>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 14, color: p.color }}>{p.label} PLACE</div>
-                    {p.place === '5-8' && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>\xD74 players</div>}
+                    {p.place === '5-8' && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>\xD74 players</div>}
                   </div>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: p.color }}>${(p.prize / 100).toFixed(2)}</div>
                 </div>
-                <div style={{ height: 4, background: '#241C12', borderRadius: 2, overflow: 'hidden' }}>
-                  <div style={{ width: pct + '%', height: '100%', background: 'linear-gradient(90deg,' + p.color + '66,' + p.color + ')', borderRadius: 2 }} />
+                <div style={{ height: 4, background: 'var(--card)', borderRadius: 2, overflow: 'hidden' }}>
+                  <div style={{ width: pct + '%', height: '100%', background: 'linear-gradient(90deg,' + 'color-mix(in srgb,' + p.color + ' 40%,transparent),' + p.color + ')', borderRadius: 2 }} />
                 </div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020', textAlign: 'right', marginTop: 3 }}>{pct}% of pool</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', textAlign: 'right', marginTop: 3 }}>{pct}% of pool</div>
               </div>
             );
           })}
 
           <div style={{ background: 'rgba(128,0,32,.08)', border: '1px solid rgba(128,0,32,.25)', borderRadius: 10, padding: '10px 14px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1.5 }}>Prizes paid via SeeWhy LIVE Stripe Connect. 90% to winner wallet, 10% platform fee per split rules.</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1.5 }}>Prizes paid via SeeWhy LIVE Stripe Connect. 90% to winner wallet, 10% platform fee per split rules.</div>
           </div>
         </div>
       )}
@@ -596,41 +596,41 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
       {/* ── STATS ── */}
       {view === 'stats' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2, textAlign: 'center' }}>TOP 5 — SESSION STATS</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, textAlign: 'center' }}>TOP 5 — SESSION STATS</div>
           {PLAYER_STATS.length === 0 && (
-            <div style={{ color: 'rgba(240,232,212,0.4)', fontSize: 11, fontStyle: 'italic', textAlign: 'center', padding: '16px 0' }}>Player stats will appear once the tournament begins.</div>
+            <div style={{ color: 'rgba(var(--ink-rgb),0.4)', fontSize: 11, fontStyle: 'italic', textAlign: 'center', padding: '16px 0' }}>Player stats will appear once the tournament begins.</div>
           )}
           {PLAYER_STATS.map(function(p, i) {
             var winBarW = Math.floor(p.winPct);
             return (
-              <div key={p.name} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid ' + (i === 0 ? p.color + '55' : '#241C12'), borderRadius: 10, padding: '10px 12px' }}>
+              <div key={p.name} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (i === 0 ? 'color-mix(in srgb,' + p.color + ' 33%,transparent)' : 'var(--card)'), borderRadius: 10, padding: '10px 12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: i === 0 ? '#C9A84C' : '#8A7A62', width: 18, flexShrink: 0 }}>{i + 1}</div>
+                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: i === 0 ? 'var(--gold)' : 'var(--muted)', width: 18, flexShrink: 0 }}>{i + 1}</div>
                   <div style={{ flexShrink: 0 }}>
                     <AvatarPortrait username={p.name} size={36} rank={i < 3 ? i + 1 : undefined} />
                   </div>
                   <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: p.color, flex: 1 }}>{p.name}</div>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: p.color, lineHeight: 1 }}>
-                    {p.pts}<span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginLeft: 3 }}>PTS</span>
+                    {p.pts}<span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginLeft: 3 }}>PTS</span>
                   </div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 5, marginBottom: 8 }}>
                   {[['AVG SCORE', p.avgScore], ['HIGH GAME', p.highGame], ['DOMINOES', p.dominoes]].map(function(stat) {
                     return (
-                      <div key={stat[0]} style={{ background: 'rgba(14,12,9,.5)', borderRadius: 6, padding: '5px 6px', textAlign: 'center' }}>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#8A7A62', letterSpacing: 1, marginBottom: 2 }}>{stat[0]}</div>
-                        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#F0E8D4', lineHeight: 1 }}>{stat[1]}</div>
+                      <div key={stat[0]} style={{ background: 'rgba(var(--bg-rgb),.5)', borderRadius: 6, padding: '5px 6px', textAlign: 'center' }}>
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--muted)', letterSpacing: 1, marginBottom: 2 }}>{stat[0]}</div>
+                        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', lineHeight: 1 }}>{stat[1]}</div>
                       </div>
                     );
                   })}
                 </div>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#8A7A62' }}>WIN RATE</span>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--muted)' }}>WIN RATE</span>
                     <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: p.color }}>{p.winPct}%</span>
                   </div>
-                  <div style={{ height: 4, background: '#241C12', borderRadius: 2, overflow: 'hidden' }}>
-                    <div style={{ width: winBarW + '%', height: '100%', background: 'linear-gradient(90deg,' + p.color + '66,' + p.color + ')', borderRadius: 2 }} />
+                  <div style={{ height: 4, background: 'var(--card)', borderRadius: 2, overflow: 'hidden' }}>
+                    <div style={{ width: winBarW + '%', height: '100%', background: 'linear-gradient(90deg,' + 'color-mix(in srgb,' + p.color + ' 40%,transparent),' + p.color + ')', borderRadius: 2 }} />
                   </div>
                 </div>
               </div>

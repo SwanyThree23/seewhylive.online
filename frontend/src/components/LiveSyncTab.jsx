@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 
-var BG    = '#0E0C09';
-var SURF  = '#1A1510';
-var CARD  = '#241C12';
-var GOLD  = '#C9A84C';
-var TEXT  = '#F0E8D4';
-var MUTED = '#8A7A62';
-var BORDER = 'rgba(201,168,76,.12)';
+var BG    = 'var(--bg)';
+var SURF  = 'var(--surf)';
+var CARD  = 'var(--card)';
+var GOLD  = 'var(--gold)';
+var TEXT  = 'var(--text)';
+var MUTED = 'var(--muted)';
+var BORDER = 'rgba(var(--gold-rgb),.12)';
 
 export default function LiveSyncTab({ socket, roomId, isLive, addToast }) {
   var [syncEnabled, setSyncEnabled] = useState(false);
@@ -34,7 +34,7 @@ export default function LiveSyncTab({ socket, roomId, isLive, addToast }) {
 
   return (
     <div style={{ background: BG, minHeight: '100%', padding: 16 }}>
-      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: GOLD, letterSpacing: 2, marginBottom: 4 }}>
+      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 4 }}>
         LIVE SYNC
       </div>
       <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1.5, marginBottom: 20 }}>
@@ -55,7 +55,7 @@ export default function LiveSyncTab({ socket, roomId, isLive, addToast }) {
             onClick={toggleSync}
             disabled={!isLive}
             style={{
-              background: syncEnabled ? GOLD : 'rgba(255,255,255,.08)',
+              background: syncEnabled ? GOLD : 'rgba(var(--ink-rgb),.08)',
               border: '1px solid ' + (syncEnabled ? GOLD : BORDER),
               borderRadius: 8, padding: '6px 16px',
               color: syncEnabled ? BG : MUTED,
@@ -69,13 +69,13 @@ export default function LiveSyncTab({ socket, roomId, isLive, addToast }) {
         {syncEnabled && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED }}>
-              Sync delay: <span style={{ color: GOLD }}>{syncDelay}ms</span>
+              Sync delay: <span style={{ color: 'var(--gold-ink)' }}>{syncDelay}ms</span>
             </div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED }}>
               ·
             </div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED }}>
-              Synced viewers: <span style={{ color: GOLD }}>{viewers}</span>
+              Synced viewers: <span style={{ color: 'var(--gold-ink)' }}>{viewers}</span>
             </div>
           </div>
         )}
@@ -97,7 +97,7 @@ export default function LiveSyncTab({ socket, roomId, isLive, addToast }) {
         />
         <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginTop: 4 }}>
           <span>0ms</span>
-          <span style={{ color: GOLD }}>{syncDelay}ms</span>
+          <span style={{ color: 'var(--gold-ink)' }}>{syncDelay}ms</span>
           <span>10s</span>
         </div>
       </div>

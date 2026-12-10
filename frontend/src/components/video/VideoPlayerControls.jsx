@@ -1,8 +1,8 @@
 import React, { useRef, useState, useEffect } from 'react';
 
-var GOLD  = '#C9A84C';
-var CREAM = '#F0E8D4';
-var MUTED = 'rgba(255,255,255,0.5)';
+var GOLD  = 'var(--gold)';
+var CREAM = 'var(--text)';
+var MUTED = 'rgba(var(--ink-rgb),0.5)';
 var BURG  = '#800020';
 
 function fmt(s) {
@@ -149,9 +149,9 @@ export default function VideoPlayerControls({ playerRef, playerType, isHost, isC
     }}>
       {/* Progress bar — direct video only */}
       {playerType === 'direct' && duration > 0 && (
-        <div onClick={handleSeek} style={{ height: 4, borderRadius: 999, background: 'rgba(255,255,255,0.18)', cursor: canControl ? 'pointer' : 'default', position: 'relative', marginBottom: 2 }}>
+        <div onClick={handleSeek} style={{ height: 4, borderRadius: 999, background: 'rgba(var(--ink-rgb),0.18)', cursor: canControl ? 'pointer' : 'default', position: 'relative', marginBottom: 2 }}>
           <div style={{ width: pct + '%', height: '100%', background: GOLD, borderRadius: 999, position: 'relative', transition: 'width .3s linear' }}>
-            <div style={{ position: 'absolute', right: -5, top: -4, width: 10, height: 10, borderRadius: '50%', background: '#fff', boxShadow: '0 0 4px rgba(201,168,76,.8)' }} />
+            <div style={{ position: 'absolute', right: -5, top: -4, width: 10, height: 10, borderRadius: '50%', background: '#fff', boxShadow: '0 0 4px rgba(var(--gold-rgb),.8)' }} />
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>
             <span>{fmt(progress)}</span>
@@ -165,8 +165,8 @@ export default function VideoPlayerControls({ playerRef, playerType, isHost, isC
         {/* Role badge */}
         <span style={{
           fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, letterSpacing: 1,
-          background: isHost ? 'rgba(212,175,55,0.2)' : 'rgba(201,168,76,0.15)',
-          color: GOLD, border: '1px solid rgba(201,168,76,0.3)',
+          background: isHost ? 'rgba(212,175,55,0.2)' : 'rgba(var(--gold-rgb),0.15)',
+          color: 'var(--gold-ink)', border: '1px solid rgba(var(--gold-rgb),0.3)',
           borderRadius: 4, padding: '2px 6px', flexShrink: 0,
         }}>
           {isHost ? 'HOST' : 'CO-HOST'}
@@ -210,7 +210,7 @@ export default function VideoPlayerControls({ playerRef, playerType, isHost, isC
 function btnStyle() {
   return {
     width: 28, height: 28, borderRadius: 8, border: 'none',
-    background: 'rgba(255,255,255,0.08)',
+    background: 'rgba(var(--ink-rgb),0.08)',
     color: CREAM, cursor: 'pointer',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     flexShrink: 0, transition: 'background .15s',

@@ -1,26 +1,26 @@
 import React, { useState, useRef, useEffect } from 'react';
 
 // ─── Palette ───────────────────────────────────────────────────────────────
-var BG    = '#0E0C09';
-var SURF  = '#0E0C09';
-var CARD  = '#1A1510';
-var CARD2 = '#241C12';
-var GOLD  = '#C9A84C';
+var BG    = 'var(--bg)';
+var SURF  = 'var(--bg)';
+var CARD  = 'var(--surf)';
+var CARD2 = 'var(--card)';
+var GOLD  = 'var(--gold)';
 var BURG  = '#800020';
-var TEAL  = '#C9A84C';
+var TEAL  = 'var(--gold)';
 var RED   = '#FF1A3C';
-var TEXT  = '#F0E8D4';
-var MUTED = '#8A7A62';
-var DIM   = '#2E2318';
-var BORD  = 'rgba(255,255,255,.06)';
-var BLUE  = '#C9A84C';
-var PURP  = '#C9A84C';
+var TEXT  = 'var(--text)';
+var MUTED = 'var(--muted)';
+var DIM   = 'var(--card2)';
+var BORD  = 'rgba(var(--ink-rgb),.06)';
+var BLUE  = 'var(--gold)';
+var PURP  = 'var(--gold)';
 var AMBER = '#D4854A';
 
 // ─── Animations ────────────────────────────────────────────────────────────
 var ANIM = [
   '@keyframes trackIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}',
-  '@keyframes genPulse{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,.4)}70%{box-shadow:0 0 0 10px rgba(201,168,76,0)}}',
+  '@keyframes genPulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--gold-rgb),.4)}70%{box-shadow:0 0 0 10px rgba(var(--gold-rgb),0)}}',
   '@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}',
   '@keyframes speakBar{0%{transform:scaleY(.25)}100%{transform:scaleY(1)}}',
   '@keyframes vocalIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}',
@@ -46,13 +46,13 @@ var GEN_STEPS = [
 
 var COVER_GRADIENTS = [
   'linear-gradient(135deg,#800020,#C01838)',
-  'linear-gradient(135deg,#3D1A00,#C9A84C)',
+  'linear-gradient(135deg,#3D1A00,var(--gold))',
   'linear-gradient(135deg,#1A0F00,#D4854A)',
   'linear-gradient(135deg,#2A1200,#D4854A)',
-  'linear-gradient(135deg,#2d1b00,#C9A84C)',
+  'linear-gradient(135deg,#2d1b00,var(--gold))',
   'linear-gradient(135deg,#1a0000,#800020)',
   'linear-gradient(135deg,#2d0a0a,#FF1A3C)',
-  'linear-gradient(135deg,#1a1000,#C9A84C)',
+  'linear-gradient(135deg,#1a1000,var(--gold))',
   'linear-gradient(135deg,#1a1000,#D4854A)',
   'linear-gradient(135deg,#1a0a00,#800020)',
   'linear-gradient(135deg,#1a0a00,#D4854A)',
@@ -126,12 +126,12 @@ function playBeatPad(padId, vol) {
 // ─── Beat Maker ─────────────────────────────────────────────────────────────
 var PADS = [
   { id: 'kick',  label: '🥁 Kick',  color: RED       },
-  { id: 'snare', label: '🎵 Snare', color: GOLD      },
-  { id: 'clap',  label: '👏 Clap',  color: TEAL      },
-  { id: 'hihat', label: '🔔 Hi-Hat',color: BLUE      },
-  { id: 'bass',  label: '🎸 Bass',  color: PURP      },
+  { id: 'snare', label: '🎵 Snare', color: 'var(--gold-ink)'      },
+  { id: 'clap',  label: '👏 Clap',  color: 'var(--gold-ink)'      },
+  { id: 'hihat', label: '🔔 Hi-Hat',color: 'var(--gold-ink)'      },
+  { id: 'bass',  label: '🎸 Bass',  color: 'var(--gold-ink)'      },
   { id: 'chord', label: '🎹 Chord', color: '#D4854A' },
-  { id: 'lead',  label: '🎺 Lead',  color: '#C9A84C' },
+  { id: 'lead',  label: '🎺 Lead',  color: 'var(--gold-ink)' },
   { id: 'fx',    label: '✨ FX',    color: '#FF1493' },
 ];
 var GRID_STEPS = 16;
@@ -155,39 +155,39 @@ function makeInitGrid() {
 // ─── Vocal constants ─────────────────────────────────────────────────────────
 var VOCAL_STYLES = [
   { id: 'melodic-trap',  label: 'Melodic Trap',  desc: 'Auto-tuned hooks, emo ad-libs',     color: BURG,         emoji: '🎯' },
-  { id: 'rnb-silk',      label: 'R&B Silk',       desc: 'Silky runs, whisper falsettos',     color: PURP,         emoji: '✨' },
-  { id: 'lyrical-rap',   label: 'Lyrical Rap',    desc: 'Complex flows, internal rhymes',    color: GOLD,         emoji: '🎤' },
+  { id: 'rnb-silk',      label: 'R&B Silk',       desc: 'Silky runs, whisper falsettos',     color: 'var(--gold-ink)',         emoji: '✨' },
+  { id: 'lyrical-rap',   label: 'Lyrical Rap',    desc: 'Complex flows, internal rhymes',    color: 'var(--gold-ink)',         emoji: '🎤' },
   { id: 'soul-church',   label: 'Soul / Church',  desc: 'Full range, powerful gospel belts', color: '#D4854A',    emoji: '🙏' },
   { id: 'afro-flow',     label: 'Afro Flow',      desc: 'Percussive cadence, diaspora vibe', color: '#D4854A',    emoji: '🌍' },
-  { id: 'pop-radio',     label: 'Pop Radio',      desc: 'Catchy hooks, clean delivery',      color: BLUE,         emoji: '📻' },
+  { id: 'pop-radio',     label: 'Pop Radio',      desc: 'Catchy hooks, clean delivery',      color: 'var(--gold-ink)',         emoji: '📻' },
   { id: 'drill-cadence', label: 'Drill Cadence',  desc: 'Menacing flow, UK/Chicago style',   color: RED,          emoji: '🔱' },
-  { id: 'lo-fi-chill',   label: 'Lo-Fi Chill',    desc: 'Breathy, intimate, bedroom pop',    color: TEAL,         emoji: '🎧' },
+  { id: 'lo-fi-chill',   label: 'Lo-Fi Chill',    desc: 'Breathy, intimate, bedroom pop',    color: 'var(--gold-ink)',         emoji: '🎧' },
 ];
 
 var KEYS = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 var PITCHES = [
   { id: 'low',  label: 'LOW',  desc: 'Bass / Baritone',    color: BURG },
-  { id: 'mid',  label: 'MID',  desc: 'Tenor / Alto',       color: GOLD },
-  { id: 'high', label: 'HIGH', desc: 'Soprano / Falsetto', color: TEAL },
-  { id: 'flex', label: 'FLEX', desc: 'Full Range',          color: BLUE },
+  { id: 'mid',  label: 'MID',  desc: 'Tenor / Alto',       color: 'var(--gold-ink)' },
+  { id: 'high', label: 'HIGH', desc: 'Soprano / Falsetto', color: 'var(--gold-ink)' },
+  { id: 'flex', label: 'FLEX', desc: 'Full Range',          color: 'var(--gold-ink)' },
 ];
 var VOCAL_EFFECTS = ['Auto-Tune','Reverb','Echo','Harmony','Vibrato','Compression','Distortion','Pitch Shift'];
 
 // ─── Creator tool constants ──────────────────────────────────────────────────
 var CREATOR_TOOLS = [
-  { id: 'bio',      label: 'Artist Bio',       emoji: '🎤', color: GOLD,
+  { id: 'bio',      label: 'Artist Bio',       emoji: '🎤', color: 'var(--gold-ink)',
     placeholder: 'Your name, genre, 3 words that describe your sound, notable achievements or collabs...',
     prompt: 'Write a compelling 3-paragraph artist bio. Include a hook opening, their artistic journey and style, and a closing call-to-action for fans and industry. Make it feel real, vivid, and press-ready.' },
-  { id: 'caption',  label: 'Post Caption',      emoji: '📱', color: TEAL,
+  { id: 'caption',  label: 'Post Caption',      emoji: '📱', color: 'var(--gold-ink)',
     placeholder: 'Describe what you\'re posting (new song, clip, milestone). Platform: IG / TikTok / Twitter. Vibe: hype / chill / personal...',
     prompt: 'Write a scroll-stopping social media caption. Keep it authentic, add 2-3 relevant emojis, end with a strong call-to-action. No generic filler. Match the platform energy.' },
-  { id: 'hashtags', label: 'Hashtag Pack',      emoji: '#️⃣', color: PURP,
+  { id: 'hashtags', label: 'Hashtag Pack',      emoji: '#️⃣', color: 'var(--gold-ink)',
     placeholder: 'Your genre, mood, topics in the song, target audience, any relevant cultural references...',
     prompt: 'Generate a hashtag pack with 30 hashtags across three tiers: 8 mega (1M+ posts), 12 mid (100K–1M), 10 niche (under 100K). Format each tier on its own line. Focus on discoverability and relevance.' },
   { id: 'press',    label: 'Press Release',     emoji: '📰', color: '#D4854A',
     placeholder: 'Event or release name, date, venue or platform, key highlights, artist quote, contact info...',
     prompt: 'Write a professional press release. Include: headline, dateline, lead paragraph with the who/what/when/where/why, artist quote, boilerplate About section, and media contact. Use AP style.' },
-  { id: 'epk',      label: 'EPK Snippet',       emoji: '📋', color: BLUE,
+  { id: 'epk',      label: 'EPK Snippet',       emoji: '📋', color: 'var(--gold-ink)',
     placeholder: 'Artist name, genre, key stats/streams, performance highlights, current project, what makes you unique...',
     prompt: 'Write a punchy Electronic Press Kit (EPK) paragraph for booking agents and festival promoters. Lead with the hook, include proof points and accolades, close with availability/contact.' },
   { id: 'drop',     label: 'Drop Announcement', emoji: '🚀', color: RED,
@@ -234,9 +234,9 @@ function TrackCard(props) {
 
   return (
     <div style={{
-      background: CARD, border: '1px solid ' + (playing ? GOLD + '55' : dropActive ? RED + '44' : BORD),
+      background: CARD, border: '1px solid ' + (playing ? 'color-mix(in srgb,'+GOLD+' 33%,transparent)' : dropActive ? 'color-mix(in srgb,' + RED + ' 27%,transparent)' : BORD),
       borderRadius: 14, overflow: 'hidden', animation: 'trackIn .3s ease',
-      boxShadow: playing ? '0 0 20px rgba(201,168,76,.18)' : dropActive ? '0 0 14px rgba(255,26,60,.15)' : 'none',
+      boxShadow: playing ? '0 0 20px rgba(var(--gold-rgb),.18)' : dropActive ? '0 0 14px rgba(255,26,60,.15)' : 'none',
       transition: 'border-color .2s, box-shadow .2s',
     }}>
       <div style={{ position: 'relative', background: t.grad, height: 88, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -249,8 +249,8 @@ function TrackCard(props) {
         <button onClick={onPlay} style={{
           position: 'absolute', top: 6, right: 6,
           width: 28, height: 28, borderRadius: '50%',
-          background: playing ? 'rgba(201,168,76,.3)' : 'rgba(0,0,0,.55)',
-          border: '1.5px solid ' + (playing ? GOLD : 'rgba(255,255,255,.3)'),
+          background: playing ? 'rgba(var(--gold-rgb),.3)' : 'rgba(0,0,0,.55)',
+          border: '1.5px solid ' + (playing ? GOLD : 'rgba(var(--ink-rgb),.3)'),
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 10, color: playing ? GOLD : TEXT, cursor: 'pointer',
         }}>
@@ -260,13 +260,13 @@ function TrackCard(props) {
       <div style={{ padding: '8px 10px' }}>
         <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: TEXT, marginBottom: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 6, flexWrap: 'wrap' }}>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, background: 'rgba(201,168,76,.1)', borderRadius: 4, padding: '1px 5px' }}>{t.style}</span>
-          {t.mood && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, background: 'rgba(255,255,255,.06)', borderRadius: 4, padding: '1px 5px' }}>{t.mood}</span>}
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.1)', borderRadius: 4, padding: '1px 5px' }}>{t.style}</span>
+          {t.mood && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, background: 'rgba(var(--ink-rgb),.06)', borderRadius: 4, padding: '1px 5px' }}>{t.mood}</span>}
           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, marginLeft: 'auto' }}>{t.dur || '--:--'}</span>
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
           {onShare && (
-            <button onClick={onShare} style={{ flex: 1, background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.22)', borderRadius: 6, padding: '5px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>📡 STREAM</button>
+            <button onClick={onShare} style={{ flex: 1, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.22)', borderRadius: 6, padding: '5px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>📡 STREAM</button>
           )}
           {onQuickDrop && (
             <button onClick={onQuickDrop} style={{ flex: 1, background: dropActive ? 'rgba(255,26,60,.22)' : 'rgba(255,26,60,.08)', border: '1px solid ' + (dropActive ? 'rgba(255,26,60,.5)' : 'rgba(255,26,60,.2)'), borderRadius: 6, padding: '5px', color: RED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>🚀 DROP</button>
@@ -777,11 +777,11 @@ export default function MusicStudioTab(props) {
 
       {/* Live waveform banner */}
       {isLive && waveform.length > 0 && (
-        <div style={{ background: 'rgba(14,12,9,.7)', borderBottom: '1px solid rgba(201,168,76,.15)', padding: '6px 16px', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, letterSpacing: 2, flexShrink: 0 }}>● LIVE</div>
+        <div style={{ background: 'rgba(var(--bg-rgb),.7)', borderBottom: '1px solid rgba(var(--gold-rgb),.15)', padding: '6px 16px', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 2, flexShrink: 0 }}>● LIVE</div>
           <div style={{ display: 'flex', gap: 2, alignItems: 'flex-end', height: 26, flex: 1, overflow: 'hidden' }}>
             {waveform.map(function(h, wi) {
-              return <div key={wi} style={{ flex: 1, height: Math.floor(h * .26) + 'px', background: 'rgba(201,168,76,' + (0.4 + h * .005) + ')', borderRadius: 2, transition: 'height 120ms', minWidth: 0 }} />;
+              return <div key={wi} style={{ flex: 1, height: Math.floor(h * .26) + 'px', background: 'rgba(var(--gold-rgb),' + (0.4 + h * .005) + ')', borderRadius: 2, transition: 'height 120ms', minWidth: 0 }} />;
             })}
           </div>
         </div>
@@ -817,7 +817,7 @@ export default function MusicStudioTab(props) {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 2 }}>AI Music Studio</div>
               <button onClick={function() { setCustomMode(function(v) { return !v; }); }}
-                style={{ background: customMode ? 'rgba(201,168,76,.15)' : CARD2, border: '1px solid ' + (customMode ? 'rgba(201,168,76,.4)' : DIM), borderRadius: 999, padding: '5px 12px', color: customMode ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer', letterSpacing: .5 }}>
+                style={{ background: customMode ? 'rgba(var(--gold-rgb),.15)' : CARD2, border: '1px solid ' + (customMode ? 'rgba(var(--gold-rgb),.4)' : DIM), borderRadius: 999, padding: '5px 12px', color: customMode ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer', letterSpacing: .5 }}>
                 {customMode ? '✓ CUSTOM' : 'CUSTOM MODE'}
               </button>
             </div>
@@ -858,7 +858,7 @@ export default function MusicStudioTab(props) {
                   var active = selStyles.indexOf(s) >= 0;
                   return (
                     <button key={s} onClick={function() { toggleTag(selStyles, setSelStyles, s); }}
-                      style={{ padding: '5px 11px', background: active ? 'rgba(201,168,76,.18)' : CARD2, border: '1px solid ' + (active ? 'rgba(201,168,76,.5)' : DIM), borderRadius: 999, color: active ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 10, cursor: 'pointer', transition: 'all .15s' }}>
+                      style={{ padding: '5px 11px', background: active ? 'rgba(var(--gold-rgb),.18)' : CARD2, border: '1px solid ' + (active ? 'rgba(var(--gold-rgb),.5)' : DIM), borderRadius: 999, color: active ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 10, cursor: 'pointer', transition: 'all .15s' }}>
                       {s}
                     </button>
                   );
@@ -873,7 +873,7 @@ export default function MusicStudioTab(props) {
                   var active = selMoods.indexOf(m) >= 0;
                   return (
                     <button key={m} onClick={function() { toggleTag(selMoods, setSelMoods, m); }}
-                      style={{ padding: '5px 11px', background: active ? 'rgba(201,168,76,.15)' : CARD2, border: '1px solid ' + (active ? 'rgba(201,168,76,.45)' : DIM), borderRadius: 999, color: active ? TEAL : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 10, cursor: 'pointer', transition: 'all .15s' }}>
+                      style={{ padding: '5px 11px', background: active ? 'rgba(var(--gold-rgb),.15)' : CARD2, border: '1px solid ' + (active ? 'rgba(var(--gold-rgb),.45)' : DIM), borderRadius: 999, color: active ? TEAL : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 10, cursor: 'pointer', transition: 'all .15s' }}>
                       {m}
                     </button>
                   );
@@ -897,7 +897,7 @@ export default function MusicStudioTab(props) {
                 </div>
               </div>
               <button onClick={function() { setInstr(function(v) { return !v; }); }}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, background: instrumental ? 'rgba(201,168,76,.12)' : CARD2, border: '1px solid ' + (instrumental ? 'rgba(201,168,76,.4)' : DIM), borderRadius: 10, padding: '8px 11px', cursor: 'pointer', flexShrink: 0 }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 6, background: instrumental ? 'rgba(var(--gold-rgb),.12)' : CARD2, border: '1px solid ' + (instrumental ? 'rgba(var(--gold-rgb),.4)' : DIM), borderRadius: 10, padding: '8px 11px', cursor: 'pointer', flexShrink: 0 }}>
                 <div style={{ width: 18, height: 10, borderRadius: 999, background: instrumental ? TEAL : DIM, position: 'relative', transition: 'background .2s', flexShrink: 0 }}>
                   <div style={{ position: 'absolute', top: 1, left: instrumental ? 9 : 1, width: 8, height: 8, borderRadius: '50%', background: '#fff', transition: 'left .2s' }} />
                 </div>
@@ -906,7 +906,7 @@ export default function MusicStudioTab(props) {
             </div>
 
             {generating ? (
-              <div style={{ background: CARD, border: '1px solid rgba(201,168,76,.2)', borderRadius: 14, padding: '18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ background: CARD, border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 14, padding: '18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div style={{ width: 22, height: 22, border: '2px solid ' + GOLD, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin .8s linear infinite', flexShrink: 0 }} />
                   <div>
@@ -920,7 +920,7 @@ export default function MusicStudioTab(props) {
               </div>
             ) : (
               <button onClick={generateSong}
-                style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 14, padding: '16px', color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 3, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, animation: 'genPulse 2.2s ease infinite', boxShadow: '0 4px 24px rgba(128,0,32,.4)' }}>
+                style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 14, padding: '16px', color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 3, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, animation: 'genPulse 2.2s ease infinite', boxShadow: '0 4px 24px rgba(128,0,32,.4)' }}>
                 <span>✨</span> GENERATE
               </button>
             )}
@@ -931,9 +931,9 @@ export default function MusicStudioTab(props) {
         {tab === 'beat' && (
           <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEAL, letterSpacing: 2 }}>Beat Maker</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 2 }}>Beat Maker</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: GOLD }}>{bpm} BPM</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)' }}>{bpm} BPM</div>
               </div>
             </div>
 
@@ -943,7 +943,7 @@ export default function MusicStudioTab(props) {
                   var active = beatPreset === p.label;
                   return (
                     <button key={p.label} onClick={function() { setBpm(p.bpm); setBeatPreset(p.label); }}
-                      style={{ padding: '5px 11px', background: active ? 'rgba(201,168,76,.18)' : CARD2, border: '1px solid ' + (active ? 'rgba(201,168,76,.5)' : DIM), borderRadius: 999, color: active ? TEAL : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
+                      style={{ padding: '5px 11px', background: active ? 'rgba(var(--gold-rgb),.18)' : CARD2, border: '1px solid ' + (active ? 'rgba(var(--gold-rgb),.5)' : DIM), borderRadius: 999, color: active ? TEAL : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
                       {p.label} {p.bpm}
                     </button>
                   );
@@ -953,7 +953,7 @@ export default function MusicStudioTab(props) {
                 <input type="range" min={60} max={200} value={bpm}
                   onChange={function(e) { setBpm(Number(e.target.value)); setBeatPreset(null); }}
                   style={{ flex: 1, accentColor: TEAL }} />
-                <button onClick={tapTempo} style={{ background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '7px 13px', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0 }}>TAP</button>
+                <button onClick={tapTempo} style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '7px 13px', color: 'var(--gold-ink)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0 }}>TAP</button>
                 <button onClick={function() { setBeatPlaying(function(p2) { return !p2; }); }}
                   style={{ background: beatPlaying ? 'rgba(255,26,60,.18)' : 'linear-gradient(135deg,' + BURG + ',#C01838)', border: beatPlaying ? '1px solid rgba(255,26,60,.4)' : 'none', borderRadius: 8, padding: '7px 16px', color: beatPlaying ? RED : GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
                   {beatPlaying ? '■ STOP' : '▶ PLAY'}
@@ -982,8 +982,8 @@ export default function MusicStudioTab(props) {
                             }}
                             style={{
                               width: 16, height: 16, borderRadius: 4, cursor: 'pointer', flexShrink: 0,
-                              background: isOn ? pad.color : (isCur ? 'rgba(255,255,255,.18)' : (isGrp ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.03)')),
-                              border: '1px solid ' + (isOn ? pad.color + '88' : (isCur ? 'rgba(255,255,255,.25)' : 'rgba(255,255,255,.05)')),
+                              background: isOn ? pad.color : (isCur ? 'rgba(var(--ink-rgb),.18)' : (isGrp ? 'rgba(var(--ink-rgb),.07)' : 'rgba(var(--ink-rgb),.03)')),
+                              border: '1px solid ' + (isOn ? 'color-mix(in srgb,' + pad.color + ' 53%,transparent)' : (isCur ? 'rgba(var(--ink-rgb),.25)' : 'rgba(var(--ink-rgb),.05)')),
                               boxShadow: isOn && isCur ? ('0 0 6px ' + pad.color) : 'none',
                               transition: 'background .05s',
                             }} />
@@ -998,7 +998,7 @@ export default function MusicStudioTab(props) {
             {/* ── AI + Pattern controls ── */}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button onClick={aiGenerateBeat} disabled={aiBeating}
-                style={{ flex: 2, background: aiBeating ? CARD2 : 'linear-gradient(135deg,rgba(128,0,32,.6),rgba(192,24,56,.4))', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '9px', color: aiBeating ? MUTED : GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: aiBeating ? 'default' : 'pointer', letterSpacing: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                style={{ flex: 2, background: aiBeating ? CARD2 : 'linear-gradient(135deg,rgba(128,0,32,.6),rgba(192,24,56,.4))', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '9px', color: aiBeating ? MUTED : GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: aiBeating ? 'default' : 'pointer', letterSpacing: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 {aiBeating
                   ? <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ display: 'inline-block', animation: 'spin .8s linear infinite' }}>⟳</span> AI thinking…</span>
                   : '🤖 AI BEAT'}
@@ -1070,7 +1070,7 @@ export default function MusicStudioTab(props) {
                         {['Hip-Hop','R&B','Soul','Jazz','Trap','Pop'].map(function(s) {
                           return (
                             <button key={s} onClick={function() { setChordStyle(s); }}
-                              style={{ padding: '3px 7px', background: chordStyle === s ? 'rgba(201,168,76,.18)' : CARD2, border: '1px solid ' + (chordStyle === s ? 'rgba(201,168,76,.45)' : DIM), borderRadius: 5, color: chordStyle === s ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
+                              style={{ padding: '3px 7px', background: chordStyle === s ? 'rgba(var(--gold-rgb),.18)' : CARD2, border: '1px solid ' + (chordStyle === s ? 'rgba(var(--gold-rgb),.45)' : DIM), borderRadius: 5, color: chordStyle === s ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
                               {s}
                             </button>
                           );
@@ -1079,14 +1079,14 @@ export default function MusicStudioTab(props) {
                     </div>
                   </div>
                   <button onClick={generateChords} disabled={chordLoading}
-                    style={{ background: chordLoading ? CARD2 : 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '8px', color: chordLoading ? MUTED : GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: chordLoading ? 'default' : 'pointer', letterSpacing: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                    style={{ background: chordLoading ? CARD2 : 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '8px', color: chordLoading ? MUTED : GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: chordLoading ? 'default' : 'pointer', letterSpacing: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                     {chordLoading ? <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ display: 'inline-block', animation: 'spin .8s linear infinite' }}>⟳</span> Generating…</span> : '✨ GENERATE PROGRESSIONS'}
                   </button>
                   {chordResult ? (
-                    <div style={{ background: CARD2, border: '1px solid rgba(201,168,76,.15)', borderRadius: 8, padding: '10px 12px' }}>
+                    <div style={{ background: CARD2, border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 8, padding: '10px 12px' }}>
                       <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: TEXT, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{chordResult}</div>
                       <button onClick={function() { navigator.clipboard && navigator.clipboard.writeText(chordResult).then(function() { if (addToast) addToast('Progressions copied!', 'success'); }); }}
-                        style={{ marginTop: 6, background: 'rgba(255,255,255,.05)', border: '1px solid ' + BORD, borderRadius: 5, padding: '3px 10px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>
+                        style={{ marginTop: 6, background: 'rgba(var(--ink-rgb),.05)', border: '1px solid ' + BORD, borderRadius: 5, padding: '3px 10px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>
                         COPY
                       </button>
                     </div>
@@ -1104,10 +1104,10 @@ export default function MusicStudioTab(props) {
                     onKeyDown={function(e) { if (e.key === 'Enter') savePreset(); if (e.key === 'Escape') setShowSavePreset(false); }}
                     placeholder="Preset name..."
                     autoFocus
-                    style={{ flex: 1, background: 'rgba(14,12,9,.8)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 7, padding: '6px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 9, outline: 'none' }} />
+                    style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 7, padding: '6px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 9, outline: 'none' }} />
                 ) : null}
                 <button onClick={function() { if (showSavePreset) { savePreset(); } else { setShowSavePreset(true); } }}
-                  style={{ flex: showSavePreset ? 0 : 1, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 7, padding: '7px 12px', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
+                  style={{ flex: showSavePreset ? 0 : 1, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 7, padding: '7px 12px', color: 'var(--gold-ink)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                   {showSavePreset ? '✓ SAVE' : '+ SAVE'}
                 </button>
                 {showSavePreset && (
@@ -1125,7 +1125,7 @@ export default function MusicStudioTab(props) {
                         <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 11, color: TEXT, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
                         <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, flexShrink: 0 }}>{p.bpm} bpm</span>
                         <button onClick={function() { loadPreset(p); }}
-                          style={{ background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 4, padding: '2px 8px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer' }}>LOAD</button>
+                          style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 4, padding: '2px 8px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer' }}>LOAD</button>
                         <button onClick={function() { deletePreset(p.id); }}
                           style={{ background: 'none', border: 'none', color: RED, fontSize: 9, cursor: 'pointer', padding: '2px 4px' }}>✕</button>
                       </div>
@@ -1136,7 +1136,7 @@ export default function MusicStudioTab(props) {
             </div>
 
             <button onClick={beatToGenerate}
-              style={{ width: '100%', background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 10, padding: '12px', color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>
+              style={{ width: '100%', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px', color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>
               SEND BEAT TO GENERATE ✨
             </button>
           </div>
@@ -1150,9 +1150,9 @@ export default function MusicStudioTab(props) {
             {myTracks.length > 0 && (
               <div style={{ display: 'flex', gap: 8 }}>
                 {[
-                  { label: 'MY TRACKS', value: myTracks.length, color: GOLD },
+                  { label: 'MY TRACKS', value: myTracks.length, color: 'var(--gold-ink)' },
                   { label: 'SHARED',    value: myTracks.filter(function(t) { return t.shared; }).length, color: TEAL },
-                  { label: 'COMMUNITY', value: COMMUNITY.length, color: PURP },
+                  { label: 'COMMUNITY', value: COMMUNITY.length, color: 'var(--gold-ink)' },
                 ].map(function(stat) {
                   return (
                     <div key={stat.label} style={{ flex: 1, background: CARD, border: '1px solid ' + BORD, borderRadius: 10, padding: '8px 10px', textAlign: 'center' }}>
@@ -1182,7 +1182,7 @@ export default function MusicStudioTab(props) {
                   <span style={{ fontSize: 42 }}>🎵</span>
                   <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, color: TEXT }}>No tracks yet</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED }}>Generate your first AI song above</div>
-                  <button onClick={function() { setTab('generate'); }} style={{ background: BURG, border: 'none', borderRadius: 10, padding: '10px 22px', color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>✨ GENERATE NOW</button>
+                  <button onClick={function() { setTab('generate'); }} style={{ background: BURG, border: 'none', borderRadius: 10, padding: '10px 22px', color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>✨ GENERATE NOW</button>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1222,9 +1222,9 @@ export default function MusicStudioTab(props) {
                       ) : quickDropContent ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                           {[
-                            { key: 'ig', platform: 'INSTAGRAM', icon: '📸', color: PURP },
+                            { key: 'ig', platform: 'INSTAGRAM', icon: '📸', color: 'var(--gold-ink)' },
                             { key: 'tt', platform: 'TIKTOK',    icon: '🎵', color: RED  },
-                            { key: 'tw', platform: 'TWITTER/X', icon: '🐦', color: BLUE },
+                            { key: 'tw', platform: 'TWITTER/X', icon: '🐦', color: 'var(--gold-ink)' },
                           ].map(function(p) {
                             var txt = quickDropContent[p.key];
                             var copied = copiedPlatform === p.platform;
@@ -1234,7 +1234,7 @@ export default function MusicStudioTab(props) {
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                                   <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: p.color, letterSpacing: 1 }}>{p.icon} {p.platform}</span>
                                   <button onClick={function() { copyPlatformText(txt, p.platform); }}
-                                    style={{ background: copied ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.06)', border: '1px solid ' + (copied ? TEAL : BORD), borderRadius: 6, padding: '3px 8px', color: copied ? TEAL : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', animation: copied ? 'copyBlink .4s ease' : 'none' }}>
+                                    style={{ background: copied ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (copied ? TEAL : BORD), borderRadius: 6, padding: '3px 8px', color: copied ? TEAL : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', animation: copied ? 'copyBlink .4s ease' : 'none' }}>
                                     {copied ? '✓ COPIED' : 'COPY'}
                                   </button>
                                 </div>
@@ -1279,9 +1279,9 @@ export default function MusicStudioTab(props) {
           <div style={{ padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 2 }}>AI Lyrics</div>
-              <div style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 8, padding: '3px 8px', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, padding: '3px 8px', display: 'flex', alignItems: 'center', gap: 4 }}>
                 <div style={{ width: 5, height: 5, borderRadius: '50%', background: TEAL }} />
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, letterSpacing: 1 }}>AI POWERED</span>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1 }}>AI POWERED</span>
               </div>
             </div>
 
@@ -1307,7 +1307,7 @@ export default function MusicStudioTab(props) {
                   var active = lyricStyle === s;
                   return (
                     <button key={s} onClick={function() { setLyricStyle(s); }}
-                      style={{ padding: '5px 11px', background: active ? 'rgba(201,168,76,.18)' : CARD2, border: '1px solid ' + (active ? 'rgba(201,168,76,.5)' : DIM), borderRadius: 999, color: active ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 10, cursor: 'pointer' }}>
+                      style={{ padding: '5px 11px', background: active ? 'rgba(var(--gold-rgb),.18)' : CARD2, border: '1px solid ' + (active ? 'rgba(var(--gold-rgb),.5)' : DIM), borderRadius: 999, color: active ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 10, cursor: 'pointer' }}>
                       {s}
                     </button>
                   );
@@ -1331,12 +1331,12 @@ export default function MusicStudioTab(props) {
                     navigator.clipboard && navigator.clipboard.writeText(lyricsEdited).then(function() {
                       if (addToast) addToast('Lyrics copied!', 'success');
                     });
-                  }} style={{ background: 'rgba(255,255,255,.06)', border: '1px solid ' + BORD, borderRadius: 6, padding: '3px 8px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>COPY</button>
+                  }} style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + BORD, borderRadius: 6, padding: '3px 8px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>COPY</button>
                 </div>
                 <textarea value={lyricsEdited} onChange={function(e) { setLyricsEdited(e.target.value); }} rows={18}
                   style={{ width: '100%', boxSizing: 'border-box', background: CARD2, border: '1px solid ' + DIM, borderRadius: 10, padding: '12px 14px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 11, outline: 'none', resize: 'none', lineHeight: 1.7 }} />
                 <button onClick={function() { setTab('generate'); setCustomMode(true); setLyricsInput(lyricsEdited); if (addToast) addToast('Lyrics sent to Generate!', 'success'); }}
-                  style={{ background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 10, padding: '12px', color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>
+                  style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px', color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>
                   USE IN GENERATE ✨
                 </button>
               </div>
@@ -1361,11 +1361,11 @@ export default function MusicStudioTab(props) {
                   return (
                     <button key={vs.id} onClick={function() { setVocalStyle(active ? null : vs.id); }}
                       style={{
-                        background: active ? 'rgba(201,168,76,.12)' : CARD,
+                        background: active ? 'rgba(var(--gold-rgb),.12)' : CARD,
                         border: '1.5px solid ' + (active ? vs.color : BORD),
                         borderRadius: 12, padding: '10px 12px', cursor: 'pointer',
                         display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
-                        boxShadow: active ? ('0 0 12px ' + vs.color + '33') : 'none',
+                        boxShadow: active ? ('0 0 12px ' + 'color-mix(in srgb,' + vs.color + ' 20%,transparent)') : 'none',
                         transition: 'all .15s',
                       }}>
                       <span style={{ fontSize: 22, flexShrink: 0 }}>{vs.emoji}</span>
@@ -1439,8 +1439,8 @@ export default function MusicStudioTab(props) {
 
             {/* Current config summary */}
             {(vocalStyle || vocalFX.length > 0) && (
-              <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, padding: '10px 12px' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD, letterSpacing: 1, marginBottom: 5 }}>YOUR VOCAL PROFILE</div>
+              <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 12px' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 5 }}>YOUR VOCAL PROFILE</div>
                 <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: TEXT, lineHeight: 1.6 }}>
                   {[
                     vocalStyle ? VOCAL_STYLES.find(function(v) { return v.id === vocalStyle; }).label : null,
@@ -1453,7 +1453,7 @@ export default function MusicStudioTab(props) {
             )}
 
             <button onClick={applyVocalToGenerate}
-              style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 14, padding: '15px', color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: '0 4px 20px rgba(128,0,32,.35)' }}>
+              style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 14, padding: '15px', color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: '0 4px 20px rgba(128,0,32,.35)' }}>
               🎤 APPLY TO GENERATE
             </button>
           </div>
@@ -1480,7 +1480,7 @@ export default function MusicStudioTab(props) {
                 return (
                   <button key={tool.id} onClick={function() { setCreatorTool(tool.id); setCreatorOutput(''); }}
                     style={{
-                      background: active ? 'rgba(201,168,76,.12)' : CARD,
+                      background: active ? 'rgba(var(--gold-rgb),.12)' : CARD,
                       border: '1.5px solid ' + (active ? tool.color : BORD),
                       borderRadius: 10, padding: '8px 6px', cursor: 'pointer',
                       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
@@ -1498,7 +1498,7 @@ export default function MusicStudioTab(props) {
               if (creatorTool !== tool.id) return null;
               return (
                 <div key={tool.id} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div style={{ background: 'rgba(255,255,255,.03)', border: '1px solid ' + BORD, borderRadius: 10, padding: '10px 12px' }}>
+                  <div style={{ background: 'rgba(var(--ink-rgb),.03)', border: '1px solid ' + BORD, borderRadius: 10, padding: '10px 12px' }}>
                     <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: tool.color }}>{tool.emoji} {tool.label}</div>
                   </div>
 
@@ -1524,14 +1524,14 @@ export default function MusicStudioTab(props) {
                         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1 }}>OUTPUT</div>
                         <div style={{ display: 'flex', gap: 6 }}>
                           <button onClick={copyCreatorOutput}
-                            style={{ background: copiedCreator ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.06)', border: '1px solid ' + (copiedCreator ? TEAL : BORD), borderRadius: 6, padding: '4px 10px', color: copiedCreator ? TEAL : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>
+                            style={{ background: copiedCreator ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (copiedCreator ? TEAL : BORD), borderRadius: 6, padding: '4px 10px', color: copiedCreator ? TEAL : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>
                             {copiedCreator ? '✓ COPIED' : '📋 COPY'}
                           </button>
                           <button onClick={function() { setCreatorOutput(''); }}
                             style={{ background: 'rgba(255,26,60,.08)', border: '1px solid rgba(255,26,60,.15)', borderRadius: 6, padding: '4px 8px', color: RED, fontSize: 10, cursor: 'pointer' }}>✕</button>
                         </div>
                       </div>
-                      <div style={{ background: CARD2, border: '1px solid rgba(201,168,76,.15)', borderRadius: 10, padding: '14px 14px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
+                      <div style={{ background: CARD2, border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 10, padding: '14px 14px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
                         {creatorOutput}
                       </div>
 
@@ -1545,7 +1545,7 @@ export default function MusicStudioTab(props) {
                           🔄 NEW
                         </button>
                         <button onClick={generateCreatorContent} disabled={creatorLoading}
-                          style={{ flex: 2, background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '9px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
+                          style={{ flex: 2, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '9px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
                           ⟳ REGENERATE
                         </button>
                       </div>

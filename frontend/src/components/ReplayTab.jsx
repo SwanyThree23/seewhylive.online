@@ -1,23 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
 import SelectSheet from './SelectSheet.jsx';
 
-var GOLD   = '#C9A84C';
-var GOLD_H = '#E8C46A';
+var GOLD   = 'var(--gold)';
+var GOLD_H = 'var(--gold-hi)';
 var BURG   = '#800020';
 var BURG_H = '#C01838';
-var TEAL   = '#C9A84C';
-var TEAL_H = '#C9A84C';
+var TEAL   = 'var(--gold)';
+var TEAL_H = 'var(--gold)';
 var PURP   = '#800020';
-var PURP_H = '#C9A84C';
-var LIME   = '#C9A84C';
-var MUTED  = '#6B5F82';
-var TEXT   = '#EDE8F4';
-var TEXT_M = '#A89CC8';
-var BG0    = '#07050A';
-var BG1    = '#0E0C09';
-var FAINT  = '#1C1530';
-var BORDER = 'rgba(255,255,255,.07)';
-var GLASS  = 'rgba(13,10,20,.75)';
+var PURP_H = 'var(--gold)';
+var LIME   = 'var(--gold)';
+var MUTED  = 'var(--muted)';
+var TEXT   = 'var(--text)';
+var TEXT_M = 'var(--muted)';
+var BG0    = 'var(--bg)';
+var BG1    = 'var(--bg)';
+var FAINT  = 'var(--surf)';
+var BORDER = 'rgba(var(--ink-rgb),.07)';
+var GLASS  = 'rgba(var(--bg-rgb),.75)';
 var fD = "'Bebas Neue',sans-serif";
 var fU = "'Barlow Condensed',sans-serif";
 var fM = "'DM Mono',monospace";
@@ -301,15 +301,15 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
           <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: TEXT, marginTop: 4, maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {currentClip ? currentClip.title : 'SELECT A SEGMENT'}
           </div>
-          <div style={{ fontFamily: fM, fontSize: 10, color: GOLD, marginTop: 2 }}>
+          <div style={{ fontFamily: fM, fontSize: 10, color: 'var(--gold-ink)', marginTop: 2 }}>
             {fmtS(playHead)} / {fmtS(TOTAL_DURATION)}
           </div>
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center', marginTop: 4, flexWrap: 'wrap' }}>
             {currentClip && currentClip.highlight && (
-              <span style={{ fontFamily: fM, fontSize: 7, color: GOLD, background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 3, padding: '1px 5px', letterSpacing: 1 }}>HIGHLIGHT</span>
+              <span style={{ fontFamily: fM, fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 3, padding: '1px 5px', letterSpacing: 1 }}>HIGHLIGHT</span>
             )}
             {currentClip && currentClip.chapter && (
-              <span style={{ fontFamily: fM, fontSize: 7, color: TEAL, background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 3, padding: '1px 5px', letterSpacing: 1 }}>CHAPTER</span>
+              <span style={{ fontFamily: fM, fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 3, padding: '1px 5px', letterSpacing: 1 }}>CHAPTER</span>
             )}
             {playing && (
               <span style={{ fontFamily: fM, fontSize: 7, color: BURG_H, background: 'rgba(192,24,56,.15)', border: '1px solid rgba(192,24,56,.4)', borderRadius: 3, padding: '1px 5px', letterSpacing: 1 }}>PLAYING</span>
@@ -377,17 +377,17 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button
             onClick={function() { setPlayHead(0); setPlaying(false); }}
-            style={{ background: 'rgba(255,255,255,.06)', border: '1px solid ' + BORDER, borderRadius: 6, width: 28, height: 28, color: TEXT_M, fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + BORDER, borderRadius: 6, width: 28, height: 28, color: TEXT_M, fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >⏮</button>
 
           <button
             onClick={function() { setPlaying(function(p) { return !p; }); }}
-            style={{ background: playing ? 'rgba(192,24,56,.25)' : 'linear-gradient(135deg,' + BURG + ',' + BURG_H + ')', border: '1px solid ' + (playing ? BURG_H : BURG), borderRadius: '50%', width: 34, height: 34, color: GOLD, fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+            style={{ background: playing ? 'rgba(192,24,56,.25)' : 'linear-gradient(135deg,' + BURG + ',' + BURG_H + ')', border: '1px solid ' + (playing ? BURG_H : BURG), borderRadius: '50%', width: 34, height: 34, color: '#F3D27A', fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
           >{playing ? '⏸' : '▶'}</button>
 
           <button
             onClick={function() { setPlayHead(TOTAL_DURATION); setPlaying(false); }}
-            style={{ background: 'rgba(255,255,255,.06)', border: '1px solid ' + BORDER, borderRadius: 6, width: 28, height: 28, color: TEXT_M, fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + BORDER, borderRadius: 6, width: 28, height: 28, color: TEXT_M, fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >⏭</button>
 
           <SelectSheet
@@ -428,8 +428,8 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
                     onClick={function() { setActiveStream(isActive ? null : s.stream_id); }}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                      background: isActive ? 'rgba(201,168,76,.12)' : FAINT,
-                      border: '1px solid ' + (isActive ? 'rgba(201,168,76,.4)' : BORDER),
+                      background: isActive ? 'rgba(var(--gold-rgb),.12)' : FAINT,
+                      border: '1px solid ' + (isActive ? 'rgba(var(--gold-rgb),.4)' : BORDER),
                       borderRadius: 7, padding: '7px 10px', cursor: 'pointer',
                     }}
                   >
@@ -502,7 +502,7 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 11px' }}>
                 {/* Thumb */}
-                <div style={{ width: 36, height: 36, borderRadius: 7, background: clip.live ? 'rgba(255,26,60,.15)' : 'rgba(128,0,32,.2)', border: '1px solid ' + (clip.live ? 'rgba(255,26,60,.3)' : 'rgba(201,168,76,.15)'), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 7, background: clip.live ? 'rgba(255,26,60,.15)' : 'rgba(128,0,32,.2)', border: '1px solid ' + (clip.live ? 'rgba(255,26,60,.3)' : 'rgba(var(--gold-rgb),.15)'), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>
                   {clip.thumb}
                 </div>
 
@@ -517,12 +517,12 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span style={{ fontFamily: fM, fontSize: 8, color: GOLD }}>{fmtS(clipDuration)}</span>
+                    <span style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)' }}>{fmtS(clipDuration)}</span>
                     {clip.chapter && (
-                      <span style={{ fontFamily: fM, fontSize: 7, color: TEAL, background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 2, padding: '0 4px' }}>CHAPTER</span>
+                      <span style={{ fontFamily: fM, fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 2, padding: '0 4px' }}>CHAPTER</span>
                     )}
                     {clip.highlight && (
-                      <span style={{ fontFamily: fM, fontSize: 7, color: GOLD, background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 2, padding: '0 4px' }}>HIGHLIGHT</span>
+                      <span style={{ fontFamily: fM, fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 2, padding: '0 4px' }}>HIGHLIGHT</span>
                     )}
                     {inReel && (
                       <span style={{ fontFamily: fM, fontSize: 7, color: PURP, background: 'rgba(128,0,32,.1)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 2, padding: '0 4px' }}>IN REEL</span>
@@ -538,7 +538,7 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
                   >▶</button>
                   <button
                     onClick={function() { toggleHighlight(clip.id); }}
-                    style={{ background: clip.highlight ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (clip.highlight ? 'rgba(201,168,76,.45)' : BORDER), borderRadius: 5, padding: '4px 7px', color: clip.highlight ? GOLD : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}
+                    style={{ background: clip.highlight ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (clip.highlight ? 'rgba(var(--gold-rgb),.45)' : BORDER), borderRadius: 5, padding: '4px 7px', color: clip.highlight ? GOLD : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}
                   >★</button>
                 </div>
               </div>
@@ -556,7 +556,7 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
                   {!inReel ? (
                     <button
                       onClick={function() { addToReel(clip); }}
-                      style={{ background: 'rgba(128,0,32,.15)', border: '1px solid rgba(128,0,32,.4)', borderRadius: 6, padding: '5px 10px', color: PURP_H, fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}
+                      style={{ background: 'rgba(128,0,32,.15)', border: '1px solid rgba(128,0,32,.4)', borderRadius: 6, padding: '5px 10px', color: '#F3D27A', fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}
                     >+ ADD TO REEL</button>
                   ) : (
                     <button
@@ -567,17 +567,17 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
                   <button
                     onClick={function() { exportClip(clip); }}
                     disabled={renderingId === clip.id}
-                    style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '5px 10px', color: TEAL, fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: renderingId === clip.id ? 'default' : 'pointer', opacity: renderingId === clip.id ? 0.6 : 1 }}
+                    style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 10px', color: 'var(--gold-ink)', fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: renderingId === clip.id ? 'default' : 'pointer', opacity: renderingId === clip.id ? 0.6 : 1 }}
                   >{renderingId === clip.id ? '⏳ RENDERING…' : (renderedClipId && selected === clip.id ? '⬇ DOWNLOAD' : '📤 EXPORT CLIP')}</button>
                   {renderedClipId && selected === clip.id && (
                     <button
                       onClick={downloadClip}
-                      style={{ background: 'rgba(201,168,76,.18)', border: '1px solid rgba(201,168,76,.5)', borderRadius: 6, padding: '5px 10px', color: GOLD, fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}
+                      style={{ background: 'rgba(var(--gold-rgb),.18)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 6, padding: '5px 10px', color: 'var(--gold-ink)', fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}
                     >⬇ DOWNLOAD MP4</button>
                   )}
                   <button
                     onClick={function() { shareReplay(clip); }}
-                    style={{ background: copiedId === clip.id ? 'rgba(201,168,76,.2)' : 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,' + (copiedId === clip.id ? '.6' : '.3') + ')', borderRadius: 6, padding: '5px 10px', color: GOLD, fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}
+                    style={{ background: copiedId === clip.id ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),' + (copiedId === clip.id ? '.6' : '.3') + ')', borderRadius: 6, padding: '5px 10px', color: 'var(--gold-ink)', fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}
                   >{copiedId === clip.id ? '✓ COPIED' : '🔗 SHARE REPLAY'}</button>
                 </div>
               )}
@@ -596,7 +596,7 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
               <div>
-                <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: PURP_H }}>HIGHLIGHT REEL</div>
+                <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: 'var(--gold-ink)' }}>HIGHLIGHT REEL</div>
                 <div style={{ fontFamily: fM, fontSize: 8, color: TEXT_M, marginTop: 1 }}>{reel.length} clip{reel.length !== 1 ? 's' : ''} selected</div>
               </div>
               <div style={{ display: 'flex', gap: 5 }}>
@@ -612,7 +612,7 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
                     var txt = reel.map(function(c) { return c.title; }).join('\n');
                     if (navigator.clipboard) { navigator.clipboard.writeText(txt); addToast('Reel titles copied', 'success'); }
                   }}
-                  style={{ background: 'rgba(128,0,32,.15)', border: '1px solid rgba(128,0,32,.4)', borderRadius: 6, padding: '5px 10px', color: PURP_H, fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}
+                  style={{ background: 'rgba(128,0,32,.15)', border: '1px solid rgba(128,0,32,.4)', borderRadius: 6, padding: '5px 10px', color: '#F3D27A', fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}
                 >📋 COPY LIST</button>
               </div>
             </div>
@@ -622,7 +622,7 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
                   <div key={rc.id} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(128,0,32,.07)', borderRadius: 6, padding: '5px 8px' }}>
                     <span style={{ fontSize: 12 }}>{rc.thumb}</span>
                     <span style={{ fontFamily: fU, fontSize: 11, color: TEXT, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{rc.title}</span>
-                    <span style={{ fontFamily: fM, fontSize: 8, color: GOLD }}>{fmtS(rc.end - rc.start)}</span>
+                    <span style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)' }}>{fmtS(rc.end - rc.start)}</span>
                     <button
                       onClick={function() { removeFromReel(rc.id); }}
                       style={{ background: 'none', border: 'none', color: MUTED, fontSize: 12, cursor: 'pointer', padding: '0 2px', lineHeight: 1 }}

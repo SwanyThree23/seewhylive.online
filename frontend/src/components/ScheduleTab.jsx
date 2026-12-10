@@ -8,12 +8,12 @@ var INIT_SCHEDULE = [];
 var CATS = ['Domino', 'Tournament', 'Podcast', 'Music', 'Education', 'Sports', 'Tech', 'Gaming'];
 
 var CAT_COLORS = {
-  Domino: '#C9A84C', Tournament: '#FF1A3C', Podcast: '#800020',
-  Music: '#C9A84C', Education: '#C9A84C', Sports: '#D4854A',
-  Tech: '#C9A84C', Gaming: '#C9A84C',
+  Domino: 'var(--gold)', Tournament: '#FF1A3C', Podcast: '#800020',
+  Music: 'var(--gold)', Education: 'var(--gold)', Sports: '#D4854A',
+  Tech: 'var(--gold)', Gaming: 'var(--gold)',
 };
 
-var STATUS_COLORS = { LIVE: '#FF1A3C', NEXT: '#C9A84C', SCHED: '#8A7A62', ENDED: '#444050' };
+var STATUS_COLORS = { LIVE: '#FF1A3C', NEXT: 'var(--gold)', SCHED: 'var(--muted)', ENDED: '#444050' };
 
 function pad2(n) {
   return n < 10 ? '0' + n : '' + n;
@@ -81,7 +81,7 @@ function formatLiveDuration(secs) {
 }
 
 var RECUR_LABELS = { none: 'One-time', weekly: 'Weekly', biweekly: 'Bi-weekly' };
-var RECUR_COLORS = { none: '#8A7A62', weekly: '#C9A84C', biweekly: '#C9A84C' };
+var RECUR_COLORS = { none: 'var(--muted)', weekly: 'var(--gold)', biweekly: 'var(--gold)' };
 
 // Pre-filled X post for an upcoming live. Uses X's public compose link, so the
 // creator posts from their own account; no X API key or Premium needed.
@@ -311,26 +311,26 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
             &#x1F534; LIVE NOW
           </div>
           {streamInfo && streamInfo.title ? (
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: '#F0E8D4', marginBottom: 3, letterSpacing: 0.5 }}>{streamInfo.title}</div>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--text)', marginBottom: 3, letterSpacing: 0.5 }}>{streamInfo.title}</div>
           ) : null}
           {streamInfo && streamInfo.category ? (
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2, marginBottom: 4 }}>{streamInfo.category.toUpperCase()}</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 4 }}>{streamInfo.category.toUpperCase()}</div>
           ) : null}
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 13, color: '#C9A84C', letterSpacing: 4 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 4 }}>
             {formatLiveDuration(countdown)}
           </div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 4 }}>STREAM DURATION</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>STREAM DURATION</div>
         </div>
       )}
 
       {/* Countdown banner */}
-      <div style={{ background: 'linear-gradient(135deg,rgba(201,168,76,.1),rgba(128,0,32,.1))', border: '1px solid rgba(201,168,76,.3)', borderRadius: 10, padding: '12px 16px', textAlign: 'center' }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 3, marginBottom: 4 }}>NEXT EVENT IN</div>
-        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 32, color: nextTime ? '#C9A84C' : '#444050', letterSpacing: 4, lineHeight: 1 }}>
+      <div style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.1),rgba(128,0,32,.1))', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px 16px', textAlign: 'center' }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 4 }}>NEXT EVENT IN</div>
+        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 32, color: nextTime ? 'var(--gold)' : '#444050', letterSpacing: 4, lineHeight: 1 }}>
           {nextTime ? countdownDisplay : '--:--:--'}
         </div>
         {nextTime && (
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 4 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>
             {formatDt(nextTime)}
           </div>
         )}
@@ -339,8 +339,8 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
       {/* Header */}
       <div style={{ background: 'rgba(128,0,32,.08)', border: '1px solid rgba(128,0,32,.25)', borderRadius: 10, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 13, color: '#C9A84C', letterSpacing: 3 }}>SCHEDULE MANAGER</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>{schedule.length} events \xB7 {liveCount} live \xB7 {recurCount} recurring</div>
+          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 3 }}>SCHEDULE MANAGER</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{schedule.length} events \xB7 {liveCount} live \xB7 {recurCount} recurring</div>
         </div>
         {liveCount > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 999, padding: '3px 10px' }}>
@@ -354,10 +354,10 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
       <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
         {['all'].concat(CATS).map(function(c) {
           var isActive = filterCat === c;
-          var cc = c === 'all' ? '#F0E8D4' : (CAT_COLORS[c] || '#C9A84C');
+          var cc = c === 'all' ? 'var(--text)' : (CAT_COLORS[c] || 'var(--gold)');
           return (
             <button key={c} onClick={function() { setFilterCat(c); }}
-              style={{ background: isActive ? cc + '22' : 'rgba(26,21,16,.6)', border: '1px solid ' + (isActive ? cc + '55' : '#3D3020'), borderRadius: 999, padding: '3px 10px', color: isActive ? cc : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
+              style={{ background: isActive ? 'color-mix(in srgb,' + cc + ' 13%,transparent)' : 'rgba(var(--surf-rgb),.6)', border: '1px solid ' + (isActive ? 'color-mix(in srgb,' + cc + ' 33%,transparent)' : 'var(--dim)'), borderRadius: 999, padding: '3px 10px', color: isActive ? cc : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
               {c === 'all' ? 'ALL' : c.toUpperCase()}
             </button>
           );
@@ -367,23 +367,23 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
       {/* Event list */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {apiLoaded && visibleSchedule.length === 0 && (
-          <div style={{ background: 'rgba(26,21,16,.7)', border: '1px dashed rgba(201,168,76,.15)', borderRadius: 10, padding: '24px 16px', textAlign: 'center' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62' }}>No events scheduled — add one below</div>
+          <div style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px dashed rgba(var(--gold-rgb),.15)', borderRadius: 10, padding: '24px 16px', textAlign: 'center' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>No events scheduled — add one below</div>
           </div>
         )}
         {visibleSchedule.map(function(ev) {
-          var sc = STATUS_COLORS[ev.status] || '#8A7A62';
-          var cc = CAT_COLORS[ev.category] || '#C9A84C';
+          var sc = STATUS_COLORS[ev.status] || 'var(--muted)';
+          var cc = CAT_COLORS[ev.category] || 'var(--gold)';
           var isUpcoming = ev.status !== 'LIVE' && ev.status !== 'ENDED' && new Date(ev.time).getTime() > Date.now();
           var badge = isUpcoming ? diffBadge(ev.time) : null;
           var isLiveNowEvent = isLive && isUpcoming && ev.id === firstUpcomingId;
           return (
-            <div key={ev.id} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid ' + (ev.status === 'LIVE' || isLiveNowEvent ? 'rgba(255,26,60,.4)' : '#3D3020'), borderRadius: 10, padding: '10px 12px' }}>
+            <div key={ev.id} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (ev.status === 'LIVE' || isLiveNowEvent ? 'rgba(255,26,60,.4)' : 'var(--dim)'), borderRadius: 10, padding: '10px 12px' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                 <div style={{ width: 7, height: 7, borderRadius: '50%', background: sc, flexShrink: 0, marginTop: 4, boxShadow: ev.status === 'LIVE' ? '0 0 6px ' + sc : 'none' }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: ev.status === 'LIVE' ? '#C9A84C' : ev.status === 'ENDED' ? '#555060' : '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: ev.status === 'LIVE' ? 'var(--gold)' : ev.status === 'ENDED' ? '#555060' : 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {ev.title}
                     </div>
                     {isLiveNowEvent && (
@@ -394,38 +394,38 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
                     )}
                   </div>
                   <div style={{ display: 'flex', gap: 6, marginTop: 4, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span style={{ background: cc + '18', border: '1px solid ' + cc + '44', borderRadius: 999, padding: '1px 7px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: cc }}>
+                    <span style={{ background: 'color-mix(in srgb,' + cc + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + cc + ' 27%,transparent)', borderRadius: 999, padding: '1px 7px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: cc }}>
                       {ev.category}
                     </span>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>
                       {formatDt(ev.time)}
                     </span>
                     {badge && (
-                      <span style={{ background: 'rgba(200,255,0,.1)', border: '1px solid rgba(200,255,0,.25)', borderRadius: 999, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C' }}>
+                      <span style={{ background: 'rgba(200,255,0,.1)', border: '1px solid rgba(200,255,0,.25)', borderRadius: 999, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold)' }}>
                         {badge}
                       </span>
                     )}
                     {ev.recurring && ev.recurring !== 'none' && (
-                      <span style={{ background: RECUR_COLORS[ev.recurring] + '18', border: '1px solid ' + RECUR_COLORS[ev.recurring] + '44', borderRadius: 999, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: RECUR_COLORS[ev.recurring] }}>
+                      <span style={{ background: 'color-mix(in srgb,' + RECUR_COLORS[ev.recurring] + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + RECUR_COLORS[ev.recurring] + ' 27%,transparent)', borderRadius: 999, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: RECUR_COLORS[ev.recurring] }}>
                         &#x1F501; {RECUR_LABELS[ev.recurring].toUpperCase()}
                       </span>
                     )}
                     {ev.status === 'LIVE' && ev.viewers && (
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C' }}>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>
                         {'&#x1F441;'} {ev.viewers.toLocaleString()}
                       </span>
                     )}
                   </div>
 
                   {ev.desc ? (
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: '#8A7A62', marginTop: 4, lineHeight: 1.4 }}>{ev.desc}</div>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)', marginTop: 4, lineHeight: 1.4 }}>{ev.desc}</div>
                   ) : null}
 
                   {/* Reminder button */}
                   {ev.status !== 'LIVE' && ev.status !== 'ENDED' && (
                     <button
                       onClick={function() { toggleReminder(ev.id); }}
-                      style={{ background: reminders.indexOf(ev.id) >= 0 ? 'rgba(201,168,76,.2)' : 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,' + (reminders.indexOf(ev.id) >= 0 ? '.5' : '.2') + ')', borderRadius: 6, padding: '4px 10px', color: reminders.indexOf(ev.id) >= 0 ? '#C9A84C' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1, marginTop: 4 }}>
+                      style={{ background: reminders.indexOf(ev.id) >= 0 ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),' + (reminders.indexOf(ev.id) >= 0 ? '.5' : '.2') + ')', borderRadius: 6, padding: '4px 10px', color: reminders.indexOf(ev.id) >= 0 ? 'var(--gold)' : 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1, marginTop: 4 }}>
                       {reminders.indexOf(ev.id) >= 0 ? 'REMIND SET' : 'REMIND ME'}
                     </button>
                   )}
@@ -435,7 +435,7 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
                       href={xAnnounceUrl(ev, window.location.origin)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ display: 'inline-block', marginLeft: 6, marginTop: 4, background: 'rgba(240,232,212,.06)', border: '1px solid rgba(240,232,212,.25)', borderRadius: 6, padding: '4px 10px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 8, letterSpacing: 1, textDecoration: 'none' }}>
+                      style={{ display: 'inline-block', marginLeft: 6, marginTop: 4, background: 'rgba(var(--ink-rgb),.06)', border: '1px solid rgba(var(--ink-rgb),.25)', borderRadius: 6, padding: '4px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 8, letterSpacing: 1, textDecoration: 'none' }}>
                       ANNOUNCE ON X
                     </a>
                   )}
@@ -457,7 +457,7 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
                     <button
                       onClick={function() { setStatus(ev.id, 'SCHED'); }}
                       disabled={ev.status === 'SCHED'}
-                      style={{ background: ev.status === 'SCHED' ? 'rgba(61,48,32,.2)' : 'rgba(61,48,32,.06)', border: '1px solid rgba(61,48,32,' + (ev.status === 'SCHED' ? '.5' : '.2') + ')', borderRadius: 5, padding: '2px 8px', color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: ev.status === 'SCHED' ? 'default' : 'pointer', letterSpacing: 1, opacity: ev.status === 'SCHED' ? 1 : 0.75 }}>
+                      style={{ background: ev.status === 'SCHED' ? 'rgba(61,48,32,.2)' : 'rgba(61,48,32,.06)', border: '1px solid rgba(61,48,32,' + (ev.status === 'SCHED' ? '.5' : '.2') + ')', borderRadius: 5, padding: '2px 8px', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: ev.status === 'SCHED' ? 'default' : 'pointer', letterSpacing: 1, opacity: ev.status === 'SCHED' ? 1 : 0.75 }}>
                       SCHED
                     </button>
                   </div>
@@ -465,7 +465,7 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
 
                 <button
                   onClick={function() { removeEvent(ev.id); }}
-                  style={{ background: 'none', border: '1px solid #3D3020', borderRadius: 5, padding: '2px 6px', color: '#8A7A62', fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
+                  style={{ background: 'none', border: '1px solid var(--dim)', borderRadius: 5, padding: '2px 6px', color: 'var(--muted)', fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
                   &#x2715;
                 </button>
               </div>
@@ -475,14 +475,14 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
       </div>
 
       {/* Add new */}
-      <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '12px 14px' }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2, marginBottom: 10 }}>ADD STREAM</div>
+      <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>ADD STREAM</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <input
             value={newTitle}
             onChange={function(e) { setNewTitle(e.target.value); }}
             placeholder="Stream title..."
-            style={{ background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 12px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12 }}
+            style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12 }}
           />
           <textarea
             value={newDesc}
@@ -490,14 +490,14 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
             placeholder="Description (optional) — shown on the UPCOMING tab so viewers know what to expect…"
             rows={2}
             maxLength={400}
-            style={{ background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 12px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, resize: 'vertical' }}
+            style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, resize: 'vertical' }}
           />
           <div style={{ display: 'flex', gap: 8 }}>
             <input
               type="datetime-local"
               value={newTime}
               onChange={function(e) { setNewTime(e.target.value); }}
-              style={{ flex: 1, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 12px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, colorScheme: 'dark' }}
+              style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, colorScheme: 'dark' }}
             />
             <SelectSheet
               label="Category"
@@ -520,7 +520,7 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
           <button
             onClick={addEvent}
             disabled={!newTitle.trim() || !newTime.trim()}
-            style={{ padding: '10px', background: 'rgba(128,0,32,.2)', border: '1px solid rgba(128,0,32,.4)', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: !newTitle.trim() || !newTime.trim() ? 'not-allowed' : 'pointer', opacity: !newTitle.trim() || !newTime.trim() ? 0.5 : 1 }}>
+            style={{ padding: '10px', background: 'rgba(128,0,32,.2)', border: '1px solid rgba(128,0,32,.4)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: !newTitle.trim() || !newTime.trim() ? 'not-allowed' : 'pointer', opacity: !newTitle.trim() || !newTime.trim() ? 0.5 : 1 }}>
             + SCHEDULE STREAM
           </button>
         </div>

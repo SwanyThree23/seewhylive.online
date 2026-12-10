@@ -1,11 +1,11 @@
 import React from 'react';
 import { DEVICE_ICON, editingBadges } from '../roomSync.js';
 
-var GOLD = '#C9A84C';
-var TEXT = '#F0E8D4';
-var MUTED = '#8A7A62';
+var GOLD = 'var(--gold)';
+var TEXT = 'var(--text)';
+var MUTED = 'var(--muted)';
 
-var ROLE_COLOR = { host: '#C9A84C', owner: '#C9A84C', admin: '#C9A84C', cohost: '#B98CFF', guest: '#6DBF7E', viewer: '#8A7A62' };
+var ROLE_COLOR = { host: 'var(--gold)', owner: 'var(--gold)', admin: 'var(--gold)', cohost: '#B98CFF', guest: '#6DBF7E', viewer: 'var(--muted)' };
 
 var CSS = '@keyframes swPresencePulse{0%,100%{opacity:1}50%{opacity:.45}}' +
   '@keyframes swPresenceIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}';
@@ -30,8 +30,8 @@ export default function PresenceBar({ users, myUserId, myActivity, compact }) {
           return (
             <div key={u.userId}
               title={(shownName || 'Guest') + (me ? ' (you)' : '') + ' · ' + u.role + ' · ' + (u.devices || []).map(function(d) { return d.device + (d.view !== 'participant' ? ' ' + d.view : ''); }).join(', ')}
-              style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(14,12,9,.7)', border: '1px solid ' + (u.activity ? color : 'rgba(201,168,76,.18)'), borderRadius: 999, padding: '2px 7px 2px 2px', animation: 'swPresenceIn .2s ease' }}>
-              <span style={{ width: 18, height: 18, borderRadius: '50%', background: color, color: '#0E0C09', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, lineHeight: 1 }}>{initial}</span>
+              style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(var(--bg-rgb),.7)', border: '1px solid ' + (u.activity ? color : 'rgba(var(--gold-rgb),.18)'), borderRadius: 999, padding: '2px 7px 2px 2px', animation: 'swPresenceIn .2s ease' }}>
+              <span style={{ width: 18, height: 18, borderRadius: '50%', background: color, color: 'var(--bg)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, lineHeight: 1 }}>{initial}</span>
               {!compact && <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: TEXT, maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{me ? 'You' : shownName}</span>}
               <span style={{ fontSize: 10, lineHeight: 1 }}>{devices}</span>
             </div>
@@ -44,9 +44,9 @@ export default function PresenceBar({ users, myUserId, myActivity, compact }) {
       {badges.map(function(b) {
         return (
           <div key={b.userId + b.activity} data-testid="editing-badge" role="status" aria-live="polite"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, alignSelf: 'flex-start', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 6, padding: '3px 8px', animation: 'swPresenceIn .2s ease' }}>
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, alignSelf: 'flex-start', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 6, padding: '3px 8px', animation: 'swPresenceIn .2s ease' }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: GOLD, animation: 'swPresencePulse 1.1s infinite' }} />
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: GOLD, letterSpacing: .5 }}>{b.name} is {b.text}…</span>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', letterSpacing: .5 }}>{b.name} is {b.text}…</span>
           </div>
         );
       })}

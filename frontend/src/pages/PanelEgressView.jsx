@@ -8,9 +8,9 @@ import BrandChyron from '../components/BrandChyron.jsx';
 
 var PanelGrid = React.lazy(function() { return import('../components/panel/PanelGrid.jsx'); });
 
-var GOLD = '#C9A84C';
-var CREAM = '#F0E8D4';
-var BG = '#0E0C09';
+var GOLD = 'var(--gold)';
+var CREAM = 'var(--text)';
+var BG = 'var(--bg)';
 var RED = '#FF1A3C';
 
 var API = (typeof window !== 'undefined' && window.location.hostname === 'localhost')
@@ -105,19 +105,19 @@ export default function PanelEgressView(props) {
       {tipAlert && (
         <div style={{
           position: 'absolute', top: 80, left: '50%', transform: 'translateX(-50%)',
-          background: 'linear-gradient(135deg, rgba(201,168,76,.18), rgba(0,0,0,.85))',
+          background: 'linear-gradient(135deg, rgba(var(--gold-rgb),.18), rgba(0,0,0,.85))',
           border: '1px solid ' + GOLD,
           borderRadius: 12, padding: '14px 24px', textAlign: 'center',
-          boxShadow: '0 0 32px rgba(201,168,76,.4)',
+          boxShadow: '0 0 32px rgba(var(--gold-rgb),.4)',
           minWidth: 240, maxWidth: 400, zIndex: 100,
         }}>
-          <div style={{ color: GOLD, fontFamily: '"Bebas Neue", sans-serif', fontSize: 24, letterSpacing: 2 }}>
+          <div style={{ color: 'var(--gold-ink)', fontFamily: '"Bebas Neue", sans-serif', fontSize: 24, letterSpacing: 2 }}>
             TIP ALERT
           </div>
           <div style={{ color: CREAM, fontFamily: '"DM Sans", sans-serif', fontSize: 16, fontWeight: 700, marginTop: 4 }}>
             {tipAlert.senderName}
           </div>
-          <div style={{ color: GOLD, fontFamily: '"DM Mono", monospace', fontSize: 20, margin: '4px 0' }}>
+          <div style={{ color: 'var(--gold-ink)', fontFamily: '"DM Mono", monospace', fontSize: 20, margin: '4px 0' }}>
             {'$' + (tipAlert.amountCents / 100).toFixed(2)}
           </div>
           {tipAlert.message && (

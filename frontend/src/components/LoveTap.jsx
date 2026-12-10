@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 var BURG   = '#800020';
-var GOLD   = '#C9A84C';
-var TEXT   = '#F0E8D4';
-var MUTED  = '#8A7A62';
+var GOLD   = 'var(--gold)';
+var TEXT   = 'var(--text)';
+var MUTED  = 'var(--muted)';
 
 var HEART_STYLE = '' +
   '@keyframes heartFloat {' +
@@ -131,7 +131,7 @@ export default function LoveTap(props) {
                 fontSize: 11,
                 fontFamily: "'Barlow Condensed',sans-serif",
                 fontWeight: 700,
-                color: GOLD,
+                color: 'var(--gold-ink)',
                 animation: 'loveBounce .8s ease forwards',
                 userSelect: 'none',
                 pointerEvents: 'none',

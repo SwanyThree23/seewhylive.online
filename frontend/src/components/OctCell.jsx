@@ -56,7 +56,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
   var guestId   = guest && guest.guestId ? guest.guestId : (guest && guest.userId ? guest.userId : 'unknown');
   var guestName = guest && guest.username ? guest.username : guestId;
   var isOwnCell = guestId === userId;
-  var color     = fadesMode && guest && guest.teamColor ? guest.teamColor : (branding && branding.gold ? branding.gold : '#C9A84C');
+  var color     = fadesMode && guest && guest.teamColor ? guest.teamColor : (branding && branding.gold ? branding.gold : 'var(--gold)');
 
   // Own cell: acquire camera immediately (no rtcManager dependency)
   useEffect(function() {
@@ -541,7 +541,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
   var ringGlow = fill ? 'none'
     : fadesMode
       ? '0 0 0 3px #FF1A3C, 0 0 14px rgba(255,26,60,.6)'
-      : (speaking && !isMuted ? '0 0 0 3px ' + color + ', 0 0 12px ' + color + '88' : (online ? '0 0 0 2px rgba(201,168,76,.5)' : 'none'));
+      : (speaking && !isMuted ? '0 0 0 3px ' + color + ', 0 0 12px ' + 'color-mix(in srgb,' + color + ' 53%,transparent)' : (online ? '0 0 0 2px rgba(var(--gold-rgb),.5)' : 'none'));
 
   var connDotColor = connQuality === 'green' ? '#6DBF7E' : (connQuality === 'yellow' ? '#F0A500' : '#FF1A3C');
   var connDotTitle = connQuality === 'green' ? 'Good connection' : (connQuality === 'yellow' ? 'Fair connection' : 'Poor connection');
@@ -555,15 +555,16 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
 
   return (
     <div
+      className="sw-stage"
       data-name={guest ? (guest.username || '') : ''}
       data-guest-id={guestId}
       style={{ width: fill ? '100%' : size, height: fill ? '100%' : size, cursor: onTap ? 'pointer' : 'default', position: 'relative', flexShrink: 0 }}
       onClick={onTap ? function() { onTap(guest); } : undefined}
     >
       {/* Video container — octagonal clip or full rect depending on fill mode */}
-      <div style={{ clipPath: (fill || (!isOwnCell && isScreenSharing)) ? 'none' : OCT, width: '100%', height: fill ? '100%' : '100%', position: 'relative', background: '#0E0C09', boxShadow: ringGlow }}>
+      <div style={{ clipPath: (fill || (!isOwnCell && isScreenSharing)) ? 'none' : OCT, width: '100%', height: fill ? '100%' : '100%', position: 'relative', background: 'var(--bg)', boxShadow: ringGlow }}>
         {loading && (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(14,12,9,.8)', zIndex: 2 }}>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(var(--bg-rgb),.8)', zIndex: 2 }}>
             <div style={{ width: 20, height: 20, borderRadius: '50%', border: '2px solid ' + color, borderTopColor: 'transparent' }} />
           </div>
         )}
@@ -578,26 +579,26 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
 
         {/* Cam off overlay — own cell */}
         {online && isCamOff && isOwnCell && (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#0E0C09', gap: 4 }}>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', gap: 4 }}>
             <div style={{ fontSize: 28 }}>🚫</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>CAM OFF</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>CAM OFF</div>
           </div>
         )}
         {/* Cam off overlay — remote cell whose producer was paused */}
         {online && !isOwnCell && guest && guest.remoteCamOff && (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#0E0C09', gap: 4 }}>
-            <div style={{ width: avatarSz, height: avatarSz, borderRadius: '50%', background: 'linear-gradient(135deg,' + color + '22,' + color + '11)', border: '2px solid ' + color + '33', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: avatarFs, color: color + '88', lineHeight: 1 }}>{guestName ? guestName.charAt(0).toUpperCase() : '?'}</span>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', gap: 4 }}>
+            <div style={{ width: avatarSz, height: avatarSz, borderRadius: '50%', background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + color + ' 13%,transparent),' + 'color-mix(in srgb,' + color + ' 7%,transparent))', border: '2px solid ' + 'color-mix(in srgb,' + color + ' 20%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: avatarFs, color: 'color-mix(in srgb,' + color + ' 53%,transparent)', lineHeight: 1 }}>{guestName ? guestName.charAt(0).toUpperCase() : '?'}</span>
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>CAM OFF</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>CAM OFF</div>
           </div>
         )}
 
         {/* Offline — avatar + name */}
         {!online && !loading && (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#0E0C09', gap: 6 }}>
-            <div style={{ width: avatarSz, height: avatarSz, borderRadius: '50%', background: 'linear-gradient(135deg,' + color + '33,' + color + '11)', border: '2px solid ' + color + '44', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: avatarFs, color: color + 'BB', lineHeight: 1 }}>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', gap: 6 }}>
+            <div style={{ width: avatarSz, height: avatarSz, borderRadius: '50%', background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + color + ' 20%,transparent),' + 'color-mix(in srgb,' + color + ' 7%,transparent))', border: '2px solid ' + 'color-mix(in srgb,' + color + ' 27%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: avatarFs, color: 'color-mix(in srgb,' + color + ' 73%,transparent)', lineHeight: 1 }}>
                 {guestName ? guestName.charAt(0).toUpperCase() : '?'}
               </span>
             </div>
@@ -605,16 +606,16 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#FF6B81', textAlign: 'center', padding: '0 6px', lineHeight: 1.3 }}>{camError}</span>
                 <button onClick={function(e) { e.stopPropagation(); setCamError(''); setOnline(false); setStreamReady(false); setRetryCount(function(n) { return n + 1; }); }}
-                  style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 4, padding: '2px 6px', color: '#C9A84C', cursor: 'pointer' }}>
+                  style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 4, padding: '2px 6px', color: 'var(--gold)', cursor: 'pointer' }}>
                   RETRY
                 </button>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: nameFs, color: '#8A7A62', textAlign: 'center', maxWidth: '80%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{guestName}</span>
+                <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: nameFs, color: 'var(--muted)', textAlign: 'center', maxWidth: '80%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{guestName}</span>
                 {!isOwnCell && guest && guest.producerId && (
                   <button onClick={function(e) { e.stopPropagation(); setSubscribeKey(function(k) { return k + 1; }); }}
-                    style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 4, padding: '2px 6px', color: '#C9A84C', cursor: 'pointer', letterSpacing: .3 }}>
+                    style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 4, padding: '2px 6px', color: 'var(--gold)', cursor: 'pointer', letterSpacing: .3 }}>
                     ⟳ RETRY
                   </button>
                 )}
@@ -634,7 +635,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
 
         {/* Reconnecting overlay — own cell only */}
         {isOwnCell && reconnecting && (
-          <div style={{ position: 'absolute', bottom: 22, left: '50%', transform: 'translateX(-50%)', background: 'rgba(240,165,0,.9)', borderRadius: 999, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#0E0C09', whiteSpace: 'nowrap', zIndex: 8 }}>
+          <div style={{ position: 'absolute', bottom: 22, left: '50%', transform: 'translateX(-50%)', background: 'rgba(240,165,0,.9)', borderRadius: 999, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--bg)', whiteSpace: 'nowrap', zIndex: 8 }}>
             ⟳ RECONNECTING
           </div>
         )}
@@ -642,7 +643,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         {/* Someone else's connection dropped: the server holds their seat
             while their app reconnects (roster flag 'reconnecting'). */}
         {!isOwnCell && guest && guest.reconnecting && (
-          <div data-testid="reconnecting-tile" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, background: 'rgba(14,12,9,.72)', zIndex: 9, pointerEvents: 'none' }}>
+          <div data-testid="reconnecting-tile" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, background: 'rgba(var(--bg-rgb),.72)', zIndex: 9, pointerEvents: 'none' }}>
             <div style={{ fontSize: 18, animation: 'spin 1.2s linear infinite' }}>⟳</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#F0A500', letterSpacing: 1 }}>RECONNECTING…</div>
           </div>
@@ -650,7 +651,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
 
         {/* Auto quality degradation indicator — own cell only */}
         {isOwnCell && autoQuality !== 'high' && (
-          <div style={{ position: 'absolute', bottom: 38, left: '50%', transform: 'translateX(-50%)', background: 'rgba(240,165,0,.85)', borderRadius: 999, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#0E0C09', whiteSpace: 'nowrap', zIndex: 8 }}>
+          <div style={{ position: 'absolute', bottom: 38, left: '50%', transform: 'translateX(-50%)', background: 'rgba(240,165,0,.85)', borderRadius: 999, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--bg)', whiteSpace: 'nowrap', zIndex: 8 }}>
             {'⚠ AUTO-' + autoQuality.toUpperCase()}
           </div>
         )}
@@ -669,7 +670,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
 
         {/* Screen share indicator (remote viewer sees this on the sharer's tile) */}
         {isScreenSharing && !isOwnCell && (
-          <div style={{ position: 'absolute', top: 6, right: 6, background: 'rgba(201,168,76,.9)', borderRadius: 999, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#0E0C09', zIndex: 5 }}>
+          <div style={{ position: 'absolute', top: 6, right: 6, background: 'rgba(var(--gold-rgb),.9)', borderRadius: 999, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--bg)', zIndex: 5 }}>
             🖥 SCREEN
           </div>
         )}
@@ -683,7 +684,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
 
         {/* Gift total badge */}
         {giftTotal > 0 && (
-          <div style={{ position: 'absolute', bottom: 6, left: 6, background: 'rgba(201,168,76,.85)', borderRadius: 999, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#0E0C09', zIndex: 5 }}>
+          <div style={{ position: 'absolute', bottom: 6, left: 6, background: 'rgba(var(--gold-rgb),.85)', borderRadius: 999, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--bg)', zIndex: 5 }}>
             {'🎁 $' + (giftTotal / 100).toFixed(2)}
           </div>
         )}
@@ -714,7 +715,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
                 {[0,1,2,3,4,5].map(function(i) {
                   return <div key={i} style={{ position: 'absolute', top: 0, bottom: 0, left: (i * 16.6) + '%', width: 6, background: 'rgba(80,80,80,.85)', animation: 'ppJailBar .3s ease forwards', borderRadius: 2 }} />;
                 })}
-                <div style={{ position: 'absolute', bottom: 6, left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,0,0,.8)', borderRadius: 999, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', whiteSpace: 'nowrap' }}>⛓ JAILED</div>
+                <div style={{ position: 'absolute', bottom: 6, left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,0,0,.8)', borderRadius: 999, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold)', whiteSpace: 'nowrap' }}>⛓ JAILED</div>
               </div>
             );
           }
@@ -722,7 +723,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
             return (
               <div key={activeEffect.id} style={{ position: 'absolute', top: 4, left: '50%', transform: 'translateX(-50%)', zIndex: 22, pointerEvents: 'none', animation: 'ppCrown .5s ease forwards' }}>
                 <style dangerouslySetInnerHTML={{ __html: _PP_ANIM }} />
-                <span style={{ fontSize: 30, filter: 'drop-shadow(0 0 8px #C9A84C)' }}>🌟</span>
+                <span style={{ fontSize: 30, filter: 'drop-shadow(0 0 8px var(--gold))' }}>🌟</span>
               </div>
             );
           }
@@ -751,13 +752,13 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
           if (pt === 'helium') {
             return (
               <div key={activeEffect.id} style={{ position: 'absolute', top: 4, left: '50%', transform: 'translateX(-50%)', zIndex: 22, pointerEvents: 'none' }}>
-                <span style={{ fontSize: 22, filter: 'drop-shadow(0 0 4px #C9A84C)' }}>🎈</span>
+                <span style={{ fontSize: 22, filter: 'drop-shadow(0 0 4px var(--gold))' }}>🎈</span>
               </div>
             );
           }
           if (pt === 'eject') {
             return (
-              <div key={activeEffect.id} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 20, pointerEvents: 'none', background: 'rgba(14,12,9,.5)', animation: 'ppEject .8s ease forwards' }}>
+              <div key={activeEffect.id} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 20, pointerEvents: 'none', background: 'rgba(var(--bg-rgb),.5)', animation: 'ppEject .8s ease forwards' }}>
                 <style dangerouslySetInnerHTML={{ __html: _PP_ANIM }} />
                 <span style={{ fontSize: 56 }}>🚀</span>
               </div>
@@ -770,7 +771,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         {onPowerPlay && !isHost && (
           <button
             onClick={function(e) { e.stopPropagation(); onPowerPlay(guest); }}
-            style={{ position: 'absolute', top: 4, right: fill ? 28 : 4, zIndex: 15, background: 'rgba(128,0,32,.75)', border: '1px solid rgba(201,168,76,.5)', borderRadius: 999, width: 24, height: 24, fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}
+            style={{ position: 'absolute', top: 4, right: fill ? 28 : 4, zIndex: 15, background: 'rgba(128,0,32,.75)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 999, width: 24, height: 24, fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}
             title="Power Play"
           >⚡</button>
         )}
@@ -785,7 +786,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
           </div>
         )}
         {guest && guest.role === 'cohost' && (
-          <div style={{ position: 'absolute', top: 6, left: 6, background: 'rgba(201,168,76,.9)', borderRadius: 4, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#0E0C09', fontWeight: 700, letterSpacing: 1, zIndex: 5 }}>
+          <div style={{ position: 'absolute', top: 6, left: 6, background: 'rgba(var(--gold-rgb),.9)', borderRadius: 4, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--bg)', fontWeight: 700, letterSpacing: 1, zIndex: 5 }}>
             CO-HOST
           </div>
         )}
@@ -797,7 +798,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         {/* Mic-off badge — own cell uses local state, remote cells the paused/host-muted flags */}
         {(isOwnCell ? isMuted : !!(guest && (guest.remoteMicOff || guest.remoteMuted))) && (
           <div data-testid="mic-off-badge" title="Mic off" aria-label="Mic off"
-            style={{ position: 'absolute', bottom: fill ? 8 : 6, right: fill ? 8 : 6, zIndex: 6, width: 22, height: 22, borderRadius: '50%', background: 'rgba(14,12,9,.85)', border: '1px solid rgba(255,107,129,.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, lineHeight: 1 }}>
+            style={{ position: 'absolute', bottom: fill ? 8 : 6, right: fill ? 8 : 6, zIndex: 6, width: 22, height: 22, borderRadius: '50%', background: 'rgba(var(--bg-rgb),.85)', border: '1px solid rgba(255,107,129,.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, lineHeight: 1 }}>
             🔇
           </div>
         )}
@@ -815,16 +816,16 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
       {/* Name bar + EQ bars — hidden in fill/rect mode (host renders footer externally) */}
       {!fill && (
         <>
-          <div style={{ textAlign: 'center', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: speaking && !isMuted ? color : '#F0E8D4', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ textAlign: 'center', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: speaking && !isMuted ? color : 'var(--text)', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {guestName}
-            {isOwnCell && <span style={{ color: '#8A7A62', fontStyle: 'italic' }}> (YOU)</span>}
+            {isOwnCell && <span style={{ color: 'var(--muted)', fontStyle: 'italic' }}> (YOU)</span>}
           </div>
-          <div data-testid="stage-role" style={{ textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 8, letterSpacing: .5, color: '#8A7A62', marginTop: 1 }}>
+          <div data-testid="stage-role" style={{ textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 8, letterSpacing: .5, color: 'var(--muted)', marginTop: 1 }}>
             {stageRoleLabel(isHost, guest && guest.role)}
           </div>
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 1, height: 12, marginTop: 2 }}>
             {eqBars.map(function(h, i) {
-              return <div key={i} style={{ width: 3, height: Math.max(3, h * 0.2) + 'px', backgroundColor: isMuted ? '#3D3020' : color, borderRadius: 1 }} />;
+              return <div key={i} style={{ width: 3, height: Math.max(3, h * 0.2) + 'px', backgroundColor: isMuted ? 'var(--dim)' : color, borderRadius: 1 }} />;
             })}
           </div>
         </>
@@ -832,9 +833,9 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
 
       {/* In fill mode, show EQ bars as an overlay bar at bottom */}
       {fill && online && !isCamOff && (
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 18, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 1, padding: '0 0 3px', background: 'linear-gradient(transparent, rgba(14,12,9,.5))', pointerEvents: 'none', zIndex: 4 }}>
+        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 18, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 1, padding: '0 0 3px', background: 'linear-gradient(transparent, rgba(var(--bg-rgb),.5))', pointerEvents: 'none', zIndex: 4 }}>
           {eqBars.map(function(h, i) {
-            return <div key={i} style={{ width: 3, height: Math.max(2, h * 0.14) + 'px', backgroundColor: isMuted ? '#3D302088' : color + 'CC', borderRadius: 1 }} />;
+            return <div key={i} style={{ width: 3, height: Math.max(2, h * 0.14) + 'px', backgroundColor: isMuted ? 'color-mix(in srgb,var(--dim) 53%,transparent)' : 'color-mix(in srgb,' + color + ' 80%,transparent)', borderRadius: 1 }} />;
           })}
         </div>
       )}
@@ -845,7 +846,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
           {onMuteToggle && (
             <button
               onClick={function(e) { e.stopPropagation(); onMuteToggle(); }}
-              style={{ width: 26, height: 26, borderRadius: '50%', background: isMuted ? 'rgba(255,26,60,.8)' : 'rgba(201,168,76,.5)', border: 'none', cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: 26, height: 26, borderRadius: '50%', background: isMuted ? 'rgba(255,26,60,.8)' : 'rgba(var(--gold-rgb),.5)', border: 'none', cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               title={isMuted ? 'Unmute' : 'Mute'}>
               {isMuted ? '🔇' : '🎙'}
             </button>
@@ -853,7 +854,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
           {onCamToggle && !isScreenSharing && (
             <button
               onClick={function(e) { e.stopPropagation(); onCamToggle(); }}
-              style={{ width: 26, height: 26, borderRadius: '50%', background: isCamOff ? 'rgba(255,26,60,.8)' : 'rgba(201,168,76,.5)', border: 'none', cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: 26, height: 26, borderRadius: '50%', background: isCamOff ? 'rgba(255,26,60,.8)' : 'rgba(var(--gold-rgb),.5)', border: 'none', cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               title={isCamOff ? 'Turn camera on' : 'Turn camera off'}>
               {isCamOff ? '📵' : '📷'}
             </button>
@@ -861,7 +862,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
           {!isScreenSharing && (
             <button
               onClick={function(e) { e.stopPropagation(); setFacingFront(function(f) { return !f; }); }}
-              style={{ width: 26, height: 26, borderRadius: '50%', background: 'rgba(255,255,255,.12)', border: 'none', cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: 26, height: 26, borderRadius: '50%', background: 'rgba(var(--ink-rgb),.12)', border: 'none', cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               title="Flip camera">
               🔄
             </button>

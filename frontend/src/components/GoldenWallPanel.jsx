@@ -22,9 +22,9 @@ function formatTime(ts) {
 
 function typeBadgeColor(type) {
   if (type === 'TIP') return '#C0392B';
-  if (type === 'GIFT') return '#C9A84C';
-  if (type === 'SUB') return '#C9A84C';
-  return '#8A7A62';
+  if (type === 'GIFT') return 'var(--gold)';
+  if (type === 'SUB') return 'var(--gold)';
+  return 'var(--muted)';
 }
 
 export default function GoldenWallPanel(props) {
@@ -50,8 +50,8 @@ export default function GoldenWallPanel(props) {
     'div',
     {
       style: {
-        background: 'rgba(14,12,9,.95)',
-        border: '1px solid rgba(255,255,255,.07)',
+        background: 'rgba(var(--bg-rgb),.95)',
+        border: '1px solid rgba(var(--ink-rgb),.07)',
         borderRadius: 10,
         padding: '12px 10px',
         minWidth: 200,
@@ -63,7 +63,7 @@ export default function GoldenWallPanel(props) {
         style: {
           fontFamily: "'Bebas Neue',sans-serif",
           fontSize: 15,
-          color: '#C9A84C',
+          color: 'var(--gold-ink)',
           letterSpacing: 3,
           marginBottom: 10,
         }
@@ -75,7 +75,7 @@ export default function GoldenWallPanel(props) {
           'div',
           {
             style: {
-              color: '#8A7A62',
+              color: 'var(--muted)',
               fontFamily: "'Barlow Condensed',sans-serif",
               fontSize: 12,
               textAlign: 'center',
@@ -94,8 +94,8 @@ export default function GoldenWallPanel(props) {
               key: item.id,
               style: {
                 borderLeft: '3px solid',
-                borderImage: 'linear-gradient(180deg, #C9A84C, #C0392B) 1',
-                background: 'rgba(26,21,16,.8)',
+                borderImage: 'linear-gradient(180deg, var(--gold), #C0392B) 1',
+                background: 'rgba(var(--surf-rgb),.8)',
                 borderRadius: '0 6px 6px 0',
                 padding: '7px 9px',
                 marginBottom: 6,
@@ -116,7 +116,7 @@ export default function GoldenWallPanel(props) {
                     fontFamily: "'Barlow Condensed',sans-serif",
                     fontWeight: 700,
                     fontSize: 13,
-                    color: '#F0E8D4',
+                    color: 'var(--text)',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -133,7 +133,7 @@ export default function GoldenWallPanel(props) {
                     style: {
                       fontFamily: "'Bebas Neue',sans-serif",
                       fontSize: 16,
-                      color: '#C9A84C',
+                      color: 'var(--gold-ink)',
                     }
                   },
                   amountStr
@@ -161,7 +161,7 @@ export default function GoldenWallPanel(props) {
                 style: {
                   fontFamily: "'DM Mono',monospace",
                   fontSize: 9,
-                  color: '#8A7A62',
+                  color: 'var(--muted)',
                   whiteSpace: 'nowrap',
                 }
               },

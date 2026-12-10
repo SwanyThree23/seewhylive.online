@@ -5,18 +5,18 @@ import { StatTile } from '../design/ui.jsx';
 
 var CREATOR_SPLIT = 0.90;
 
-var BG     = '#0E0C09';
-var SURF   = '#1A1510';
-var CARD   = '#241C12';
-var CARD2  = '#2E2318';
-var BORDER = 'rgba(201,168,76,.12)';
-var GOLD   = '#C9A84C';
+var BG     = 'var(--bg)';
+var SURF   = 'var(--surf)';
+var CARD   = 'var(--card)';
+var CARD2  = 'var(--card2)';
+var BORDER = 'rgba(var(--gold-rgb),.12)';
+var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
 var AMBER  = '#D4854A';
 var RED    = '#FF1A3C';
-var TEXT   = '#F0E8D4';
-var MUTED  = '#8A7A62';
-var DIM    = '#3D3020';
+var TEXT   = 'var(--text)';
+var MUTED  = 'var(--muted)';
+var DIM    = 'var(--dim)';
 
 function fmtDollars(cents) {
   return '$' + (Math.floor(cents || 0) / 100).toFixed(2);
@@ -76,7 +76,7 @@ function ChatBucketBars({ buckets }) {
           <div key={i} style={{
             flex: 1,
             height: h,
-            background: isLast ? GOLD : (v > 0 ? 'rgba(201,168,76,.45)' : DIM),
+            background: isLast ? GOLD : (v > 0 ? 'rgba(var(--gold-rgb),.45)' : DIM),
             borderRadius: '2px 2px 0 0',
             transition: 'height .35s ease',
           }} />
@@ -168,8 +168,8 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
     }}>
       {/* Header */}
       <div style={{
-        background: 'rgba(201,168,76,.06)',
-        border: '1px solid rgba(201,168,76,.25)',
+        background: 'rgba(var(--gold-rgb),.06)',
+        border: '1px solid rgba(var(--gold-rgb),.25)',
         borderRadius: 12,
         padding: '10px 14px',
         display: 'flex',
@@ -177,7 +177,7 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
         justifyContent: 'space-between',
       }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: GOLD, letterSpacing: 3 }}>📊 CREATOR ANALYTICS</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 3 }}>📊 CREATOR ANALYTICS</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED }}>
             {isLive ? 'LIVE · updates every 10s' : 'Stream offline'}
           </div>
@@ -203,7 +203,7 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
         padding: '10px 12px',
         overflow: 'hidden',
       }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: GOLD, letterSpacing: 2, marginBottom: 8 }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>
           VIEWER TREND
         </div>
         <Sparkline data={viewerHistory.length > 0 ? viewerHistory : [0]} />
@@ -258,10 +258,10 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: GOLD, lineHeight: 1 }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', lineHeight: 1 }}>
                 {fmtDollars(Math.floor(earnings * CREATOR_SPLIT))}
               </div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD }}>YOU (90%)</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)' }}>YOU (90%)</div>
             </div>
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: MUTED, lineHeight: 1 }}>

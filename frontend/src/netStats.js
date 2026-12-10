@@ -68,6 +68,6 @@ export function fmtSince(tsMs, now) {
 }
 
 export function rttColor(ms) {
-  if (typeof ms !== 'number') return '#8A7A62';
+  if (typeof ms !== 'number') return 'var(--muted)';
   return ms <= 120 ? '#6DBF7E' : ms <= 250 ? '#F0A500' : '#FF1A3C';
 }

@@ -12,8 +12,18 @@
     window.__GROQ_KEY__          = 'REPLACE_WITH_GROQ_KEY';
     window.__TOGETHER_KEY__      = '';
   </script>
-    </head>
-<body style="margin:0;background:#07050A">
+  <script>
+    /* Apply the saved theme before first paint so the page never flashes the wrong colours. */
+    (function () {
+      var t = 'light';
+      try { t = localStorage.getItem('sw_theme') || 'light'; } catch (e) {}
+      if (/[?&]theme=(light|dark)\b/.test(location.search)) t = RegExp.$1;
+      document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+    })();
+  </script>
+  <meta name="theme-color" content="#FBF7F0"/>
+</head>
+<body style="margin:0">
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>

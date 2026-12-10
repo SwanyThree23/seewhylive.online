@@ -6,13 +6,13 @@ function _authHeaders(extra) {
   return Object.assign(h, extra || {});
 }
 
-var BG   = '#0E0C09';
-var GOLD = '#C9A84C';
+var BG   = 'var(--bg)';
+var GOLD = 'var(--gold)';
 var RED  = '#FF1A3C';
-var TEXT = '#F0E8D4';
-var MUTED= '#8A7A62';
-var SURF = '#1A1510';
-var CARD = '#1E1810';
+var TEXT = 'var(--text)';
+var MUTED= 'var(--muted)';
+var SURF = 'var(--surf)';
+var CARD = 'var(--card)';
 
 var STYLES = [
   { id: 'lyric_visualizer', label: 'Lyric Visualizer', emoji: '🎵', desc: 'Gold waveform lines on dark' },
@@ -23,8 +23,8 @@ var STYLES = [
 ];
 
 var STATUS_COLORS = {
-  pending:    '#8A7A62',
-  processing: '#C9A84C',
+  pending:    'var(--muted)',
+  processing: 'var(--gold)',
   done:       '#4CAF50',
   failed:     '#FF1A3C',
 };
@@ -151,8 +151,8 @@ export default function MusicVideoTab({ addToast, userId, username }) {
         onDrop={handleDrop}
         onClick={function() { if (fileInputRef.current) fileInputRef.current.click(); }}
         style={{
-          background: dragOver ? 'rgba(201,168,76,.12)' : SURF,
-          border: '2px dashed ' + (dragOver ? GOLD : audioFile ? GOLD : 'rgba(255,255,255,.12)'),
+          background: dragOver ? 'rgba(var(--gold-rgb),.12)' : SURF,
+          border: '2px dashed ' + (dragOver ? GOLD : audioFile ? GOLD : 'rgba(var(--ink-rgb),.12)'),
           borderRadius: 12,
           padding: '22px 16px',
           textAlign: 'center',
@@ -170,7 +170,7 @@ export default function MusicVideoTab({ addToast, userId, username }) {
         {audioFile ? (
           <div>
             <div style={{ fontSize: 28, marginBottom: 4 }}>🎵</div>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: GOLD }}>{audioName}</div>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--gold-ink)' }}>{audioName}</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginTop: 2 }}>
               {(audioFile.size / 1024 / 1024).toFixed(1)} MB · tap to change
             </div>
@@ -201,8 +201,8 @@ export default function MusicVideoTab({ addToast, userId, username }) {
                 key={s.id}
                 onClick={function() { setSelectedStyle(s.id); }}
                 style={{
-                  background: active ? 'rgba(201,168,76,.15)' : SURF,
-                  border: '1px solid ' + (active ? GOLD : 'rgba(255,255,255,.07)'),
+                  background: active ? 'rgba(var(--gold-rgb),.15)' : SURF,
+                  border: '1px solid ' + (active ? GOLD : 'rgba(var(--ink-rgb),.07)'),
                   borderRadius: 10,
                   padding: '12px 10px',
                   cursor: 'pointer',
@@ -239,7 +239,7 @@ export default function MusicVideoTab({ addToast, userId, username }) {
       </button>
 
       {/* Divider */}
-      <div style={{ borderTop: '1px solid rgba(255,255,255,.06)', paddingTop: 4 }}>
+      <div style={{ borderTop: '1px solid rgba(var(--ink-rgb),.06)', paddingTop: 4 }}>
         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1.5 }}>
           YOUR VIDEOS
         </div>
@@ -249,7 +249,7 @@ export default function MusicVideoTab({ addToast, userId, username }) {
       {loadingJobs ? (
         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, textAlign: 'center', padding: 16 }}>Loading…</div>
       ) : jobs.length === 0 ? (
-        <div style={{ background: SURF, border: '1px dashed rgba(201,168,76,.15)', borderRadius: 10, padding: '28px 16px', textAlign: 'center' }}>
+        <div style={{ background: SURF, border: '1px dashed rgba(var(--gold-rgb),.15)', borderRadius: 10, padding: '28px 16px', textAlign: 'center' }}>
           <div style={{ fontSize: 28, marginBottom: 6 }}>🎬</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED }}>No videos yet — upload a track and pick a style above</div>
         </div>
@@ -260,9 +260,9 @@ export default function MusicVideoTab({ addToast, userId, username }) {
             var statusColor = STATUS_COLORS[job.status] || MUTED;
             var isPlaying = playingJob === job.id;
             return (
-              <div key={job.id} style={{ background: CARD, border: '1px solid rgba(255,255,255,.06)', borderRadius: 10, padding: '10px 12px' }}>
+              <div key={job.id} style={{ background: CARD, border: '1px solid rgba(var(--ink-rgb),.06)', borderRadius: 10, padding: '10px 12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 8, background: SURF, border: '1px solid rgba(201,168,76,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 8, background: SURF, border: '1px solid rgba(var(--gold-rgb),.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
                     {styleInfo.emoji}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -283,12 +283,12 @@ export default function MusicVideoTab({ addToast, userId, username }) {
                     {job.status === 'done' && (
                       <button
                         onClick={function() { setPlayingJob(isPlaying ? null : job.id); }}
-                        style={{ background: isPlaying ? 'rgba(201,168,76,.25)' : 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '5px 9px', color: GOLD, fontSize: 11, cursor: 'pointer' }}>
+                        style={{ background: isPlaying ? 'rgba(var(--gold-rgb),.25)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 9px', color: 'var(--gold-ink)', fontSize: 11, cursor: 'pointer' }}>
                         {isPlaying ? '■' : '▶'}
                       </button>
                     )}
                     {job.status === 'processing' && (
-                      <div style={{ width: 28, height: 28, border: '2px solid rgba(201,168,76,.3)', borderTopColor: GOLD, borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                      <div style={{ width: 28, height: 28, border: '2px solid rgba(var(--gold-rgb),.3)', borderTopColor: GOLD, borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
                     )}
                     <button
                       onClick={function() { handleDelete(job.id); }}
@@ -310,7 +310,7 @@ export default function MusicVideoTab({ addToast, userId, username }) {
                     <a
                       href={'/api/music-video/output/' + job.output_path.split('/').pop()}
                       download={'mv_' + job.style + '.mp4'}
-                      style={{ display: 'block', marginTop: 6, fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, textAlign: 'center', textDecoration: 'none' }}
+                      style={{ display: 'block', marginTop: 6, fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', textAlign: 'center', textDecoration: 'none' }}
                     >
                       ⬇ Download MP4
                     </a>

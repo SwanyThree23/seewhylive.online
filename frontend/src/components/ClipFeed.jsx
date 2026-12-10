@@ -4,9 +4,9 @@ import React, { useEffect, useRef, useState } from 'react';
 // ("!clip" / host markers) inside a public replay, played straight from the
 // replay video. "Full replay" opens the replay at that moment.
 
-var GOLD = '#C9A84C';
-var INK = '#F0E8D4';
-var MUTED = '#8A7A62';
+var GOLD = 'var(--gold)';
+var INK = 'var(--text)';
+var MUTED = 'var(--muted)';
 var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 var LEAD_IN = 15;   // seconds before the marker
@@ -79,7 +79,7 @@ function Moment(props) {
       <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(180deg, rgba(0,0,0,.35) 0%, transparent 22%, transparent 60%, rgba(0,0,0,.8) 100%)' }} />
 
       <button onClick={function() { setMuted(!muted); }} aria-label={muted ? 'Unmute' : 'Mute'}
-        style={{ position: 'absolute', top: 14, right: 14, width: 42, height: 42, borderRadius: 999, border: '1px solid rgba(201,168,76,.5)', background: 'rgba(14,12,9,.6)', color: GOLD, fontSize: 17, cursor: 'pointer' }}>
+        style={{ position: 'absolute', top: 14, right: 14, width: 42, height: 42, borderRadius: 999, border: '1px solid rgba(var(--gold-rgb),.5)', background: 'rgba(var(--bg-rgb),.6)', color: 'var(--gold-ink)', fontSize: 17, cursor: 'pointer' }}>
         {muted ? '🔇' : '🔊'}
       </button>
 
@@ -97,12 +97,12 @@ function Moment(props) {
         </div>
         {m.label && <div style={{ fontFamily: FONT, fontSize: 15, color: INK, opacity: .85, marginTop: 2 }}>{m.label}</div>}
         <button onClick={function() { props.onOpenReplay(m.vod, win.start); }}
-          style={{ marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 16px', borderRadius: 999, border: '1px solid rgba(240,232,212,.3)', background: 'rgba(14,12,9,.55)', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 16, fontWeight: 700 }}>
+          style={{ marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 16px', borderRadius: 999, border: '1px solid rgba(var(--ink-rgb),.3)', background: 'rgba(var(--bg-rgb),.55)', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 16, fontWeight: 700 }}>
           ▶ Full replay
         </button>
       </div>
 
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: 'rgba(255,255,255,.15)' }}>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: 'rgba(var(--ink-rgb),.15)' }}>
         <div style={{ width: (progress * 100) + '%', height: '100%', background: GOLD }} />
       </div>
     </div>
@@ -142,7 +142,7 @@ export default function ClipFeed(props) {
         <div style={{ fontSize: 44, marginBottom: 14 }}>✂️</div>
         <div style={{ fontFamily: FONT, fontSize: 22, fontWeight: 700, color: INK }}>No moments yet</div>
         <div style={{ fontFamily: FONT, fontSize: 15, color: MUTED, marginTop: 6, lineHeight: 1.4 }}>
-          Type <b style={{ color: GOLD }}>!clip</b> in chat during a live stream to mark a moment. It shows up here once the replay is published.
+          Type <b style={{ color: 'var(--gold-ink)' }}>!clip</b> in chat during a live stream to mark a moment. It shows up here once the replay is published.
         </div>
       </div>
     );

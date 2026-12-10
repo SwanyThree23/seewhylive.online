@@ -166,16 +166,16 @@ export default function UploadTab({ addToast, isLive }) {
       <div style={{ background: 'linear-gradient(135deg,rgba(255,0,0,.08),rgba(128,0,32,.1))', border: '1px solid rgba(255,0,0,.2)', borderRadius: 10, padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#C0392B', letterSpacing: 3 }}>📤 UPLOAD CENTER</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>YouTube · Device · Clips</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>YouTube · Device · Clips</div>
         </div>
         <div style={{ fontSize: 28 }}>🎬</div>
       </div>
 
       {/* isLive tip card */}
       {isLive && (
-        <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '10px 12px', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+        <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '10px 12px', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
           <span style={{ fontSize: 14, flexShrink: 0 }}>💡</span>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', lineHeight: 1.5 }}>Tip: you can clip your current live stream instead of uploading</span>
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', lineHeight: 1.5 }}>Tip: you can clip your current live stream instead of uploading</span>
         </div>
       )}
 
@@ -185,7 +185,7 @@ export default function UploadTab({ addToast, isLive }) {
           var active = tab === t[0];
           return (
             <button key={t[0]} onClick={function() { setTab(t[0]); }}
-              style={{ flex: 1, padding: '8px 0', background: active ? 'rgba(255,68,68,.12)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (active ? 'rgba(255,68,68,.4)' : '#3D3020'), borderRadius: 8, color: active ? '#FF6B6B' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+              style={{ flex: 1, padding: '8px 0', background: active ? 'rgba(255,68,68,.12)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (active ? 'rgba(255,68,68,.4)' : 'var(--dim)'), borderRadius: 8, color: active ? '#FF6B6B' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
               {t[1]}
             </button>
           );
@@ -197,15 +197,15 @@ export default function UploadTab({ addToast, isLive }) {
         <>
           {/* File pick */}
           <div onClick={function() { ytInputRef.current && ytInputRef.current.click(); }}
-            style={{ border: '2px dashed ' + (durationError ? 'rgba(255,26,60,.7)' : 'rgba(255,68,68,.3)'), borderRadius: 10, padding: '20px', textAlign: 'center', background: durationError ? 'rgba(255,26,60,.07)' : (ytFile ? 'rgba(255,68,68,.05)' : 'rgba(26,21,16,.5)'), cursor: 'pointer' }}>
+            style={{ border: '2px dashed ' + (durationError ? 'rgba(255,26,60,.7)' : 'rgba(255,68,68,.3)'), borderRadius: 10, padding: '20px', textAlign: 'center', background: durationError ? 'rgba(255,26,60,.07)' : (ytFile ? 'rgba(255,68,68,.05)' : 'rgba(var(--surf-rgb),.5)'), cursor: 'pointer' }}>
             <input ref={ytInputRef} type="file" accept="video/*" style={{ display: 'none' }} onChange={handleYtFilePick} />
             {ytFile ? (
               <>
                 <div style={{ fontSize: 28, marginBottom: 6 }}>🎬</div>
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4' }}>{ytFile.name}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 2 }}>{fmtBytes(ytFile.size)}</div>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{ytFile.name}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 2 }}>{fmtBytes(ytFile.size)}</div>
                 {duration !== null && (
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: durationError ? '#FF6B81' : '#C9A84C', marginTop: 4 }}>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: durationError ? '#FF6B81' : 'var(--gold)', marginTop: 4 }}>
                     Duration: {durationDisplay}{durationError ? ' — TOO LONG' : ' ✓'}
                   </div>
                 )}
@@ -218,9 +218,9 @@ export default function UploadTab({ addToast, isLive }) {
             ) : (
               <>
                 <div style={{ fontSize: 28, marginBottom: 6 }}>▶</div>
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#8A7A62' }}>TAP TO SELECT VIDEO</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 2 }}>mp4 · mov · webm · avi</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginTop: 2 }}>Max 10 minutes</div>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--muted)' }}>TAP TO SELECT VIDEO</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 2 }}>mp4 · mov · webm · avi</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginTop: 2 }}>Max 10 minutes</div>
               </>
             )}
           </div>
@@ -228,18 +228,18 @@ export default function UploadTab({ addToast, isLive }) {
           {/* Metadata */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 3 }}>TITLE *</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 3 }}>TITLE *</div>
               <input value={title} onChange={function(e) { setTitle(e.target.value); }} placeholder="Video title..."
-                style={{ width: '100%', background: '#07050A', border: '1px solid #3D3020', borderRadius: 7, padding: '8px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13 }} />
+                style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 7, padding: '8px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13 }} />
             </div>
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 3 }}>DESCRIPTION</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 3 }}>DESCRIPTION</div>
               <textarea value={desc} onChange={function(e) { setDesc(e.target.value); }} placeholder="What's this video about?" rows={3}
-                style={{ width: '100%', background: '#07050A', border: '1px solid #3D3020', borderRadius: 7, padding: '8px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, resize: 'vertical' }} />
+                style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 7, padding: '8px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, resize: 'vertical' }} />
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 3 }}>PRIVACY</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 3 }}>PRIVACY</div>
                 <SelectSheet
                   label="Privacy"
                   value={privacy}
@@ -248,7 +248,7 @@ export default function UploadTab({ addToast, isLive }) {
                 />
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 3 }}>CATEGORY</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 3 }}>CATEGORY</div>
                 <SelectSheet
                   label="Category"
                   value={category}
@@ -262,27 +262,27 @@ export default function UploadTab({ addToast, isLive }) {
           {/* Upload + config buttons */}
           <div style={{ display: 'flex', gap: 8 }}>
             <button disabled={true}
-              style={{ flex: 2, padding: '10px', background: durationError ? 'rgba(255,26,60,.08)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (durationError ? 'rgba(255,26,60,.35)' : 'rgba(201,168,76,.12)'), borderRadius: 8, color: durationError ? '#FF6B81' : '#5A4F3A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'not-allowed', opacity: 0.5, pointerEvents: 'none' }}>
+              style={{ flex: 2, padding: '10px', background: durationError ? 'rgba(255,26,60,.08)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (durationError ? 'rgba(255,26,60,.35)' : 'rgba(var(--gold-rgb),.12)'), borderRadius: 8, color: durationError ? '#FF6B81' : '#5A4F3A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'not-allowed', opacity: 0.5, pointerEvents: 'none' }}>
               {durationError ? '✕ VIDEO TOO LONG' : '▶ UPLOAD TO YOUTUBE — COMING SOON'}
             </button>
             <button onClick={function() { setShowApiCfg(function(v) { return !v; }); }}
-              style={{ flex: 1, padding: '10px', background: showApiCfg ? 'rgba(201,168,76,.15)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (showApiCfg ? 'rgba(201,168,76,.4)' : '#3D3020'), borderRadius: 8, color: showApiCfg ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+              style={{ flex: 1, padding: '10px', background: showApiCfg ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (showApiCfg ? 'rgba(var(--gold-rgb),.4)' : 'var(--dim)'), borderRadius: 8, color: showApiCfg ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
               ⚙ API
             </button>
           </div>
 
           {/* API Config */}
           {showApiCfg && (
-            <div style={{ background: 'rgba(201,168,76,.05)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 8, padding: '12px' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: '#C9A84C', letterSpacing: 2, marginBottom: 6 }}>YOUTUBE API CONFIGURATION</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginBottom: 8, lineHeight: 1.6 }}>
+            <div style={{ background: 'rgba(var(--gold-rgb),.05)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '12px' }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 6 }}>YOUTUBE API CONFIGURATION</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 8, lineHeight: 1.6 }}>
                 Requires YouTube Data API v3 key from Google Cloud Console.<br />
                 Enable "YouTube Data API v3" on your project and create OAuth2 credentials.
               </div>
               <input value={ytApiKey} onChange={function(e) { setYtApiKey(e.target.value); }} placeholder="AIzaSy... YouTube Data API v3 key" type="password"
-                style={{ width: '100%', background: '#07050A', border: '1px solid rgba(201,168,76,.25)', borderRadius: 6, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 9, marginBottom: 6 }} />
+                style={{ width: '100%', background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, marginBottom: 6 }} />
               <button onClick={function() { if (ytApiKey.trim()) { addToast && addToast('API key saved', 'success'); setShowApiCfg(false); } }}
-                style={{ width: '100%', padding: '7px', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+                style={{ width: '100%', padding: '7px', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
                 SAVE API KEY
               </button>
             </div>
@@ -291,17 +291,17 @@ export default function UploadTab({ addToast, isLive }) {
           {/* Upload history */}
           {history.length > 0 && (
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 6 }}>UPLOAD HISTORY</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 6 }}>UPLOAD HISTORY</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {history.map(function(h) {
                   return (
-                    <div key={h.id} style={{ background: 'rgba(26,21,16,.7)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div key={h.id} style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div style={{ fontSize: 22, flexShrink: 0 }}>{h.thumb}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.title}</div>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{h.duration} · {h.views.toLocaleString()} views · {h.date}</div>
+                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.title}</div>
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{h.duration} · {h.views.toLocaleString()} views · {h.date}</div>
                       </div>
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: h.privacy === 'public' ? '#C9A84C' : h.privacy === 'unlisted' ? '#C9A84C' : '#8A7A62', flexShrink: 0 }}>{h.privacy.toUpperCase()}</div>
+                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: h.privacy === 'public' ? 'var(--gold)' : h.privacy === 'unlisted' ? 'var(--gold)' : 'var(--muted)', flexShrink: 0 }}>{h.privacy.toUpperCase()}</div>
                       <button onClick={function() { removeHistory(h.id); }}
                         style={{ background: 'rgba(255,26,60,.1)', border: '1px solid rgba(255,26,60,.25)', borderRadius: 5, padding: '3px 7px', color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>✕</button>
                     </div>
@@ -322,16 +322,16 @@ export default function UploadTab({ addToast, isLive }) {
             onDragLeave={function() { setIsDragging(false); }}
             onDrop={handleDrop}
             onClick={function() { deviceInputRef.current && deviceInputRef.current.click(); }}
-            style={{ border: '2px dashed rgba(201,168,76,' + (isDragging ? '.7' : '.3') + ')', borderRadius: 12, padding: '28px 16px', textAlign: 'center', background: isDragging ? 'rgba(201,168,76,.07)' : 'rgba(26,21,16,.5)', cursor: 'pointer', transition: 'all .2s', boxShadow: isDragging ? '0 0 20px rgba(201,168,76,.12)' : 'none' }}>
+            style={{ border: '2px dashed rgba(var(--gold-rgb),' + (isDragging ? '.7' : '.3') + ')', borderRadius: 12, padding: '28px 16px', textAlign: 'center', background: isDragging ? 'rgba(var(--gold-rgb),.07)' : 'rgba(var(--surf-rgb),.5)', cursor: 'pointer', transition: 'all .2s', boxShadow: isDragging ? '0 0 20px rgba(var(--gold-rgb),.12)' : 'none' }}>
             <input ref={deviceInputRef} type="file" accept="video/*,image/*" multiple style={{ display: 'none' }} onChange={function(e) { handleDeviceFiles(e.target.files); }} />
             <div style={{ fontSize: 32, marginBottom: 8 }}>{isDragging ? '📂' : '💾'}</div>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: isDragging ? '#C9A84C' : '#8A7A62' }}>{isDragging ? 'DROP FILES HERE' : 'TAP OR DROP FILES'}</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 3 }}>mp4 · mov · webm · avi · jpg · png</div>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: isDragging ? 'var(--gold)' : 'var(--muted)' }}>{isDragging ? 'DROP FILES HERE' : 'TAP OR DROP FILES'}</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 3 }}>mp4 · mov · webm · avi · jpg · png</div>
           </div>
 
           {/* Video preview */}
           {previewUrl && (
-            <div style={{ borderRadius: 10, overflow: 'hidden', background: '#000', border: '1px solid rgba(201,168,76,.2)' }}>
+            <div style={{ borderRadius: 10, overflow: 'hidden', background: '#000', border: '1px solid rgba(var(--gold-rgb),.2)' }}>
               <video src={previewUrl} controls style={{ width: '100%', display: 'block', maxHeight: 220 }} />
             </div>
           )}
@@ -340,7 +340,7 @@ export default function UploadTab({ addToast, isLive }) {
           {deviceFiles.length > 0 && (
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>{deviceFiles.length} FILE{deviceFiles.length > 1 ? 'S' : ''} SELECTED</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{deviceFiles.length} FILE{deviceFiles.length > 1 ? 'S' : ''} SELECTED</div>
                 <button onClick={function() { setDeviceFiles([]); setPreviewUrl(''); }}
                   style={{ background: 'transparent', border: '1px solid rgba(255,26,60,.3)', borderRadius: 5, padding: '2px 8px', color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer' }}>
                   CLEAR ALL
@@ -349,62 +349,62 @@ export default function UploadTab({ addToast, isLive }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {deviceFiles.map(function(f, i) {
                   return (
-                    <div key={i} style={{ background: 'rgba(26,21,16,.7)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div key={i} style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
                       <div style={{ fontSize: 18, flexShrink: 0 }}>{f.type.startsWith('video/') ? '🎬' : '🖼'}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</div>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{fmtBytes(f.size)} · {f.type}</div>
+                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</div>
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{fmtBytes(f.size)} · {f.type}</div>
                       </div>
                       <button onClick={function() { removeDeviceFile(i); }}
-                        style={{ background: 'transparent', border: 'none', color: '#8A7A62', fontSize: 12, cursor: 'pointer', flexShrink: 0, padding: '0 4px' }}>✕</button>
+                        style={{ background: 'transparent', border: 'none', color: 'var(--muted)', fontSize: 12, cursor: 'pointer', flexShrink: 0, padding: '0 4px' }}>✕</button>
                     </div>
                   );
                 })}
               </div>
               {uploading && (
-                <div style={{ marginTop: 6, background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 6, padding: '8px 12px' }}>
+                <div style={{ marginTop: 6, background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 6, padding: '8px 12px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C' }}>UPLOADING...</span>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C' }}>{uploadProgress}%</span>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>UPLOADING...</span>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>{uploadProgress}%</span>
                   </div>
-                  <div style={{ height: 4, background: 'rgba(255,255,255,.08)', borderRadius: 2 }}>
-                    <div style={{ height: '100%', width: uploadProgress + '%', background: '#C9A84C', borderRadius: 2, transition: 'width .2s' }} />
+                  <div style={{ height: 4, background: 'rgba(var(--ink-rgb),.08)', borderRadius: 2 }}>
+                    <div style={{ height: '100%', width: uploadProgress + '%', background: 'var(--gold)', borderRadius: 2, transition: 'width .2s' }} />
                   </div>
                 </div>
               )}
               <button onClick={uploadToplatform} disabled={uploading}
-                style={{ width: '100%', marginTop: 8, padding: '9px', background: uploading ? 'rgba(26,21,16,.4)' : 'linear-gradient(135deg,rgba(201,168,76,.2),rgba(201,168,76,.08))', border: '1px solid rgba(201,168,76,' + (uploading ? '.15' : '.4') + ')', borderRadius: 8, color: uploading ? '#5A4E3A' : '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: uploading ? 'not-allowed' : 'pointer' }}>
+                style={{ width: '100%', marginTop: 8, padding: '9px', background: uploading ? 'rgba(var(--surf-rgb),.4)' : 'linear-gradient(135deg,rgba(var(--gold-rgb),.2),rgba(var(--gold-rgb),.08))', border: '1px solid rgba(var(--gold-rgb),' + (uploading ? '.15' : '.4') + ')', borderRadius: 8, color: uploading ? '#5A4E3A' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: uploading ? 'not-allowed' : 'pointer' }}>
                 {uploading ? '⏳ UPLOADING...' : '☁ UPLOAD TO PLATFORM'}
               </button>
             </div>
           )}
 
           {deviceFiles.length === 0 && !previewUrl && (
-            <div style={{ textAlign: 'center', padding: '20px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>
+            <div style={{ textAlign: 'center', padding: '20px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>
               No files selected · Tap the zone above to pick files from your device
             </div>
           )}
 
           {uploadedFiles.length > 0 && (
             <div style={{ marginTop: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 6, letterSpacing: 2 }}>UPLOADED TO PLATFORM</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 6, letterSpacing: 2 }}>UPLOADED TO PLATFORM</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {uploadedFiles.map(function(u) {
                   return (
-                    <div key={u.id} style={{ background: 'rgba(26,21,16,.7)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div key={u.id} style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
                       <div style={{ fontSize: 18, flexShrink: 0 }}>{u.type && u.type.startsWith('video/') ? '🎬' : '🖼'}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.name}</div>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{fmtBytes(u.size)}</div>
+                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.name}</div>
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{fmtBytes(u.size)}</div>
                       </div>
                       <button
                         onClick={function() { try { navigator.clipboard.writeText(u.url); } catch(e2) {} addToast && addToast('URL copied!', 'success'); }}
-                        style={{ background: 'transparent', border: '1px solid rgba(201,168,76,.3)', borderRadius: 5, padding: '3px 8px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', flexShrink: 0 }}>
+                        style={{ background: 'transparent', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 5, padding: '3px 8px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', flexShrink: 0 }}>
                         COPY URL
                       </button>
                       <button
                         onClick={function() { setUploadedFiles(function(prev) { var next = prev.filter(function(x) { return x.id !== u.id; }); try { localStorage.setItem('sw_uploaded_files', JSON.stringify(next)); } catch(e2) {} return next; }); }}
-                        style={{ background: 'transparent', border: 'none', color: '#8A7A62', fontSize: 12, cursor: 'pointer', flexShrink: 0, padding: '0 4px' }}>✕</button>
+                        style={{ background: 'transparent', border: 'none', color: 'var(--muted)', fontSize: 12, cursor: 'pointer', flexShrink: 0, padding: '0 4px' }}>✕</button>
                     </div>
                   );
                 })}

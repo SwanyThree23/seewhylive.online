@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 var CUSTOM_DEST_TEMPLATE = { name: '', url: '', key: '' };
 
 var PLATFORMS = [
-  { id: 'seewhy',   name: 'SeeWhy LIVE', color: '#C9A84C', icon: '📡', rtmp: 'rtmp://seewhylive.online:1935/live',                          locked: true  },
+  { id: 'seewhy',   name: 'SeeWhy LIVE', color: 'var(--gold-ink)', icon: '📡', rtmp: 'rtmp://seewhylive.online:1935/live',                          locked: true  },
   { id: 'youtube',  name: 'YouTube',     color: '#FF0000', icon: '▶',  rtmp: 'rtmp://a.rtmp.youtube.com/live2',                        locked: false },
   { id: 'twitch',   name: 'Twitch',      color: '#9146FF', icon: '⬡',  rtmp: 'rtmp://live.twitch.tv/app',                              locked: false },
   { id: 'facebook', name: 'Facebook',    color: '#1877F2', icon: 'f',  rtmp: 'rtmps://live-api-s.facebook.com:443/rtmp',              locked: false },
@@ -250,14 +250,14 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
       {/* Header stats */}
       <div style={{ display: 'flex', gap: '8px' }}>
         {[
-          [enabledCount, 'ENABLED', '#C9A84C'],
+          [enabledCount, 'ENABLED', 'var(--gold)'],
           [liveCount,    'LIVE',    '#FF1A3C'],
-          [totalDests, 'TOTAL', '#8A7A62'],
+          [totalDests, 'TOTAL', 'var(--muted)'],
         ].map(function(s) {
           return (
-            <div key={s[1]} style={{ flex: 1, background: s[2] + '12', border: '1px solid ' + s[2] + '33', borderRadius: 8, padding: '8px', textAlign: 'center' }}>
+            <div key={s[1]} style={{ flex: 1, background: 'color-mix(in srgb,' + s[2] + ' 7%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + s[2] + ' 20%,transparent)', borderRadius: 8, padding: '8px', textAlign: 'center' }}>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: s[2], lineHeight: 1 }}>{s[0]}</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1 }}>{s[1]}</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1 }}>{s[1]}</div>
             </div>
           );
         })}
@@ -268,7 +268,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
         <button
           onClick={startFanout}
           disabled={fanoutActive}
-          style={{ flex: 1, padding: '10px', background: fanoutActive ? 'rgba(128,0,32,.3)' : 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: fanoutActive ? 'not-allowed' : 'pointer', opacity: fanoutActive ? 0.5 : 1 }}>
+          style={{ flex: 1, padding: '10px', background: fanoutActive ? 'rgba(128,0,32,.3)' : 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: fanoutActive ? 'not-allowed' : 'pointer', opacity: fanoutActive ? 0.5 : 1 }}>
           🔴 START FANOUT
         </button>
         <button
@@ -290,7 +290,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
             {formatUptime(uptimeSec)}
           </div>
           {fanoutStatus.dest_count > 0 && (
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', flexShrink: 0 }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', flexShrink: 0 }}>
               {fanoutStatus.dest_count + ' DEST'}
             </div>
           )}
@@ -302,31 +302,31 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
         <button
           onClick={pingServer}
           disabled={pingingServer}
-          style={{ background: pingingServer ? 'rgba(201,168,76,.1)' : 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,' + (pingingServer ? '.25' : '.45') + ')', borderRadius: 8, padding: '7px 12px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: pingingServer ? 'not-allowed' : 'pointer', opacity: pingingServer ? 0.7 : 1, flexShrink: 0 }}>
+          style={{ background: pingingServer ? 'rgba(var(--gold-rgb),.1)' : 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),' + (pingingServer ? '.25' : '.45') + ')', borderRadius: 8, padding: '7px 12px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: pingingServer ? 'not-allowed' : 'pointer', opacity: pingingServer ? 0.7 : 1, flexShrink: 0 }}>
           {pingingServer ? '⟳ PINGING...' : '📡 PING SERVER'}
         </button>
         {pingMs !== null && (
-          <div style={{ background: pingMs < 150 ? 'rgba(201,168,76,.12)' : 'rgba(255,107,0,.12)', border: '1px solid ' + (pingMs < 150 ? 'rgba(201,168,76,.4)' : 'rgba(255,107,0,.4)'), borderRadius: 6, padding: '4px 10px', fontFamily: "'DM Mono',monospace", fontSize: 10, color: pingMs < 150 ? '#C9A84C' : '#D4854A', flexShrink: 0 }}>
+          <div style={{ background: pingMs < 150 ? 'rgba(var(--gold-rgb),.12)' : 'rgba(255,107,0,.12)', border: '1px solid ' + (pingMs < 150 ? 'rgba(var(--gold-rgb),.4)' : 'rgba(255,107,0,.4)'), borderRadius: 6, padding: '4px 10px', fontFamily: "'DM Mono',monospace", fontSize: 10, color: pingMs < 150 ? 'var(--gold)' : '#D4854A', flexShrink: 0 }}>
             {'● ' + pingMs + 'ms'}
           </div>
         )}
         {lastPinged && (
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', flexShrink: 0 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', flexShrink: 0 }}>
             {lastPinged}
           </div>
         )}
         <button
           onClick={copyRtmpUrl}
-          style={{ marginLeft: 'auto', background: copiedRtmp ? 'rgba(201,168,76,.2)' : 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,' + (copiedRtmp ? '.6' : '.3') + ')', borderRadius: 8, padding: '7px 12px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0 }}>
+          style={{ marginLeft: 'auto', background: copiedRtmp ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),' + (copiedRtmp ? '.6' : '.3') + ')', borderRadius: 8, padding: '7px 12px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0 }}>
           {copiedRtmp ? '✓ COPIED' : '📋 COPY RTMP URL'}
         </button>
       </div>
 
       {/* Ingest URL / stream key card */}
       {ingestInfo && (
-        <div style={{ background: 'rgba(201,168,76,.05)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 10, padding: '12px 14px' }}>
+        <div style={{ background: 'rgba(var(--gold-rgb),.05)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '12px 14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2 }}>INGEST SETUP</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>INGEST SETUP</div>
             <button
               onClick={rotateKey}
               disabled={rotatingKey}
@@ -335,33 +335,33 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
             </button>
           </div>
           <div style={{ marginBottom: 8 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginBottom: 4 }}>SERVER (OBS → Custom)</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 4 }}>SERVER (OBS → Custom)</div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', background: 'rgba(14,12,9,.8)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 6, padding: '6px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 6, padding: '6px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {ingestInfo.obs_server || ingestInfo.ingest_url}
               </div>
               <button
                 onClick={function() { if (navigator.clipboard) { navigator.clipboard.writeText(ingestInfo.obs_server || ingestInfo.ingest_url).catch(function() {}); } addToast('Server URL copied', 'success'); }}
-                style={{ background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '5px 10px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
+                style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 10px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
                 📋
               </button>
             </div>
           </div>
           <div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginBottom: 4 }}>STREAM KEY</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 4 }}>STREAM KEY</div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 9, color: keyRevealed ? '#C9A84C' : '#555', background: 'rgba(14,12,9,.8)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 6, padding: '6px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: keyRevealed ? 1 : 2 }}>
+              <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 9, color: keyRevealed ? 'var(--gold)' : '#555', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 6, padding: '6px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: keyRevealed ? 1 : 2 }}>
                 {keyRevealed ? (ingestInfo.obs_stream_key || ingestInfo.stream_key) : '••••••••••••••••'}
               </div>
               <button
                 onClick={function() { setKeyRevealed(function(v) { return !v; }); }}
-                style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 6, padding: '5px 10px', color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
+                style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 6, padding: '5px 10px', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
                 {keyRevealed ? '🙈' : '👁'}
               </button>
               {keyRevealed && (
                 <button
                   onClick={function() { if (navigator.clipboard) { navigator.clipboard.writeText(ingestInfo.obs_stream_key || ingestInfo.stream_key).catch(function() {}); } addToast('Stream key copied', 'success'); }}
-                  style={{ background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '5px 10px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
+                  style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 10px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
                   📋
                 </button>
               )}
@@ -375,23 +375,23 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
         var isOn   = Boolean(enabled[p.id]);
 
         return (
-          <div key={p.id} style={{ background: isOn ? p.color + '0a' : 'rgba(26,21,16,.5)', border: '1px solid ' + (isOn ? p.color + '44' : 'rgba(26,21,16,1)'), borderRadius: 10, padding: '10px 12px' }}>
+          <div key={p.id} style={{ background: isOn ? 'color-mix(in srgb,' + p.color + ' 4%,transparent)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (isOn ? 'color-mix(in srgb,' + p.color + ' 27%,transparent)' : 'rgba(var(--surf-rgb),1)'), borderRadius: 10, padding: '10px 12px' }}>
             {/* Top row */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <div style={{ width: 28, height: 28, borderRadius: 6, background: p.color + '22', border: '1px solid ' + p.color + '44', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, flexShrink: 0, color: p.color }}>
+              <div style={{ width: 28, height: 28, borderRadius: 6, background: 'color-mix(in srgb,' + p.color + ' 13%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + p.color + ' 27%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, flexShrink: 0, color: p.color }}>
                 {p.icon}
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isOn ? '#F0E8D4' : '#8A7A62' }}>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isOn ? 'var(--text)' : 'var(--muted)' }}>
                   {p.name}
-                  {p.locked && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', marginLeft: 4 }}>PRIMARY</span>}
+                  {p.locked && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', marginLeft: 4 }}>PRIMARY</span>}
                 </div>
               </div>
               {/* Toggle */}
               <div
                 onClick={function() { toggle(p.id); }}
-                style={{ width: 32, height: 18, borderRadius: 999, background: isOn ? '#800020' : '#3D3020', position: 'relative', cursor: p.locked ? 'not-allowed' : 'pointer', transition: 'background .2s', flexShrink: 0, boxShadow: isOn ? '0 0 10px #FF1A3C44' : 'none' }}>
-                <div style={{ position: 'absolute', top: 3, left: isOn ? 16 : 3, width: 12, height: 12, borderRadius: '50%', background: isOn ? '#C9A84C' : '#8A7A62', transition: 'left .18s' }} />
+                style={{ width: 32, height: 18, borderRadius: 999, background: isOn ? '#800020' : 'var(--dim)', position: 'relative', cursor: p.locked ? 'not-allowed' : 'pointer', transition: 'background .2s', flexShrink: 0, boxShadow: isOn ? '0 0 10px #FF1A3C44' : 'none' }}>
+                <div style={{ position: 'absolute', top: 3, left: isOn ? 16 : 3, width: 12, height: 12, borderRadius: '50%', background: isOn ? 'var(--gold)' : 'var(--muted)', transition: 'left .18s' }} />
               </div>
             </div>
 
@@ -403,16 +403,16 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
                   value={keys[p.id] || ''}
                   onChange={function(e) { setKeys(function(prev) { return Object.assign({}, prev, { [p.id]: e.target.value }); }); }}
                   placeholder="Stream key..."
-                  style={{ flex: 1, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 6, padding: '5px 8px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
+                  style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '5px 8px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
                 />
                 <button
                   onClick={function() { setRevealed(function(prev) { return Object.assign({}, prev, { [p.id]: !prev[p.id] }); }); }}
-                  style={{ background: 'rgba(255,255,255,.05)', border: '1px solid #3D3020', borderRadius: 6, padding: '4px 8px', color: '#8A7A62', fontSize: 10, cursor: 'pointer' }}>
+                  style={{ background: 'rgba(var(--ink-rgb),.05)', border: '1px solid var(--dim)', borderRadius: 6, padding: '4px 8px', color: 'var(--muted)', fontSize: 10, cursor: 'pointer' }}>
                   {revealed[p.id] ? '🙈' : '👁'}
                 </button>
                 <button
                   onClick={function() { testConnection(p); }}
-                  style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '4px 8px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
+                  style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '4px 8px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
                   TEST
                 </button>
               </div>
@@ -431,14 +431,14 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
         var isOn    = Boolean(customEnabled[cid]);
         var stableKey = dest.id || cid;
         return (
-          <div key={stableKey} style={{ background: isOn ? 'rgba(212,133,74,.06)' : 'rgba(26,21,16,.5)', border: '1px solid ' + (isOn ? 'rgba(212,133,74,.4)' : 'rgba(26,21,16,1)'), borderRadius: 10, padding: '10px 12px' }}>
+          <div key={stableKey} style={{ background: isOn ? 'rgba(212,133,74,.06)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (isOn ? 'rgba(212,133,74,.4)' : 'rgba(var(--surf-rgb),1)'), borderRadius: 10, padding: '10px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <div style={{ width: 28, height: 28, borderRadius: 6, background: 'rgba(212,133,74,.15)', border: '1px solid rgba(212,133,74,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, flexShrink: 0, color: '#C9A84C' }}>
+              <div style={{ width: 28, height: 28, borderRadius: 6, background: 'rgba(212,133,74,.15)', border: '1px solid rgba(212,133,74,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, flexShrink: 0, color: 'var(--gold)' }}>
                 📡
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isOn ? '#F0E8D4' : '#8A7A62', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{dest.name}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{dest.url}</div>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isOn ? 'var(--text)' : 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{dest.name}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{dest.url}</div>
               </div>
               <div
                 onClick={function() {
@@ -448,8 +448,8 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
                     return next;
                   });
                 }}
-                style={{ width: 32, height: 18, borderRadius: 999, background: isOn ? '#800020' : '#3D3020', position: 'relative', cursor: 'pointer', transition: 'background .2s', flexShrink: 0, boxShadow: isOn ? '0 0 10px #FF1A3C44' : 'none' }}>
-                <div style={{ position: 'absolute', top: 3, left: isOn ? 16 : 3, width: 12, height: 12, borderRadius: '50%', background: isOn ? '#C9A84C' : '#8A7A62', transition: 'left .18s' }} />
+                style={{ width: 32, height: 18, borderRadius: 999, background: isOn ? '#800020' : 'var(--dim)', position: 'relative', cursor: 'pointer', transition: 'background .2s', flexShrink: 0, boxShadow: isOn ? '0 0 10px #FF1A3C44' : 'none' }}>
+                <div style={{ position: 'absolute', top: 3, left: isOn ? 16 : 3, width: 12, height: 12, borderRadius: '50%', background: isOn ? 'var(--gold)' : 'var(--muted)', transition: 'left .18s' }} />
               </div>
               <button
                 onClick={function() {
@@ -471,11 +471,11 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
                   });
                 }}
                 placeholder="Stream key..."
-                style={{ flex: 1, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 6, padding: '5px 8px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
+                style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '5px 8px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
               />
               <button
                 onClick={function() { setCustomRevealed(function(prev) { return Object.assign({}, prev, { [cid]: !prev[cid] }); }); }}
-                style={{ background: 'rgba(255,255,255,.05)', border: '1px solid #3D3020', borderRadius: 6, padding: '4px 8px', color: '#8A7A62', fontSize: 10, cursor: 'pointer' }}>
+                style={{ background: 'rgba(var(--ink-rgb),.05)', border: '1px solid var(--dim)', borderRadius: 6, padding: '4px 8px', color: 'var(--muted)', fontSize: 10, cursor: 'pointer' }}>
                 {customRevealed[cid] ? '🙈' : '👁'}
               </button>
               <button
@@ -483,12 +483,12 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
                   if (!dest.key) { addToast('Enter a stream key for ' + dest.name, 'error'); return; }
                   addToast(dest.name + ' key saved — will connect when fanout starts', 'success');
                 }}
-                style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '4px 8px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
+                style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '4px 8px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
                 TEST
               </button>
             </div>
             {fanoutActive && isOn && (
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C' }}>● LIVE</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)' }}>● LIVE</div>
             )}
           </div>
         );
@@ -498,40 +498,40 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
       <div>
         <button
           onClick={function() { setShowAddCustom(function(v) { return !v; }); }}
-          style={{ width: '100%', padding: '9px', background: showAddCustom ? 'rgba(212,133,74,.12)' : 'rgba(26,21,16,.7)', border: '1px dashed ' + (showAddCustom ? 'rgba(212,133,74,.5)' : 'rgba(212,133,74,.25)'), borderRadius: 8, color: showAddCustom ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
+          style={{ width: '100%', padding: '9px', background: showAddCustom ? 'rgba(212,133,74,.12)' : 'rgba(var(--surf-rgb),.7)', border: '1px dashed ' + (showAddCustom ? 'rgba(212,133,74,.5)' : 'rgba(212,133,74,.25)'), borderRadius: 8, color: showAddCustom ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
           {showAddCustom ? '✕ CANCEL' : '+ ADD CUSTOM RTMP'}
         </button>
 
         {showAddCustom && (
           <div style={{ marginTop: 8, background: 'rgba(212,133,74,.05)', border: '1px solid rgba(212,133,74,.2)', borderRadius: 10, padding: '12px' }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: '#C9A84C', letterSpacing: 2, marginBottom: 10 }}>CUSTOM RTMP DESTINATION</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>CUSTOM RTMP DESTINATION</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginBottom: 3 }}>NAME</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 3 }}>NAME</div>
                 <input
                   value={newCustom.name}
                   onChange={function(e) { setNewCustom(function(prev) { return Object.assign({}, prev, { name: e.target.value }); }); }}
                   placeholder="My RTMP Server"
-                  style={{ width: '100%', background: '#07050A', border: '1px solid #3D3020', borderRadius: 6, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13 }}
+                  style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13 }}
                 />
               </div>
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginBottom: 3 }}>RTMP URL</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 3 }}>RTMP URL</div>
                 <input
                   value={newCustom.url}
                   onChange={function(e) { setNewCustom(function(prev) { return Object.assign({}, prev, { url: e.target.value }); }); }}
                   placeholder="rtmp://your-server.com/live"
-                  style={{ width: '100%', background: '#07050A', border: '1px solid #3D3020', borderRadius: 6, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
+                  style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
                 />
               </div>
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginBottom: 3 }}>STREAM KEY</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 3 }}>STREAM KEY</div>
                 <input
                   type="password"
                   value={newCustom.key}
                   onChange={function(e) { setNewCustom(function(prev) { return Object.assign({}, prev, { key: e.target.value }); }); }}
                   placeholder="your-stream-key"
-                  style={{ width: '100%', background: '#07050A', border: '1px solid #3D3020', borderRadius: 6, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
+                  style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
                 />
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -546,12 +546,12 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
                     setShowAddCustom(false);
                     addToast('Custom RTMP destination added', 'success');
                   }}
-                  style={{ flex: 2, padding: '8px', background: 'rgba(212,133,74,.15)', border: '1px solid rgba(212,133,74,.4)', borderRadius: 7, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                  style={{ flex: 2, padding: '8px', background: 'rgba(212,133,74,.15)', border: '1px solid rgba(212,133,74,.4)', borderRadius: 7, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                   ✓ ADD DESTINATION
                 </button>
                 <button
                   onClick={function() { setShowAddCustom(false); setNewCustom({ name: '', url: '', key: '' }); }}
-                  style={{ flex: 1, padding: '8px', background: 'transparent', border: '1px solid #3D3020', borderRadius: 7, color: '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                  style={{ flex: 1, padding: '8px', background: 'transparent', border: '1px solid var(--dim)', borderRadius: 7, color: 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                   CANCEL
                 </button>
               </div>

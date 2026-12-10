@@ -62,8 +62,8 @@ export default function Ticker(props) {
       left: 0,
       right: 0,
       height: 28,
-      background: 'rgba(14,12,9,.96)',
-      borderTop: '1px solid rgba(201,168,76,.2)',
+      background: 'rgba(var(--bg-rgb),.96)',
+      borderTop: '1px solid rgba(var(--gold-rgb),.2)',
       zIndex: 300,
       overflow: 'hidden',
       display: 'flex',
@@ -74,7 +74,7 @@ export default function Ticker(props) {
         <span style={{
           flexShrink: 0,
           background: '#800020',
-          color: '#F0E8D4',
+          color: 'var(--text)',
           padding: '2px 8px',
           fontSize: 10,
           fontFamily: "'Bebas Neue',sans-serif",
@@ -105,7 +105,7 @@ export default function Ticker(props) {
             transform: 'translateY(-50%)',
             fontFamily: "'Barlow Condensed',sans-serif",
             fontSize: 11,
-            color: '#8A7A62',
+            color: 'var(--muted)',
             letterSpacing: '0.08em',
             willChange: 'transform',
           }}

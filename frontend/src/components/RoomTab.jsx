@@ -17,8 +17,8 @@ var LAYOUTS = [
 ];
 
 function RolePill({ role }) {
-  var colors = { host: '#C9A84C', cohost: '#D4854A', guest: '#C9A84C', viewer: 'rgba(138,122,98,.5)' };
-  var bg     = { host: 'rgba(201,168,76,.18)', cohost: 'rgba(212,133,74,.15)', guest: 'rgba(201,168,76,.12)', viewer: 'rgba(61,48,32,.6)' };
+  var colors = { host: 'var(--gold)', cohost: '#D4854A', guest: 'var(--gold)', viewer: 'rgba(138,122,98,.5)' };
+  var bg     = { host: 'rgba(var(--gold-rgb),.18)', cohost: 'rgba(212,133,74,.15)', guest: 'rgba(var(--gold-rgb),.12)', viewer: 'rgba(61,48,32,.6)' };
   var r      = role || 'viewer';
   return (
     <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1, textTransform: 'uppercase', padding: '2px 5px', borderRadius: 3, background: bg[r] || bg.viewer, color: colors[r] || colors.viewer, flexShrink: 0 }}>
@@ -29,10 +29,10 @@ function RolePill({ role }) {
 
 function LowerThird({ name, role, isMuted, isCamOff, isLive }) {
   return (
-    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '20px 10px 8px', background: 'linear-gradient(transparent,rgba(14,12,9,.85))', zIndex: 20, pointerEvents: 'none' }}>
+    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '20px 10px 8px', background: 'linear-gradient(transparent,rgba(var(--bg-rgb),.85))', zIndex: 20, pointerEvents: 'none' }}>
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: '#F0E8D4', letterSpacing: 1, textShadow: '0 1px 6px rgba(0,0,0,.8)', lineHeight: 1.1 }}>{name}</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--text)', letterSpacing: 1, textShadow: '0 1px 6px rgba(0,0,0,.8)', lineHeight: 1.1 }}>{name}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
             <RolePill role={role} />
             {isMuted   && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF6B81', background: 'rgba(255,26,60,.18)', padding: '1px 4px', borderRadius: 3 }}>🔇</span>}
@@ -49,8 +49,8 @@ function OverlayBanner({ banner }) {
   if (!banner || !banner.visible || !banner.text) return null;
   var isTop = banner.position === 'top';
   return (
-    <div style={{ position: 'absolute', [isTop ? 'top' : 'bottom']: 0, left: 0, right: 0, zIndex: 30, pointerEvents: 'none', padding: isTop ? '10px 16px 20px' : '20px 16px 10px', background: isTop ? 'linear-gradient(rgba(14,12,9,.85),transparent)' : 'linear-gradient(transparent,rgba(14,12,9,.85))' }}>
-      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: banner.color || '#C9A84C', letterSpacing: 4, textShadow: '0 2px 10px rgba(0,0,0,.9)', textAlign: 'center' }}>
+    <div style={{ position: 'absolute', [isTop ? 'top' : 'bottom']: 0, left: 0, right: 0, zIndex: 30, pointerEvents: 'none', padding: isTop ? '10px 16px 20px' : '20px 16px 10px', background: isTop ? 'linear-gradient(rgba(var(--bg-rgb),.85),transparent)' : 'linear-gradient(transparent,rgba(var(--bg-rgb),.85))' }}>
+      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: banner.color || 'var(--gold)', letterSpacing: 4, textShadow: '0 2px 10px rgba(0,0,0,.9)', textAlign: 'center' }}>
         {banner.text}
       </div>
     </div>
@@ -73,9 +73,9 @@ function OverlayCountdown({ countdown }) {
   var s   = rem % 60;
   var str = (h > 0 ? String(h).padStart(2, '0') + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   return (
-    <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', zIndex: 35, pointerEvents: 'none', textAlign: 'center', background: 'rgba(14,12,9,.75)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 12, padding: '14px 24px', backdropFilter: 'blur(8px)' }}>
-      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 3, marginBottom: 4 }}>{countdown.label || 'STARTING SOON'}</div>
-      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: '#C9A84C', letterSpacing: 6, lineHeight: 1 }}>{str}</div>
+    <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', zIndex: 35, pointerEvents: 'none', textAlign: 'center', background: 'rgba(var(--bg-rgb),.75)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 12, padding: '14px 24px', backdropFilter: 'blur(8px)' }}>
+      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 3, marginBottom: 4 }}>{countdown.label || 'STARTING SOON'}</div>
+      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: 'var(--gold-ink)', letterSpacing: 6, lineHeight: 1 }}>{str}</div>
     </div>
   );
 }
@@ -84,18 +84,18 @@ function OverlayScoreBug({ scoreBug }) {
   if (!scoreBug || !scoreBug.visible) return null;
   return (
     <div style={{ position: 'absolute', bottom: 12, right: 12, zIndex: 30, pointerEvents: 'none' }}>
-      <div style={{ display: 'flex', alignItems: 'stretch', background: 'rgba(10,7,18,.88)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 6, overflow: 'hidden', backdropFilter: 'blur(4px)' }}>
-        <div style={{ padding: '5px 10px', textAlign: 'center', borderRight: '1px solid rgba(201,168,76,.2)' }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: '#F0E8D4', letterSpacing: 2 }}>{scoreBug.team1.name || 'TEAM 1'}</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: '#C9A84C', lineHeight: 1 }}>{scoreBug.team1.score}</div>
+      <div style={{ display: 'flex', alignItems: 'stretch', background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, overflow: 'hidden', backdropFilter: 'blur(4px)' }}>
+        <div style={{ padding: '5px 10px', textAlign: 'center', borderRight: '1px solid rgba(var(--gold-rgb),.2)' }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 2 }}>{scoreBug.team1.name || 'TEAM 1'}</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: 'var(--gold-ink)', lineHeight: 1 }}>{scoreBug.team1.score}</div>
         </div>
         <div style={{ padding: '5px 8px', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#8A7A62', letterSpacing: 1 }}>{scoreBug.label || ''}</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--muted)', letterSpacing: 1 }}>{scoreBug.label || ''}</div>
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, fontSize: 10, color: '#FF6B81' }}>VS</div>
         </div>
-        <div style={{ padding: '5px 10px', textAlign: 'center', borderLeft: '1px solid rgba(201,168,76,.2)' }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: '#F0E8D4', letterSpacing: 2 }}>{scoreBug.team2.name || 'TEAM 2'}</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: '#C9A84C', lineHeight: 1 }}>{scoreBug.team2.score}</div>
+        <div style={{ padding: '5px 10px', textAlign: 'center', borderLeft: '1px solid rgba(var(--gold-rgb),.2)' }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 2 }}>{scoreBug.team2.name || 'TEAM 2'}</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: 'var(--gold-ink)', lineHeight: 1 }}>{scoreBug.team2.score}</div>
         </div>
       </div>
     </div>
@@ -107,10 +107,10 @@ function OverlayCustomLT({ lowerThirds, guestId }) {
   var lt = lowerThirds[guestId];
   if (!lt || !lt.visible) return null;
   return (
-    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 25, pointerEvents: 'none', padding: '24px 10px 8px', background: 'linear-gradient(transparent,rgba(14,12,9,.9))' }}>
-      <div style={{ borderLeft: '3px solid #C9A84C', paddingLeft: 7 }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#F0E8D4', letterSpacing: 2, lineHeight: 1, textShadow: '0 2px 8px rgba(0,0,0,.9)' }}>{lt.name}</div>
-        {lt.title && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', marginTop: 2, letterSpacing: 1 }}>{lt.title}</div>}
+    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 25, pointerEvents: 'none', padding: '24px 10px 8px', background: 'linear-gradient(transparent,rgba(var(--bg-rgb),.9))' }}>
+      <div style={{ borderLeft: '3px solid var(--gold)', paddingLeft: 7 }}>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 2, lineHeight: 1, textShadow: '0 2px 8px rgba(0,0,0,.9)' }}>{lt.name}</div>
+        {lt.title && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', marginTop: 2, letterSpacing: 1 }}>{lt.title}</div>}
       </div>
     </div>
   );
@@ -129,9 +129,9 @@ var LANG_NAMES = {
 var PICKER_LANGS = ['EN','ES','PT','FR','DE','JA','ZH','KO','AR','RU','HI','IT'];
 
 var SC_TIERS = [
-  { amount: 100,  label: '$1',  color: '#C9A84C', bg: 'rgba(201,168,76,.18)'  },
-  { amount: 200,  label: '$2',  color: '#C9A84C', bg: 'rgba(201,168,76,.18)'   },
-  { amount: 500,  label: '$5',  color: '#C9A84C', bg: 'rgba(201,168,76,.22)'  },
+  { amount: 100,  label: '$1',  color: 'var(--gold-ink)', bg: 'rgba(var(--gold-rgb),.18)'  },
+  { amount: 200,  label: '$2',  color: 'var(--gold-ink)', bg: 'rgba(var(--gold-rgb),.18)'   },
+  { amount: 500,  label: '$5',  color: 'var(--gold-ink)', bg: 'rgba(var(--gold-rgb),.22)'  },
   { amount: 1000, label: '$10', color: '#FF8C42', bg: 'rgba(255,140,66,.22)'  },
   { amount: 2000, label: '$20', color: '#FF1A3C', bg: 'rgba(255,26,60,.22)'   },
   { amount: 5000, label: '$50', color: '#800020', bg: 'rgba(128,0,32,.22)'   },
@@ -139,7 +139,7 @@ var SC_TIERS = [
 var REACT_EMOJIS = ['🔥', '❤️', '💯', '😂', '🎯', '💎'];
 
 var GO_LIVE_PLATFORMS = [
-  { id: 'seewhy',   name: 'SeeWhy LIVE', color: '#C9A84C', icon: '📡', locked: true  },
+  { id: 'seewhy',   name: 'SeeWhy LIVE', color: 'var(--gold-ink)', icon: '📡', locked: true  },
   { id: 'youtube',  name: 'YouTube',     color: '#FF0000', icon: '▶',  locked: false },
   { id: 'twitch',   name: 'Twitch',      color: '#9146FF', icon: '⬡',  locked: false },
   { id: 'facebook', name: 'Facebook',    color: '#1877F2', icon: 'f',  locked: false },
@@ -724,26 +724,26 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       return Object.assign({}, base, {
         background: 'linear-gradient(135deg,#800020,#C01838)',
         borderColor: '#C01838',
-        color: '#C9A84C',
+        color: '#F3D27A',
       });
     }
     if (variant === 'active') {
       return Object.assign({}, base, {
-        background: 'rgba(201,168,76,.08)',
-        borderColor: 'rgba(201,168,76,.28)',
-        color: '#C9A84C',
+        background: 'rgba(var(--gold-rgb),.08)',
+        borderColor: 'rgba(var(--gold-rgb),.28)',
+        color: 'var(--gold-ink)',
       });
     }
     // default / inactive
     return Object.assign({}, base, {
-      background: 'rgba(26,21,16,.7)',
-      borderColor: '#3D3020',
-      color: '#8A7A62',
+      background: 'rgba(var(--surf-rgb),.7)',
+      borderColor: 'var(--dim)',
+      color: 'var(--muted)',
     });
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#0E0C09', overflow: 'hidden', fontFamily: "'Barlow Condensed',sans-serif" }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--bg)', overflow: 'hidden', fontFamily: "'Barlow Condensed',sans-serif" }}>
       {showConfig && <MediaConfigPanel onClose={function() { setShowConfig(false); }} onApply={handleMediaApply} addToast={addToast} />}
 
       {/* Broadcast bar */}
@@ -759,45 +759,45 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}>
 
         {/* Stage toolbar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', background: 'rgba(10,7,18,.9)', borderBottom: '1px solid #3D3020', flexShrink: 0, overflowX: 'auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', background: 'rgba(var(--bg-rgb),.9)', borderBottom: '1px solid var(--dim)', flexShrink: 0, overflowX: 'auto' }}>
           {LAYOUTS.map(function(l) {
             var isActive = stageLayout === l.id;
             return (
               <button key={l.id}
                 onClick={function() { setStageLayout(l.id); }}
-                style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, padding: '4px 8px', background: isActive ? 'rgba(201,168,76,.12)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (isActive ? 'rgba(201,168,76,.4)' : '#3D3020'), borderRadius: 4, color: isActive ? '#C9A84C' : '#8A7A62', cursor: 'pointer', flexShrink: 0, letterSpacing: 1 }}>
+                style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, padding: '4px 8px', background: isActive ? 'rgba(var(--gold-rgb),.12)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (isActive ? 'rgba(var(--gold-rgb),.4)' : 'var(--dim)'), borderRadius: 4, color: isActive ? 'var(--gold)' : 'var(--muted)', cursor: 'pointer', flexShrink: 0, letterSpacing: 1 }}>
                 {l.label}
               </button>
             );
           })}
           <button
             onClick={function() { setShowGuests(function(v) { return !v; }); }}
-            style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, padding: '4px 8px', background: showGuests ? 'rgba(201,168,76,.12)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (showGuests ? 'rgba(201,168,76,.35)' : '#3D3020'), borderRadius: 4, color: showGuests ? '#C9A84C' : '#8A7A62', cursor: 'pointer', flexShrink: 0 }}>
+            style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, padding: '4px 8px', background: showGuests ? 'rgba(var(--gold-rgb),.12)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (showGuests ? 'rgba(var(--gold-rgb),.35)' : 'var(--dim)'), borderRadius: 4, color: showGuests ? 'var(--gold)' : 'var(--muted)', cursor: 'pointer', flexShrink: 0 }}>
             👥 {guests.length}
           </button>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1, marginLeft: 'auto', flexShrink: 0 }}>{allParticipants.length}/{MAX_STAGE} CONNECTED</span>
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1, marginLeft: 'auto', flexShrink: 0 }}>{allParticipants.length}/{MAX_STAGE} CONNECTED</span>
         </div>
 
         {/* GUESTS LIST MODE */}
         {showGuests && (
           <div style={{ flex: 1, overflowY: 'auto', padding: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {guests.length === 0 && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', textAlign: 'center', padding: 20 }}>No viewers online</div>}
+            {guests.length === 0 && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', textAlign: 'center', padding: 20 }}>No viewers online</div>}
             {guests.map(function(g) {
               var gid   = g.guestId ? g.guestId : g.userId;
               var onStage = stageGuests.indexOf(gid) >= 0;
               return (
-                <div key={gid} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', background: 'rgba(26,21,16,.7)', border: '1px solid ' + (onStage ? 'rgba(201,168,76,.25)' : '#3D3020'), borderRadius: 8 }}>
+                <div key={gid} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', background: 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (onStage ? 'rgba(var(--gold-rgb),.25)' : 'var(--dim)'), borderRadius: 8 }}>
                   <div style={{ flexShrink: 0 }}>
                     <AvatarPortrait username={g.username || gid} size={30} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.username || gid}</div>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.username || gid}</div>
                     <RolePill role={g.role || 'viewer'} />
                   </div>
-                  {onStage && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C' }}>ON STAGE</span>}
+                  {onStage && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)' }}>ON STAGE</span>}
                   {(role === 'host' || role === 'cohost') && !onStage && (
                     <button onClick={function() { inviteToStage({ guestId: gid, username: g.username || gid }); }}
-                      style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.28)', borderRadius: 6, padding: '4px 8px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', flexShrink: 0 }}>
+                      style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.28)', borderRadius: 6, padding: '4px 8px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', flexShrink: 0 }}>
                       + STAGE
                     </button>
                   )}
@@ -816,7 +816,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                         </button>
                       ) : (
                         <button onClick={function() { promoteGuest(gid, 'viewer'); }}
-                          style={{ background: 'rgba(138,122,98,.1)', border: '1px solid rgba(138,122,98,.3)', borderRadius: 6, padding: '4px 7px', color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: 0.5 }}>
+                          style={{ background: 'rgba(138,122,98,.1)', border: '1px solid rgba(138,122,98,.3)', borderRadius: 6, padding: '4px 7px', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: 0.5 }}>
                           UNMOD
                         </button>
                       ))}
@@ -834,7 +834,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
 
         {/* SOLO layout */}
         {!showGuests && stageLayout === 'solo' && (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative', background: '#0E0C09' }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative', background: 'var(--bg)' }}>
             {featuredGuest ? (
               <div style={{ width: '100%', height: '100%', position: 'relative' }}>
                 <OctCell
@@ -861,7 +861,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                       var gid = g.guestId ? g.guestId : g.userId;
                       return (
                         <button key={gid} onClick={function() { setFeaturedId(gid); }}
-                          style={{ background: 'rgba(14,12,9,.8)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '3px 8px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
+                          style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '3px 8px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
                           {g.username || gid}
                         </button>
                       );
@@ -870,10 +870,10 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                 )}
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#8A7A62' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--muted)' }}>
                 <div style={{ fontSize: 36 }}>🎙</div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'rgba(201,168,76,.4)', letterSpacing: 3 }}>NO SIGNAL</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>Waiting for camera...</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'rgba(var(--gold-rgb),.4)', letterSpacing: 3 }}>NO SIGNAL</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>Waiting for camera...</div>
               </div>
             )}
           </div>
@@ -882,7 +882,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
         {/* PANEL layout */}
         <style dangerouslySetInnerHTML={{ __html: '@keyframes panelReactFloat { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: 1; transform: translateY(-10px) scale(1); } 100% { transform: translateY(-70px) scale(1); opacity: 0; } }' }} />
         {!showGuests && stageLayout === 'panel' && (
-          <div style={{ flex: 1, display: 'grid', gridTemplateColumns: allGridCols, gap: 2, padding: 2, overflow: 'hidden', background: '#0E0C09', alignContent: 'start' }}>
+          <div style={{ flex: 1, display: 'grid', gridTemplateColumns: allGridCols, gap: 2, padding: 2, overflow: 'hidden', background: 'var(--bg)', alignContent: 'start' }}>
             {allParticipants.map(function(g) {
               var gid  = g.guestId ? g.guestId : (g.userId ? g.userId : 'x');
               var isOwn = gid === userId;
@@ -890,7 +890,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
               return (
                 <div key={gid}
                   onClick={function() { setFeaturedId(gid); }}
-                  style={{ position: 'relative', border: '2px solid ' + (isFeatured ? '#C9A84C' : 'rgba(255,255,255,.07)'), borderRadius: 6, overflow: 'hidden', cursor: 'pointer', aspectRatio: '16/9', background: '#0E0C09' }}>
+                  style={{ position: 'relative', border: '2px solid ' + (isFeatured ? 'var(--gold)' : 'rgba(var(--ink-rgb),.07)'), borderRadius: 6, overflow: 'hidden', cursor: 'pointer', aspectRatio: '16/9', background: 'var(--bg)' }}>
                   <OctCell
                     guest={g}
                     sz={allTileSize}
@@ -930,7 +930,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                   <button
                     onClick={function(e) { e.stopPropagation(); setExpandedId(gid); setStageLayout('expand'); }}
                     title="Expand panel"
-                    style={{ position: 'absolute', top: 5, right: 5, zIndex: 30, background: 'rgba(0,0,0,.6)', border: '1px solid rgba(255,255,255,.2)', borderRadius: 4, width: 20, height: 20, color: '#F0E8D4', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>⛶</button>
+                    style={{ position: 'absolute', top: 5, right: 5, zIndex: 30, background: 'rgba(0,0,0,.6)', border: '1px solid rgba(var(--ink-rgb),.2)', borderRadius: 4, width: 20, height: 20, color: 'var(--text)', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>⛶</button>
                 </div>
               );
             })}
@@ -939,9 +939,9 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
 
         {/* EXPAND layout — Bigo-style: one large cell + thumbnail strip */}
         {!showGuests && stageLayout === 'expand' && (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'row', gap: 2, padding: 2, overflow: 'hidden', background: '#0E0C09' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'row', gap: 2, padding: 2, overflow: 'hidden', background: 'var(--bg)' }}>
             {/* Main large panel */}
-            <div style={{ flex: 1, position: 'relative', borderRadius: 8, overflow: 'hidden', background: '#070510' }}>
+            <div style={{ flex: 1, position: 'relative', borderRadius: 8, overflow: 'hidden', background: 'var(--bg)' }}>
               {(function() {
                 var expId = expandedId || (stagePeers[0] ? (stagePeers[0].guestId || stagePeers[0].userId) : null);
                 var expGuest = null;
@@ -976,11 +976,11 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     {/* Collapse back to panel */}
                     <button
                       onClick={function() { setStageLayout('panel'); setExpandedId(null); }}
-                      style={{ position: 'absolute', top: 10, right: 10, zIndex: 40, background: 'rgba(0,0,0,.75)', border: '1px solid rgba(255,255,255,.25)', borderRadius: 6, padding: '4px 10px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>
+                      style={{ position: 'absolute', top: 10, right: 10, zIndex: 40, background: 'rgba(0,0,0,.75)', border: '1px solid rgba(var(--ink-rgb),.25)', borderRadius: 6, padding: '4px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>
                       ✕ COLLAPSE
                     </button>
                     {/* Expand badge */}
-                    <div style={{ position: 'absolute', top: 10, left: 10, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 4, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', letterSpacing: 1 }}>
+                    <div style={{ position: 'absolute', top: 10, left: 10, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 4, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold)', letterSpacing: 1 }}>
                       ⛶ EXPANDED
                     </div>
                   </div>
@@ -997,7 +997,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                 return (
                   <div key={gid}
                     onClick={function() { setExpandedId(gid); }}
-                    style={{ position: 'relative', flexShrink: 0, height: 78, border: '2px solid ' + (isExpanded ? '#C9A84C' : 'rgba(255,255,255,.07)'), borderRadius: 6, overflow: 'hidden', cursor: 'pointer', background: '#0E0C09' }}>
+                    style={{ position: 'relative', flexShrink: 0, height: 78, border: '2px solid ' + (isExpanded ? 'var(--gold)' : 'rgba(var(--ink-rgb),.07)'), borderRadius: 6, overflow: 'hidden', cursor: 'pointer', background: 'var(--bg)' }}>
                     <OctCell
                       guest={g}
                       sz={114}
@@ -1016,7 +1016,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                       onCamToggle={null}
                     />
                     {isExpanded && (
-                      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'rgba(201,168,76,.25)', padding: '2px 0', textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#C9A84C' }}>EXPANDED</div>
+                      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'rgba(var(--gold-rgb),.25)', padding: '2px 0', textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--gold)' }}>EXPANDED</div>
                     )}
                   </div>
                 );
@@ -1027,8 +1027,8 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
 
         {/* TALK layout */}
         {!showGuests && stageLayout === 'talk' && (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'row', overflow: 'hidden', background: '#0E0C09', gap: 2, padding: 2 }}>
-            <div style={{ flex: 1, position: 'relative', borderRadius: 6, overflow: 'hidden', background: '#0E0C09' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'row', overflow: 'hidden', background: 'var(--bg)', gap: 2, padding: 2 }}>
+            <div style={{ flex: 1, position: 'relative', borderRadius: 6, overflow: 'hidden', background: 'var(--bg)' }}>
               {featuredGuest && (
                 <>
                   <OctCell
@@ -1059,7 +1059,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                 return (
                   <div key={gid}
                     onClick={function() { setFeaturedId(gid); }}
-                    style={{ position: 'relative', borderRadius: 5, overflow: 'hidden', border: '1px solid rgba(255,255,255,.07)', cursor: 'pointer', aspectRatio: '16/9', background: '#0E0C09', flexShrink: 0 }}>
+                    style={{ position: 'relative', borderRadius: 5, overflow: 'hidden', border: '1px solid rgba(var(--ink-rgb),.07)', cursor: 'pointer', aspectRatio: '16/9', background: 'var(--bg)', flexShrink: 0 }}>
                     <OctCell guest={g} sz={90} isHost={role === 'host'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null}
                       mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false}
                       onMuteToggle={isOwn ? toggleMute : null} onCamToggle={isOwn ? toggleCam : null} />
@@ -1068,7 +1068,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                 );
               })}
               {stagePeers.length < MAX_STAGE && (role === 'host' || role === 'cohost') && (
-                <div style={{ border: '1px dashed rgba(201,168,76,.2)', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', aspectRatio: '16/9', cursor: 'pointer', color: 'rgba(201,168,76,.3)', fontFamily: "'DM Mono',monospace", fontSize: 8 }}
+                <div style={{ border: '1px dashed rgba(var(--gold-rgb),.2)', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', aspectRatio: '16/9', cursor: 'pointer', color: 'rgba(var(--gold-rgb),.3)', fontFamily: "'DM Mono',monospace", fontSize: 8 }}
                   onClick={function() { setShowGuests(true); }}>
                   + INVITE
                 </div>
@@ -1079,22 +1079,22 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
 
         {/* SCREEN layout */}
         {!showGuests && stageLayout === 'screen' && (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'row', overflow: 'hidden', background: '#0E0C09', gap: 2, padding: 2 }}>
-            <div style={{ flex: 1, position: 'relative', borderRadius: 6, overflow: 'hidden', background: '#0E0C09' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'row', overflow: 'hidden', background: 'var(--bg)', gap: 2, padding: 2 }}>
+            <div style={{ flex: 1, position: 'relative', borderRadius: 6, overflow: 'hidden', background: 'var(--bg)' }}>
               {isScreenShare ? (
                 <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' }}>
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 40, marginBottom: 8 }}>🖥</div>
-                    <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#C9A84C', letterSpacing: 2 }}>SCREEN SHARING</div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 4 }}>Your screen is broadcasting to viewers</div>
+                    <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 2 }}>SCREEN SHARING</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>Your screen is broadcasting to viewers</div>
                   </div>
                 </div>
               ) : (
                 <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                   <div style={{ fontSize: 36 }}>🖥</div>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'rgba(201,168,76,.4)', letterSpacing: 2 }}>NO SCREEN SHARE</div>
+                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'rgba(var(--gold-rgb),.4)', letterSpacing: 2 }}>NO SCREEN SHARE</div>
                   <button onClick={toggleScreenShare}
-                    style={{ background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 8, padding: '8px 16px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                    style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 8, padding: '8px 16px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                     🖥 START SCREEN SHARE
                   </button>
                 </div>
@@ -1105,7 +1105,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                 var gid  = g.guestId ? g.guestId : (g.userId ? g.userId : 'x');
                 var isOwn = gid === userId;
                 return (
-                  <div key={gid} style={{ position: 'relative', borderRadius: 5, overflow: 'hidden', border: '1px solid rgba(255,255,255,.07)', background: '#0E0C09', aspectRatio: '16/9', flexShrink: 0 }}>
+                  <div key={gid} style={{ position: 'relative', borderRadius: 5, overflow: 'hidden', border: '1px solid rgba(var(--ink-rgb),.07)', background: 'var(--bg)', aspectRatio: '16/9', flexShrink: 0 }}>
                     <OctCell guest={g} sz={80} isHost={role === 'host'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null}
                       mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false}
                       onMuteToggle={isOwn ? toggleMute : null} onCamToggle={isOwn ? toggleCam : null} />
@@ -1117,7 +1117,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
         )}
         {/* WATCH PARTY layout — YouTube sync as main view + participant grid strip */}
         {!showGuests && stageLayout === 'watchparty' && (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#070510', overflow: 'hidden' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg)', overflow: 'hidden' }}>
             {/* YouTube embed */}
             <div style={{ flex: 1, position: 'relative', background: '#000' }}>
               {watchPartyUrl ? (
@@ -1133,24 +1133,24 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
               ) : (
                 <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                   <div style={{ fontSize: 40 }}>📺</div>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#8A7A62', letterSpacing: 3 }}>NO WATCH PARTY ACTIVE</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#3D3020' }}>Start one in the 📺 WATCH tab</div>
+                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--muted)', letterSpacing: 3 }}>NO WATCH PARTY ACTIVE</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--dim)' }}>Start one in the 📺 WATCH tab</div>
                 </div>
               )}
-              <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(14,12,9,.8)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 5, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', letterSpacing: 1 }}>
+              <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 5, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold)', letterSpacing: 1 }}>
                 📺 WATCH PARTY · {allParticipants.length} WATCHING
               </div>
             </div>
             {/* Participant webcam strip */}
             {allParticipants.length > 0 && (
-              <div style={{ height: 90, display: 'flex', gap: 2, padding: '2px 4px', background: '#0E0C09', overflowX: 'auto', flexShrink: 0 }}>
+              <div style={{ height: 90, display: 'flex', gap: 2, padding: '2px 4px', background: 'var(--bg)', overflowX: 'auto', flexShrink: 0 }}>
                 {allParticipants.map(function(g) {
                   var gid  = g.guestId || g.userId || 'x';
                   var isOwn = gid === userId;
                   return (
-                    <div key={gid} style={{ position: 'relative', flexShrink: 0, width: 120, height: 86, borderRadius: 5, overflow: 'hidden', border: '1px solid rgba(255,255,255,.08)', background: '#0E0C09' }}>
+                    <div key={gid} style={{ position: 'relative', flexShrink: 0, width: 120, height: 86, borderRadius: 5, overflow: 'hidden', border: '1px solid rgba(var(--ink-rgb),.08)', background: 'var(--bg)' }}>
                       <OctCell guest={g} sz={80} isHost={role === 'host'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null} mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false} onMuteToggle={null} onCamToggle={null} />
-                      <div style={{ position: 'absolute', bottom: 2, left: 4, fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#F0E8D4', textShadow: '0 1px 4px rgba(0,0,0,.9)', overflow: 'hidden', maxWidth: 108, textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.username || gid}</div>
+                      <div style={{ position: 'absolute', bottom: 2, left: 4, fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--text)', textShadow: '0 1px 4px rgba(0,0,0,.9)', overflow: 'hidden', maxWidth: 108, textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.username || gid}</div>
                     </div>
                   );
                 })}
@@ -1161,28 +1161,28 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
 
         {/* BATTLE layout — dual panel split with live scores */}
         {!showGuests && stageLayout === 'battle' && (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#070510', overflow: 'hidden' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg)', overflow: 'hidden' }}>
             {/* Battle score header */}
-            <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.4),rgba(201,168,76,.15))', borderBottom: '1px solid rgba(255,255,255,.08)', padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2 }}>⚡ LIVE BATTLE</span>
+            <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.4),rgba(var(--gold-rgb),.15))', borderBottom: '1px solid rgba(var(--ink-rgb),.08)', padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>⚡ LIVE BATTLE</span>
               <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#FF6B81', letterSpacing: 1, lineHeight: 1 }}>{activeBattle ? activeBattle.challenger : 'CHALLENGER'}</div>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: '#FF1A3C', lineHeight: 1 }}>{battleScores.a.toLocaleString()}</div>
                 </div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#C9A84C', letterSpacing: 2 }}>VS</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 2 }}>VS</div>
                 <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#C9A84C', letterSpacing: 1, lineHeight: 1 }}>{activeBattle ? activeBattle.defender : 'DEFENDER'}</div>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: '#C9A84C', lineHeight: 1 }}>{battleScores.b.toLocaleString()}</div>
+                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1, lineHeight: 1 }}>{activeBattle ? activeBattle.defender : 'DEFENDER'}</div>
+                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', lineHeight: 1 }}>{battleScores.b.toLocaleString()}</div>
                 </div>
               </div>
               {(role === 'host' || role === 'cohost') && (
-                <button onClick={function() { setStageLayout('panel'); }} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 5, padding: '3px 8px', color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: 1 }}>PANEL ▶</button>
+                <button onClick={function() { setStageLayout('panel'); }} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 5, padding: '3px 8px', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: 1 }}>PANEL ▶</button>
               )}
             </div>
             {/* Battle score bar */}
             {(battleScores.a + battleScores.b) > 0 && (
-              <div style={{ height: 5, background: '#1A1510', flexShrink: 0 }}>
+              <div style={{ height: 5, background: 'var(--surf)', flexShrink: 0 }}>
                 <div style={{ height: '100%', width: Math.round((battleScores.a / (battleScores.a + battleScores.b)) * 100) + '%', background: 'linear-gradient(90deg,#C01838,#FF6B81)', transition: 'width .4s ease' }} />
               </div>
             )}
@@ -1196,27 +1196,27 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     var gid  = g.guestId || g.userId || 'x';
                     var isOwn = gid === userId;
                     return (
-                      <div key={gid} style={{ position: 'relative', borderRadius: 4, overflow: 'hidden', border: '1px solid rgba(192,24,56,.25)', aspectRatio: '16/9', background: '#0E0C09' }}>
+                      <div key={gid} style={{ position: 'relative', borderRadius: 4, overflow: 'hidden', border: '1px solid rgba(192,24,56,.25)', aspectRatio: '16/9', background: 'var(--bg)' }}>
                         <OctCell guest={g} sz={allTileSize} isHost={role === 'host'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null} mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false} onMuteToggle={null} onCamToggle={null} />
-                        <div style={{ position: 'absolute', bottom: 2, left: 4, fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#F0E8D4', textShadow: '0 1px 4px rgba(0,0,0,.9)' }}>{g.username || gid}</div>
+                        <div style={{ position: 'absolute', bottom: 2, left: 4, fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--text)', textShadow: '0 1px 4px rgba(0,0,0,.9)' }}>{g.username || gid}</div>
                       </div>
                     );
                   })}
                 </div>
               </div>
               {/* Divider */}
-              <div style={{ width: 2, background: 'linear-gradient(#C01838,#C9A84C)', borderRadius: 999, flexShrink: 0 }} />
+              <div style={{ width: 2, background: 'linear-gradient(#C01838,var(--gold))', borderRadius: 999, flexShrink: 0 }} />
               {/* Team B */}
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 4, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', textAlign: 'center', letterSpacing: 1, flexShrink: 0 }}>⚡ {activeBattle ? activeBattle.defender : 'TEAM B'}</div>
+                <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 4, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold)', textAlign: 'center', letterSpacing: 1, flexShrink: 0 }}>⚡ {activeBattle ? activeBattle.defender : 'TEAM B'}</div>
                 <div style={{ flex: 1, display: 'grid', gridTemplateColumns: allParticipants.length > 4 ? 'repeat(2,1fr)' : '1fr', gap: 2 }}>
                   {allParticipants.slice(Math.ceil(allParticipants.length / 2)).map(function(g) {
                     var gid  = g.guestId || g.userId || 'x';
                     var isOwn = gid === userId;
                     return (
-                      <div key={gid} style={{ position: 'relative', borderRadius: 4, overflow: 'hidden', border: '1px solid rgba(201,168,76,.2)', aspectRatio: '16/9', background: '#0E0C09' }}>
+                      <div key={gid} style={{ position: 'relative', borderRadius: 4, overflow: 'hidden', border: '1px solid rgba(var(--gold-rgb),.2)', aspectRatio: '16/9', background: 'var(--bg)' }}>
                         <OctCell guest={g} sz={allTileSize} isHost={role === 'host'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null} mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false} onMuteToggle={null} onCamToggle={null} />
-                        <div style={{ position: 'absolute', bottom: 2, left: 4, fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#F0E8D4', textShadow: '0 1px 4px rgba(0,0,0,.9)' }}>{g.username || gid}</div>
+                        <div style={{ position: 'absolute', bottom: 2, left: 4, fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--text)', textShadow: '0 1px 4px rgba(0,0,0,.9)' }}>{g.username || gid}</div>
                       </div>
                     );
                   })}
@@ -1242,7 +1242,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
               return (
                 <button key={em}
                   onClick={function() { if (socket) socket.emit('viewer-react', { roomId: roomId, emoji: em }); }}
-                  style={{ width: 34, height: 34, borderRadius: '50%', background: 'rgba(10,7,18,.82)', border: '1px solid rgba(255,255,255,.14)', cursor: 'pointer', fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }}>
+                  style={{ width: 34, height: 34, borderRadius: '50%', background: 'rgba(var(--bg-rgb),.82)', border: '1px solid rgba(var(--ink-rgb),.14)', cursor: 'pointer', fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }}>
                   {em}
                 </button>
               );
@@ -1266,8 +1266,8 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
 
       {/* Hand raise queue (host only) */}
       {(role === 'host' || role === 'cohost') && handQueue.length > 0 && (
-        <div style={{ background: 'rgba(26,21,16,.9)', borderTop: '1px solid rgba(201,168,76,.2)', padding: '6px 10px', flexShrink: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 1 }}>
+        <div style={{ background: 'rgba(var(--surf-rgb),.9)', borderTop: '1px solid rgba(var(--gold-rgb),.2)', padding: '6px 10px', flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1 }}>
             <span>✋ RAISE QUEUE ({handQueue.length})</span>
           </div>
           {handQueue.map(function(item) {
@@ -1277,9 +1277,9 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                   <AvatarPortrait username={item.username} size={32} />
                   <span style={{ position: 'absolute', top: -2, right: -2, fontSize: 10 }}>✋</span>
                 </div>
-                <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.username}</span>
+                <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.username}</span>
                 <button onClick={function() { inviteToStage(item); }}
-                  style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.28)', borderRadius: 5, padding: '3px 8px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', flexShrink: 0 }}>
+                  style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.28)', borderRadius: 5, padding: '3px 8px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', flexShrink: 0 }}>
                   INVITE
                 </button>
                 <button onClick={function() { denyHand(item.guestId); }}
@@ -1294,29 +1294,29 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
 
       {/* Live stats strip */}
       {isLive && (
-        <div style={{ display: 'flex', gap: 6, padding: '5px 12px', background: 'rgba(14,12,9,.8)', borderTop: '1px solid rgba(255,26,60,.15)', flexShrink: 0, overflowX: 'auto' }}>
+        <div style={{ display: 'flex', gap: 6, padding: '5px 12px', background: 'rgba(var(--bg-rgb),.8)', borderTop: '1px solid rgba(255,26,60,.15)', flexShrink: 0, overflowX: 'auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
             <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 5px #FF1A3C' }} />
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81' }}>LIVE</span>
           </div>
-          <div style={{ width: 1, background: '#3D3020', flexShrink: 0 }} />
+          <div style={{ width: 1, background: 'var(--dim)', flexShrink: 0 }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>⏱</span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C' }}>{fmtUptime(uptime)}</span>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>⏱</span>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>{fmtUptime(uptime)}</span>
           </div>
-          <div style={{ width: 1, background: '#3D3020', flexShrink: 0 }} />
+          <div style={{ width: 1, background: 'var(--dim)', flexShrink: 0 }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>👁</span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#F0E8D4' }}>{viewerCount || 0}</span>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>👁</span>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--text)' }}>{viewerCount || 0}</span>
           </div>
-          <div style={{ width: 1, background: '#3D3020', flexShrink: 0 }} />
+          <div style={{ width: 1, background: 'var(--dim)', flexShrink: 0 }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>🎙</span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: stageGuests.length > 0 ? '#C9A84C' : '#8A7A62' }}>{stageGuests.length} on stage</span>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>🎙</span>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: stageGuests.length > 0 ? 'var(--gold)' : 'var(--muted)' }}>{stageGuests.length} on stage</span>
           </div>
           {isMuted && (
             <>
-              <div style={{ width: 1, background: '#3D3020', flexShrink: 0 }} />
+              <div style={{ width: 1, background: 'var(--dim)', flexShrink: 0 }} />
               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF1A3C' }}>⚠ MUTED</span>
             </>
           )}
@@ -1326,23 +1326,23 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       {/* Go Live modal */}
       {showGoLiveModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.75)', backdropFilter: 'blur(4px)', padding: 16 }}>
-          <div style={{ background: '#0E0C09', border: '1px solid rgba(201,168,76,.4)', borderRadius: 14, padding: '20px', maxWidth: 380, width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: '#C9A84C', letterSpacing: 4, marginBottom: 4 }}>🔴 GO LIVE</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 16 }}>Select destinations · SeeWhy is always included</div>
+          <div style={{ background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 14, padding: '20px', maxWidth: 380, width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 4, marginBottom: 4 }}>🔴 GO LIVE</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 16 }}>Select destinations · SeeWhy is always included</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
               {GO_LIVE_PLATFORMS.map(function(p) {
                 var isOn = Boolean(glDests[p.id]);
                 return (
-                  <div key={p.id} style={{ background: isOn ? p.color + '0d' : 'rgba(26,21,16,.5)', border: '1px solid ' + (isOn ? p.color + '55' : '#3D3020'), borderRadius: 8, padding: '10px 12px' }}>
+                  <div key={p.id} style={{ background: isOn ? 'color-mix(in srgb,' + p.color + ' 5%,transparent)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (isOn ? 'color-mix(in srgb,' + p.color + ' 33%,transparent)' : 'var(--dim)'), borderRadius: 8, padding: '10px 12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div style={{ width: 26, height: 26, borderRadius: 6, background: p.color + '22', border: '1px solid ' + p.color + '44', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: p.color, flexShrink: 0 }}>{p.icon}</div>
-                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isOn ? '#F0E8D4' : '#8A7A62', flex: 1 }}>{p.name}</span>
+                      <div style={{ width: 26, height: 26, borderRadius: 6, background: 'color-mix(in srgb,' + p.color + ' 13%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + p.color + ' 27%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: p.color, flexShrink: 0 }}>{p.icon}</div>
+                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isOn ? 'var(--text)' : 'var(--muted)', flex: 1 }}>{p.name}</span>
                       {p.locked ? (
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C' }}>ALWAYS ON</span>
+                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>ALWAYS ON</span>
                       ) : (
                         <button
                           onClick={function() { setGlDests(function(d) { return Object.assign({}, d, { [p.id]: !d[p.id] }); }); }}
-                          style={{ width: 38, height: 20, borderRadius: 10, background: isOn ? p.color : '#3D3020', border: 'none', cursor: 'pointer', position: 'relative', flexShrink: 0 }}>
+                          style={{ width: 38, height: 20, borderRadius: 10, background: isOn ? p.color : 'var(--dim)', border: 'none', cursor: 'pointer', position: 'relative', flexShrink: 0 }}>
                           <div style={{ position: 'absolute', top: 2, left: isOn ? 20 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.15s' }} />
                         </button>
                       )}
@@ -1354,7 +1354,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                         placeholder={'Stream key for ' + p.name + '...'}
                         type="password"
                         autoComplete="off"
-                        style={{ marginTop: 8, width: '100%', background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 6, padding: '6px 10px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 10, boxSizing: 'border-box' }}
+                        style={{ marginTop: 8, width: '100%', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '6px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10, boxSizing: 'border-box' }}
                       />
                     )}
                   </div>
@@ -1363,15 +1363,15 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button onClick={function() { setShowGoLiveModal(false); }}
-                style={{ flex: 1, padding: '11px', background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 8, color: '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+                style={{ flex: 1, padding: '11px', background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, color: 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
                 CANCEL
               </button>
               <button onClick={confirmGoLive}
-                style={{ flex: 2, padding: '11px', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+                style={{ flex: 2, padding: '11px', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
                 🔴 GO LIVE NOW
               </button>
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', textAlign: 'center', marginTop: 10 }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', textAlign: 'center', marginTop: 10 }}>
               Destinations with no key will use your saved vault key.
             </div>
           </div>
@@ -1379,7 +1379,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       )}
 
       {/* Media controls bar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', background: 'rgba(10,7,18,.95)', borderTop: '1px solid #3D3020', flexShrink: 0, overflowX: 'auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', background: 'rgba(var(--bg-rgb),.95)', borderTop: '1px solid var(--dim)', flexShrink: 0, overflowX: 'auto' }}>
         <button onClick={toggleMute} style={mcBtnStyle(isMuted ? 'danger' : 'active')}>
           <span style={{ fontSize: 14 }}>{isMuted ? '🔇' : '🎙'}</span>
           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1 }}>{isMuted ? 'MUTED' : 'MIC'}</span>
@@ -1410,7 +1410,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1 }}>CLIP</span>
           </button>
         )}
-        <div style={{ width: 1, background: '#3D3020', alignSelf: 'stretch', flexShrink: 0, margin: '2px 4px' }} />
+        <div style={{ width: 1, background: 'var(--dim)', alignSelf: 'stretch', flexShrink: 0, margin: '2px 4px' }} />
         {role === 'host' && !isLive && (
           <button onClick={openGoLive} style={Object.assign({}, mcBtnStyle('live'), { minWidth: 56 })}>
             <span style={{ fontSize: 14 }}>🔴</span>
@@ -1433,11 +1433,11 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
 
       {/* Live Poll card */}
       {activePoll && (
-        <div style={{ background: 'rgba(10,7,18,.97)', borderTop: '1px solid rgba(201,168,76,.3)', padding: '10px 12px', flexShrink: 0 }}>
+        <div style={{ background: 'rgba(var(--bg-rgb),.97)', borderTop: '1px solid rgba(var(--gold-rgb),.3)', padding: '10px 12px', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: '#C9A84C', letterSpacing: 2 }}>📊 {activePoll.question}</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 2 }}>📊 {activePoll.question}</span>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{activePoll.totalVotes} votes</span>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{activePoll.totalVotes} votes</span>
               {!activePoll.active && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF6B81', letterSpacing: 1 }}>ENDED</span>}
               {(role === 'host' || role === 'cohost') && activePoll.active && (
                 <button onClick={function() { if (socket) socket.emit('poll-end', { roomId: roomId }); }}
@@ -1458,11 +1458,11 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     setMyVote(idx);
                     if (socket) socket.emit('poll-vote', { roomId: roomId, optionIdx: idx });
                   }}
-                  style={{ position: 'relative', background: isMyVote ? 'rgba(201,168,76,.08)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (isMyVote ? 'rgba(201,168,76,.38)' : '#3D3020'), borderRadius: 6, padding: '5px 8px', cursor: activePoll.active ? 'pointer' : 'default', overflow: 'hidden' }}>
-                  <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: pct + '%', background: isMyVote ? 'rgba(201,168,76,.12)' : 'rgba(201,168,76,.08)', transition: 'width .4s ease', zIndex: 0 }} />
+                  style={{ position: 'relative', background: isMyVote ? 'rgba(var(--gold-rgb),.08)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (isMyVote ? 'rgba(var(--gold-rgb),.38)' : 'var(--dim)'), borderRadius: 6, padding: '5px 8px', cursor: activePoll.active ? 'pointer' : 'default', overflow: 'hidden' }}>
+                  <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: pct + '%', background: isMyVote ? 'rgba(var(--gold-rgb),.12)' : 'rgba(var(--gold-rgb),.08)', transition: 'width .4s ease', zIndex: 0 }} />
                   <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: isMyVote ? '#C9A84C' : '#F0E8D4' }}>{opt.text}</span>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: isMyVote ? '#C9A84C' : '#8A7A62' }}>{pct}%</span>
+                    <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: isMyVote ? 'var(--gold)' : 'var(--text)' }}>{opt.text}</span>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: isMyVote ? 'var(--gold)' : 'var(--muted)' }}>{pct}%</span>
                   </div>
                 </div>
               );
@@ -1474,14 +1474,14 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       {/* Poll creation modal */}
       {showPollModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 110, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', background: 'rgba(0,0,0,.7)', backdropFilter: 'blur(4px)', padding: 12 }}>
-          <div style={{ background: '#0E0C09', border: '1px solid rgba(201,168,76,.4)', borderRadius: 14, padding: '18px 16px', width: '100%', maxWidth: 380 }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: '#C9A84C', letterSpacing: 3, marginBottom: 12 }}>📊 LAUNCH POLL</div>
+          <div style={{ background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 14, padding: '18px 16px', width: '100%', maxWidth: 380 }}>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 12 }}>📊 LAUNCH POLL</div>
             <input
               value={pollQuestion}
               onChange={function(e) { setPollQuestion(e.target.value); }}
               placeholder="What's your question?"
               maxLength={200}
-              style={{ width: '100%', background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 12px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, marginBottom: 10, boxSizing: 'border-box' }}
+              style={{ width: '100%', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, marginBottom: 10, boxSizing: 'border-box' }}
             />
             {pollOpts.map(function(opt, idx) {
               return (
@@ -1491,7 +1491,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     onChange={function(e) { var v = e.target.value; setPollOpts(function(os) { var n = os.slice(); n[idx] = v; return n; }); }}
                     placeholder={'Option ' + (idx + 1)}
                     maxLength={80}
-                    style={{ flex: 1, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 6, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, boxSizing: 'border-box' }}
+                    style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, boxSizing: 'border-box' }}
                   />
                   {idx >= 2 && (
                     <button onClick={function() { setPollOpts(function(os) { return os.filter(function(_, i) { return i !== idx; }); }); }}
@@ -1502,13 +1502,13 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
             })}
             {pollOpts.length < 4 && (
               <button onClick={function() { setPollOpts(function(os) { return os.concat(['']); }); }}
-                style={{ background: 'none', border: '1px dashed rgba(201,168,76,.3)', borderRadius: 6, padding: '5px 12px', color: 'rgba(201,168,76,.6)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', marginBottom: 10, letterSpacing: 1 }}>
+                style={{ background: 'none', border: '1px dashed rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 12px', color: 'rgba(var(--gold-rgb),.6)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', marginBottom: 10, letterSpacing: 1 }}>
                 + ADD OPTION
               </button>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
               <button onClick={function() { setShowPollModal(false); setPollQuestion(''); setPollOpts(['', '']); }}
-                style={{ flex: 1, padding: '9px', background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 8, color: '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                style={{ flex: 1, padding: '9px', background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, color: 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                 CANCEL
               </button>
               <button onClick={function() {
@@ -1521,7 +1521,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                 setPollOpts(['', '']);
                 addToast('📊 Poll launched!', 'success');
               }}
-                style={{ flex: 2, padding: '9px', background: 'linear-gradient(135deg,rgba(201,168,76,.15),rgba(201,168,76,.25))', border: '1px solid rgba(201,168,76,.4)', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+                style={{ flex: 2, padding: '9px', background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.15),rgba(var(--gold-rgb),.25))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
                 🗳 LAUNCH POLL
               </button>
             </div>
@@ -1532,17 +1532,17 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       {/* SuperChat modal */}
       {showScModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 115, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', background: 'rgba(0,0,0,.72)', backdropFilter: 'blur(4px)', padding: 12 }}>
-          <div style={{ background: '#0E0C09', border: '1px solid rgba(128,0,32,.45)', borderRadius: 14, padding: '18px 16px', width: '100%', maxWidth: 380 }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: '#C9A84C', letterSpacing: 3, marginBottom: 10 }}>💎 SUPERCHAT</div>
+          <div style={{ background: 'var(--bg)', border: '1px solid rgba(128,0,32,.45)', borderRadius: 14, padding: '18px 16px', width: '100%', maxWidth: 380 }}>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 10 }}>💎 SUPERCHAT</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 6, marginBottom: 12 }}>
               {SC_TIERS.map(function(tier) {
                 var isSel = scAmount === tier.amount;
                 return (
                   <button key={tier.amount}
                     onClick={function() { setScAmount(tier.amount); }}
-                    style={{ background: isSel ? tier.bg : 'rgba(26,21,16,.7)', border: '2px solid ' + (isSel ? tier.color : '#3D3020'), borderRadius: 8, padding: '8px 4px', cursor: 'pointer', textAlign: 'center' }}>
+                    style={{ background: isSel ? tier.bg : 'rgba(var(--surf-rgb),.7)', border: '2px solid ' + (isSel ? tier.color : 'var(--dim)'), borderRadius: 8, padding: '8px 4px', cursor: 'pointer', textAlign: 'center' }}>
                     <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: tier.color, lineHeight: 1 }}>{tier.label}</div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: isSel ? tier.color : '#8A7A62', letterSpacing: 1 }}>SUPER</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: isSel ? tier.color : 'var(--muted)', letterSpacing: 1 }}>SUPER</div>
                   </button>
                 );
               })}
@@ -1553,11 +1553,11 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
               placeholder="Your highlighted message..."
               maxLength={200}
               rows={3}
-              style={{ width: '100%', background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 12px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, marginBottom: 10, boxSizing: 'border-box', resize: 'none' }}
+              style={{ width: '100%', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, marginBottom: 10, boxSizing: 'border-box', resize: 'none' }}
             />
             <div style={{ display: 'flex', gap: 8 }}>
               <button onClick={function() { setShowScModal(false); setScMsg(''); setScAmount(100); }}
-                style={{ flex: 1, padding: '9px', background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 8, color: '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                style={{ flex: 1, padding: '9px', background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, color: 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                 CANCEL
               </button>
               <button onClick={sendSuperChat}
@@ -1571,19 +1571,19 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
 
       {/* Stream Goal bar */}
       {streamGoal.enabled && (
-        <div style={{ background: 'rgba(201,168,76,.05)', borderTop: '1px solid rgba(201,168,76,.18)', padding: '7px 12px', flexShrink: 0 }}>
+        <div style={{ background: 'rgba(var(--gold-rgb),.05)', borderTop: '1px solid rgba(var(--gold-rgb),.18)', padding: '7px 12px', flexShrink: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#C9A84C', letterSpacing: 1 }}>🎯 {streamGoal.label}</span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C' }}>
+            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 1 }}>🎯 {streamGoal.label}</span>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)' }}>
               ${(Math.floor(streamGoal.currentCents) / 100).toFixed(0)} / ${(Math.floor(streamGoal.targetCents) / 100).toFixed(0)}
             </span>
           </div>
-          <div style={{ background: '#1A1510', borderRadius: 999, height: 6, overflow: 'hidden' }}>
-            <div style={{ height: '100%', background: 'linear-gradient(90deg,#C9A84C,#C9A84C)', borderRadius: 999, width: Math.floor(Math.min(streamGoal.currentCents / streamGoal.targetCents * 100, 100)) + '%', transition: 'width .6s ease' }} />
+          <div style={{ background: 'var(--surf)', borderRadius: 999, height: 6, overflow: 'hidden' }}>
+            <div style={{ height: '100%', background: 'linear-gradient(90deg,var(--gold),var(--gold))', borderRadius: 999, width: Math.floor(Math.min(streamGoal.currentCents / streamGoal.targetCents * 100, 100)) + '%', transition: 'width .6s ease' }} />
           </div>
           {isLive && (role === 'host' || role === 'cohost') && (
             <button onClick={function() { setStreamGoal(function(p) { return Object.assign({}, p, { enabled: false }); }); }}
-              style={{ background: 'none', border: 'none', color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', padding: 0, marginTop: 3 }}>
+              style={{ background: 'none', border: 'none', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', padding: 0, marginTop: 3 }}>
               ✕ hide goal
             </button>
           )}
@@ -1591,12 +1591,12 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       )}
 
       {/* Collapsible chat */}
-      <div style={{ borderTop: '1px solid #3D3020', background: 'rgba(10,7,18,.9)', flexShrink: 0 }}>
+      <div style={{ borderTop: '1px solid var(--dim)', background: 'rgba(var(--bg-rgb),.9)', flexShrink: 0 }}>
 
         {/* Chat header */}
         <div style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
           <button onClick={function() { setChatOpen(function(v) { return !v; }); }}
-            style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', background: 'transparent', border: 'none', cursor: 'pointer', color: '#F0E8D4' }}>
+            style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text)' }}>
             <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, letterSpacing: 1 }}>💬 LIVE CHAT {chat.length > 0 ? '(' + chat.length + ')' : ''}</span>
             {/* Active language flags */}
             {(function() {
@@ -1616,36 +1616,36 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
           {/* Language picker button */}
           <button onClick={function() { setShowLangPicker(function(v) { return !v; }); }}
             title={'Chat language: ' + (LANG_NAMES[chatLang] || chatLang)}
-            style={{ background: showLangPicker ? 'rgba(201,168,76,.12)' : 'none', border: showLangPicker ? '1px solid rgba(201,168,76,.28)' : '1px solid transparent', borderRadius: 5, padding: '4px 8px', color: '#F0E8D4', cursor: 'pointer', fontSize: 14, flexShrink: 0 }}>
+            style={{ background: showLangPicker ? 'rgba(var(--gold-rgb),.12)' : 'none', border: showLangPicker ? '1px solid rgba(var(--gold-rgb),.28)' : '1px solid transparent', borderRadius: 5, padding: '4px 8px', color: 'var(--text)', cursor: 'pointer', fontSize: 14, flexShrink: 0 }}>
             {LANG_FLAGS[chatLang] || '🌐'}
           </button>
           {isLive && (role === 'host' || role === 'cohost') && !streamGoal.enabled && (
             <button onClick={function() { setStreamGoal(function(p) { return Object.assign({}, p, { enabled: true, currentCents: 0 }); }); }}
               title="Set stream goal"
-              style={{ background: 'none', border: 'none', padding: '0 8px', color: '#8A7A62', cursor: 'pointer', fontSize: 13, flexShrink: 0 }}>🎯</button>
+              style={{ background: 'none', border: 'none', padding: '0 8px', color: 'var(--muted)', cursor: 'pointer', fontSize: 13, flexShrink: 0 }}>🎯</button>
           )}
           {giftLeaderboard.length > 0 && (
             <button onClick={function() { setShowLeaderboard(function(v) { return !v; }); }}
               title="Gift leaderboard"
-              style={{ background: showLeaderboard ? 'rgba(201,168,76,.15)' : 'none', border: showLeaderboard ? '1px solid rgba(201,168,76,.3)' : '1px solid transparent', borderRadius: 5, padding: '3px 7px', color: showLeaderboard ? '#C9A84C' : '#8A7A62', cursor: 'pointer', fontSize: 13, flexShrink: 0 }}>🏆</button>
+              style={{ background: showLeaderboard ? 'rgba(var(--gold-rgb),.15)' : 'none', border: showLeaderboard ? '1px solid rgba(var(--gold-rgb),.3)' : '1px solid transparent', borderRadius: 5, padding: '3px 7px', color: showLeaderboard ? 'var(--gold)' : 'var(--muted)', cursor: 'pointer', fontSize: 13, flexShrink: 0 }}>🏆</button>
           )}
           {/* Language picker popover */}
           {showLangPicker && (
-            <div style={{ position: 'absolute', bottom: '100%', right: 8, zIndex: 60, background: '#0E0C09', border: '1px solid rgba(201,168,76,.28)', borderRadius: 10, padding: 8, width: 216 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1, marginBottom: 6, textAlign: 'center' }}>SHOW CHAT IN</div>
+            <div style={{ position: 'absolute', bottom: '100%', right: 8, zIndex: 60, background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.28)', borderRadius: 10, padding: 8, width: 216 }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1, marginBottom: 6, textAlign: 'center' }}>SHOW CHAT IN</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 4 }}>
                 {PICKER_LANGS.map(function(lc) {
                   return (
                     <button key={lc} onClick={function() { setChatLang(lc); try { localStorage.setItem('sw_chat_lang', lc); } catch(e) {} setShowLangPicker(false); }}
                       title={LANG_NAMES[lc] || lc}
-                      style={{ background: chatLang === lc ? 'rgba(201,168,76,.15)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (chatLang === lc ? 'rgba(201,168,76,.4)' : '#3D3020'), borderRadius: 6, padding: '5px 2px', cursor: 'pointer', textAlign: 'center', fontSize: 16, lineHeight: 1 }}>
+                      style={{ background: chatLang === lc ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (chatLang === lc ? 'rgba(var(--gold-rgb),.4)' : 'var(--dim)'), borderRadius: 6, padding: '5px 2px', cursor: 'pointer', textAlign: 'center', fontSize: 16, lineHeight: 1 }}>
                       {LANG_FLAGS[lc] || lc}
                     </button>
                   );
                 })}
               </div>
               {chatLang !== 'EN' && (
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', marginTop: 6, textAlign: 'center', letterSpacing: 0.5 }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', marginTop: 6, textAlign: 'center', letterSpacing: 0.5 }}>
                   {LANG_FLAGS[chatLang]} Translating on demand · powered by DeepL
                 </div>
               )}
@@ -1655,17 +1655,17 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
 
         {/* Gift leaderboard panel */}
         {showLeaderboard && giftLeaderboard.length > 0 && (
-          <div style={{ background: 'rgba(10,7,18,.97)', borderBottom: '1px solid rgba(201,168,76,.2)', padding: '8px 12px', flexShrink: 0 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', letterSpacing: 2, marginBottom: 6 }}>🏆 SESSION GIFTERS</div>
+          <div style={{ background: 'rgba(var(--bg-rgb),.97)', borderBottom: '1px solid rgba(var(--gold-rgb),.2)', padding: '8px 12px', flexShrink: 0 }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 6 }}>🏆 SESSION GIFTERS</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {giftLeaderboard.slice(0, 5).map(function(entry, idx) {
                 var medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
                 return (
                   <div key={entry.username} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ fontSize: 11, flexShrink: 0, width: 18, textAlign: 'center' }}>{medals[idx] || (idx + 1 + '.')}</span>
-                    <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.username}</span>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C', flexShrink: 0 }}>{'$' + (Math.floor(entry.total) / 100).toFixed(0)}</span>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', flexShrink: 0 }}>{'×' + entry.count}</span>
+                    <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{entry.username}</span>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', flexShrink: 0 }}>{'$' + (Math.floor(entry.total) / 100).toFixed(0)}</span>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', flexShrink: 0 }}>{'×' + entry.count}</span>
                   </div>
                 );
               })}
@@ -1675,17 +1675,17 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
 
         {/* Pinned message */}
         {pinnedMsg && chatOpen && (
-          <div style={{ background: 'rgba(201,168,76,.1)', borderBottom: '1px solid rgba(201,168,76,.25)', padding: '5px 12px', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+          <div style={{ background: 'rgba(var(--gold-rgb),.1)', borderBottom: '1px solid rgba(var(--gold-rgb),.25)', padding: '5px 12px', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
             <span style={{ fontSize: 10, flexShrink: 0, marginTop: 1 }}>📌</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', letterSpacing: 1, marginBottom: 2 }}>PINNED</div>
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                <span style={{ color: '#C9A84C', fontWeight: 700, marginRight: 4 }}>{pinnedMsg.username}</span>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 2 }}>PINNED</div>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ color: 'var(--gold-ink)', fontWeight: 700, marginRight: 4 }}>{pinnedMsg.username}</span>
                 {pinnedMsg.message}
               </div>
             </div>
             {(role === 'host' || role === 'cohost') && (
-              <button onClick={unpinMessage} style={{ background: 'none', border: 'none', color: '#8A7A62', cursor: 'pointer', fontSize: 10, flexShrink: 0, padding: 0 }}>✕</button>
+              <button onClick={unpinMessage} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 10, flexShrink: 0, padding: 0 }}>✕</button>
             )}
           </div>
         )}
@@ -1696,19 +1696,19 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
               <div style={{ display: 'flex', gap: 5, padding: '4px 8px', overflowX: 'auto', flexShrink: 0, borderBottom: '1px solid rgba(61,48,32,.5)' }}>
                 {superChats.slice(-6).map(function(sc) {
                   return (
-                    <div key={sc.id} style={{ flexShrink: 0, background: sc.tierColor + '22', border: '1px solid ' + sc.tierColor + '55', borderRadius: 8, padding: '4px 8px', minWidth: 110, maxWidth: 160 }}>
+                    <div key={sc.id} style={{ flexShrink: 0, background: 'color-mix(in srgb,' + sc.tierColor + ' 13%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + sc.tierColor + ' 33%,transparent)', borderRadius: 8, padding: '4px 8px', minWidth: 110, maxWidth: 160 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 3, marginBottom: 1 }}>
                         <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: sc.tierColor, fontWeight: 700, flexShrink: 0 }}>{'💎 $' + Math.floor(sc.amountCents / 100)}</span>
-                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sc.username}</span>
+                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sc.username}</span>
                       </div>
-                      <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sc.message}</div>
+                      <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sc.message}</div>
                     </div>
                   );
                 })}
               </div>
             )}
             <div style={{ flex: 1, overflowY: 'auto', padding: '4px 10px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-              {chat.length === 0 && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', textAlign: 'center', padding: 12 }}>No messages yet</div>}
+              {chat.length === 0 && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', textAlign: 'center', padding: 12 }}>No messages yet</div>}
               {chat.map(function(msg) {
                 var msgId     = msg.id || (msg.username + msg.ts + msg.message);
                 // Loyalty badge based on gift rank and role
@@ -1738,13 +1738,13 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         {msgBadge ? <span style={{ fontSize: 10, marginRight: 2 }} title={'Gifter rank'}>{msgBadge}</span> : null}
-                        <span style={{ color: msg.isBot ? '#D4854A' : '#C9A84C', fontWeight: 700, marginRight: 4 }}>{msg.username || 'anon'}</span>
+                        <span style={{ color: msg.isBot ? '#D4854A' : 'var(--gold)', fontWeight: 700, marginRight: 4 }}>{msg.username || 'anon'}</span>
                         {isNonEn && <span style={{ marginRight: 4, fontSize: 11 }} title={LANG_NAMES[msgLang] || msgLang}>{LANG_FLAGS[msgLang] || '🌐'}</span>}
-                        <span style={{ color: msg.isBot ? '#D4854A' : '#F0E8D4' }}>{msg.message}</span>
+                        <span style={{ color: msg.isBot ? '#D4854A' : 'var(--text)' }}>{msg.message}</span>
                       </div>
                       {(role === 'host' || role === 'cohost') && !msg.isBot && (
                         <button onClick={function() { pinMessage(msg); }} title="Pin"
-                          style={{ background: 'none', border: 'none', color: '#8A7A62', cursor: 'pointer', fontSize: 9, padding: '0 2px', flexShrink: 0, opacity: 0.5 }}>📌</button>
+                          style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 9, padding: '0 2px', flexShrink: 0, opacity: 0.5 }}>📌</button>
                       )}
                     </div>
 
@@ -1756,13 +1756,13 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                           showTx[msgId + ':EN'] ? (
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                               <span style={{ fontSize: 10 }}>🇺🇸</span>
-                              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: '#8A7A62', fontStyle: 'italic', flex: 1 }}>{msg.translated}</span>
+                              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)', fontStyle: 'italic', flex: 1 }}>{msg.translated}</span>
                               <button onClick={function() { setShowTx(function(p) { var n = Object.assign({}, p); delete n[msgId + ':EN']; return n; }); }}
-                                style={{ background: 'none', border: 'none', color: '#8A7A62', cursor: 'pointer', fontSize: 8, padding: 0, flexShrink: 0 }}>✕</button>
+                                style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 8, padding: 0, flexShrink: 0 }}>✕</button>
                             </div>
                           ) : (
                             <button onClick={function() { setShowTx(function(p) { return Object.assign({}, p, {[msgId + ':EN']: true}); }); }}
-                              style={{ background: 'none', border: 'none', color: 'rgba(201,168,76,.55)', cursor: 'pointer', fontSize: 9, padding: 0, textAlign: 'left', letterSpacing: 0.5, textDecoration: 'underline', width: 'fit-content' }}>
+                              style={{ background: 'none', border: 'none', color: 'rgba(var(--gold-rgb),.55)', cursor: 'pointer', fontSize: 9, padding: 0, textAlign: 'left', letterSpacing: 0.5, textDecoration: 'underline', width: 'fit-content' }}>
                               🌐 view in EN
                             </button>
                           )
@@ -1772,16 +1772,16 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                           txTexts[userTxKey] ? (
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                               <span style={{ fontSize: 10 }}>{LANG_FLAGS[chatLang] || '🌐'}</span>
-                              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: '#8A7A62', fontStyle: 'italic', flex: 1 }}>{txTexts[userTxKey]}</span>
+                              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)', fontStyle: 'italic', flex: 1 }}>{txTexts[userTxKey]}</span>
                               <button onClick={function() { setTxTexts(function(p) { var n = Object.assign({}, p); delete n[userTxKey]; return n; }); }}
-                                style={{ background: 'none', border: 'none', color: '#8A7A62', cursor: 'pointer', fontSize: 8, padding: 0, flexShrink: 0 }}>✕</button>
+                                style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 8, padding: 0, flexShrink: 0 }}>✕</button>
                             </div>
                           ) : (
                             <button onClick={function() {
                               var src = (hasTxEn && chatLang === 'EN') ? msg.translated : msg.message;
                               translateMessage(msgId, src, chatLang);
                             }}
-                              style={{ background: 'none', border: 'none', color: 'rgba(201,168,76,.55)', cursor: 'pointer', fontSize: 9, padding: 0, textAlign: 'left', letterSpacing: 0.5, textDecoration: 'underline', width: 'fit-content' }}>
+                              style={{ background: 'none', border: 'none', color: 'rgba(var(--gold-rgb),.55)', cursor: 'pointer', fontSize: 9, padding: 0, textAlign: 'left', letterSpacing: 0.5, textDecoration: 'underline', width: 'fit-content' }}>
                               {txLoading[userTxKey] ? '...' : (LANG_FLAGS[chatLang] || '🌐') + ' translate'}
                             </button>
                           )
@@ -1796,7 +1796,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                         return (
                           <button key={emoji}
                             onClick={function() { addReaction(msgId, emoji); }}
-                            style={{ background: count > 0 ? 'rgba(201,168,76,.15)' : 'transparent', border: count > 0 ? '1px solid rgba(201,168,76,.3)' : '1px solid transparent', borderRadius: 10, padding: '1px 5px', cursor: 'pointer', fontSize: 9, display: 'flex', alignItems: 'center', gap: 2, color: '#8A7A62' }}>
+                            style={{ background: count > 0 ? 'rgba(var(--gold-rgb),.15)' : 'transparent', border: count > 0 ? '1px solid rgba(var(--gold-rgb),.3)' : '1px solid transparent', borderRadius: 10, padding: '1px 5px', cursor: 'pointer', fontSize: 9, display: 'flex', alignItems: 'center', gap: 2, color: 'var(--muted)' }}>
                             {emoji}{count > 0 ? <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7 }}>{count}</span> : null}
                           </button>
                         );
@@ -1812,14 +1812,14 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                 onKeyDown={function(e) { if (e.key === 'Enter') sendChat(); }}
                 placeholder={'Say something… ' + (chatLang !== 'EN' ? (LANG_FLAGS[chatLang] || '') : '')}
                 maxLength={200}
-                style={{ flex: 1, background: '#0E0C09', border: '1px solid #3D3020', borderRadius: 6, padding: '6px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13 }} />
+                style={{ flex: 1, background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '6px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13 }} />
               <button onClick={function() { setShowScModal(true); }}
                 title="SuperChat"
-                style={{ background: 'rgba(128,0,32,.15)', border: '1px solid rgba(128,0,32,.35)', borderRadius: 6, padding: '6px 10px', color: '#C9A84C', cursor: 'pointer', flexShrink: 0, fontSize: 14 }}>
+                style={{ background: 'rgba(128,0,32,.15)', border: '1px solid rgba(128,0,32,.35)', borderRadius: 6, padding: '6px 10px', color: 'var(--gold)', cursor: 'pointer', flexShrink: 0, fontSize: 14 }}>
                 💎
               </button>
               <button onClick={sendChat}
-                style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 6, padding: '6px 14px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0 }}>
+                style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 6, padding: '6px 14px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0 }}>
                 SEND
               </button>
             </div>

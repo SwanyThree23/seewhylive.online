@@ -8,28 +8,28 @@ import PromoBanner from './PromoBanner.jsx';
 
 var GENRE_COLORS = {
   Tournament: '#C0392B',
-  Domino: '#C9A84C',
-  Music: '#C9A84C',
+  Domino: 'var(--gold)',
+  Music: 'var(--gold)',
   Podcast: '#7B5DA6',
   Lifestyle: '#4A8A7A',
-  Tech: '#C9A84C',
+  Tech: 'var(--gold)',
   Talk: '#D4854A',
 };
 
 var CATEGORIES = ['ALL', 'MUSIC', 'GAMING', 'TECH', 'EDUCATION', 'BUSINESS', 'SPORTS', 'LIFESTYLE'];
 
 var TRENDING_CHANNELS = [
-  { id: 'tc1', name: 'AI Verse Podcast',      handle: '@aiverse',   emoji: '🎙', color: '#C9A84C', live: false },
+  { id: 'tc1', name: 'AI Verse Podcast',      handle: '@aiverse',   emoji: '🎙', color: 'var(--gold-ink)', live: false },
   { id: 'tc2', name: 'Memoirs of a Shy Girl', handle: '@shygirl',   emoji: '📖', color: '#FF6B9D', live: false },
-  { id: 'tc3', name: 'Domino Entertainment',  handle: '@dominoent', emoji: '🎲', color: '#C9A84C', live: true  },
+  { id: 'tc3', name: 'Domino Entertainment',  handle: '@dominoent', emoji: '🎲', color: 'var(--gold-ink)', live: true  },
 ];
 
 var QUICK_ACTIONS = [
   { id: 'golive',  label: 'Go Live',      icon: '📡', color: '#C0392B' },
-  { id: 'watch',   label: 'Watch Party',  icon: '📺', color: '#C9A84C' },
-  { id: 'battles', label: 'PK Battles',   icon: '⚡', color: '#C9A84C' },
-  { id: 'vod',     label: 'VOD Library',  icon: '🎬', color: '#C9A84C' },
-  { id: 'create',  label: 'Create Room',  icon: '➕', color: '#8A7A62' },
+  { id: 'watch',   label: 'Watch Party',  icon: '📺', color: 'var(--gold-ink)' },
+  { id: 'battles', label: 'PK Battles',   icon: '⚡', color: 'var(--gold-ink)' },
+  { id: 'vod',     label: 'VOD Library',  icon: '🎬', color: 'var(--gold-ink)' },
+  { id: 'create',  label: 'Create Room',  icon: '➕', color: 'var(--muted)' },
 ];
 
 function formatFollowers(n) {
@@ -274,7 +274,7 @@ export default function DiscoverTab(props) {
       .then(function(r) { return r.json(); })
       .then(function(d) {
         if (!d || !Array.isArray(d.creators) || d.creators.length === 0) return;
-        var CHANNEL_COLORS = ['#C9A84C', '#FF6B9D', '#7B5DA6', '#4A8A7A', '#D4854A', '#C0392B'];
+        var CHANNEL_COLORS = ['var(--gold)', '#FF6B9D', '#7B5DA6', '#4A8A7A', '#D4854A', '#C0392B'];
         var CHANNEL_EMOJIS = ['🎙', '📡', '🎲', '🎬', '🎵', '🏆', '📖', '💡'];
         var mapped = d.creators.slice(0, 10).map(function(c, i) {
           return {
@@ -400,7 +400,7 @@ export default function DiscoverTab(props) {
           padding: '1px 6px',
           fontFamily: "'DM Mono',monospace",
           fontSize: 9,
-          color: '#8A7A62',
+          color: 'var(--muted)',
           letterSpacing: 1,
         }
       },
@@ -409,15 +409,15 @@ export default function DiscoverTab(props) {
   }
 
   var renderStreamCard = function(stream) {
-    var genreColor = GENRE_COLORS[stream.genre] || '#8A7A62';
+    var genreColor = GENRE_COLORS[stream.genre] || 'var(--muted)';
     var isTrending = stream.viewerCount >= 2000;
     return React.createElement(
       'div',
       {
         key: stream.id,
         style: {
-          background: 'rgba(14,12,9,.95)',
-          border: '1px solid rgba(255,255,255,.07)',
+          background: 'rgba(var(--bg-rgb),.95)',
+          border: '1px solid rgba(var(--ink-rgb),.07)',
           borderRadius: 8,
           padding: '10px 12px',
           marginBottom: 8,
@@ -443,7 +443,7 @@ export default function DiscoverTab(props) {
                 style: {
                   fontFamily: "'DM Mono',monospace",
                   fontSize: 9,
-                  color: '#C9A84C',
+                  color: 'var(--gold-ink)',
                   letterSpacing: 1,
                 }
               },
@@ -458,7 +458,7 @@ export default function DiscoverTab(props) {
             fontFamily: "'Barlow Condensed',sans-serif",
             fontWeight: 700,
             fontSize: 14,
-            color: '#F0E8D4',
+            color: 'var(--text)',
             marginBottom: 2,
           }
         },
@@ -470,7 +470,7 @@ export default function DiscoverTab(props) {
           style: {
             fontFamily: "'Barlow Condensed',sans-serif",
             fontSize: 11,
-            color: '#8A7A62',
+            color: 'var(--muted)',
             marginBottom: 6,
           }
         },
@@ -482,14 +482,14 @@ export default function DiscoverTab(props) {
         React.createElement(
           'span',
           { style: { display: 'inline-flex', alignItems: 'center', gap: 4 } },
-          React.createElement(SignalBars, { isActive: stream.isLive, count: 5, color: stream.isLive ? '#C0392B' : '#8A7A62' }),
+          React.createElement(SignalBars, { isActive: stream.isLive, count: 5, color: stream.isLive ? '#C0392B' : 'var(--muted)' }),
           React.createElement(
             'span',
             {
               style: {
                 fontFamily: "'DM Mono',monospace",
                 fontSize: 10,
-                color: '#8A7A62',
+                color: 'var(--muted)',
                 marginLeft: 4,
               }
             },
@@ -518,7 +518,7 @@ export default function DiscoverTab(props) {
             style: {
               fontFamily: "'DM Mono',monospace",
               fontSize: 9,
-              color: '#8A7A62',
+              color: 'var(--muted)',
             }
           },
           stream.isLive ? (stream.durationMins + 'm') : 'ENDED'
@@ -527,13 +527,13 @@ export default function DiscoverTab(props) {
           'span',
           {
             style: {
-              background: 'rgba(201,168,76,.1)',
-              border: '1px solid rgba(201,168,76,.25)',
+              background: 'rgba(var(--gold-rgb),.1)',
+              border: '1px solid rgba(var(--gold-rgb),.25)',
               borderRadius: 4,
               padding: '1px 6px',
               fontFamily: "'DM Mono',monospace",
               fontSize: 9,
-              color: '#C9A84C',
+              color: 'var(--gold-ink)',
               letterSpacing: 1,
               textTransform: 'uppercase',
             }
@@ -552,8 +552,8 @@ export default function DiscoverTab(props) {
       {
         key: creator.id,
         style: {
-          background: 'rgba(14,12,9,.95)',
-          border: '1px solid rgba(255,255,255,.07)',
+          background: 'rgba(var(--bg-rgb),.95)',
+          border: '1px solid rgba(var(--ink-rgb),.07)',
           borderRadius: 8,
           padding: '10px 12px',
           marginBottom: 8,
@@ -576,7 +576,7 @@ export default function DiscoverTab(props) {
                 fontFamily: "'Barlow Condensed',sans-serif",
                 fontWeight: 700,
                 fontSize: 14,
-                color: '#F0E8D4',
+                color: 'var(--text)',
               }
             },
             creator.displayName
@@ -586,13 +586,13 @@ export default function DiscoverTab(props) {
             'span',
             {
               style: {
-                background: 'rgba(201,168,76,.1)',
-                border: '1px solid rgba(201,168,76,.25)',
+                background: 'rgba(var(--gold-rgb),.1)',
+                border: '1px solid rgba(var(--gold-rgb),.25)',
                 borderRadius: 4,
                 padding: '1px 5px',
                 fontFamily: "'DM Mono',monospace",
                 fontSize: 8,
-                color: '#C9A84C',
+                color: 'var(--gold-ink)',
                 letterSpacing: 1,
                 textTransform: 'uppercase',
               }
@@ -606,7 +606,7 @@ export default function DiscoverTab(props) {
             style: {
               fontFamily: "'DM Mono',monospace",
               fontSize: 10,
-              color: '#8A7A62',
+              color: 'var(--muted)',
               marginBottom: 3,
             }
           },
@@ -619,7 +619,7 @@ export default function DiscoverTab(props) {
             style: {
               fontFamily: "'Barlow Condensed',sans-serif",
               fontSize: 12,
-              color: '#8A7A62',
+              color: 'var(--muted)',
               marginBottom: 6,
             }
           },
@@ -634,7 +634,7 @@ export default function DiscoverTab(props) {
               style: {
                 fontFamily: "'DM Mono',monospace",
                 fontSize: 10,
-                color: '#8A7A62',
+                color: 'var(--muted)',
               }
             },
             formatFollowers(creator.followerCount) + ' followers'
@@ -644,14 +644,14 @@ export default function DiscoverTab(props) {
             {
               onClick: function() { toggleFollow(creator.username); },
               style: {
-                background: following.indexOf(creator.username) >= 0 ? 'rgba(201,168,76,.15)' : 'rgba(192,57,43,.15)',
-                border: '1px solid ' + (following.indexOf(creator.username) >= 0 ? 'rgba(201,168,76,.4)' : 'rgba(192,57,43,.4)'),
+                background: following.indexOf(creator.username) >= 0 ? 'rgba(var(--gold-rgb),.15)' : 'rgba(192,57,43,.15)',
+                border: '1px solid ' + (following.indexOf(creator.username) >= 0 ? 'rgba(var(--gold-rgb),.4)' : 'rgba(192,57,43,.4)'),
                 borderRadius: 4,
                 padding: '3px 10px',
                 fontFamily: "'Barlow Condensed',sans-serif",
                 fontWeight: 700,
                 fontSize: 11,
-                color: following.indexOf(creator.username) >= 0 ? '#C9A84C' : '#C0392B',
+                color: following.indexOf(creator.username) >= 0 ? 'var(--gold)' : '#C0392B',
                 cursor: 'pointer',
               }
             },
@@ -671,13 +671,13 @@ export default function DiscoverTab(props) {
         style: {
           flex: 1,
           background: active ? 'rgba(192,57,43,.15)' : 'transparent',
-          border: '1px solid ' + (active ? 'rgba(192,57,43,.4)' : 'rgba(255,255,255,.07)'),
+          border: '1px solid ' + (active ? 'rgba(192,57,43,.4)' : 'rgba(var(--ink-rgb),.07)'),
           borderRadius: 6,
           padding: '7px 0',
           fontFamily: "'Barlow Condensed',sans-serif",
           fontWeight: 700,
           fontSize: 13,
-          color: active ? '#C0392B' : '#8A7A62',
+          color: active ? '#C0392B' : 'var(--muted)',
           cursor: 'pointer',
           letterSpacing: 1,
         }
@@ -714,8 +714,8 @@ export default function DiscoverTab(props) {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 4,
-              background: 'rgba(26,21,16,.8)',
-              border: '1px solid ' + (routed ? item.color + '44' : '#3D302044'),
+              background: 'rgba(var(--surf-rgb),.8)',
+              border: '1px solid ' + (routed ? 'color-mix(in srgb,' + item.color + ' 27%,transparent)' : 'color-mix(in srgb,var(--dim) 27%,transparent)'),
               borderRadius: 20,
               padding: '6px 12px',
               fontFamily: "'Barlow Condensed',sans-serif",
@@ -759,14 +759,14 @@ export default function DiscoverTab(props) {
             onClick: function() { setContentTab(tab.id); },
             style: {
               flex: 1,
-              background: active ? 'rgba(201,168,76,.2)' : 'transparent',
-              border: '1px solid ' + (active ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.06)'),
+              background: active ? 'rgba(var(--gold-rgb),.2)' : 'transparent',
+              border: '1px solid ' + (active ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.06)'),
               borderRadius: 6,
               padding: '6px 0',
               fontFamily: "'Barlow Condensed',sans-serif",
               fontWeight: 700,
               fontSize: 11,
-              color: active ? '#C9A84C' : '#8A7A62',
+              color: active ? 'var(--gold)' : 'var(--muted)',
               cursor: 'pointer',
               letterSpacing: 1,
             }
@@ -798,14 +798,14 @@ export default function DiscoverTab(props) {
             key: cat,
             onClick: function() { setActiveCategory(cat); },
             style: {
-              background: active ? '#C9A84C' : 'rgba(255,255,255,.04)',
-              border: active ? 'none' : '1px solid rgba(255,255,255,.08)',
+              background: active ? 'var(--gold)' : 'rgba(var(--ink-rgb),.04)',
+              border: active ? 'none' : '1px solid rgba(var(--ink-rgb),.08)',
               borderRadius: 20,
               padding: '4px 12px',
               fontFamily: "'Barlow Condensed',sans-serif",
               fontWeight: 700,
               fontSize: 10,
-              color: active ? '#07050A' : '#8A7A62',
+              color: active ? 'var(--bg)' : 'var(--muted)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
               flexShrink: 0,
@@ -823,8 +823,8 @@ export default function DiscoverTab(props) {
       'div',
       {
         style: {
-          background: 'rgba(26,21,16,.8)',
-          border: '1px solid rgba(255,255,255,.07)',
+          background: 'rgba(var(--surf-rgb),.8)',
+          border: '1px solid rgba(var(--ink-rgb),.07)',
           borderRadius: 10,
           padding: '12px 14px',
           marginBottom: 12,
@@ -840,7 +840,7 @@ export default function DiscoverTab(props) {
             style: {
               fontFamily: "'Bebas Neue',sans-serif",
               fontSize: 16,
-              color: '#F0E8D4',
+              color: 'var(--text)',
               letterSpacing: 2,
             }
           },
@@ -870,7 +870,7 @@ export default function DiscoverTab(props) {
           style: {
             fontFamily: "'DM Mono',monospace",
             fontSize: 8,
-            color: '#8A7A62',
+            color: 'var(--muted)',
             letterSpacing: 2,
             marginBottom: 8,
           }
@@ -893,8 +893,8 @@ export default function DiscoverTab(props) {
             {
               key: channel.id,
               style: {
-                background: 'rgba(26,21,16,.8)',
-                border: '1px solid rgba(255,255,255,.07)',
+                background: 'rgba(var(--surf-rgb),.8)',
+                border: '1px solid rgba(var(--ink-rgb),.07)',
                 borderRadius: 10,
                 padding: '8px 10px',
                 display: 'flex',
@@ -916,7 +916,7 @@ export default function DiscoverTab(props) {
                     width: 32,
                     height: 32,
                     borderRadius: '50%',
-                    background: 'rgba(26,21,16,.9)',
+                    background: 'rgba(var(--surf-rgb),.9)',
                     border: '2px solid ' + channel.color,
                     display: 'flex',
                     alignItems: 'center',
@@ -955,7 +955,7 @@ export default function DiscoverTab(props) {
                   fontFamily: "'Barlow Condensed',sans-serif",
                   fontWeight: 700,
                   fontSize: 11,
-                  color: '#F0E8D4',
+                  color: 'var(--text)',
                   textAlign: 'center',
                   lineHeight: 1.2,
                 }
@@ -968,7 +968,7 @@ export default function DiscoverTab(props) {
                 style: {
                   fontFamily: "'DM Mono',monospace",
                   fontSize: 7,
-                  color: '#8A7A62',
+                  color: 'var(--muted)',
                 }
               },
               channel.handle
@@ -984,8 +984,8 @@ export default function DiscoverTab(props) {
       'div',
       {
         style: {
-          background: 'linear-gradient(135deg,rgba(128,0,32,.15),rgba(201,168,76,.08))',
-          border: '1px solid rgba(201,168,76,.2)',
+          background: 'linear-gradient(135deg,rgba(128,0,32,.15),rgba(var(--gold-rgb),.08))',
+          border: '1px solid rgba(var(--gold-rgb),.2)',
           borderRadius: 12,
           padding: '14px',
           marginTop: 4,
@@ -1000,7 +1000,7 @@ export default function DiscoverTab(props) {
             style: {
               fontFamily: "'Bebas Neue',sans-serif",
               fontSize: 16,
-              color: '#C9A84C',
+              color: 'var(--gold-ink)',
               letterSpacing: 2,
             }
           },
@@ -1010,13 +1010,13 @@ export default function DiscoverTab(props) {
           'span',
           {
             style: {
-              background: 'rgba(201,168,76,.15)',
-              border: '1px solid rgba(201,168,76,.3)',
+              background: 'rgba(var(--gold-rgb),.15)',
+              border: '1px solid rgba(var(--gold-rgb),.3)',
               borderRadius: 4,
               padding: '2px 7px',
               fontFamily: "'DM Mono',monospace",
               fontSize: 8,
-              color: '#C9A84C',
+              color: 'var(--gold-ink)',
               letterSpacing: 1,
             }
           },
@@ -1029,7 +1029,7 @@ export default function DiscoverTab(props) {
           style: {
             fontFamily: "'Barlow Condensed',sans-serif",
             fontSize: 11,
-            color: '#8A7A62',
+            color: 'var(--muted)',
             marginBottom: 3,
           }
         },
@@ -1041,7 +1041,7 @@ export default function DiscoverTab(props) {
           style: {
             fontFamily: "'Barlow Condensed',sans-serif",
             fontSize: 11,
-            color: '#8A7A62',
+            color: 'var(--muted)',
             marginBottom: 3,
           }
         },
@@ -1053,7 +1053,7 @@ export default function DiscoverTab(props) {
           style: {
             fontFamily: "'DM Mono',monospace",
             fontSize: 9,
-            color: '#8A7A62',
+            color: 'var(--muted)',
             marginBottom: 10,
           }
         },
@@ -1073,7 +1073,7 @@ export default function DiscoverTab(props) {
               fontFamily: "'Barlow Condensed',sans-serif",
               fontWeight: 700,
               fontSize: 10,
-              color: '#8A7A62',
+              color: 'var(--muted)',
               letterSpacing: 0.5,
             }
           },
@@ -1090,7 +1090,7 @@ export default function DiscoverTab(props) {
               fontFamily: "'Barlow Condensed',sans-serif",
               fontWeight: 700,
               fontSize: 10,
-              color: '#8A7A62',
+              color: 'var(--muted)',
               letterSpacing: 0.5,
             }
           },
@@ -1107,7 +1107,7 @@ export default function DiscoverTab(props) {
         style: {
           textAlign: 'center',
           padding: '24px',
-          color: '#8A7A62',
+          color: 'var(--muted)',
           fontFamily: "'DM Mono',monospace",
           fontSize: 10,
         }
@@ -1138,14 +1138,14 @@ export default function DiscoverTab(props) {
         style: {
           display: 'flex', alignItems: 'center', gap: 10,
           padding: '10px 12px',
-          borderBottom: '1px solid rgba(255,255,255,.04)',
+          borderBottom: '1px solid rgba(var(--ink-rgb),.04)',
           cursor: 'default',
         }
       },
       React.createElement('div', {
         style: {
           width: 36, height: 36, borderRadius: 8, flexShrink: 0,
-          background: 'rgba(201,168,76,.12)',
+          background: 'rgba(var(--gold-rgb),.12)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: 16,
         }
@@ -1154,13 +1154,13 @@ export default function DiscoverTab(props) {
         React.createElement('div', {
           style: {
             fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700,
-            fontSize: 13, color: '#F0E8D4',
+            fontSize: 13, color: 'var(--text)',
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }
         }, ev.title || 'Untitled Stream'),
         React.createElement('div', {
           style: {
-            fontFamily: '"DM Sans",sans-serif', fontSize: 10, color: '#8A7A62',
+            fontFamily: '"DM Sans",sans-serif', fontSize: 10, color: 'var(--muted)',
             marginTop: 2,
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }
@@ -1174,12 +1174,12 @@ export default function DiscoverTab(props) {
         React.createElement('span', {
           style: {
             fontFamily: "'DM Mono',monospace", fontSize: 9, fontWeight: 700,
-            color: '#C9A84C', background: 'rgba(201,168,76,.12)',
+            color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)',
             borderRadius: 4, padding: '2px 6px',
           }
         }, fmtScheduledAt(ev.scheduled_at)),
         ev.rsvp_count > 0 && React.createElement('span', {
-          style: { fontFamily: '"DM Sans",sans-serif', fontSize: 9, color: '#8A7A62' }
+          style: { fontFamily: '"DM Sans",sans-serif', fontSize: 9, color: 'var(--muted)' }
         }, ev.rsvp_count + ' RSVP' + (ev.rsvp_count !== 1 ? 's' : ''))
       )
     );
@@ -1225,12 +1225,12 @@ export default function DiscoverTab(props) {
     return React.createElement('div', { style: { padding: '0 2px' } },
       isHostRole && React.createElement('div', {
         style: {
-          background: 'rgba(26,21,16,.8)', border: '1px solid rgba(201,168,76,.18)',
+          background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.18)',
           borderRadius: 10, padding: '12px 14px', marginBottom: 12,
         }
       },
         React.createElement('div', {
-          style: { fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2, marginBottom: 8 }
+          style: { fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }
         }, 'POST TO COMMUNITY'),
         React.createElement('textarea', {
           value: communityBody,
@@ -1239,8 +1239,8 @@ export default function DiscoverTab(props) {
           rows: 3,
           style: {
             width: '100%', boxSizing: 'border-box',
-            background: 'rgba(14,12,9,.9)', border: '1px solid rgba(201,168,76,.18)',
-            borderRadius: 7, padding: '8px 10px', color: '#F0E8D4',
+            background: 'rgba(var(--bg-rgb),.9)', border: '1px solid rgba(var(--gold-rgb),.18)',
+            borderRadius: 7, padding: '8px 10px', color: 'var(--text)',
             fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13,
             outline: 'none', resize: 'none',
             marginBottom: 8,
@@ -1248,7 +1248,7 @@ export default function DiscoverTab(props) {
         }),
         React.createElement('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } },
           React.createElement('span', {
-            style: { fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }
+            style: { fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }
           }, (communityBody.length) + '/500'),
           React.createElement('button', {
             disabled: !communityBody.trim() || communityPosting,
@@ -1256,7 +1256,7 @@ export default function DiscoverTab(props) {
             style: {
               background: communityBody.trim() ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(80,0,20,.3)',
               border: 'none', borderRadius: 7, padding: '7px 16px',
-              color: communityBody.trim() ? '#C9A84C' : '#8A7A62',
+              color: communityBody.trim() ? 'var(--gold)' : 'var(--muted)',
               fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 2,
               cursor: communityBody.trim() ? 'pointer' : 'not-allowed',
             }
@@ -1265,13 +1265,13 @@ export default function DiscoverTab(props) {
       ),
       communityPosts.length === 0 && React.createElement('div', {
         style: {
-          background: 'rgba(26,21,16,.5)', border: '1px dashed rgba(201,168,76,.1)',
+          background: 'rgba(var(--surf-rgb),.5)', border: '1px dashed rgba(var(--gold-rgb),.1)',
           borderRadius: 10, padding: '24px 16px', textAlign: 'center',
         }
       },
         React.createElement('div', { style: { fontSize: 32, marginBottom: 8, opacity: 0.3 } }, '📢'),
         React.createElement('div', {
-          style: { fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1 }
+          style: { fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1 }
         }, 'NO COMMUNITY POSTS YET')
       ),
       React.createElement('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
@@ -1285,7 +1285,7 @@ export default function DiscoverTab(props) {
           return React.createElement('div', {
             key: post.id,
             style: {
-              background: 'rgba(26,21,16,.8)', border: '1px solid rgba(201,168,76,.1)',
+              background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.1)',
               borderRadius: 10, padding: '12px 14px',
             }
           },
@@ -1297,27 +1297,27 @@ export default function DiscoverTab(props) {
                   style: {
                     width: 28, height: 28, borderRadius: '50%', background: '#800020',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: '#F0E8D4',
+                    fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: 'var(--text)',
                     flexShrink: 0,
                   }
                 }, (post.author_name || '?').slice(0, 1).toUpperCase()),
                 React.createElement('div', null,
                   React.createElement('div', {
-                    style: { fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4', letterSpacing: 0.5 }
+                    style: { fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)', letterSpacing: 0.5 }
                   }, post.author_name || 'Creator'),
                   React.createElement('div', {
-                    style: { fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }
+                    style: { fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }
                   }, ago)
                 )
               ),
               isHostRole && React.createElement('button', {
                 onClick: function() { handleCommunityDelete(post.id); },
-                style: { background: 'transparent', border: 'none', color: '#8A7A62', fontSize: 12, cursor: 'pointer', padding: '0 4px' }
+                style: { background: 'transparent', border: 'none', color: 'var(--muted)', fontSize: 12, cursor: 'pointer', padding: '0 4px' }
               }, '✕')
             ),
             React.createElement('div', {
               style: {
-                fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: '#F0E8D4',
+                fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: 'var(--text)',
                 lineHeight: 1.4, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
               }
             }, post.body)
@@ -1386,7 +1386,7 @@ export default function DiscoverTab(props) {
     'div',
     {
       style: {
-        background: '#0E0C09',
+        background: 'var(--bg)',
         minHeight: '100vh',
         padding: '12px 10px 50px',
         position: 'relative',
@@ -1400,7 +1400,7 @@ export default function DiscoverTab(props) {
         'button',
         {
           onClick: function() { setNotifOpen(function(v) { return !v; }); if (!notifOpen) markAllRead(); },
-          style: { background: 'rgba(26,21,16,.9)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 20, padding: '5px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, position: 'relative' }
+          style: { background: 'rgba(var(--surf-rgb),.9)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 20, padding: '5px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, position: 'relative' }
         },
         React.createElement('span', { style: { fontSize: 14 } }, '🔔'),
         unreadCount > 0
@@ -1415,31 +1415,31 @@ export default function DiscoverTab(props) {
         ? React.createElement(
             'div',
             {
-              style: { position: 'absolute', top: 32, right: 0, background: 'rgba(26,21,16,.97)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 10, width: 260, maxHeight: 320, overflowY: 'auto', boxShadow: '0 4px 20px rgba(0,0,0,.5)', zIndex: 200 }
+              style: { position: 'absolute', top: 32, right: 0, background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 10, width: 260, maxHeight: 320, overflowY: 'auto', boxShadow: '0 4px 20px rgba(0,0,0,.5)', zIndex: 200 }
             },
             React.createElement(
               'div',
-              { style: { padding: '8px 12px', borderBottom: '1px solid rgba(201,168,76,.1)', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1 } },
+              { style: { padding: '8px 12px', borderBottom: '1px solid rgba(var(--gold-rgb),.1)', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1 } },
               'NOTIFICATIONS'
             ),
             notifs.length === 0
               ? React.createElement(
                   'div',
-                  { style: { padding: '16px 12px', textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' } },
+                  { style: { padding: '16px 12px', textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' } },
                   'No notifications yet'
                 )
               : notifs.slice(0, 10).map(function(n, i) {
                   return React.createElement(
                     'div',
-                    { key: n.id || i, style: { padding: '8px 12px', borderBottom: '1px solid rgba(255,255,255,.04)', background: n.read ? 'transparent' : 'rgba(201,168,76,.05)' } },
+                    { key: n.id || i, style: { padding: '8px 12px', borderBottom: '1px solid rgba(var(--ink-rgb),.04)', background: n.read ? 'transparent' : 'rgba(var(--gold-rgb),.05)' } },
                     React.createElement(
                       'div',
-                      { style: { fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: '#F0E8D4', marginBottom: 2 } },
+                      { style: { fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--text)', marginBottom: 2 } },
                       n.message || n.text || JSON.stringify(n)
                     ),
                     React.createElement(
                       'div',
-                      { style: { fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' } },
+                      { style: { fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' } },
                       n.ts ? new Date(n.ts).toLocaleTimeString() : ''
                     )
                   );
@@ -1452,8 +1452,8 @@ export default function DiscoverTab(props) {
       'div',
       {
         style: {
-          background: 'rgba(14,12,9,.95)',
-          border: '1px solid rgba(255,255,255,.07)',
+          background: 'rgba(var(--bg-rgb),.95)',
+          border: '1px solid rgba(var(--ink-rgb),.07)',
           borderRadius: 10,
           padding: '14px 14px 10px',
           marginBottom: 12,
@@ -1465,7 +1465,7 @@ export default function DiscoverTab(props) {
           style: {
             fontFamily: "'Bebas Neue',sans-serif",
             fontSize: 24,
-            color: '#C9A84C',
+            color: 'var(--gold-ink)',
             letterSpacing: 3,
             marginBottom: 2,
           }
@@ -1478,7 +1478,7 @@ export default function DiscoverTab(props) {
           style: {
             fontFamily: "'Barlow Condensed',sans-serif",
             fontSize: 12,
-            color: '#8A7A62',
+            color: 'var(--muted)',
             marginBottom: 10,
           }
         },
@@ -1507,13 +1507,13 @@ export default function DiscoverTab(props) {
           placeholder: 'Search streams, creators, genres...',
           style: {
             width: '100%',
-            background: 'rgba(26,21,16,.8)',
-            border: '1px solid rgba(255,255,255,.07)',
+            background: 'rgba(var(--surf-rgb),.8)',
+            border: '1px solid rgba(var(--ink-rgb),.07)',
             borderRadius: 6,
             padding: '8px 10px 8px 34px',
             fontFamily: "'Barlow Condensed',sans-serif",
             fontSize: 13,
-            color: '#F0E8D4',
+            color: 'var(--text)',
             outline: 'none',
             boxSizing: 'border-box',
           }
@@ -1535,7 +1535,7 @@ export default function DiscoverTab(props) {
           {
             style: {
               textAlign: 'center',
-              color: '#8A7A62',
+              color: 'var(--muted)',
               fontFamily: "'Barlow Condensed',sans-serif",
               fontSize: 13,
               padding: 20,

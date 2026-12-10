@@ -36,7 +36,7 @@ var ChallengeCard = function (props) {
   };
 
   var titleStyle = {
-    color: '#F0E8D4',
+    color: 'var(--text)',
     fontFamily: '"Bebas Neue", sans-serif',
     fontSize: '20px',
     letterSpacing: '0.5px',
@@ -56,7 +56,7 @@ var ChallengeCard = function (props) {
   };
 
   var pointsStyle = {
-    color: '#C9A84C',
+    color: 'var(--gold-ink)',
     fontFamily: '"DM Mono", monospace',
     fontSize: '14px',
   };
@@ -68,7 +68,7 @@ var ChallengeCard = function (props) {
     borderRadius: '20px',
     border: 'none',
     backgroundColor: isCompleted ? '#3a2f2c' : '#FF1A3C',
-    color: '#F0E8D4',
+    color: 'var(--text)',
     fontFamily: '"Barlow Condensed", sans-serif',
     fontWeight: 'bold',
     opacity: isSending ? 0.6 : 1,

@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import panelService from '../../services/panelService';
 
-var BG = '#0C0806';
-var GOLD = '#C9A84C';
-var CREAM = '#F0E8D4';
+var BG = 'var(--bg)';
+var GOLD = 'var(--gold)';
+var CREAM = 'var(--text)';
 var RED = '#FF1A3C';
 
 export default function PrivateRoomGate({ socket, roomId, userId, gatingMode, onJoined }) {
@@ -86,7 +86,7 @@ export default function PrivateRoomGate({ socket, roomId, userId, gatingMode, on
             disabled={pending || !code.trim()}
             style={{
               width: '100%', background: (!code.trim() || pending) ? '#333' : GOLD,
-              color: (!code.trim() || pending) ? '#888' : '#0C0806',
+              color: (!code.trim() || pending) ? '#888' : 'var(--bg)',
               border: 'none', borderRadius: 8, padding: '12px 0',
               fontFamily: '"Barlow Condensed", sans-serif', fontSize: 16,
               cursor: (!code.trim() || pending) ? 'default' : 'pointer',
@@ -117,7 +117,7 @@ export default function PrivateRoomGate({ socket, roomId, userId, gatingMode, on
         ) : requested ? (
           <div>
             <div style={{ fontSize: 28, marginBottom: 8 }}>⏳</div>
-            <p style={{ color: GOLD, fontFamily: '"DM Sans", sans-serif' }}>
+            <p style={{ color: 'var(--gold-ink)', fontFamily: '"DM Sans", sans-serif' }}>
               Request sent — waiting for host approval.
             </p>
             <p style={{ color: '#555', fontSize: 11, fontFamily: '"DM Sans", sans-serif', marginTop: 8 }}>
@@ -130,7 +130,7 @@ export default function PrivateRoomGate({ socket, roomId, userId, gatingMode, on
             disabled={pending}
             style={{
               width: '100%', background: pending ? '#333' : GOLD,
-              color: pending ? '#888' : '#0C0806', border: 'none', borderRadius: 8,
+              color: pending ? '#888' : 'var(--bg)', border: 'none', borderRadius: 8,
               padding: '12px 0', fontFamily: '"Barlow Condensed", sans-serif',
               fontSize: 16, cursor: pending ? 'default' : 'pointer',
             }}

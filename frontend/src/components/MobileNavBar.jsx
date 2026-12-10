@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { injectMotion } from '../design/theme.js';
+import { NAV_GROUPS, visibleTabs } from '../design/navGroups.js';
 
-var BG     = 'rgba(14,12,9,.97)';
-var GOLD   = '#C9A84C';
+var BG     = 'rgba(var(--bg-rgb),.97)';
+var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
 var RED    = '#FF1A3C';
-var TEXT   = '#F0E8D4';
-var MUTED  = '#8A7A62';
-var DIM    = '#3D3020';
-var CARD   = '#241C12';
+var TEXT   = 'var(--text)';
+var MUTED  = 'var(--muted)';
+var DIM    = 'var(--dim)';
+var CARD   = 'var(--card)';
 
 injectMotion();
 
@@ -24,31 +25,6 @@ var PRIMARY = [
 ];
 
 // All tool tabs that go in the "More" drawer
-var MORE_TABS = [
-  { id: 'fades',     icon: '⚡', label: 'FADES'      },
-  { id: 'brand',     icon: '🎨', label: 'BRAND'      },
-  { id: 'data',      icon: '📊', label: 'ANALYTICS'  },
-  { id: 'fanout',    icon: '📡', label: 'FANOUT'     },
-  { id: 'clips',     icon: '🎞', label: 'CLIPS'      },
-  { id: 'watch',     icon: '📺', label: 'WATCH'      },
-  { id: 'overlay',   icon: '🎬', label: 'OVERLAY'    },
-  { id: 'bot',       icon: '🤖', label: 'SWANYBOT'   },
-  { id: 'aura',      icon: '✨', label: 'AURA'       },
-  { id: 'swanai',    icon: '🎯', label: 'SWAN AI'    },
-  { id: 'battles',   icon: '⚔️', label: 'BATTLES'    },
-  { id: 'classic',   icon: '🎲', label: 'DC'         },
-  { id: 'collab',    icon: '🤝', label: 'COLLAB'     },
-  { id: 'creators',  icon: '🔍', label: 'CREATORS'   },
-  { id: 'green',     icon: '🟢', label: 'GREEN RM'   },
-  { id: 'schedule',  icon: '📅', label: 'SCHEDULE'   },
-  { id: 'rankings',  icon: '🏅', label: 'RANKINGS'   },
-  { id: 'showcase',  icon: '🏆', label: 'SHOWCASE'   },
-  { id: 'guardian',  icon: '🛡', label: 'GUARDIAN'   },
-  { id: 'dms',       icon: '💬', label: 'DMs'        },
-  { id: 'vod',       icon: '🎬', label: 'VOD'        },
-  { id: 'tips',      icon: '💡', label: 'TIPS'       },
-  { id: 'settings',  icon: '⚙', label: 'SETTINGS'   },
-];
 
 export default function MobileNavBar(props) {
   var activeTab    = props.activeTab;
@@ -101,14 +77,14 @@ export default function MobileNavBar(props) {
   }
 
   return (
-    <div style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
+    <div className="sw-mobile-only" style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
       <style>{ANIM}</style>
 
       {/* ── More drawer ── */}
       {showMore && (
         <div style={{
           position: 'fixed', bottom: 60, left: 0, right: 0, zIndex: 490,
-          background: 'rgba(14,12,9,.98)', borderTop: '1px solid rgba(201,168,76,.15)',
+          background: 'rgba(var(--bg-rgb),.98)', borderTop: '1px solid rgba(var(--gold-rgb),.15)',
           padding: '16px 16px calc(8px + env(safe-area-inset-bottom, 16px))',
           animation: 'drawerIn .22s ease',
           maxHeight: '60vh', overflowY: 'auto',
@@ -116,36 +92,41 @@ export default function MobileNavBar(props) {
         }}>
           {/* Drawer handle */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: TEXT, letterSpacing: .5 }}>Studio Tools</span>
+            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: TEXT, letterSpacing: .5 }}>All tools</span>
             <button onClick={closeMore} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 18, cursor: 'pointer', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', lineHeight: 1, userSelect: 'none', WebkitUserSelect: 'none' }}>✕</button>
           </div>
-          {/* Tool grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>
-            {MORE_TABS.map(function(t) {
-              var isActive = activeTab === t.id;
-              return (
-                <div key={t.id} data-help={'nav-' + t.id} onClick={function() { goTo(t.id); }} style={{
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-                  padding: '10px 4px', borderRadius: 12, cursor: 'pointer',
-                  background: isActive ? 'rgba(128,0,32,.25)' : CARD,
-                  border: '1px solid ' + (isActive ? 'rgba(128,0,32,.5)' : 'rgba(255,255,255,.05)'),
-                  transition: 'background .15s',
-                  userSelect: 'none', WebkitUserSelect: 'none',
-                }}>
-                  <span style={{ fontSize: 20 }}>{t.icon}</span>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: isActive ? GOLD : MUTED, letterSpacing: .5, textAlign: 'center' }}>
-                    {t.label}
-                    {t.id === 'aura' && auraUnread > 0 && (
-                      <span style={{ color: RED }}> {auraUnread}</span>
-                    )}
-                    {t.id === 'dms' && dmUnread > 0 && (
-                      <span style={{ color: RED }}> {dmUnread}</span>
-                    )}
-                  </span>
+          {/* Tools, grouped the same way as the desktop section bar */}
+          {NAV_GROUPS.map(function(g) {
+            var tabs = visibleTabs(g, props.role).filter(function(t) { return t.id !== 'room'; });
+            if (!tabs.length) return null;
+            return (
+              <div key={g.id} style={{ marginBottom: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '0 2px 8px' }}>
+                  <span style={{ fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontWeight: 700, fontSize: 15, color: TEXT }}>{g.icon} {g.label}</span>
+                  <span style={{ fontSize: 12, color: MUTED }}>{g.blurb}</span>
                 </div>
-              );
-            })}
-          </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(76px,1fr))', gap: 8 }}>
+                  {tabs.map(function(t) {
+                    var isActive = activeTab === t.id;
+                    var badge = t.id === 'aura' ? auraUnread : t.id === 'dms' ? dmUnread : 0;
+                    return (
+                      <button key={t.id} type="button" data-help={'nav-' + t.id} data-testid={'more-' + t.id} onClick={function() { goTo(t.id); }} style={{
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minHeight: 68,
+                        padding: '10px 4px', borderRadius: 14, cursor: 'pointer', position: 'relative',
+                        background: isActive ? 'rgba(var(--gold-rgb),.16)' : CARD,
+                        border: '1px solid ' + (isActive ? 'rgba(var(--gold-rgb),.5)' : 'rgba(var(--ink-rgb),.08)'),
+                        color: TEXT, userSelect: 'none', WebkitUserSelect: 'none',
+                      }}>
+                        <span style={{ fontSize: 22 }} aria-hidden="true">{t.icon}</span>
+                        <span style={{ fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 11, lineHeight: 1.2, color: isActive ? 'var(--gold-ink)' : TEXT, fontWeight: isActive ? 700 : 500, textAlign: 'center' }}>{t.label}</span>
+                        {badge > 0 && <span style={{ position: 'absolute', top: 4, right: 6, background: RED, color: '#fff', borderRadius: 999, minWidth: 16, height: 16, fontSize: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{badge > 9 ? '9+' : badge}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -153,7 +134,7 @@ export default function MobileNavBar(props) {
       <div style={{
         position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 500,
         background: BG,
-        borderTop: '1px solid rgba(201,168,76,.15)',
+        borderTop: '1px solid rgba(var(--gold-rgb),.15)',
         display: 'flex', height: 58,
         paddingBottom: 'env(safe-area-inset-bottom,16px)',
         boxSizing: 'content-box',
@@ -194,7 +175,7 @@ export default function MobileNavBar(props) {
                     {isLive ? '📡' : '🎙'}
                   </div>
                 </div>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1, color: isLive ? RED : GOLD, display: 'flex', alignItems: 'center', gap: 2, fontWeight: 700 }}>
+                <span style={{ fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 10, letterSpacing: .3, color: isLive ? RED : 'var(--gold-ink)', display: 'flex', alignItems: 'center', gap: 2, fontWeight: 700 }}>
                   {isLive ? <><span style={{ color: RED, fontSize: 8 }}>●</span> LIVE</> : 'GO LIVE'}
                 </span>
               </div>
@@ -211,7 +192,7 @@ export default function MobileNavBar(props) {
               <span style={{ fontSize: 18, filter: (isActive || (isMoreBtn && isMoreActive)) ? ('drop-shadow(0 0 5px ' + GOLD + ')') : 'none', transition: 'filter .2s' }}>
                 {item.icon}
               </span>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1, color: (isActive || (isMoreBtn && isMoreActive)) ? GOLD : MUTED }}>
+              <span style={{ fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 10, fontWeight: 600, letterSpacing: .3, color: (isActive || (isMoreBtn && isMoreActive)) ? GOLD : MUTED }}>
                 {item.label}
                 {item.id === 'aura' && auraUnread > 0 && !showMore && (
                   <span style={{ color: RED }}>  {auraUnread > 9 ? '9+' : auraUnread}</span>

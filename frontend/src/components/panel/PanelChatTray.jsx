@@ -3,8 +3,8 @@
 // Subscribes directly to chat-message events on the socket already held by PanelGrid.
 import { useEffect, useRef, useState } from 'react';
 
-var GOLD = '#C9A84C';
-var CREAM = '#F0E8D4';
+var GOLD = 'var(--gold)';
+var CREAM = 'var(--text)';
 var MAX_MESSAGES = 60;
 
 export default function PanelChatTray({ socket, roomId, userId, username }) {
@@ -52,7 +52,7 @@ export default function PanelChatTray({ socket, roomId, userId, username }) {
           alignSelf: 'flex-start',
           background: 'transparent',
           color: open ? GOLD : '#888',
-          border: '1px solid ' + (open ? 'rgba(201,168,76,.4)' : '#333'),
+          border: '1px solid ' + (open ? 'rgba(var(--gold-rgb),.4)' : '#333'),
           borderRadius: 6,
           padding: '3px 8px',
           fontSize: 10,
@@ -79,8 +79,8 @@ export default function PanelChatTray({ socket, roomId, userId, username }) {
       {open && (
         <div style={{
           margin: '0 8px 4px',
-          background: 'rgba(14,12,9,.92)',
-          border: '1px solid rgba(201,168,76,.18)',
+          background: 'rgba(var(--bg-rgb),.92)',
+          border: '1px solid rgba(var(--gold-rgb),.18)',
           borderRadius: 8,
           display: 'flex',
           flexDirection: 'column',
@@ -104,7 +104,7 @@ export default function PanelChatTray({ socket, roomId, userId, username }) {
                     fontFamily: '"DM Sans", sans-serif',
                     fontSize: 10,
                     fontWeight: 700,
-                    color: isSuperChat ? GOLD : isOwn ? '#8EB4E3' : '#8A7A62',
+                    color: isSuperChat ? GOLD : isOwn ? '#8EB4E3' : 'var(--muted)',
                     whiteSpace: 'nowrap',
                     flexShrink: 0,
                     maxWidth: 60,
@@ -126,7 +126,7 @@ export default function PanelChatTray({ socket, roomId, userId, username }) {
 
           {/* Input */}
           {userId && (
-            <div style={{ display: 'flex', borderTop: '1px solid rgba(255,255,255,.06)', padding: '4px 6px', gap: 5 }}>
+            <div style={{ display: 'flex', borderTop: '1px solid rgba(var(--ink-rgb),.06)', padding: '4px 6px', gap: 5 }}>
               <input
                 value={input}
                 onChange={function(e) { setInput(e.target.value); }}
@@ -143,7 +143,7 @@ export default function PanelChatTray({ socket, roomId, userId, username }) {
                 onClick={send}
                 disabled={!input.trim()}
                 style={{
-                  background: input.trim() ? 'rgba(201,168,76,.2)' : 'transparent',
+                  background: input.trim() ? 'rgba(var(--gold-rgb),.2)' : 'transparent',
                   color: input.trim() ? GOLD : '#444',
                   border: 'none', borderRadius: 4, padding: '2px 8px',
                   fontSize: 10, fontFamily: '"DM Sans", sans-serif',

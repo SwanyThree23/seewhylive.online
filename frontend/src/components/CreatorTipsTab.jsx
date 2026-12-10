@@ -17,14 +17,14 @@ var AI_CHIPS = [
 var CATS = ['ALL', 'START', 'GO LIVE', 'MONEY', 'ENGAGE', 'COMMUNITY', 'ANALYTICS', 'AI', 'TECH'];
 
 var CAT_COLORS = {
-  'ALL':       '#8A7A62',
-  'START':     '#C9A84C',
+  'ALL':       'var(--muted)',
+  'START':     'var(--gold)',
   'GO LIVE':   '#FF1A3C',
-  'MONEY':     '#C9A84C',
-  'ENGAGE':    '#C9A84C',
+  'MONEY':     'var(--gold)',
+  'ENGAGE':    'var(--gold)',
   'COMMUNITY': '#4DA6FF',
   'ANALYTICS': '#E8FF47',
-  'AI':        '#C9A84C',
+  'AI':        'var(--gold)',
   'TECH':      '#D4854A',
 };
 
@@ -612,20 +612,20 @@ export default function CreatorTipsTab({ addToast, username }) {
   var doneCount = Object.values(checked).filter(Boolean).length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: '#07050A' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: 'var(--bg)' }}>
 
       {/* Header */}
       <div style={{ padding: '14px 14px 0 14px', flexShrink: 0 }}>
-        <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.3),rgba(201,168,76,.1))', border: '1px solid rgba(201,168,76,.25)', borderRadius: 12, padding: '12px 16px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.3),rgba(var(--gold-rgb),.1))', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 12, padding: '12px 16px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 12 }}>
           <AvatarPortrait username={username || 'creator'} size={44} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: '#E8C46A', letterSpacing: 3, lineHeight: 1 }}>CREATOR GUIDE</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#9A90AA', marginTop: 2 }}>{'37 features · ' + TIPS.length + ' tips · ' + doneCount + '/' + CREATOR_CHECKLIST.length + ' launch checklist'}</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-hi)', letterSpacing: 3, lineHeight: 1 }}>CREATOR GUIDE</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 2 }}>{'37 features · ' + TIPS.length + ' tips · ' + doneCount + '/' + CREATOR_CHECKLIST.length + ' launch checklist'}</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <button onClick={function() { setActiveView('tips'); }} style={{ padding: '5px 12px', background: activeView === 'tips' ? 'rgba(201,168,76,.2)' : 'rgba(26,21,16,.6)', border: '1px solid ' + (activeView === 'tips' ? 'rgba(201,168,76,.5)' : 'rgba(255,255,255,.07)'), borderRadius: 6, color: activeView === 'tips' ? '#E8C46A' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>TIPS</button>
-            <button onClick={function() { setActiveView('checklist'); }} style={{ padding: '5px 12px', background: activeView === 'checklist' ? 'rgba(201,168,76,.15)' : 'rgba(26,21,16,.6)', border: '1px solid ' + (activeView === 'checklist' ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.07)'), borderRadius: 6, color: activeView === 'checklist' ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>CHECKLIST</button>
-            <button onClick={function() { setActiveView('guide'); }} style={{ padding: '5px 12px', background: activeView === 'guide' ? 'rgba(201,168,76,.2)' : 'rgba(26,21,16,.6)', border: '1px solid ' + (activeView === 'guide' ? 'rgba(201,168,76,.5)' : 'rgba(255,255,255,.07)'), borderRadius: 6, color: activeView === 'guide' ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>AI GUIDE</button>
+            <button onClick={function() { setActiveView('tips'); }} style={{ padding: '5px 12px', background: activeView === 'tips' ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--surf-rgb),.6)', border: '1px solid ' + (activeView === 'tips' ? 'rgba(var(--gold-rgb),.5)' : 'rgba(var(--ink-rgb),.07)'), borderRadius: 6, color: activeView === 'tips' ? 'var(--gold-hi)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>TIPS</button>
+            <button onClick={function() { setActiveView('checklist'); }} style={{ padding: '5px 12px', background: activeView === 'checklist' ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--surf-rgb),.6)', border: '1px solid ' + (activeView === 'checklist' ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.07)'), borderRadius: 6, color: activeView === 'checklist' ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>CHECKLIST</button>
+            <button onClick={function() { setActiveView('guide'); }} style={{ padding: '5px 12px', background: activeView === 'guide' ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--surf-rgb),.6)', border: '1px solid ' + (activeView === 'guide' ? 'rgba(var(--gold-rgb),.5)' : 'rgba(var(--ink-rgb),.07)'), borderRadius: 6, color: activeView === 'guide' ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>AI GUIDE</button>
           </div>
         </div>
 
@@ -636,22 +636,22 @@ export default function CreatorTipsTab({ addToast, username }) {
               value={search}
               onChange={function(e) { setSearch(e.target.value); }}
               placeholder="Search tips, features, tabs..."
-              style={{ width: '100%', background: 'rgba(26,21,16,.8)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 8, padding: '9px 12px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none', boxSizing: 'border-box', marginBottom: 10 }}
+              style={{ width: '100%', background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--ink-rgb),.08)', borderRadius: 8, padding: '9px 12px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none', boxSizing: 'border-box', marginBottom: 10 }}
             />
             {/* Category pills */}
             <div style={{ display: 'flex', gap: 5, overflowX: 'auto', paddingBottom: 10, msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
               {CATS.map(function(cat) {
                 var isA = activeCat === cat;
-                var col = CAT_COLORS[cat] || '#8A7A62';
+                var col = CAT_COLORS[cat] || 'var(--muted)';
                 return (
                   <button key={cat} onClick={function() { setActiveCat(cat); }}
-                    style={{ flexShrink: 0, padding: '4px 10px', background: isA ? col + '22' : 'rgba(26,21,16,.6)', border: '1px solid ' + (isA ? col : 'rgba(255,255,255,.07)'), borderRadius: 20, color: isA ? col : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1, transition: 'all .12s' }}>
+                    style={{ flexShrink: 0, padding: '4px 10px', background: isA ? 'color-mix(in srgb,' + col + ' 13%,transparent)' : 'rgba(var(--surf-rgb),.6)', border: '1px solid ' + (isA ? col : 'rgba(var(--ink-rgb),.07)'), borderRadius: 20, color: isA ? col : 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1, transition: 'all .12s' }}>
                     {cat}
                   </button>
                 );
               })}
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#3D3020', marginBottom: 8, letterSpacing: 1 }}>{filtered.length} tip{filtered.length !== 1 ? 's' : ''}</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--dim)', marginBottom: 8, letterSpacing: 1 }}>{filtered.length} tip{filtered.length !== 1 ? 's' : ''}</div>
           </div>
         )}
       </div>
@@ -662,41 +662,41 @@ export default function CreatorTipsTab({ addToast, username }) {
         {/* ── CHECKLIST VIEW ── */}
         {activeView === 'checklist' && (
           <div>
-            <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#C9A84C', letterSpacing: 2 }}>LAUNCH CHECKLIST</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginTop: 2 }}>Complete these before your first major stream</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>LAUNCH CHECKLIST</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginTop: 2 }}>Complete these before your first major stream</div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: '#C9A84C', lineHeight: 1 }}>{doneCount}/{CREATOR_CHECKLIST.length}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>DONE</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--gold-ink)', lineHeight: 1 }}>{doneCount}/{CREATOR_CHECKLIST.length}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>DONE</div>
               </div>
             </div>
             {/* Progress bar */}
-            <div style={{ height: 5, background: 'rgba(26,21,16,.8)', borderRadius: 3, overflow: 'hidden', marginBottom: 14 }}>
-              <div style={{ width: (doneCount / CREATOR_CHECKLIST.length * 100) + '%', height: '100%', background: 'linear-gradient(90deg,#C9A84C,#C9A84C)', borderRadius: 3, transition: 'width .4s ease' }} />
+            <div style={{ height: 5, background: 'rgba(var(--surf-rgb),.8)', borderRadius: 3, overflow: 'hidden', marginBottom: 14 }}>
+              <div style={{ width: (doneCount / CREATOR_CHECKLIST.length * 100) + '%', height: '100%', background: 'linear-gradient(90deg,var(--gold),var(--gold))', borderRadius: 3, transition: 'width .4s ease' }} />
             </div>
             {CREATOR_CHECKLIST.map(function(item) {
               var isDone = checked[item.id];
               return (
                 <div key={item.id}
                   onClick={function() { toggleCheck(item.id); }}
-                  style={{ display: 'flex', alignItems: 'center', gap: 12, background: isDone ? 'rgba(201,168,76,.06)' : 'rgba(26,21,16,.6)', border: '1px solid ' + (isDone ? 'rgba(201,168,76,.25)' : 'rgba(255,255,255,.06)'), borderRadius: 10, padding: '12px 14px', marginBottom: 7, cursor: 'pointer', transition: 'all .15s' }}>
-                  <div style={{ width: 22, height: 22, borderRadius: 6, background: isDone ? '#C9A84C' : 'rgba(26,21,16,.8)', border: '1.5px solid ' + (isDone ? '#C9A84C' : 'rgba(255,255,255,.15)'), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all .15s' }}>
-                    {isDone && <span style={{ color: '#07050A', fontSize: 12, fontWeight: 700 }}>✓</span>}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, background: isDone ? 'rgba(var(--gold-rgb),.06)' : 'rgba(var(--surf-rgb),.6)', border: '1px solid ' + (isDone ? 'rgba(var(--gold-rgb),.25)' : 'rgba(var(--ink-rgb),.06)'), borderRadius: 10, padding: '12px 14px', marginBottom: 7, cursor: 'pointer', transition: 'all .15s' }}>
+                  <div style={{ width: 22, height: 22, borderRadius: 6, background: isDone ? 'var(--gold)' : 'rgba(var(--surf-rgb),.8)', border: '1.5px solid ' + (isDone ? 'var(--gold)' : 'rgba(var(--ink-rgb),.15)'), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all .15s' }}>
+                    {isDone && <span style={{ color: 'var(--bg)', fontSize: 12, fontWeight: 700 }}>✓</span>}
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isDone ? '#8A7A62' : '#F0E8D4', textDecoration: isDone ? 'line-through' : 'none' }}>{item.text}</div>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isDone ? 'var(--muted)' : 'var(--text)', textDecoration: isDone ? 'line-through' : 'none' }}>{item.text}</div>
                   </div>
-                  <div style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 4, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', flexShrink: 0 }}>{item.tab}</div>
+                  <div style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 4, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold)', flexShrink: 0 }}>{item.tab}</div>
                 </div>
               );
             })}
             {doneCount === CREATOR_CHECKLIST.length && (
-              <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.3),rgba(201,168,76,.1))', border: '1px solid rgba(201,168,76,.4)', borderRadius: 12, padding: '16px', textAlign: 'center', marginTop: 10 }}>
+              <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.3),rgba(var(--gold-rgb),.1))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 12, padding: '16px', textAlign: 'center', marginTop: 10 }}>
                 <div style={{ fontSize: 28, marginBottom: 6 }}>🏆</div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: '#E8C46A', letterSpacing: 3 }}>LAUNCH READY</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#9A90AA', marginTop: 4 }}>You\'re fully set up. Go live and build your audience.</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-hi)', letterSpacing: 3 }}>LAUNCH READY</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>You\'re fully set up. Go live and build your audience.</div>
               </div>
             )}
           </div>
@@ -705,46 +705,46 @@ export default function CreatorTipsTab({ addToast, username }) {
         {/* ── TIPS VIEW ── */}
         {activeView === 'tips' && filtered.map(function(tip) {
           var isOpen = expanded[tip.id];
-          var col    = CAT_COLORS[tip.cat] || '#8A7A62';
+          var col    = CAT_COLORS[tip.cat] || 'var(--muted)';
           return (
-            <div key={tip.id} style={{ background: 'rgba(26,21,16,.7)', border: '1px solid ' + (isOpen ? col + '44' : 'rgba(255,255,255,.06)'), borderRadius: 10, marginBottom: 8, overflow: 'hidden', transition: 'border .15s' }}>
+            <div key={tip.id} style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (isOpen ? 'color-mix(in srgb,' + col + ' 27%,transparent)' : 'rgba(var(--ink-rgb),.06)'), borderRadius: 10, marginBottom: 8, overflow: 'hidden', transition: 'border .15s' }}>
               {/* Card header */}
               <div
                 onClick={function() { toggleExpand(tip.id); }}
                 style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', cursor: 'pointer' }}>
-                <div style={{ width: 36, height: 36, borderRadius: 8, background: col + '18', border: '1px solid ' + col + '33', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>{tip.icon}</div>
+                <div style={{ width: 36, height: 36, borderRadius: 8, background: 'color-mix(in srgb,' + col + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + col + ' 20%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>{tip.icon}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4', lineHeight: 1 }}>{tip.title}</div>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: col, background: col + '18', border: '1px solid ' + col + '33', borderRadius: 3, padding: '1px 5px', flexShrink: 0, letterSpacing: 0.5 }}>{tip.cat}</span>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)', lineHeight: 1 }}>{tip.title}</div>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: col, background: 'color-mix(in srgb,' + col + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + col + ' 20%,transparent)', borderRadius: 3, padding: '1px 5px', flexShrink: 0, letterSpacing: 0.5 }}>{tip.cat}</span>
                   </div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', lineHeight: 1.4 }}>{tip.summary}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', lineHeight: 1.4 }}>{tip.summary}</div>
                 </div>
-                <div style={{ color: '#3D3020', fontSize: 14, flexShrink: 0, transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }}>›</div>
+                <div style={{ color: 'var(--dim)', fontSize: 14, flexShrink: 0, transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }}>›</div>
               </div>
 
               {/* Expanded body */}
               {isOpen && (
-                <div style={{ padding: '0 12px 12px 58px', borderTop: '1px solid rgba(255,255,255,.05)' }}>
+                <div style={{ padding: '0 12px 12px 58px', borderTop: '1px solid rgba(var(--ink-rgb),.05)' }}>
                   <div style={{ paddingTop: 10 }}>
                     <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: col, letterSpacing: 2, marginBottom: 7 }}>HOW TO USE</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 10 }}>
                       {tip.steps.map(function(step, i) {
                         return (
                           <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                            <div style={{ width: 16, height: 16, borderRadius: '50%', background: col + '22', border: '1px solid ' + col + '44', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Mono',monospace", fontSize: 7, color: col, flexShrink: 0, marginTop: 1 }}>{i + 1}</div>
+                            <div style={{ width: 16, height: 16, borderRadius: '50%', background: 'color-mix(in srgb,' + col + ' 13%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + col + ' 27%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Mono',monospace", fontSize: 7, color: col, flexShrink: 0, marginTop: 1 }}>{i + 1}</div>
                             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: '#C4BDD4', lineHeight: 1.4 }}>{step}</div>
                           </div>
                         );
                       })}
                     </div>
-                    <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 7, padding: '7px 10px', marginBottom: 8 }}>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', letterSpacing: 1 }}>★ PRO TIP — </span>
-                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: '#C9A84C' }}>{tip.pro}</span>
+                    <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 7, padding: '7px 10px', marginBottom: 8 }}>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1 }}>★ PRO TIP — </span>
+                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--gold-ink)' }}>{tip.pro}</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#3D3020' }}>TAB:</span>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#C9A84C', background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 4, padding: '2px 7px' }}>{tip.tab}</span>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--dim)' }}>TAB:</span>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 4, padding: '2px 7px' }}>{tip.tab}</span>
                     </div>
                   </div>
                 </div>
@@ -754,7 +754,7 @@ export default function CreatorTipsTab({ addToast, username }) {
         })}
 
         {activeView === 'tips' && filtered.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '40px 20px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#3D3020' }}>
+          <div style={{ textAlign: 'center', padding: '40px 20px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)' }}>
             No tips match "{search}"
           </div>
         )}
@@ -764,13 +764,13 @@ export default function CreatorTipsTab({ addToast, username }) {
           <div style={{ display: 'flex', flexDirection: 'column', height: '70vh', minHeight: 400 }}>
 
             {/* AI Guide identity bar */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(201,168,76,.07)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, padding: '10px 14px', marginBottom: 10, flexShrink: 0 }}>
-              <div style={{ width: 38, height: 38, borderRadius: 10, background: 'linear-gradient(135deg,#800020,#5A0018)', border: '1px solid rgba(201,168,76,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>🎙</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(var(--gold-rgb),.07)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 14px', marginBottom: 10, flexShrink: 0 }}>
+              <div style={{ width: 38, height: 38, borderRadius: 10, background: 'linear-gradient(135deg,#800020,#5A0018)', border: '1px solid rgba(var(--gold-rgb),.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>🎙</div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: '#C9A84C', letterSpacing: 2, lineHeight: 1 }}>SWANY GUIDE · AI ASSISTANT</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginTop: 1 }}>Powered by Claude · Knows every SeeWhy LIVE v33 feature</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 2, lineHeight: 1 }}>SWANY GUIDE · AI ASSISTANT</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginTop: 1 }}>Powered by Claude · Knows every SeeWhy LIVE v33 feature</div>
               </div>
-              <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#C9A84C', boxShadow: '0 0 6px #C9A84C' }} />
+              <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--gold)', boxShadow: '0 0 6px var(--gold)' }} />
             </div>
 
             {/* Quick prompt chips */}
@@ -779,7 +779,7 @@ export default function CreatorTipsTab({ addToast, username }) {
                 return (
                   <button key={chip.label}
                     onClick={function() { if (!aiLoading) callGuide(chip.prompt); }}
-                    style={{ flexShrink: 0, padding: '5px 11px', background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 20, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: aiLoading ? 'not-allowed' : 'pointer', letterSpacing: 0.5, opacity: aiLoading ? 0.5 : 1, whiteSpace: 'nowrap' }}>
+                    style={{ flexShrink: 0, padding: '5px 11px', background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 20, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: aiLoading ? 'not-allowed' : 'pointer', letterSpacing: 0.5, opacity: aiLoading ? 0.5 : 1, whiteSpace: 'nowrap' }}>
                     {chip.label}
                   </button>
                 );
@@ -793,28 +793,28 @@ export default function CreatorTipsTab({ addToast, username }) {
                 return (
                   <div key={idx} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexDirection: isGuide ? 'row' : 'row-reverse' }}>
                     {isGuide && (
-                      <div style={{ width: 28, height: 28, borderRadius: 7, background: 'linear-gradient(135deg,#800020,#5A0018)', border: '1px solid rgba(201,168,76,.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, flexShrink: 0 }}>🎙</div>
+                      <div style={{ width: 28, height: 28, borderRadius: 7, background: 'linear-gradient(135deg,#800020,#5A0018)', border: '1px solid rgba(var(--gold-rgb),.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, flexShrink: 0 }}>🎙</div>
                     )}
                     {!isGuide && (
                       <AvatarPortrait username={username || 'creator'} size={28} />
                     )}
                     <div style={{ maxWidth: '78%' }}>
-                      <div style={{ background: isGuide ? 'rgba(26,21,16,.9)' : 'rgba(128,0,32,.25)', border: '1px solid ' + (isGuide ? 'rgba(201,168,76,.15)' : 'rgba(128,0,32,.4)'), borderRadius: isGuide ? '4px 10px 10px 10px' : '10px 4px 10px 10px', padding: '9px 12px' }}>
-                        {isGuide && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#C9A84C', letterSpacing: 1, marginBottom: 4 }}>✦ SWANY GUIDE</div>}
-                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: '#F0E8D4', lineHeight: 1.5 }}>{msg.text}</div>
+                      <div style={{ background: isGuide ? 'rgba(var(--surf-rgb),.9)' : 'rgba(128,0,32,.25)', border: '1px solid ' + (isGuide ? 'rgba(var(--gold-rgb),.15)' : 'rgba(128,0,32,.4)'), borderRadius: isGuide ? '4px 10px 10px 10px' : '10px 4px 10px 10px', padding: '9px 12px' }}>
+                        {isGuide && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 4 }}>✦ SWANY GUIDE</div>}
+                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--text)', lineHeight: 1.5 }}>{msg.text}</div>
                       </div>
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020', marginTop: 3, textAlign: isGuide ? 'left' : 'right' }}>{msg.time}</div>
+                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', marginTop: 3, textAlign: isGuide ? 'left' : 'right' }}>{msg.time}</div>
                     </div>
                   </div>
                 );
               })}
               {aiLoading && (
                 <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                  <div style={{ width: 28, height: 28, borderRadius: 7, background: 'linear-gradient(135deg,#800020,#5A0018)', border: '1px solid rgba(201,168,76,.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, flexShrink: 0 }}>🎙</div>
-                  <div style={{ background: 'rgba(26,21,16,.9)', border: '1px solid rgba(201,168,76,.15)', borderRadius: '4px 10px 10px 10px', padding: '10px 14px', display: 'flex', gap: 5, alignItems: 'center' }}>
-                    <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#C9A84C', animation: 'pulse 1s infinite' }} />
-                    <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#C9A84C', opacity: 0.6 }} />
-                    <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#C9A84C', opacity: 0.3 }} />
+                  <div style={{ width: 28, height: 28, borderRadius: 7, background: 'linear-gradient(135deg,#800020,#5A0018)', border: '1px solid rgba(var(--gold-rgb),.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, flexShrink: 0 }}>🎙</div>
+                  <div style={{ background: 'rgba(var(--surf-rgb),.9)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: '4px 10px 10px 10px', padding: '10px 14px', display: 'flex', gap: 5, alignItems: 'center' }}>
+                    <div style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--gold)', animation: 'pulse 1s infinite' }} />
+                    <div style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--gold)', opacity: 0.6 }} />
+                    <div style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--gold)', opacity: 0.3 }} />
                   </div>
                 </div>
               )}
@@ -822,19 +822,19 @@ export default function CreatorTipsTab({ addToast, username }) {
             </div>
 
             {/* Input bar */}
-            <div style={{ display: 'flex', gap: 8, flexShrink: 0, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,.05)' }}>
+            <div style={{ display: 'flex', gap: 8, flexShrink: 0, paddingTop: 8, borderTop: '1px solid rgba(var(--ink-rgb),.05)' }}>
               <input
                 value={aiInput}
                 onChange={function(e) { setAiInput(e.target.value); }}
                 onKeyDown={function(e) { if (e.key === 'Enter' && !aiLoading) callGuide(aiInput); }}
                 placeholder="Ask about any feature, workflow, or how to get started..."
                 disabled={aiLoading}
-                style={{ flex: 1, background: 'rgba(26,21,16,.8)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, padding: '10px 14px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none', opacity: aiLoading ? 0.6 : 1 }}
+                style={{ flex: 1, background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 14px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none', opacity: aiLoading ? 0.6 : 1 }}
               />
               <button
                 onClick={function() { if (!aiLoading) callGuide(aiInput); }}
                 disabled={aiLoading || !aiInput.trim()}
-                style={{ width: 42, height: 42, borderRadius: 10, background: aiInput.trim() && !aiLoading ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(26,21,16,.6)', border: '1px solid ' + (aiInput.trim() && !aiLoading ? 'rgba(128,0,32,.6)' : 'rgba(255,255,255,.07)'), color: '#C9A84C', fontSize: 18, cursor: aiInput.trim() && !aiLoading ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                style={{ width: 42, height: 42, borderRadius: 10, background: aiInput.trim() && !aiLoading ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(var(--surf-rgb),.6)', border: '1px solid ' + (aiInput.trim() && !aiLoading ? 'rgba(128,0,32,.6)' : 'rgba(var(--ink-rgb),.07)'), color: 'var(--gold)', fontSize: 18, cursor: aiInput.trim() && !aiLoading ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 ›
               </button>
             </div>

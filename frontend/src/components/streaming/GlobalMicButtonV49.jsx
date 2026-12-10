@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 
-var GOLD     = '#C9A84C';
+var GOLD     = 'var(--gold)';
 var LIVE_RED = '#FF1A3C';
 var TEAL     = '#5CB8A0';
 
@@ -49,20 +49,20 @@ export default function GlobalMicButtonV49(props) {
   var scale = 1 + (micLevel / 100) * 0.45;
 
   var btnBg = isMuted
-    ? 'rgba(255,255,255,0.12)'
+    ? 'rgba(var(--ink-rgb),0.12)'
     : pttActive
     ? 'rgba(16,185,129,0.18)'
     : isSpeaking
     ? 'rgba(212,175,55,0.18)'
-    : 'rgba(255,255,255,0.07)';
+    : 'rgba(var(--ink-rgb),0.07)';
 
   var btnBorder = isMuted
-    ? 'rgba(255,255,255,0.15)'
+    ? 'rgba(var(--ink-rgb),0.15)'
     : pttActive
     ? 'rgba(16,185,129,0.6)'
     : isSpeaking
     ? 'rgba(212,175,55,0.6)'
-    : 'rgba(255,255,255,0.12)';
+    : 'rgba(var(--ink-rgb),0.12)';
 
   return (
     <div style={{
@@ -114,7 +114,7 @@ export default function GlobalMicButtonV49(props) {
             transform: pttActive ? 'scale(0.92)' : 'scale(1)',
             transition: 'transform 0.1s, border-color 0.15s, background 0.15s',
             boxShadow: isSpeaking && !isMuted
-              ? '0 0 12px ' + GOLD + '66'
+              ? '0 0 12px ' + 'color-mix(in srgb,'+GOLD+' 40%,transparent)'
               : pttActive
               ? '0 0 12px rgba(16,185,129,0.5)'
               : '0 2px 8px rgba(0,0,0,0.4)',
@@ -132,7 +132,7 @@ export default function GlobalMicButtonV49(props) {
             width: 56,
             height: 4,
             borderRadius: 2,
-            background: 'rgba(255,255,255,0.12)',
+            background: 'rgba(var(--ink-rgb),0.12)',
             overflow: 'hidden',
           }}>
             <div style={{

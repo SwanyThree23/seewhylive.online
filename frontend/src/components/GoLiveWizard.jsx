@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 
-var BG   = '#0E0C09';
-var SURF = '#1A1510';
-var CARD = '#241C12';
-var GOLD = '#C9A84C';
-var TEXT = '#F0E8D4';
-var MUTED = '#8A7A62';
+var BG   = 'var(--bg)';
+var SURF = 'var(--surf)';
+var CARD = 'var(--card)';
+var GOLD = 'var(--gold)';
+var TEXT = 'var(--text)';
+var MUTED = 'var(--muted)';
 var GREEN = '#22c55e';
 var RED   = '#FF1A3C';
 
@@ -17,7 +17,7 @@ var overlay = {
 };
 var modal = {
   background: SURF, borderRadius: 16, width: '100%', maxWidth: 420,
-  border: '1px solid rgba(201,168,76,.2)',
+  border: '1px solid rgba(var(--gold-rgb),.2)',
   boxShadow: '0 24px 80px rgba(0,0,0,.7)',
   overflow: 'hidden',
   fontFamily: "'Barlow Condensed',sans-serif",
@@ -38,17 +38,17 @@ var sub = {
 var primaryBtn = {
   width: '100%', padding: '13px 0', borderRadius: 10,
   background: GOLD, border: 'none', cursor: 'pointer',
-  fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: '#0E0C09',
+  fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--on-gold)',
   letterSpacing: 1, marginTop: 8,
 };
 var secondaryBtn = {
-  background: 'none', border: '1px solid rgba(201,168,76,.3)', borderRadius: 10,
+  background: 'none', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10,
   padding: '10px 0', width: '100%', cursor: 'pointer',
   color: MUTED, fontSize: 14, fontFamily: "'Barlow Condensed',sans-serif", marginTop: 8,
 };
 var inputStyle = {
   width: '100%', boxSizing: 'border-box',
-  background: CARD, border: '1px solid rgba(201,168,76,.2)', borderRadius: 8,
+  background: CARD, border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8,
   padding: '10px 12px', color: TEXT, fontSize: 16, fontFamily: "'Barlow Condensed',sans-serif",
   outline: 'none',
 };
@@ -62,7 +62,7 @@ function Dot({ active }) {
     <div style={{
       width: active ? 10 : 7, height: active ? 10 : 7,
       borderRadius: '50%', flexShrink: 0, transition: 'all .25s',
-      background: active ? GOLD : 'rgba(201,168,76,.25)',
+      background: active ? GOLD : 'rgba(var(--gold-rgb),.25)',
     }} />
   );
 }
@@ -205,13 +205,13 @@ export default function GoLiveWizard({ onComplete, onDismiss }) {
                   onClick={function() { setIsPrivate(function(p) { return !p; }); }}
                   style={{
                     width: 44, height: 24, borderRadius: 12, border: 'none', cursor: 'pointer',
-                    background: isPrivate ? GOLD : 'rgba(255,255,255,.1)',
+                    background: isPrivate ? GOLD : 'rgba(var(--ink-rgb),.1)',
                     position: 'relative', transition: 'background .2s', flexShrink: 0,
                   }}
                 >
                   <div style={{
                     position: 'absolute', top: 2, left: isPrivate ? 22 : 2, width: 20, height: 20,
-                    borderRadius: '50%', background: isPrivate ? '#0E0C09' : '#F0E8D4',
+                    borderRadius: '50%', background: isPrivate ? 'var(--bg)' : 'var(--text)',
                     transition: 'left .2s',
                   }} />
                 </button>
@@ -227,7 +227,7 @@ export default function GoLiveWizard({ onComplete, onDismiss }) {
                 {['Start/stop your camera with the cam button', 'Invite guests by sharing your room link', 'Go live when you\'re ready — your audience will see you'].map(function(tip, i) {
                   return (
                     <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: i < 2 ? 12 : 0 }}>
-                      <span style={{ color: GOLD, fontSize: 16, flexShrink: 0, lineHeight: 1.4 }}>•</span>
+                      <span style={{ color: 'var(--gold-ink)', fontSize: 16, flexShrink: 0, lineHeight: 1.4 }}>•</span>
                       <span style={{ fontSize: 15, color: TEXT, lineHeight: 1.4 }}>{tip}</span>
                     </div>
                   );

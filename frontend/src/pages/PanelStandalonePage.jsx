@@ -7,9 +7,9 @@ import { cleanName, isRealName, savedName } from '../displayName.js';
 
 var PanelGrid = React.lazy(function() { return import('../components/panel/PanelGrid.jsx'); });
 
-var GOLD = '#C9A84C';
-var CREAM = '#F0E8D4';
-var BG = '#0E0C09';
+var GOLD = 'var(--gold)';
+var CREAM = 'var(--text)';
+var BG = 'var(--bg)';
 var RED = '#FF1A3C';
 
 var API = (typeof window !== 'undefined' && window.location.hostname === 'localhost')
@@ -91,16 +91,16 @@ export default function PanelStandalonePage(props) {
   if (!loading && !error && !username) {
     return (
       <div style={{ background: BG, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <div style={{ width: '100%', maxWidth: 360, background: '#1A1510', border: '1px solid rgba(201,168,76,.3)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontFamily: '"Bebas Neue", sans-serif', fontSize: 24, color: GOLD, letterSpacing: 2, textAlign: 'center' }}>WHAT'S YOUR DISPLAY NAME?</div>
-          <div style={{ color: '#8A7A62', fontFamily: '"DM Mono", monospace', fontSize: 11, textAlign: 'center' }}>Everyone on a panel shows a name.</div>
+        <div style={{ width: '100%', maxWidth: 360, background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ fontFamily: '"Bebas Neue", sans-serif', fontSize: 24, color: 'var(--gold-ink)', letterSpacing: 2, textAlign: 'center' }}>WHAT'S YOUR DISPLAY NAME?</div>
+          <div style={{ color: 'var(--muted)', fontFamily: '"DM Mono", monospace', fontSize: 11, textAlign: 'center' }}>Everyone on a panel shows a name.</div>
           <input data-testid="panel-name-input" autoFocus maxLength={32} value={nameInput} placeholder="Enter your name..."
             onChange={function(e) { setNameInput(e.target.value); if (nameError) setNameError(''); }}
             onKeyDown={function(e) { if (e.key === 'Enter') submitName(); }}
-            style={{ background: BG, border: '1px solid rgba(201,168,76,.4)', borderRadius: 9, padding: '12px 14px', color: CREAM, fontSize: 17, outline: 'none' }} />
+            style={{ background: BG, border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 9, padding: '12px 14px', color: CREAM, fontSize: 17, outline: 'none' }} />
           {nameError ? <div style={{ color: '#FF6B81', fontFamily: '"DM Mono", monospace', fontSize: 11 }}>{nameError}</div> : null}
           <button data-testid="panel-name-join" onClick={submitName} disabled={!nameInput.trim()}
-            style={{ background: nameInput.trim() ? 'linear-gradient(135deg,#C9A84C,#A07830)' : '#2E2318', border: 'none', borderRadius: 9, padding: 12, color: BG, fontFamily: '"Bebas Neue", sans-serif', fontSize: 18, letterSpacing: 2, cursor: nameInput.trim() ? 'pointer' : 'default' }}>
+            style={{ background: nameInput.trim() ? 'linear-gradient(135deg,var(--gold),#A07830)' : 'var(--card2)', border: 'none', borderRadius: 9, padding: 12, color: 'var(--on-gold)', fontFamily: '"Bebas Neue", sans-serif', fontSize: 18, letterSpacing: 2, cursor: nameInput.trim() ? 'pointer' : 'default' }}>
             JOIN THE PANEL
           </button>
         </div>
@@ -132,7 +132,7 @@ export default function PanelStandalonePage(props) {
     <div style={{ background: BG, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* Header */}
       <div style={{ padding: '12px 16px', borderBottom: '1px solid #222', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ fontFamily: '"Bebas Neue", sans-serif', fontSize: 22, color: GOLD, letterSpacing: 2 }}>SEEWHY</span>
+        <span style={{ fontFamily: '"Bebas Neue", sans-serif', fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>SEEWHY</span>
         {streamInfo && (
           <span style={{ color: CREAM, fontFamily: '"DM Sans", sans-serif', fontSize: 14, fontWeight: 600, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {streamInfo.title || 'Live Panel'}
@@ -171,7 +171,7 @@ export default function PanelStandalonePage(props) {
       <div style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center', pointerEvents: 'none' }}>
         {toasts.map(function(t) {
           return (
-            <div key={t.id} style={{ background: t.type === 'error' ? RED : '#1a1a1a', color: CREAM, padding: '8px 16px', borderRadius: 8, fontFamily: '"DM Sans", sans-serif', fontSize: 13, boxShadow: '0 4px 16px rgba(0,0,0,0.5)', border: '1px solid #333' }}>
+            <div key={t.id} style={{ background: t.type === 'error' ? RED : 'var(--surf)', color: CREAM, padding: '8px 16px', borderRadius: 8, fontFamily: '"DM Sans", sans-serif', fontSize: 13, boxShadow: '0 4px 16px rgba(0,0,0,0.5)', border: '1px solid #333' }}>
               {t.msg}
             </div>
           );

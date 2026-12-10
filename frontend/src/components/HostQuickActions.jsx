@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 
-var GOLD  = '#C9A84C';
-var CARD  = '#241C12';
-var MUTED = '#8A7A62';
-var TEXT  = '#F0E8D4';
+var GOLD  = 'var(--gold)';
+var CARD  = 'var(--card)';
+var MUTED = 'var(--muted)';
+var TEXT  = 'var(--text)';
 var RED   = '#FF1A3C';
 var GREEN = '#22c55e';
 
@@ -81,7 +81,7 @@ export default function HostQuickActions({ socket, roomId, isLive, isMuted, isCa
     if (id === 'live' && isLive) return 'rgba(255,26,60,.2)';
     if (id === 'mic' && isMuted) return 'rgba(255,26,60,.15)';
     if (id === 'cam' && isCamOff) return 'rgba(255,26,60,.15)';
-    if (id === 'screen' && isScreenSharing) return 'rgba(201,168,76,.2)';
+    if (id === 'screen' && isScreenSharing) return 'rgba(var(--gold-rgb),.2)';
     if (state === 'copied') return 'rgba(34,197,94,.15)';
     return CARD;
   }
@@ -91,9 +91,9 @@ export default function HostQuickActions({ socket, roomId, isLive, isMuted, isCa
     if (id === 'live' && isLive) return '1px solid rgba(255,26,60,.5)';
     if (id === 'mic' && isMuted) return '1px solid rgba(255,26,60,.35)';
     if (id === 'cam' && isCamOff) return '1px solid rgba(255,26,60,.35)';
-    if (id === 'screen' && isScreenSharing) return '1px solid rgba(201,168,76,.5)';
+    if (id === 'screen' && isScreenSharing) return '1px solid rgba(var(--gold-rgb),.5)';
     if (state === 'copied') return '1px solid rgba(34,197,94,.4)';
-    return '1px solid rgba(201,168,76,.15)';
+    return '1px solid rgba(var(--gold-rgb),.15)';
   }
 
   function getLabelColor(id) {
@@ -107,7 +107,7 @@ export default function HostQuickActions({ socket, roomId, isLive, isMuted, isCa
   return (
     <div style={{
       overflowX: 'auto', display: 'flex', gap: 8, padding: '10px 16px 10px',
-      background: '#120F0A', borderBottom: '1px solid rgba(201,168,76,.08)',
+      background: 'var(--bg)', borderBottom: '1px solid rgba(var(--gold-rgb),.08)',
       WebkitOverflowScrolling: 'touch', flexShrink: 0,
       scrollbarWidth: 'none',
     }}>

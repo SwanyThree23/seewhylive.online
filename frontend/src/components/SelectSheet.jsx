@@ -30,12 +30,12 @@ export default function SelectSheet(props) {
         onClick={function() { setOpen(true); }}
         style={Object.assign({
           width: '100%',
-          background: '#0E0C09',
-          border: '1px solid rgba(201,168,76,.18)',
+          background: 'var(--bg)',
+          border: '1px solid rgba(var(--gold-rgb),.18)',
           borderRadius: 7,
           padding: '9px 32px 9px 10px',
           minHeight: 44,
-          color: '#F0E8D4',
+          color: 'var(--text)',
           fontFamily: "'DM Mono',monospace",
           fontSize: 9,
           textAlign: 'left',
@@ -68,9 +68,9 @@ export default function SelectSheet(props) {
                   padding: '12px 14px',
                   minHeight: 44,
                   borderRadius: 8,
-                  background: isSelected ? 'rgba(128,0,32,.2)' : 'rgba(36,28,18,.6)',
-                  border: '1px solid ' + (isSelected ? 'rgba(128,0,32,.4)' : 'rgba(201,168,76,.08)'),
-                  color: isSelected ? '#C9A84C' : '#F0E8D4',
+                  background: isSelected ? 'rgba(128,0,32,.2)' : 'rgba(var(--surf-rgb),.6)',
+                  border: '1px solid ' + (isSelected ? 'rgba(128,0,32,.4)' : 'rgba(var(--gold-rgb),.08)'),
+                  color: isSelected ? 'var(--gold)' : 'var(--text)',
                   fontFamily: "'Barlow Condensed',sans-serif",
                   fontWeight: isSelected ? 700 : 400,
                   fontSize: 14,
@@ -83,7 +83,7 @@ export default function SelectSheet(props) {
                 }}
               >
                 <span>{l}</span>
-                {isSelected && <span style={{ color: '#C9A84C', fontSize: 16 }}>✓</span>}
+                {isSelected && <span style={{ color: 'var(--gold-ink)', fontSize: 16 }}>✓</span>}
               </div>
             );
           })}

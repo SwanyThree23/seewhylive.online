@@ -1,9 +1,9 @@
 // frontend/src/components/nav/MoreMenuSheet.jsx
 import React, { useEffect, useRef } from 'react';
 
-var BG = '#0C0806';
-var CREAM = '#F0E8D4';
-var GOLD = '#C9A84C';
+var BG = 'var(--bg)';
+var CREAM = 'var(--text)';
+var GOLD = 'var(--gold)';
 
 export default function MoreMenuSheet({ items, onSelect, onClose }) {
   var pushedRef = useRef(false);

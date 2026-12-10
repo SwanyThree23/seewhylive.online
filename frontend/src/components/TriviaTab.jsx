@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-var GOLD   = '#C9A84C';
+var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
 var AMBER  = '#D4854A';
 var RED    = '#FF1A3C';
-var TEXT   = '#F0E8D4';
-var MUTED  = '#8A7A62';
-var CARD   = '#241C12';
-var SURF   = '#1A1510';
-var BG     = '#0E0C09';
-var BORDER = 'rgba(201,168,76,.12)';
+var TEXT   = 'var(--text)';
+var MUTED  = 'var(--muted)';
+var CARD   = 'var(--card)';
+var SURF   = 'var(--surf)';
+var BG     = 'var(--bg)';
+var BORDER = 'rgba(var(--gold-rgb),.12)';
 var GREEN  = '#50C878';
 
 var STYLE_TAG =
@@ -179,9 +179,9 @@ export default function TriviaTab(props) {
         {scores.length > 0 && (
           <div
             onClick={function() { setShowScores(function(v) { return !v; }); }}
-            style={{ background: 'rgba(201,168,76,.12)', border: '1px solid ' + BORDER, borderRadius: 20, padding: '4px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+            style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid ' + BORDER, borderRadius: 20, padding: '4px 12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1 }}>🏆</span>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: GOLD, letterSpacing: 1, animation: popScore ? 'scorePop .5s ease' : 'none' }}>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1, animation: popScore ? 'scorePop .5s ease' : 'none' }}>
               {(scores.find(function(s) { return s.username === username; }) || {}).correct || 0}
             </span>
           </div>
@@ -192,9 +192,9 @@ export default function TriviaTab(props) {
 
         {/* ── Active question (all users) ── */}
         {activeQ && (
-          <div style={{ background: CARD, border: '1px solid rgba(201,168,76,.25)', borderRadius: 14, padding: 16, animation: 'triviaSlideIn .4s ease' }}>
+          <div style={{ background: CARD, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 14, padding: 16, animation: 'triviaSlideIn .4s ease' }}>
             {/* Timer bar */}
-            <div style={{ height: 4, background: 'rgba(255,255,255,.08)', borderRadius: 2, marginBottom: 14, overflow: 'hidden' }}>
+            <div style={{ height: 4, background: 'rgba(var(--ink-rgb),.08)', borderRadius: 2, marginBottom: 14, overflow: 'hidden' }}>
               <div style={{
                 height: '100%',
                 background: timeLeft > 5 ? GOLD : RED,
@@ -224,7 +224,7 @@ export default function TriviaTab(props) {
                     onClick={function() { handleAnswer(idx); }}
                     disabled={disabled}
                     style={{
-                      background: chosen ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.04)',
+                      background: chosen ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.04)',
                       border: '1.5px solid ' + borderColor,
                       borderRadius: 10,
                       padding: '12px 14px',
@@ -253,8 +253,8 @@ export default function TriviaTab(props) {
 
         {/* ── Results ── */}
         {results && !activeQ && (
-          <div style={{ background: CARD, border: '1px solid rgba(201,168,76,.25)', borderRadius: 14, padding: 16, animation: 'triviaSlideIn .4s ease' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 2, marginBottom: 8 }}>RESULTS</div>
+          <div style={{ background: CARD, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 14, padding: 16, animation: 'triviaSlideIn .4s ease' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>RESULTS</div>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: TEXT, letterSpacing: 1, marginBottom: 14, lineHeight: 1.2 }}>
               {results.question}
             </div>
@@ -265,7 +265,7 @@ export default function TriviaTab(props) {
               return (
                 <div key={idx} style={{
                   marginBottom: 8,
-                  background: isCorrect ? 'rgba(80,200,120,.1)' : wasMyAnswer ? 'rgba(255,26,60,.08)' : 'rgba(255,255,255,.03)',
+                  background: isCorrect ? 'rgba(80,200,120,.1)' : wasMyAnswer ? 'rgba(255,26,60,.08)' : 'rgba(var(--ink-rgb),.03)',
                   border: '1.5px solid ' + (isCorrect ? 'rgba(80,200,120,.4)' : wasMyAnswer ? 'rgba(255,26,60,.3)' : BORDER),
                   borderRadius: 10,
                   padding: '10px 12px',
@@ -282,7 +282,7 @@ export default function TriviaTab(props) {
                       <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>{pct}%</span>
                     </div>
                   </div>
-                  <div style={{ height: 4, background: 'rgba(255,255,255,.06)', borderRadius: 2, overflow: 'hidden' }}>
+                  <div style={{ height: 4, background: 'rgba(var(--ink-rgb),.06)', borderRadius: 2, overflow: 'hidden' }}>
                     <div style={{ height: '100%', width: pct + '%', background: isCorrect ? GREEN : MUTED, borderRadius: 2, transition: 'width .6s ease' }} />
                   </div>
                 </div>
@@ -299,7 +299,7 @@ export default function TriviaTab(props) {
         {/* ── Scoreboard ── */}
         {showScores && scores.length > 0 && (
           <div style={{ background: CARD, border: '1px solid ' + BORDER, borderRadius: 14, padding: 14 }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: GOLD, letterSpacing: 2, marginBottom: 10 }}>🏆 SCOREBOARD</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>🏆 SCOREBOARD</div>
             {scores.slice(0, 10).map(function(s, i) {
               var isMe = s.username === username;
               return (
@@ -342,7 +342,7 @@ export default function TriviaTab(props) {
                   <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                     <button
                       onClick={function() { setCorrectIdx(idx); }}
-                      style={{ flexShrink: 0, width: 28, height: 28, borderRadius: '50%', background: isCorrectOpt ? 'rgba(80,200,120,.25)' : 'rgba(255,255,255,.04)', border: '1.5px solid ' + (isCorrectOpt ? GREEN : BORDER), color: isCorrectOpt ? GREEN : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      style={{ flexShrink: 0, width: 28, height: 28, borderRadius: '50%', background: isCorrectOpt ? 'rgba(80,200,120,.25)' : 'rgba(var(--ink-rgb),.04)', border: '1.5px solid ' + (isCorrectOpt ? GREEN : BORDER), color: isCorrectOpt ? GREEN : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {isCorrectOpt ? '✓' : OPTION_LABELS[idx]}
                     </button>
                     <input
@@ -365,7 +365,7 @@ export default function TriviaTab(props) {
               {[10, 20, 30, 60].map(function(sec) {
                 return (
                   <button key={sec} onClick={function() { setDuration(sec); }}
-                    style={{ background: duration === sec ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (duration === sec ? GOLD : BORDER), borderRadius: 6, padding: '4px 10px', color: duration === sec ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
+                    style={{ background: duration === sec ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (duration === sec ? GOLD : BORDER), borderRadius: 6, padding: '4px 10px', color: duration === sec ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
                     {sec}s
                   </button>
                 );
@@ -375,7 +375,7 @@ export default function TriviaTab(props) {
             <button
               onClick={handleSend}
               disabled={sending || !question.trim() || !isLive}
-              style={{ width: '100%', background: (!question.trim() || !isLive) ? 'rgba(26,21,16,.5)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + ((!question.trim() || !isLive) ? BORDER : '#C01838'), borderRadius: 10, padding: '12px', color: (!question.trim() || !isLive) ? MUTED : GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, letterSpacing: 3, cursor: (!question.trim() || !isLive) ? 'default' : 'pointer' }}>
+              style={{ width: '100%', background: (!question.trim() || !isLive) ? 'rgba(var(--surf-rgb),.5)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + ((!question.trim() || !isLive) ? BORDER : '#C01838'), borderRadius: 10, padding: '12px', color: (!question.trim() || !isLive) ? MUTED : GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, letterSpacing: 3, cursor: (!question.trim() || !isLive) ? 'default' : 'pointer' }}>
               {!isLive ? 'GO LIVE TO LAUNCH' : sending ? 'LAUNCHING...' : '🎯 LAUNCH TRIVIA'}
             </button>
             {!isLive && (

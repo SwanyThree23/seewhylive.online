@@ -7,18 +7,18 @@ import BackgroundPicker, { bgStyleFromPreset } from './panel/BackgroundPicker.js
 
 var OCT_CLIP = 'polygon(29% 0%,71% 0%,100% 29%,100% 71%,71% 100%,29% 100%,0% 71%,0% 29%)';
 
-var BG     = '#0E0C09';
-var SURF   = '#1A1510';
-var CARD   = '#241C12';
-var CARD2  = '#2E2318';
-var GOLD   = '#C9A84C';
+var BG     = 'var(--bg)';
+var SURF   = 'var(--surf)';
+var CARD   = 'var(--card)';
+var CARD2  = 'var(--card2)';
+var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
 var AMBER  = '#D4854A';
 var RED    = '#FF1A3C';
-var TEXT   = '#F0E8D4';
-var MUTED  = '#8A7A62';
-var DIM    = '#3D3020';
-var BORDER = 'rgba(201,168,76,.12)';
+var TEXT   = 'var(--text)';
+var MUTED  = 'var(--muted)';
+var DIM    = 'var(--dim)';
+var BORDER = 'rgba(var(--gold-rgb),.12)';
 
 var AVATAR_COLORS = [BURG, GOLD, AMBER, '#C04040', '#8A6020', '#A07040', '#6A3010', '#D4A060'];
 
@@ -1015,7 +1015,7 @@ export default function WatchPartyTab(props) {
             {[{ k: 'youtube', l: '▶ YT' }, { k: 'twitch', l: '🟣 Twitch' }, { k: 'direct', l: '🎥 URL/File' }].map(function(s) {
               return (
                 <button key={s.k} onClick={function() { setSourceType(s.k); }}
-                  style={{ background: sourceType === s.k ? 'rgba(201,168,76,.2)' : 'transparent', border: '1px solid ' + (sourceType === s.k ? 'rgba(201,168,76,.4)' : DIM), borderRadius: 5, padding: '4px 8px', color: sourceType === s.k ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer', letterSpacing: .5 }}>
+                  style={{ background: sourceType === s.k ? 'rgba(var(--gold-rgb),.2)' : 'transparent', border: '1px solid ' + (sourceType === s.k ? 'rgba(var(--gold-rgb),.4)' : DIM), borderRadius: 5, padding: '4px 8px', color: sourceType === s.k ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer', letterSpacing: .5 }}>
                   {s.l}
                 </button>
               );
@@ -1026,7 +1026,7 @@ export default function WatchPartyTab(props) {
             onChange={function(e) { setUrlInput(e.target.value); }}
             onKeyDown={function(e) { if (e.key === 'Enter') handleLoadUrl(); }}
             placeholder={sourceType === 'direct' ? 'Paste MP4/WebM/HLS URL...' : sourceType === 'twitch' ? 'Paste Twitch URL (twitch.tv/channel)...' : 'Paste YouTube URL...'}
-            style={{ flex: 1, background: 'rgba(14,12,9,.9)', border: '1px solid ' + DIM, borderRadius: 6, padding: '6px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 9, outline: 'none', minWidth: 100 }}
+            style={{ flex: 1, background: 'rgba(var(--bg-rgb),.9)', border: '1px solid ' + DIM, borderRadius: 6, padding: '6px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 9, outline: 'none', minWidth: 100 }}
           />
           {sourceType === 'direct' && (
             <button
@@ -1039,18 +1039,18 @@ export default function WatchPartyTab(props) {
           <input type="file" ref={fileInputRef} accept="video/mp4,video/webm,video/quicktime,video/*" onChange={handleFileSelect} style={{ display: 'none' }} />
           <button
             onClick={handleLoadUrl}
-            style={{ background: BURG, border: 'none', borderRadius: 6, padding: '6px 12px', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
+            style={{ background: BURG, border: 'none', borderRadius: 6, padding: '6px 12px', color: '#F3D27A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
             LOAD
           </button>
           <button
             onClick={function() { setShowFeatured(function(o) { return !o; }); }}
-            style={{ background: showFeatured ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (showFeatured ? 'rgba(201,168,76,.4)' : DIM), borderRadius: 6, padding: '6px 10px', color: showFeatured ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0, letterSpacing: 1 }}>
+            style={{ background: showFeatured ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (showFeatured ? 'rgba(var(--gold-rgb),.4)' : DIM), borderRadius: 6, padding: '6px 10px', color: showFeatured ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0, letterSpacing: 1 }}>
             🎬 PICKS
           </button>
           {/* Queue toggle */}
           <button
             onClick={function() { setShowQueue(function(o) { return !o; }); }}
-            style={{ background: showQueue ? 'rgba(201,168,76,.15)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (showQueue ? 'rgba(201,168,76,.4)' : DIM), borderRadius: 6, padding: '6px 10px', color: showQueue ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0, letterSpacing: 1 }}>
+            style={{ background: showQueue ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (showQueue ? 'rgba(var(--gold-rgb),.4)' : DIM), borderRadius: 6, padding: '6px 10px', color: showQueue ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0, letterSpacing: 1 }}>
             {'☰'} QUEUE{queue.length > 0 ? ' (' + queue.length + ')' : ''}
           </button>
           {/* Add to queue */}
@@ -1060,13 +1060,13 @@ export default function WatchPartyTab(props) {
               onChange={function(e) { setQueueInput(e.target.value); }}
               onKeyDown={function(e) { if (e.key === 'Enter') handleAddToQueue(); }}
               placeholder="Add URL to queue..."
-              style={{ width: 140, background: 'rgba(14,12,9,.9)', border: '1px solid ' + DIM, borderRadius: 6, padding: '6px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 9, outline: 'none' }}
+              style={{ width: 140, background: 'rgba(var(--bg-rgb),.9)', border: '1px solid ' + DIM, borderRadius: 6, padding: '6px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 9, outline: 'none' }}
             />
           )}
           {showQueue && (
             <button
               onClick={handleAddToQueue}
-              style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 7, padding: '6px 12px', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0, letterSpacing: 1 }}>
+              style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 7, padding: '6px 12px', color: 'var(--gold-ink)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0, letterSpacing: 1 }}>
               + QUEUE
             </button>
           )}
@@ -1094,7 +1094,7 @@ export default function WatchPartyTab(props) {
             {PARTNER_CHANNELS.map(function(ch) {
               return (
                 <a key={ch.handle} href={ch.url} target="_blank" rel="noopener noreferrer"
-                  style={{ flex: 1, background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 6, padding: '5px 8px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 7, textDecoration: 'none', textAlign: 'center', letterSpacing: .5, display: 'block' }}>
+                  style={{ flex: 1, background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 6, padding: '5px 8px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 7, textDecoration: 'none', textAlign: 'center', letterSpacing: .5, display: 'block' }}>
                   📺 {ch.name}<br/>
                   <span style={{ color: MUTED, fontSize: 6 }}>{ch.handle}</span>
                 </a>
@@ -1115,12 +1115,12 @@ export default function WatchPartyTab(props) {
                     <div style={{ display: 'flex', gap: 4 }}>
                       <button
                         onClick={function() { handleLoadFeatured(item); }}
-                        style={{ flex: 1, background: BURG, border: 'none', borderRadius: 4, padding: '4px 0', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: .5 }}>
+                        style={{ flex: 1, background: BURG, border: 'none', borderRadius: 4, padding: '4px 0', color: '#F3D27A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: .5 }}>
                         ▶ NOW
                       </button>
                       <button
                         onClick={function() { handleAddFeaturedToQueue(item); }}
-                        style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 4, padding: '4px 7px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
+                        style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 4, padding: '4px 7px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
                         +
                       </button>
                     </div>
@@ -1135,7 +1135,7 @@ export default function WatchPartyTab(props) {
       {/* ── CREATE PARTY PANEL ── */}
       {showCreatePanel && !watchPartyActive && (
         <div style={{
-          background: 'rgba(26,21,16,.92)',
+          background: 'rgba(var(--surf-rgb),.92)',
           border: '1px solid ' + BORDER,
           borderRadius: 12,
           padding: '16px',
@@ -1154,7 +1154,7 @@ export default function WatchPartyTab(props) {
             value={partyName}
             onChange={function(e) { setPartyName(e.target.value); }}
             placeholder="Party room name..."
-            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(14,12,9,.9)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 10, outline: 'none', marginBottom: 12 }}
+            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(var(--bg-rgb),.9)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 10, outline: 'none', marginBottom: 12 }}
           />
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
@@ -1184,8 +1184,8 @@ export default function WatchPartyTab(props) {
                   onClick={function() { if (src.enabled) setSourceType(src.key); }}
                   style={{
                     flex: 1,
-                    background: sourceType === src.key ? 'rgba(201,168,76,.2)' : 'transparent',
-                    border: '1px solid ' + (sourceType === src.key ? 'rgba(201,168,76,.5)' : 'rgba(255,255,255,.1)'),
+                    background: sourceType === src.key ? 'rgba(var(--gold-rgb),.2)' : 'transparent',
+                    border: '1px solid ' + (sourceType === src.key ? 'rgba(var(--gold-rgb),.5)' : 'rgba(var(--ink-rgb),.1)'),
                     borderRadius: 7,
                     padding: '7px 0',
                     color: src.enabled ? (sourceType === src.key ? GOLD : MUTED) : DIM,
@@ -1209,14 +1209,14 @@ export default function WatchPartyTab(props) {
             value={urlInput}
             onChange={function(e) { setUrlInput(e.target.value); }}
             placeholder={sourceType === 'direct' ? 'Paste MP4/WebM/HLS URL...' : sourceType === 'twitch' ? 'Paste Twitch URL (twitch.tv/channel)...' : 'Paste YouTube URL (youtube.com/watch?v=...)'}
-            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(14,12,9,.9)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 10, outline: 'none', marginBottom: sourceType === 'direct' ? 6 : 6 }}
+            style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(var(--bg-rgb),.9)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 10, outline: 'none', marginBottom: sourceType === 'direct' ? 6 : 6 }}
           />
 
           {sourceType === 'direct' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-              <div style={{ flex: 1, height: 1, background: 'rgba(201,168,76,.1)' }} />
+              <div style={{ flex: 1, height: 1, background: 'rgba(var(--gold-rgb),.1)' }} />
               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1 }}>OR</span>
-              <div style={{ flex: 1, height: 1, background: 'rgba(201,168,76,.1)' }} />
+              <div style={{ flex: 1, height: 1, background: 'rgba(var(--gold-rgb),.1)' }} />
             </div>
           )}
 
@@ -1276,7 +1276,7 @@ export default function WatchPartyTab(props) {
                 {PARTNER_CHANNELS.map(function(ch) {
                   return (
                     <a key={ch.handle} href={ch.url} target="_blank" rel="noopener noreferrer"
-                      style={{ flex: 1, background: 'rgba(201,168,76,.07)', border: '1px solid rgba(201,168,76,.18)', borderRadius: 6, padding: '5px 6px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 6.5, textDecoration: 'none', textAlign: 'center', letterSpacing: .3, display: 'block' }}>
+                      style={{ flex: 1, background: 'rgba(var(--gold-rgb),.07)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 6, padding: '5px 6px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 6.5, textDecoration: 'none', textAlign: 'center', letterSpacing: .3, display: 'block' }}>
                       📺 {ch.name}<br/>
                       <span style={{ color: MUTED, fontSize: 6 }}>{ch.handle}</span>
                     </a>
@@ -1301,7 +1301,7 @@ export default function WatchPartyTab(props) {
                             setVideoId(item.id);
                             setSourceType('youtube');
                           }}
-                          style={{ width: '100%', background: BURG, border: 'none', borderRadius: 4, padding: '4px 0', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 8.5, cursor: 'pointer', letterSpacing: .5 }}>
+                          style={{ width: '100%', background: BURG, border: 'none', borderRadius: 4, padding: '4px 0', color: '#F3D27A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 8.5, cursor: 'pointer', letterSpacing: .5 }}>
                           ▶ SELECT
                         </button>
                       </div>
@@ -1314,7 +1314,7 @@ export default function WatchPartyTab(props) {
 
           <button
             onClick={handleCreateParty}
-            style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '10px 0', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>
+            style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '10px 0', color: '#F3D27A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>
             🎉 START WATCH PARTY
           </button>
         </div>
@@ -1325,7 +1325,7 @@ export default function WatchPartyTab(props) {
         <div style={{ padding: '8px 10px', borderBottom: '1px solid ' + DIM, flexShrink: 0 }}>
           <button
             onClick={handleStartWatchParty}
-            style={{ width: '100%', background: 'linear-gradient(135deg,rgba(128,0,32,.7),rgba(192,24,56,.5))', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '9px 0', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 2 }}>
+            style={{ width: '100%', background: 'linear-gradient(135deg,rgba(128,0,32,.7),rgba(192,24,56,.5))', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '9px 0', color: '#F3D27A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 2 }}>
             🎉 START WATCH PARTY
           </button>
         </div>
@@ -1354,14 +1354,14 @@ export default function WatchPartyTab(props) {
             {/* Screen share banner (own) */}
             {screenSharing && (
               <div style={{ position: 'absolute', top: 0, left: 0, right: 0, background: 'rgba(128,0,32,.85)', padding: '6px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 20, animation: 'screenShareBadge 2s ease infinite' }}>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: GOLD, letterSpacing: 1 }}>🖥 Sharing your screen</span>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>🖥 Sharing your screen</span>
                 <button onClick={handleStopScreenShare} style={{ background: RED, border: 'none', borderRadius: 4, padding: '3px 10px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>STOP</button>
               </div>
             )}
 
             {/* Remote screen share badge */}
             {remoteScreenUser && !screenSharing && (
-              <div style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', background: 'rgba(36,28,18,.9)', border: '1px solid ' + BORDER, borderRadius: 999, padding: '4px 12px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: GOLD, zIndex: 15, whiteSpace: 'nowrap' }}>
+              <div style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', background: 'rgba(var(--surf-rgb),.9)', border: '1px solid ' + BORDER, borderRadius: 999, padding: '4px 12px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', zIndex: 15, whiteSpace: 'nowrap' }}>
                 👁 {remoteScreenUser} is sharing screen
               </div>
             )}
@@ -1370,7 +1370,7 @@ export default function WatchPartyTab(props) {
             {isHost && (
               <button
                 onClick={toggle4K}
-                style={{ position: 'absolute', top: screenSharing ? 36 : 8, right: 8, background: is4K ? GOLD : 'rgba(36,28,18,.8)', border: '1px solid ' + (is4K ? BURG : BORDER), borderRadius: 4, padding: '3px 8px', color: is4K ? BG : MUTED, fontFamily: "'DM Mono',monospace", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1, zIndex: 15 }}>
+                style={{ position: 'absolute', top: screenSharing ? 36 : 8, right: 8, background: is4K ? GOLD : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (is4K ? BURG : BORDER), borderRadius: 4, padding: '3px 8px', color: is4K ? BG : MUTED, fontFamily: "'DM Mono',monospace", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1, zIndex: 15 }}>
                 4K
               </button>
             )}
@@ -1475,7 +1475,7 @@ export default function WatchPartyTab(props) {
                 <div style={{ marginTop: 12, width: '100%', maxWidth: 340 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, padding: '0 4px' }}>
                     <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1 }}>PARTY SLOTS</span>
-                    <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: GOLD, letterSpacing: 1 }}>{liveGuests.length}/20</span>
+                    <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 1 }}>{liveGuests.length}/20</span>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 8 }}>
                     {Array(20).fill(null).map(function(_, i) {
@@ -1487,7 +1487,7 @@ export default function WatchPartyTab(props) {
                         </div>
                       ) : (
                         <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-                          <div style={{ width: 44, height: 44, clipPath: OCT_CLIP, background: 'rgba(255,255,255,.03)', border: '1px solid ' + BORDER }} />
+                          <div style={{ width: 44, height: 44, clipPath: OCT_CLIP, background: 'rgba(var(--ink-rgb),.03)', border: '1px solid ' + BORDER }} />
                           <div style={{ height: 8 }} />
                         </div>
                       );
@@ -1502,7 +1502,7 @@ export default function WatchPartyTab(props) {
               <div style={{
                 position: 'absolute', top: 8,
                 right: is4K && isHost ? 50 : 8,
-                background: 'rgba(14,12,9,.82)',
+                background: 'rgba(var(--bg-rgb),.82)',
                 border: '1px solid ' + (syncMs === null ? BORDER : syncMs < 100 ? 'rgba(80,200,80,.5)' : syncMs < 500 ? 'rgba(212,133,74,.5)' : 'rgba(255,26,60,.5)'),
                 borderRadius: 999, padding: '3px 10px',
                 fontFamily: "'DM Mono',monospace", fontSize: 8,
@@ -1515,7 +1515,7 @@ export default function WatchPartyTab(props) {
 
             {/* Guest count badge */}
             {liveGuests.length > 0 && (
-              <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(14,12,9,.75)', border: '1px solid ' + DIM, borderRadius: 999, padding: '3px 10px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: TEXT, zIndex: 15 }}>
+              <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(var(--bg-rgb),.75)', border: '1px solid ' + DIM, borderRadius: 999, padding: '3px 10px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: TEXT, zIndex: 15 }}>
                 👁 {liveGuests.length} watching
               </div>
             )}
@@ -1555,7 +1555,7 @@ export default function WatchPartyTab(props) {
                       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, flexShrink: 0 }}>
                       <div style={{
                         width: 30, height: 30, borderRadius: '50%',
-                        background: 'linear-gradient(135deg,' + acolor + ',' + acolor + 'BB)',
+                        background: 'linear-gradient(135deg,' + acolor + ',' + 'color-mix(in srgb,' + acolor + ' 73%,transparent))',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: TEXT,
                         border: '2px solid ' + CARD,
@@ -1583,7 +1583,7 @@ export default function WatchPartyTab(props) {
           {(showAiPanel || aiSummary) && (
             <div style={{ background: CARD, borderTop: '1px solid ' + BORDER, padding: '10px 12px', flexShrink: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 1 }}>✨ AI SUMMARY</span>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1 }}>✨ AI SUMMARY</span>
                 <div style={{ display: 'flex', gap: 6 }}>
                   {isHost && (
                     <button
@@ -1596,7 +1596,7 @@ export default function WatchPartyTab(props) {
                           .then(function(d) { setAiSummary(d.summary || 'No summary available.'); setAiLoading(false); })
                           .catch(function() { setAiSummary('Could not generate summary.'); setAiLoading(false); });
                       }}
-                      style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 4, padding: '2px 8px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: aiLoading ? 'default' : 'pointer' }}>
+                      style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 4, padding: '2px 8px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: aiLoading ? 'default' : 'pointer' }}>
                       {aiLoading ? '...' : '↻ REFRESH'}
                     </button>
                   )}
@@ -1633,7 +1633,7 @@ export default function WatchPartyTab(props) {
               {!twitchChannel && isHost && (videoId || directUrl) ? (
                 <button
                   onClick={playing ? handlePause : handlePlay}
-                  style={{ background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 8, padding: '7px 14px', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
+                  style={{ background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 8, padding: '7px 14px', color: '#F3D27A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                   {playing ? '⏸ PAUSE' : '▶ PLAY'}
                 </button>
               ) : !twitchChannel ? (
@@ -1655,7 +1655,7 @@ export default function WatchPartyTab(props) {
               {isHost && (
                 <button
                   onClick={screenSharing ? handleStopScreenShare : handleScreenShare}
-                  style={{ background: screenSharing ? 'rgba(255,26,60,.15)' : 'rgba(36,28,18,.8)', border: '1px solid ' + (screenSharing ? RED : BORDER), borderRadius: 6, padding: '5px 8px', color: screenSharing ? RED : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
+                  style={{ background: screenSharing ? 'rgba(255,26,60,.15)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (screenSharing ? RED : BORDER), borderRadius: 6, padding: '5px 8px', color: screenSharing ? RED : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                   {screenSharing ? '🖥 STOP SHARE' : '🖥 SHARE SCREEN'}
                 </button>
               )}
@@ -1669,7 +1669,7 @@ export default function WatchPartyTab(props) {
                       handleSyncWatch(playing ? 'play' : 'pause');
                     }
                   }}
-                  style={{ background: syncActive ? 'rgba(201,168,76,.15)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (syncActive ? GOLD : DIM), borderRadius: 6, padding: '5px 8px', color: syncActive ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
+                  style={{ background: syncActive ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (syncActive ? GOLD : DIM), borderRadius: 6, padding: '5px 8px', color: syncActive ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                   🔗 SYNC
                 </button>
               )}
@@ -1686,20 +1686,20 @@ export default function WatchPartyTab(props) {
               {/* Sync toggle */}
               <button
                 onClick={function() { setSynced(function(s) { return !s; }); }}
-                style={{ background: synced ? 'rgba(212,133,74,.12)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (synced ? 'rgba(212,133,74,.4)' : DIM), borderRadius: 6, padding: '5px 8px', color: synced ? AMBER : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
+                style={{ background: synced ? 'rgba(212,133,74,.12)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (synced ? 'rgba(212,133,74,.4)' : DIM), borderRadius: 6, padding: '5px 8px', color: synced ? AMBER : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
                 {synced ? '🔗 SYNCED' : '⛓ SYNC'}
               </button>
 
               {/* Chat toggle */}
               <button
                 onClick={function() { setChatOpen(function(o) { return !o; }); }}
-                style={{ background: chatOpen ? 'rgba(201,168,76,.15)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (chatOpen ? 'rgba(201,168,76,.4)' : DIM), borderRadius: 6, padding: '5px 8px', color: chatOpen ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
+                style={{ background: chatOpen ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (chatOpen ? 'rgba(var(--gold-rgb),.4)' : DIM), borderRadius: 6, padding: '5px 8px', color: chatOpen ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
                 💬 CHAT{chatMsgs.length > 0 ? ' (' + chatMsgs.length + ')' : ''}
               </button>
               {/* AI Summary toggle */}
               <button
                 onClick={function() { setShowAiPanel(function(o) { return !o; }); }}
-                style={{ background: showAiPanel ? 'rgba(201,168,76,.15)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (showAiPanel ? 'rgba(201,168,76,.4)' : DIM), borderRadius: 6, padding: '5px 8px', color: showAiPanel ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
+                style={{ background: showAiPanel ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (showAiPanel ? 'rgba(var(--gold-rgb),.4)' : DIM), borderRadius: 6, padding: '5px 8px', color: showAiPanel ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
                 ✨ AI
               </button>
             </div>
@@ -1743,13 +1743,13 @@ export default function WatchPartyTab(props) {
                             <button
                               onClick={function() { handleQueueMove(idx, -1); }}
                               disabled={idx === 0}
-                              style={{ background: 'rgba(255,255,255,.05)', border: '1px solid ' + BORDER, borderRadius: 5, padding: '3px 7px', color: idx === 0 ? DIM : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 10, cursor: idx === 0 ? 'not-allowed' : 'pointer' }}>
+                              style={{ background: 'rgba(var(--ink-rgb),.05)', border: '1px solid ' + BORDER, borderRadius: 5, padding: '3px 7px', color: idx === 0 ? DIM : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 10, cursor: idx === 0 ? 'not-allowed' : 'pointer' }}>
                               ▲
                             </button>
                             <button
                               onClick={function() { handleQueueMove(idx, 1); }}
                               disabled={idx === queue.length - 1}
-                              style={{ background: 'rgba(255,255,255,.05)', border: '1px solid ' + BORDER, borderRadius: 5, padding: '3px 7px', color: idx === queue.length - 1 ? DIM : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 10, cursor: idx === queue.length - 1 ? 'not-allowed' : 'pointer' }}>
+                              style={{ background: 'rgba(var(--ink-rgb),.05)', border: '1px solid ' + BORDER, borderRadius: 5, padding: '3px 7px', color: idx === queue.length - 1 ? DIM : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 10, cursor: idx === queue.length - 1 ? 'not-allowed' : 'pointer' }}>
                               ▼
                             </button>
                             <button
@@ -1810,11 +1810,11 @@ export default function WatchPartyTab(props) {
                 onChange={function(e) { setChatInput(e.target.value); }}
                 onKeyDown={function(e) { if (e.key === 'Enter') handleChatSend(); }}
                 placeholder="Say something..."
-                style={{ flex: 1, background: 'rgba(14,12,9,.9)', border: '1px solid ' + DIM, borderRadius: 6, padding: '6px 8px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, outline: 'none' }}
+                style={{ flex: 1, background: 'rgba(var(--bg-rgb),.9)', border: '1px solid ' + DIM, borderRadius: 6, padding: '6px 8px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, outline: 'none' }}
               />
               <button
                 onClick={handleChatSend}
-                style={{ background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 6, padding: '6px 10px', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0 }}>
+                style={{ background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 6, padding: '6px 10px', color: '#F3D27A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0 }}>
                 ↵
               </button>
             </div>

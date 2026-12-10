@@ -3,8 +3,8 @@ import React, { useEffect, useState } from 'react';
 // Slim promo banner with a live countdown (admin-set via PUT /api/promo-banner).
 // After entries close it switches to "<closed text> · draw <date>", then hides.
 
-var GOLD = '#C9A84C';
-var INK = '#F0E8D4';
+var GOLD = 'var(--gold)';
+var INK = 'var(--text)';
 var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 
@@ -72,8 +72,8 @@ export default function PromoBanner() {
       style={{
         display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', marginBottom: 12,
         borderRadius: 18, cursor: banner.link ? 'pointer' : 'default',
-        border: '1px solid ' + (open ? 'rgba(201,168,76,.55)' : 'rgba(95,184,168,.5)'),
-        background: open ? 'linear-gradient(90deg, rgba(201,168,76,.12), rgba(14,12,9,.9))' : 'rgba(14,12,9,.9)'
+        border: '1px solid ' + (open ? 'rgba(var(--gold-rgb),.55)' : 'rgba(95,184,168,.5)'),
+        background: open ? 'linear-gradient(90deg, rgba(var(--gold-rgb),.12), rgba(var(--bg-rgb),.9))' : 'rgba(var(--bg-rgb),.9)'
       }}
     >
       <span aria-hidden="true" style={{ fontSize: 20, color: open ? GOLD : '#5FB8A8' }}>{open ? '🏆' : '⏱'}</span>
@@ -81,7 +81,7 @@ export default function PromoBanner() {
         {open ? banner.text : banner.text + ' · draw ' + fmtDraw(banner.drawAt)}
       </span>
       {open && (
-        <span aria-label="Time left" style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: GOLD, fontVariantNumeric: 'tabular-nums' }}>
+        <span aria-label="Time left" style={{ fontFamily: MONO, fontSize: 15, fontWeight: 700, color: 'var(--gold-ink)', fontVariantNumeric: 'tabular-nums' }}>
           {fmtCountdown(banner.endsAt - now)}
         </span>
       )}

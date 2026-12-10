@@ -25,18 +25,18 @@ var LeaderboardRow = function (props) {
     textAlign: 'center',
     fontFamily: '"Bebas Neue", sans-serif',
     fontSize: '20px',
-    color: isTopThree ? '#C9A84C' : '#CC7755',
+    color: isTopThree ? 'var(--gold)' : '#CC7755',
   };
 
   var nameStyle = {
     flex: 1,
-    color: '#F0E8D4',
+    color: 'var(--text)',
     fontFamily: '"Barlow Condensed", sans-serif',
     fontSize: '16px',
   };
 
   var pointsStyle = {
-    color: '#C9A84C',
+    color: 'var(--gold-ink)',
     fontFamily: '"DM Mono", monospace',
     fontSize: '14px',
   };

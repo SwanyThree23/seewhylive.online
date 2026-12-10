@@ -1,7 +1,7 @@
 // Where a chat message came from (unified chat, server/lib/chatBridge.js).
 // Shared by the room chat and the OBS overlay page.
 var SOURCES = {
-  seewhy:   { label: 'SEEWHY',   color: '#C9A84C' },
+  seewhy:   { label: 'SEEWHY',   color: 'var(--gold-ink)' },
   twitch:   { label: 'TWITCH',   color: '#9146FF' },
   youtube:  { label: 'YOUTUBE',  color: '#FF0033' },
   kick:     { label: 'KICK',     color: '#53FC18' },
@@ -14,7 +14,7 @@ var SOURCES = {
 
 export function sourceInfo(source) {
   var s = String(source || 'seewhy').toLowerCase();
-  return SOURCES[s] || { label: s.toUpperCase().slice(0, 12), color: '#8A7A62' };
+  return SOURCES[s] || { label: s.toUpperCase().slice(0, 12), color: 'var(--muted)' };
 }
 
 var KIND_ICONS = { tip: '💸', gift: '🎁', sub: '⭐', raid: '🚀', follow: '➕' };

@@ -2,16 +2,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 
-var GOLD_H  = '#E8C46A';
+var GOLD_H  = 'var(--gold-hi)';
 var BURG    = '#800020';
 var BURG_H  = '#C01838';
-var TEAL_H  = '#C9A84C';
-var MUTED   = '#6B5F82';
-var TEXT    = '#EDE8F4';
-var BG1     = '#0E0C09';
-var FAINT   = '#1C1530';
-var BORDER  = 'rgba(255,255,255,.07)';
-var GLASS   = 'rgba(13,10,20,.75)';
+var TEAL_H  = 'var(--gold)';
+var MUTED   = 'var(--muted)';
+var TEXT    = 'var(--text)';
+var BG1     = 'var(--bg)';
+var FAINT   = 'var(--surf)';
+var BORDER  = 'rgba(var(--ink-rgb),.07)';
+var GLASS   = 'rgba(var(--bg-rgb),.75)';
 var fD      = "'Bebas Neue',sans-serif";
 var fU      = "'Barlow Condensed',sans-serif";
 var fM      = "'DM Mono',monospace";
@@ -193,7 +193,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
       {/* Header */}
       <div style={{ padding: '12px 14px', borderBottom: '1px solid ' + BORDER, flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-          <div style={{ fontFamily: fD, fontSize: 20, color: '#C9A84C', letterSpacing: 3 }}>📡 SOCIAL SHARE</div>
+          <div style={{ fontFamily: fD, fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 3 }}>📡 SOCIAL SHARE</div>
           {isLive && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 999, padding: '3px 10px' }}>
               <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 6px #FF1A3C' }} />
@@ -205,12 +205,12 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
           Share your stream to external platforms · bring viewers in
         </div>
         {/* Main view toggle */}
-        <div style={{ display: 'flex', gap: 4, marginTop: 10, background: 'rgba(14,12,9,.8)', border: '1px solid ' + BORDER, borderRadius: 8, padding: 3 }}>
+        <div style={{ display: 'flex', gap: 4, marginTop: 10, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid ' + BORDER, borderRadius: 8, padding: 3 }}>
           {[['share', '📡 SHARE'], ['community', '👥 COMMUNITY']].map(function(t) {
             var active = mainView === t[0];
             return (
               <button key={t[0]} onClick={function() { setMainView(t[0]); }}
-                style={{ flex: 1, background: active ? 'rgba(201,168,76,.14)' : 'transparent', border: 'none', borderRadius: 6, padding: '6px 0', color: active ? '#C9A84C' : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+                style={{ flex: 1, background: active ? 'rgba(var(--gold-rgb),.14)' : 'transparent', border: 'none', borderRadius: 6, padding: '6px 0', color: active ? 'var(--gold)' : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
                 {t[1]}
               </button>
             );
@@ -226,10 +226,10 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
             <div style={{ padding: '24px 16px', textAlign: 'center', fontFamily: fM, fontSize: 9, color: MUTED }}>No community members found.</div>
           )}
           {communityMembers.map(function(m) {
-            var statusColor = m.status === 'LIVE' ? '#FF1A3C' : m.status === 'ONLINE' ? '#C9A84C' : '#3D3020';
+            var statusColor = m.status === 'LIVE' ? '#FF1A3C' : m.status === 'ONLINE' ? 'var(--gold)' : 'var(--dim)';
             var wasInvited = Boolean(invitedIds[m.id]);
             return (
-              <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: wasInvited ? 'rgba(201,168,76,.06)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (wasInvited ? 'rgba(201,168,76,.25)' : BORDER), borderRadius: 10, padding: '10px 12px' }}>
+              <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: wasInvited ? 'rgba(var(--gold-rgb),.06)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (wasInvited ? 'rgba(var(--gold-rgb),.25)' : BORDER), borderRadius: 10, padding: '10px 12px' }}>
                 <div style={{ flexShrink: 0 }}>
                   <AvatarPortrait username={m.name} size={44} isLive={m.status === 'LIVE'} />
                 </div>
@@ -238,7 +238,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
                     <div style={{ width: 6, height: 6, borderRadius: '50%', background: statusColor, boxShadow: m.status !== 'OFFLINE' ? '0 0 5px ' + statusColor : 'none', flexShrink: 0 }} />
                     <span style={{ fontFamily: fM, fontSize: 7.5, color: statusColor, letterSpacing: 1 }}>{m.status}</span>
-                    {m.mutual && <span style={{ fontFamily: fM, fontSize: 7, color: '#C9A84C', marginLeft: 4 }}>· MUTUAL</span>}
+                    {m.mutual && <span style={{ fontFamily: fM, fontSize: 7, color: 'var(--gold-ink)', marginLeft: 4 }}>· MUTUAL</span>}
                   </div>
                 </div>
                 <button
@@ -253,7 +253,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
                     setInvitedIds(function(prev) { var next = Object.assign({}, prev); next[m.id] = true; return next; });
                     if (addToast) addToast('📨 Invite sent to ' + m.name, 'success');
                   }}
-                  style={{ background: wasInvited ? 'rgba(201,168,76,.15)' : 'rgba(201,168,76,.12)', border: '1px solid ' + (wasInvited ? 'rgba(201,168,76,.4)' : 'rgba(201,168,76,.35)'), borderRadius: 7, padding: '6px 12px', color: wasInvited ? '#C9A84C' : '#C9A84C', fontFamily: fU, fontWeight: 700, fontSize: 10, cursor: wasInvited ? 'default' : 'pointer', flexShrink: 0, minWidth: 66, textAlign: 'center', letterSpacing: 1 }}>
+                  style={{ background: wasInvited ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--gold-rgb),.12)', border: '1px solid ' + (wasInvited ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--gold-rgb),.35)'), borderRadius: 7, padding: '6px 12px', color: wasInvited ? 'var(--gold)' : 'var(--gold)', fontFamily: fU, fontWeight: 700, fontSize: 10, cursor: wasInvited ? 'default' : 'pointer', flexShrink: 0, minWidth: 66, textAlign: 'center', letterSpacing: 1 }}>
                   {wasInvited ? '✓ SENT' : 'INVITE'}
                 </button>
               </div>
@@ -275,7 +275,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
               });
               if (addToast) addToast('📨 Invites sent to all online members!', 'success');
             }}
-            style={{ marginTop: 4, background: 'linear-gradient(135deg,rgba(201,168,76,.2),rgba(128,0,32,.12))', border: '1px solid rgba(201,168,76,.4)', borderRadius: 10, padding: '12px 0', color: '#C9A84C', fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 2, textAlign: 'center' }}>
+            style={{ marginTop: 4, background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.2),rgba(128,0,32,.12))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 10, padding: '12px 0', color: 'var(--gold)', fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 2, textAlign: 'center' }}>
             📨 INVITE ALL ONLINE
           </button>
         </div>
@@ -285,15 +285,15 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
       <div style={{ flex: 1, overflowY: 'auto', padding: '14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
         {/* Stream link card */}
-        <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 12, padding: '12px 14px' }}>
+        <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 12, padding: '12px 14px' }}>
           <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, letterSpacing: 2, marginBottom: 6 }}>YOUR STREAM LINK</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ flex: 1, fontFamily: fM, fontSize: 9, color: '#C9A84C', background: 'rgba(14,12,9,.8)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 7, padding: '8px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ flex: 1, fontFamily: fM, fontSize: 9, color: 'var(--gold-ink)', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 7, padding: '8px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {streamUrl}
             </div>
             <button
               onClick={function() { copyToClipboard(streamUrl, 'Stream link'); }}
-              style={{ background: copied === 'Stream link' ? 'rgba(201,168,76,.2)' : 'rgba(201,168,76,.12)', border: '1px solid ' + (copied === 'Stream link' ? 'rgba(201,168,76,.4)' : 'rgba(201,168,76,.35)'), borderRadius: 8, padding: '8px 14px', color: copied === 'Stream link' ? '#C9A84C' : '#C9A84C', fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0, letterSpacing: 1 }}>
+              style={{ background: copied === 'Stream link' ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--gold-rgb),.12)', border: '1px solid ' + (copied === 'Stream link' ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--gold-rgb),.35)'), borderRadius: 8, padding: '8px 14px', color: copied === 'Stream link' ? 'var(--gold)' : 'var(--gold)', fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0, letterSpacing: 1 }}>
               {copied === 'Stream link' ? '✓ COPIED' : '📋 COPY'}
             </button>
           </div>
@@ -307,7 +307,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
             onChange={function(e) { setCustomMsg(e.target.value); }}
             placeholder={defaultMsg}
             rows={2}
-            style={{ width: '100%', background: 'rgba(14,12,9,.8)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '9px 12px', color: TEXT, fontFamily: fU, fontSize: 12, resize: 'none', outline: 'none', boxSizing: 'border-box', lineHeight: 1.5 }}
+            style={{ width: '100%', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '9px 12px', color: TEXT, fontFamily: fU, fontSize: 12, resize: 'none', outline: 'none', boxSizing: 'border-box', lineHeight: 1.5 }}
           />
           {customMsg && (
             <button
@@ -321,7 +321,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
         {/* Native share (mobile) */}
         <button
           onClick={shareNative}
-          style={{ background: 'linear-gradient(135deg,rgba(201,168,76,.2),rgba(128,0,32,.12))', border: '1px solid rgba(201,168,76,.4)', borderRadius: 10, padding: '13px 0', color: '#C9A84C', fontFamily: fU, fontWeight: 700, fontSize: 15, cursor: 'pointer', letterSpacing: 2, textAlign: 'center' }}>
+          style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.2),rgba(128,0,32,.12))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 10, padding: '13px 0', color: 'var(--gold)', fontFamily: fU, fontWeight: 700, fontSize: 15, cursor: 'pointer', letterSpacing: 2, textAlign: 'center' }}>
           📤 SHARE NOW (ALL APPS)
         </button>
 
@@ -334,14 +334,14 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
               <button
                 key={platform.id}
                 onClick={function() { shareToPlatform(platform); }}
-                style={{ background: FAINT, border: '1px solid ' + platform.color + '33', borderRadius: 10, padding: '11px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', overflow: 'hidden', textAlign: 'left' }}>
+                style={{ background: FAINT, border: '1px solid ' + 'color-mix(in srgb,' + platform.color + ' 20%,transparent)', borderRadius: 10, padding: '11px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, position: 'relative', overflow: 'hidden', textAlign: 'left' }}>
                 <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: platform.color }} />
-                <div style={{ width: 36, height: 36, borderRadius: 8, background: platform.color + '22', border: '1px solid ' + platform.color + '44', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 8, background: 'color-mix(in srgb,' + platform.color + ' 13%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + platform.color + ' 27%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>
                   {platform.emoji}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 12, color: TEXT }}>{platform.name}</div>
-                  <div style={{ fontFamily: fM, fontSize: 7, color: platform.copyOnly ? '#C9A84C' : TEAL_H, letterSpacing: 0.5 }}>
+                  <div style={{ fontFamily: fM, fontSize: 7, color: platform.copyOnly ? 'var(--gold)' : TEAL_H, letterSpacing: 0.5 }}>
                     {platform.copyOnly ? '📋 COPY LINK' : '🔗 OPEN & SHARE'}
                   </div>
                 </div>
@@ -359,11 +359,11 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
                 var code = '<iframe src="' + streamUrl + '/embed" width="560" height="315" frameborder="0" allowfullscreen></iframe>';
                 copyToClipboard(code, 'Embed code');
               }}
-              style={{ background: copied === 'Embed code' ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.06)', border: '1px solid ' + (copied === 'Embed code' ? 'rgba(201,168,76,.4)' : BORDER), borderRadius: 7, padding: '4px 10px', color: copied === 'Embed code' ? '#C9A84C' : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>
+              style={{ background: copied === 'Embed code' ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (copied === 'Embed code' ? 'rgba(var(--gold-rgb),.4)' : BORDER), borderRadius: 7, padding: '4px 10px', color: copied === 'Embed code' ? 'var(--gold)' : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>
               {copied === 'Embed code' ? '✓ COPIED' : '📋 COPY'}
             </button>
           </div>
-          <div style={{ fontFamily: fM, fontSize: 8, color: '#C9A84C', background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 7, padding: '8px 10px', wordBreak: 'break-all', lineHeight: 1.6 }}>
+          <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 7, padding: '8px 10px', wordBreak: 'break-all', lineHeight: 1.6 }}>
             {'<iframe src="' + streamUrl + '/embed" width="560" height="315" frameborder="0" allowfullscreen></iframe>'}
           </div>
           <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, marginTop: 6 }}>
@@ -372,8 +372,8 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
         </div>
 
         {/* External viewer note */}
-        <div style={{ background: 'rgba(201,168,76,.04)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 8, padding: '10px 12px' }}>
-          <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 12, color: TEAL_H, marginBottom: 4 }}>🌐 EXTERNAL VIEWERS</div>
+        <div style={{ background: 'rgba(var(--gold-rgb),.04)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 8, padding: '10px 12px' }}>
+          <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 12, color: 'var(--gold-ink)', marginBottom: 4 }}>🌐 EXTERNAL VIEWERS</div>
           <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, lineHeight: 1.6 }}>
             Anyone who follows your shared link can watch your live stream directly in their browser — no SeeWhy account required. They&apos;ll see your stream, chat, and a prompt to join the app.
           </div>

@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-var GOLD   = '#C9A84C';
+var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
 var AMBER  = '#D4854A';
 var RED    = '#FF1A3C';
-var TEXT   = '#F0E8D4';
-var MUTED  = '#8A7A62';
+var TEXT   = 'var(--text)';
+var MUTED  = 'var(--muted)';
 
 var STYLE_TAG =
   '@keyframes alertDrop {' +
@@ -32,11 +32,11 @@ var STYLE_TAG =
 
 // Alert tiers based on amount
 var TIERS = [
-  { min: 5000, label: 'LEGENDARY',  bg: 'linear-gradient(135deg,#8B0000,#C9A84C,#8B0000)', border: '#C9A84C', emoji: '💎', confetti: 12 },
-  { min: 2000, label: 'EPIC',       bg: 'linear-gradient(135deg,#4B0082,#800020,#C9A84C)', border: '#D4854A', emoji: '🔥', confetti: 8  },
+  { min: 5000, label: 'LEGENDARY',  bg: 'linear-gradient(135deg,#8B0000,var(--gold),#8B0000)', border: 'var(--gold)', emoji: '💎', confetti: 12 },
+  { min: 2000, label: 'EPIC',       bg: 'linear-gradient(135deg,#4B0082,#800020,var(--gold))', border: '#D4854A', emoji: '🔥', confetti: 8  },
   { min: 1000, label: 'RARE',       bg: 'linear-gradient(135deg,#800020,#C01838)',           border: '#FF1A3C', emoji: '⭐', confetti: 5  },
-  { min: 500,  label: 'SUPER',      bg: 'linear-gradient(135deg,#1A1510,#2E2318)',           border: '#C9A84C', emoji: '🎉', confetti: 3  },
-  { min: 100,  label: '',           bg: 'linear-gradient(135deg,#1A1510,#241C12)',           border: 'rgba(201,168,76,.4)', emoji: '♥', confetti: 0 },
+  { min: 500,  label: 'SUPER',      bg: 'linear-gradient(135deg,var(--surf),var(--card2))',           border: 'var(--gold)', emoji: '🎉', confetti: 3  },
+  { min: 100,  label: '',           bg: 'linear-gradient(135deg,var(--surf),var(--card))',           border: 'rgba(var(--gold-rgb),.4)', emoji: '♥', confetti: 0 },
 ];
 
 var CONFETTI_COLORS = [GOLD, BURG, AMBER, RED, '#50C850', '#5080FF'];
@@ -196,7 +196,7 @@ export default function DonationAlert(props) {
         borderTop: 'none',
         borderRadius: '0 0 16px 16px',
         padding: '14px 18px 16px',
-        boxShadow: '0 8px 40px rgba(0,0,0,.7), 0 0 0 1px rgba(201,168,76,.1)',
+        boxShadow: '0 8px 40px rgba(0,0,0,.7), 0 0 0 1px rgba(var(--gold-rgb),.1)',
         animation: exiting ? 'alertExit .4s ease forwards' : 'alertDrop .5s cubic-bezier(.34,1.56,.64,1) forwards',
         position: 'relative',
         overflow: 'hidden'
@@ -205,7 +205,7 @@ export default function DonationAlert(props) {
         {tier.confetti >= 8 && (
           <div style={{
             position: 'absolute', inset: 0,
-            background: 'linear-gradient(105deg, transparent 40%, rgba(201,168,76,.15) 50%, transparent 60%)',
+            background: 'linear-gradient(105deg, transparent 40%, rgba(var(--gold-rgb),.15) 50%, transparent 60%)',
             backgroundSize: '200% 100%',
             animation: 'shimmer 2s linear infinite',
             pointerEvents: 'none'
@@ -242,7 +242,7 @@ export default function DonationAlert(props) {
             </div>
             {/* Message */}
             {current.message && (
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'rgba(240,232,212,.75)', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'rgba(var(--ink-rgb),.75)', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {current.message}
               </div>
             )}
@@ -257,7 +257,7 @@ export default function DonationAlert(props) {
         </div>
 
         {/* Progress bar */}
-        <div style={{ height: 2, background: 'rgba(255,255,255,.1)', borderRadius: 1, marginTop: 10, overflow: 'hidden' }}>
+        <div style={{ height: 2, background: 'rgba(var(--ink-rgb),.1)', borderRadius: 1, marginTop: 10, overflow: 'hidden' }}>
           <div style={{
             height: '100%',
             background: tier.border,

@@ -1,13 +1,13 @@
 'use strict';
 import React, { useState, useEffect } from 'react';
 
-var BG   = '#0E0C09';
-var SURF = '#1A1510';
-var CARD = '#241C12';
-var GOLD = '#C9A84C';
+var BG   = 'var(--bg)';
+var SURF = 'var(--surf)';
+var CARD = 'var(--card)';
+var GOLD = 'var(--gold)';
 var BURG = '#800020';
-var TEXT = '#F0E8D4';
-var MUTED = '#8A7A62';
+var TEXT = 'var(--text)';
+var MUTED = 'var(--muted)';
 var TEAL = '#D4854A';
 var fD = "'Bebas Neue',sans-serif";
 var fU = "'Barlow Condensed',sans-serif";
@@ -85,7 +85,7 @@ export default function ReferralTab({ addToast }) {
 
       {/* Header */}
       <div>
-        <div style={{ fontFamily: fD, fontSize: 22, color: GOLD, letterSpacing: 2 }}>REFERRAL PROGRAM</div>
+        <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>REFERRAL PROGRAM</div>
         <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 3, lineHeight: 1.5 }}>
           Invite creators · earn 10% of their earnings for 12 months · platform-paid bonus
         </div>
@@ -93,7 +93,7 @@ export default function ReferralTab({ addToast }) {
 
       {/* How it works */}
       <div style={{ background: CARD, borderRadius: 12, padding: '12px 14px' }}>
-        <div style={{ fontFamily: fM, fontSize: 8, color: GOLD, letterSpacing: 2, marginBottom: 8 }}>HOW IT WORKS</div>
+        <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>HOW IT WORKS</div>
         {[
           { emoji: '🔗', text: 'Share your referral link with another creator' },
           { emoji: '📺', text: 'They go live 3 times in 30 days to unlock the bonus' },
@@ -113,12 +113,12 @@ export default function ReferralTab({ addToast }) {
       {loading ? (
         <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, textAlign: 'center', padding: 16 }}>Loading...</div>
       ) : code ? (
-        <div style={{ background: SURF, border: '1px solid rgba(201,168,76,.2)', borderRadius: 12, padding: '12px 14px' }}>
-          <div style={{ fontFamily: fM, fontSize: 8, color: GOLD, letterSpacing: 2, marginBottom: 8 }}>YOUR REFERRAL LINK</div>
+        <div style={{ background: SURF, border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 12, padding: '12px 14px' }}>
+          <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>YOUR REFERRAL LINK</div>
           <div style={{ fontFamily: fM, fontSize: 9, color: TEXT, background: CARD, borderRadius: 8, padding: '8px 10px', marginBottom: 8, wordBreak: 'break-all' }}>
             {window.location.origin + '/?ref=' + code}
           </div>
-          <button onClick={handleCopy} style={{ width: '100%', background: copied ? 'rgba(201,168,76,.25)' : 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 8, padding: '8px', color: GOLD, fontFamily: fD, fontSize: 13, letterSpacing: 2, cursor: 'pointer' }}>
+          <button onClick={handleCopy} style={{ width: '100%', background: copied ? 'rgba(var(--gold-rgb),.25)' : 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, padding: '8px', color: 'var(--gold-ink)', fontFamily: fD, fontSize: 13, letterSpacing: 2, cursor: 'pointer' }}>
             {copied ? '✓ COPIED' : '↗ COPY LINK'}
           </button>
           <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, textAlign: 'center', marginTop: 6 }}>Code: <span style={{ color: TEXT }}>{code}</span></div>
@@ -126,8 +126,8 @@ export default function ReferralTab({ addToast }) {
       ) : null}
 
       {/* Enter a code */}
-      <div style={{ background: SURF, border: '1px solid rgba(201,168,76,.1)', borderRadius: 12, padding: '12px 14px' }}>
-        <div style={{ fontFamily: fM, fontSize: 8, color: GOLD, letterSpacing: 2, marginBottom: 8 }}>ENTER A REFERRAL CODE</div>
+      <div style={{ background: SURF, border: '1px solid rgba(var(--gold-rgb),.1)', borderRadius: 12, padding: '12px 14px' }}>
+        <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>ENTER A REFERRAL CODE</div>
         <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, marginBottom: 8, lineHeight: 1.5 }}>
           Got referred by another creator? Enter their code to get 30 days Pro + 500 Fuel.
         </div>
@@ -136,12 +136,12 @@ export default function ReferralTab({ addToast }) {
             value={regCode}
             onChange={function(e) { setRegCode(e.target.value.toUpperCase().slice(0, 20)); }}
             placeholder="ENTER CODE"
-            style={{ flex: 1, background: CARD, border: '1px solid rgba(201,168,76,.25)', borderRadius: 8, padding: '7px 10px', color: TEXT, fontFamily: fM, fontSize: 10, outline: 'none', letterSpacing: 1 }}
+            style={{ flex: 1, background: CARD, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, padding: '7px 10px', color: TEXT, fontFamily: fM, fontSize: 10, outline: 'none', letterSpacing: 1 }}
           />
           <button
             onClick={handleRegister}
             disabled={!regCode.trim() || regLoading}
-            style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 8, padding: '7px 14px', color: GOLD, fontFamily: fD, fontSize: 12, letterSpacing: 1.5, cursor: regCode.trim() ? 'pointer' : 'not-allowed', opacity: regCode.trim() ? 1 : .5 }}>
+            style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, padding: '7px 14px', color: 'var(--gold-ink)', fontFamily: fD, fontSize: 12, letterSpacing: 1.5, cursor: regCode.trim() ? 'pointer' : 'not-allowed', opacity: regCode.trim() ? 1 : .5 }}>
             {regLoading ? '...' : 'APPLY'}
           </button>
         </div>
@@ -150,10 +150,10 @@ export default function ReferralTab({ addToast }) {
       {/* Stats */}
       {stats && (
         <div style={{ background: CARD, borderRadius: 12, padding: '12px 14px' }}>
-          <div style={{ fontFamily: fM, fontSize: 8, color: GOLD, letterSpacing: 2, marginBottom: 10 }}>YOUR REFERRAL STATS</div>
+          <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>YOUR REFERRAL STATS</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
             {[
-              { label: 'TOTAL BONUS', val: fmtC(stats.totalBonusCents), color: GOLD },
+              { label: 'TOTAL BONUS', val: fmtC(stats.totalBonusCents), color: 'var(--gold-ink)' },
               { label: 'REFERRALS', val: String((stats.referrals || []).length), color: TEAL },
             ].map(function(s) {
               return (

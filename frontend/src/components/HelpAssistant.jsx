@@ -3,10 +3,10 @@ import React, { useEffect, useRef, useState } from 'react';
 // Help assistant: answers "how do I…" questions and can point at the right
 // button with a gold ring. It explains only; it never presses anything.
 
-var GOLD = '#C9A84C';
-var INK = '#F0E8D4';
-var MUTED = '#8A7A62';
-var BG = '#0E0C09';
+var GOLD = 'var(--gold)';
+var INK = 'var(--text)';
+var MUTED = 'var(--muted)';
+var BG = 'var(--bg)';
 var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 
@@ -88,16 +88,17 @@ export default function HelpAssistant({ inRoom }) {
 
   return (
     <>
-      <style>{'@keyframes helpRing{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,.6)}50%{box-shadow:0 0 0 10px rgba(201,168,76,0)}}'}</style>
+      <style>{'@keyframes helpRing{0%,100%{box-shadow:0 0 0 0 rgba(var(--gold-rgb),.6)}50%{box-shadow:0 0 0 10px rgba(var(--gold-rgb),0)}}'}</style>
       <button
         data-testid="help-fab"
+        className={inRoom ? 'sw-hide-sm' : undefined}
         aria-label="Help"
         onClick={function() { setOpen(true); }}
         style={{
-          position: 'fixed', right: 12, bottom: inRoom ? 170 : 92, zIndex: 900,
+          position: 'fixed', right: 12, bottom: inRoom ? 216 : 92, zIndex: 900,
           width: 40, height: 40, borderRadius: '50%', cursor: 'pointer',
-          background: 'rgba(14,12,9,.92)', border: '1px solid rgba(201,168,76,.5)',
-          color: GOLD, fontFamily: FONT, fontSize: 20, fontWeight: 700
+          background: 'rgba(var(--bg-rgb),.92)', border: '1px solid rgba(var(--gold-rgb),.5)',
+          color: 'var(--gold-ink)', fontFamily: FONT, fontSize: 20, fontWeight: 700
         }}
       >?</button>
 
@@ -110,7 +111,7 @@ export default function HelpAssistant({ inRoom }) {
           {ring.viaMore && (
             <div style={{
               position: 'fixed', left: Math.max(8, ring.left - 60), top: Math.max(8, ring.top - 40),
-              background: GOLD, color: BG, fontFamily: MONO, fontSize: 11, fontWeight: 700, padding: '6px 10px', borderRadius: 8
+              background: GOLD, color: 'var(--on-gold)', fontFamily: MONO, fontSize: 11, fontWeight: 700, padding: '6px 10px', borderRadius: 8
             }}>Open MORE first</div>
           )}
         </div>
@@ -123,7 +124,7 @@ export default function HelpAssistant({ inRoom }) {
             role="dialog"
             aria-label="Help"
             onClick={function(e) { e.stopPropagation(); }}
-            style={{ width: '100%', maxWidth: 520, background: BG, borderTop: '1px solid rgba(201,168,76,.35)', borderRadius: '20px 20px 0 0', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))' }}
+            style={{ width: '100%', maxWidth: 520, background: BG, borderTop: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: '20px 20px 0 0', padding: '16px 16px calc(16px + env(safe-area-inset-bottom))' }}
           >
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
               <span style={{ flex: 1, fontFamily: FONT, fontSize: 22, fontWeight: 700, color: INK, letterSpacing: .5 }}>How can we help?</span>
@@ -134,7 +135,7 @@ export default function HelpAssistant({ inRoom }) {
               {QUICK.map(function(t) {
                 return (
                   <button key={t.id} onClick={function() { setQ(''); ask({ topic: t.id }); }} style={{
-                    background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.3)', color: INK,
+                    background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.3)', color: INK,
                     borderRadius: 999, padding: '6px 12px', fontFamily: MONO, fontSize: 11, cursor: 'pointer'
                   }}>{t.title}</button>
                 );
@@ -148,20 +149,20 @@ export default function HelpAssistant({ inRoom }) {
                 onChange={function(e) { setQ(e.target.value); }}
                 placeholder="Ask how to do something…"
                 aria-label="Your question"
-                style={{ flex: 1, background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, color: INK, padding: '10px 12px', fontSize: 15, outline: 'none' }}
+                style={{ flex: 1, background: 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.12)', borderRadius: 12, color: INK, padding: '10px 12px', fontSize: 15, outline: 'none' }}
               />
               <button type="submit" disabled={busy || !q.trim()} style={{
-                background: GOLD, color: BG, border: 'none', borderRadius: 12, padding: '0 16px',
+                background: GOLD, color: 'var(--on-gold)', border: 'none', borderRadius: 12, padding: '0 16px',
                 fontFamily: FONT, fontSize: 16, fontWeight: 700, cursor: 'pointer', opacity: busy || !q.trim() ? .5 : 1
               }}>{busy ? '…' : 'Ask'}</button>
             </form>
 
             {reply && (
-              <div data-testid="help-answer" aria-live="polite" style={{ marginTop: 12, padding: 12, borderRadius: 14, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.08)' }}>
+              <div data-testid="help-answer" aria-live="polite" style={{ marginTop: 12, padding: 12, borderRadius: 14, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid rgba(var(--ink-rgb),.08)' }}>
                 <div style={{ color: INK, fontSize: 15, lineHeight: 1.4, fontFamily: "system-ui,-apple-system,'Segoe UI',sans-serif" }}>{reply.answer}</div>
                 {hit && (
                   <button data-testid="help-show-me" onClick={showMe} style={{
-                    marginTop: 10, background: 'none', border: '1px solid ' + GOLD, color: GOLD, borderRadius: 999,
+                    marginTop: 10, background: 'none', border: '1px solid ' + GOLD, color: 'var(--gold-ink)', borderRadius: 999,
                     padding: '6px 14px', fontFamily: MONO, fontSize: 11, fontWeight: 700, cursor: 'pointer'
                   }}>SHOW ME ›</button>
                 )}
