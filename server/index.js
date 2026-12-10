@@ -866,6 +866,38 @@ var roomTimerState      = new Map();  // roomId → { seconds, startTs } when co
 var roomRaisedHands     = new Map();  // roomId → Map<guestId, { username, ts }> for raised hands
 var stageQueue = require('./lib/stageQueue');
 var displayName = require('./lib/displayName');
+var ageAssurance = require('./lib/ageAssurance');
+var ages = ageAssurance.create({ db: db });
+var safetyLib = require('./lib/safety');
+var safety = safetyLib.create({ db: db });
+function _safetyAudit(actor, action, target, roomId, detail) { safety.audit(actor, action, target, roomId, detail); }
+// Take someone out of a room for safety: their sockets get a reason and are
+// disconnected (the normal disconnect path closes their media). Rejoining
+// goes through the age / ban checks again.
+function _safetyRemove(roomId, userId, reason) {
+  io.sockets.sockets.forEach(function(s) {
+    if (s.data.userId === userId && (!roomId || s.data.roomId === roomId)) {
+      s.emit('removed-for-safety', { reason: reason });
+      setTimeout(function() { try { s.disconnect(true); } catch (e) {} }, 300);
+    }
+  });
+}
+app.locals.ageAssurance = ages;
+// Why someone may not go on camera / hold room powers, or null when they may.
+function _broadcastBlock(userId) {
+  if (!userId || String(userId).startsWith('anon')) return 'account_required';
+  var st = ages.status(userId);
+  if (!st.onFile) return 'dob_required';
+  if (st.flaggedMinor) return 'flagged_minor';
+  if (st.age < ageAssurance.BROADCAST_AGE) return 'under_21';
+  if (st.requireId && !st.verified) return 'id_required';
+  return null;
+}
+function _clientIp(socketOrReq) {
+  var h = (socketOrReq.handshake ? socketOrReq.handshake.headers : socketOrReq.headers) || {};
+  var xf = String(h['x-forwarded-for'] || '').split(',')[0].trim();
+  return xf || (socketOrReq.handshake ? socketOrReq.handshake.address : socketOrReq.ip) || '';
+}
 var hostControls = require('./lib/hostControls');
 // Seats held for on-stage people whose connection dropped (lib/reconnectGrace.js).
 var reconnectGrace = require('./lib/reconnectGrace').create({
@@ -1026,7 +1058,7 @@ function applyLegacyState(roomId, key, value, socket) {
   // 'layout' has no legacy event: clients read it from state:changed.
 }
 // Close every producer a user has in a room (used when they leave the stage).
-var _stageCtx = { io: io, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest };
+var _stageCtx = { io: io, canBroadcast: function(u) { return !_broadcastBlock(u); }, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest };
 function _stageCloseProducers(userId, roomId) {
   var ids = mediasoup.getProducerIdsByGuest(userId, roomId) || [];
   ids.forEach(function(pid) { producerOwners.delete(pid); mediasoup.closeProducer(pid); });
@@ -3780,6 +3812,7 @@ var whip = require('./lib/whip').create({
     var hostId = _whipHostOf(roomId);
     if (!hostId) return { ok: false, status: 404, error: 'no such room: create it in SeeWhy first' };
     if (hostId !== userId) return { ok: false, status: 403, error: 'only the room host can publish' };
+    if (_broadcastBlock(userId)) return { ok: false, status: 403, error: 'hosts must be 21 or older (date of birth or ID check needed)' };
     var name = '';
     try { var pr = db.prepare('SELECT display_name, username FROM user_profiles WHERE user_id = ?').get(userId); name = pr ? (pr.display_name || pr.username || '') : ''; } catch (e) {}
     return { ok: true, userId: userId, label: (String(name).slice(0, 40) || 'Host') + ' · OBS' };
@@ -4234,6 +4267,85 @@ app.post('/api/overlay/:roomId/test-alert', requireAuth, function(req, res) {
   var delivered = overlayFeed.publish(roomId, 'alert', payload);
   res.json({ ok: true, overlays: delivered || 0 });
 });
+// ── Age assurance API ───────────────────────────────────────────────────────
+var ageRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts' } });
+function _ageUserId(req) {
+  var id = req.user && (req.user.userId || req.user.id);
+  return id && !String(id).startsWith('anon') ? String(id) : null;
+}
+// What the account may do. The date of birth itself is never sent back.
+app.get('/api/age/status', requireAuth, function(req, res) {
+  var uid = _ageUserId(req);
+  if (!uid) return res.status(401).json({ error: 'sign in required' });
+  var st = ages.status(uid);
+  res.json({ onFile: st.onFile, canView: st.canView, canBroadcast: st.canBroadcast, verified: st.verified, flaggedMinor: st.flaggedMinor, requireId: st.requireId, viewAge: ageAssurance.VIEW_AGE, broadcastAge: ageAssurance.BROADCAST_AGE });
+});
+// Set once. Changing it later needs an ID check.
+app.post('/api/age/dob', requireAuth, ageRateLimit, function(req, res) {
+  var uid = _ageUserId(req);
+  if (!uid) return res.status(401).json({ error: 'sign in required' });
+  var r = ages.declare(uid, String((req.body || {}).birthDate || ''));
+  var st = r.status || ages.status(uid);
+  var body = { ok: r.ok, reason: r.reason || null, canView: st.canView, canBroadcast: st.canBroadcast };
+  if (r.ok) return res.json(body);
+  if (r.reason === 'invalid_date') return res.status(400).json(Object.assign(body, { error: 'Enter your full date of birth' }));
+  if (r.reason === 'under_18') return res.status(403).json(Object.assign(body, { error: 'SeeWhy LIVE is for people 18 and older' }));
+  return res.status(409).json(Object.assign(body, { error: 'Your date of birth is already on file. To correct it, verify your ID.' }));
+});
+// Start a Stripe Identity check (document + live selfie).
+app.post('/api/age/verify-id', requireAuth, ageRateLimit, function(req, res) {
+  var uid = _ageUserId(req);
+  if (!uid) return res.status(401).json({ error: 'sign in required' });
+  var origin = (process.env.PUBLIC_APP_URL || (req.protocol + '://' + req.get('host'))).replace(/\/+$/, '');
+  stripeModule.createAgeVerificationSession(uid, origin + '/?age_check=done').then(function(r) {
+    _safetyAudit(uid, 'age_id_check_started', uid, null, r.id);
+    res.json({ url: r.url });
+  }, function(err) {
+    logger.warn('[age] identity session failed: ' + err.message);
+    res.status(502).json({ error: 'ID check could not be started' });
+  });
+});
+// ── Safety API ──────────────────────────────────────────────────────────────
+var safetyReportLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many reports' } });
+// Report someone outside a room (a profile, a clip, a DM).
+app.post('/api/safety/report', requireAuth, safetyReportLimit, function(req, res) {
+  var uid = _ageUserId(req);
+  if (!uid) return res.status(401).json({ error: 'sign in required' });
+  var b = req.body || {};
+  var r = safety.report({ reporterKey: uid, roomId: null, targetUserId: b.targetUserId, targetName: b.targetName, category: b.category, details: b.details, messageExcerpt: b.messageExcerpt });
+  if (!r.ok) return res.status(r.reason === 'rate_limited' ? 429 : 400).json({ error: r.reason });
+  if (r.escalate === 'flag_minor' && ages.flagMinor(String(b.targetUserId), 'reports', 'minor_safety reports').ok) _safetyRemove(null, String(b.targetUserId), 'age_check');
+  res.json({ ok: true, duplicate: !!r.duplicate });
+});
+app.get('/api/safety/categories', function(req, res) {
+  res.json(Object.keys(safetyLib.CATEGORIES).map(function(k) { return { id: k, label: safetyLib.CATEGORIES[k].label, urgent: safetyLib.CATEGORIES[k].urgent }; }));
+});
+// Moderation queue (platform admins): urgent first.
+var _safetyAdmin = requireAuth.requireRole(['admin', 'owner']);
+app.get('/api/safety/reports', requireAuth, _safetyAdmin, function(req, res) {
+  res.json({ reports: safety.list(String(req.query.status || 'open'), parseInt(req.query.limit, 10) || 50) });
+});
+app.post('/api/safety/reports/:id/resolve', requireAuth, _safetyAdmin, function(req, res) {
+  var action = String((req.body || {}).action || '');
+  var r = safety.resolve(parseInt(req.params.id, 10), _ageUserId(req) || 'admin', action);
+  if (!r.ok) return res.status(r.reason === 'not_found' ? 404 : 400).json({ error: r.reason });
+  if (action === 'flag_minor') { ages.flagMinor(r.targetUserId, _ageUserId(req), 'admin review'); _safetyRemove(null, r.targetUserId, 'age_check'); }
+  if (action === 'removed' || action === 'banned') _safetyRemove(r.roomId, r.targetUserId, 'moderator');
+  if (action === 'banned' && moderation && moderation.shadowBanUser) {
+    try { moderation.shadowBanUser(r.targetUserId, req.tenantId || 'default', 'safety report', _ageUserId(req)); } catch (e) {}
+  }
+  res.json({ ok: true });
+});
+app.get('/api/safety/audit', requireAuth, _safetyAdmin, function(req, res) {
+  res.json({ entries: safety.auditLog(req.query.userId ? String(req.query.userId) : null, parseInt(req.query.limit, 10) || 100) });
+});
+
+stripeModule.registerIdentityHandler(function(userId, birthDate) {
+  var r = ages.recordVerified(userId, birthDate);
+  _safetyAudit(userId, 'age_id_verified', userId, null, r.ok ? ('age ' + ageAssurance.ageOn(birthDate)) : r.reason);
+  io.to('user:' + userId).emit('age-status', { canView: r.status && r.status.canView, canBroadcast: r.status && r.status.canBroadcast, verified: true });
+});
+
 // ── Paid entry (PPV) through Stripe ─────────────────────────────────────────
 // Every paid entry is a Stripe Connect PaymentIntent: 90% to the creator's
 // connected account, 10% application fee. There is no off-platform option.
@@ -4385,7 +4497,7 @@ function _stagePublic(arr) {
 
 io.on('connection', function(socket) {
   registerBattleHandlers(io, socket);
-  registerPanelHandlers(io, socket, rooms);
+  registerPanelHandlers(io, socket, rooms, _broadcastBlock);
   logger.info('[socket] Connected: ' + socket.id + ' role=' + socket.data.role);
   // Join a per-user room so battle:challenge / battle:accept / battle:decline reach this socket
   if (socket.data.userId && !String(socket.data.userId).startsWith('anon')) {
@@ -4454,6 +4566,30 @@ io.on('connection', function(socket) {
     // the host must have approved you. Until then you wait as a viewer.
     if (role === 'guest' && _elevatedJwt.indexOf(_jwtRole) < 0 && stageQueue.mustWait(rooms.get(roomId), guestId)) {
       role = 'viewer';
+    }
+
+    // Age assurance: 18+ to watch, 21+ to go on camera or hold room powers.
+    var _ageUser = guestId && !String(guestId).startsWith('anon') ? String(guestId) : null;
+    var _dob = typeof data.birthDate === 'string' ? data.birthDate : '';
+    if (_ageUser && _dob && !ages.status(_ageUser).onFile) ages.declare(_ageUser, _dob);
+    if (['host', 'cohost', 'guest', 'owner', 'admin'].indexOf(role) >= 0) {
+      var _bb = _broadcastBlock(_ageUser);
+      if (_bb) {
+        if (ack) ack({ error: _bb === 'flagged_minor' ? 'Your account needs an ID check before going live' : 'You must be 21 or older to host, co-host or go on stage', ageRequired: 21, reason: _bb });
+        return;
+      }
+    } else if (_ageUser) {
+      var _vs = ages.status(_ageUser);
+      if (!_vs.canView) {
+        if (ack) ack({ error: _vs.flaggedMinor ? 'Your account needs an ID check' : 'You must be 18 or older to watch', ageRequired: 18, reason: !_vs.onFile ? 'dob_required' : (_vs.flaggedMinor ? 'flagged_minor' : 'under_18') });
+        return;
+      }
+    } else {
+      var _gv = ages.checkGuestViewer(_dob, ages.deviceHash(_clientIp(socket), socket.handshake.headers['user-agent']));
+      if (!_gv.ok) {
+        if (ack) ack({ error: 'You must be 18 or older to watch', ageRequired: 18, reason: _gv.reason });
+        return;
+      }
     }
 
     // Verify token for host/guest roles
@@ -4958,6 +5094,15 @@ io.on('connection', function(socket) {
         return;
       }
     }
+    // Nobody sends audio/video without passing the 21+ check (covers host,
+    // co-host, stage guests and panel seats, however they got their role).
+    if (_direction !== 'recv') {
+      var _ctBlock = _broadcastBlock(socket.data.userId);
+      if (_ctBlock) {
+        if (ack) ack({ error: 'You must be 21 or older to go on camera', ageRequired: 21, reason: _ctBlock });
+        return;
+      }
+    }
     mediasoup.createWebRtcTransport(roomId)
       .then(function(transport) {
         if (!socket.data.ownedTransportIds) socket.data.ownedTransportIds = [];
@@ -5208,6 +5353,7 @@ io.on('connection', function(socket) {
     if (!roomId || !stageQueue.isUserId(guestId)) return;
     var room = rooms.get(roomId);
     if (!room) return;
+    if (_broadcastBlock(guestId)) { socket.emit('stage-join-failed', { guestId: guestId, reason: 'age_21' }); return; }
     // Record the invite: stage-invite-accept only works for someone actually invited.
     stageQueue.addInvite(room, guestId, Date.now());
     if (data.backstage) backstage.markInvite(room, guestId);
@@ -5575,6 +5721,11 @@ io.on('connection', function(socket) {
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost' && socket.data.role !== 'owner' && socket.data.role !== 'admin') return;
     var validRoles = ['cohost', 'guest', 'viewer'];
     if (validRoles.indexOf(newRole) === -1) return;
+    // Co-host and stage guest are 21+.
+    if (newRole !== 'viewer') {
+      var _pgBlock = _broadcastBlock(guestId);
+      if (_pgBlock) { socket.emit('stage-join-failed', { guestId: guestId, reason: 'age_21', detail: _pgBlock }); return; }
+    }
 
     var room = rooms.get(roomId);
     if (!room) return;
@@ -5632,6 +5783,59 @@ io.on('connection', function(socket) {
   });
 
   // ── chat-message ───────────────────────────────────────────────────────
+  // ── safety: report someone / flag a suspected minor ─────────────────────
+  // Who sent a chat message in this room (chat doesn't expose user ids).
+  function _chatSender(roomId, messageId) {
+    if (!messageId) return null;
+    try {
+      var r = db.prepare('SELECT user_id, username, message FROM chat_history WHERE id = ? AND room_id = ?').get(String(messageId), roomId);
+      return r && r.user_id && !String(r.user_id).startsWith('ext:') ? r : null;
+    } catch (e) { return null; }
+  }
+  socket.on('safety:report', function(data, ack) {
+    data = Object.assign({}, data || {});
+    var roomId = socket.data.roomId;
+    var _snd = _chatSender(roomId, data.messageId);
+    if (_snd) { data.targetUserId = _snd.user_id; data.targetName = _snd.username; data.messageExcerpt = _snd.message; }
+    var target = String(data.targetUserId || '');
+    if (!roomId || !target) { if (ack) ack({ ok: false, error: 'bad request' }); return; }
+    var reporterKey = socket.data.userId && !String(socket.data.userId).startsWith('anon')
+      ? String(socket.data.userId)
+      : 'device:' + ages.deviceHash(_clientIp(socket), socket.handshake.headers['user-agent']);
+    var r = safety.report({ reporterKey: reporterKey, roomId: roomId, targetUserId: target, targetName: data.targetName, category: data.category, details: data.details, messageExcerpt: data.messageExcerpt });
+    if (!r.ok) { if (ack) ack({ ok: false, error: r.reason }); return; }
+    if (ack) ack({ ok: true, duplicate: !!r.duplicate });
+    if (r.duplicate) return;
+    var cat = safetyLib.CATEGORIES[data.category];
+    _emitToRoomHosts(roomId, 'safety:report', { targetUserId: target, targetName: String(data.targetName || '').slice(0, 40), category: data.category, label: cat.label, urgent: r.urgent, reporters: r.distinctReporters });
+    if (r.escalate === 'mute' && !safety.isMuted(roomId, target)) {
+      safety.mute(roomId, target);
+      _emitToRoomHosts(roomId, 'safety:auto-action', { targetUserId: target, action: 'muted', reason: r.distinctReporters + ' people reported them' });
+      io.sockets.sockets.forEach(function(s) { if (s.data.userId === target && s.data.roomId === roomId) s.emit('muted', { reason: 'Muted after reports from other viewers' }); });
+    } else if (r.escalate === 'flag_minor') {
+      var f = ages.flagMinor(target, 'reports', 'minor_safety reports');
+      if (f.ok) {
+        safety.audit('system', 'flag_minor:reports', target, roomId, r.distinctReporters + ' reporters');
+        _emitToRoomHosts(roomId, 'safety:auto-action', { targetUserId: target, action: 'removed_pending_id', reason: 'Reported as possibly under 18' });
+        _safetyRemove(roomId, target, 'age_check');
+      }
+    }
+  });
+
+  // Host / co-host / moderator: "this person looks under 18".
+  socket.on('safety:flag-minor', function(data, ack) {
+    var roomId = socket.data.roomId;
+    if (['host', 'cohost', 'owner', 'admin'].indexOf(socket.data.role) < 0 || !roomId) { if (ack) ack({ ok: false, error: 'forbidden' }); return; }
+    var _fsnd = _chatSender(roomId, data && data.messageId);
+    var target = String((_fsnd && _fsnd.user_id) || (data && data.userId) || '');
+    if (!target || target === socket.data.userId) { if (ack) ack({ ok: false, error: 'bad request' }); return; }
+    var f = ages.flagMinor(target, socket.data.userId, 'flagged by host');
+    if (!f.ok) { if (ack) ack({ ok: false, error: f.reason }); return; }
+    safety.audit(socket.data.userId, 'flag_minor:host', target, roomId, null);
+    _safetyRemove(roomId, target, 'age_check');
+    if (ack) ack({ ok: true });
+  });
+
   socket.on('chat-message', function(data) {
     if (!data) return;
     var roomId   = socket.data.roomId;
@@ -5646,6 +5850,23 @@ io.on('connection', function(socket) {
     var _cmKey = socket.data.userId || socket.id;
     if (_cmNow - (chatMsgThrottle.get(_cmKey) || 0) < 500) return;
     chatMsgThrottle.set(_cmKey, _cmNow);
+
+    // Muted after several people reported them in this room.
+    if (safety.isMuted(roomId, userId)) {
+      io.to(socket.id).emit('muted', { reason: 'Muted after reports from other viewers' });
+      return;
+    }
+    // Chat guard: no phone numbers, emails, addresses or off-platform payment
+    // handles from viewers (doxxing, grooming off-platform, payment scams).
+    if (['host', 'cohost', 'owner', 'admin'].indexOf(socket.data.role) < 0) {
+      var _cg = safetyLib.guardChat(message);
+      if (_cg.redacted.length) {
+        message = _cg.text;
+        io.to(socket.id).emit('chat-guarded', { kinds: _cg.redacted });
+        safety.audit(userId, 'chat_guard', userId, roomId, _cg.redacted.join(','));
+        if (!message.replace(/\[[^\]]+\]/g, '').trim()) return;
+      }
+    }
 
     // Detect external links — flag so frontends can display a safety indicator
     var _EXT_URL = /https?:\/\/([^\s/]+)/gi;
@@ -8767,6 +8988,7 @@ io.on('connection', function(socket) {
     }
     guestFanout.stopRoom(roomId, 'broadcast ended');
     reconnectGrace.forget(room); // the show is over: no seats to hold
+    safety.forgetRoom(roomId);
     chatBridge.stop(roomId);
     overlayFeed.publish(roomId, 'clear', {});
 

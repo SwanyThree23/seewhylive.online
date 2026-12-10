@@ -413,13 +413,25 @@ export default function App() {
     try { return role === 'host' && !localStorage.getItem('swlv_wizard_done'); } catch(e) { return false; }
   });
 
+  // The server refused the join for age: show the gate, then join again.
+  var _askAge = function(ack) {
+    ageBlockedRef.current = true;
+    setAgeGateInfo({ minAge: ack.ageRequired, reason: ack.reason, message: ack.error });
+    setShowAgeGate(true);
+  };
+  var onAgeGateDone = function() {
+    setShowAgeGate(false);
+    setAgeGateInfo(null);
+    if (ageBlockedRef.current && nameRejoinRef.current) { ageBlockedRef.current = false; nameRejoinRef.current(); }
+  };
   var handleGoLive = function() {
     var newRole = 'host';
     try { localStorage.setItem('sw_role', newRole); } catch (e) {}
     setRole(newRole);
     var token = localStorage.getItem('sw_token') || '';
-    var hostPayload = { roomId: APP_ID, userId: userId, username: username, role: newRole, token: token };
+    var hostPayload = { roomId: APP_ID, userId: userId, username: username, role: newRole, token: token, birthDate: localStorage.getItem('sw_dob') || '' };
     if (socketRef.current) socketRef.current.emit('join-room', hostPayload, function(ack) {
+      if (ack && ack.ageRequired) { _askAge(ack); return; }
       if (ack && ack.error) addToast('Room join failed: ' + ack.error, 'error');
     });
     setActiveTab('room');
@@ -427,9 +439,12 @@ export default function App() {
   var [showTour, setShowTour] = useState(function() {
     try { return !localStorage.getItem('sw_tour_done'); } catch(e) { return false; }
   });
+  var [ageGateInfo, setAgeGateInfo] = useState(null);  // { minAge, reason, message } from the server
+  var ageBlockedRef = useRef(false);
   var [showAgeGate, setShowAgeGate] = useState(function() {
     var key = (localStorage.getItem('sw_role') === 'host' || localStorage.getItem('sw_role') === 'cohost') ? 'sw_age_ok_host' : 'sw_age_ok_viewer';
-    return !localStorage.getItem(key);
+    // A date of birth is required now; an old checkbox-only pass doesn't count.
+    return !localStorage.getItem(key) || !localStorage.getItem('sw_dob');
   });
   var [showLoginModal, setShowLoginModal] = useState(false);
   var [branding, setBranding] = useState(function() {
@@ -664,8 +679,9 @@ export default function App() {
       // Rejoin with the role and name we have NOW: a viewer the host brought on
       // stage is a guest, and must come back as one after a dropped connection
       // (the server holds their seat for a short grace, lib/reconnectGrace.js).
-      var _payload = Object.assign({}, joinPayload, { role: roleRef.current, username: usernameRef.current });
+      var _payload = Object.assign({}, joinPayload, { role: roleRef.current, username: usernameRef.current, birthDate: localStorage.getItem('sw_dob') || '' });
       socket.emit('join-room', _payload, function(ack) {
+        if (ack && ack.ageRequired) { _askAge(ack); return; }
         if (ack && ack.nameRequired) {
           // No anonymous viewers: ask for a name, then join again.
           nameBlockedRef.current = true;
@@ -697,6 +713,22 @@ export default function App() {
     };
     nameRejoinRef.current = onConnect;
     rejoinRef.current = onConnect;
+    socket.on('removed-for-safety', function(d) {
+      var why = d && d.reason === 'age_check' ? 'You were removed pending an age check.' : 'You were removed by a moderator.';
+      addToast(why, 'error');
+      if (d && d.reason === 'age_check') { ageBlockedRef.current = true; setAgeGateInfo({ minAge: 18, reason: 'flagged_minor', message: why }); setShowAgeGate(true); }
+    });
+    socket.on('chat-guarded', function(d) {
+      addToast('For your safety, contact details and off-platform payment info are hidden in chat.', 'info');
+    });
+    socket.on('safety:report', function(d) {
+      if (!d) return;
+      addToast((d.urgent ? '🚨 ' : '⚑ ') + (d.targetName || 'Someone') + ' reported: ' + d.label + (d.reporters > 1 ? ' (' + d.reporters + ' people)' : ''), d.urgent ? 'error' : 'info');
+    });
+    socket.on('safety:auto-action', function(d) {
+      if (!d) return;
+      addToast('🛡 ' + (d.action === 'muted' ? 'Auto-muted in chat: ' : 'Removed pending ID check: ') + d.reason, 'info');
+    });
     socket.on('username-rejected', function(d) { addToast((d && d.error) || 'Pick a real display name', 'error'); });
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
@@ -1206,7 +1238,7 @@ export default function App() {
         var _isViewer  = data.role === 'viewer';
         if (_wasViewer !== _isViewer) {
           rtcManager.destroy();
-          socket.emit('join-room', Object.assign({}, joinPayload, { role: data.role, username: usernameRef.current }), function(ack) {
+          socket.emit('join-room', Object.assign({}, joinPayload, { role: data.role, username: usernameRef.current, birthDate: localStorage.getItem('sw_dob') || '' }), function(ack) {
             if (ack && ack.error) addToast('Could not switch to stage: ' + ack.error, 'error');
           });
         }
@@ -1557,7 +1589,7 @@ export default function App() {
   if (VIEW_MODE === 'stage' && !showNameModal) {
     // The TV board needs a name like any viewer (asked below); the age gate still applies.
     if (showAgeGate) {
-      return <AgeGate role="viewer" onConfirm={function() { setShowAgeGate(false); }} />;
+      return <AgeGate role="viewer" minAge={ageGateInfo && ageGateInfo.minAge} reason={ageGateInfo && ageGateInfo.reason} message={ageGateInfo && ageGateInfo.message} onConfirm={onAgeGateDone} />;
     }
     return (
       <div data-testid="stage-display" style={{ height: '100dvh', background: '#000', color: '#F0E8D4', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
@@ -1648,7 +1680,7 @@ export default function App() {
   }
 
   if (showAgeGate) {
-    return <AgeGate role={role} onConfirm={function() { setShowAgeGate(false); }} />;
+    return <AgeGate role={role} minAge={ageGateInfo && ageGateInfo.minAge} reason={ageGateInfo && ageGateInfo.reason} message={ageGateInfo && ageGateInfo.message} onConfirm={onAgeGateDone} />;
   }
 
   if (VIEW_MODE === 'control') {
