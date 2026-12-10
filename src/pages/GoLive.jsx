@@ -639,6 +639,9 @@ function GoLiveInner() {
   var [launching,   setLaunching]   = useState(false);
   var [countdown,   setCountdown]   = useState(false);
   var [partyId,     setPartyId]     = useState(null);
+  // Set just before the redirect into the studio: that full-page navigation
+  // also fires beforeunload, which must not stop the fan-out it just started.
+  var redirectingRef = useRef(false);
   var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var user = userQuery.data || null;
   var { token: zegoToken } = useZegoToken({ roomId: partyId, userId: (user && user.id), enabled: !!partyId && !!(user && user.id) });
@@ -906,6 +909,7 @@ function GoLiveInner() {
   useEffect(function() {
     if (!partyId) return;
     var stopFanout = function() {
+      if (redirectingRef.current) return; // heading into the studio: keep streaming
       // keepalive fetch, not sendBeacon: /fanout-stop needs the Authorization
       // header, which a beacon cannot send (it got a 401 every time).
       try {
@@ -922,6 +926,7 @@ function GoLiveInner() {
 
   function onCountdownDone() {
     var dest = (format && format.dest) || 'BroadcastStudio';
+    redirectingRef.current = true;
     window.location.href = createPageUrl(dest) + '?id=' + partyId;
   }
 
