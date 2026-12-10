@@ -2011,7 +2011,7 @@ export default function BroadcastStudio() {
       {partyId && <PKBattle roomId={partyId} isHost={isHost} hostName={(user && user.full_name) || ''} viewerCount={members.length} />}
       {partyId && <PKBattleModal isOpen={showPKBattleModal} onClose={function() { setShowPKBattleModal(false); }} roomId={partyId} isHost={isHost} currentUser={user} hostName={(user && user.full_name) || ''} />}
       {!isHost && partyId && user && <LoveTap roomId={partyId} user={user} creatorId={(party && party.host_id) || (user && user.id)} creatorName={''} />}
-      <ShareModal isOpen={showShareModal} onClose={function() { setShowShareModal(false); }} url={window.location.origin + createPageUrl('BroadcastStudio') + '?id=' + partyId} title={(party && party.title) || ''} />
+      <ShareModal isOpen={showShareModal} onClose={function() { setShowShareModal(false); }} url={window.location.origin + createPageUrl('BroadcastStudio') + '?id=' + partyId} title={(party && party.title) || ''} roomId={partyId} />
       <WebRTCConfigModal isOpen={showWebRTCConfig} onClose={function() { setShowWebRTCConfig(false); }} onApply={function() { setShowWebRTCConfig(false); }} currentConfig={{}} />
     </div>
   );

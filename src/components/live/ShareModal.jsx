@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Copy, Check, ExternalLink, Share2 } from 'lucide-react';
+import { Copy, Check, ExternalLink, Share2, Waves } from 'lucide-react';
 import { toast } from 'sonner';
+import { whepUrl } from '@/lib/ingestApi';
 var PLATFORMS = [{
   name: 'Instagram',
   color: 'from-[#FF1564] to-[#FF8C00]',
@@ -70,9 +71,11 @@ export default function ShareModal({
   isOpen,
   onClose,
   url,
-  title
+  title,
+  roomId
 }) {
   var [copied, setCopied] = useState(false);
+  var [copiedWhep, setCopiedWhep] = useState(false);
   var [copyCount, setCopyCount] = useState(0);
   var shareUrl = url || window.location.href;
   var shareTitle = title || 'Join me LIVE on SeeWhy!';
@@ -96,6 +99,17 @@ export default function ShareModal({
       toast.success(copyCount > 0 ? 'Copied again!' : 'Link copied!');
       setTimeout(function () {
         return setCopied(false);
+      }, 2000);
+    }).catch(function () {
+      return toast.error('Copy failed.');
+    });
+  };
+  var handleCopyWhep = function () {
+    navigator.clipboard.writeText(whepUrl(roomId)).then(function () {
+      setCopiedWhep(true);
+      toast.success('WHEP watch link copied');
+      setTimeout(function () {
+        return setCopiedWhep(false);
       }, 2000);
     }).catch(function () {
       return toast.error('Copy failed.');
@@ -209,6 +223,44 @@ export default function ShareModal({
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             </button>
           </div>
+
+          {/* Low-latency playback endpoint — the same link the RTMP tab shows */}
+          {roomId && <div>
+            <div className="flex items-center gap-1.5 mb-1">
+              <Waves className="w-3 h-3" style={{ color: '#00F5FF' }} />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">Low-latency watch (WHEP)</span>
+            </div>
+            <div className="flex gap-2">
+              <input value={whepUrl(roomId)} readOnly style={{
+              width: '100%',
+              padding: '10px 14px',
+              background: 'rgba(3,3,10,0.85)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: 8,
+              color: 'rgba(255,255,255,0.7)',
+              fontSize: 12,
+              outline: 'none',
+              boxSizing: 'border-box',
+              fontFamily: 'DM Mono, monospace'
+            }} />
+              <button onClick={handleCopyWhep} style={{
+              flexShrink: 0,
+              padding: '8px 12px',
+              borderRadius: 8,
+              border: 'none',
+              background: copiedWhep ? '#4A9B5E' : '#FFB800',
+              color: copiedWhep ? '#fff' : '#000',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center'
+            }}>
+                {copiedWhep ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              </button>
+            </div>
+            <p className="text-[10px] text-white/30 mt-1">
+              Players POST an SDP offer here for sub-second latency. Open rooms need no key; private, paid and subscriber-only rooms need an audience token.
+            </p>
+          </div>}
 
           {/* Platforms */}
           <div className="grid grid-cols-2 gap-2">

@@ -1271,6 +1271,7 @@ export default function LiveRoom() {
             onClose={function() { return setShareOpen(false); }}
             url={window.location.origin + '/watch?id=' + (roomId || 'demo')}
             title={roomTitle}
+            roomId={roomId}
           />
         )}
       </AnimatePresence>
