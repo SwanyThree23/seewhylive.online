@@ -261,7 +261,7 @@ export default function LoveTap({
         pointerEvents: 'none',
         whiteSpace: 'nowrap'
       }}>
-            Sign in to tip
+            Sign in to send love
           </motion.div>}
       </AnimatePresence>
 
@@ -308,7 +308,7 @@ export default function LoveTap({
         fontFamily: 'Barlow Condensed, sans-serif',
         fontWeight: 700
       }}>
-            90% → {creatorName}
+            free love for {creatorName}
           </div>}
       </div>
     </div>;

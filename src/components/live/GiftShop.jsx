@@ -278,6 +278,7 @@ function TopGifters({
       </div>
     </div>;
 }
+var QTY_OPTIONS = [1, 3, 5, 10];
 export default function GiftShop({
   isOpen,
   onClose,
@@ -311,6 +312,10 @@ export default function GiftShop({
     return g.featured;
   });
   var totalPrice = selected ? (selected.price * qty).toFixed(2) : null;
+  var belowCardMin = !!selected && selected.price * qty < 1;   // Stripe's card minimum is $1
+  var minQty = selected ? QTY_OPTIONS.find(function (n) {
+    return selected.price * n >= 1;
+  }) : null;
   // Gifts are paid by card through Stripe Checkout: 90% to the creator. They are
   // recorded and shown on stream once Stripe confirms (src/lib/stripeTip.js).
   async function handleBundleBuy(bundle) {
@@ -558,7 +563,7 @@ export default function GiftShop({
                 textTransform: 'uppercase',
                 letterSpacing: '0.06em'
               }}>Qty</span>
-                    {[1, 3, 5, 10].map(function (n) {
+                    {QTY_OPTIONS.map(function (n) {
                 return <button key={n} onClick={function () {
                   return setQty(n);
                 }} style={{
@@ -819,7 +824,7 @@ export default function GiftShop({
                 </div>}
               <motion.button whileTap={{
             scale: selected ? 0.97 : 1
-          }} onClick={handleSend} disabled={!selected || sending} style={{
+          }} onClick={handleSend} disabled={!selected || sending || belowCardMin} style={{
             width: '100%',
             height: 50,
             borderRadius: 14,
@@ -840,7 +845,7 @@ export default function GiftShop({
             transition: 'all 0.2s',
             opacity: sending ? 0.7 : 1
           }}>
-                {selected ? sending ? 'Sending…' : `${selected.emoji} Send ${qty > 1 ? `×${qty} ` : ''}${selected.name} — $${totalPrice}` : 'Select a gift'}
+                {selected && belowCardMin ? `Card minimum is $1: pick ×${minQty} or more` : selected ? sending ? 'Sending…' : `${selected.emoji} Send ${qty > 1 ? `×${qty} ` : ''}${selected.name} — $${totalPrice}` : 'Select a gift'}
               </motion.button>
             </div>
           </motion.div>
