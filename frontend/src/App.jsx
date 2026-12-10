@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react
 import { getSocket, setRejoinPayload, onReconnectCallback } from './socket.js';
 import { SOUNDS, playSound } from './utils/soundFx.js';
 import { creatorCents, platformCents, getPlatformHandles } from './platformConfig.js';
+import { cleanName, isRealName, savedName } from './displayName.js';
 import { usePushNotifications } from './usePushNotifications.js';
 import rtcManager from './webrtc.js';
 import { markJoined, startNetReporter } from './netStats.js';
@@ -400,9 +401,12 @@ export default function App() {
     localStorage.setItem('sw_userId', id);
     return id;
   });
-  var [username, setUsername] = useState(function() { var _u = localStorage.getItem('sw_username'); return (_u && _u !== 'undefined' && _u !== 'null') ? _u : ''; });
-  var [showNameModal, setShowNameModal] = useState(function() { var _u = localStorage.getItem('sw_username'); return !_u || _u === 'undefined' || _u === 'null'; });
+  var [username, setUsername] = useState(function() { return savedName(); });
+  var [showNameModal, setShowNameModal] = useState(function() { return !savedName(); });
   var [nameInput,     setNameInput]     = useState('');
+  var [nameError,     setNameError]     = useState('');
+  var nameBlockedRef = useRef(false);  // join-room was refused for want of a name
+  var nameRejoinRef  = useRef(null);   // re-sends join-room once a name is set
   var [editingName,   setEditingName]   = useState(false);
   var [nameEditVal,   setNameEditVal]   = useState('');
   var [role, setRole] = useState(function() { return localStorage.getItem('sw_role') || 'viewer'; });
@@ -658,6 +662,12 @@ export default function App() {
       // (the server holds their seat for a short grace, lib/reconnectGrace.js).
       var _payload = Object.assign({}, joinPayload, { role: roleRef.current, username: usernameRef.current });
       socket.emit('join-room', _payload, function(ack) {
+        if (ack && ack.nameRequired) {
+          // No anonymous viewers: ask for a name, then join again.
+          nameBlockedRef.current = true;
+          setShowNameModal(true);
+          return;
+        }
         if (ack && ack.error) { addToast('Room join failed: ' + ack.error, 'error'); return; }
         // First join: page load → in room. Rejoin: emit → ack.
         if (!firstJoinDoneRef.current) {
@@ -674,6 +684,8 @@ export default function App() {
       setConnected(false);
       addToast('Connection lost — reconnecting...', 'error');
     };
+    nameRejoinRef.current = onConnect;
+    socket.on('username-rejected', function(d) { addToast((d && d.error) || 'Pick a real display name', 'error'); });
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     var stopNetReporter = startNetReporter(socket);
@@ -1474,16 +1486,20 @@ export default function App() {
   }, [streamGoal]);
 
   var handleNameSubmit = function() {
-    var name = nameInput.trim().slice(0, 32);
-    if (!name) return;
+    var name = cleanName(nameInput);
+    if (!isRealName(name)) { setNameError('Pick a name people will see (not Guest, Viewer or Anonymous).'); return; }
+    setNameError('');
     localStorage.setItem('sw_username', name);
+    usernameRef.current = name;
     setUsername(name);
     setShowNameModal(false);
+    if (nameBlockedRef.current && nameRejoinRef.current) { nameBlockedRef.current = false; nameRejoinRef.current(); }
   }
 
   var saveNameEdit = function() {
-    var name = nameEditVal.trim().slice(0, 32);
+    var name = cleanName(nameEditVal);
     if (!name) { setEditingName(false); return; }
+    if (!isRealName(name)) { addToast('Pick a real display name', 'error'); return; }
     localStorage.setItem('sw_username', name);
     setUsername(name);
     setEditingName(false);
@@ -1526,8 +1542,8 @@ export default function App() {
     );
   }
 
-  if (VIEW_MODE === 'stage') {
-    // No name prompt on a TV, but the age gate still applies.
+  if (VIEW_MODE === 'stage' && !showNameModal) {
+    // The TV board needs a name like any viewer (asked below); the age gate still applies.
     if (showAgeGate) {
       return <AgeGate role="viewer" onConfirm={function() { setShowAgeGate(false); }} />;
     }
@@ -1586,7 +1602,7 @@ export default function App() {
               maxLength={32}
               placeholder="Enter your name..."
               value={nameInput}
-              onChange={function(e) { setNameInput(e.target.value); }}
+              onChange={function(e) { setNameInput(e.target.value); if (nameError) setNameError(''); }}
               onKeyDown={function(e) { if (e.key === 'Enter') handleNameSubmit(); }}
               style={{ width: '100%', boxSizing: 'border-box', background: '#07050A', border: '1px solid rgba(201,168,76,.4)', borderRadius: 9, padding: '12px 14px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, outline: 'none', letterSpacing: 0.5 }}
             />
@@ -1596,11 +1612,7 @@ export default function App() {
               style={{ width: '100%', padding: '13px', background: nameInput.trim() ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(26,21,16,.5)', border: '1px solid ' + (nameInput.trim() ? '#C01838' : '#6B5A44'), borderRadius: 9, color: nameInput.trim() ? '#C9A84C' : '#6B5A44', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: nameInput.trim() ? 'pointer' : 'default' }}>
               JOIN THE ROOM
             </button>
-            <button
-              onClick={function() { var g = 'Guest' + Math.floor(Math.random() * 9000 + 1000); localStorage.setItem('sw_username', g); setUsername(g); setShowNameModal(false); }}
-              style={{ background: 'none', border: 'none', color: '#6B5A44', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer', textDecoration: 'underline', textAlign: 'center' }}>
-              Join anonymously
-            </button>
+            {nameError ? <div data-testid="name-error" style={{ color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 11, textAlign: 'center' }}>{nameError}</div> : null}
               <button
                 onClick={function() { setShowLoginModal(true); }}
                 style={{ background: 'none', border: 'none', color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer', textDecoration: 'underline', textAlign: 'center' }}
