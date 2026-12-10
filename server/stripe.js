@@ -413,6 +413,16 @@ async function processEvent(event, stripe, db) {
     }
   }
 
+  // Creator subscriptions (fan → creator) end when Stripe ends them.
+  if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
+    try {
+      var _n = require('./moderation').syncStripeSubscription(event.data.object, event.type === 'customer.subscription.deleted');
+      if (_n) logger.info('[stripe] creator subscription synced', { sub: event.data.object.id, status: event.data.object.status, deleted: event.type === 'customer.subscription.deleted' });
+    } catch (csErr) {
+      logger.error('[stripe] creator subscription sync failed', { err: csErr.message });
+    }
+  }
+
   if (event.type === 'customer.subscription.deleted') {
     var deletedSub = event.data.object;
     var deletedMeta = deletedSub.metadata || {};

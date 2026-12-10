@@ -241,6 +241,33 @@ function getSubscribers(creatorId) {
   return stmtGetSubscribers.all(creatorId);
 }
 
+// A creator subscription follows its Stripe subscription. Access stays while
+// it is active, trialing or past_due (Stripe is still retrying the card);
+// it ends when cancelled, unpaid, expired or paused. 'incomplete' (checkout
+// not finished) changes nothing.
+var stmtSetSubscriptionStatus = db.prepare(
+  'UPDATE subscriptions SET status = ?, current_period_end = COALESCE(?, current_period_end), updated_at = ? WHERE stripe_subscription_id = ?'
+);
+
+function subscriptionStatusFor(stripeStatus, deleted) {
+  if (deleted) return 'cancelled';
+  switch (String(stripeStatus || '')) {
+    case 'active': case 'trialing': case 'past_due': return 'active';
+    case 'canceled': return 'cancelled';
+    case 'unpaid': case 'incomplete_expired': case 'paused': return 'ended';
+    default: return null; // incomplete / unknown: leave as is
+  }
+}
+
+function syncStripeSubscription(sub, deleted) {
+  if (!sub || !sub.id) return 0;
+  var status = subscriptionStatusFor(sub.status, deleted);
+  if (!status) return 0;
+  var item = sub.items && sub.items.data && sub.items.data[0];
+  var periodEnd = sub.current_period_end || (item && item.current_period_end) || null;
+  return stmtSetSubscriptionStatus.run(status, periodEnd ? periodEnd * 1000 : null, Date.now(), String(sub.id)).changes;
+}
+
 module.exports = {
   banUser: banUser,
   unbanUser: unbanUser,
@@ -258,5 +285,7 @@ module.exports = {
   isShadowBanned: isShadowBanned,
   getShadowBans: getShadowBans,
   addSubscription: addSubscription,
-  getSubscribers: getSubscribers
+  getSubscribers: getSubscribers,
+  syncStripeSubscription: syncStripeSubscription,
+  subscriptionStatusFor: subscriptionStatusFor
 };
