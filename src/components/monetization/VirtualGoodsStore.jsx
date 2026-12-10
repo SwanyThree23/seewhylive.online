@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ShoppingBag, Sparkles } from 'lucide-react';
+import { startStripeTip } from '@/lib/stripeTip';
 
 var rarityStyles = {
   common:    { background: 'rgba(107,114,128,0.15)', color: '#9ca3af', border: '1px solid rgba(107,114,128,0.3)' },
@@ -13,9 +14,8 @@ var rarityStyles = {
 
 var TABS = ['all', 'badge', 'emoji', 'theme', 'effect', 'frame'];
 
-export default function VirtualGoodsStore({ userId }) {
+export default function VirtualGoodsStore({ userId, roomId }) {
   var [selectedType, setSelectedType] = useState('all');
-  var queryClient = useQueryClient();
 
   var { data: goods = [], isLoading } = useQuery({
     queryKey: ['virtualGoods', selectedType],
@@ -32,25 +32,30 @@ export default function VirtualGoodsStore({ userId }) {
     queryFn: () => base44.entities.UserInventory.filter({ user_id: userId }),
   });
 
+  // Paid by card through Stripe Checkout. Bought inside a creator's room, the
+  // room's host gets 90% (10% platform), like a gift. Bought anywhere else (or
+  // by the host in their own room) it is the platform's sale. The item lands in
+  // the inventory only once Stripe confirms the payment (src/lib/stripeTip.js).
   var purchaseMutation = useMutation({
-    mutationFn: async (_args) => {
-      // Store items used to be handed out with a "completed" payment and no
-      // charge. They have no creator to pay 90% to, so they stay closed until
-      // a card checkout exists for them.
-      throw new Error('Store purchases are not open yet. Nothing was charged.');
-    },
-    onSuccess: (_, { good }) => {
-      toast.success('Item purchased! ✨');
-      queryClient.invalidateQueries(['virtualGoods']);
-      queryClient.invalidateQueries(['userInventory']);
-      if (userId) {
-        base44.entities.Activity.create({
-          user_id: userId,
-          type: 'ppv_purchase',
-          title: `Purchased: ${good?.name || 'Virtual Item'}`,
-          amount: good?.price,
-        }).catch(() => {});
+    mutationFn: async ({ good }) => {
+      if (!userId) throw new Error('Sign in to buy');
+      var me = await base44.auth.me().catch(() => null);
+      var hostId = '';
+      if (roomId) {
+        var rooms = await base44.entities.Room.filter({ id: roomId }).catch(() => []);
+        hostId = (rooms && rooms[0] && rooms[0].host_id) || '';
       }
+      var toCreator = !!hostId && hostId !== userId;
+      return startStripeTip({
+        creatorId: toCreator ? hostId : '',
+        roomId: roomId || '',
+        amountUsd: Number(good.price),
+        kind: 'virtual_good',
+        platformOnly: !toCreator,
+        itemId: good.id,
+        label: good.name || 'Store item',
+        sender: { id: userId, full_name: me && me.full_name },
+      });
     },
     onError: (err) => {
       toast.error((err && err.message) || 'Purchase failed');
@@ -136,7 +141,7 @@ export default function VirtualGoodsStore({ userId }) {
                       disabled={purchaseMutation.isPending || (good.is_limited && good.stock === 0)}
                       style={{ padding: '6px 14px', background: 'rgba(255,184,0,0.15)', border: '1px solid rgba(255,184,0,0.3)', borderRadius: 8, color: '#FFB800', fontSize: 13, fontWeight: 700, cursor: (purchaseMutation.isPending || (good.is_limited && good.stock === 0)) ? 'not-allowed' : 'pointer', opacity: (purchaseMutation.isPending || (good.is_limited && good.stock === 0)) ? 0.5 : 1, fontFamily: 'Barlow Condensed, sans-serif' }}
                     >
-                      {purchaseMutation.isPending ? 'Buying...' : 'Buy Now'}
+                      {purchaseMutation.isPending ? 'Opening checkout…' : 'Buy Now'}
                     </button>
                   )}
                 </div>

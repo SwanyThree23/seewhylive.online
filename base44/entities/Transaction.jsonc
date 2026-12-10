@@ -57,6 +57,10 @@
       ],
       "default": "pending"
     },
+    "virtual_good_id": {
+      "type": "string",
+      "description": "Store item this paid for"
+    },
     "stripe_session_id": {
       "type": "string",
       "description": "Stripe Checkout Session that paid this (one record per session)"

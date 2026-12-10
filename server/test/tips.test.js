@@ -188,3 +188,22 @@ test('payment state: refunds and disputes are reported, nothing else leaks', asy
   assert.strictEqual(r.payments.length, ids.length);
   assert.deepStrictEqual(Object.keys(by[ids[1]]).sort(), ['id', 'state']);
 });
+
+test('store items: in a room the host gets 90%; outside a room the platform keeps it all', async function () {
+  var inRoom = await post(Object.assign({}, ok, { kind: 'virtual_good', itemId: 'vg_1', amountCents: 500 }));
+  assert.strictEqual(inRoom._status, 200);
+  assert.strictEqual(sessions[0].payment_intent_data.transfer_data.destination, 'acct_1ReadyCreator');
+  assert.strictEqual(sessions[0].payment_intent_data.application_fee_amount, 50);
+  sessions.length = 0;
+  var platform = await post({ kind: 'virtual_good', platformOnly: true, itemId: 'vg_1', amountCents: 500, senderId: 'u1', returnUrl: 'https://app.example.test/Store' });
+  assert.strictEqual(platform._status, 200);
+  assert.deepStrictEqual([platform.creatorCents, platform.platformCents], [0, 500]);
+  var s = sessions[0];
+  assert.strictEqual(s.payment_intent_data.transfer_data, undefined);
+  assert.strictEqual(s.payment_intent_data.application_fee_amount, undefined);
+  assert.strictEqual(s.metadata.creatorCents, '0');
+  sessions.length = 0;
+  // Only store items may skip the creator.
+  assert.strictEqual((await post({ kind: 'tip', platformOnly: true, amountCents: 500 }))._status, 409);
+  assert.strictEqual(sessions.length, 0);
+});

@@ -108,12 +108,15 @@ function register(app, d) {
   router.post('/tips/checkout', createLimit, function (req, res) {
     var b = req.body || {};
     var acct = String(b.creatorAccount || '');
-    if (!ACCT_RE.test(acct)) return res.status(409).json({ error: 'This creator has not connected Stripe yet, so card payments are not open.' });
+    // Store items bought outside a creator's room are the platform's sale:
+    // a plain charge with no creator share. Only store items may skip the creator.
+    var platformOnly = b.kind === 'virtual_good' && b.platformOnly === true;
+    if (!platformOnly && !ACCT_RE.test(acct)) return res.status(409).json({ error: 'This creator has not connected Stripe yet, so card payments are not open.' });
     var cents = Math.round(Number(b.amountCents));
     if (!Number.isFinite(cents) || cents < MIN_CENTS || cents > MAX_CENTS) return res.status(400).json({ error: 'Amount must be between $1 and $500' });
     var kind = KINDS[b.kind] ? b.kind : 'tip';
     var label = clean(b.label, 60) || KINDS[kind];
-    var creatorCents = Math.floor(cents * CREATOR_SPLIT);
+    var creatorCents = platformOnly ? 0 : Math.floor(cents * CREATOR_SPLIT);
     var platformCents = cents - creatorCents;
     var back = safeReturnUrl(b.returnUrl, env);
     var metadata = {
@@ -122,9 +125,9 @@ function register(app, d) {
       senderId: clean(b.senderId, 64), senderName: clean(b.senderName, 40) || 'Viewer',
       message: clean(b.message, 200), tier: TIERS[b.tier] ? b.tier : '', tierId: clean(b.tierId, 64), itemId: clean(b.itemId, 64), creatorCents: String(creatorCents), platformCents: String(platformCents),
     };
-    accountReady(acct).then(function (ok) {
+    (platformOnly ? Promise.resolve(true) : accountReady(acct)).then(function (ok) {
       if (!ok) return res.status(409).json({ error: 'This creator cannot take card payments yet.' });
-      var product = { name: label + ' for ' + (clean(b.creatorName, 40) || 'creator') };
+      var product = { name: platformOnly ? label : label + ' for ' + (clean(b.creatorName, 40) || 'creator') };
       var params = kind === 'subscription' ? {
         // Monthly: every invoice pays 90% to the creator, 10% application fee.
         mode: 'subscription',
@@ -133,7 +136,7 @@ function register(app, d) {
       } : {
         mode: 'payment',
         line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: cents, product_data: product } }],
-        payment_intent_data: { application_fee_amount: platformCents, transfer_data: { destination: acct }, metadata: metadata },
+        payment_intent_data: platformOnly ? { metadata: metadata } : { application_fee_amount: platformCents, transfer_data: { destination: acct }, metadata: metadata },
       };
       return d.getStripe().checkout.sessions.create(Object.assign(params, {
         metadata: metadata,
