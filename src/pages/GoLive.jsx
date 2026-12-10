@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { getToken as ingestGetToken, ensureMediaToken } from '@/lib/ingestApi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '../utils';
@@ -613,7 +614,10 @@ function Countdown({ onDone }) {
 }
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
-function getToken() { return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || ''; }
+// The server trusts only its own JWT. A Base44 sign-in (Google, Apple, email)
+// has none until ensureMediaToken() trades the session for one, so read the
+// shared token (media token first, then a dashboard login's sw_token).
+function getToken() { return ingestGetToken(); }
 
 // Hosting is 21+; watching and joining as audience stays 18+.
 export default function GoLive() {
@@ -642,7 +646,7 @@ function GoLiveInner() {
   // Set just before the redirect into the studio: that full-page navigation
   // also fires beforeunload, which must not stop the fan-out it just started.
   var redirectingRef = useRef(false);
-  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); } });
+  var userQuery = useQuery({ queryKey: ['currentUser'], queryFn: function() { return ensureMediaToken().then(function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }); }).then(function(r) { return r.ok ? r.json() : null; }); } });
   var user = userQuery.data || null;
   var { token: zegoToken } = useZegoToken({ roomId: partyId, userId: (user && user.id), enabled: !!partyId && !!(user && user.id) });
   var [titleSuggestions, setTitleSuggestions] = useState([]);
@@ -824,6 +828,7 @@ function GoLiveInner() {
     if (launching) return;
     setLaunching(true);
     try {
+      await ensureMediaToken();
       var party = await fetch(API_BASE + '/stream-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ title: title, status: 'live', viewer_count: 0, category: category || 'live' }) }).then(function(r) { return r.ok ? r.json() : {}; }).then(function(d) { return (d && d.stream && d.stream[0]) ? d.stream[0] : (d && d.stream ? d.stream : {}); });
       setPartyId(party.id);
 
