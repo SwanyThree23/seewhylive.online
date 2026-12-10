@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
 import { createPageUrl } from '../utils';
 import FollowButton from '../components/shared/FollowButton';
 import DirectPayments from '../components/live/DirectPayments';
@@ -8,7 +7,7 @@ import ShareButtons from '../components/shared/ShareButtons';
 import {
 
   ArrowLeft, Play, Pause, Volume2, VolumeX, Maximize2, Heart,
-  Share2, DollarSign, MessageSquare, Eye, Clock, Send, Copy, Check,
+  Share2, DollarSign, MessageSquare, Eye, Clock, Send,
   Lock,
 } from 'lucide-react';
 

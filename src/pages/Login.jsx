@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { Radio } from 'lucide-react';
 import { isSafeUrl } from '@/lib/security';

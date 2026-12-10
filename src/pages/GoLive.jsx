@@ -8,7 +8,6 @@ import {
   Camera, CameraOff, Mic, MicOff, Copy, Check, Lock, Unlock,
   Tag, Image, AlignLeft, Layers, Sparkles, Shield, Music2, ChevronDown,
 } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
 import { encryptStreamKey, decryptStreamKey } from '../lib/security';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';

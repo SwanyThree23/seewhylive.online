@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mic, MicOff, Video, VideoOff, Maximize2, Minimize2, Crown, Link, Radio, GripVertical } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff, Maximize2, Minimize2, Crown, Link, Radio } from 'lucide-react';
 import GuestDestinationsPanel from './GuestDestinationsPanel';
 import GuestStreamingPermissions from './GuestStreamingPermissions';
 import SpeakingIndicator from './SpeakingIndicator';

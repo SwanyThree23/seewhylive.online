@@ -6,7 +6,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { isSafeUrl } from '@/lib/security';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import StreamGoals from '../components/live/StreamGoals';
 import ViewerCount from '../components/live/ViewerCount';
 import NotificationHub from '../components/live/NotificationHub';

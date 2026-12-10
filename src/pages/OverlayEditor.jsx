@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
-import { Layers, Palette, Bell, Target, Eye, ChevronRight, Check, Zap, Radio } from 'lucide-react';
+import { Layers, Palette, Bell, Target, Eye, Check, Zap, Radio } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import AlertConfig from '@/components/live/AlertConfig';

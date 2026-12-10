@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocalMedia } from '../hooks/useLocalMedia';
 import { useAutoSpeakGate } from '../hooks/useAutoSpeakGate';
-import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageSquare, Users, PhoneOff, Settings, Share2 } from 'lucide-react';
 import WatchPartyPlayer from '../components/streaming/WatchPartyPlayer';

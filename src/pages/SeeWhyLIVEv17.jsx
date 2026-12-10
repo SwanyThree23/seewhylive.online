@@ -3,7 +3,6 @@ import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
 import ContentRecommendations from '../components/social/ContentRecommendations';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 import ShareToSocial from '../components/social/ShareToSocial';
-import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { GiftAnimationOverlay, GiftLeaderboard } from "@/components/live/GiftSystem";
 import ViewerControlsPanel from "@/components/live/ViewerControlsPanel";

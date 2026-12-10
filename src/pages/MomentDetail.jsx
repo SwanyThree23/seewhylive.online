@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import { Share2, Play, ArrowLeft, Radio } from 'lucide-react';
 import { toast } from 'sonner';
 

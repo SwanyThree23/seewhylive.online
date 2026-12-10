@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { toast } from 'sonner';
-import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { MessageSquare, PenSquare, Send, ChevronLeft, X } from "lucide-react";
 import ContentRecommendations from '../components/social/ContentRecommendations';

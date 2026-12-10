@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { UserPlus, Mail, Copy, Check, Users, Shield } from 'lucide-react';
 import { toast } from 'sonner';

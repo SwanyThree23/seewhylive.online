@@ -1,9 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
-import { createPageUrl } from '../utils';
-import { Radio, Users, MessageCircle, Heart, Share2, Copy, Check, ExternalLink, LogIn, DollarSign } from 'lucide-react';
+import { Radio, Users, MessageCircle, Heart, Share2, Copy, Check, LogIn, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
 import DirectPayments from '../components/live/DirectPayments';
 

@@ -4,7 +4,6 @@
  * Format: 7 Rock / 5-150 / Double Elimination
  */
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Trophy, Users, Calendar, MapPin, Star, Radio } from 'lucide-react';
 import { Link } from 'react-router-dom';

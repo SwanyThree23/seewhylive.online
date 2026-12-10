@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
-import { base44 } from '@/api/base44Client';
 import SwanyBotEnhanced from '../components/guide/SwanyBotEnhanced';
 import VoiceAISettings from '../components/settings/VoiceAISettings';
 import SwanAIRecommendations from '../components/live/SwanAIRecommendations';

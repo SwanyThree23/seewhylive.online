@@ -1,13 +1,11 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { toast } from 'sonner';
-import { base44 } from '@/api/base44Client';
 import {
-  Mic, MicOff, Volume2, VolumeX, ArrowLeft, Upload,
-  Play, Square, Sliders, Radio, Music2, Zap, Wind,
-  Share2, Download, ExternalLink, ChevronDown, ChevronUp,
-  RefreshCw, Check, Settings, Eye, EyeOff,
+  Mic, MicOff, ArrowLeft, Upload, Sliders,
+  Share2, ChevronDown, ChevronUp,
+  RefreshCw, Check,
 } from 'lucide-react';
 import BrandChyron from '../components/live/BrandChyron';
 

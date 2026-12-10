@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import LeaderboardPanel from '../components/live/LeaderboardPanel';
 import PKBattleProgress from '../components/pk/PKBattleProgress';
