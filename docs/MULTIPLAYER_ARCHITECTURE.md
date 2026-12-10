@@ -146,7 +146,7 @@ CREATE INDEX IF NOT EXISTS idx_fanout_sessions_room ON fanout_sessions(room_id, 
 ### Phase 4: ingest hardening
 - MediaMTX `authMethod: http` → `/api/rtmp/authorize`, accepting MediaMTX's `{ action, path, query, ip }` body. Publish needs a valid key; read is allowed. The local bridge (127.0.0.1) is allowed.
 - Hooks send the callback secret. Remove the committed "always allowed" key.
-- Check that the HLS directory layout matches what `/api/stream-status` and clip rendering read.
+- Check that the HLS directory layout matches what `/api/ingest-status` (from the MediaMTX hooks) and clip rendering read.
 
 ## 4. Base44 app (`src/`)
 The iOS/Android WebView notes (delete account, pull-to-refresh, native selects, optimistic tips/follows, 44px tap targets, contrast floor) target `src/` components (TierEditor, LivePoll, Layout.jsx). That's a separate track; it doesn't affect this plan.
