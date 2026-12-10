@@ -7,11 +7,12 @@ var GOLD = '#FFB800';
 var PINK = '#FF2040';
 var GREEN = '#00FF88';
 var PARTICLE_COLORS = [PINK, GOLD, '#FF2040', '#FFB800', '#E8003D'];
-function formatAmount(cents) {
-  if (cents >= 100) {
-    return '$' + (cents / 100).toFixed(2);
+// Love taps are free reactions: show how many, never an amount of money.
+function formatAmount(taps) {
+  if (taps >= 1000) {
+    return (taps / 1000).toFixed(1) + 'k ❤️';
   }
-  return '¢' + cents;
+  return taps + ' ❤️';
 }
 export default function LoveTap({
   roomId,
@@ -40,9 +41,9 @@ export default function LoveTap({
     refetchInterval: 5000
   });
   var remoteTotal = tips.reduce(function (sum, t) {
-    return sum + (t.amount_usd || 0.01);
+    return sum + (t.love_count || 1);
   }, 0);
-  var totalCents = Math.round((remoteTotal + localTotal) * 100);
+  var totalTaps = remoteTotal + localTotal;
   var spawnParticles = useCallback(function () {
     var batch = Array.from({
       length: 5
@@ -84,14 +85,15 @@ export default function LoveTap({
     spawnParticles();
     showPopup();
     setLocalTotal(function (prev) {
-      return prev + 0.01;
+      return prev + 1;
     });
     if (roomId && user && user.id) {
       base44.entities.TipAlert.create({
         room_id: roomId,
         sender_id: user.id,
         creator_id: creatorId,
-        amount_usd: 0.01,
+        amount_usd: 0,
+        love_count: 1,
         message: 'love_tap'
       }).catch(function () {});
     }
@@ -199,7 +201,7 @@ export default function LoveTap({
         pointerEvents: 'none',
         whiteSpace: 'nowrap'
       }}>
-            +$0.01
+            +1 ❤️
           </motion.div>}
       </AnimatePresence>
 
@@ -298,7 +300,7 @@ export default function LoveTap({
         color: GOLD,
         fontFamily: 'Barlow Condensed, sans-serif'
       }}>
-          {formatAmount(totalCents)}
+          {formatAmount(totalTaps)}
         </div>
         {creatorName && <div style={{
         fontSize: 11,

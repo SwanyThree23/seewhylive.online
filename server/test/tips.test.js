@@ -150,3 +150,14 @@ test('the creator tier id rides along to the app', async function () {
   var got = await fetch(base + '/tips/checkout/' + r.id).then(function (x) { return x.json(); });
   assert.strictEqual(got.tierId, 'tier_abc');
 });
+
+test('pay-per-view: a one-off 90/10 charge that names the event it unlocks', async function () {
+  var r = await post(Object.assign({}, ok, { kind: 'ppv', itemId: 'evt_42', label: 'Finale night', amountCents: 1500 }));
+  assert.strictEqual(r._status, 200);
+  var s = sessions[0];
+  assert.strictEqual(s.mode, 'payment');
+  assert.strictEqual(s.payment_intent_data.application_fee_amount, 150);
+  stored[r.id].status = 'complete'; stored[r.id].payment_status = 'paid';
+  var got = await fetch(base + '/tips/checkout/' + r.id).then(function (x) { return x.json(); });
+  assert.deepStrictEqual([got.kind, got.itemId, got.amountCents], ['ppv', 'evt_42', 1500]);
+});

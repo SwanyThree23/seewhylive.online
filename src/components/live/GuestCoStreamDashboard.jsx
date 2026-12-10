@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import { startStripeTip } from '@/lib/stripeTip';
 import NativeSelect from '@/components/shared/NativeSelect';
 import {
   Shield, ShieldOff, Mic, MicOff, Video, VideoOff, Radio, Pin, Users, Zap, Crown, Lock, Unlock,
@@ -92,17 +93,19 @@ function GuestCard({ participant, isHost, roomId, onSpotlight, spotlitId, raised
     onSuccess: function() { toast.info(participant.user_name + ' removed'); qc.invalidateQueries(['participants', roomId]); },
   });
 
+  // A real card tip to the guest through Stripe Checkout (90% to the guest).
   var sendTip = function() {
-    base44.entities.Transaction.create({
-      type: 'tip',
-      room_id: roomId,
-      to_user_id: participant.user_id,
-      amount: tipAmount,
-      sender_name: 'Host',
-    }).then(function() {
-      toast.success('💰 $' + tipAmount + ' tip sent to ' + participant.user_name + '!');
-      setShowTip(false);
-    }).catch(function() { toast.error('Tip failed'); });
+    base44.auth.me().then(function(me) {
+      return startStripeTip({
+        creatorId: participant.user_id,
+        creatorName: participant.user_name,
+        roomId: roomId,
+        amountUsd: Number(tipAmount),
+        kind: 'tip',
+        label: 'Tip for ' + (participant.user_name || 'guest'),
+        sender: me,
+      });
+    }).catch(function(err) { toast.error((err && err.message) || 'Tip failed'); });
   };
 
   return (

@@ -19,7 +19,11 @@
       "type": "string"
     },
     "amount_usd": {
-      "description": "Tip amount in USD",
+      "description": "Tip amount in USD (0 for free reactions such as love taps)",
+      "type": "number"
+    },
+    "love_count": {
+      "description": "Hearts in a free love tap (no money involved)",
       "type": "number"
     },
     "animation_type": {

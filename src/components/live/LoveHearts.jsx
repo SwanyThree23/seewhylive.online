@@ -32,7 +32,7 @@ export default function LoveHearts({
     refetchInterval: 5000
   });
   var totalLove = tips.reduce(function (sum, t) {
-    return sum + (t.amount_usd || 1);
+    return sum + (t.love_count || 1);
   }, 0);
 
   // Milestone detection
@@ -99,7 +99,8 @@ export default function LoveHearts({
       sender_id: currentUser && currentUser.id,
       sender_name: currentUser && currentUser.full_name || currentUser && currentUser.email,
       creator_id: creatorId,
-      amount_usd: amount,
+      amount_usd: 0,   // free reaction, not money
+      love_count: amount,
       message: 'love_tap',
       animation_type: 'hearts'
     }).catch(function () {});

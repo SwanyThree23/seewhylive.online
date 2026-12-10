@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Gift, Sparkles, Heart, PartyPopper, Laugh, Crown } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { startStripeTip } from '@/lib/stripeTip';
 
 export default function AnimatedGiftShop({ recipientId, roomId, onClose }) {
   var [selectedGift, setSelectedGift] = useState(null);
   var [category, setCategory] = useState('all');
-  var queryClient = useQueryClient();
 
   var { data: gifts = [] } = useQuery({
     queryKey: ['animated-gifts', category],
@@ -27,49 +27,21 @@ export default function AnimatedGiftShop({ recipientId, roomId, onClose }) {
   });
 
   var sendGiftMutation = useMutation({
+    // Card through Stripe Checkout: 90% to the creator. The gift is recorded and
+    // shown on stream once Stripe confirms the payment (src/lib/stripeTip.js).
     mutationFn: async (gift) => {
-      if (!user?.id) throw new Error('Not authenticated');
-      // Create transaction
-      await base44.entities.Transaction.create({
-        transaction_type: 'direct_support',
-        creator_payout: Math.floor(gift.price * 90) / 100,
-        platform_cut: gift.price - Math.floor(gift.price * 90) / 100,
-        sender_id: user.id,
-        recipient_id: recipientId,
-        room_id: roomId,
-        virtual_good_id: gift.id,
-        message: `Sent ${gift.name}`,
+      if (!user?.id) throw new Error('Sign in to send gifts');
+      if (!recipientId) throw new Error('No creator to send this gift to');
+      return startStripeTip({
+        creatorId: recipientId,
+        roomId: roomId,
+        amountUsd: Number(gift.price),
+        kind: 'gift',
+        label: (gift.emoji ? gift.emoji + ' ' : '') + (gift.name || 'Gift'),
+        sender: { id: user.id, full_name: user.full_name },
       });
-
-      // Update gift popularity
-      await base44.entities.AnimatedGift.update(gift.id, {
-        times_sent: gift.times_sent + 1,
-      });
-
-      // Log activity for both parties
-      await Promise.allSettled([
-        base44.entities.Activity.create({
-          user_id: user.id,
-          type: 'gift_sent',
-          title: `Sent ${gift.name} gift`,
-          amount: gift.price,
-          recipient_id: recipientId,
-        }),
-        base44.entities.Activity.create({
-          user_id: recipientId,
-          type: 'gift_received',
-          title: `Received ${gift.name} gift`,
-          amount: gift.price,
-          sender_id: user.id,
-        }),
-      ]);
     },
-    onError: () => toast.error('Gift failed to send. Please try again.'),
-    onSuccess: (_, gift) => {
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      toast.success(`Sent ${gift.name}! 🎁`);
-      onClose?.();
-    },
+    onError: (err) => toast.error((err && err.message) || 'Gift failed to send. Please try again.'),
   });
 
   var categories = [
