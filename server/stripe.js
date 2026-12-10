@@ -76,21 +76,23 @@ async function createPPVPaymentIntent(roomId, viewerId, priceUsd, creatorStripeA
   var amountCents = Math.round(priceUsd * 100);
   var creatorCents = Math.floor(amountCents * CREATOR_SPLIT);
   var platformCents = amountCents - creatorCents;
+  var _aff = _affiliateCut(creatorStripeAccountId, viewerId, amountCents, creatorCents);
 
   var paymentIntent;
   try {
     paymentIntent = await stripe.paymentIntents.create({
       amount: amountCents,
       currency: 'usd',
-      application_fee_amount: platformCents,
+      application_fee_amount: platformCents + _aff.cents,
       transfer_data: {
         destination: creatorStripeAccountId
       },
-      metadata: {
+      metadata: Object.assign({
         roomId: roomId,
         viewerId: viewerId,
+        type: 'ppv',
         service: 'seewhy-ppv'
-      }
+      }, _aff.meta)
     });
   } catch (err) {
     throw new Error('Stripe PaymentIntent creation failed: ' + err.message);
@@ -341,6 +343,10 @@ async function handleStripeWebhook(rawBody, signature) {
     }
   }
 
+  for (var _h = 0; _h < _eventHandlers.length; _h++) {
+    try { await _eventHandlers[_h](event); } catch (hErr) { logger.error('[stripe] event handler failed', { type: event.type, err: hErr.message }); }
+  }
+
   return { received: true };
 }
 
@@ -391,22 +397,23 @@ async function createGiftCharge(fromViewerId, roomId, giftValueCents, creatorStr
   var amountCents = Math.floor(giftValueCents);
   var creatorCents = Math.floor(amountCents * CREATOR_SPLIT);
   var platformCents = amountCents - creatorCents;
+  var _aff = _affiliateCut(creatorStripeAccountId, fromViewerId, amountCents, creatorCents);
 
   var paymentIntent;
   try {
     paymentIntent = await stripe.paymentIntents.create({
       amount: amountCents,
       currency: 'usd',
-      application_fee_amount: platformCents,
+      application_fee_amount: platformCents + _aff.cents,
       transfer_data: {
         destination: creatorStripeAccountId
       },
-      metadata: {
+      metadata: Object.assign({
         roomId: roomId,
         fromViewerId: fromViewerId,
         type: 'gift',
         service: 'seewhy-live'
-      }
+      }, _aff.meta)
     });
   } catch (err) {
     throw new Error('Stripe gift charge creation failed: ' + err.message);
@@ -420,6 +427,43 @@ async function createGiftCharge(fromViewerId, roomId, giftValueCents, creatorStr
     platformCents: platformCents
   };
 }
+
+/* Creator affiliate cut, taken from the creator's share at charge time (see lib/affiliates.js).
+   fn(creatorStripeAccountId, buyerId, amountCents, creatorCents) -> { cents, meta } */
+var _affiliateCutFn = null;
+function registerAffiliateCut(fn) { _affiliateCutFn = fn; }
+function _affiliateCut(acct, buyerId, amountCents, creatorCents) {
+  if (!_affiliateCutFn || !acct || !buyerId) return { cents: 0, meta: {} };
+  try {
+    var r = _affiliateCutFn(acct, String(buyerId), amountCents, creatorCents) || {};
+    var cents = Math.max(0, Math.min(Math.floor(r.cents || 0), Math.floor(creatorCents / 2)));
+    return cents ? { cents: cents, meta: r.meta || {} } : { cents: 0, meta: {} };
+  } catch (e) { logger.warn('[stripe] affiliate cut skipped: ' + e.message); return { cents: 0, meta: {} }; }
+}
+
+/* Fan subscription to a creator: a Connect destination subscription, so each
+   invoice pays 90% to the creator's account and 10% to the platform. A creator
+   affiliate's rate is added to the fee (out of the creator's share) and the
+   rate travels in the subscription metadata so every renewal pays it. */
+function creatorSubscriptionTerms(creatorStripeAccountId, subscriberId, amountCents) {
+  var creatorCents = Math.floor(amountCents * CREATOR_SPLIT);
+  var aff = _affiliateCut(creatorStripeAccountId, subscriberId, amountCents, creatorCents);
+  var affBps = aff.cents ? Math.floor(aff.cents * 10000 / amountCents) : 0;
+  var meta = {};
+  if (affBps) {
+    meta = Object.assign({}, aff.meta, { aff_bps: String(affBps) });
+    delete meta.aff_cents;
+  }
+  return {
+    application_fee_percent: Math.round((1 - CREATOR_SPLIT) * 10000 + affBps) / 100,
+    transfer_data: { destination: creatorStripeAccountId },
+    metadata: meta,
+  };
+}
+
+/* Other modules (plans, boosts, affiliates) get every verified event too. */
+var _eventHandlers = [];
+function registerEventHandler(fn) { _eventHandlers.push(fn); }
 
 var _identityHandler = null;
 function registerIdentityHandler(fn) { _identityHandler = fn; }
@@ -461,8 +505,10 @@ async function createPanelTipIntent(streamId, senderId, senderName, amountCents,
       },
     };
     if (creatorStripeAccountId) {
-      piOptions.application_fee_amount = platformCents;
+      var _aff = _affiliateCut(creatorStripeAccountId, senderId, amt, creatorCents);
+      piOptions.application_fee_amount = platformCents + _aff.cents;
       piOptions.transfer_data = { destination: creatorStripeAccountId };
+      Object.assign(piOptions.metadata, _aff.meta, { type: 'panel_tip' });
     }
     paymentIntent = await stripe.paymentIntents.create(piOptions);
   } catch (err) {
@@ -488,5 +534,7 @@ module.exports = {
   registerPaymentCallback: registerPaymentCallback,
   createPanelTipIntent: createPanelTipIntent,
   registerIdentityHandler: registerIdentityHandler,
+  registerEventHandler: registerEventHandler,
+  registerAffiliateCut: registerAffiliateCut, creatorSubscriptionTerms: creatorSubscriptionTerms,
   createAgeVerificationSession: createAgeVerificationSession,
 };

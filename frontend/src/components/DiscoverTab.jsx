@@ -4,6 +4,8 @@ import SignalBars from './SignalBars';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import PullToRefresh from './PullToRefresh.jsx';
 import LiveRoomCard from './LiveRoomCard.jsx';
+import AdSlot from './growth/AdSlot.jsx';
+import { api as growthApi } from './growth/api.js';
 import PromoBanner from './PromoBanner.jsx';
 
 var GENRE_COLORS = {
@@ -1345,12 +1347,25 @@ export default function DiscoverTab(props) {
   var cardRoomIds = {};
   cardRooms.forEach(function(r) { cardRoomIds[r.roomId] = true; });
 
+  // Promoted (boosted) cards report views and opens back to the creator's boost stats.
+  var promotedKey = cardRooms.filter(function(r) { return r.promoted; }).map(function(r) { return r.roomId; }).join(',');
+  React.useEffect(function() {
+    if (!promotedKey) return;
+    growthApi('/boosts/seen', { method: 'POST', body: { roomIds: promotedKey.split(','), kind: 'impressions' } }).catch(function() {});
+  }, [promotedKey]);
+  var enterCard = function(id) {
+    var hit = cardRooms.filter(function(r) { return r.roomId === id && r.promoted; })[0];
+    if (hit) growthApi('/boosts/seen', { method: 'POST', body: { roomIds: [id], kind: 'clicks' } }).catch(function() {});
+    return enterRoom(id);
+  };
+
   var renderLiveRoomCards = function() {
     if (!cardRooms.length) return null;
     return React.createElement('div', { style: { marginBottom: 6 } },
       cardRooms.map(function(room, i) {
-        return React.createElement(LiveRoomCard, { key: room.roomId, room: room, index: i, onEnter: enterRoom });
-      })
+        return React.createElement(LiveRoomCard, { key: room.roomId, room: room, index: i, onEnter: enterCard });
+      }),
+      React.createElement('div', { style: { margin: '8px 0' } }, React.createElement(AdSlot, { placement: 'discover' }))
     );
   };
 

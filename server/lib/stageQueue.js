@@ -56,6 +56,8 @@ function takeInvite(room, userId, now) {
 function promote(ctx, roomId, room, userId) {
   if (isOnStage(room, userId)) return { ok: true, already: true };
   if (onStageIds(room).size >= MAX_ON_STAGE) return { ok: false, reason: 'stage_full' };
+  // ctx.stageLimit: the host's plan cap (Infinity unless PLAN_ENFORCEMENT=on).
+  if (ctx.stageLimit && onStageIds(room).size >= ctx.stageLimit(room)) return { ok: false, reason: 'plan_limit' };
   var sockets = socketsOf(ctx.io, roomId, userId);
   if (sockets.length === 0) return { ok: false, reason: 'not_in_room' };
   // Going on camera is 21+ (ctx.canBroadcast is the age check in index.js).

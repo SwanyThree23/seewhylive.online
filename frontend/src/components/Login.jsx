@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { creditAffiliate } from './growth/track.js';
 
 export default function Login(props) {
   var onClose = props.onClose;
@@ -26,6 +27,7 @@ export default function Login(props) {
           return;
         }
         localStorage.setItem('sw_token', result.data.token);
+        creditAffiliate();
         localStorage.setItem('sw_role', result.data.role);
         localStorage.setItem('sw_userId', result.data.userId);
         if (result.data.username) { localStorage.setItem('sw_username', result.data.username); }

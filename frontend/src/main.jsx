@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import './styles/theme.css'
 import App from './App.jsx'
+import { captureCampaign } from './components/growth/track.js'
 import PanelStandalonePage from './pages/PanelStandalonePage.jsx'
 import PanelEgressView from './pages/PanelEgressView.jsx'
 
@@ -16,6 +17,7 @@ if (panelEgressMatch) {
 } else if (panelSlugMatch) {
   rootEl = React.createElement(PanelStandalonePage, { slug: panelSlugMatch[1] });
 } else {
+  captureCampaign();
   rootEl = React.createElement(App);
 }
 
