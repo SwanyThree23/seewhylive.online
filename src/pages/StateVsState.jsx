@@ -59,13 +59,13 @@ var INITIAL_PLAYS = [];
 
 function GCard({ children, style = {}, glow = false }) {
   return (
-    <div style={{
-      background: BG2,
-      border: `1px solid ${glow ? GOLD : 'rgba(212,175,55,0.12)'}`,
-      borderRadius: 14,
+    <div className="sw-surface" style={{
+      border: `1px solid ${glow ? 'rgba(212,175,55,0.5)' : 'rgba(255,255,255,0.09)'}`,
       padding: 14,
-      boxShadow: glow ? `0 0 18px rgba(212,175,55,0.22)` : 'none',
-      transition: 'box-shadow 0.3s',
+      boxShadow: glow
+        ? '0 0 0 1px rgba(212,175,55,0.16), 0 10px 34px rgba(212,175,55,0.16), var(--sh-2)'
+        : 'var(--sh-2)',
+      transition: 'box-shadow 0.3s, border-color 0.3s',
       ...style,
     }}>
       {children}
@@ -840,11 +840,12 @@ export default function StateVsState() {
     <div style={{ minHeight: '100vh', background: BG, padding: '16px 16px 96px', fontFamily: 'Barlow Condensed, sans-serif' }}>
       <a href="/Leaderboard" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, textDecoration: 'none', color: 'rgba(255,255,255,0.35)', fontSize: 12, fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 700, letterSpacing: '0.06em', marginBottom: 12 }} aria-label="Back to Leaderboard">← Leaderboard</a>
       <div style={{
-        background: `linear-gradient(160deg, #0D1022 0%, #080B18 60%, #1A0010 200%)`,
+        background: `linear-gradient(160deg, #10142A 0%, #0A0D1C 58%, #240016 190%)`,
         borderRadius: 16,
         padding: '20px 16px',
         marginBottom: 18,
-        border: `1px solid rgba(212,175,55,0.15)`,
+        border: `1px solid rgba(212,175,55,0.24)`,
+        boxShadow: 'var(--sh-3), inset 0 1px 0 rgba(255,255,255,0.07)',
         position: 'relative',
         overflow: 'hidden',
       }}>
@@ -894,6 +895,7 @@ export default function StateVsState() {
                 color: active ? '#000' : 'rgba(255,255,255,0.6)',
                 border: `1px solid ${active ? GOLD : 'rgba(255,255,255,0.1)'}`,
                 borderRadius: 999,
+                boxShadow: active ? '0 4px 18px rgba(212,175,55,0.35)' : 'none',
                 padding: '7px 16px',
                 fontFamily: 'Barlow Condensed, sans-serif',
                 fontWeight: 700,

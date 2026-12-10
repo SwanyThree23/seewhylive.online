@@ -214,7 +214,7 @@ function StudioHubInner() {
 
       {/* Header */}
       <div className="sticky top-0 z-20 px-4 py-3 flex items-center gap-3"
-        style={{ background: 'rgba(8,11,24,0.97)', borderBottom: '1px solid rgba(212,175,55,0.12)', backdropFilter: 'blur(12px)' }}>
+        style={{ background: 'rgba(8,11,24,0.97)', borderBottom: '1px solid rgba(212,175,55,0.18)', backdropFilter: 'blur(12px)', boxShadow: '0 10px 30px rgba(3,3,10,0.5)' }}>
         <div className="w-8 h-8 rounded-lg flex items-center justify-center"
           style={{ background: GOLD + '20', border: '1px solid ' + GOLD + '40' }}>
           <Radio className="w-4 h-4" style={{ color: GOLD }} />
@@ -263,8 +263,8 @@ function StudioHubInner() {
             >
               <Link to={createPageUrl(tool.page)} style={{ textDecoration: 'none' }}>
                 <div
-                  className="rounded-2xl p-4 flex flex-col gap-2 cursor-pointer transition-all hover:brightness-110 active:scale-[0.97]"
-                  style={{ background: 'rgba(13,10,28,0.9)', border: '1px solid ' + tool.color + '25' }}
+                  className="sw-surface sw-surface-lift p-4 flex flex-col gap-2 cursor-pointer active:scale-[0.97]"
+                  style={{ border: '1px solid ' + tool.color + '2E', boxShadow: 'var(--sh-2)' }}
                 >
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center"
                     style={{ background: tool.color + '18', border: '1px solid ' + tool.color + '35' }}>

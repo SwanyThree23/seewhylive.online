@@ -18,7 +18,7 @@ export default function RoomStatusHeader({
   onMenu,
 }) {
   return (
-    <div className="sticky top-0 z-40" style={{ background: 'rgba(10,10,15,0.97)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(212,175,55,0.1)' }}>
+    <div className="sticky top-0 z-40" style={{ background: 'rgba(10,10,15,0.97)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(212,175,55,0.18)', boxShadow: '0 10px 30px rgba(3,3,10,0.5)' }}>
       <div className="flex items-center justify-between px-3 py-2.5" style={{ paddingTop: 'calc(0.625rem + env(safe-area-inset-top, 0px))' }}>
         <button onClick={onClose} className="flex items-center justify-center rounded-lg active:scale-90 transition-transform"
           style={{ width: 36, height: 36, background: 'rgba(255,255,255,0.06)' }}>

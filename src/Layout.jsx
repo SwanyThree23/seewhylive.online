@@ -321,7 +321,7 @@ export default function Layout({ children, currentPageName }) {
 
       {/* ── HEADER ── */}
       <header className="sticky z-50 w-full"
-        style={{ top: 0, paddingTop: 'calc(2px + env(safe-area-inset-top, 0px))', background: 'rgba(25,28,49,0.94)', borderBottom: '1px solid var(--bd)', backdropFilter: 'blur(14px)' }}>
+        style={{ top: 0, paddingTop: 'calc(2px + env(safe-area-inset-top, 0px))', background: 'rgba(25,28,49,0.94)', borderBottom: '1px solid var(--bd)', backdropFilter: 'blur(14px)', boxShadow: '0 10px 30px rgba(3,3,10,0.45)' }}>
 
         <div className="flex h-14 items-center justify-between px-2 md:px-6 max-w-7xl mx-auto">
           {/* Logo / Back */}
@@ -423,7 +423,7 @@ export default function Layout({ children, currentPageName }) {
               initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
               className="fixed top-0 left-0 bottom-0 z-[91] flex flex-col overflow-y-auto w-full sm:w-[80vw] sm:max-w-[320px]"
-              style={{ background: 'rgba(28,31,53,0.99)', borderRight: '1px solid rgba(255,184,0,0.12)' }}>
+              style={{ background: 'rgba(28,31,53,0.99)', borderRight: '1px solid rgba(255,184,0,0.12)', boxShadow: 'var(--sh-3)' }}>
 
               {/* Drawer header */}
               <div className="flex items-center justify-between px-4 pb-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
@@ -523,6 +523,7 @@ export default function Layout({ children, currentPageName }) {
             background: 'rgba(25,28,49,0.96)',
             backdropFilter: 'blur(14px)',
             borderTop: '1px solid rgba(255,184,0,0.15)',
+            boxShadow: '0 -10px 30px rgba(3,3,10,0.5)',
             paddingBottom: 'env(safe-area-inset-bottom, 16px)',
             paddingLeft: 'env(safe-area-inset-left, 0px)',
             paddingRight: 'env(safe-area-inset-right, 0px)',
@@ -572,7 +573,7 @@ export default function Layout({ children, currentPageName }) {
                 <Link key={item.name} to={item.href}
                   onClick={handleTabPress}
                   className="flex flex-col items-center gap-1 px-3 pb-1 transition-all active:scale-90"
-                  style={{ color: active ? '#FFB800' : 'rgba(255,255,255,0.3)', userSelect: 'none', WebkitUserSelect: 'none', borderTop: active ? '2px solid #FFB800' : '2px solid transparent', paddingTop: 6, transition: 'all .15s' }}>
+                  style={{ color: active ? '#FFB800' : 'rgba(255,255,255,0.3)', userSelect: 'none', WebkitUserSelect: 'none', borderTop: active ? '2px solid #FFB800' : '2px solid transparent', paddingTop: 6, transition: 'all .15s', filter: active ? 'drop-shadow(0 0 7px rgba(255,184,0,0.55))' : 'none' }}>
                   <Icon className="w-5 h-5" />
                   <span className="text-[10px] uppercase font-bold"
                     style={{ fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.06em' }}>{item.name}</span>
