@@ -1,6 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { dropWithdrawn } from '@/lib/stripeTip';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { TrendingUp, DollarSign } from 'lucide-react';
 
@@ -97,7 +98,7 @@ export default function CreatorRevenueChart({ creatorId, timeRange = '30d' }) {
         { recipient_id: creatorId },
         { sort: '-created_date', limit: 400 }
       );
-      return res.items || [];
+      return dropWithdrawn(res.items || []);   // refunded or disputed card payments are not revenue
     },
     enabled: !!creatorId,
   });

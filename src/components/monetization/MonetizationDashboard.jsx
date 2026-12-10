@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
+import { dropWithdrawn } from '@/lib/stripeTip';
 import { TrendingUp, DollarSign, Zap } from 'lucide-react';
 
 var G = '#ffb800';
@@ -13,7 +14,7 @@ export default function MonetizationDashboard({ roomId }) {
     var fetchAnalytics = async () => {
       try {
         var [transactions, tips] = await Promise.all([
-          base44.entities.Transaction.filter({ room_id: roomId }, '-created_date', 200).catch(() => []),
+          base44.entities.Transaction.filter({ room_id: roomId }, '-created_date', 200).then(dropWithdrawn).catch(() => []),
           base44.entities.TipAlert.filter({ room_id: roomId }, '-created_date', 200).catch(() => []),
         ]);
         var txnGross = transactions.reduce((s, t) => s + (t.creator_payout || 0) + (t.platform_cut || 0), 0);

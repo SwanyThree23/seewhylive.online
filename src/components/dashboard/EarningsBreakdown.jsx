@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
+import { dropWithdrawn } from '@/lib/stripeTip';
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp } from 'lucide-react';
 
@@ -16,7 +17,7 @@ export default function EarningsBreakdown({ creatorId }) {
         { creator_id: creatorId },
         '-created_date',
         100
-      );
+      ).then(dropWithdrawn);   // refunded or disputed card payments are not earnings
     },
     enabled: !!creatorId,
   });

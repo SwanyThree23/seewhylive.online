@@ -1,6 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
+import { dropWithdrawn } from '@/lib/stripeTip';
 import { DollarSign, TrendingUp, CreditCard, Users, ArrowUpRight, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -32,7 +33,8 @@ function exportCSV(transactions, subscriptions) {
 export default function RevenueDashboard({ userId }) {
   var txQuery = useQuery({
     queryKey: ['userEarnings', userId],
-    queryFn: function() { return base44.entities.Transaction.filter({ recipient_id: userId }); },
+    // Refunded or disputed card payments are not earnings.
+    queryFn: function() { return base44.entities.Transaction.filter({ recipient_id: userId }).then(dropWithdrawn); },
   });
   var transactions = txQuery.data || [];
 
