@@ -47,7 +47,7 @@ stub('vault', { getDecryptedKey: function() { return null; } });
 var auth = function(req, res, next) {
   var id = req.get('x-user');
   if (!id) return res.status(401).json({ error: 'unauthorized' });
-  req.user = { id: id, userId: id, role: req.get('x-role') || 'host' };
+  req.user = { id: id, userId: id, role: req.get('x-role') || 'standard' };
   next();
 };
 auth.requireRole = function() { return function(req, res, next) { next(); }; };
@@ -83,6 +83,8 @@ test.before(async function() {
     roomHosts[roomId] = userId;
     return true;
   };
+  // Everyone here may broadcast (21+) except the minor.
+  app.locals.ageAssurance = { status: function(u) { return { canBroadcast: u !== 'minor' }; } };
   app.locals.ingestKeyOwner = function(key) { return key === 'a'.repeat(40) ? 'u1' : null; };
   app.use('/api', router);
   await new Promise(function(r) { server = app.listen(0, '127.0.0.1', r); });
@@ -93,7 +95,7 @@ test.after(function() { server.close(); });
 function start(user, body, role) {
   return fetch(base + '/fanout-start', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-user': user, 'x-role': role || 'host' },
+    headers: { 'content-type': 'application/json', 'x-user': user, 'x-role': role || 'standard' },
     body: JSON.stringify(body)
   }).then(async function(r) { return { status: r.status, body: await r.json() }; });
 }
@@ -152,4 +154,24 @@ test('fanout-start: your own ingest key works, someone else\'s does not', async 
   assert.equal(ok.body.ok, true, JSON.stringify(ok.body));
   var bad = await start('u6', { stream_id: 'key-u6', stream_key: 'a'.repeat(40), destinations: [] });
   assert.equal(bad.status, 403);
+});
+
+test('fanout-start: any creator allowed to broadcast may multistream (no host role needed)', async function() {
+  // Default role in these requests is 'standard', the role every new account gets.
+  var r = await start('u7', { stream_id: 'room-u7', room_id: 'room-u7', destinations: [
+    { url: 'rtmp://a.rtmp.youtube.com/live2', key: 'BODY-KEY-7', enabled: true }
+  ] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.ok, true);
+});
+
+test('fanout-start: someone not cleared to broadcast (under 21) is refused', async function() {
+  var n = spawned.length;
+  var r = await start('minor', { stream_id: 'room-minor', room_id: 'room-minor', destinations: [
+    { url: 'rtmp://a.rtmp.youtube.com/live2', key: 'K', enabled: true }
+  ] });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.ageRequired, 21);
+  assert.equal(spawned.length, n);
+  assert.equal(roomHosts['room-minor'], undefined, 'refused before claiming the room');
 });

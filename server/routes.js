@@ -1949,8 +1949,18 @@ router.post('/rtmp/done', async function(req, res) {
 });
 
 router.post('/fanout-start', requireAuth, fanoutStartRateLimit, async function(req, res) {
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
-    return res.status(403).json({ ok: false, error: 'only hosts may start a fanout' });
+  // Multistreaming your own room is part of hosting: anyone allowed to
+  // broadcast (21+, the same check as going live) may, within their plan's
+  // destination cap. Ownership of the room is checked below.
+  var _isStaff = req.user.role === 'admin' || req.user.role === 'owner';
+  if (!_isStaff) {
+    if (!req.user.id || String(req.user.id).startsWith('anon')) {
+      return res.status(401).json({ ok: false, error: 'sign in to multistream' });
+    }
+    var _fanAges = req.app.locals && req.app.locals.ageAssurance;
+    if (!_fanAges || !_fanAges.status(req.user.id).canBroadcast) {
+      return res.status(403).json({ ok: false, error: 'you need to be verified as 21+ to stream to other platforms', ageRequired: 21 });
+    }
   }
   try {
     var b = req.body;
