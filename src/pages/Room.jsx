@@ -1130,8 +1130,10 @@ export default function RoomPage() {
       <PaywallGate isHost={isHost} streamTitle={(room && room.title) || ''} onUnlock={function() {}} isUnlocked={true} />
       {roomId && <SubscriptionGate creatorId={(room && room.host_id) || (user && user.id)} roomId={roomId} />}
       {showModerationAppeal && roomId && <ModerationAppealPanel flagId={null} messageId={null} roomId={roomId} onClose={function() { setShowModerationAppeal(false); }} />}
-      {isHost && (user && user.id) && <GuestDestinationsPanel participantUserId={user.id} guestName={(user && user.full_name) || ''} />}
-      {isHost && roomId && (user && user.id) && <CoStreamStudio roomId={roomId} user={user} hostViewers={participants.length} />}
+      {/* Every panel participant manages their own destinations — that is the
+          audience multiplication effect: each one feeds their own channel. */}
+      {(user && user.id) && <GuestDestinationsPanel roomId={roomId} participantUserId={user.id} guestName={(user && user.full_name) || 'You'} />}
+      {roomId && (user && user.id) && <CoStreamStudio roomId={roomId} user={user} hostViewers={participants.length} />}
       {isHost && <GuestStreamingPermissions participant={null} isHost={isHost} onPermissionChange={function() { toast.success('Permissions updated'); }} />}
       {isHost && roomId && <MultiStreamConfig roomId={roomId} isHost={isHost} />}
       {roomId && <VdoNinjaGuestLink roomId={roomId} />}

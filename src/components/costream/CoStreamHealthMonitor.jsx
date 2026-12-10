@@ -9,7 +9,7 @@ var PING_MS = 30000;
  * Pings every destination's RTMP ingest host and flags the ones that stop
  * answering. A destination that was reachable and then drops raises an alert.
  */
-export default function CoStreamHealthMonitor({ destinations }) {
+export default function CoStreamHealthMonitor({ destinations, onHealth }) {
   var [health, setHealth] = useState({});
   var [checking, setChecking] = useState(false);
   var downIds = useRef([]);
@@ -32,6 +32,7 @@ export default function CoStreamHealthMonitor({ destinations }) {
         var next = {};
         results.forEach(function(r) { next[r.id] = r; });
         setHealth(next);
+        if (onHealth) onHealth(next);
 
         var nowDown = results.filter(function(r) { return r.reachable === false; }).map(function(r) { return r.id; });
         var freshDrops = nowDown.filter(function(id) { return downIds.current.indexOf(id) === -1; });

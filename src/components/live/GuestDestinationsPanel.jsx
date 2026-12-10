@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, Wifi, Lock, KeyRound, Trash2, Plus, RefreshCw, CheckCircle, XCircle, ChevronDown, ChevronUp, AlertTriangle, Shield } from 'lucide-react';
 import { toast } from 'sonner';
+import { publishPresence, unpublishPresence } from '@/lib/coStreamPresence';
 
 var PLATFORM_PRESETS = [
   { id: 'youtube',   label: 'YouTube',   color: '#ff4444', server: 'rtmp://a.rtmp.youtube.com/live2' },
@@ -43,7 +44,7 @@ function StatusBadge({ status, retryCount }) {
   );
 }
 
-function DestRow({ dest, userId }) {
+function DestRow({ dest, userId, roomId, ownerName }) {
   var qc = useQueryClient();
   var [showKey, setShowKey] = useState(false);
   var [localKey, setLocalKey] = useState(dest.stream_key_encrypted || '');
@@ -68,7 +69,11 @@ function DestRow({ dest, userId }) {
 
   var deleteMut = useMutation({
     mutationFn: function() { return base44.entities.RTMPDestination.delete(dest.id); },
-    onSuccess: function() { qc.invalidateQueries({ queryKey: ['guest-dests', userId] }); toast.success('Removed'); },
+    onSuccess: function() {
+      qc.invalidateQueries({ queryKey: ['guest-dests', userId] });
+      unpublishPresence({ roomId: roomId, userId: userId, label: dest.label }).catch(function() {});
+      toast.success('Removed');
+    },
     onError: function() { toast.error('Failed to remove destination.'); },
   });
 
@@ -84,6 +89,15 @@ function DestRow({ dest, userId }) {
       setValidState('ok');
       setStreamStatus('ready');
       updateMut.mutate({ stream_key_encrypted: localKey, server_url: localUrl, status: 'ready' });
+      publishPresence({
+        roomId: roomId,
+        userId: userId,
+        userName: ownerName,
+        platform: dest.platform,
+        label: dest.label,
+        serverUrl: localUrl,
+        status: 'ready',
+      }).catch(function() {});
       toast.success(platform.label + ' — key validated · ready to stream');
     }, 1200);
   };
@@ -208,7 +222,7 @@ function DestRow({ dest, userId }) {
   );
 }
 
-export default function GuestDestinationsPanel({ participantUserId, guestName }) {
+export default function GuestDestinationsPanel({ roomId, participantUserId, guestName }) {
   var qc = useQueryClient();
   var [expanded, setExpanded] = useState(function() { try { return localStorage.getItem('guest_dests_expanded_' + (participantUserId || '')) === 'true'; } catch(_) { return false; } });
   var [showAdd, setShowAdd] = useState(false);
@@ -227,9 +241,22 @@ export default function GuestDestinationsPanel({ participantUserId, guestName })
 
   var createMut = useMutation({
     mutationFn: function(data) { return base44.entities.RTMPDestination.create(data); },
-    onSuccess: function() {
+    onSuccess: function(created) {
       qc.invalidateQueries({ queryKey: ['guest-dests', participantUserId] });
       setShowAdd(false); setLabel('');
+      if (created) {
+        // Publish straight away so the room's co-stream studio shows this
+        // platform the moment it is wired, before any key is entered.
+        publishPresence({
+          roomId: roomId,
+          userId: participantUserId,
+          userName: guestName,
+          platform: created.platform,
+          label: created.label,
+          serverUrl: created.server_url,
+          status: 'ready',
+        }).catch(function() {});
+      }
       toast.success('Destination added for ' + guestName);
     },
     onError: function() { toast.error('Failed to add destination.'); },
@@ -345,7 +372,7 @@ export default function GuestDestinationsPanel({ participantUserId, guestName })
               ) : (
                 <div className="space-y-1.5">
                   {destinations.map(function(dest) {
-                    return <DestRow key={dest.id} dest={dest} userId={participantUserId} />;
+                    return <DestRow key={dest.id} dest={dest} userId={participantUserId} roomId={roomId} ownerName={guestName} />;
                   })}
                 </div>
               )}

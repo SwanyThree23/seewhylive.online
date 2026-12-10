@@ -162,7 +162,7 @@ export default function RoomWatchPartyPlayer({
           videoId,
           url: `https://www.youtube.com/watch?v=${videoId}`,
           type: 'youtube',
-          playing: p.getPlayerState() === window.YT && window.YT.PlayerState && YT.PlayerState.PLAYING,
+          playing: !!(window.YT && window.YT.PlayerState && p.getPlayerState() === window.YT.PlayerState.PLAYING),
           position: p.getCurrentTime()
         });
       } catch {}
