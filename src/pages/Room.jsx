@@ -1042,7 +1042,7 @@ function RoomInner() {
       {isHost && <StreamMetadataEditor initialTitle={(room && room.title) || 'Live Stream'} initialCategory={'entertainment'} />}
       {isHost && <StreamerMonetizationCenter />}
       {!isHost && showGiftShop && roomId && <AnimatedGiftShop recipientId={(room && room.host_id) || (user && user.id)} roomId={roomId} onClose={function() { setShowGiftShop(false); }} />}
-      {isHost && (user && user.id) && <VirtualGoodsStore userId={user.id} />}
+      {(user && user.id) && roomId && <VirtualGoodsStore userId={user.id} roomId={roomId} hostId={(room && room.host_id) || ''} />}
       {isHost && <SoundAlertsManager creatorId={(room && room.host_id) || (user && user.id)} />}
       <ShareToSocial content={{ title: (room && room.title) || 'Live Stream on SeeWhy LIVE', url: window.location.origin + createPageUrl('Room') + '?id=' + roomId }} />
       {isHost && roomId && (user && user.id) && <VideoShortRecorder roomId={roomId} creatorId={user.id} />}

@@ -15,7 +15,7 @@ var rarityStyles = {
 
 var TABS = ['all', 'badge', 'emoji', 'theme', 'effect', 'frame'];
 
-export default function VirtualGoodsStore({ userId, roomId }) {
+export default function VirtualGoodsStore({ userId, roomId, hostId }) {
   var [selectedType, setSelectedType] = useState('all');
 
   var { data: goods = [], isLoading } = useQuery({
@@ -35,15 +35,18 @@ export default function VirtualGoodsStore({ userId, roomId }) {
 
   // In a room, fans see where the money goes; the host buying in their own
   // room (or anyone outside a room) is a platform sale and shows no split.
-  var { data: roomHostId = '' } = useQuery({
+  // Pages that load their room from the server pass hostId; otherwise the
+  // Base44 Room record names the host.
+  var { data: lookedUpHost = '' } = useQuery({
     queryKey: ['storeRoomHost', roomId],
-    enabled: !!roomId,
+    enabled: !!roomId && !hostId,
     queryFn: async () => {
       var rooms = await base44.entities.Room.filter({ id: roomId }).catch(() => []);
       return (rooms && rooms[0] && rooms[0].host_id) || '';
     },
   });
-  var paysCreator = !!roomHostId && roomHostId !== userId;
+  var roomHostId = hostId || lookedUpHost;
+  var paysCreator = !!roomId && !!roomHostId && roomHostId !== userId;
 
   // Paid by card through Stripe Checkout. Bought inside a creator's room, the
   // room's host gets 90% (10% platform), like a gift. Bought anywhere else (or
@@ -53,14 +56,14 @@ export default function VirtualGoodsStore({ userId, roomId }) {
     mutationFn: async ({ good }) => {
       if (!userId) throw new Error('Sign in to buy');
       var me = await base44.auth.me().catch(() => null);
-      var hostId = '';
-      if (roomId) {
+      var host = roomHostId;
+      if (roomId && !host) {
         var rooms = await base44.entities.Room.filter({ id: roomId }).catch(() => []);
-        hostId = (rooms && rooms[0] && rooms[0].host_id) || '';
+        host = (rooms && rooms[0] && rooms[0].host_id) || '';
       }
-      var toCreator = !!hostId && hostId !== userId;
+      var toCreator = !!roomId && !!host && host !== userId;
       return startStripeTip({
-        creatorId: toCreator ? hostId : '',
+        creatorId: toCreator ? host : '',
         roomId: roomId || '',
         amountUsd: Number(good.price),
         kind: 'virtual_good',
