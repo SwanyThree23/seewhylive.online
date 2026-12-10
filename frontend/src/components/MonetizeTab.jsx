@@ -23,7 +23,7 @@ var PLATFORM_FEE = 0.10;
 var EARN_STREAMS = [
   { id: 'superchat',    label: 'Super Chat',     icon: '💬', desc: 'Highlighted messages · 6 tiers $1–$50',        color: '#C9A84C', action: 'SC in Quick Actions' },
   { id: 'subscription', label: 'Subscriptions',  icon: '⭐', desc: 'Monthly recurring · Fan/Supporter/RideOrDie',   color: GOLD,     action: 'Share your sub link' },
-  { id: 'directpay',    label: 'Direct Pay',      icon: '💸', desc: 'PayPal/CashApp/Venmo/Zelle/Chime · instant',   color: AMBER,    action: 'Set handles in Direct Pay tab' },
+  { id: 'card',         label: 'Card Payments',   icon: '💳', desc: 'Every payment by card via Stripe · 90% to you', color: AMBER,    action: 'Connect Stripe in Settings → Payouts' },
   { id: 'tips',         label: 'Tips',            icon: '🎁', desc: 'One-tap micro-payments from viewers',           color: '#6B8F5E', action: 'Visible in Monetize tab' },
   { id: 'ppv',          label: 'Pay-Per-View',    icon: '🎲', desc: 'Charge entry to premium events',               color: BURG,     action: 'Set up in room access controls' },
 ];

@@ -350,7 +350,7 @@ export default function EmbedPlayer({
               </div>
 
               <div className="flex justify-center gap-3 mb-3 flex-wrap">
-                {['Stripe', 'PayPal', 'CashApp', 'Venmo'].map(method => (
+                {['Stripe'].map(method => (
                   <button key={method}
                     onClick={() => handlePurchase('ppv', method.toLowerCase())}
                     className="px-3 py-1 rounded-lg text-xs hover:bg-white/10 hover:text-white transition-colors"
