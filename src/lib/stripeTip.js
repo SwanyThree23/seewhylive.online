@@ -34,13 +34,15 @@ export function startStripeTip(opts) {
   if (cents > 50000) return Promise.reject(new Error('Card payments are up to $500'));
   if (!opts.sender || !opts.sender.id) return Promise.reject(new Error('Sign in to send a payment'));
   if (opts.creatorId && opts.creatorId === opts.sender.id) return Promise.reject(new Error("That's you. Fans see this button on your channel."));
-  return creatorAccount(opts.creatorId).then(function (acct) {
-    if (!acct) throw new Error('This creator has not connected Stripe yet, so card payments are not open.');
+  // Store items bought outside a creator's room are the platform's sale.
+  var platformOnly = opts.kind === 'virtual_good' && opts.platformOnly === true;
+  return (platformOnly ? Promise.resolve('') : creatorAccount(opts.creatorId)).then(function (acct) {
+    if (!acct && !platformOnly) throw new Error('This creator has not connected Stripe yet, so card payments are not open.');
     return fetch('/api/tips/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        creatorAccount: acct, amountCents: cents, kind: opts.kind || 'tip', label: opts.label || '',
+        creatorAccount: acct, platformOnly: platformOnly, amountCents: cents, kind: opts.kind || 'tip', label: opts.label || '',
         tier: opts.tier || '', tierId: opts.tierId || '', itemId: opts.itemId || '', creatorId: opts.creatorId || '', creatorName: opts.creatorName || '', roomId: opts.roomId || '',
         senderId: opts.sender.id, senderName: opts.sender.full_name || '', message: opts.message || '',
         returnUrl: window.location.href,
@@ -105,6 +107,7 @@ export function completeStripeTipFromUrl(currentUser) {
       });
     }
     if (s.kind === 'ppv') return recordPpv(currentUser, s);
+    if (s.kind === 'virtual_good' && s.itemId) return recordStoreItem(currentUser, s);
     return base44.entities.Transaction.filter({ stripe_session_id: s.id }).then(function (rows) {
       if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
       var amount = s.amountCents / 100;
@@ -136,6 +139,40 @@ export function completeStripeTipFromUrl(currentUser) {
       ]).then(function () { return Object.assign({ recorded: true }, s); });
     });
   }, function (err) { stripParams(); throw err; });
+}
+
+/*
+ * Store item: add it to the buyer's inventory once Stripe has the payment,
+ * and only if what was paid covers the item's price.
+ */
+function recordStoreItem(currentUser, s) {
+  return base44.entities.Transaction.filter({ stripe_session_id: s.id }).then(function (rows) {
+    if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
+    return base44.entities.VirtualGood.filter({ id: s.itemId }).then(function (goods) {
+      var good = goods && goods[0];
+      if (!good) throw new Error('Paid, but that item is gone. Contact support for a refund.');
+      if (s.amountCents < Math.round(Number(good.price) * 100)) throw new Error('That payment does not cover this item. Contact support.');
+      var now = new Date().toISOString();
+      return Promise.all([
+        base44.entities.Transaction.create({
+          sender_id: currentUser.id,
+          sender_name: s.senderName || currentUser.full_name || 'Viewer',
+          recipient_id: s.creatorId || '',
+          room_id: s.roomId || '',
+          amount: s.amountCents / 100,
+          creator_payout: s.creatorCents / 100,
+          platform_cut: s.platformCents / 100,
+          payment_method: 'card',
+          transaction_type: 'direct_support',
+          virtual_good_id: good.id,
+          status: 'completed',
+          stripe_session_id: s.id,
+          processed_at: now,
+        }),
+        base44.entities.UserInventory.create({ user_id: currentUser.id, virtual_good_id: good.id, is_equipped: false, acquired_date: now }),
+      ]).then(function () { return Object.assign({ recorded: true, itemName: good.name }, s); });
+    });
+  });
 }
 
 /*

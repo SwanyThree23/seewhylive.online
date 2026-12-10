@@ -197,8 +197,12 @@ export default function Layout({ children, currentPageName }) {
     completeStripeTipFromUrl(user).then(function(r) {
       if (!r) return;
       if (r.cancelled) { toast.info('Payment cancelled, nothing was charged.'); return; }
-      toast.success('Paid $' + (r.amountCents / 100).toFixed(2) + ' by card. $' + (r.creatorCents / 100).toFixed(2) + ' goes to the creator.');
+      var paidLine = 'Paid $' + (r.amountCents / 100).toFixed(2) + ' by card.';
+      if (r.itemName) paidLine += ' ' + r.itemName + ' is in your inventory.';
+      if (r.creatorCents > 0) paidLine += ' $' + (r.creatorCents / 100).toFixed(2) + ' goes to the creator.';
+      toast.success(paidLine);
       tipQc.invalidateQueries({ queryKey: ['tip-alerts'] });
+      tipQc.invalidateQueries({ queryKey: ['userInventory'] });
     }, function(err) { toast.error(err.message || 'Could not confirm the payment'); });
   }, [user]);
 
