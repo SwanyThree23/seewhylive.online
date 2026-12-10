@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { MobileSelect } from '../components/ui/MobileSelect';
+import { VerticalPreview, TwistPoll, PromptKit } from '../components/episodes/EpisodeExtras';
 
 var GOLD  = '#C9A84C';
 var BG    = '#0E0C09';
@@ -102,6 +103,10 @@ function StoryBibleTab(props) {
         <p style={{ fontFamily: FONT, fontWeight: 900, fontSize: 14, color: GOLD, margin: '0 0 10px' }}>👥 Characters</p>
         <textarea style={Object.assign({}, inp, { height: 100, resize: 'none' })} value={bible.characters} onChange={function(e) { set('characters', e.target.value); }} placeholder="Name: Role — one line per character. e.g.&#10;Maya: The reluctant heir to the Shadow dynasty&#10;Victor: Her estranged father, the current patriarch" />
       </div>
+
+      <div style={card}>
+        <PromptKit bible={bible} />
+      </div>
     </div>
   );
 }
@@ -109,6 +114,11 @@ function StoryBibleTab(props) {
 function EpisodePlannerTab(props) {
   var episodes = props.episodes;
   var setEpisodes = props.setEpisodes;
+  var [openPanel, setOpenPanel] = useState({});   // localId -> 'preview' | 'poll'
+
+  function togglePanel(localId, which) {
+    setOpenPanel(function(p) { return Object.assign({}, p, { [localId]: p[localId] === which ? null : which }); });
+  }
 
   function addEpisode() {
     var nextEp = episodes.length + 1;
@@ -172,6 +182,18 @@ function EpisodePlannerTab(props) {
                 <input type="number" min="1" max="10" style={inp} value={ep.season} onChange={function(e) { updateEpisode(ep._localId, 'season', Number(e.target.value)); }} />
               </div>
             </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <button type="button" data-testid="open-preview" onClick={function() { togglePanel(ep._localId, 'preview'); }}
+                style={{ flex: 1, padding: '7px 0', borderRadius: 8, fontFamily: FONT, fontWeight: 900, fontSize: 11, letterSpacing: '0.07em', cursor: 'pointer', background: openPanel[ep._localId] === 'preview' ? GOLD + '22' : 'rgba(255,255,255,0.04)', border: '1px solid ' + (openPanel[ep._localId] === 'preview' ? GOLD + '66' : 'rgba(255,255,255,0.12)'), color: openPanel[ep._localId] === 'preview' ? GOLD : 'rgba(255,255,255,0.6)' }}>
+                📱 9:16 Preview
+              </button>
+              <button type="button" data-testid="open-poll" onClick={function() { togglePanel(ep._localId, 'poll'); }}
+                style={{ flex: 1, padding: '7px 0', borderRadius: 8, fontFamily: FONT, fontWeight: 900, fontSize: 11, letterSpacing: '0.07em', cursor: 'pointer', background: openPanel[ep._localId] === 'poll' ? GOLD + '22' : 'rgba(255,255,255,0.04)', border: '1px solid ' + (openPanel[ep._localId] === 'poll' ? GOLD + '66' : 'rgba(255,255,255,0.12)'), color: openPanel[ep._localId] === 'poll' ? GOLD : 'rgba(255,255,255,0.6)' }}>
+                🗳 Twist Poll{ep.poll && ep.poll.winnerId ? ' 🏆' : ''}
+              </button>
+            </div>
+            {openPanel[ep._localId] === 'preview' && <VerticalPreview episode={ep} seriesTitle={props.seriesTitle} />}
+            {openPanel[ep._localId] === 'poll' && <TwistPoll poll={ep.poll} onChange={function(next) { updateEpisode(ep._localId, 'poll', next); }} />}
           </div>
         );
       })}
@@ -463,7 +485,7 @@ export default function EpisodeCreatorStudio() {
       {/* Content */}
       <div style={{ maxWidth: 600, margin: '0 auto', padding: '20px 16px 60px' }}>
         {tab === 'bible'    && <StoryBibleTab bible={bible} setBible={setBible} />}
-        {tab === 'planner'  && <EpisodePlannerTab episodes={episodes} setEpisodes={setEpisodes} />}
+        {tab === 'planner'  && <EpisodePlannerTab episodes={episodes} setEpisodes={setEpisodes} seriesTitle={bible.title} />}
         {tab === 'checklist'&& <ChecklistTab episodes={episodes} />}
         {tab === 'dist'     && <DistributionTab episodes={episodes} />}
       </div>
