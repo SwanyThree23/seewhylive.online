@@ -1,6 +1,7 @@
 import React, { useReducer, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalMedia } from '../hooks/useLocalMedia';
+import { API_BASE as INGEST_API, API_ORIGIN as INGEST_ORIGIN, ensureMediaToken, fetchIngestCredentials, authHeaders as ingestAuthHeaders } from '@/lib/ingestApi';
 import PipCameraTile from '../components/live/PipCameraTile';
 import VoiceModulator from '../components/live/VoiceModulator';
 import CueSoundboard from '../components/live/CueSoundboard';
@@ -38,7 +39,7 @@ function getToken() {
   return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
 }
 
-var RTMP_URL = 'rtmp://ingest.seewhylive.online:1935/live';
+var RTMP_URL = 'rtmp://ingest.seewhylive.online/live'; // until the API answers
 var CREATOR_SPLIT = 0.90;
 
 var SCENES = [
@@ -149,13 +150,14 @@ function StatBox({ label, value, unit, color, warn }) {
   );
 }
 
+// Is an encoder publishing to the creator's channel? (MediaMTX ready/done hooks)
 function IngressPill(props) {
-  var streamKey = props.streamKey;
+  var channelId = props.channelId;
   var [connected, setConnected] = useState(false);
   useEffect(function() {
-    if (!streamKey) return;
+    if (!channelId) return;
     function poll() {
-      fetch('/api/stream-status/' + encodeURIComponent(streamKey))
+      fetch(INGEST_API + '/ingest-status?roomId=' + encodeURIComponent(channelId), { headers: ingestAuthHeaders() })
         .then(function(r) { return r.json(); })
         .then(function(d) { setConnected(!!(d && d.connected)); })
         .catch(function() { setConnected(false); });
@@ -163,7 +165,7 @@ function IngressPill(props) {
     poll();
     var id = setInterval(poll, 5000);
     return function() { clearInterval(id); };
-  }, [streamKey]);
+  }, [channelId]);
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '3px 8px', borderRadius: 20, border: '1px solid ' + (connected ? 'rgba(109,191,126,0.4)' : 'rgba(255,255,255,0.15)'), background: connected ? 'rgba(109,191,126,0.1)' : 'rgba(255,255,255,0.05)' }}>
       <div style={{ width: 7, height: 7, borderRadius: '50%', background: connected ? '#6DBF7E' : 'rgba(255,255,255,0.3)', boxShadow: connected ? '0 0 6px #6DBF7E' : 'none' }} />
@@ -221,13 +223,15 @@ export default function GoLiveStudio() {
   var { data: ingestCred } = useQuery({
     queryKey: ['ingestCred', (user && user.id)],
     queryFn: function() {
-      return fetch('/api/ingest-credentials', { credentials: 'include' })
-        .then(function(r) { return r.json(); })
-        .catch(function() { return {}; });
+      return ensureMediaToken().then(fetchIngestCredentials).catch(function() { return {}; });
     },
     enabled: !!(user && user.id),
   });
-  var streamKey = (ingestCred && ingestCred.key) || (user && user.stream_key) || (user && user.id) || '';
+  // OBS: Server = obs_server, Stream key = <channel>?key=<secret> (lib/personalIngest.js).
+  var streamKey = (ingestCred && ingestCred.obs_stream_key) || '';
+  var rtmpServer = (ingestCred && ingestCred.obs_server) || RTMP_URL;
+  var channelId = (ingestCred && ingestCred.channel_id) || '';
+  var watchUrl = ingestCred && ingestCred.watch_path ? INGEST_ORIGIN + ingestCred.watch_path : '';
 
   var prefCam = (function() { try { return localStorage.getItem('swl_pref_cam') || undefined; } catch(_) { return undefined; } })();
   var prefMic = (function() { try { return localStorage.getItem('swl_pref_mic') || undefined; } catch(_) { return undefined; } })();
@@ -282,7 +286,7 @@ export default function GoLiveStudio() {
   }
 
   function sendToOBS() {
-    var config = JSON.stringify({ settings: { server: RTMP_URL, key: streamKey }, type: 'rtmp_custom' }, null, 2);
+    var config = JSON.stringify({ settings: { server: rtmpServer, key: streamKey }, type: 'rtmp_custom' }, null, 2);
     var blob = new Blob([config], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
@@ -298,7 +302,8 @@ export default function GoLiveStudio() {
     if (rotatingKey) return;
     if (!window.confirm('Rotate your stream key? Your current OBS/encoder configuration will stop working until updated.')) return;
     setRotatingKey(true);
-    fetch('/api/ingest-credentials/rotate', { method: 'POST', credentials: 'include' })
+    ensureMediaToken()
+      .then(function() { return fetch(INGEST_API + '/ingest-credentials/rotate', { method: 'POST', headers: ingestAuthHeaders() }); })
       .then(function(r) { return r.json(); })
       .then(function() { queryClient.invalidateQueries(['ingestCred', (user && user.id)]); })
       .catch(function() {})
@@ -530,12 +535,13 @@ export default function GoLiveStudio() {
                 <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 16 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                     <div style={{ fontSize: 14, fontWeight: 900, color: '#d4af37', fontFamily: 'Barlow Condensed, sans-serif' }}>Stream Key & Destinations</div>
-                    <IngressPill streamKey={streamKey} />
+                    <IngressPill channelId={channelId} />
                   </div>
                   <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 12, fontFamily: 'Barlow Condensed, sans-serif' }}>Copy your stream key into OBS or click "Send to OBS" to auto-configure.</div>
                   <div style={{ marginBottom: 12 }}>
-                    <CopyField label="RTMP SERVER URL" value={RTMP_URL} />
+                    <CopyField label="RTMP SERVER URL" value={rtmpServer} />
                     <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} />
+                    {watchUrl && <CopyField label="VIEWER LINK" value={watchUrl} />}
                     <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
                       <button onClick={sendToOBS} style={{ flex: 1, padding: '8px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                         <Download size={13} /> SEND TO OBS
@@ -630,10 +636,11 @@ export default function GoLiveStudio() {
               <div style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.2)', borderRadius: 12, padding: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#d4af37', letterSpacing: '0.12em', fontFamily: 'Barlow Condensed, sans-serif' }}>RTMP INGEST</div>
-                  <IngressPill streamKey={streamKey} />
+                  <IngressPill channelId={channelId} />
                 </div>
-                <CopyField label="SERVER" value={RTMP_URL} />
+                <CopyField label="SERVER" value={rtmpServer} />
                 <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} />
+                {watchUrl && <CopyField label="VIEWER LINK" value={watchUrl} />}
                 <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
                   <button onClick={sendToOBS} style={{ flex: 1, padding: '7px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
                     <Download size={12} /> SEND TO OBS

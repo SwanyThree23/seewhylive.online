@@ -49,6 +49,8 @@ function parseRequest(body) {
 // lookupKey(streamId) → Promise<string|null> (the stream's stream_key)
 // opts.isGated(streamId) → bool: the room is private, paid or subscribers-only.
 // opts.readTokenOk(streamId, token) → bool: a signed embed token (?t=).
+// opts.personalKeyOwner(streamId, key) → userId|null: a personal ingest key
+//   whose owner hosts this room (lib/personalIngest.js).
 // Resolves { allow: bool, reason: string, streamId }.
 async function decide(body, lookupKey, opts) {
   opts = opts || {};
@@ -76,9 +78,11 @@ async function decide(body, lookupKey, opts) {
   if (isLoopback(r.ip)) return { allow: true, reason: 'local-publish', streamId: r.streamId };
   if (!r.key || !KEY_RE.test(r.key)) return { allow: false, reason: 'no-key', streamId: r.streamId };
   var expected = await lookupKey(r.streamId);
-  if (!expected) return { allow: false, reason: 'unknown-stream', streamId: r.streamId };
-  if (!safeEqual(r.key, expected)) return { allow: false, reason: 'bad-key', streamId: r.streamId };
-  return { allow: true, reason: 'key-ok', streamId: r.streamId };
+  if (expected && safeEqual(r.key, expected)) return { allow: true, reason: 'key-ok', streamId: r.streamId };
+  // A creator's personal ingest key, on a room (channel) they host.
+  var owner = opts.personalKeyOwner ? await opts.personalKeyOwner(r.streamId, r.key) : null;
+  if (owner) return { allow: true, reason: 'personal-key', streamId: r.streamId, ownerId: owner };
+  return { allow: false, reason: expected ? 'bad-key' : 'unknown-stream', streamId: r.streamId };
 }
 
 // Callback secret: X-Rtmp-Secret header (runOnReady/runOnNotReady curl hooks)

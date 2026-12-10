@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { ensureMediaToken, fetchIngestCredentials } from '@/lib/ingestApi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Radio, Copy, Check, ChevronDown, ChevronUp, Smartphone, Monitor, Camera } from 'lucide-react';
 import { toast } from 'sonner';
@@ -64,10 +65,17 @@ function CopyRow({
       </div>
     </div>;
 }
-export default function RTMPIngestPanel({
-  roomId,
-  streamKey
-}) {
+// The creator's permanent channel: Server + "<channel>?key=<secret>" from
+// /api/ingest-credentials (server/lib/personalIngest.js).
+export default function RTMPIngestPanel() {
+  var [cred, setCred] = useState(null);
+  useEffect(function () {
+    var alive = true;
+    ensureMediaToken().then(fetchIngestCredentials)
+      .then(function (d) { if (alive && d && d.obs_stream_key) setCred(d); })
+      .catch(function () {});
+    return function () { alive = false; };
+  }, []);
   var [expanded, setExpanded] = useState(function () {
     try {
       return localStorage.getItem('rtmp_ingest_expanded') === 'true';
@@ -83,8 +91,8 @@ export default function RTMPIngestPanel({
       return 0;
     }
   });
-  var ingestUrl = `rtmp://ingest.seewhylive.online/live`;
-  var ingestKey = streamKey || (roomId ? `sw_ingest_${roomId.slice(0, 12)}` : 'sw_ingest_demo');
+  var ingestUrl = (cred && cred.obs_server) || 'rtmp://ingest.seewhylive.online/live';
+  var ingestKey = (cred && cred.obs_stream_key) || 'Loading…';
   return <div className="space-y-1">
       {/* Header toggle */}
       <button onClick={function () {
@@ -141,7 +149,7 @@ export default function RTMPIngestPanel({
               <CopyRow label="Stream Key" value={ingestKey} secret />
 
               {/* Combined URL */}
-              <CopyRow label="Full Ingest URL (Server+Key combined)" value={`${ingestUrl}/${ingestKey}`} secret />
+              <CopyRow label="Full Ingest URL (Server+Key combined)" value={(cred && cred.ingest_url) || 'Loading…'} secret />
 
               {/* App instructions */}
               <div className="space-y-2">
