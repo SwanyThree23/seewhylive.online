@@ -4051,6 +4051,11 @@ app.get('/embed/:roomId', function(req, res) {
 // 'chatin' (post into the room's chat from a relay). Revocable per purpose.
 var chatBridgeLib = require('./lib/chatBridge');
 var overlayFeed = require('./lib/overlayFeed').create();
+app.set('overlayFeed', overlayFeed);
+// Native tips/gifts/subs/follows → the OBS alerts overlay (docs/UNIFIED_CHAT.md).
+function _overlayAlert(roomId, a) {
+  try { var p = require('./lib/overlayFeed').nativeAlert(a); if (p) overlayFeed.publish(roomId, 'alert', p); } catch (e) {}
+}
 var _feedToks = _embedSecret ? { overlay: audienceToken.create(_embedSecret, 'overlay'), chatin: audienceToken.create(_embedSecret, 'chatin') } : null;
 var OVERLAY_HTML = path.join(__dirname, '..', 'frontend', 'dist', 'overlay.html');
 db.exec('CREATE TABLE IF NOT EXISTS feed_revocations (room_id TEXT NOT NULL, purpose TEXT NOT NULL, not_before INTEGER NOT NULL, PRIMARY KEY (room_id, purpose))');
@@ -4204,6 +4209,29 @@ app.post('/api/feed-tokens/:roomId/revoke', requireAuth, function(req, res) {
   db.prepare('INSERT INTO feed_revocations (room_id, purpose, not_before) VALUES (?, ?, ?) ON CONFLICT(room_id, purpose) DO UPDATE SET not_before = excluded.not_before').run(roomId, purpose, nb);
   if (purpose === 'overlay') overlayFeed.closeRoom(roomId);
   res.json({ ok: true, revokedBefore: nb * 1000 });
+});
+// Host: fire a sample alert at the room's alert overlays (marked test: true).
+var _testAlertAt = new Map();
+var _TEST_ALERTS = {
+  tip:    { amountCents: 500,  message: 'This is a test tip. Looking good!', detail: 'Super Chat' },
+  gift:   { amountCents: 199,  message: '🌹 Rose' },
+  sub:    { amountCents: 499,  message: 'GOLD subscriber', detail: 'GOLD' },
+  follow: {},
+  raid:   null
+};
+app.post('/api/overlay/:roomId/test-alert', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!_isRoomHostReq(req, roomId)) return res.status(403).json({ error: 'forbidden' });
+  var last = _testAlertAt.get(roomId) || 0;
+  if (Date.now() - last < 2000) return res.status(429).json({ error: 'one test alert every 2 seconds' });
+  _testAlertAt.set(roomId, Date.now());
+  var kind = String((req.body || {}).kind || 'tip');
+  if (!Object.prototype.hasOwnProperty.call(_TEST_ALERTS, kind)) return res.status(400).json({ error: 'kind must be tip, gift, sub, follow or raid' });
+  var payload;
+  if (kind === 'raid') payload = { id: 'test-' + Date.now(), kind: 'raid', source: 'twitch', username: 'Test Raider', message: '', amount: 25, currency: 'VIEWERS', ts: Math.floor(Date.now() / 1000), test: true };
+  else payload = require('./lib/overlayFeed').nativeAlert(Object.assign({ kind: kind, username: 'Test Viewer', test: true }, _TEST_ALERTS[kind]));
+  var delivered = overlayFeed.publish(roomId, 'alert', payload);
+  res.json({ ok: true, overlays: delivered || 0 });
 });
 // OBS browser source → live feed (SSE).
 app.get('/api/overlay/:roomId/events', function(req, res) {
@@ -5898,6 +5926,7 @@ io.on('connection', function(socket) {
       var giftAnalytics = getAnalytics(roomId);
       giftAnalytics.sessionEarnings += valueCents;
 
+      if (valueCents > 0) _overlayAlert(roomId, { id: giftId, kind: 'gift', username: fromUser, amountCents: valueCents, message: (emoji ? emoji + ' ' : '') + (name || 'Gift'), ts: ts });
       io.to(roomId).emit('gift-received', {
         id:            giftId,
         fromUser:      fromUser,
@@ -6952,6 +6981,7 @@ io.on('connection', function(socket) {
     if (!creator) return;
     var _cfTs = Math.floor(Date.now() / 1000);
     io.to(roomId).emit('creator-followed', { follower: follower, creator: creator, ts: _cfTs });
+    _overlayAlert(roomId, { kind: 'follow', username: follower, ts: _cfTs });
     var _cfRoom = rooms.get(roomId);
     if (_cfRoom && _cfRoom.hostUserId) {
       io.to('user:' + _cfRoom.hostUserId).emit('notification', { type: 'follow', message: '❤️ ' + follower + ' followed you', ts: _cfTs * 1000 });
@@ -6977,6 +7007,7 @@ io.on('connection', function(socket) {
 
     var tierLabel = tier === 'gold' ? 'GOLD' : tier === 'silver' ? 'SILVER' : 'BRONZE';
     function _broadcastSubscription() {
+      _overlayAlert(roomId, { kind: 'sub', username: fromUser, amountCents: priceCents, detail: tierLabel, message: tierLabel + ' subscriber', ts: _subTs });
       io.to(roomId).emit('new-subscription', {
         username:       fromUser,
         tier:           tier,
@@ -7012,6 +7043,7 @@ io.on('connection', function(socket) {
           var _vCents = Math.floor(pi.amount);
           var _vCreatorCents = Math.floor(_vCents * CREATOR_SPLIT);
           var _vPlatformCents = _vCents - _vCreatorCents;
+          _overlayAlert(roomId, { kind: 'sub', username: fromUser, amountCents: _vCents, detail: tierLabel, message: tierLabel + ' subscriber', ts: _subTs });
           io.to(roomId).emit('new-subscription', {
             username: fromUser, tier: tier,
             price_cents: _vCents, creator_cents: _vCreatorCents, platform_cents: _vPlatformCents,
@@ -7475,6 +7507,7 @@ io.on('connection', function(socket) {
         }
       }
 
+      _overlayAlert(roomId, { id: scId, kind: 'tip', username: username, amountCents: amountCents, message: message, detail: 'Super Chat', ts: ts });
       io.to(roomId).emit('super-chat', {
         id:           scId,
         username:     username,
@@ -7592,6 +7625,7 @@ io.on('connection', function(socket) {
       var ttsAnalytics = getAnalytics(roomId);
       ttsAnalytics.sessionEarnings += amountCents;
 
+      _overlayAlert(roomId, { id: ttsId, kind: 'tip', username: username, amountCents: amountCents, message: message, detail: 'Voice Super Chat', tts: true, ts: ts });
       io.to(roomId).emit('super-chat:tts', {
         id:           ttsId,
         username:     username,
