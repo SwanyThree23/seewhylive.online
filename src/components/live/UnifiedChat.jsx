@@ -134,12 +134,22 @@ function guardianFilter(text) {
   });
   return out.trim();
 }
+// Word emotes (GG, LUL, W) only match as standalone words so ordinary text is
+// never rewritten, and ":/" never eats the "//" inside a posted URL.
+var EMOTE_ORDER = Object.keys(EMOTES).sort(function (a, b) {
+  return b.length - a.length;
+});
+var EMOTE_RX = new RegExp(EMOTE_ORDER.map(function (k) {
+  var esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (k === ':/') return ':/(?![/\\w])';
+  if (/^[A-Za-z]+$/.test(k)) return '\\b' + esc + '\\b';
+  return esc;
+}).join('|'), 'g');
 function processEmotes(text) {
-  var out = text;
-  Object.entries(EMOTES).forEach(function ([k, v]) {
-    out = out.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), v);
+  if (!text) return text;
+  return text.replace(EMOTE_RX, function (match) {
+    return EMOTES[match] || match;
   });
-  return out;
 }
 function userColor(uid = '') {
   var h = 0;
@@ -241,15 +251,35 @@ export default function UnifiedChat({
     },
     enabled: !!roomId
   });
+  // Merge the server page with whatever the realtime stream already delivered,
+  // so a refetch never drops a message that just arrived on screen.
   useEffect(function () {
-    setMessages(rawMessages.slice(-200));
-  }, [rawMessages]);
+    setMessages(function (prev) {
+      var seen = {};
+      var merged = [];
+      rawMessages.forEach(function (m) {
+        if (!m.id || seen[m.id]) return;
+        seen[m.id] = true;
+        merged.push(m);
+      });
+      prev.forEach(function (m) {
+        if (!m.id || seen[m.id] || (m.room_id && m.room_id !== roomId)) return;
+        seen[m.id] = true;
+        merged.push(m);
+      });
+      merged.sort(function (a, b) {
+        return new Date(a.created_date || 0) - new Date(b.created_date || 0);
+      });
+      return merged.slice(-200);
+    });
+  }, [rawMessages, roomId]);
   useEffect(function () {
     if (!roomId) return;
     var unsub = base44.entities.Message.subscribe(function (event) {
       if (event.data && event.data.room_id !== roomId) return;
       if (event.type === 'create') {
         setMessages(function (prev) {
+          if (prev.some(function (m) { return m.id === event.data.id; })) return prev;
           var next = [...prev.slice(-199), event.data];
           setActiveChatters(new Set(next.map(function (m) {
             return m.user_id;
@@ -304,6 +334,15 @@ export default function UnifiedChat({
   var sendMutation = useMutation({
     mutationFn: function (data) {
       return base44.entities.Message.create(data);
+    },
+    // Show the sender's own message the instant it is saved — never wait on the
+    // realtime round-trip.
+    onSuccess: function (created) {
+      if (!created || !created.id) return;
+      setMessages(function (prev) {
+        if (prev.some(function (m) { return m.id === created.id; })) return prev;
+        return [...prev.slice(-199), created];
+      });
     },
     onError: function () {
       return toast.error('Failed to send message.');
@@ -597,7 +636,6 @@ export default function UnifiedChat({
                   </div>
                   <p className="text-xs text-white/80 break-words leading-relaxed mt-0.5">{msg.content}</p>
                   {translateLang && translationMap[msg.id] && <p className="text-xs italic break-words leading-relaxed mt-0.5" style={{
-                  color: activeLang ? activeLang.flag + ' ' : '',
                   color: 'rgba(0,255,136,0.7)'
                 }}>
                       {activeLang && activeLang.flag} {translationMap[msg.id]}
@@ -749,7 +787,7 @@ export default function UnifiedChat({
                 <span className="text-base leading-none">{activeLang && activeLang.flag}</span>
                 <span className="text-[10px] font-bold" style={{
               color: '#00FF88'
-            }}>{(activeLang && activeLang.label && (activeLang && activeLang.label).split)(' ')[0]}</span>
+            }}>{((activeLang && activeLang.label) || '').split(' ')[0]}</span>
               </> : <Languages className="w-4 h-4" style={{
             color: 'rgba(255,255,255,0.4)'
           }} />}

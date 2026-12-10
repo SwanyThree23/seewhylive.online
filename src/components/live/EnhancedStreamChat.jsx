@@ -72,13 +72,20 @@ var filterMessage = function (text) {
   });
   return filtered.trim();
 };
+// One alternation, longest key first. Word emotes (GG, LUL, FIRE) only match as
+// standalone words so ordinary text like "FIREFOX" is never rewritten.
+var EMOTE_ORDER = Object.keys(EMOTES).sort(function (a, b) {
+  return b.length - a.length;
+});
+var EMOTE_RX = new RegExp(EMOTE_ORDER.map(function (k) {
+  var esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return /^[A-Za-z]+$/.test(k) ? '\\b' + esc + '\\b' : esc;
+}).join('|'), 'g');
 var processEmotes = function (text) {
-  var result = text;
-  Object.entries(EMOTES).forEach(function ([emote, emoji]) {
-    // Plain split/join — emote keys like ":)" are not valid regex sources
-    result = result.split(emote).join(emoji);
+  if (!text) return text;
+  return text.replace(EMOTE_RX, function (match) {
+    return EMOTES[match] || match;
   });
-  return result;
 };
 var ChatMessage = function ({
   message,
@@ -183,17 +190,28 @@ export default function EnhancedStreamChat({
   var [unreadDisplay, setUnreadDisplay] = useState(0);
   var queryClient = useQueryClient();
 
-  // Fetch existing messages
+  // Initial page of messages. The realtime subscription below is the live feed;
+  // this refetch is only a slow safety net, so it no longer fights the stream.
   useQuery({
     queryKey: ['chat-messages', roomId],
     queryFn: async function () {
       var msgs = await base44.entities.Message.filter({
         room_id: roomId
       }, '-created_date', 50);
-      setMessages(msgs.reverse());
-      return msgs;
+      var ordered = msgs.reverse();
+      setMessages(function (prev) {
+        var seen = {};
+        ordered.forEach(function (m) {
+          if (m.id) seen[m.id] = true;
+        });
+        var extra = prev.filter(function (m) {
+          return m.id && !seen[m.id] && m.room_id === roomId;
+        });
+        return ordered.concat(extra).slice(-50);
+      });
+      return ordered;
     },
-    refetchInterval: 2000,
+    refetchInterval: 10000,
     enabled: !!roomId
   });
 
@@ -217,11 +235,20 @@ export default function EnhancedStreamChat({
   // Subscribe to real-time messages
   useEffect(function () {
     var unsubscribe = base44.entities.Message.subscribe(function (event) {
-      if (event.data.room_id === roomId && event.type === 'create') {
+      if (!event || !event.data) return;
+      if (event.type === 'delete') {
         setMessages(function (prev) {
-          return [...prev, event.data].slice(-50);
+          return prev.filter(function (m) {
+            return m.id !== event.id;
+          });
         });
+        return;
       }
+      if (event.type !== 'create' || event.data.room_id !== roomId) return;
+      setMessages(function (prev) {
+        if (prev.some(function (m) { return m.id === event.data.id; })) return prev;
+        return [...prev, event.data].slice(-50);
+      });
     });
     return unsubscribe;
   }, [roomId]);
@@ -282,9 +309,14 @@ export default function EnhancedStreamChat({
       return toast.error('Message failed to send.');
     },
     onSuccess: function (data) {
-      if (data) {
-        setInput('');
-      }
+      if (!data) return;
+      // Show the sender's own message immediately, without waiting for the
+      // realtime round-trip back to this client.
+      setMessages(function (prev) {
+        if (prev.some(function (m) { return m.id === data.id; })) return prev;
+        return [...prev, data].slice(-50);
+      });
+      setInput('');
     }
   });
   var handleSend = function () {
@@ -348,8 +380,9 @@ export default function EnhancedStreamChat({
         <AnimatePresence>
           {messages.map(function (msg, i) {
           var scan = scanMessage(msg.content, hostWords);
-          if (scan.shouldHide) return <HiddenMessage key={i} />;
-          return <ChatMessage key={i} message={msg} isOwn={msg.user_id === userId} flagged={scan.matched.length > 0} />;
+          var rowKey = msg.id || i;
+          if (scan.shouldHide) return <HiddenMessage key={rowKey} />;
+          return <ChatMessage key={rowKey} message={msg} isOwn={msg.user_id === userId} flagged={scan.matched.length > 0} />;
         })}
         </AnimatePresence>
         <div ref={messagesEndRef} />
