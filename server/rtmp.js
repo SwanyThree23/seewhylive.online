@@ -35,8 +35,11 @@ var PRIVATE_HOST_RE = /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|169\
 
 var MAX_RESTARTS  = 3;
 var BASE_BACKOFF  = 2000;  // ms
+// A run this long counts as healthy: the restart budget starts over, so a few
+// network blips spread across a long broadcast don't end it for good.
+var STABLE_RUN_MS = 60000;
 var HEALTH_INTERVAL = 30000; // ms
-var LOG_DIR = '/var/log/seewhy';
+var LOG_DIR = process.env.LOG_DIR || '/var/log/seewhy';
 var HLS_DIR = '/var/www/html/hls';
 var DASH_DIR = '/var/www/html/dash';
 
@@ -111,7 +114,10 @@ function buildFfmpegArgs(roomId, destinations) {
 function openLogStream(roomId) {
   ensureDir(LOG_DIR);
   var logFile = LOG_DIR + '/ffmpeg-' + roomId + '.log';
-  return fs.createWriteStream(logFile, { flags: 'a' });
+  var ws = fs.createWriteStream(logFile, { flags: 'a' });
+  // An unwritable log must not crash the server (an unhandled 'error' would).
+  ws.on('error', function(err) { logger.warn('[rtmp] FFmpeg log unavailable for room ' + roomId + ': ' + err.message); });
+  return ws;
 }
 
 // ─── Core fanout control ──────────────────────────────────────────────────
@@ -160,6 +166,7 @@ function startFanout(roomId, hostGuestId, destinations) {
   proc.on('exit', function(code, signal) {
     var exitTs = new Date().toISOString();
     logStream.write('[' + exitTs + '] FFmpeg exited code=' + code + ' signal=' + signal + '\n');
+    onExit(roomId, entry, proc);
   });
 
   entry.healthTimer = setInterval(function() {
@@ -170,14 +177,23 @@ function startFanout(roomId, hostGuestId, destinations) {
   logger.info('[rtmp] fanout started for room', roomId, 'to', destinations.length, 'destinations');
 }
 
+// Restart straight away when FFmpeg exits, rather than at the next 30 s
+// health check. Ignores exits of a process that was replaced or stopped.
+function onExit(roomId, entry, proc) {
+  if (fanouts.get(roomId) !== entry || entry.process !== proc) return;
+  healthCheck(roomId);
+}
+
 function healthCheck(roomId) {
   var entry = fanouts.get(roomId);
-  if (!entry) return;
+  if (!entry || entry.restarting) return;
 
   var proc = entry.process;
-  var alive = proc.exitCode === null && !proc.killed;
+  var alive = proc.exitCode === null && proc.signalCode === null && !proc.killed;
 
   if (alive) return;
+
+  if (Date.now() - entry.lastRestart >= STABLE_RUN_MS) entry.restartCount = 0;
 
   if (entry.restartCount >= MAX_RESTARTS) {
     entry.logStream.write('[' + new Date().toISOString() + '] Max restarts reached, giving up.\n');
@@ -191,7 +207,7 @@ function healthCheck(roomId) {
 
   var backoff = BASE_BACKOFF * Math.pow(2, entry.restartCount);
   entry.restartCount += 1;
-  entry.lastRestart = Date.now();
+  entry.restarting = true;
 
   entry.logStream.write(
     '[' + new Date().toISOString() + '] Restarting FFmpeg in ' + backoff + 'ms (attempt ' + entry.restartCount + '/' + MAX_RESTARTS + ')\n'
@@ -199,7 +215,9 @@ function healthCheck(roomId) {
 
   setTimeout(function() {
     var current = fanouts.get(roomId);
-    if (!current) return;
+    if (current !== entry) return;
+    current.restarting = false;
+    current.lastRestart = Date.now();
 
     var args = buildFfmpegArgs(roomId, current.destinations);
     var newProc = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -207,6 +225,10 @@ function healthCheck(roomId) {
 
     newProc.on('error', function(err) {
       current.logStream.write('[' + new Date().toISOString() + '] FFmpeg error: ' + err.message + '\n');
+    });
+    newProc.on('exit', function(code, signal) {
+      current.logStream.write('[' + new Date().toISOString() + '] FFmpeg exited code=' + code + ' signal=' + signal + '\n');
+      onExit(roomId, current, newProc);
     });
 
     current.process = newProc;
@@ -282,6 +304,7 @@ function stopAllFanouts() {
 
 // ─── Exports ──────────────────────────────────────────────────────────────
 module.exports = {
+  STABLE_RUN_MS:  STABLE_RUN_MS,
   startFanout:    startFanout,
   stopFanout:     stopFanout,
   stopAllFanouts: stopAllFanouts,
