@@ -111,10 +111,7 @@ export function completeStripeTipFromUrl(currentUser) {
   if (!id || !/^cs_(test|live)_[A-Za-z0-9]+$/.test(id)) return Promise.resolve(null);
   var pending = null;
   try { pending = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (e) {}
-  var alertOpts = {};
-  if (pending && pending.id === id && pending.alert) {
-    ['animation_type', 'alert_sound', 'alert_color'].forEach(function (k) { if (typeof pending.alert[k] === 'string') alertOpts[k] = pending.alert[k]; });
-  }
+  var alertOpts = pending && pending.id === id ? alertOptsFrom(pending) : {};
 
   var check = function (tries) {
     return fetch('/api/tips/checkout/' + encodeURIComponent(id)).then(json, reachable).then(function (s) {
@@ -131,57 +128,97 @@ export function completeStripeTipFromUrl(currentUser) {
   return check(6).then(function (s) {
     stripParams();
     try { localStorage.removeItem(PENDING_KEY); } catch (e) {}
-    if (!currentUser || currentUser.id !== s.senderId) return Object.assign({ recorded: false }, s);
-    if (s.kind === 'subscription') {
-      return base44.entities.ViewerSubscription.filter({ stripe_checkout_session_id: s.id }).then(function (rows) {
-        if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
-        return base44.entities.ViewerSubscription.create({
-          viewer_id: currentUser.id,
-          creator_id: s.creatorId,
-          tier: s.tier || 'bronze',
-          tier_id: s.tierId || '',
-          price_usd: s.amountCents / 100,
-          stripe_checkout_session_id: s.id,
-          stripe_subscription_id: s.subscriptionId || '',
-          status: 'active',
-          started_at: new Date().toISOString(),
-          expires_at: new Date(Date.now() + 31 * 86400000).toISOString(),
-        }).then(function () { return Object.assign({ recorded: true }, s); });
-      });
-    }
-    if (s.kind === 'ppv') return recordPpv(currentUser, s);
-    if (s.kind === 'virtual_good' && s.itemId) return recordStoreItem(currentUser, s);
-    return base44.entities.Transaction.filter({ stripe_session_id: s.id }).then(function (rows) {
-      if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
-      var amount = s.amountCents / 100;
-      return Promise.all([
-        base44.entities.Transaction.create({
-          sender_id: currentUser.id,
-          sender_name: s.senderName || currentUser.full_name || 'Viewer',
-          recipient_id: s.creatorId,
-          room_id: s.roomId,
-          amount: amount,
-          creator_payout: s.creatorCents / 100,
-          platform_cut: s.platformCents / 100,
-          payment_method: 'card',
-          transaction_type: 'direct_support',
-          status: 'completed',
-          stripe_session_id: s.id,
-          processed_at: new Date().toISOString(),
-        }),
-        base44.entities.TipAlert.create(Object.assign({
-          creator_id: s.creatorId,
-          room_id: s.roomId,
-          sender_id: currentUser.id,
-          sender_name: s.senderName || currentUser.full_name || 'Viewer',
-          amount_usd: amount,
-          message: s.message ? (s.kind === 'tip' ? s.message : s.label + ': ' + s.message) : (s.kind === 'tip' ? '' : s.label),
-          animation_type: amount >= 50 ? 'fireworks' : amount >= 10 ? 'confetti' : 'slide_in',
-          is_displayed: false,
-        }, alertOpts)),
-      ]).then(function () { return Object.assign({ recorded: true }, s); });
-    });
+    return recordPaid(currentUser, s, alertOpts);
   }, function (err) { stripParams(); throw err; });
+}
+
+function alertOptsFrom(pending) {
+  var out = {};
+  if (pending && pending.alert) {
+    ['animation_type', 'alert_sound', 'alert_color'].forEach(function (k) { if (typeof pending.alert[k] === 'string') out[k] = pending.alert[k]; });
+  }
+  return out;
+}
+
+var RECOVER_MS = 24 * 3600 * 1000;   // Stripe Checkout sessions expire after 24 h
+
+/*
+ * A fan who pays and closes the tab before Stripe sends them back never
+ * reaches completeStripeTipFromUrl, so the payment went to the creator but
+ * the app has no record of it. On the next visit this checks the checkout
+ * saved before leaving, once and quietly, and records it if Stripe has it as
+ * paid. Unpaid or unknown: nothing is shown. Resolves to the recorded payment
+ * (recovered: true) or null.
+ */
+export function recoverPendingPayment(currentUser) {
+  if (!currentUser || !currentUser.id) return Promise.resolve(null);
+  try { if (/[?&](tip_session|tip)=/.test(window.location.search)) return Promise.resolve(null); } catch (e) { return Promise.resolve(null); }
+  var pending = null;
+  try { pending = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (e) {}
+  if (!pending || typeof pending.id !== 'string' || !/^cs_(test|live)_[A-Za-z0-9]+$/.test(pending.id)) return Promise.resolve(null);
+  var forget = function () { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} };
+  if (!(Date.now() - Number(pending.at) < RECOVER_MS)) { forget(); return Promise.resolve(null); }
+  return fetch('/api/tips/checkout/' + encodeURIComponent(pending.id)).then(json).then(function (s) {
+    if (!s.paid) return null;                         // not paid (yet): try again next visit
+    if (s.senderId !== currentUser.id) return null;   // another account's payment on this device
+    forget();
+    return recordPaid(currentUser, s, alertOptsFrom(pending)).then(function (r) {
+      return r && (r.recorded || r.duplicate) ? Object.assign({ recovered: true }, r) : r;
+    });
+  }).catch(function () { return null; });
+}
+
+function recordPaid(currentUser, s, alertOpts) {
+  if (!currentUser || currentUser.id !== s.senderId) return Object.assign({ recorded: false }, s);
+  if (s.kind === 'subscription') {
+    return base44.entities.ViewerSubscription.filter({ stripe_checkout_session_id: s.id }).then(function (rows) {
+      if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
+      return base44.entities.ViewerSubscription.create({
+        viewer_id: currentUser.id,
+        creator_id: s.creatorId,
+        tier: s.tier || 'bronze',
+        tier_id: s.tierId || '',
+        price_usd: s.amountCents / 100,
+        stripe_checkout_session_id: s.id,
+        stripe_subscription_id: s.subscriptionId || '',
+        status: 'active',
+        started_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 31 * 86400000).toISOString(),
+      }).then(function () { return Object.assign({ recorded: true }, s); });
+    });
+  }
+  if (s.kind === 'ppv') return recordPpv(currentUser, s);
+  if (s.kind === 'virtual_good' && s.itemId) return recordStoreItem(currentUser, s);
+  return base44.entities.Transaction.filter({ stripe_session_id: s.id }).then(function (rows) {
+    if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
+    var amount = s.amountCents / 100;
+    return Promise.all([
+      base44.entities.Transaction.create({
+        sender_id: currentUser.id,
+        sender_name: s.senderName || currentUser.full_name || 'Viewer',
+        recipient_id: s.creatorId,
+        room_id: s.roomId,
+        amount: amount,
+        creator_payout: s.creatorCents / 100,
+        platform_cut: s.platformCents / 100,
+        payment_method: 'card',
+        transaction_type: 'direct_support',
+        status: 'completed',
+        stripe_session_id: s.id,
+        processed_at: new Date().toISOString(),
+      }),
+      base44.entities.TipAlert.create(Object.assign({
+        creator_id: s.creatorId,
+        room_id: s.roomId,
+        sender_id: currentUser.id,
+        sender_name: s.senderName || currentUser.full_name || 'Viewer',
+        amount_usd: amount,
+        message: s.message ? (s.kind === 'tip' ? s.message : s.label + ': ' + s.message) : (s.kind === 'tip' ? '' : s.label),
+        animation_type: amount >= 50 ? 'fireworks' : amount >= 10 ? 'confetti' : 'slide_in',
+        is_displayed: false,
+      }, alertOpts)),
+    ]).then(function () { return Object.assign({ recorded: true }, s); });
+  });
 }
 
 /*

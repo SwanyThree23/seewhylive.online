@@ -6,7 +6,7 @@ import { createPageUrl } from './utils';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { completeStripeTipFromUrl } from '@/lib/stripeTip';
+import { completeStripeTipFromUrl, recoverPendingPayment } from '@/lib/stripeTip';
 import ThankYouSheet from '@/components/monetization/ThankYouSheet';
 import {
   Home, Radio, Search as SearchIcon,
@@ -198,8 +198,17 @@ export default function Layout({ children, currentPageName }) {
   var closeThanks = React.useCallback(function() { setThanks(null); }, []);
   useEffect(function() {
     if (tipDoneRef.current || !user) return;
-    if (!/[?&](tip_session|tip)=/.test(window.location.search)) return;
     tipDoneRef.current = true;
+    if (!/[?&](tip_session|tip)=/.test(window.location.search)) {
+      // Paid, then closed the tab before Stripe sent them back: record it now.
+      recoverPendingPayment(user).then(function(r) {
+        if (!r || !r.recorded) return;
+        setThanks(r);
+        tipQc.invalidateQueries({ queryKey: ['tip-alerts'] });
+        tipQc.invalidateQueries({ queryKey: ['userInventory'] });
+      });
+      return;
+    }
     completeStripeTipFromUrl(user).then(function(r) {
       if (!r) return;
       if (r.cancelled) { toast.info('Payment cancelled, nothing was charged.'); return; }
