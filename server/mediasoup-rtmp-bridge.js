@@ -37,6 +37,9 @@ var bridges = new Map();
 var SAFE_ROOM_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var BRIDGE_ANNOUNCED_IP = process.env.MEDIASOUP_ANNOUNCED_IP || '127.0.0.1';
 var MAX_RESTARTS = 3;
+// A bridge that ran this long was healthy: its next crash starts a fresh
+// restart budget. Quicker crashes count against the budget across restarts.
+var STABLE_RUN_MS = 60000;
 
 // ─── SDP construction ────────────────────────────────────────────────────
 // FFmpeg needs a static SDP file (protocol_whitelist file,rtp,udp) describing
@@ -146,7 +149,7 @@ async function _plainConsumer(router, producerId, ffmpegPort) {
   }
 }
 
-async function startBridge(roomId, producerIds) {
+async function startBridge(roomId, producerIds, _restartCount) {
   if (!SAFE_ROOM_RE.test(roomId)) {
     throw new Error('startBridge: invalid roomId');
   }
@@ -236,26 +239,34 @@ async function startBridge(roomId, producerIds) {
       videoConsumer: videoConsumer,
       ffmpegProcess: ffmpegProcess,
       sdpPath: sdpPath,
-      restartCount: 0,
+      restartCount: _restartCount || 0,
+      startedAt: Date.now(),
       producerIds: producerIds,
       ports: ports
     };
 
     ffmpegProcess.on('exit', function(code, signal) {
       logger.warn('[bridge] ffmpeg exited', { roomId: roomId, code: code, signal: signal });
-      var current = bridges.get(roomId);
-      if (!current || current.ffmpegProcess !== ffmpegProcess) return; // already replaced/stopped
-      if (current.restartCount < MAX_RESTARTS) {
-        current.restartCount += 1;
+      if (bridges.get(roomId) !== bridge) return; // already replaced/stopped
+      if (Date.now() - bridge.startedAt >= STABLE_RUN_MS) bridge.restartCount = 0;
+      if (bridge.restartCount < MAX_RESTARTS) {
+        var next = bridge.restartCount + 1;
         setTimeout(function() {
+          // Ended (stopBridge) or re-pointed at new producers (refreshBridge)
+          // meanwhile: this restart is stale. Restarting anyway would tear
+          // down the new bridge, or re-create the router of an ended room.
+          if (bridges.get(roomId) !== bridge) return;
           stopBridge(roomId).finally(function() {
-            startBridge(roomId, producerIds).catch(function(err) {
+            if (bridges.has(roomId)) return;
+            startBridge(roomId, producerIds, next).catch(function(err) {
               logger.error('[bridge] restart failed', { roomId: roomId, err: err.message });
             });
           });
-        }, 2000 * current.restartCount);
+        }, 2000 * next);
       } else {
+        logger.error('[bridge] giving up after ' + MAX_RESTARTS + ' quick restarts', { roomId: roomId });
         bridges.delete(roomId);
+        _cleanupBridgeResources(bridge);
       }
     });
 
@@ -300,7 +311,10 @@ function stopBridge(roomId) {
     bridges.delete(roomId);
 
     try {
-      if (bridge.ffmpegProcess && !bridge.ffmpegProcess.killed) {
+      var _fp = bridge.ffmpegProcess;
+      // Already exited (a crash we are restarting from): no 'exit' will come.
+      var _running = _fp && !_fp.killed && _fp.exitCode === null && !_fp.signalCode;
+      if (_running) {
         bridge.ffmpegProcess.once('exit', function() {
           _cleanupBridgeResources(bridge);
           resolve();
