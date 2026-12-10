@@ -243,8 +243,14 @@ class SeeWhyRTC {
           { rid: 'r2', maxBitrate: topBitrate,                    scaleResolutionDownBy: 1 },
         ];
       }
+      // stopTracks: false — closing this producer (republish, reconnect,
+      // destroy) must not stop the camera/mic: the component that captured
+      // the stream owns it, stops it itself, and republishes it after a
+      // reconnect. With the default (true) every reconnect handed it ended
+      // tracks ("track ended") and the person stayed off air.
       var videoProducer = await this.sendTransport.produce({
         track: videoTrack,
+        stopTracks: false,
         encodings: _encodings,
         codecOptions: { videoGoogleStartBitrate: 1000 },
         appData: { source: isScreenTrack ? 'screen' : 'camera' }
@@ -262,6 +268,7 @@ class SeeWhyRTC {
       }
       var audioProducer = await this.sendTransport.produce({
         track: audioTrack,
+        stopTracks: false,
         codecOptions: { opusStereo: false, opusDtx: true, opusFec: true, opusMaxPlaybackRate: 48000, opusMaxAverageBitrate: 48000 },
         appData: { type: 'microphone' }
       });

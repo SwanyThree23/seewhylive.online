@@ -864,6 +864,16 @@ var roomTimerState      = new Map();  // roomId → { seconds, startTs } when co
 var roomRaisedHands     = new Map();  // roomId → Map<guestId, { username, ts }> for raised hands
 var stageQueue = require('./lib/stageQueue');
 var hostControls = require('./lib/hostControls');
+// Seats held for on-stage people whose connection dropped (lib/reconnectGrace.js).
+var reconnectGrace = require('./lib/reconnectGrace').create({
+  graceMs: parseInt(process.env.RECONNECT_GRACE_MS, 10) || 30000,
+  onExpire: function(roomId, room, userId) {
+    logger.info('[reconnect] seat released after grace', { roomId: roomId, userId: userId });
+    if (rooms.get(roomId) !== room) return;
+    emitRoster(roomId, room);
+    _dropRoomIfEmpty(roomId, room);
+  }
+});
 var backstage = require('./lib/backstage');
 var liveCards = require('./lib/liveCards');
 var netStats     = require('./lib/netStats');
@@ -1430,6 +1440,11 @@ function buildGuestList(room) {
     } else {
       _seen.set(g.guestId, { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1, hostMuted: !!(room.hostMuted && room.hostMuted.has(g.guestId)), backstage: backstage.isBackstage(room, g.guestId) });
     }
+  });
+  // Dropped connections inside the reconnect grace keep their tile.
+  reconnectGrace.list(room).forEach(function(r) {
+    if (_seen.has(r.userId)) return;
+    _seen.set(r.userId, { guestId: r.userId, username: r.username, role: r.role, deviceCount: 0, reconnecting: true, reconnectUntil: r.until, hostMuted: !!(room.hostMuted && room.hostMuted.has(r.userId)), backstage: backstage.isBackstage(room, r.userId) });
   });
   if (room.whipFeeds) {
     room.whipFeeds.forEach(function(f) {
@@ -3797,11 +3812,7 @@ var whip = require('./lib/whip').create({
     if (room.whipFeeds) room.whipFeeds.delete(feed.feedId);
     emitRoster(roomId, room);
     if (room.isLive) refreshBridge(roomId);
-    if (room.viewers.size === 0 && room.guests.size === 0 && !(room.whipFeeds && room.whipFeeds.size)) {
-      iso.stop(roomId);
-      mediasoup.cleanupRoom(roomId);
-      rooms.delete(roomId);
-    }
+    _dropRoomIfEmpty(roomId, room);
   }
 });
 app.use('/api', whip.router);
@@ -4252,6 +4263,9 @@ io.on('connection', function(socket) {
     socket.data.role     = role;
 
     var room = getRoom(roomId);
+    // Back within the reconnect grace: the held seat is theirs again (the
+    // roster emitted below drops the "reconnecting" flag).
+    if (guestId && reconnectGrace.take(room, guestId)) logger.info('[reconnect] back in time', { roomId: roomId, userId: guestId });
     room.presence.set(socket.id, Date.now());
     presence.update(roomId, socket.id, { userId: guestId || socket.id, name: username, role: role }, null, Date.now());
     scheduleRoster(roomId);
@@ -5032,7 +5046,11 @@ io.on('connection', function(socket) {
     if (!roomId || !stageQueue.isUserId(guestId)) return;
     var room = rooms.get(roomId);
     // Off stage for real: back to viewer, camera and mic closed.
-    if (room) { backstage.forget(room, guestId); stageQueue.demote(_stageCtx, roomId, room, guestId); }
+    if (room) {
+      backstage.forget(room, guestId);
+      if (reconnectGrace.take(room, guestId)) emitRoster(roomId, room); // removed while reconnecting
+      stageQueue.demote(_stageCtx, roomId, room, guestId);
+    }
     guestFanout.stop(roomId, guestId, null, 'removed from stage');
     io.to(roomId).emit('stage-remove', { guestId: guestId });
   });
@@ -5220,6 +5238,7 @@ io.on('connection', function(socket) {
       if (room.stageApproved) room.stageApproved.delete(guestId);
       hostControls.forget(room, guestId);
       backstage.forget(room, guestId);
+      if (reconnectGrace.take(room, guestId)) emitRoster(roomId, room); // kicked while reconnecting
       // Remove all sockets for this user (handles multi-device)
       var _kickSids = [];
       room.guests.forEach(function(g, sid) {
@@ -8431,6 +8450,7 @@ io.on('connection', function(socket) {
       logger.error('[end-broadcast] stopFanout error: ' + err.message);
     }
     guestFanout.stopRoom(roomId, 'broadcast ended');
+    reconnectGrace.forget(room); // the show is over: no seats to hold
 
     bridge.stopBridge(roomId).catch(function(err) {
       logger.error('[end-broadcast] stopBridge error: ' + err.message);
@@ -8970,11 +8990,18 @@ io.on('connection', function(socket) {
     if (!room) return;
 
     var wasViewer = room.viewers.has(socket.id);
+    var _dcSeat = room.guests.get(socket.id);
     room.viewers.delete(socket.id);
     room.guests.delete(socket.id);
 
     var _dcUserId = socket.data.userId;
     var _isLastDevice = removeUserSocket(room, _dcUserId, socket.id);
+    // On stage and the connection dropped (not a deliberate leave): hold the
+    // seat for the reconnect grace so the client can slip back in.
+    if (_isLastDevice && _dcSeat && _dcSeat.guestId && reconnectGrace_isAbrupt(reason)) {
+      reconnectGrace.hold(roomId, room, _dcSeat.guestId, { username: _dcSeat.username, role: _dcSeat.role });
+      logger.info('[reconnect] holding seat', { roomId: roomId, userId: _dcSeat.guestId, role: _dcSeat.role, reason: reason });
+    }
     if (_isLastDevice && _dcUserId) guestFanout.stop(roomId, String(_dcUserId), null, 'left the room');
     costreamThrottle.delete(socket.id);
 
@@ -9110,16 +9137,22 @@ io.on('connection', function(socket) {
 
     // Remove empty rooms and free mediasoup router so it doesn't leak when
     // a room ends without an explicit end-broadcast (e.g. host just disconnects).
-    if (room.viewers.size === 0 && room.guests.size === 0 && !(room.whipFeeds && room.whipFeeds.size)) {
-      iso.stop(roomId);
-      mediasoup.cleanupRoom(roomId);
-      rooms.delete(roomId);
-      stageRooms.delete(roomId);
-      viewerAlertSnapshot.delete(roomId);
-    }
+    // A seat held for a dropped connection keeps the room until the grace ends.
+    _dropRoomIfEmpty(roomId, room);
 
   });
 });
+
+function reconnectGrace_isAbrupt(reason) { return require('./lib/reconnectGrace').isAbrupt(reason); }
+function _dropRoomIfEmpty(roomId, room) {
+  if (room.viewers.size || room.guests.size || (room.whipFeeds && room.whipFeeds.size) || reconnectGrace.any(room)) return false;
+  iso.stop(roomId);
+  mediasoup.cleanupRoom(roomId);
+  rooms.delete(roomId);
+  stageRooms.delete(roomId);
+  viewerAlertSnapshot.delete(roomId);
+  return true;
+}
 
 // ─── RTMP event forwarding ─────────────────────────────────────────────────
 rtmp.on('fanout-failed', function(data) {

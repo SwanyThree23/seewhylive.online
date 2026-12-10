@@ -638,6 +638,15 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
           </div>
         )}
 
+        {/* Someone else's connection dropped: the server holds their seat
+            while their app reconnects (roster flag 'reconnecting'). */}
+        {!isOwnCell && guest && guest.reconnecting && (
+          <div data-testid="reconnecting-tile" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, background: 'rgba(14,12,9,.72)', zIndex: 9, pointerEvents: 'none' }}>
+            <div style={{ fontSize: 18, animation: 'spin 1.2s linear infinite' }}>⟳</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#F0A500', letterSpacing: 1 }}>RECONNECTING…</div>
+          </div>
+        )}
+
         {/* Auto quality degradation indicator — own cell only */}
         {isOwnCell && autoQuality !== 'high' && (
           <div style={{ position: 'absolute', bottom: 38, left: '50%', transform: 'translateX(-50%)', background: 'rgba(240,165,0,.85)', borderRadius: 999, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#0E0C09', whiteSpace: 'nowrap', zIndex: 8 }}>
