@@ -33,7 +33,11 @@ stub('db', {
 });
 // The real logger writes to /var/log/seewhy, which CI cannot create.
 stub('lib/logger', { info: function() {}, warn: function() {}, error: function() {}, debug: function() {} });
-var auth = function(req, res, next) { req.user = { id: 'u1', role: 'user' }; next(); };
+// These legacy routes are admin-only now; the test signs in as an admin.
+var auth = function(req, res, next) { req.user = { id: 'u1', role: req.get('x-role') || 'admin' }; next(); };
+auth.requireRole = function(role) {
+  return function(req, res, next) { return req.user.role === role ? next() : res.status(403).json({ error: 'requires role: ' + role }); };
+};
 stub('middleware/auth', auth);
 
 var spawned = [];
@@ -144,4 +148,13 @@ test('fan-out: an FFmpeg that cannot start is a 500, never "live"', async functi
 test('fan-out: FFmpeg runs quiet (warnings only)', function() {
   var args = spawned[0].args;
   assert.deepEqual(args.slice(0, 3), ['-hide_banner', '-loglevel', 'warning']);
+});
+
+test('fan-out: the legacy /api/rtmp routes are admin-only', async function() {
+  var r = await fetch(base + '/start-stream', { method: 'POST', headers: { 'content-type': 'application/json', 'x-role': 'host' },
+    body: JSON.stringify({ destinationId: 'd1', streamId: 'someone-elses-room' }) });
+  assert.equal(r.status, 403);
+  var k = await fetch(base + '/encrypt-key', { method: 'POST', headers: { 'content-type': 'application/json', 'x-role': 'host' },
+    body: JSON.stringify({ streamKey: 'x' }) });
+  assert.equal(k.status, 403);
 });

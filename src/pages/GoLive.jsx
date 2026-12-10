@@ -861,32 +861,37 @@ function GoLiveInner() {
             .then(function(d) { return Array.isArray(d) ? d : (d && d.destinations ? d.destinations : []); })
             .catch(function() { return []; });
           if (dests && dests.length > 0) {
-            var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+            // (No inner `var API_BASE` here: it hoisted over the module one and
+            // left the destinations request above going to "undefined/...".)
             var r = await fetch(API_BASE + '/fanout-start', {
               method:  'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
               body:    JSON.stringify({
                 stream_id:    party.id,
                 guest_id:     user.id,
                 room_id:      party.id,
-                // Vault keys looked up server-side via guest_id + dest_id —
-                // the frontend never holds or transmits plaintext stream keys.
-                destinations: dests.map(function(d) { return {
+                // Keys are looked up server-side from dest_id (saved destination,
+                // then Vault): the frontend never holds plaintext stream keys.
+                destinations: dests.filter(function(d) { return d.is_enabled !== false; }).map(function(d) { return {
                   dest_id:  d.id,
-                  url:      d.server_url,
+                  url:      d.rtmp_url || d.server_url,
                   platform: d.platform,
                   label:    d.label || d.platform || 'custom',
                   enabled:  true,
                 }; }),
               }),
             });
-            var json = await r.json();
+            var json = await r.json().catch(function() { return {}; });
             if (json.ok) {
               toast.success('Fanout live — ' + json.destinations + ' platform' + (json.destinations !== 1 ? 's' : ''));
+            } else {
+              // Going live still works; say why the platforms won't get it.
+              toast.error('Your other platforms didn\'t start: ' + (json.error || ('error ' + r.status)) + '. You\'re still live here.', { duration: 10000 });
             }
           }
         } catch {
           // Fanout is best-effort; never block the stream itself
+          toast.error('Your other platforms didn\'t start (couldn\'t reach the server). You\'re still live here.', { duration: 10000 });
         }
       }
 
@@ -901,9 +906,15 @@ function GoLiveInner() {
   useEffect(function() {
     if (!partyId) return;
     var stopFanout = function() {
-      var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
-      var blob = new Blob([JSON.stringify({ stream_id: partyId })], { type: 'application/json' });
-      if (navigator.sendBeacon) navigator.sendBeacon(API_BASE + '/fanout-stop', blob);
+      // keepalive fetch, not sendBeacon: /fanout-stop needs the Authorization
+      // header, which a beacon cannot send (it got a 401 every time).
+      try {
+        fetch(API_BASE + '/fanout-stop', {
+          method: 'POST', keepalive: true,
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+          body: JSON.stringify({ stream_id: partyId }),
+        }).catch(function() {});
+      } catch { /* page is going away */ }
     };
     window.addEventListener('beforeunload', stopFanout);
     return function() { window.removeEventListener('beforeunload', stopFanout); };

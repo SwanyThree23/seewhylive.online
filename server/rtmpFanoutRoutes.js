@@ -35,29 +35,17 @@ var RTMP_INGEST_BASE = process.env.RTMP_INGEST_BASE || 'rtmp://seewhylive.online
 
 var activeProcesses = new Map();
 
-function encryptKey(plainKey) {
-  var iv = crypto.randomBytes(12);
-  var keyBuf = Buffer.from(ENCRYPTION_KEY.slice(0, 32));
-  var cipher = crypto.createCipheriv('aes-256-gcm', keyBuf, iv);
-  var encrypted = Buffer.concat([cipher.update(plainKey, 'utf8'), cipher.final()]);
-  var authTag = cipher.getAuthTag();
-  return iv.toString('hex') + ':' + authTag.toString('hex') + ':' + encrypted.toString('hex');
-}
+// Shared with /api/fanout-start, which reads these keys back for Go Live.
+var encryptKey = require('./lib/destinationKeys').encryptKey;
+var decryptKey = require('./lib/destinationKeys').decryptKey;
 
-function decryptKey(stored) {
-  var parts = stored.split(':');
-  if (parts.length !== 3) throw new Error('decryptKey: unexpected stored format');
-  var iv = Buffer.from(parts[0], 'hex');
-  var authTag = Buffer.from(parts[1], 'hex');
-  var ciphertext = Buffer.from(parts[2], 'hex');
-  var keyBuf = Buffer.from(ENCRYPTION_KEY.slice(0, 32));
-  var decipher = crypto.createDecipheriv('aes-256-gcm', keyBuf, iv);
-  decipher.setAuthTag(authTag);
-  var decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
-  return decrypted.toString('utf8');
-}
+// No app calls these five routes (Go Live uses /api/fanout-start; the
+// Multistream page uses /destinations). /start-stream reads any streamId's
+// ingest, so a signed-in user could restream another creator's room: kept
+// for operators only.
+var adminOnly = requireAuth.requireRole('admin');
 
-router.post('/encrypt-key', requireAuth, function (req, res) {
+router.post('/encrypt-key', requireAuth, adminOnly, function (req, res) {
   var streamKey = (req.body || {}).streamKey;
   if (!streamKey) return res.status(400).json({ error: 'streamKey is required' });
   if (typeof streamKey !== 'string' || streamKey.length > 500) {
@@ -73,7 +61,7 @@ router.post('/encrypt-key', requireAuth, function (req, res) {
 
 var PLATFORM_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 var LABEL_RE = /^[^<>"]{1,80}$/;
-router.post('/add-destination', requireAuth, async function (req, res) {
+router.post('/add-destination', requireAuth, adminOnly, async function (req, res) {
   var body = req.body || {};
   if (!body.streamKey || !body.streamUrl) return res.status(400).json({ error: 'streamUrl and streamKey are required' });
   if (!isValidRtmpUrl(body.streamUrl)) return res.status(400).json({ error: 'streamUrl must start with rtmp:// or rtmps://' });
@@ -86,7 +74,7 @@ router.post('/add-destination', requireAuth, async function (req, res) {
   try {
     var encryptedKey = encryptKey(safeStreamKey);
     var result = await db.query(
-      'INSERT INTO stream_destinations (platform, label, rtmp_url, stream_key_encrypted, status, is_enabled, user_id) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',
+      'INSERT INTO stream_destinations (platform, label, rtmp_url, stream_key_encrypted, status, is_enabled, user_id) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, platform, label, rtmp_url, status, is_enabled, created_at',
       [safePlatform, safeLabel, body.streamUrl, encryptedKey, 'disconnected', true, req.user.id]
     );
     res.json({ success: true, destination: result.rows[0] });
@@ -96,7 +84,7 @@ router.post('/add-destination', requireAuth, async function (req, res) {
   }
 });
 
-router.post('/start-stream', requireAuth, async function (req, res) {
+router.post('/start-stream', requireAuth, adminOnly, async function (req, res) {
   var body = req.body || {};
   var destinationId = body.destinationId;
   var streamId = body.streamId;
@@ -149,7 +137,7 @@ router.post('/start-stream', requireAuth, async function (req, res) {
   }
 });
 
-router.post('/stop-stream', requireAuth, async function (req, res) {
+router.post('/stop-stream', requireAuth, adminOnly, async function (req, res) {
   var destinationId = (req.body || {}).destinationId;
   var entry = activeProcesses.get(destinationId);
   if (!entry) return res.json({ success: true, message: 'no active process for this destination' });
@@ -167,7 +155,7 @@ router.post('/stop-stream', requireAuth, async function (req, res) {
   }
 });
 
-router.get('/status/:destinationId', requireAuth, function (req, res) {
+router.get('/status/:destinationId', requireAuth, adminOnly, function (req, res) {
   var entry = activeProcesses.get(req.params.destinationId);
   if (!entry) return res.json({ live: false });
   if (!entry.destination || (String(entry.destination.user_id) !== String(req.user.id) && req.user.role !== 'admin')) {

@@ -14,6 +14,7 @@ var multer = require('multer');
 var requireAuth = require('./middleware/auth');
 var db = require('./db');
 var ingestAuth = require('./lib/ingestAuth');
+var destinationKeys = require('./lib/destinationKeys');
 var { rateLimit } = require('express-rate-limit');
 
 // ─── Revenue split constants (immutable) ──────────────────────────────────────
@@ -1960,9 +1961,22 @@ router.post('/fanout-start', requireAuth, fanoutStartRateLimit, async function(r
     var guestId  = req.user.id;
     var rtmpHost  = process.env.RTMP_INGEST_HOST || 'localhost';
     var rtmpPort  = process.env.RTMP_INGEST_PORT || '1935';
-    var rawPathSeg = b.room_id || b.stream_key || 'stream';
-    if (!/^[\w.\-]{1,128}$/.test(rawPathSeg)) {
-      return res.status(400).json({ ok: false, error: 'invalid room_id/stream_key' });
+    var rawPathSeg = b.room_id || b.stream_key || '';
+    if (!b.ingest_url) {
+      if (!/^[\w.\-]{1,128}$/.test(rawPathSeg)) {
+        return res.status(400).json({ ok: false, error: 'room_id is required' });
+      }
+      // Only your own feed: a room you host (claimed on first use, as on
+      // join-room) or your own ingest key. Otherwise anyone could restream
+      // another creator's room from the local ingest, no token needed.
+      var _locals = req.app.locals || {};
+      var _isAdmin = req.user.role === 'admin';
+      var _owns = b.room_id
+        ? (typeof _locals.claimRoomHost === 'function' && _locals.claimRoomHost(String(b.room_id), req.user.id))
+        : (typeof _locals.ingestKeyOwner === 'function' && _locals.ingestKeyOwner(b.stream_key) === req.user.id);
+      if (!_owns && !_isAdmin) {
+        return res.status(403).json({ ok: false, error: 'You can only multistream your own stream' });
+      }
     }
     var ingestUrl = b.ingest_url || ('rtmp://' + rtmpHost + ':' + rtmpPort + '/live/' + rawPathSeg);
     if (b.ingest_url) {
@@ -1974,6 +1988,13 @@ router.post('/fanout-start', requireAuth, fanoutStartRateLimit, async function(r
       var PRIV = /^(localhost$|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|0\.0\.0\.0|169\.254\.|::1$|::ffff:|fc00:|fd[0-9a-f]{2}:|fe80:|2002:7f|100\.(6[4-9]|[7-9]\d|1[0-2]\d)\.|^\d+$|^0x)/i;
       if (!parsedIngest.hostname || PRIV.test(parsedIngest.hostname)) {
         return res.status(400).json({ ok: false, error: 'ingest_url hostname not allowed' });
+      }
+      // Our own ingest goes through room_id (ownership-checked), never ingest_url.
+      var _ownHosts = [rtmpHost, 'seewhylive.online'].concat(String(process.env.RTMP_PUBLIC_HOSTS || '').split(',')).filter(Boolean)
+        .map(function(h) { return String(h).toLowerCase(); });
+      var _ih = parsedIngest.hostname.toLowerCase();
+      if (_ownHosts.some(function(h) { return _ih === h || _ih.endsWith('.' + h); })) {
+        return res.status(400).json({ ok: false, error: 'use room_id for SeeWhy streams' });
       }
       // Resolve hostname to guard against DNS rebinding (FFmpeg re-resolves on connect)
       var _dnsLookup;
@@ -2018,10 +2039,20 @@ router.post('/fanout-start', requireAuth, fanoutStartRateLimit, async function(r
       activeFanouts[streamId] = { ownerId: req.user.id };
     }
 
-    // Resolve stream keys: Vault Pro first, fall back to body key
+    // Resolve stream keys: the caller's saved destination (Multistream page)
+    // first — its stored URL and on/off switch win over the request — then
+    // Vault Pro, then a key in the body.
     var resolvedDests = [];
     for (var i = 0; i < destinations.length; i++) {
       var d = destinations[i];
+      var saved = null;
+      if (d && d.dest_id) {
+        try { saved = await destinationKeys.resolve(db, req.user.id, d.dest_id); } catch (_) { saved = null; }
+      }
+      if (saved) {
+        if (!saved.enabled) continue;
+        d = { url: saved.url, enabled: true, key: saved.key, label: d.label || saved.label, dest_id: null };
+      }
       if (!d.url || !d.enabled) continue;
       var resolvedKey = d.key || '';
       if (vault && d.dest_id && guestId) {
@@ -2047,7 +2078,7 @@ router.post('/fanout-start', requireAuth, fanoutStartRateLimit, async function(r
     if (resolvedDests.length === 0) {
       // Clean up the claim slot so the user's cap count is not inflated
       if (activeFanouts[streamId] && !activeFanouts[streamId].process) delete activeFanouts[streamId];
-      return res.json({ ok: false, error: 'No enabled destinations with resolvable keys' });
+      return res.json({ ok: false, error: 'none of your switched-on destinations has a stream key saved (add one on the Multistream page)' });
     }
 
     spawnFanout(streamId, ingestUrl, resolvedDests, 0);
