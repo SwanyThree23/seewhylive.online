@@ -122,11 +122,19 @@ router.post('/start-stream', requireAuth, async function (req, res) {
     // Warnings and errors only (no per-frame progress), with the key redacted:
     // FFmpeg names the output URL, key included, when a connection fails.
     var ffmpegProcess = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'warning', '-i', inputUrl, '-c', 'copy', '-f', 'flv', outputUrl]);
+    if (!ffmpegProcess.pid) { // could not start (e.g. ffmpeg missing): say so, don't mark it live
+      activeProcesses.delete(destinationId);
+      return res.status(500).json({ error: 'could not start stream' });
+    }
 
     ffmpegProcess.stderr.pipe(redactKeys.stream([plainKey])).on('data', function (chunk) {
       logger.warn('[ffmpeg ' + destinationId + ']', chunk.toString().slice(0, 200));
     });
     ffmpegProcess.on('exit', function (code) {
+      // Stopped (stop-stream already set 'disconnected') or replaced by a
+      // newer start for this destination: neither entry nor status is ours.
+      var current = activeProcesses.get(destinationId);
+      if (!current || current.process !== ffmpegProcess) return;
       activeProcesses.delete(destinationId);
       db.query('UPDATE stream_destinations SET status = $1 WHERE id = $2', [code === 0 ? 'disconnected' : 'error', destinationId]).catch(function () {});
     });

@@ -19,6 +19,7 @@ var path = require('path');
 
 var live = new Map(); // pid -> ChildProcess
 var installed = false;
+var log = null; // set by install()
 
 function pidDir() {
   return process.env.CHILD_PID_DIR || path.join(os.tmpdir(), 'seewhy-children');
@@ -57,7 +58,19 @@ function track(child) {
 }
 
 function spawn(cmd, args, opts) {
-  return track(childProcess.spawn(cmd, args, opts));
+  var child = childProcess.spawn(cmd, args, opts);
+  // A ChildProcess 'error' with no listener throws, and takes the server down
+  // (e.g. ffmpeg missing: ENOENT). And when the start itself fails, Node fires
+  // 'error' and 'close' but never 'exit', which every caller waits on to
+  // restart or clean up, so a failed start is reported as an exit too.
+  child.on('error', function(err) {
+    if (log) log.error('[childReaper] ' + cmd + ': ' + err.message);
+    if (!child.pid && !child._reaperExited) {
+      child._reaperExited = true;
+      child.emit('exit', typeof err.errno === 'number' ? err.errno : 1, null);
+    }
+  });
+  return track(child);
 }
 
 // Synchronous: safe inside process.on('exit').
@@ -97,6 +110,7 @@ function reapStale() {
 function install(logger) {
   if (installed) return;
   installed = true;
+  log = logger || null;
   process.on('exit', killAll);
   var n = reapStale();
   if (n && logger) logger.warn('[childReaper] killed ' + n + ' FFmpeg process(es) left by a previous run');
