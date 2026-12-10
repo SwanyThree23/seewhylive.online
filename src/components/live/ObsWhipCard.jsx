@@ -2,16 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Copy, Eye, EyeOff, CheckCircle2, AlertCircle, Monitor, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 
-// Same base the rest of the app's API calls use (see ControlRoom, GoLive).
-var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
-var API_ORIGIN = API_BASE.replace(/\/api$/, '');
-
-function getToken() {
-  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
-}
-function authHeaders() {
-  return { Authorization: 'Bearer ' + getToken() };
-}
+import { API_BASE, API_ORIGIN, authHeaders } from '@/lib/ingestApi';
 
 var fieldStyle = {
   width: '100%',

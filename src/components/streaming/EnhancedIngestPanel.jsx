@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { Radio, Copy, Eye, EyeOff, Lock, CheckCircle2, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Radio, Copy, Eye, EyeOff, Lock, CheckCircle2, AlertCircle, Waves } from 'lucide-react';
+import { fetchIngestCredentials, whepUrl } from '@/lib/ingestApi';
 
 var inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
 import { toast } from 'sonner';
@@ -22,19 +23,33 @@ var PLATFORM_PRESETS = [
 export default function EnhancedIngestPanel({ roomId, isHost }) {
   var [activeTab, setActiveTab] = useState('rtmp');
   var [rtmpUrl, setRtmpUrl] = useState('rtmp://ingest.seewhylive.online:1935/live');
-  var [rtmpKey, setRtmpKey] = useState('Loading…');
+  var [rtmpKey, setRtmpKey] = useState(null);   // null = loading, '' = unavailable
+  var [keyError, setKeyError] = useState('');
+  var [keyLoading, setKeyLoading] = useState(true);
 
-
-  useEffect(function() {
-    fetch('/api/ingest-credentials', { credentials: 'include' })
-      .then(function(r) { return r.json(); })
+  // The key endpoint is Bearer-authenticated — the session cookie alone gets a 401,
+  // which used to leave the field stuck on "Loading…" forever.
+  var loadIngestKey = useCallback(function() {
+    setKeyLoading(true);
+    fetchIngestCredentials()
       .then(function(d) {
         if (d && d.key) {
           setRtmpKey(d.key);
+          if (d.rtmp_url) setRtmpUrl(d.rtmp_url);
+          setKeyError('');
+        } else {
+          setRtmpKey('');
+          setKeyError('Could not load your stream key.');
         }
       })
-      .catch(function() {});
+      .catch(function() {
+        setRtmpKey('');
+        setKeyError('Could not reach the streaming server.');
+      })
+      .then(function() { setKeyLoading(false); });
   }, []);
+
+  useEffect(function() { loadIngestKey(); }, [loadIngestKey]);
   var [bitrate, setBitrate] = useState(3000);
   var [showKey, setShowKey] = useState(false);
   var [copied, setCopied] = useState(null);
@@ -113,7 +128,8 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
                       <input
                         type={showKey ? 'text' : 'password'}
                         readOnly
-                        value={rtmpKey}
+                        value={rtmpKey || ''}
+                        placeholder={keyLoading ? 'Loading…' : 'Key unavailable'}
                         style={{ ...inputStyle, fontFamily:'monospace', fontSize:12, height:32 }}
                       />
                     </div>
@@ -125,12 +141,51 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
                     </button>
                     <button
                       onClick={function() { copyToClipboard(rtmpKey, 'Stream Key'); }}
-                      className="w-8 h-8 rounded border border-[#ffb800]/30 flex items-center justify-center hover:bg-[#ffb800]/10"
+                      disabled={!rtmpKey}
+                      className="w-8 h-8 rounded border border-[#ffb800]/30 flex items-center justify-center hover:bg-[#ffb800]/10 disabled:opacity-30"
                     >
                       {copied === 'Stream Key' ? <CheckCircle2 className="w-4 h-4 text-[#00FF88]" /> : <Copy className="w-4 h-4 text-[#ffb800]" />}
                     </button>
                   </div>
+                  {keyError && (
+                    <div className="flex items-center gap-1.5 mt-1.5" style={{ color: '#FF6B81' }}>
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span className="text-[10px] flex-1">{keyError}</span>
+                      <button
+                        onClick={loadIngestKey}
+                        disabled={keyLoading}
+                        className="text-[10px] font-bold px-2 py-1 rounded border border-white/15 text-white/60"
+                      >
+                        {keyLoading ? 'Retrying…' : 'Retry'}
+                      </button>
+                    </div>
+                  )}
                 </div>
+
+                {/* WHEP playback endpoint — deterministic per room, so every host sees it */}
+                {roomId && (
+                  <div>
+                    <label className="text-[10px] text-white/60 mb-1 flex items-center gap-1">
+                      <Waves className="w-3 h-3 text-[#00F5FF]" /> Low-latency watch link (WHEP)
+                    </label>
+                    <div className="flex gap-1.5 items-center">
+                      <input
+                        readOnly
+                        value={whepUrl(roomId)}
+                        style={{ ...inputStyle, fontFamily:'monospace', fontSize:12, height:32, flex:1 }}
+                      />
+                      <button
+                        onClick={function() { copyToClipboard(whepUrl(roomId), 'WHEP link'); }}
+                        className="w-8 h-8 rounded border border-[#ffb800]/30 flex items-center justify-center hover:bg-[#ffb800]/10"
+                      >
+                        {copied === 'WHEP link' ? <CheckCircle2 className="w-4 h-4 text-[#00FF88]" /> : <Copy className="w-4 h-4 text-[#ffb800]" />}
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-white/40 mt-1">
+                      Outside players POST an SDP offer here for sub-second latency. Open rooms need no key; private, paid and subscriber-only rooms need an audience token.
+                    </p>
+                  </div>
+                )}
 
                 <div className="border border-green-600/30 rounded p-2 flex gap-2" style={{ background: 'rgba(0,255,136,0.15)' }}>
                   <CheckCircle2 className="w-4 h-4 text-[#00FF88] shrink-0 mt-0.5" />
