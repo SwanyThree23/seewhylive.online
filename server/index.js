@@ -2875,6 +2875,31 @@ app.locals.ingestKeyOwner = function(key) {
   var row = db.prepare('SELECT user_id FROM ingest_credentials WHERE stream_key = ?').get(String(key || ''));
   return row ? row.user_id : null;
 };
+// Personal RTMP channel (OBS: <channel_id>?key=<personal key>), see lib/personalIngest.js.
+var personalIngest = require('./lib/personalIngest').create({
+  db: db,
+  host: process.env.RTMP_PUBLIC_HOST || 'ingest.seewhylive.online',
+  port: process.env.RTMP_PUBLIC_PORT
+});
+app.locals.personalIngest = personalIngest;
+// Rotate a personal key and cut off anything still publishing with the old
+// one: WHIP sessions, and RTMP encoders on the channel, the user's live rooms
+// and any rooms named by the caller.
+app.locals.rotatePersonalIngest = async function(userId, extraRooms) {
+  var row = personalIngest.rotate(userId);
+  var closed = 0;
+  try { closed = whip.closeUserPublishes(userId, 'key-rotated'); } catch (e) { logger.warn('[ingest/rotate] could not close WHIP sessions: ' + e.message); }
+  var targets = new Set([row.channel_id].concat(extraRooms || []));
+  rooms.forEach(function(r, id) { if (r && r.hostUserId === userId) targets.add(id); });
+  var kicked = 0;
+  for (var id of targets) {
+    if (!/^[0-9a-f-]{36}$/i.test(String(id))) continue;
+    var k = await require('./lib/mtxKick').kickPublisher(String(id).toLowerCase());
+    if (k.kicked) kicked++;
+    else if (k.reason !== 'not-publishing' && k.reason !== 'local-publisher') logger.warn('[ingest/rotate] could not check publisher', { roomId: id, reason: k.reason });
+  }
+  return { row: row, disconnected: closed + kicked > 0 };
+};
 // Card tips / gifts / Super Chats from the Base44 app (Stripe Checkout, 90/10).
 require('./routes/tips').register(app, { getStripe: stripeModule.getStripe, logger: logger });
 // YouTube search for the stream video picker (the API key stays server-side).
@@ -3495,35 +3520,21 @@ app.get('/api/stream-status/:key', function(req, res) {
   return res.json({ connected: false });
 });
 
-// ─── Keyless ingest-credential issuer ────────────────────────────────────────
-function _genIngestKey() {
-  var _c = require('crypto');
-  return _c.randomBytes(20).toString('hex'); // 40-char hex, unguessable
-}
-
-// GET /api/ingest-credentials — returns (or auto-creates) the caller's key
+// ─── Personal ingest credentials (lib/personalIngest.js) ─────────────────────
+// GET /api/ingest-credentials — the caller's personal key and permanent RTMP
+// channel (auto-created). OBS: Server = obs_server, Stream key = obs_stream_key.
 app.get('/api/ingest-credentials', requireAuth, function(req, res) {
   var userId = req.user.userId || req.user.id;
   if (!userId) return res.status(401).json({ ok: false, error: 'no user id' });
-  var row = db.prepare('SELECT stream_key, created_at FROM ingest_credentials WHERE user_id = ?').get(userId);
-  if (!row) {
-    var newKey = _genIngestKey();
-    db.prepare('INSERT INTO ingest_credentials (user_id, stream_key, created_at) VALUES (?, ?, ?)').run(userId, newKey, Date.now());
-    row = { stream_key: newKey, created_at: Date.now() };
-  }
-  return res.json({ ok: true, key: row.stream_key, rtmp_url: 'rtmp://ingest.seewhylive.online:1935/live', created_at: row.created_at });
+  return res.json(Object.assign({ ok: true }, personalIngest.info(personalIngest.credentials(userId))));
 });
 
 // POST /api/ingest-credentials/rotate — generates a fresh key
-app.post('/api/ingest-credentials/rotate', requireAuth, function(req, res) {
+app.post('/api/ingest-credentials/rotate', requireAuth, async function(req, res) {
   var userId = req.user.userId || req.user.id;
   if (!userId) return res.status(401).json({ ok: false, error: 'no user id' });
-  var newKey = _genIngestKey();
-  db.prepare('INSERT INTO ingest_credentials (user_id, stream_key, created_at, rotated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET stream_key = excluded.stream_key, rotated_at = excluded.rotated_at').run(userId, newKey, Date.now(), Date.now());
-  // The old key may have leaked: end WHIP publishes it authorised now.
-  var _closed = 0;
-  try { _closed = whip.closeUserPublishes(userId, 'key-rotated'); } catch (e) { logger.warn('[ingest-credentials/rotate] could not close WHIP sessions: ' + e.message); }
-  return res.json({ ok: true, key: newKey, rtmp_url: 'rtmp://ingest.seewhylive.online:1935/live', encoder_disconnected: _closed > 0 });
+  var rot = await app.locals.rotatePersonalIngest(userId, []);
+  return res.json(Object.assign({ ok: true, encoder_disconnected: rot.disconnected }, personalIngest.info(rot.row)));
 });
 
 var _liveStreamsCache = { data: null, ts: 0 };

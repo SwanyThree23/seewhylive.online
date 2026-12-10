@@ -168,7 +168,7 @@ test('every send transport, promotion, invite, panel seat, WHIP and RTMP publish
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'stageQueue.js'), 'utf8'), /ctx\.canBroadcast && !ctx\.canBroadcast\(userId\)/);
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'socket', 'panelHandlers.js'), 'utf8'), /broadcastBlock\(userId\)/);
   assert.match(INDEX, /if \(_broadcastBlock\(userId\)\) return \{ ok: false, status: 403/);
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'routes.js'), 'utf8'), /verdict\.reason === 'key-ok' && _ages && !_ages\.status\(_creatorId\)\.canBroadcast/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'routes.js'), 'utf8'), /var _keyed = verdict\.reason === 'key-ok' \|\| verdict\.reason === 'personal-key';[\s\S]{0,40}if \(_keyed && _ages && !_ages\.status\(_creatorId\)\.canBroadcast/);
 });
 
 test('stage queue refuses to promote someone under 21', function() {
