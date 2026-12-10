@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Gift, X, Star, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { startStripeTip } from '@/lib/stripeTip';
 var SUPER_AMOUNTS = [{
   value: 2,
   label: '$2',
@@ -133,47 +134,16 @@ export default function SuperChatBar({
   };
   var sendMutation = useMutation({
     mutationFn: async function (data) {
-      var amount = data.amount;
-      await base44.entities.Transaction.create({
-        sender_id: currentUser && currentUser.id,
-        recipient_id: recipientId,
-        room_id: roomId,
-        creator_payout: Math.floor(amount * 90) / 100,
-        platform_cut: amount - Math.floor(amount * 90) / 100,
-        transaction_type: 'direct_support',
-        status: 'completed',
-        creator_amount: Math.floor(amount * 90) / 100,
-        platform_fee: amount - Math.floor(amount * 90) / 100
-      });
-      if (data.type === 'gift' && data.giftType) {
-        var gemTypeMap = {
-          diamond: 'diamond',
-          crown: 'gold',
-          lightning: 'diamond',
-          fire: 'ruby',
-          heart: 'ruby',
-          rose: 'gold'
-        };
-        base44.entities.GemTransaction && entities.GemTransaction.create({
-          sender_id: currentUser && currentUser.id,
-          recipient_id: recipientId,
-          stream_id: roomId,
-          gem_type: gemTypeMap[data.giftType] || 'gold',
-          quantity: 1,
-          usd_value: amount
-        }).catch(function () {});
-      }
-      await base44.entities.Message.create({
-        room_id: roomId,
-        user_id: currentUser && currentUser.id,
-        user_name: currentUser && currentUser.full_name || 'Anonymous',
-        content: data.type === 'gift' ? `${GIFTS.find(function (g) {
-          return g.id === data.giftType;
-        }) && GIFTS.find(function (g) {
-          return g.id === data.giftType;
-        }).emoji || '🎁'} sent a ${data.giftType} gift!` : `💬 [Super Chat $${amount}] ${data.finalMessage || ''}`,
-        message_type: data.type === 'gift' ? 'gift' : 'super_chat',
-        amount
+      // Card through Stripe Checkout; the Super Chat / gift shows once Stripe confirms (lib/stripeTip.js).
+      var gift = data.type === 'gift' && GIFTS.find(function (g) { return g.id === data.giftType; });
+      return startStripeTip({
+        creatorId: recipientId,
+        roomId: roomId,
+        amountUsd: data.amount,
+        kind: data.type === 'gift' ? 'gift' : 'superchat',
+        label: data.type === 'gift' ? ((gift && gift.emoji ? gift.emoji + ' ' : '') + (data.giftType || 'Gift')) : 'Super Chat',
+        message: data.finalMessage || '',
+        sender: currentUser
       });
     },
     onSuccess: function (_, vars) {
@@ -216,8 +186,8 @@ export default function SuperChatBar({
         })]);
       }
     },
-    onError: function () {
-      toast.error('Failed to send');
+    onError: function (err) {
+      toast.error(err && err.message || 'Failed to send');
       setConfirming(false);
     }
   });

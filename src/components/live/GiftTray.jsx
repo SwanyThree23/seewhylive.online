@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Gift, X, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
+import { startStripeTip } from '@/lib/stripeTip';
 var G = '#FFB800';
 var B = '#FF1564';
 var OB2 = '#1A1A1A';
@@ -192,29 +193,9 @@ export default function GiftTray({
   }).slice(0, 5);
   var sendGift = useMutation({
     mutationFn: async function (gift) {
-      var sends = Array.from({
-        length: multiplier
-      }, function () {
-        return base44.entities.Transaction.create({
-          room_id: roomId,
-          type: 'virtual_good',
-          amount: gift.price,
-          creator_amount: Math.floor(gift.price * 0.90),
-          platform_fee: gift.price - Math.floor(gift.price * 0.90),
-          sender_id: currentUser.id,
-          sender_name: currentUser.full_name || currentUser.email,
-          recipient_id: recipientId,
-          status: 'completed',
-          metadata: {
-            gift_id: gift.id,
-            gift_name: gift.name
-          }
-        });
-      });
-      await Promise.all(sends);
-      await base44.entities.AnimatedGift.update(gift.id, {
-        times_sent: (gift.times_sent || 0) + multiplier
-      }).catch(function () {});
+      // Card through Stripe Checkout, one charge for the whole combo; shows once Stripe confirms (lib/stripeTip.js).
+      return startStripeTip({ creatorId: recipientId, roomId: roomId, amountUsd: gift.price * multiplier, kind: 'gift',
+        label: (multiplier > 1 ? multiplier + '× ' : '') + (gift.emoji ? gift.emoji + ' ' : '') + (gift.name || 'Gift'), sender: currentUser });
     },
     onSuccess: function (_, gift) {
       if (navigator.vibrate) navigator.vibrate([40, 20, 60, 20, 100]);
@@ -254,8 +235,8 @@ export default function GiftTray({
         sender_id: currentUser.id
       })]);
     },
-    onError: function () {
-      return toast.error('Could not send gift');
+    onError: function (err) {
+      return toast.error(err && err.message || 'Could not send gift');
     }
   });
   return <>

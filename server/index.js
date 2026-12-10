@@ -2828,6 +2828,8 @@ stripeModule.registerEventHandler(require('./routes/growth').register(app, {
   roomOf: function(creatorId) { try { var r = db.prepare('SELECT room_id FROM rooms WHERE host_id = ? LIMIT 1').get(String(creatorId)); return r ? r.room_id : null; } catch (e) { return null; } },
 }));
 app.locals.billing = billing;
+// Card tips / gifts / Super Chats from the Base44 app (Stripe Checkout, 90/10).
+require('./routes/tips').register(app, { getStripe: stripeModule.getStripe, logger: logger });
 
 // ─── Community Posts ───────────────────────────────────────────────────────
 

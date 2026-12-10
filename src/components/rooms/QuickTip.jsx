@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { DollarSign, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { startStripeTip } from '@/lib/stripeTip';
 import confetti from 'canvas-confetti';
 
 export default function QuickTip({ recipientId, recipientName, onTipSent }) {
@@ -15,73 +16,11 @@ export default function QuickTip({ recipientId, recipientName, onTipSent }) {
 
   var tipMutation = useMutation({
     mutationFn: async (amount) => {
-      // Create transaction
-      var transaction = await base44.entities.Transaction.create({
-        sender_id: (await base44.auth.me()).id,
-        recipient_id: recipientId,
-        transaction_type: 'direct_support',
-        creator_payout: Math.floor(amount * 90) / 100,
-        platform_cut: amount - Math.floor(amount * 90) / 100,
-        status: 'completed',
-        description: `Tip to ${recipientName}`,
-      });
-
-      // Update loyalty points
-      var loyaltyRecords = await base44.entities.ViewerLoyalty.filter({
-        user_id: transaction.sender_id,
-        creator_id: recipientId,
-      });
-
-      var pointsEarned = Math.floor(amount * 10); // 10 points per dollar
-
-      if (loyaltyRecords.length > 0) {
-        var current = loyaltyRecords[0];
-        await base44.entities.ViewerLoyalty.update(current.id, {
-          loyalty_points: (current.loyalty_points || 0) + pointsEarned,
-          total_tips_sent: (current.total_tips_sent || 0) + amount,
-          last_active: new Date().toISOString(),
-        });
-      } else {
-        await base44.entities.ViewerLoyalty.create({
-          user_id: transaction.sender_id,
-          creator_id: recipientId,
-          loyalty_points: pointsEarned,
-          total_tips_sent: amount,
-          last_active: new Date().toISOString(),
-        });
-      }
-
-      // Notify recipient
+      // Card through Stripe Checkout; recorded once Stripe confirms (lib/stripeTip.js).
       var me = await base44.auth.me();
-      await base44.entities.Notification.create({
-        user_id: recipientId,
-        transaction_type: 'direct_support',
-        title: `💰 New tip from ${me.full_name || me.email}!`,
-        message: `You received a $${amount} tip! +${pointsEarned} loyalty points earned for the tipper.`,
-        sender_id: me.id,
-      });
-
-      // Log activity for both parties
-      await Promise.allSettled([
-        base44.entities.Activity.create({
-          user_id: me.id,
-          type: 'tip_sent',
-          title: `Tipped $${amount} to ${recipientName}`,
-          amount,
-          recipient_id: recipientId,
-        }),
-        base44.entities.Activity.create({
-          user_id: recipientId,
-          type: 'tip_received',
-          title: `Received a $${amount} tip`,
-          amount,
-          sender_id: me.id,
-        }),
-      ]);
-
-      return { transaction, pointsEarned, amount };
+      return startStripeTip({ creatorId: recipientId, creatorName: recipientName, amountUsd: amount, kind: 'tip', label: 'Tip', sender: me });
     },
-    onError: () => { setPendingAmount(null); setSelectedAmount(null); toast.error('Tip failed. Please try again.'); },
+    onError: (err) => { setPendingAmount(null); setSelectedAmount(null); toast.error((err && err.message) || 'Tip failed. Please try again.'); },
     onSuccess: ({ transaction, pointsEarned, amount }) => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['loyalty'] });

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { startStripeTip } from "@/lib/stripeTip";
 var C = {
   bg: "#0D0D0D",
   card: "#1A1A1A",
@@ -27,64 +27,26 @@ export default function TipNowModal({
   var [amount, setAmount] = useState(null);
   var [custom, setCustom] = useState("");
   var [message, setMessage] = useState("");
-  var [method, setMethod] = useState(function () {
-    try {
-      var m = localStorage.getItem('tipnow_method'); return m === 'SeeGems' ? m : 'Card';
-    } catch {
-      return 'Card';
-    }
-  });
   var [success, setSuccess] = useState(false);
   var qc = useQueryClient();
   var finalAmount = amount || parseFloat(custom) || 0;
   var creatorGets = (Math.floor(finalAmount * 90) / 100).toFixed(2);
   var sendMutation = useMutation({
+    // Card through Stripe Checkout; the tip is recorded when Stripe confirms it (lib/stripeTip.js).
     mutationFn: function () {
-      return Promise.all([base44.entities.Transaction.create({
-        sender_id: currentUser && currentUser.id,
-        sender_name: currentUser && currentUser.full_name || "Viewer",
-        recipient_id: hostId,
-        room_id: roomId,
-        amount: finalAmount,
-        platform_cut: finalAmount - Math.floor(finalAmount * 90) / 100,
-        creator_payout: Math.floor(finalAmount * 90) / 100,
-        payment_method: method.toLowerCase(),
-        transaction_type: "direct_support",
-        status: "completed"
-      }), base44.entities.TipAlert.create({
-        creator_id: hostId,
-        room_id: roomId,
-        sender_id: currentUser && currentUser.id,
-        sender_name: currentUser && currentUser.full_name || "Viewer",
-        amount_usd: finalAmount,
-        message,
-        animation_type: finalAmount >= 50 ? "fireworks" : finalAmount >= 10 ? "confetti" : "slide_in",
-        is_displayed: false
-      })]);
-    },
-    onSuccess: function () {
-      setSuccess(true);
-      qc.invalidateQueries({
-        queryKey: ["tip-alerts", roomId]
+      return startStripeTip({
+        creatorId: hostId,
+        roomId: roomId,
+        amountUsd: finalAmount,
+        kind: "tip",
+        label: "Tip",
+        message: message,
+        sender: currentUser,
+        alert: { animation_type: finalAmount >= 50 ? "fireworks" : finalAmount >= 10 ? "confetti" : "slide_in" }
       });
-      if (currentUser && currentUser.id) {
-        Promise.allSettled([base44.entities.Activity.create({
-          user_id: currentUser.id,
-          type: 'tip_sent',
-          title: `Tipped $${finalAmount.toFixed(2)}`,
-          amount: finalAmount,
-          recipient_id: hostId
-        }), hostId && base44.entities.Activity.create({
-          user_id: hostId,
-          type: 'tip_received',
-          title: `Received $${finalAmount.toFixed(2)} tip from ${currentUser.full_name || 'viewer'}`,
-          amount: finalAmount,
-          sender_id: currentUser.id
-        })]);
-      }
     },
-    onError: function () {
-      return toast.error('Tip failed. Please try again.');
+    onError: function (err) {
+      return toast.error(err && err.message || 'Tip failed. Please try again.');
     }
   });
   if (success) return <div style={{
@@ -248,39 +210,13 @@ export default function TipNowModal({
           }} placeholder="Say something…" />
           </div>
 
-          {/* Payment method */}
-          <div>
-            <div style={{
-            fontFamily: C.fMon,
-            fontSize: 11,
-            color: C.dim,
-            letterSpacing: 1,
-            marginBottom: 8
-          }}>PAYMENT METHOD</div>
-            <div style={{
-            display: "flex",
-            gap: 6,
-            flexWrap: "wrap"
-          }}>
-              {["Card", "SeeGems"].map(function (m) {
-              return <button key={m} onClick={function () {
-                setMethod(m);
-                try {
-                  localStorage.setItem('tipnow_method', m);
-                } catch {}
-              }} style={{
-                padding: "5px 10px",
-                borderRadius: 6,
-                border: "1px solid " + (method === m ? C.gold : "#333"),
-                background: method === m ? "rgba(255,184,0,0.1)" : C.surface,
-                cursor: "pointer",
-                fontFamily: C.fMon,
-                fontSize: 11,
-                color: method === m ? C.gold : C.gray
-              }}>{m}</button>;
-            })}
-            </div>
-          </div>
+          {/* Payment: card through Stripe only */}
+          <div style={{
+          fontFamily: C.fMon,
+          fontSize: 11,
+          color: C.gray,
+          letterSpacing: 1
+        }}>💳 PAID BY CARD · SECURE CHECKOUT BY STRIPE</div>
 
           {/* Split preview */}
           {finalAmount > 0 && <div style={{
@@ -347,19 +283,22 @@ export function SubscribeButton({
       benefits: ["All Supporter", "DM Host", "Exclusive content"]
     }]
   };
+  // Monthly card subscription through Stripe; active once Stripe confirms (lib/stripeTip.js).
+  var TIER_ENUM = { fan: "bronze", supporter: "silver", vip: "gold" };
   var subMutation = useMutation({
     mutationFn: function (tier) {
-      return base44.entities.ViewerSubscription.create({
-        viewer_id: currentUser && currentUser.id,
-        creator_id: creatorId,
-        room_id: roomId,
-        tier_name: tier.name,
-        price_usd: tier.price_usd,
-        status: "active"
+      return startStripeTip({
+        creatorId: creatorId,
+        roomId: roomId,
+        amountUsd: tier.price_usd,
+        kind: "subscription",
+        tier: TIER_ENUM[tier.id] || "bronze",
+        label: tier.name + " subscription",
+        sender: currentUser
       });
     },
-    onError: function () {
-      return toast.error('Subscription failed. Please try again.');
+    onError: function (err) {
+      return toast.error(err && err.message || 'Subscription failed. Please try again.');
     },
     onSuccess: function () {
       setSuccess(true);
