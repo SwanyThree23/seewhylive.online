@@ -2867,6 +2867,8 @@ app.locals.ingestKeyOwner = function(key) {
 };
 // Card tips / gifts / Super Chats from the Base44 app (Stripe Checkout, 90/10).
 require('./routes/tips').register(app, { getStripe: stripeModule.getStripe, logger: logger });
+// YouTube search for the stream video picker (the API key stays server-side).
+app.use('/api/youtube', require('./routes/youtubeSearch').create({ logger: logger }));
 
 // ─── Community Posts ───────────────────────────────────────────────────────
 

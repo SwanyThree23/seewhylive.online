@@ -3,28 +3,34 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Youtube, Upload, List, Radio, Link as LinkIcon, X, ChevronDown, Plus, Trash2, Search } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import { API_BASE, ensureMediaToken } from '@/lib/ingestApi';
 
-var YT_API_KEY = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_YOUTUBE_API_KEY : undefined;
 
 function YoutubeSearchPanel({ onPick }) {
   var [query, setQuery] = useState('');
   var [results, setResults] = useState([]);
   var [loading, setLoading] = useState(false);
+  var [unavailable, setUnavailable] = useState(false);
   var debounceRef = useRef(null);
 
   var runSearch = useCallback(async (q) => {
-    if (!q.trim() || !YT_API_KEY) return;
+    if (!q.trim()) return;
     setLoading(true);
     try {
-      var url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(q)}&maxResults=9&type=video&key=${YT_API_KEY}`;
-      var res = await fetch(url);
-      var data = await res.json();
-      setResults((data.items || []).map(item => ({
-        id: item.id.videoId,
-        title: item.snippet.title,
-        channel: item.snippet.channelTitle,
-        thumb: item.snippet.thumbnails?.default?.url,
-      })));
+      // Searched through our server, which holds the YouTube API key.
+      var token = await ensureMediaToken();
+      var res = await fetch(API_BASE + '/youtube/search?q=' + encodeURIComponent(q), {
+        headers: { 'Authorization': 'Bearer ' + token },
+      });
+      var data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setResults([]);
+        // Not set up on this server: say so quietly, pasting a link still works.
+        if (data.available === false) setUnavailable(true);
+        else if (data.error) toast.error(data.error);
+        return;
+      }
+      setResults(data.items || []);
     } catch {
       setResults([]);
     } finally {
@@ -50,6 +56,9 @@ function YoutubeSearchPanel({ onPick }) {
           style={{ width: '100%', height: 34, paddingLeft: 28, paddingRight: 10, fontSize: 13, background: 'rgba(255,0,0,0.06)', border: '1px solid rgba(255,0,0,0.2)', color: 'white', borderRadius: 8, outline: 'none', boxSizing: 'border-box' }}
         />
       </div>
+      {unavailable && (
+        <p className="text-[10px] text-white/40">Search isn't set up on this server yet — paste a YouTube link below.</p>
+      )}
       {loading && (
         <div className="flex items-center justify-center py-3">
           <div className="w-4 h-4 border-2 border-red-500/40 border-t-red-500 rounded-full animate-spin" />
@@ -249,19 +258,14 @@ export default function VideoSourcePicker({ onSelect, playlist = [], onPlaylistC
             <div className="p-4 space-y-3">
               {tab === 'youtube' && (
                 <>
-                  {YT_API_KEY && (
-                    <>
+                  <>
                       <YoutubeSearchPanel onPick={pickYouTubeResult} />
                       <div className="flex items-center gap-2" style={{ margin: '4px 0' }}>
                         <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.07)' }} />
                         <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 9, color: 'rgba(255,255,255,0.2)', letterSpacing: '0.1em' }}>OR PASTE LINK</span>
                         <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.07)' }} />
                       </div>
-                    </>
-                  )}
-                  {!YT_API_KEY && (
-                    <p className="text-[10px] text-white/40">Paste a YouTube video, shorts, or live URL</p>
-                  )}
+                  </>
                   <input
                     placeholder="https://youtube.com/watch?v=..."
                     value={ytUrl}
