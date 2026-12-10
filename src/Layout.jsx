@@ -7,6 +7,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { completeStripeTipFromUrl } from '@/lib/stripeTip';
+import ThankYouSheet from '@/components/monetization/ThankYouSheet';
 import {
   Home, Radio, Search as SearchIcon,
   LayoutDashboard, Layers, Shield, Server,
@@ -193,6 +194,8 @@ export default function Layout({ children, currentPageName }) {
   // Back from Stripe Checkout: record the card tip once Stripe has it as paid.
   var tipQc = useQueryClient();
   var tipDoneRef = useRef(false);
+  var [thanks, setThanks] = useState(null);
+  var closeThanks = React.useCallback(function() { setThanks(null); }, []);
   useEffect(function() {
     if (tipDoneRef.current || !user) return;
     if (!/[?&](tip_session|tip)=/.test(window.location.search)) return;
@@ -200,10 +203,7 @@ export default function Layout({ children, currentPageName }) {
     completeStripeTipFromUrl(user).then(function(r) {
       if (!r) return;
       if (r.cancelled) { toast.info('Payment cancelled, nothing was charged.'); return; }
-      var paidLine = 'Paid $' + (r.amountCents / 100).toFixed(2) + ' by card.';
-      if (r.itemName) paidLine += ' ' + r.itemName + ' is in your inventory.';
-      if (r.creatorCents > 0) paidLine += ' $' + (r.creatorCents / 100).toFixed(2) + ' goes to the creator.';
-      toast.success(paidLine);
+      setThanks(r);
       tipQc.invalidateQueries({ queryKey: ['tip-alerts'] });
       tipQc.invalidateQueries({ queryKey: ['userInventory'] });
     }, function(err) { toast.error(err.message || 'Could not confirm the payment'); });
@@ -304,6 +304,7 @@ export default function Layout({ children, currentPageName }) {
         paddingLeft: 'env(safe-area-inset-left, 0px)',
         paddingRight: 'env(safe-area-inset-right, 0px)',
       }}>
+      <ThankYouSheet result={thanks} onClose={closeThanks} />
       <AnimatePresence>
         {showSearch && (
           <Suspense fallback={null}>
