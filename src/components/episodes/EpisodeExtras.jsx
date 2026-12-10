@@ -90,38 +90,92 @@ export function burstConfetti(origin) {
   return true;
 }
 
-// poll: { question, options: [{ id, text, votes }], winnerId }
+// poll: { question, options: [{ id, text, votes }], winnerId, live }
+// props.remote (optional): { episodeId, request(method, path, body) } once the
+// episode is saved, so the poll can be opened to viewers with live counts.
+var WATCH_URL = (import.meta.env.VITE_WATCH_URL || 'https://seewhylive.online').replace(/\/+$/, '');
+
 export function TwistPoll(props) {
   var poll = props.poll || { question: '', options: [], winnerId: null };
   var onChange = props.onChange;
+  var remote = props.remote && props.remote.episodeId ? props.remote : null;
   var [draft, setDraft] = useState('');
   var [celebrate, setCelebrate] = useState(false);
+  var [busy, setBusy] = useState(false);
+  var [err, setErr] = useState('');
+  var [copied, setCopied] = useState(false);
   var total = poll.options.reduce(function (n, o) { return n + (o.votes || 0); }, 0);
   var locked = !!poll.winnerId;
+  var live = !!(remote && poll.live);
+  var pollRef = useRef(poll);
+  pollRef.current = poll;
 
-  function update(patch) { onChange(Object.assign({}, poll, patch)); }
+  function update(patch) { onChange(Object.assign({}, pollRef.current, patch)); }
+  function fromServer(v) {
+    update({ question: v.question, winnerId: v.winnerId, live: v.open || !!v.winnerId,
+      options: v.options.map(function (o) { return { id: o.id, text: o.text, votes: o.votes }; }) });
+  }
+
+  // Load an existing poll for a saved episode, then follow live counts while open.
+  useEffect(function () {
+    if (!remote) return undefined;
+    var stop = false;
+    function load() {
+      remote.request('GET', '/' + remote.episodeId + '/twist').then(function (v) { if (!stop && v && v.options) fromServer(v); }, function () {});
+    }
+    load();
+    var t = setInterval(function () { if (pollRef.current.live && !pollRef.current.winnerId) load(); }, 4000);
+    return function () { stop = true; clearInterval(t); };
+  }, [remote && remote.episodeId]);
+
   function addOption() {
     var t = draft.trim();
     if (!t || poll.options.length >= 4) return;
-    update({ options: poll.options.concat([{ id: String(Date.now()), text: t.slice(0, 80), votes: 0 }]) });
+    update({ options: poll.options.concat([{ id: Date.now().toString(36), text: t.slice(0, 80), votes: 0 }]) });
     setDraft('');
   }
   function vote(id, d) {
     update({ options: poll.options.map(function (o) { return o.id === id ? Object.assign({}, o, { votes: Math.max(0, (o.votes || 0) + d) }) : o; }) });
   }
-  function pickWinner(id, e) {
-    update({ winnerId: id });
+  function celebrateAt(e) {
     var r = e && e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget.getBoundingClientRect() : null;
-    var origin = r ? { x: (r.left + r.width / 2) / window.innerWidth, y: (r.top + r.height / 2) / window.innerHeight } : null;
-    burstConfetti(origin);
+    burstConfetti(r ? { x: (r.left + r.width / 2) / window.innerWidth, y: (r.top + r.height / 2) / window.innerHeight } : null);
     setCelebrate(true);
     setTimeout(function () { setCelebrate(false); }, 1600);
+  }
+  function pickWinner(id, e) {
+    var target = e && e.currentTarget;
+    if (!live) { update({ winnerId: id }); celebrateAt({ currentTarget: target }); return; }
+    setBusy(true); setErr('');
+    remote.request('POST', '/' + remote.episodeId + '/twist/winner', { optionId: id }).then(function (v) {
+      setBusy(false); fromServer(v); celebrateAt({ currentTarget: target });
+    }, function (x) { setBusy(false); setErr(x.message || 'Could not pick the winner'); });
+  }
+  function openToViewers() {
+    if (poll.options.length < 2) { setErr('Add at least two twist options first'); return; }
+    setBusy(true); setErr('');
+    remote.request('PUT', '/' + remote.episodeId + '/twist', { question: poll.question, options: poll.options.map(function (o) { return { id: o.id, text: o.text }; }) })
+      .then(function (v) { setBusy(false); fromServer(v); }, function (x) { setBusy(false); setErr(x.message || 'Could not open voting'); });
+  }
+  function reopen() {
+    if (live) openToViewers(); else update({ winnerId: null });
+  }
+  function copyLink() {
+    var url = WATCH_URL + '/?twist=' + encodeURIComponent(remote.episodeId);
+    try { navigator.clipboard.writeText(url).then(function () { setCopied(true); setTimeout(function () { setCopied(false); }, 1500); }); } catch (e) {}
   }
 
   return (
     <div data-testid="twist-poll" style={{ marginTop: 10, padding: 12, borderRadius: 10, background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.07)' }}>
-      <input value={poll.question} disabled={locked} onChange={function (e) { update({ question: e.target.value.slice(0, 120) }); }}
-        placeholder="What should happen next? (asked live, viewers vote)"
+      {live && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <span data-testid="twist-live" style={{ fontFamily: FONT, fontWeight: 900, fontSize: 11, letterSpacing: '0.1em', color: locked ? GOLD : '#22C55E' }}>{locked ? '🏆 WINNER PICKED' : '● VOTING OPEN · ' + total + ' vote' + (total === 1 ? '' : 's')}</span>
+          <div style={{ flex: 1 }} />
+          <button type="button" data-testid="copy-vote-link" onClick={copyLink} style={chip(copied, '#22C55E')}>{copied ? '✓ Link copied' : '🔗 Vote link'}</button>
+        </div>
+      )}
+      <input value={poll.question} disabled={locked || live} onChange={function (e) { update({ question: e.target.value.slice(0, 120) }); }}
+        placeholder="What should happen next? (viewers vote)"
         style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: 8, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: CREAM, fontSize: 13, outline: 'none' }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
         {poll.options.map(function (o) {
@@ -133,15 +187,15 @@ export function TwistPoll(props) {
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px' }}>
                 <span style={{ flex: 1, fontSize: 13, color: won ? GOLD : CREAM, fontWeight: won ? 700 : 400 }}>{won ? '🏆 ' : ''}{o.text}</span>
                 <span style={{ fontFamily: FONT, fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>{(o.votes || 0) + ' · ' + pct + '%'}</span>
-                {!locked && <button type="button" aria-label="Remove a vote" onClick={function () { vote(o.id, -1); }} style={chip(false)}>−</button>}
-                {!locked && <button type="button" aria-label="Add a vote" onClick={function () { vote(o.id, 1); }} style={chip(false)}>+</button>}
-                {!locked && <button type="button" data-testid="pick-winner" onClick={function (e) { pickWinner(o.id, e); }} style={chip(true)}>Pick</button>}
+                {!locked && !live && <button type="button" aria-label="Remove a vote" onClick={function () { vote(o.id, -1); }} style={chip(false)}>−</button>}
+                {!locked && !live && <button type="button" aria-label="Add a vote" onClick={function () { vote(o.id, 1); }} style={chip(false)}>+</button>}
+                {!locked && <button type="button" data-testid="pick-winner" disabled={busy} onClick={function (e) { pickWinner(o.id, e); }} style={chip(true)}>Pick</button>}
               </div>
             </div>
           );
         })}
       </div>
-      {!locked && poll.options.length < 4 && (
+      {!locked && !live && poll.options.length < 4 && (
         <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
           <input value={draft} onChange={function (e) { setDraft(e.target.value); }} onKeyDown={function (e) { if (e.key === 'Enter') addOption(); }}
             placeholder={'Twist option ' + (poll.options.length + 1)}
@@ -149,9 +203,17 @@ export function TwistPoll(props) {
           <button type="button" data-testid="add-twist" onClick={addOption} style={chip(true)}>Add</button>
         </div>
       )}
+      {!locked && !live && (remote ? (
+        <button type="button" data-testid="open-voting" disabled={busy} onClick={openToViewers} style={Object.assign({}, chip(true, '#22C55E'), { marginTop: 8, width: '100%' })}>
+          {busy ? 'Opening…' : '📣 Open voting to viewers'}
+        </button>
+      ) : (
+        <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', margin: '8px 0 0' }}>Save the series to open this poll to viewers. Until then you can tally votes here by hand.</p>
+      ))}
       {locked && (
-        <button type="button" onClick={function () { update({ winnerId: null }); }} style={Object.assign({}, chip(false), { marginTop: 8 })}>Reopen poll</button>
+        <button type="button" disabled={busy} onClick={reopen} style={Object.assign({}, chip(false), { marginTop: 8 })}>Reopen poll</button>
       )}
+      {err && <p style={{ fontSize: 11, color: '#FF6B81', margin: '8px 0 0' }}>{err}</p>}
     </div>
   );
 }
