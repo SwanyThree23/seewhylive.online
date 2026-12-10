@@ -1642,6 +1642,9 @@ export default function LiveRoomPage({
       if (addToastRef.current) addToastRef.current('⚠️ Stream relay failed — retrying…', 'error');
       setFanoutStatus([]);
     });
+    socket.on('fanout-limited', function(d) {
+      if (addToastRef.current && d && d.message) addToastRef.current(d.message, 'error');
+    });
     socket.on('fanout-restarted', function() {
       if (addToastRef.current) addToastRef.current('🔄 Stream relay reconnected', 'success');
     });
@@ -1753,6 +1756,7 @@ export default function LiveRoomPage({
       socket.off('fanout-started');
       socket.off('fanout-failed');
       socket.off('fanout-restarted');
+      socket.off('fanout-limited');
       socket.off('fanout-stopped');
       socket.off('viewer-milestone');
       clearInterval(roomTimerRef.current);
