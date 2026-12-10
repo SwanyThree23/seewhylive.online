@@ -40,7 +40,7 @@ export function startStripeTip(opts) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         creatorAccount: acct, amountCents: cents, kind: opts.kind || 'tip', label: opts.label || '',
-        tier: opts.tier || '', creatorId: opts.creatorId || '', creatorName: opts.creatorName || '', roomId: opts.roomId || '',
+        tier: opts.tier || '', tierId: opts.tierId || '', creatorId: opts.creatorId || '', creatorName: opts.creatorName || '', roomId: opts.roomId || '',
         senderId: opts.sender.id, senderName: opts.sender.full_name || '', message: opts.message || '',
         returnUrl: window.location.href,
       }),
@@ -93,6 +93,7 @@ export function completeStripeTipFromUrl(currentUser) {
           viewer_id: currentUser.id,
           creator_id: s.creatorId,
           tier: s.tier || 'bronze',
+          tier_id: s.tierId || '',
           price_usd: s.amountCents / 100,
           stripe_checkout_session_id: s.id,
           stripe_subscription_id: s.subscriptionId || '',
@@ -133,4 +134,81 @@ export function completeStripeTipFromUrl(currentUser) {
       ]).then(function () { return Object.assign({ recorded: true }, s); });
     });
   }, function (err) { stripParams(); throw err; });
+}
+
+/*
+ * Fan subscriptions renew, fail and get cancelled at Stripe, not in the app.
+ * These helpers ask the SeeWhy server where each one stands and bring the
+ * ViewerSubscription rows up to date.
+ */
+var SUB_RE = /^sub_[A-Za-z0-9]{8,64}$/;
+var SYNC_STATUSES = { pending: 1, active: 1, past_due: 1, expired: 1 };   // 'cancelled' is final at Stripe
+var BATCH = 25;
+var MAX_ROWS = 100;
+
+/* Is this subscription giving access right now? */
+export function isSubscriptionActive(row) {
+  if (!row) return false;
+  if (row.status === 'past_due') return true;            // Stripe is still retrying the card
+  if (row.status !== 'active') return false;
+  return !row.expires_at || new Date(row.expires_at).getTime() > Date.now();
+}
+
+/* ids → { sub_id: view } from the server; unknown ids are left out. */
+export function fetchSubscriptionStatus(ids) {
+  var list = (ids || []).filter(function (id, i, a) { return SUB_RE.test(id) && a.indexOf(id) === i; }).slice(0, MAX_ROWS);
+  var batches = [];
+  for (var i = 0; i < list.length; i += BATCH) batches.push(list.slice(i, i + BATCH));
+  return Promise.all(batches.map(function (b) {
+    return fetch('/api/tips/subscriptions/status', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: b }),
+    }).then(json).then(function (r) { return r.subscriptions || []; }, function () { return []; });
+  })).then(function (parts) {
+    var out = {};
+    parts.forEach(function (p) { p.forEach(function (v) { if (v && v.status && v.status !== 'unknown') out[v.id] = v; }); });
+    return out;
+  });
+}
+
+/* What the row should say, given Stripe's view. Only the fields that changed. */
+function patchFor(row, v) {
+  var want = {
+    status: v.status,
+    expires_at: v.status === 'cancelled' || v.status === 'expired' ? (v.endedAt || v.currentPeriodEnd || row.expires_at || null) : (v.currentPeriodEnd || row.expires_at || null),
+    cancel_at_period_end: !!v.cancelAtPeriodEnd,
+    payment_failed: !!v.paymentFailed,
+  };
+  var patch = {};
+  if (row.status !== want.status) patch.status = want.status;
+  if (!!row.cancel_at_period_end !== want.cancel_at_period_end) patch.cancel_at_period_end = want.cancel_at_period_end;
+  if (!!row.payment_failed !== want.payment_failed) patch.payment_failed = want.payment_failed;
+  var t = function (x) { return x ? new Date(x).getTime() : 0; };
+  if (want.expires_at && t(row.expires_at) !== t(want.expires_at)) patch.expires_at = want.expires_at;
+  return Object.keys(patch).length ? patch : null;
+}
+
+/*
+ * rows: ViewerSubscription records. Resolves to the same rows with Stripe's
+ * current status applied (plus .live, the server's view, and .manageUrl).
+ * write: true saves the changes. Only the creator or an admin may update
+ * these rows, so the creator's dashboard writes and the fan's views read.
+ */
+export function syncViewerSubscriptions(rows, opts) {
+  rows = rows || [];
+  var write = !!(opts && opts.write);
+  var ids = rows.filter(function (r) { return r && SYNC_STATUSES[r.status] && SUB_RE.test(r.stripe_subscription_id || ''); })
+    .map(function (r) { return r.stripe_subscription_id; });
+  if (!ids.length) return Promise.resolve(rows);
+  return fetchSubscriptionStatus(ids).then(function (views) {
+    var now = new Date().toISOString();
+    return Promise.all(rows.map(function (row) {
+      var v = row && views[row.stripe_subscription_id];
+      if (!v || !SYNC_STATUSES[row.status]) return row;
+      var patch = patchFor(row, v);
+      var merged = Object.assign({}, row, patch || {}, { live: v, manageUrl: v.manageUrl || null });
+      if (!patch || !write) return merged;
+      return base44.entities.ViewerSubscription.update(row.id, Object.assign({ last_synced_at: now }, patch))
+        .then(function () { return merged; }, function () { return merged; });
+    }));
+  });
 }

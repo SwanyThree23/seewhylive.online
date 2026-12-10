@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Users } from 'lucide-react';
+import { syncViewerSubscriptions, isSubscriptionActive } from '@/lib/stripeTip';
 
 var G = '#FFB800';
 var PANEL = '#0D1022';
@@ -24,19 +25,22 @@ export default function AudienceInsights({ creatorId }) {
   var { data: subscribers } = useQuery({
     queryKey: ['creatorSubscribers', creatorId],
     queryFn: function() {
+      // Bring renewals, cancellations and failed payments in from Stripe first.
       return base44.entities.ViewerSubscription.filter(
         { creator_id: creatorId },
         '-created_date',
         500
-      );
+      ).then(function(rows) { return syncViewerSubscriptions(rows, { write: true }); });
     },
     enabled: !!creatorId,
   });
 
+  var activeSubs = (subscribers || []).filter(isSubscriptionActive);
+  var failing = activeSubs.filter(function(s) { return s.status === 'past_due'; }).length;
   var insights = {
     followers: (followers && followers.length) || 0,
-    subscribers: (subscribers && subscribers.length) || 0,
-    retention: (subscribers && subscribers.length) && (followers && followers.length) ? Math.round((subscribers.length / followers.length) * 100) : 0,
+    subscribers: activeSubs.length,
+    retention: activeSubs.length && (followers && followers.length) ? Math.round((activeSubs.length / followers.length) * 100) : 0,
     avgEngagement: 0,
   };
 
@@ -45,6 +49,7 @@ export default function AudienceInsights({ creatorId }) {
     { label: 'Active Subscribers', value: insights.subscribers, icon: '⭐', color: G },
     { label: 'Sub Conversion', value: `${insights.retention}%`, icon: '📈', color: '#00FF88' },
   ];
+  if (failing) cards.push({ label: 'Renewals failing (card retrying)', value: failing, icon: '⚠️', color: '#FF8A65' });
 
   return (
     <motion.div

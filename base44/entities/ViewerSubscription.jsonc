@@ -26,11 +26,31 @@
     "stripe_subscription_id": {
       "type": "string"
     },
+    "tier_id": {
+      "type": "string",
+      "description": "The creator's SubscriptionTier this pays for, when it came from one"
+    },
+    "cancel_at_period_end": {
+      "type": "boolean",
+      "default": false,
+      "description": "Cancelled at Stripe; access runs until expires_at"
+    },
+    "payment_failed": {
+      "type": "boolean",
+      "default": false,
+      "description": "The last renewal failed; Stripe is retrying the card"
+    },
+    "last_synced_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the status was last checked with Stripe"
+    },
     "status": {
       "type": "string",
       "enum": [
         "pending",
         "active",
+        "past_due",
         "cancelled",
         "expired"
       ],

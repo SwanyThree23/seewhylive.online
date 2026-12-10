@@ -88,5 +88,6 @@ export default function StripeSubscribeButton({ creatorId, creatorName, currentU
   );
 }
 
-// Payment confirmation happens server-side via Stripe webhook (POST /api/webhooks/stripe)
-// which updates ViewerSubscription.status → 'active' and creates a Transaction record.
+// After Checkout, completeStripeTipFromUrl() (src/lib/stripeTip.js) records the
+// ViewerSubscription once Stripe has it as paid; syncViewerSubscriptions() keeps it
+// up to date with renewals, failed payments and cancellations.

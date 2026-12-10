@@ -22,6 +22,41 @@ var KINDS = { tip: 'Tip', gift: 'Gift', superchat: 'Super Chat', virtual_good: '
 var TIERS = { bronze: 1, silver: 1, gold: 1 };
 var ACCT_RE = /^acct_[A-Za-z0-9]{8,32}$/;
 var SESSION_RE = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
+var SUB_RE = /^sub_[A-Za-z0-9]{8,64}$/;
+var MAX_SUB_BATCH = 25;
+
+/*
+ * Stripe subscription status → the app's ViewerSubscription.status.
+ * past_due: Stripe is still retrying the card; the fan keeps access until it gives up.
+ */
+function appStatus(stripeStatus) {
+  switch (stripeStatus) {
+    case 'active': case 'trialing': return 'active';
+    case 'past_due': return 'past_due';
+    case 'canceled': return 'cancelled';
+    case 'incomplete': return 'pending';
+    default: return 'expired';   // unpaid, incomplete_expired, paused
+  }
+}
+
+function iso(sec) { return sec ? new Date(sec * 1000).toISOString() : null; }
+
+function subView(s, env) {
+  var item = s.items && s.items.data && s.items.data[0];
+  var periodEnd = s.current_period_end || (item && item.current_period_end) || null;
+  var status = appStatus(s.status);
+  return {
+    id: s.id,
+    stripeStatus: s.status,
+    status: status,
+    active: status === 'active' || status === 'past_due',
+    paymentFailed: s.status === 'past_due' || s.status === 'unpaid',
+    cancelAtPeriodEnd: !!s.cancel_at_period_end,
+    currentPeriodEnd: iso(periodEnd),
+    endedAt: iso(s.ended_at || s.canceled_at),
+    manageUrl: /^https:\/\/billing\.stripe\.com\//.test(String(env.STRIPE_PORTAL_LOGIN_URL || '')) ? env.STRIPE_PORTAL_LOGIN_URL : null,
+  };
+}
 
 function clean(v, max) {
   return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
@@ -85,7 +120,7 @@ function register(app, d) {
       type: 'base44_tip', kind: kind, label: label,
       creatorId: clean(b.creatorId, 64), roomId: clean(b.roomId, 64),
       senderId: clean(b.senderId, 64), senderName: clean(b.senderName, 40) || 'Viewer',
-      message: clean(b.message, 200), tier: TIERS[b.tier] ? b.tier : '', creatorCents: String(creatorCents), platformCents: String(platformCents),
+      message: clean(b.message, 200), tier: TIERS[b.tier] ? b.tier : '', tierId: clean(b.tierId, 64), creatorCents: String(creatorCents), platformCents: String(platformCents),
     };
     accountReady(acct).then(function (ok) {
       if (!ok) return res.status(409).json({ error: 'This creator cannot take card payments yet.' });
@@ -123,7 +158,7 @@ function register(app, d) {
       res.json({
         id: s.id, paid: s.status === 'complete' && s.payment_status === 'paid', amountCents: s.amount_total || 0,
         creatorCents: parseInt(m.creatorCents, 10) || 0, platformCents: parseInt(m.platformCents, 10) || 0,
-        kind: m.kind, label: m.label, tier: m.tier || '',
+        kind: m.kind, label: m.label, tier: m.tier || '', tierId: m.tierId || '',
         subscriptionId: typeof s.subscription === 'string' ? s.subscription : (s.subscription && s.subscription.id) || null, creatorId: m.creatorId, roomId: m.roomId,
         senderId: m.senderId, senderName: m.senderName, message: m.message,
         paymentIntent: typeof s.payment_intent === 'string' ? s.payment_intent : (s.payment_intent && s.payment_intent.id) || null,
@@ -131,7 +166,33 @@ function register(app, d) {
     }, function () { res.status(404).json({ error: 'not found' }); });
   });
 
+  // Where do these fan subscriptions stand at Stripe? Cancellations, failed
+  // renewals and renewals happen at Stripe, not in the app, so the app asks
+  // here and brings its ViewerSubscription rows up to date. Status only: no
+  // customer, card or invoice details leave this server.
+  var subCache = new Map();   // sub id → { view, at }
+  function subStatus(id) {
+    var hit = subCache.get(id);
+    if (hit && Date.now() - hit.at < 60 * 1000) return Promise.resolve(hit.view);
+    return d.getStripe().subscriptions.retrieve(id).then(function (s) {
+      var m = (s && s.metadata) || {};
+      var view = m.type === 'base44_tip' ? subView(s, env) : { id: id, status: 'unknown' };
+      if (subCache.size > 5000) subCache.clear();
+      subCache.set(id, { view: view, at: Date.now() });
+      return view;
+    }, function () { return { id: id, status: 'unknown' }; });
+  }
+
+  router.post('/tips/subscriptions/status', readLimit, function (req, res) {
+    var ids = Array.isArray(req.body && req.body.ids) ? req.body.ids : null;
+    if (!ids || !ids.length) return res.status(400).json({ error: 'ids required' });
+    if (ids.length > MAX_SUB_BATCH) return res.status(400).json({ error: 'at most ' + MAX_SUB_BATCH + ' ids' });
+    ids = ids.map(String).filter(function (id, i, a) { return SUB_RE.test(id) && a.indexOf(id) === i; });
+    Promise.all(ids.map(subStatus)).then(function (subs) { res.json({ subscriptions: subs }); },
+      function () { res.status(502).json({ error: 'Stripe is not answering, try again shortly' }); });
+  });
+
   app.use('/api', router);
 }
 
-module.exports = { register: register, safeReturnUrl: safeReturnUrl, MIN_CENTS: MIN_CENTS, MAX_CENTS: MAX_CENTS };
+module.exports = { register: register, appStatus: appStatus, MAX_SUB_BATCH: MAX_SUB_BATCH, safeReturnUrl: safeReturnUrl, MIN_CENTS: MIN_CENTS, MAX_CENTS: MAX_CENTS };
