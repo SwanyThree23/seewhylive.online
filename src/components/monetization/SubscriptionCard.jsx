@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CheckCircle, Star, Crown, Zap } from 'lucide-react';
 import { startStripeTip } from '@/lib/stripeTip';
+import SplitBar from '@/components/monetization/SplitBar';
 
 var STRIPE_TIER = { basic: 'bronze', premium: 'silver', elite: 'gold' };
 
@@ -92,13 +93,16 @@ export default function SubscriptionCard({ tier, price, benefits, communityId, c
             {isSelf ? 'Preview: fans see a Subscribe button here' : 'Subscriptions are not open yet'}
           </span>
         ) : (
+          <>
+          <SplitBar amount={Number(price)} trust="Secure card checkout by Stripe · Monthly · Cancel any time" style={{ marginBottom: 10 }} />
           <button
             onClick={() => subscribeMutation.mutate()}
             disabled={subscribeMutation.isPending}
             style={{ width: '100%', padding: '10px 0', background: config.gradient, border: 'none', borderRadius: 8, color: '#fff', fontSize: 14, fontWeight: 700, cursor: subscribeMutation.isPending ? 'not-allowed' : 'pointer', opacity: subscribeMutation.isPending ? 0.7 : 1, fontFamily: 'Barlow Condensed, sans-serif' }}
           >
-            {subscribeMutation.isPending ? 'Opening checkout…' : 'Subscribe Now'}
+            {subscribeMutation.isPending ? 'Opening checkout…' : 'Subscribe · $' + price + '/mo'}
           </button>
+          </>
         )}
       </div>
     </div>

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DollarSign, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { startStripeTip } from '@/lib/stripeTip';
+import SplitBar from '@/components/monetization/SplitBar';
 import confetti from 'canvas-confetti';
 
 export default function QuickTip({ recipientId, recipientName, onTipSent }) {
@@ -40,6 +41,7 @@ export default function QuickTip({ recipientId, recipientName, onTipSent }) {
   });
 
   return (
+    <div className="flex flex-col gap-2">
     <div className="flex items-center gap-2 flex-wrap">
       {quickAmounts.map((amount) => (
         <Button
@@ -58,6 +60,8 @@ export default function QuickTip({ recipientId, recipientName, onTipSent }) {
           {amount}
         </Button>
       ))}
+    </div>
+    <SplitBar creatorName={recipientName} />
     </div>
   );
 }

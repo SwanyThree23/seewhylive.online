@@ -4,6 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ShoppingBag, Sparkles } from 'lucide-react';
 import { startStripeTip } from '@/lib/stripeTip';
+import SplitBar from '@/components/monetization/SplitBar';
 
 var rarityStyles = {
   common:    { background: 'rgba(107,114,128,0.15)', color: '#9ca3af', border: '1px solid rgba(107,114,128,0.3)' },
@@ -31,6 +32,18 @@ export default function VirtualGoodsStore({ userId, roomId }) {
     queryKey: ['userInventory', userId],
     queryFn: () => base44.entities.UserInventory.filter({ user_id: userId }),
   });
+
+  // In a room, fans see where the money goes; the host buying in their own
+  // room (or anyone outside a room) is a platform sale and shows no split.
+  var { data: roomHostId = '' } = useQuery({
+    queryKey: ['storeRoomHost', roomId],
+    enabled: !!roomId,
+    queryFn: async () => {
+      var rooms = await base44.entities.Room.filter({ id: roomId }).catch(() => []);
+      return (rooms && rooms[0] && rooms[0].host_id) || '';
+    },
+  });
+  var paysCreator = !!roomHostId && roomHostId !== userId;
 
   // Paid by card through Stripe Checkout. Bought inside a creator's room, the
   // room's host gets 90% (10% platform), like a gift. Bought anywhere else (or
@@ -141,10 +154,14 @@ export default function VirtualGoodsStore({ userId, roomId }) {
                       disabled={purchaseMutation.isPending || (good.is_limited && good.stock === 0)}
                       style={{ padding: '6px 14px', background: 'rgba(255,184,0,0.15)', border: '1px solid rgba(255,184,0,0.3)', borderRadius: 8, color: '#FFB800', fontSize: 13, fontWeight: 700, cursor: (purchaseMutation.isPending || (good.is_limited && good.stock === 0)) ? 'not-allowed' : 'pointer', opacity: (purchaseMutation.isPending || (good.is_limited && good.stock === 0)) ? 0.5 : 1, fontFamily: 'Barlow Condensed, sans-serif' }}
                     >
-                      {purchaseMutation.isPending ? 'Opening checkout…' : 'Buy Now'}
+                      {purchaseMutation.isPending ? 'Opening checkout…' : 'Buy · $' + good.price}
                     </button>
                   )}
                 </div>
+
+                {paysCreator && !isOwned(good.id) && Number(good.price) > 0 && (
+                  <SplitBar amount={Number(good.price)} creatorName="the host" style={{ padding: '0 16px 16px', marginTop: -8 }} />
+                )}
               </div>
             ))}
           </div>
