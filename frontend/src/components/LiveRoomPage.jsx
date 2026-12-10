@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ReportSheet from './ReportSheet.jsx';
 import OctCell from './OctCell.jsx';
+import ShopShelf from './growth/ShopShelf.jsx';
+import AdSlot from './growth/AdSlot.jsx';
 import rtcManager from '../webrtc.js';
 import MediaConfigPanel from './MediaConfigPanel.jsx';
 import { saveClip } from '../clipStore.js';
@@ -5638,6 +5640,10 @@ export default function LiveRoomPage({
             )}
           </div>
         )}
+
+        {/* ── Shop the show (creator's affiliate links) + sponsor slot ── */}
+        <ShopShelf roomId={roomId} />
+        {role !== 'host' && role !== 'cohost' && <div style={{ padding: '4px 12px' }}><AdSlot placement="room_banner" roomId={roomId} compact={true} /></div>}
 
         {/* ── Quick Action Tools ── */}
         <div style={{ padding: '6px 14px 10px', display: 'flex', gap: 10, overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>

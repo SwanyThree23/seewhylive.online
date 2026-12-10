@@ -87,6 +87,7 @@ export default function LiveRoomCard(props) {
           <span style={{ width: 8, height: 8, borderRadius: 999, background: room.isLive ? '#FF1A3C' : GOLD, boxShadow: '0 0 8px ' + (room.isLive ? '#FF1A3C' : GOLD) }} />
           {room.isLive ? 'Live' : 'Open'}
         </Chip>
+        {room.promoted && <Chip><span data-testid="promoted-badge">📣 Promoted</span></Chip>}
         <Chip>👥 {fmtCount(room.hereNow)} here now · {fmtCount(room.total)} total</Chip>
         {room.stageCount > 0 && <Chip>🎙 {fmtCount(room.stageCount)} on stage</Chip>}
       </div>

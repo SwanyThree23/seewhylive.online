@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /panel/*/egress-view
+Sitemap: https://www.seewhylive.online/sitemap.xml

@@ -26,6 +26,7 @@ export var NAV_GROUPS = [
     { id: 'replay', icon: '▶', label: 'Replays' },
     { id: 'vod', icon: '🎬', label: 'Videos' },
     { id: 'upload', icon: '📤', label: 'Upload' },
+    { id: 'promote', icon: '📣', label: 'Promote' },
     { id: 'fanout', icon: '📡', label: 'Multistream' },
     { id: 'push', icon: '📺', label: 'Push to TV' },
     { id: 'share', icon: '🔗', label: 'Share' },
@@ -39,6 +40,7 @@ export var NAV_GROUPS = [
   ] },
   { id: 'earn', icon: '💰', label: 'Earn', blurb: 'You keep 90% of every sale', tabs: [
     { id: 'money', icon: '💰', label: 'Earnings' },
+    { id: 'affiliates', icon: '🤝', label: 'Affiliates' },
     { id: 'merch', icon: '👕', label: 'Merch' },
     { id: 'analytics', icon: '📈', label: 'Stats', roles: ['host', 'cohost'] },
     { id: 'data', icon: '📊', label: 'Analytics' },
@@ -62,6 +64,7 @@ export var NAV_GROUPS = [
   { id: 'account', icon: '👤', label: 'Account', blurb: 'Profile, safety and settings', tabs: [
     { id: 'profile', icon: '👤', label: 'Profile' },
     { id: 'settings', icon: '⚙', label: 'Settings' },
+    { id: 'billing', icon: '💳', label: 'Plans & billing' },
     { id: 'keys', icon: '🔑', label: 'Stream keys' },
     { id: 'guardian', icon: '🛡', label: 'Safety' },
     { id: 'blocks', icon: '🚫', label: 'Blocked' },
@@ -70,6 +73,7 @@ export var NAV_GROUPS = [
     { id: 'mcp', icon: '🔌', label: 'Integrations' },
     { id: 'health', icon: '🩺', label: 'Platform health' },
     { id: 'admin-dash', icon: '🔐', label: 'Admin', roles: ['admin'] },
+    { id: 'growth-admin', icon: '📈', label: 'Growth admin', roles: ['admin'] },
   ] },
 ];
 

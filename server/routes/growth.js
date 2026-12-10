@@ -152,13 +152,19 @@ function register(app, d) {
       }
       if (!stripeReady()) return res.status(503).json({ error: 'Payments are not set up yet' });
       var pending = mk.startBoost(req.user.id, roomId, pkg, 'paid', { amountCents: q.cents, promoCode: promo && promo.code });
-      var pi = await d.stripeModule.getStripe().paymentIntents.create({
-        amount: q.cents, currency: 'usd', automatic_payment_methods: { enabled: true },
-        description: 'SeeWhy LIVE ' + q.package.name + ' boost',
-        metadata: { type: 'boost', boostId: pending.boost.id, userId: req.user.id, roomId: roomId },
+      var meta = { type: 'boost', boostId: pending.boost.id, userId: req.user.id, roomId: roomId };
+      var session = await d.stripeModule.getStripe().checkout.sessions.create({
+        mode: 'payment',
+        line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: q.cents,
+          product_data: { name: 'SeeWhy LIVE ' + q.package.name + ' boost', description: q.package.blurb } } }],
+        payment_intent_data: { metadata: meta, description: 'SeeWhy LIVE ' + q.package.name + ' boost' },
+        metadata: meta,
+        client_reference_id: req.user.id,
+        success_url: origin() + '/?tab=promote&boost=success',
+        cancel_url: origin() + '/?tab=promote&boost=cancel',
       });
-      d.db.prepare('UPDATE stream_boosts SET payment_ref = ? WHERE id = ?').run(pi.id, pending.boost.id);
-      res.status(201).json({ boost: pending.boost, clientSecret: pi.client_secret, amountCents: q.cents, discountCents: q.discountCents });
+      d.db.prepare('UPDATE stream_boosts SET payment_ref = ? WHERE id = ?').run(session.id, pending.boost.id);
+      res.status(201).json({ boost: pending.boost, url: session.url, amountCents: q.cents, discountCents: q.discountCents });
     } catch (e) { return fail(res, e, 'boost'); }
   });
   // Discover reports which promoted cards were shown / opened (for the creator's boost stats).
