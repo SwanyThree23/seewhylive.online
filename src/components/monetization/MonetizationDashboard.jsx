@@ -13,15 +13,14 @@ export default function MonetizationDashboard({ roomId }) {
   useEffect(() => {
     var fetchAnalytics = async () => {
       try {
-        var [transactions, tips] = await Promise.all([
-          base44.entities.Transaction.filter({ room_id: roomId }, '-created_date', 200).then(dropWithdrawn).catch(() => []),
-          base44.entities.TipAlert.filter({ room_id: roomId }, '-created_date', 200).catch(() => []),
-        ]);
-        var txnGross = transactions.reduce((s, t) => s + (t.creator_payout || 0) + (t.platform_cut || 0), 0);
-        var tipGross = tips.reduce((s, t) => s + (t.amount_usd || 0), 0);
-        var gross = txnGross + tipGross;
-        var creatorEarnings = Math.floor(gross * 90) / 100;
-        var platformCut = gross - creatorEarnings;
+        // Revenue is what was paid: Transactions (card payments through Stripe,
+        // less refunds and disputes). On-stream TipAlerts are only the alerts for
+        // those same payments (or free reactions), so adding them counted every
+        // card tip twice.
+        var transactions = await base44.entities.Transaction.filter({ room_id: roomId }, '-created_date', 200).then(dropWithdrawn).catch(() => []);
+        var creatorEarnings = transactions.reduce((s, t) => s + (t.creator_payout || 0), 0);
+        var platformCut = transactions.reduce((s, t) => s + (t.platform_cut || 0), 0);
+        var gross = creatorEarnings + platformCut;
         setAnalytics({
           total_revenue: gross,
           platform_cut: platformCut,

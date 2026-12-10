@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
+import { dropWithdrawn } from '@/lib/stripeTip';
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp, Users, Eye, DollarSign } from 'lucide-react';
 import {
@@ -26,22 +27,34 @@ export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
     enabled: !!creatorId,
   });
 
+  // Revenue is what fans actually paid through Stripe: one-off card payments
+  // (tips, gifts, pay-per-view; less refunds and disputes) and card
+  // memberships. On-stream alerts and older unpaid subscription rows are not money.
   var { data: tips = [] } = useQuery({
-    queryKey: ['creatorTips', creatorId, timeRange],
-    queryFn: function() { return base44.entities.TipAlert.filter({ creator_id: creatorId }, '-created_date', 50); },
+    queryKey: ['creatorPaidTips', creatorId, timeRange],
+    queryFn: function() {
+      return base44.entities.Transaction.filter({ recipient_id: creatorId }, '-created_date', 100)
+        .then(dropWithdrawn)
+        .then(function(rows) { return rows.filter(function(t) { return t.transaction_type !== 'subscription'; }); });
+    },
     enabled: !!creatorId,
   });
 
   var { data: subs = [] } = useQuery({
-    queryKey: ['creatorSubs', creatorId, timeRange],
-    queryFn: function() { return base44.entities.Subscription.filter({ creator_id: creatorId }, '-created_date', 100); },
+    queryKey: ['creatorPaidSubs', creatorId, timeRange],
+    queryFn: function() {
+      return base44.entities.ViewerSubscription.filter({ creator_id: creatorId }, '-created_date', 100)
+        .then(function(rows) { return (rows || []).filter(function(r) { return !!r.stripe_subscription_id; }); });
+    },
     enabled: !!creatorId,
   });
+
+  var paid = function(t) { return (t.creator_payout || 0) + (t.platform_cut || 0) || t.amount || 0; };
 
   var stats = {
     totalViewers: (analytics && analytics.reduce(function(sum, a) { return sum + (a.total_viewers || 0); }, 0)) || 0,
     avgViewers: (analytics && analytics.length) ? Math.round(analytics.reduce(function(sum, a) { return sum + (a.viewer_count || 0); }, 0) / analytics.length) : 0,
-    totalRevenue: (tips.reduce(function(s, t) { return s + (t.amount_usd || 0); }, 0) + subs.reduce(function(s, sub) { return s + (sub.amount || 0); }, 0)).toFixed(2),
+    totalRevenue: Math.round((tips.reduce(function(s, t) { return s + paid(t); }, 0) + subs.reduce(function(s, sub) { return s + (sub.price_usd || 0); }, 0)) * 100) / 100,
     avgEngagement: (analytics && analytics.length) ? Math.round(analytics.reduce(function(sum, a) { return sum + (a.engagement_rate || 0); }, 0) / analytics.length) : 0,
   };
 
@@ -60,8 +73,8 @@ export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
   var earningsData = buckets.map(function(date) {
     var dayTips = tips.filter(function(t) { return new Date(t.created_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date; });
     var daySubs = subs.filter(function(s) { return new Date(s.created_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) === date; });
-    var tipTotal = dayTips.reduce(function(s, t) { return s + (t.amount_usd || 0); }, 0);
-    var subTotal = daySubs.reduce(function(s, sub) { return s + (sub.amount || 0); }, 0);
+    var tipTotal = dayTips.reduce(function(s, t) { return s + paid(t); }, 0);
+    var subTotal = daySubs.reduce(function(s, sub) { return s + (sub.price_usd || 0); }, 0);
     return { date, tips: +tipTotal.toFixed(2), subs: +subTotal.toFixed(2), total: +(tipTotal + subTotal).toFixed(2) };
   });
 
@@ -89,7 +102,7 @@ export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
         <span className="text-xs text-white/40 ml-1">{unit}</span>
       </p>
     </motion.div>
-  );
+  ); };
 
   return (
     <div className="space-y-6">
@@ -172,5 +185,4 @@ export default function AnalyticsOverview({ creatorId, timeRange = '7d' }) {
       </motion.div>
     </div>
   );
-}
 }
