@@ -114,3 +114,48 @@ test('stopping the fan-out does not restart it, and the health check does not do
   assert.equal(procs.length, 2, 'no restart after stop');
   assert.deepEqual(seen.slice(), ['fanout-restarted']);
 });
+
+// The host's connection drops for longer than the quick restarts (2+4+8 s):
+// the fan-out gives up. When their feed comes back within the reconnect
+// grace, index.js refreshBridge calls resumeFanout.
+function crashThrough(t) {
+  var backoffs = [2000, 4000, 8000];
+  for (var i = 0; i < 3; i++) { procs[procs.length - 1].die(1); t.mock.timers.tick(backoffs[i]); }
+  procs[procs.length - 1].die(1);
+}
+
+test('resumeFanout restarts a fan-out that gave up, with the same destinations', function(t) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  procs = [];
+  var started = [];
+  var onStart = function(d) { started.push(d.destinations); };
+  rtmp.on('fanout-started', onStart);
+  t.after(function() { rtmp.off('fanout-started', onStart); rtmp.stopFanout(ROOM); });
+  rtmp.startFanout(ROOM, 'host', DESTS);
+  crashThrough(t);
+  assert.equal(rtmp.getFanoutStatus(ROOM), null, 'gave up');
+  t.mock.timers.tick(5000);
+  assert.equal(rtmp.resumeFanout(ROOM), true);
+  assert.ok(rtmp.getFanoutStatus(ROOM), 'running again');
+  assert.equal(rtmp.getFanoutStatus(ROOM).restartCount, 0, 'with a fresh budget');
+  assert.deepEqual(started, [DESTS, DESTS]);
+  assert.equal(rtmp.resumeFanout(ROOM), false, 'only once');
+});
+
+test('resumeFanout does nothing after the broadcast ended or when nothing failed', function(t) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  procs = [];
+  assert.equal(rtmp.resumeFanout(ROOM), false, 'nothing failed');
+  rtmp.startFanout(ROOM, 'host', DESTS);
+  assert.equal(rtmp.resumeFanout(ROOM), false, 'already running');
+  crashThrough(t);
+  rtmp.stopFanout(ROOM); // end-broadcast / room emptied
+  assert.equal(rtmp.resumeFanout(ROOM), false, 'ended: stays off');
+  var n = procs.length;
+  rtmp.startFanout(ROOM, 'host', DESTS);
+  crashThrough(t);
+  t.mock.timers.tick(11 * 60 * 1000);
+  assert.equal(rtmp.resumeFanout(ROOM), false, 'too long ago: stays off');
+  assert.equal(rtmp.getFanoutStatus(ROOM), null);
+  assert.ok(procs.length > n);
+});
