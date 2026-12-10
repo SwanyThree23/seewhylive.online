@@ -5,6 +5,7 @@ var inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.
 import { toast } from 'sonner';
 import BitratePresets from './BitratePresets';
 import GuestStreamMonitor from './GuestStreamMonitor';
+import ObsWhipCard from '../live/ObsWhipCard';
 
 var PLATFORM_PRESETS = [
   { id: 'youtube',   label: 'YouTube',   color: '#ff0000', server: 'rtmp://a.rtmp.youtube.com/live2' },
@@ -22,8 +23,7 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
   var [activeTab, setActiveTab] = useState('rtmp');
   var [rtmpUrl, setRtmpUrl] = useState('rtmp://ingest.seewhylive.online:1935/live');
   var [rtmpKey, setRtmpKey] = useState('Loading…');
-  var [whipUrl, setWhipUrl] = useState('https://ingest.seewhylive.online/whip');
-  var [whipAuth, setWhipAuth] = useState('Loading…');
+
 
   useEffect(function() {
     fetch('/api/ingest-credentials', { credentials: 'include' })
@@ -31,7 +31,6 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
       .then(function(d) {
         if (d && d.key) {
           setRtmpKey(d.key);
-          setWhipAuth('Bearer ' + d.key);
         }
       })
       .catch(function() {});
@@ -144,68 +143,8 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
             </div>
           </div>}
 
-          {/* WHIP Tab */}
-          {activeTab === 'whip' && <div className="space-y-3">
-            <div className="bg-[#0F1428]/50 border border-[#ffb800]/15 rounded-lg p-3">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-6 h-6 rounded bg-gradient-to-br from-[#FF1564] to-[#FFB800] flex items-center justify-center text-xs font-bold text-white">W</div>
-                <h4 className="text-sm font-bold text-white">WHIP Ingest</h4>
-                <span style={{ fontSize:11, fontWeight:900, padding:'2px 8px', borderRadius:99, background:'rgba(255,21,100,0.2)', color:'#FFB800' }}>Modern</span>
-              </div>
-              <p className="text-[10px] text-white/50 mb-3">Ultra-low-latency WHIP stream ingest. Perfect for browser-based producers and mobile. Supports full customization of size, position, and layering.</p>
-
-              <div className="space-y-2">
-                <div>
-                  <label className="text-[10px] text-white/60 block mb-1">WHIP Endpoint</label>
-                  <div className="flex gap-1.5 items-center">
-                    <input
-                      readOnly
-                      value={whipUrl}
-                      style={{ ...inputStyle, fontFamily:'monospace', fontSize:12, height:32, flex:1 }}
-                    />
-                    <button
-                      onClick={function() { copyToClipboard(whipUrl, 'WHIP URL'); }}
-                      className="w-8 h-8 rounded border border-[#ffb800]/30 flex items-center justify-center hover:bg-[#ffb800]/10"
-                    >
-                      {copied === 'WHIP URL' ? <CheckCircle2 className="w-4 h-4 text-[#00FF88]" /> : <Copy className="w-4 h-4 text-[#ffb800]" />}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-[10px] text-white/60 block mb-1">Authorization Header</label>
-                  <div className="flex gap-1.5 items-center">
-                    <input
-                      type={showKey ? 'text' : 'password'}
-                      readOnly
-                      value={whipAuth}
-                      style={{ ...inputStyle, fontFamily:'monospace', fontSize:12, height:32, flex:1 }}
-                    />
-                    <button
-                      onClick={function() { setShowKey(!showKey); }}
-                      className="w-8 h-8 rounded border border-white/10 flex items-center justify-center text-white/30 hover:text-white"
-                    >
-                      {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                    <button
-                      onClick={function() { copyToClipboard(whipAuth, 'WHIP Auth'); }}
-                      className="w-8 h-8 rounded border border-[#ffb800]/30 flex items-center justify-center hover:bg-[#ffb800]/10"
-                    >
-                      {copied === 'WHIP Auth' ? <CheckCircle2 className="w-4 h-4 text-[#00FF88]" /> : <Copy className="w-4 h-4 text-[#ffb800]" />}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="bg-[#0F1428] border border-[#FFB800]/25 rounded p-2 flex gap-2">
-                  <AlertCircle className="w-4 h-4 text-[#FFB800] shrink-0 mt-0.5" />
-                  <div className="text-[10px] text-[#FFB800]">
-                    <p className="font-semibold">Low-Latency WebRTC</p>
-                    <p className="text-white/60">Use with ffmpeg: ffmpeg -i input -c:v libx264 -c:a aac -f whip {whipUrl}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>}
+          {/* WHIP Tab — OBS & outside players (real /api/whip/:roomId contract) */}
+          {activeTab === 'whip' && <ObsWhipCard roomId={roomId} />}
 
           {/* Guest Destinations Tab */}
           {activeTab === 'guests' && <div className="space-y-3">
