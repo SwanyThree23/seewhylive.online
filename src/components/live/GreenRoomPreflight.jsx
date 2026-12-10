@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { ensureMediaToken, fetchIngestCredentials } from '@/lib/ingestApi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Copy, Check } from 'lucide-react';
 var G = '#FFB800';
@@ -38,18 +39,20 @@ export default function GreenRoomPreflight({
   var [networkMs, setNetworkMs] = useState(null);
   var [copied, setCopied] = useState(null);
   var [rtmpKey, setRtmpKey] = useState('Loading…');
+  var [ingestUrl, setIngestUrl] = useState('rtmp://ingest.seewhylive.online/live');
   useEffect(function() {
     if (!user || !user.id) return;
-    fetch('/api/ingest-credentials', { credentials: 'include' })
-      .then(function(r) { return r.json(); })
-      .then(function(d) { if (d && d.key) setRtmpKey(d.key); })
+    ensureMediaToken().then(fetchIngestCredentials)
+      .then(function(d) {
+        if (d && d.obs_stream_key) { setRtmpKey(d.obs_stream_key); if (d.obs_server) setIngestUrl(d.obs_server); }
+      })
       .catch(function() {});
   }, [user && user.id]);
   var [sessionToken] = useState(function () {
     return user && user.id ? genToken(user.id) : '';
   });
   var vdoLink = party && party.id ? `https://vdo.ninja/?push=${party.id}&label=${encodeURIComponent(user && user.full_name || 'Guest')}` : 'https://vdo.ninja/?push=...';
-  var ingestUrl = 'rtmp://ingest.seewhylive.online:1935/live';
+
   var runChecks = useCallback(async function () {
     setChecks({
       mic: 'testing',

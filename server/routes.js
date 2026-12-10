@@ -1837,19 +1837,25 @@ router.post('/rtmp/authorize', async function(req, res) {
       return result.rowCount ? result.rows[0].stream_key : null;
     }, {
       isGated: req.app.locals.isRoomGated,
-      readTokenOk: function(id, t) { return !!(req.app.locals.embedTokenOk && req.app.locals.embedTokenOk(id, t)); }
+      readTokenOk: function(id, t) { return !!(req.app.locals.embedTokenOk && req.app.locals.embedTokenOk(id, t)); },
+      personalKeyOwner: function(id, key) {
+        var pi = req.app.locals.personalIngest;
+        return pi ? pi.publishOwner(id, key) : null;
+      }
     });
+    if (verdict.reason === 'personal-key') _creatorId = verdict.ownerId;
     if (!verdict.allow) {
       logger.warn('[rtmp/authorize] denied', { reason: verdict.reason, streamId: verdict.streamId, action: req.body && req.body.action, protocol: req.body && req.body.protocol });
       return res.status(401).json({ ok: false, error: 'unauthorized' });
     }
     // Publishing with a stream key is hosting: the key's owner must be 21+.
     var _ages = req.app.locals.ageAssurance;
-    if (verdict.reason === 'key-ok' && _ages && !_ages.status(_creatorId).canBroadcast) {
+    var _keyed = verdict.reason === 'key-ok' || verdict.reason === 'personal-key';
+    if (_keyed && _ages && !_ages.status(_creatorId).canBroadcast) {
       logger.warn('[rtmp/authorize] denied: host age check', { streamId: verdict.streamId });
       return res.status(401).json({ ok: false, error: 'unauthorized' });
     }
-    if (verdict.reason === 'key-ok') logger.info('[rtmp/authorize] publish allowed', { streamId: verdict.streamId });
+    if (_keyed) logger.info('[rtmp/authorize] publish allowed', { streamId: verdict.streamId, via: verdict.reason });
     return res.status(200).json({ ok: true });
   } catch (e) {
     logger.error('[rtmp/authorize] error', { err: e.message });
@@ -1861,7 +1867,14 @@ router.get('/streams/:id/ingest', requireAuth, async function(req, res) {
   if (!ROUTES_UUID_RE.test(req.params.id)) return res.status(400).json({ ok: false, error: 'invalid stream id' });
   try {
     var result = await db.query('SELECT id, creator_id, stream_key FROM streams WHERE id = $1 AND tenant_id = $2', [req.params.id, req.tenantId]);
-    if (result.rowCount === 0) return res.status(404).json({ ok: false, error: 'not found' });
+    if (result.rowCount === 0) {
+      // A live room with no stream record: the host's personal key works here.
+      var pi = req.app.locals.personalIngest;
+      var rid = req.params.id.toLowerCase();
+      if (!pi || pi.roomHost(rid) !== req.user.id) return res.status(404).json({ ok: false, error: 'not found' });
+      var p = pi.info(pi.credentials(req.user.id), rid);
+      return res.status(200).json({ ok: true, stream_id: rid, personal: true, obs_server: p.obs_server, obs_stream_key: p.obs_stream_key, ingest_url: p.ingest_url, stream_key: p.key });
+    }
     var row = result.rows[0];
     if (row.creator_id !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({ ok: false, error: 'forbidden' });
@@ -1878,7 +1891,17 @@ router.post('/streams/:id/rotate-key', requireAuth, async function(req, res) {
   if (!ROUTES_UUID_RE.test(req.params.id)) return res.status(400).json({ ok: false, error: 'invalid stream id' });
   try {
     var check = await db.query('SELECT creator_id FROM streams WHERE id = $1 AND tenant_id = $2', [req.params.id, req.tenantId]);
-    if (!check.rows[0]) return res.status(404).json({ ok: false, error: 'not found' });
+    if (!check.rows[0]) {
+      // A room published with the host's personal key: rotate that key.
+      var pi2 = req.app.locals.personalIngest;
+      var rid2 = req.params.id.toLowerCase();
+      if (!pi2 || typeof req.app.locals.rotatePersonalIngest !== 'function' || pi2.roomHost(rid2) !== req.user.id) {
+        return res.status(404).json({ ok: false, error: 'not found' });
+      }
+      var rot = await req.app.locals.rotatePersonalIngest(req.user.id, [rid2]);
+      var p2 = pi2.info(rot.row, rid2);
+      return res.status(200).json({ ok: true, stream_id: rid2, personal: true, encoder_disconnected: rot.disconnected, obs_server: p2.obs_server, obs_stream_key: p2.obs_stream_key, ingest_url: p2.ingest_url, stream_key: p2.key });
+    }
     if (check.rows[0].creator_id !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({ ok: false, error: 'forbidden' });
     }
@@ -1912,7 +1935,8 @@ router.post('/rtmp/auth', async function(req, res) {
       "UPDATE streams SET is_live = true, status = 'live', started_at = now() WHERE id = $1 RETURNING id",
       [parsed.streamId]
     );
-    if (result.rowCount === 0) {
+    var _pi = req.app.locals.personalIngest;
+    if (result.rowCount === 0 && !(_pi && _pi.roomHost(parsed.streamId))) {
       logger.warn('[rtmp/auth] unknown stream_id', { streamId: parsed.streamId });
     }
     return res.status(200).json({ ok: true });
