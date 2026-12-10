@@ -102,8 +102,8 @@ function register(app, d) {
     }, function () { return false; });
   }
 
-  var createLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: d.createMax || 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many payment attempts, try again later' } });
-  var readLimit = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { error: 'slow down' } });
+  var createLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: d.createMax || 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many payment attempts in a short time. Nothing was charged; try again in a few minutes.' } });
+  var readLimit = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many checks in a short time. Wait a minute, then refresh.' } });
 
   router.post('/tips/checkout', createLimit, function (req, res) {
     var b = req.body || {};
@@ -126,7 +126,7 @@ function register(app, d) {
       message: clean(b.message, 200), tier: TIERS[b.tier] ? b.tier : '', tierId: clean(b.tierId, 64), itemId: clean(b.itemId, 64), creatorCents: String(creatorCents), platformCents: String(platformCents),
     };
     (platformOnly ? Promise.resolve(true) : accountReady(acct)).then(function (ok) {
-      if (!ok) return res.status(409).json({ error: 'This creator cannot take card payments yet.' });
+      if (!ok) return res.status(409).json({ error: "This creator's payout setup isn't finished, so card payments aren't open yet. Nothing was charged." });
       var product = { name: platformOnly ? label : label + ' for ' + (clean(b.creatorName, 40) || 'creator') };
       var params = kind === 'subscription' ? {
         // Monthly: every invoice pays 90% to the creator, 10% application fee.
@@ -147,7 +147,7 @@ function register(app, d) {
       });
     }).catch(function (err) {
       logger.warn('[tips] checkout failed: ' + (err && err.message));
-      if (!res.headersSent) res.status(502).json({ error: 'Payment could not be started' });
+      if (!res.headersSent) res.status(502).json({ error: 'Checkout could not open. Nothing was charged; try again in a moment.' });
     });
   });
 

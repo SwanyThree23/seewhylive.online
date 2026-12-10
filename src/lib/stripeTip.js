@@ -16,6 +16,13 @@ function creatorAccount(creatorId) {
   }, function () { return ''; });
 }
 
+var OFFLINE = 'Could not reach payments. Nothing was charged; check your connection and try again.';
+
+function reachable(err) {
+  // fetch() rejects with a TypeError when the network is down.
+  throw (err && err.name === 'TypeError') ? new Error(OFFLINE) : err;
+}
+
 function json(res) {
   return res.json().catch(function () { return {}; }).then(function (j) {
     if (!res.ok) throw new Error(j.error || 'Payment could not be started');
@@ -60,7 +67,7 @@ export function startStripeTip(opts) {
         senderId: opts.sender.id, senderName: opts.sender.full_name || '', message: opts.message || '',
         returnUrl: window.location.href,
       }),
-    }).then(json);
+    }).then(json, reachable);
   }).then(function (r) {
     try { localStorage.setItem(PENDING_KEY, JSON.stringify({ id: r.id, alert: opts.alert || null, at: Date.now() })); } catch (e) {}
     window.location.assign(r.url);
@@ -92,10 +99,15 @@ export function completeStripeTipFromUrl(currentUser) {
   }
 
   var check = function (tries) {
-    return fetch('/api/tips/checkout/' + encodeURIComponent(id)).then(json).then(function (s) {
+    return fetch('/api/tips/checkout/' + encodeURIComponent(id)).then(json, reachable).then(function (s) {
       if (s.paid) return s;
       if (tries > 0) return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return check(tries - 1); });
-      throw new Error('Payment not confirmed yet. If you were charged it will show shortly.');
+      throw new Error('Stripe has not confirmed this payment yet. If you were charged, refresh this page in a minute.');
+    }, function (err) {
+      // The check failed (offline, or this session is unknown here). The
+      // tip_session stays in the address, so a refresh tries again.
+      var why = err && err.message === OFFLINE ? 'We could not reach payments' : 'We could not confirm this payment';
+      throw new Error(why + '. If you were charged, refresh this page in a minute, or contact support with reference ' + id + '.');
     });
   };
   return check(6).then(function (s) {
@@ -181,8 +193,8 @@ function recordPpv(currentUser, s) {
     if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
     return base44.entities.PayPerViewEvent.filter({ id: s.itemId }).then(function (evs) {
       var ev = evs && evs[0];
-      if (!ev) throw new Error('Paid, but that event is gone. Contact support for a refund.');
-      if (s.amountCents < Math.round(Number(ev.price) * 100)) throw new Error('That payment does not cover this event. Contact support.');
+      if (!ev) throw new Error('Your payment went through, but this event is no longer listed. Contact support with reference ' + s.id + ' for a refund.');
+      if (s.amountCents < Math.round(Number(ev.price) * 100)) throw new Error('That payment does not cover this event. Contact support with reference ' + s.id + '.');
       return base44.entities.Transaction.create({
         sender_id: currentUser.id,
         sender_name: s.senderName || currentUser.full_name || 'Viewer',

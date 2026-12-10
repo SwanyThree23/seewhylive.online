@@ -206,7 +206,7 @@ export default function Layout({ children, currentPageName }) {
       setThanks(r);
       tipQc.invalidateQueries({ queryKey: ['tip-alerts'] });
       tipQc.invalidateQueries({ queryKey: ['userInventory'] });
-    }, function(err) { toast.error(err.message || 'Could not confirm the payment'); });
+    }, function(err) { toast.error(err.message || 'We could not confirm this payment. If you were charged, refresh this page in a minute.', { duration: 10000 }); });
   }, [user]);
 
   var liveCount = (liveRooms && liveRooms.length) || 0;
