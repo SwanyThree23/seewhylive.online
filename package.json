@@ -15,7 +15,6 @@
     "@base44/sdk": "^0.8.65",
     "@base44/vite-plugin": "^1.0.56",
     "@hello-pangea/dnd": "^17.0.0",
-    "@hookform/resolvers": "^4.1.2",
     "@radix-ui/react-accordion": "^1.2.3",
     "@radix-ui/react-alert-dialog": "^1.1.6",
     "@radix-ui/react-aspect-ratio": "^1.1.2",
@@ -79,8 +78,7 @@
     "tailwindcss-animate": "^1.0.7",
     "three": "^0.171.0",
     "vaul": "^1.1.2",
-    "zego-express-engine-webrtc": "^3.12.0",
-    "zod": "^3.24.2"
+    "zego-express-engine-webrtc": "^3.12.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.19.0",
