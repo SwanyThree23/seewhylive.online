@@ -297,8 +297,10 @@ export default function TipWidget({
     enabled: !!resolvedHostId && open
   });
   var destination = hostProfiles[0];
-  var tipMethod = destination && destination.payout_method;
-  var tipHandle = destination && destination.payout_handle;
+  // Off-platform handles (Cash App, PayPal, Venmo, Zelle, Chime) are never
+  // shown to viewers: every payment goes through Stripe at 90/10.
+  var tipMethod = destination && destination.payout_method ? 'card' : null;
+  var tipHandle = null;
   var sendTip = useMutation({
     mutationFn: async function () {
       if (!(currentUser && currentUser.id)) throw new Error('Not authenticated');

@@ -111,13 +111,8 @@ export default function LinkInBio() {
   }
 
   var links = SOCIALS.filter(function(s) { var sl = profile && profile.social_links; return sl && sl[s.key]; });
-  var PAY_PLATFORMS = [
-    { id: 'paypal',  label: 'PayPal',   emoji: '💙', urlFn: function(v) { return v.includes('paypal.me') ? v : 'https://paypal.me/' + v.replace(/^@/, ''); } },
-    { id: 'cashapp', label: 'Cash App', emoji: '💚', urlFn: function(v) { return 'https://cash.app/' + (v.startsWith('$') ? v : '$' + v); } },
-    { id: 'venmo',   label: 'Venmo',    emoji: '💙', urlFn: function(v) { return 'https://venmo.com/' + v.replace(/^@/, ''); } },
-    { id: 'zelle',   label: 'Zelle',    emoji: '💜', urlFn: function(v) { return 'https://enroll.zellepay.com/'; } },
-    { id: 'chime',   label: 'Chime',    emoji: '💚', urlFn: function(v) { return 'https://www.chime.com/'; } },
-  ];
+  // Off-platform pay links are not shown: every payment goes through Stripe (90/10).
+  var PAY_PLATFORMS = [];
   var pl = (profile && profile.payment_links) || {};
   var payLinksList = PAY_PLATFORMS.filter(function(p) { return pl[p.id] && pl[p.id].trim(); });
 

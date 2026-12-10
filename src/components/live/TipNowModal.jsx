@@ -29,7 +29,7 @@ export default function TipNowModal({
   var [message, setMessage] = useState("");
   var [method, setMethod] = useState(function () {
     try {
-      return localStorage.getItem('tipnow_method') || 'Card';
+      var m = localStorage.getItem('tipnow_method'); return m === 'SeeGems' ? m : 'Card';
     } catch {
       return 'Card';
     }
@@ -262,7 +262,7 @@ export default function TipNowModal({
             gap: 6,
             flexWrap: "wrap"
           }}>
-              {["Card", "CashApp", "PayPal", "Venmo", "Zelle", "SeeGems"].map(function (m) {
+              {["Card", "SeeGems"].map(function (m) {
               return <button key={m} onClick={function () {
                 setMethod(m);
                 try {

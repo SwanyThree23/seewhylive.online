@@ -4346,6 +4346,65 @@ stripeModule.registerIdentityHandler(function(userId, birthDate) {
   io.to('user:' + userId).emit('age-status', { canView: r.status && r.status.canView, canBroadcast: r.status && r.status.canBroadcast, verified: true });
 });
 
+// ── Paid entry (PPV) through Stripe ─────────────────────────────────────────
+// Every paid entry is a Stripe Connect PaymentIntent: 90% to the creator's
+// connected account, 10% application fee. There is no off-platform option.
+function _hostStripeAccount(roomId) {
+  try {
+    var r = db.prepare('SELECT up.stripe_account_id FROM rooms r JOIN user_profiles up ON up.user_id = r.host_id WHERE r.room_id = ?').get(roomId);
+    return (r && /^acct_[A-Za-z0-9]{8,32}$/.test(r.stripe_account_id || '')) ? r.stripe_account_id : '';
+  } catch (e) { return ''; }
+}
+function _ppvUnlocked(roomId, viewerId) {
+  try {
+    return !!db.prepare("SELECT id FROM ppv_unlocks WHERE room_id = ? AND viewer_id = ? AND status = 'succeeded' LIMIT 1").get(roomId, viewerId);
+  } catch (e) {
+    logger.warn('[ppv] unlock check failed: ' + e.message);
+    return false;
+  }
+}
+var _ppvIntentAt = new Map();
+function _ppvViewer(req) {
+  var id = req.user && (req.user.userId || req.user.id);
+  return id && !String(id).startsWith('anon') ? String(id) : null;
+}
+app.get('/api/rooms/:roomId/ppv', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).json({ error: 'bad room id' });
+  var viewerId = _ppvViewer(req);
+  if (!viewerId) return res.status(401).json({ error: 'sign in required' });
+  var pw = roomPaywallMap.get(roomId);
+  var required = !!(pw && pw.amountCents > 0);
+  var done = function() { res.json({ required: required, amountCents: required ? pw.amountCents : 0, unlocked: _ppvUnlocked(roomId, viewerId) }); };
+  var pi = String(req.query.pi || '');
+  // The client just confirmed a card: if the webhook hasn't landed yet, ask
+  // Stripe directly (metadata must match this room and viewer).
+  if (/^pi_[A-Za-z0-9]{8,64}$/.test(pi) && !_ppvUnlocked(roomId, viewerId)) {
+    return stripeModule.verifyPPVPayment(pi, roomId, viewerId).then(done, done);
+  }
+  done();
+});
+app.post('/api/rooms/:roomId/ppv-intent', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).json({ error: 'bad room id' });
+  var viewerId = _ppvViewer(req);
+  if (!viewerId) return res.status(401).json({ error: 'sign in required' });
+  var pw = roomPaywallMap.get(roomId);
+  if (!pw || !(pw.amountCents > 0)) return res.status(409).json({ error: 'this room is not paid entry' });
+  if (_ppvUnlocked(roomId, viewerId)) return res.json({ unlocked: true });
+  var acct = _hostStripeAccount(roomId);
+  if (!acct) return res.status(409).json({ error: 'the host has not connected Stripe' });
+  var last = _ppvIntentAt.get(viewerId) || 0;
+  if (Date.now() - last < 3000) return res.status(429).json({ error: 'slow down' });
+  if (_ppvIntentAt.size > 5000) _ppvIntentAt.clear();
+  _ppvIntentAt.set(viewerId, Date.now());
+  stripeModule.createPPVPaymentIntent(roomId, viewerId, pw.amountCents / 100, acct).then(function(r) {
+    res.json({ clientSecret: r.clientSecret, paymentIntentId: r.paymentIntentId, amountCents: r.amountCents, creatorCents: r.creatorCents, platformCents: r.platformCents });
+  }, function(err) {
+    logger.warn('[ppv] intent failed: ' + err.message);
+    res.status(502).json({ error: 'payment could not be started' });
+  });
+});
 // OBS browser source → live feed (SSE).
 app.get('/api/overlay/:roomId/events', function(req, res) {
   var roomId = String(req.params.roomId || '');
@@ -4591,24 +4650,27 @@ io.on('connection', function(socket) {
 
     // PPV paywall gate — viewers must have a succeeded ppv_unlock to enter a paywalled room.
     // Without this check any Socket.IO client could receive the live video without paying.
-    if (role !== 'host' && role !== 'guest' && role !== 'cohost' && roomPaywallMap.has(roomId)) {
+    // A 'guest' claim only skips payment for someone the host put on stage
+    // (on stage now, approved, or holding a reconnect seat); anyone else
+    // claiming guest pays like a viewer.
+    var _pwRoom = rooms.get(roomId);
+    var _pwStaged = role === 'guest' && (
+      _elevatedJwt.indexOf(_jwtRole) >= 0 ||
+      (_pwRoom && (stageQueue.isOnStage(_pwRoom, guestId) ||
+        (_pwRoom.stageApproved && _pwRoom.stageApproved.has(guestId)) ||
+        (_pwRoom.reconnecting && _pwRoom.reconnecting.has(guestId)))));
+    if (role !== 'host' && role !== 'cohost' && !_pwStaged && roomPaywallMap.has(roomId)) {
       var _pwEntry = roomPaywallMap.get(roomId);
       if (_pwEntry && _pwEntry.amountCents > 0) {
         var _pwUserId = guestId && !String(guestId).startsWith('anon') ? String(guestId) : null;
         if (!_pwUserId) {
-          if (ack) ack({ error: 'PPV payment required', amountCents: _pwEntry.amountCents });
+          if (ack) ack({ error: 'PPV payment required', ppv: true, signIn: true, amountCents: _pwEntry.amountCents });
           return;
         }
-        try {
-          var _pwUnlock = db.prepare(
-            "SELECT id FROM ppv_unlocks WHERE room_id = ? AND user_id = ? AND status = 'succeeded' LIMIT 1"
-          ).get(roomId, _pwUserId);
-          if (!_pwUnlock) {
-            if (ack) ack({ error: 'PPV payment required', amountCents: _pwEntry.amountCents });
-            return;
-          }
-        } catch (_pwErr) {
-          logger.warn('[join-room] ppv check failed: ' + _pwErr.message);
+        // Fail closed: if the unlock can't be checked, the viewer doesn't get in.
+        if (!_ppvUnlocked(roomId, _pwUserId)) {
+          if (ack) ack({ error: 'PPV payment required', ppv: true, amountCents: _pwEntry.amountCents });
+          return;
         }
       }
     }
@@ -7196,6 +7258,12 @@ io.on('connection', function(socket) {
     if (!roomId) return;
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return;
     var amountCents = Math.min(50000, Math.floor(data.amountCents || 0));
+    // Paid entry is charged through Stripe only (90% creator / 10% platform),
+    // so it needs a connected account and Stripe's 50c minimum.
+    if (data.enabled) {
+      if (amountCents < 50) { socket.emit('room-paywall-error', { error: 'Minimum entry price is $0.50' }); return; }
+      if (!_hostStripeAccount(roomId)) { socket.emit('room-paywall-error', { error: 'Connect Stripe in Settings → Payouts before charging for entry' }); return; }
+    }
     if (data.enabled) roomPaywallMap.set(roomId, { amountCents: amountCents }); else roomPaywallMap.delete(roomId);
     io.to(roomId).emit('room-paywall', { enabled: Boolean(data.enabled), amountCents: amountCents, ts: Math.floor(Date.now() / 1000) });
   });

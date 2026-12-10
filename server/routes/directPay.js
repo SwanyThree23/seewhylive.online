@@ -61,26 +61,6 @@ function sbReq(method, path, body, cb) {
   req.end();
 }
 
-var ALLOWED_PLATFORMS = ['paypal', 'cashapp', 'venmo', 'zelle', 'chime'];
-
-function sanitizeHandles(input) {
-  var out = {};
-  if (!input || typeof input !== 'object') return out;
-  ALLOWED_PLATFORMS.forEach(function(p) {
-    if (typeof input[p] === 'string' && input[p].trim()) {
-      out[p] = input[p].trim().slice(0, 100);
-    }
-  });
-  return out;
-}
-
-async function storeSecretInVault(secret, name, description) {
-  var result = await db.query(
-    'SELECT vault.create_secret($1, $2, $3) AS id',
-    [secret, name, description || null]
-  );
-  return result.rows[0].id;
-}
 
 async function getSecretFromVault(vaultId) {
   var result = await db.query(
@@ -107,56 +87,27 @@ function cleanupVaultRefs(vaultRefs) {
   });
 }
 
-router.post('/', requireAuth, directPayLimit, async function(req, res) {
-  var rawHandles = sanitizeHandles(req.body && req.body.handles);
+// Direct (off-platform) payments are retired: every payment on SeeWhy goes
+// through Stripe so the 90% creator / 10% platform split always applies.
+// Saving new handles is refused; a creator can still read and delete old ones.
+router.post('/', requireAuth, directPayLimit, function(req, res) {
+  res.status(410).json({ error: 'Direct payments are retired. All payments now go through Stripe (90% to you, 10% platform). Connect Stripe in Settings → Payouts.' });
+});
+
+router.delete('/', requireAuth, directPayLimit, function(req, res) {
   var userId = req.user.id;
   var tenantId = req.tenantId;
-
-  var vaultRefs = {};
-  try {
-    for (var platform in rawHandles) {
-      var vaultId = await storeSecretInVault(
-        rawHandles[platform],
-        tenantId + '_' + userId + '_' + platform + '_' + Date.now(),
-        'Direct pay handle: ' + platform
-      );
-      vaultRefs[platform] = 'vault:' + vaultId;
-    }
-  } catch (e) {
-    logger.error('[directPay] vault store error:', e.message);
-    cleanupVaultRefs(vaultRefs);
-    return res.status(500).json({ error: 'Failed to save direct pay handles' });
-  }
-
-  // Fetch the existing row including setting_value so we can clean up old vault refs after a
-  // successful update — without this, every POST to this route orphans the previous vault secrets.
   var selectPath = '/rest/v1/user_settings?user_id=eq.' + encodeURIComponent(userId) +
     '&tenant_id=eq.' + encodeURIComponent(tenantId) +
     '&setting_key=eq.direct_pay_handles&select=id,setting_value';
-
-  sbReq('GET', selectPath, null, function(err, status, existing) {
-    if (err) {
-      cleanupVaultRefs(vaultRefs);
-      return res.status(500).json({ error: 'Failed to check existing settings' });
-    }
-
-    var existingRow = Array.isArray(existing) && existing.length > 0 ? existing[0] : null;
-    var oldVaultRefs = (existingRow && existingRow.setting_value && typeof existingRow.setting_value === 'object')
-      ? existingRow.setting_value : null;
-
-    // Include user_id in the PATCH filter to prevent cross-user overwrite if RLS is misconfigured.
-    var op = existingRow
-      ? { method: 'PATCH', path: '/rest/v1/user_settings?id=eq.' + encodeURIComponent(existingRow.id) + '&user_id=eq.' + encodeURIComponent(userId) + '&tenant_id=eq.' + encodeURIComponent(tenantId), body: { setting_value: vaultRefs, updated_at: new Date().toISOString() } }
-      : { method: 'POST', path: '/rest/v1/user_settings', body: { tenant_id: tenantId, user_id: userId, setting_key: 'direct_pay_handles', setting_value: vaultRefs } };
-
-    sbReq(op.method, op.path, op.body, function(err2, status2) {
-      if (err2 || status2 >= 400) {
-        cleanupVaultRefs(vaultRefs);
-        return res.status(500).json({ error: 'Failed to save direct pay handles' });
-      }
-      // Delete old vault secrets now that the new ones are durably stored.
-      if (oldVaultRefs) cleanupVaultRefs(oldVaultRefs);
-      res.json({ handles: rawHandles });
+  sbReq('GET', selectPath, null, function(err, status, rows) {
+    if (err) return res.status(500).json({ error: 'Failed to load direct pay handles' });
+    var row = Array.isArray(rows) && rows[0];
+    if (!row) return res.json({ ok: true, removed: 0 });
+    sbReq('DELETE', '/rest/v1/user_settings?id=eq.' + encodeURIComponent(row.id) + '&user_id=eq.' + encodeURIComponent(userId) + '&tenant_id=eq.' + encodeURIComponent(tenantId), null, function(err2, status2) {
+      if (err2 || status2 >= 400) return res.status(500).json({ error: 'Failed to delete direct pay handles' });
+      if (row.setting_value && typeof row.setting_value === 'object') cleanupVaultRefs(row.setting_value);
+      res.json({ ok: true, removed: 1 });
     });
   });
 });
