@@ -361,6 +361,23 @@ db.exec(`CREATE TABLE IF NOT EXISTS ep_episodes (
 )`);
 db.prepare('CREATE INDEX IF NOT EXISTS idx_ep_episodes_series ON ep_episodes(series_id)').run();
 db.prepare('CREATE INDEX IF NOT EXISTS idx_ep_episodes_user ON ep_episodes(user_id)').run();
+// Twist polls: the episode's owner asks "what happens next?", signed-in viewers vote.
+db.exec(`CREATE TABLE IF NOT EXISTS ep_twist_polls (
+  episode_id TEXT PRIMARY KEY,
+  owner_id   TEXT NOT NULL,
+  question   TEXT NOT NULL DEFAULT '',
+  options    TEXT NOT NULL DEFAULT '[]',
+  winner_id  TEXT,
+  open       INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+)`);
+db.exec(`CREATE TABLE IF NOT EXISTS ep_twist_votes (
+  episode_id TEXT NOT NULL,
+  voter_id   TEXT NOT NULL,
+  option_id  TEXT NOT NULL,
+  at         INTEGER NOT NULL,
+  PRIMARY KEY (episode_id, voter_id)
+)`);
 
 // State rankings table (National Domino Federation leaderboard)
 db.exec(`CREATE TABLE IF NOT EXISTS state_rankings (

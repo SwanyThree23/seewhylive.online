@@ -25,6 +25,7 @@ import { NAV_GROUPS, groupOf, visibleTabs } from './design/navGroups.js';
 var PlansTab = React.lazy(function() { return import('./components/growth/PlansTab.jsx'); });
 var PromoteTab = React.lazy(function() { return import('./components/growth/PromoteTab.jsx'); });
 var AffiliatesTab = React.lazy(function() { return import('./components/growth/AffiliatesTab.jsx'); });
+var TwistVote = React.lazy(function() { return import('./components/TwistVote.jsx'); });
 var GrowthAdminTab = React.lazy(function() { return import('./components/growth/GrowthAdminTab.jsx'); });
 import HelpAssistant from './components/HelpAssistant.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
@@ -102,6 +103,10 @@ var APP_ID = '6990f5f2-4823-453e-a1fc-dc9d00000000';
 // ?view=control (phone remote), ?pair (TV pairing code entry).
 var VIEW_MODE = getViewMode();
 var PAIR_MODE = isPairScreen();
+// A creator's twist poll, opened from its share link: /?twist=<episodeId>
+var TWIST_ID = (function() {
+  try { var t = new URLSearchParams(window.location.search).get('twist'); return t && /^[A-Za-z0-9_-]{1,64}$/.test(t) ? t : null; } catch (e) { return null; }
+})();
 var ControlPanel = React.lazy(function() { return import('./components/ControlPanel.jsx'); });
 var PairScreen   = React.lazy(function() { return import('./components/PairScreen.jsx'); });
 var TABS = [
@@ -356,7 +361,8 @@ var GiftPayConfirmModal = function(props) {
 injectMotion();
 
 export default function App() {
-  var [splash, setSplash] = useState(VIEW_MODE === 'participant' && !PAIR_MODE);
+  var [splash, setSplash] = useState(VIEW_MODE === 'participant' && !PAIR_MODE && !TWIST_ID);
+  var [twistOpen, setTwistOpen] = useState(!!TWIST_ID);
   var [activeTab, setActiveTab] = useState(function() {
     try {
       var qs = new URLSearchParams(window.location.search);
@@ -1637,6 +1643,25 @@ export default function App() {
     );
   }
 
+  // Twist vote page: needs a signed-in account, not a room display name.
+  if (twistOpen && !showLoginModal) {
+    // 18+ to take part: the age check comes first, the room's name prompt never.
+    if (showAgeGate) {
+      return <AgeGate role={role} minAge={ageGateInfo && ageGateInfo.minAge} reason={ageGateInfo && ageGateInfo.reason} message={ageGateInfo && ageGateInfo.message} onConfirm={onAgeGateDone} />;
+    }
+    var _twistSignedIn = false;
+    try { _twistSignedIn = !!localStorage.getItem('sw_token'); } catch (e) {}
+    return (
+      <Suspense fallback={<div style={{ minHeight: '100dvh', background: 'var(--bg)' }} />}>
+        <TwistVote episodeId={TWIST_ID} signedIn={_twistSignedIn}
+          onSignIn={function() { setShowLoginModal(true); }}
+          onClose={function() {
+            try { var u = new URL(window.location.href); u.searchParams.delete('twist'); window.history.replaceState(null, '', u.pathname + u.search); } catch (e) {}
+            setTwistOpen(false);
+          }} />
+      </Suspense>
+    );
+  }
   if (showNameModal) {
     return (
       <div style={{ position: 'fixed', inset: 0, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 24 }}>
@@ -1692,6 +1717,7 @@ export default function App() {
   if (showAgeGate) {
     return <AgeGate role={role} minAge={ageGateInfo && ageGateInfo.minAge} reason={ageGateInfo && ageGateInfo.reason} message={ageGateInfo && ageGateInfo.message} onConfirm={onAgeGateDone} />;
   }
+
 
   if (VIEW_MODE === 'control') {
     return (

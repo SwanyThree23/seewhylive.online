@@ -16,6 +16,17 @@ function authHeaders() {
   return { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('auth_token') || '') };
 }
 
+// Calls /api/episodes on the SeeWhy server; rejects with the server's message.
+function episodesRequest(method, path, body) {
+  return fetch(API_BASE + '/episodes' + path, { method: method, headers: authHeaders(), body: body ? JSON.stringify(body) : undefined })
+    .then(function(r) {
+      return r.json().catch(function() { return {}; }).then(function(j) {
+        if (!r.ok) throw new Error(j.error || ('Request failed (' + r.status + ')'));
+        return j;
+      });
+    });
+}
+
 var inp = {
   width: '100%', padding: '10px 12px', boxSizing: 'border-box',
   background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
@@ -193,7 +204,7 @@ function EpisodePlannerTab(props) {
               </button>
             </div>
             {openPanel[ep._localId] === 'preview' && <VerticalPreview episode={ep} seriesTitle={props.seriesTitle} />}
-            {openPanel[ep._localId] === 'poll' && <TwistPoll poll={ep.poll} onChange={function(next) { updateEpisode(ep._localId, 'poll', next); }} />}
+            {openPanel[ep._localId] === 'poll' && <TwistPoll poll={ep.poll} remote={ep.id ? { episodeId: ep.id, request: episodesRequest } : null} onChange={function(next) { updateEpisode(ep._localId, 'poll', next); }} />}
           </div>
         );
       })}
