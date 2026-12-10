@@ -58,6 +58,8 @@ function promote(ctx, roomId, room, userId) {
   if (onStageIds(room).size >= MAX_ON_STAGE) return { ok: false, reason: 'stage_full' };
   var sockets = socketsOf(ctx.io, roomId, userId);
   if (sockets.length === 0) return { ok: false, reason: 'not_in_room' };
+  // Going on camera is 21+ (ctx.canBroadcast is the age check in index.js).
+  if (ctx.canBroadcast && !ctx.canBroadcast(userId)) return { ok: false, reason: 'age_21' };
 
   if (!room.stageApproved) room.stageApproved = new Set();
   room.stageApproved.add(userId);

@@ -37,12 +37,18 @@ setInterval(function() {
 
 const PANEL_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function registerPanelHandlers(io, socket, rooms) {
+function registerPanelHandlers(io, socket, rooms, broadcastBlock) {
   socket.on('panel:join', async ({ roomId, inviteCode }, ack) => {
     try {
       const userId = socket.data.userId;
       if (!userId || userId.startsWith('anon')) {
         ack?.({ ok: false, error: 'auth required' });
+        return;
+      }
+      // A panel seat is on camera: 21+.
+      const _ageBlock = broadcastBlock ? broadcastBlock(userId) : null;
+      if (_ageBlock) {
+        ack?.({ ok: false, error: 'You must be 21 or older to take a panel seat', ageRequired: 21, reason: _ageBlock });
         return;
       }
       if (roomId !== socket.data.roomId) {

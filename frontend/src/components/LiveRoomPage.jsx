@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import ReportSheet from './ReportSheet.jsx';
 import OctCell from './OctCell.jsx';
 import rtcManager from '../webrtc.js';
 import MediaConfigPanel from './MediaConfigPanel.jsx';
@@ -610,6 +611,7 @@ export default function LiveRoomPage({
 
   var [showPrivateSet, setShowPrivateSet] = useState(false);
   var [paywallOn,      setPaywallOn]      = useState(false);
+  var [reportTarget,   setReportTarget]   = useState(null);   // { messageId?, userId?, name, excerpt? }
   var [paywallPrice,   setPaywallPrice]   = useState('');
   var [expandedCell,   setExpandedCell]   = useState(null);
   var [showRecorder,   setShowRecorder]   = useState(false);
@@ -1307,6 +1309,7 @@ export default function LiveRoomPage({
       if (!data) return;
       var _msg = data.reason === 'stage_full' ? 'Stage is full — remove someone first'
         : data.reason === 'not_in_room' ? 'That viewer has left the room'
+        : data.reason === 'age_21' ? 'They can\'t go on camera: hosts, co-hosts and stage guests must be 21+ with a date of birth on file'
         : 'Could not bring them on stage';
       if (data.reason === 'not_in_room' && data.guestId) {
         setJoinRequests(function(prev) { return prev.filter(function(r) { return r.guestId !== data.guestId; }); });
@@ -4684,6 +4687,7 @@ export default function LiveRoomPage({
                           { label: '✏️ Rename (local)', action: 'rename' },
                           { label: '🎨 Cell Color', action: 'color' },
                           { label: guestNotes[gid] ? '📓 Note ✓' : '📓 Note', action: 'note' },
+                          { label: '⚑ Report / flag age', action: 'report' },
                           { label: '🚫 Remove from Stage', action: 'remove' },
                         ].filter(function(item) { return !item.hide; }).map(function(item) {
                           return (
@@ -4695,6 +4699,7 @@ export default function LiveRoomPage({
                                   return;
                                 }
                                 setCellMenuId(null);
+                                if (item.action === 'report') { setReportTarget({ userId: gid, name: g.username || '' }); return; }
                                 if (item.action === 'pin') {
                                   setPinnedId(function(p) { return p === gid ? null : gid; });
                                 } else if (item.action === 'spotlight') {
@@ -6175,6 +6180,10 @@ export default function LiveRoomPage({
                       style={{ background: 'none', border: 'none', color: starredMsgs.indexOf(m.id) >= 0 ? '#F0A500' : 'transparent', fontSize: 10, cursor: 'pointer', padding: '0 2px', lineHeight: 1 }}>
                         ⭐
                       </button>
+                    )}
+                    {m.id && !m.isSystem && !m.isBot && m.role !== 'external' && m.username !== username && (
+                      <button data-testid="chat-report" onClick={function() { setReportTarget({ messageId: m.id, name: m.username, excerpt: m.message }); }}
+                        title="Report" style={{ background: 'none', border: 'none', color: MUTED, fontSize: 10, cursor: 'pointer', padding: '0 2px', lineHeight: 1, opacity: .6 }}>⚑</button>
                     )}
                     {(role === 'host' || role === 'cohost') && (
                       <span style={{ marginLeft: 'auto', display: 'flex', gap: 2 }}>
@@ -7883,6 +7892,11 @@ export default function LiveRoomPage({
           </div>
         );
       })()}
+
+      {reportTarget && (
+        <ReportSheet socket={socket} target={reportTarget} canFlag={role === 'host' || role === 'cohost'}
+          onClose={function() { setReportTarget(null); }} addToast={addToast} />
+      )}
 
       {/* ════════════════ VOICE SUPERCHAT (TTS) MODAL ════════════════ */}
       {showTTSSheet && (

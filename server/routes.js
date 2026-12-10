@@ -1813,8 +1813,10 @@ router.post('/rtmp/authorize', async function(req, res) {
     return res.status(401).json({ ok: false, error: 'unauthorized' });
   }
   try {
+    var _creatorId = null;
     var verdict = await ingestAuth.decide(req.body, async function(streamId) {
-      var result = await db.query('SELECT stream_key FROM streams WHERE id = $1', [streamId]);
+      var result = await db.query('SELECT stream_key, creator_id FROM streams WHERE id = $1', [streamId]);
+      if (result.rowCount) _creatorId = result.rows[0].creator_id || null;
       return result.rowCount ? result.rows[0].stream_key : null;
     }, {
       isGated: req.app.locals.isRoomGated,
@@ -1822,6 +1824,12 @@ router.post('/rtmp/authorize', async function(req, res) {
     });
     if (!verdict.allow) {
       logger.warn('[rtmp/authorize] denied', { reason: verdict.reason, streamId: verdict.streamId, action: req.body && req.body.action, protocol: req.body && req.body.protocol });
+      return res.status(401).json({ ok: false, error: 'unauthorized' });
+    }
+    // Publishing with a stream key is hosting: the key's owner must be 21+.
+    var _ages = req.app.locals.ageAssurance;
+    if (verdict.reason === 'key-ok' && _ages && !_ages.status(_creatorId).canBroadcast) {
+      logger.warn('[rtmp/authorize] denied: host age check', { streamId: verdict.streamId });
       return res.status(401).json({ ok: false, error: 'unauthorized' });
     }
     if (verdict.reason === 'key-ok') logger.info('[rtmp/authorize] publish allowed', { streamId: verdict.streamId });

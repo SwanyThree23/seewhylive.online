@@ -229,6 +229,26 @@ async function handleStripeWebhook(rawBody, signature) {
     }
   }
 
+  // Age assurance: a Stripe Identity check (document + matching selfie)
+  // finished. The verified date of birth goes to the registered handler.
+  if (event.type === 'identity.verification_session.verified') {
+    var vs = event.data.object;
+    if (vs.metadata && vs.metadata.service === 'seewhy-age' && vs.metadata.userId && _identityHandler) {
+      try {
+        var full = await stripe.identity.verificationSessions.retrieve(vs.id, { expand: ['verified_outputs.dob'] });
+        var dob = full && full.verified_outputs && full.verified_outputs.dob;
+        if (dob && dob.year && dob.month && dob.day) {
+          var iso = dob.year + '-' + String(dob.month).padStart(2, '0') + '-' + String(dob.day).padStart(2, '0');
+          _identityHandler(vs.metadata.userId, iso);
+        } else {
+          logger.warn('[stripe] identity verified without a date of birth', { session: vs.id });
+        }
+      } catch (idErr) {
+        logger.error('[stripe] identity retrieve failed', { session: vs.id, err: idErr.message });
+      }
+    }
+  }
+
   if (event.type === 'charge.refunded') {
     var charge = event.data.object;
     var piId = charge.payment_intent;
@@ -401,6 +421,23 @@ async function createGiftCharge(fromViewerId, roomId, giftValueCents, creatorStr
   };
 }
 
+var _identityHandler = null;
+function registerIdentityHandler(fn) { _identityHandler = fn; }
+
+// Stripe Identity session for an age check: government ID plus a live selfie
+// that must match it. Nothing about the document is stored by SeeWhy; only
+// the verified date of birth comes back (see the webhook above).
+async function createAgeVerificationSession(userId, returnUrl) {
+  var stripe = getStripe();
+  var session = await stripe.identity.verificationSessions.create({
+    type: 'document',
+    metadata: { userId: String(userId), service: 'seewhy-age' },
+    options: { document: { require_matching_selfie: true, require_live_capture: true } },
+    return_url: returnUrl,
+  });
+  return { id: session.id, url: session.url };
+}
+
 function registerPaymentCallback(paymentIntentId, cb) {
   _pendingGiftCallbacks.set(String(paymentIntentId), { cb: cb, expiresAt: Date.now() + _GIFT_CB_TTL_MS });
 }
@@ -450,4 +487,6 @@ module.exports = {
   createGiftCharge: createGiftCharge,
   registerPaymentCallback: registerPaymentCallback,
   createPanelTipIntent: createPanelTipIntent,
+  registerIdentityHandler: registerIdentityHandler,
+  createAgeVerificationSession: createAgeVerificationSession,
 };
