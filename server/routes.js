@@ -1760,6 +1760,7 @@ router.get('/vault/health', requireAuth, function(req, res) {
 // Transmuxing only: -c copy (no re-encoding), <2s startup latency.
 
 var spawn = require('./lib/childReaper').spawn; // tracked: never outlives the server
+var redactKeys = require('./lib/redactKeys');
 
 // Map of streamId → { process, restarts, destCount, startedAt }
 var activeFanouts = Object.create(null); // null prototype prevents __proto__ pollution
@@ -1789,7 +1790,9 @@ function spawnFanout(streamId, ingestUrl, resolvedDests, restartCount) {
   entry.startedAt = Date.now();
   activeFanouts[streamId] = entry;
 
-  ffmpeg.stderr.on('data', function(data) {
+  // FFmpeg errors name the output URL, key included: redact before logging.
+  var keys = resolvedDests.map(function(d) { return d.key; });
+  ffmpeg.stderr.pipe(redactKeys.stream(keys)).on('data', function(data) {
     // Only log errors, not progress
     var msg = data.toString();
     if (msg.includes('Error') || msg.includes('error')) {

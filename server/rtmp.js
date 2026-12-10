@@ -7,6 +7,7 @@
  */
 
 var spawn = require('./lib/childReaper').spawn; // tracked: never outlives the server
+var redactKeys = require('./lib/redactKeys');
 var EventEmitter = require('events');
 var fs = require('fs');
 var path = require('path');
@@ -135,7 +136,8 @@ function startFanout(roomId, hostGuestId, destinations) {
 
   var proc = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
 
-  proc.stderr.pipe(logStream, { end: false });
+  // FFmpeg errors name the output URL, key included: redact before the log.
+  proc.stderr.pipe(redactKeys.stream(redactKeys.outputKeys(args))).pipe(logStream, { end: false });
 
   var entry = {
     process:      proc,
@@ -201,7 +203,7 @@ function healthCheck(roomId) {
 
     var args = buildFfmpegArgs(roomId, current.destinations);
     var newProc = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
-    newProc.stderr.pipe(current.logStream, { end: false });
+    newProc.stderr.pipe(redactKeys.stream(redactKeys.outputKeys(args))).pipe(current.logStream, { end: false });
 
     newProc.on('error', function(err) {
       current.logStream.write('[' + new Date().toISOString() + '] FFmpeg error: ' + err.message + '\n');
