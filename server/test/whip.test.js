@@ -108,3 +108,27 @@ test('mediasoup: OBS High-profile WHIP publish and Chrome WHEP playback negotiat
   assert.strictEqual(p2.session.aux, p.session.aux);
   assert.strictEqual(whip.stats().whep, 2);
 });
+
+// Regression: Chrome's WHIP offer carries the toffset header extension, which
+// mediasoup 3.34 rejects; it must be dropped so browsers can publish.
+test('mediasoup: a Chrome WHIP publish (with toffset) produces audio and video', async function(t) {
+  var CHROME_WHIP = fs.readFileSync(path.join(__dirname, 'fixtures', 'whip-chrome-offer.sdp'), 'utf8');
+  assert.ok(/rtp-hdrext:toffset/.test(CHROME_WHIP), 'fixture still carries toffset');
+  var ms = require('../mediasoup');
+  await ms.createWorkers();
+  var whip = require('../lib/whip').create({
+    mediasoup: ms,
+    limits: { connectTimeoutMs: 60000 },
+    authorizePublish: function() { return { ok: true, userId: 'host-1', label: 'Host · browser' }; },
+    authorizeWatch: function() { return { ok: true }; },
+    pickPlaybackProducers: function() { return {}; }
+  });
+  var room = 'chrome-room-' + Date.now();
+  t.after(function() { whip.closeAll('test'); ms.cleanupRoom(room); });
+  var r = await whip._publish(room, CHROME_WHIP, { userId: 'host-1', label: 'Host · browser' });
+  assert.deepStrictEqual(r.session.feed.producers.map(function(p) { return p.kind; }).sort(), ['audio', 'video']);
+  var ans = sdpTransform.parse(r.answer);
+  ans.media.forEach(function(m) {
+    (m.ext || []).forEach(function(e) { assert.notStrictEqual(e.uri, 'urn:ietf:params:rtp-hdrext:toffset'); });
+  });
+});
