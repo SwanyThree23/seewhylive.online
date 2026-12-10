@@ -3893,7 +3893,7 @@ var whip = require('./lib/whip').create({
     _dropRoomIfEmpty(roomId, room);
   }
 });
-app.use('/api', whip.router);
+app.use('/api', whip.router); app.use('/api', require('./lib/ingestStatus').create({ logger: logger, secret: process.env.RTMP_CALLBACK_SECRET, isProd: process.env.NODE_ENV === 'production', requireAuth: requireAuth, isGated: _isRoomGated, readTokenOk: _embedTokenOk, lookupKey: function(id) { try { var r = db.prepare('SELECT ic.stream_key FROM ingest_credentials ic JOIN rooms rm ON rm.host_id = ic.user_id WHERE rm.room_id = ?').get(id); return r ? r.stream_key : null; } catch (e) { return null; } } }).router);
 // Host's WHIP/WHEP setup: endpoint URLs for the rooms they host, plus counts.
 // Host: recording status and the room's chunks (with short-lived download links).
 app.get('/api/recordings/iso/:roomId', requireAuth, function(req, res) {

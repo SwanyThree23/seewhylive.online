@@ -114,6 +114,7 @@ import CreatorBridge from '../components/social/CreatorBridge';
 import BattleMode from '../components/streaming/BattleMode';
 import BitratePresets from '../components/streaming/BitratePresets';
 import GuestRTMPPanel from '../components/streaming/GuestRTMPPanel';
+import IngestStatusPill from '@/components/live/IngestStatusPill';
 import GuestDestinationsDashboard from '../components/streaming/GuestDestinationsDashboard';
 import LiveStage from '../components/live/LiveStage';
 import AIHostSuite from '../components/live/AIHostSuite';
@@ -600,6 +601,7 @@ function RoomInner() {
             <span className="shrink-0 px-2 py-0.5 rounded-md text-white font-black text-[11px] uppercase animate-pulse"
               style={{ background: '#C0392B', fontFamily: 'Barlow Condensed, sans-serif' }}>LIVE</span>
           )}
+          {roomId && <IngestStatusPill roomId={roomId} />}
           <span className="shrink-0 px-2 py-0.5 rounded-md font-black text-[11px] uppercase"
             style={{ background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.25)', color: '#D4AF37', fontFamily: 'Barlow Condensed, sans-serif' }}>
             SeeWhy LIVE
