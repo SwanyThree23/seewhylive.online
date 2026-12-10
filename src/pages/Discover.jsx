@@ -47,6 +47,21 @@ var GENRES = ['All', 'Music', 'Gaming', 'Talk', 'Education', 'Tech', 'Art', 'Fit
 var OCT = 'polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%)';
 var CAT_COLOR = { Music: '#FF2040', Gaming: '#FFB800', Talk: '#00F5FF', Education: '#00FF88', Tech: '#00F5FF', Art: '#FF6B8A', Fitness: '#FF8C00', IRL: '#FFB800' };
 
+// Discovery reads the live media API first. When that API is unreachable
+// (a device off the media network, or the media server down) it falls back to
+// the app database, so creators on every device still show up in Discover.
+function fetchWithFallback(url, roomQuery, sortField, limit) {
+  return fetch(url)
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .catch(function() { return null; })
+    .then(function(list) {
+      if (Array.isArray(list) && list.length) return list;
+      return base44.entities.Room.filter(roomQuery, sortField, limit)
+        .then(function(rows) { return Array.isArray(rows) ? rows : (rows && rows.items) || []; })
+        .catch(function() { return Array.isArray(list) ? list : []; });
+    });
+}
+
 function FanbaseRoomCard({ room }) {
   var tag = room.tags && room.tags[0];
   var tagColor = tag ? (CAT_COLOR[tag] || '#FFB800') : '#FFB800';
@@ -125,13 +140,13 @@ export default function DiscoverPage() {
 
   var { data: liveRooms = [], isLoading: loadingLive } = useQuery({
     queryKey: ['discover-live'],
-    queryFn: function() { return fetch(API_BASE + '/streams/live?limit=30').then(function(r) { return r.ok ? r.json() : []; }); },
+    queryFn: function() { return fetchWithFallback(API_BASE + '/streams/live?limit=30', { status: 'live' }, '-viewer_count', 30); },
     refetchInterval: 10000,
   });
 
   var { data: scheduledRooms = [] } = useQuery({
     queryKey: ['discover-scheduled'],
-    queryFn: function() { return fetch(API_BASE + '/streams/scheduled?limit=20').then(function(r) { return r.ok ? r.json() : []; }); },
+    queryFn: function() { return fetchWithFallback(API_BASE + '/streams/scheduled?limit=20', { status: 'scheduled' }, 'scheduled_start', 20); },
     refetchInterval: 30000,
   });
 
@@ -189,15 +204,32 @@ export default function DiscoverPage() {
         }} />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8">
           {/* Title row */}
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between gap-3 mb-4">
             <h1 className="text-3xl sm:text-4xl font-black text-white" style={{ fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.02em' }}>
               Discover
             </h1>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-[#FF2040] animate-pulse" />
-              <span className="text-sm font-bold text-white/70" style={{ fontFamily: 'Barlow Condensed, sans-serif' }}>
-                {liveRooms.length} <span style={{ color: '#FF2040' }}>LIVE</span>
-              </span>
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Join Live — permission first, then join or create a room/panel */}
+              <Link to={createPageUrl('RoomLobby')}
+                className="flex items-center gap-1.5 rounded-full px-3.5 font-black uppercase active:scale-95 transition-all"
+                style={{
+                  minHeight: 40,
+                  background: 'linear-gradient(135deg, #B37F00, #FFB800)',
+                  color: '#0B0B18',
+                  fontFamily: 'Barlow Condensed, sans-serif',
+                  letterSpacing: '0.06em',
+                  fontSize: 13,
+                  boxShadow: '0 4px 18px rgba(255,184,0,0.32)',
+                }}>
+                <Radio style={{ width: 15, height: 15 }} />
+                Join Live
+              </Link>
+              <div className="hidden sm:flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-[#FF2040] animate-pulse" />
+                <span className="text-sm font-bold text-white/70" style={{ fontFamily: 'Barlow Condensed, sans-serif' }}>
+                  {liveRooms.length} <span style={{ color: '#FF2040' }}>LIVE</span>
+                </span>
+              </div>
             </div>
           </div>
 
