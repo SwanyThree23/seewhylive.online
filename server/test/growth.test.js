@@ -1,4 +1,5 @@
 'use strict';
+process.env.LOG_DIR = process.env.LOG_DIR || require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'seewhy-test-logs-'));
 var test = require('node:test');
 var assert = require('node:assert');
 var fs = require('fs');
