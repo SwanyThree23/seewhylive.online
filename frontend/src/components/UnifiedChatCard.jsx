@@ -58,6 +58,9 @@ export default function UnifiedChatCard({ roomId }) {
   var ovS = useState(null); var ov = ovS[0], setOv = ovS[1];
   var inS = useState(null); var relay = inS[0], setRelay = inS[1];
   var loadedS = useState(false); var loaded = loadedS[0], setLoaded = loadedS[1];
+  var tkS = useState('tip'); var testKind = tkS[0], setTestKind = tkS[1];
+  var minS = useState(''); var alertMin = minS[0], setAlertMin = minS[1];
+  var ttsS = useState(false); var alertTts = ttsS[0], setAlertTts = ttsS[1];
 
   useEffect(function() {
     var alive = true;
@@ -94,6 +97,21 @@ export default function UnifiedChatCard({ roomId }) {
       .catch(function(e) { setMsg(e.message); });
   }
 
+  function testAlert() {
+    setMsg('');
+    api('POST', '/api/overlay/' + roomId + '/test-alert', { kind: testKind })
+      .then(function(j) { setMsg(j.overlays ? 'Test alert sent to ' + j.overlays + ' open overlay' + (j.overlays === 1 ? '' : 's') + '.' : 'Test alert sent, but no overlay is open right now. Add the Alerts link in OBS first.'); })
+      .catch(function(e) { setMsg(e.message); });
+  }
+  function alertsUrl() {
+    if (!ov) return '';
+    var u = ov.urls.alerts;
+    var m = parseFloat(alertMin);
+    if (m > 0) u += '&min=' + encodeURIComponent(String(m));
+    if (alertTts) u += '&tts=1';
+    return u;
+  }
+
   var st = info && info.status;
   var counts = st && st.counts ? Object.keys(st.counts).map(function(k) { return sourceInfo(k).label + ' ' + st.counts[k]; }).join(' · ') : '';
   var h3 = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: TEXT, margin: '0 0 4px 0' };
@@ -114,18 +132,33 @@ export default function UnifiedChatCard({ roomId }) {
       {counts && <div data-testid="uc-counts" style={Object.assign({}, lbl, { marginTop: 6 })}>Messages this session: {counts}{st.dropped ? ' · ' + st.dropped + ' dropped (flood limit)' : ''}</div>}
 
       <h4 style={h4}>OBS OVERLAYS</h4>
-      <div style={Object.assign({}, lbl, { marginBottom: 8 })}>Add as a Browser Source in OBS (transparent background). Chat shows the last messages, Featured shows the message you pin with 📌, Alerts shows tips, subs and raids.</div>
+      <div style={Object.assign({}, lbl, { marginBottom: 8 })}>Add as a Browser Source in OBS (transparent background). Chat shows the last messages, Featured shows the message you pin with 📌, Alerts shows gifts, Super Chats, subscriptions and follows from this room, plus tips, subs and raids from connected platforms.</div>
       {ov ? (
         <div>
           <UrlRow label="Chat" url={ov.urls.chat} testid="uc-overlay-chat" />
           <UrlRow label="Featured" url={ov.urls.featured} testid="uc-overlay-featured" />
-          <UrlRow label="Alerts" url={ov.urls.alerts} testid="uc-overlay-alerts" />
+          <UrlRow label="Alerts" url={alertsUrl()} testid="uc-overlay-alerts" />
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', margin: '2px 0 8px 126px' }}>
+            <label style={lbl}>Skip tips under $ <input data-testid="uc-alert-min" value={alertMin} onChange={function(e) { setAlertMin(e.target.value.replace(/[^0-9.]/g, '')); }} placeholder="0" style={Object.assign({}, inp, { width: 54, padding: '4px 6px' })} /></label>
+            <label style={Object.assign({}, lbl, { cursor: 'pointer' })}><input data-testid="uc-alert-tts" type="checkbox" checked={alertTts} onChange={function(e) { setAlertTts(e.target.checked); }} /> Read Voice Super Chats aloud</label>
+          </div>
           <div style={lbl}>Valid until {new Date(ov.expiresAt).toLocaleDateString()}. Anyone with a link can read this room's chat.</div>
         </div>
       ) : null}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
         <button data-testid="uc-overlay-create" disabled={info && !info.tokensAvailable} onClick={function() { mint('overlay'); }} style={ghost}>{ov ? 'NEW OVERLAY LINKS' : 'CREATE OVERLAY LINKS'}</button>
         <button data-testid="uc-overlay-revoke" onClick={function() { revoke('overlay'); }} style={danger}>STOP ALL OVERLAY LINKS</button>
+      </div>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }}>
+        <span style={lbl}>Try your alerts in OBS:</span>
+        <select data-testid="uc-test-kind" value={testKind} onChange={function(e) { setTestKind(e.target.value); }} style={Object.assign({}, inp, { padding: '6px 8px' })}>
+          <option value="tip">Tip / Super Chat</option>
+          <option value="gift">Gift</option>
+          <option value="sub">Subscription</option>
+          <option value="follow">Follow</option>
+          <option value="raid">Raid</option>
+        </select>
+        <button data-testid="uc-test-alert" onClick={testAlert} style={Object.assign({}, ghost, { padding: '7px 12px', fontSize: 13 })}>SEND TEST ALERT</button>
       </div>
 
       <h4 style={h4}>RELAYS (KICK, TIKTOK, FACEBOOK …)</h4>

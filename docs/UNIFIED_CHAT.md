@@ -63,6 +63,11 @@ Add as a Browser Source (transparent background is automatic). Options:
 | `fs` | 18 | Font size in px |
 | `sources` | all | e.g. `twitch,youtube` to show only those |
 | `sound` | on | `sound=0` mutes the alert chime |
+| `kinds` | all | Alerts only: e.g. `tip,gift,sub` |
+| `min` | 0 | Alerts only: skip tips/gifts under this many dollars (bits count 1¢ each) |
+| `dur` | auto | Alerts only: seconds each alert stays (2–30) |
+| `confetti` | on | `confetti=0` turns off the burst on $5+ tips/gifts/subs and raids |
+| `tts` | off | `tts=1` reads Voice Super Chats aloud; `tts=all` reads every tip message |
 
 The overlay reads `GET /api/overlay/<roomId>/events?t=…`, a Server-Sent Events
 stream (`hello` with the last 30 messages and the pinned one, then `chat`,
@@ -72,6 +77,24 @@ stream (`hello` with the last 30 messages and the pinned one, then `chat`,
 Overlay and relay tokens are signed with the embed secret but a different
 derived key per purpose, so an embed token never works as an overlay or relay
 token, and vice versa.
+
+## Alerts from SeeWhy LIVE itself
+
+The alerts overlay also shows what happens in the room:
+
+| Event | Alert |
+|---|---|
+| Paid gift | 🎁 name, gift, amount (free gifts are skipped) |
+| Super Chat / Voice Super Chat | 💸 amount and message (Voice ones can be read aloud with `tts=1`) |
+| Panel tip | 💸 amount and message |
+| Subscription | ⭐ tier and price |
+| Follow | ➕ name |
+
+Amounts are what the viewer paid. The creator gets 90% (10% platform fee).
+
+**Send test alert** on the host card (`POST /api/overlay/<room>/test-alert`,
+host only, one every 2 s) fires a sample tip, gift, sub, follow or raid marked
+TEST, so the host can line up the OBS source before going live.
 
 ## Files
 

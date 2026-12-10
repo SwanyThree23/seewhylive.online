@@ -70,6 +70,7 @@ router.post('/:streamId', requireAuth, async function(req, res) {
       : '';
 
     var io = req.app.get('io');
+    var feed = req.app.get('overlayFeed');
     var tipData = {
       streamId: streamId,
       tenantId: req.tenantId,
@@ -92,6 +93,11 @@ router.post('/:streamId', requireAuth, async function(req, res) {
       ).catch(function(err) {
         logger.error('[panelTips] DB insert failed', { err: err.message });
       });
+      // OBS alerts overlay (docs/UNIFIED_CHAT.md)
+      if (feed) {
+        var _al = require('../lib/overlayFeed').nativeAlert({ id: tipId, kind: 'tip', username: tipData.senderName, amountCents: tipData.amountCents, message: tipData.message, detail: 'Panel tip' });
+        if (_al) feed.publish(tipData.streamId, 'alert', _al);
+      }
       // Emit real-time tip alert to everyone in the room
       if (io) {
         io.to(tipData.streamId).emit('panel:tip-alert', {

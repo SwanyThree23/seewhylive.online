@@ -178,3 +178,30 @@ test('audienceToken purposes never accept each other\'s tokens; embed stays comp
   assert.strictEqual(overlay.verify(o, 'room2'), null);
   assert.throws(function() { audienceToken.create('s3cret', 'Bad Purpose'); });
 });
+
+test('nativeAlert builds overlay alerts for SeeWhy events', function() {
+  var a = overlayFeed.nativeAlert({ id: 'g1', kind: 'gift', username: 'Fan\u0007', amountCents: 199, message: '🌹 Rose', ts: 5 });
+  assert.deepStrictEqual(a, { id: 'g1', kind: 'gift', source: 'seewhy', username: 'Fan', message: '🌹 Rose', amount: 1.99, currency: 'USD', ts: 5 });
+  var t = overlayFeed.nativeAlert({ kind: 'tip', username: 'V', amountCents: 500, message: 'hi', detail: 'Voice Super Chat', tts: true });
+  assert.strictEqual(t.detail, 'Voice Super Chat');
+  assert.strictEqual(t.tts, true);
+  assert.ok(t.id && t.ts);
+  var f = overlayFeed.nativeAlert({ kind: 'follow', username: 'New' });
+  assert.deepStrictEqual([f.amount, f.currency, f.message], [0, null, '']);
+  assert.strictEqual(overlayFeed.nativeAlert({ kind: 'raid', username: 'x' }), null);
+  assert.strictEqual(overlayFeed.nativeAlert({ kind: 'tip', username: '  ' }), null);
+});
+
+test('alert hooks are wired at every native money/follow event', function() {
+  var fs = require('fs'), path = require('path');
+  var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  ["emit('gift-received'", "emit('super-chat',", "emit('super-chat:tts'", "emit('creator-followed'"].forEach(function(ev) {
+    var i = src.indexOf(ev);
+    assert.ok(i > 0, ev);
+    var near = src.slice(i - 400, i + 400);
+    assert.ok(/_overlayAlert\(roomId/.test(near), 'no overlay alert near ' + ev);
+  });
+  assert.strictEqual((src.match(/_overlayAlert\(roomId, \{ kind: 'sub'/g) || []).length, 2);
+  var pt = fs.readFileSync(path.join(__dirname, '..', 'routes', 'panelTips.js'), 'utf8');
+  assert.ok(/feed\.publish\(tipData\.streamId, 'alert'/.test(pt));
+});

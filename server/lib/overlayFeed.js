@@ -79,4 +79,28 @@ function create(opts) {
   return { add: add, publish: publish, remove: remove, closeRoom: closeRoom, count: count };
 }
 
-module.exports = { create: create, BACKLOG: BACKLOG };
+// Build the overlay alert for something that happened on SeeWhy LIVE itself
+// (gift, Super Chat, subscription, follow). Amounts come in cents and go out
+// in dollars, like the external bridges' alerts. → payload, or null.
+var NATIVE_KINDS = { tip: 1, gift: 1, sub: 1, follow: 1 };
+function nativeAlert(a) {
+  a = a || {};
+  if (!NATIVE_KINDS[a.kind]) return null;
+  var name = String(a.username || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60);
+  if (!name) return null;
+  var out = {
+    id: String(a.id || ('n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7))),
+    kind: a.kind, source: 'seewhy', username: name,
+    message: String(a.message || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300),
+    amount: 0, currency: null,
+    ts: a.ts || Math.floor(Date.now() / 1000)
+  };
+  var cents = Math.floor(Number(a.amountCents) || 0);
+  if (cents > 0) { out.amount = cents / 100; out.currency = 'USD'; }
+  if (a.detail) out.detail = String(a.detail).slice(0, 60);
+  if (a.tts) out.tts = true;
+  if (a.test) out.test = true;
+  return out;
+}
+
+module.exports = { nativeAlert: nativeAlert, create: create, BACKLOG: BACKLOG };

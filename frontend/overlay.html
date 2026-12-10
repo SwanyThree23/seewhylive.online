@@ -21,6 +21,7 @@
     #alert{display:none;align-self:center;margin:auto;text-align:center;background:rgba(14,12,9,.92);border:2px solid #C9A84C;border-radius:16px;padding:22px 34px;min-width:320px;box-shadow:0 0 40px rgba(201,168,76,.45)}
     #alert.show{display:block;animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
     #alert .icon{font-size:48px}
+    #alert .test{display:none;font:800 10px system-ui,sans-serif;letter-spacing:2px;color:#0E0C09;background:#C9A84C;border-radius:4px;padding:2px 6px;margin-bottom:6px}
     #alert .who{font-size:28px;font-weight:900;color:#C9A84C;margin-top:6px}
     #alert .what{font-size:20px;margin-top:4px}
     #alert .note{font-size:16px;color:#cfc4ad;margin-top:8px;max-width:520px}
@@ -34,7 +35,7 @@
   <div id="root" data-testid="overlay-root">
     <div id="chat" data-testid="overlay-chat"></div>
     <div id="featured" data-testid="overlay-featured"><div class="lbl">FEATURED</div><div><span class="name"></span></div><div class="text"></div></div>
-    <div id="alert" data-testid="overlay-alert"><div class="icon"></div><div class="who"></div><div class="what"></div><div class="note"></div></div>
+    <div id="alert" data-testid="overlay-alert"><div class="test">TEST</div><div class="icon"></div><div class="who"></div><div class="what"></div><div class="note"></div></div>
   </div>
   <div id="err" data-testid="overlay-error"></div>
   <script type="module" src="/src/overlay/overlay.js"></script>

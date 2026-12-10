@@ -17,7 +17,7 @@ export function sourceInfo(source) {
   return SOURCES[s] || { label: s.toUpperCase().slice(0, 12), color: '#8A7A62' };
 }
 
-var KIND_ICONS = { tip: '💸', sub: '⭐', raid: '🚀', follow: '➕' };
+var KIND_ICONS = { tip: '💸', gift: '🎁', sub: '⭐', raid: '🚀', follow: '➕' };
 export function kindIcon(kind) { return KIND_ICONS[kind] || '💬'; }
 
 // "500 BITS", "$5.00", "12 VIEWERS", "€3.50"
