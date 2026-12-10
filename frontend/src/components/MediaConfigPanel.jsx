@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import SelectSheet from './SelectSheet.jsx';
+import * as audioPro from '../audioPro.js';
 
 var QUALITY_PRESETS = [
   { id: '4k',    label: '4K',    width: 3840, height: 2160, frameRate: 30,  bitrate: 20000000 },
@@ -20,6 +21,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
   var [noiseSup,      setNoiseSup]      = useState(true);
   var [echoCan,       setEchoCan]       = useState(true);
   var [autoGain,      setAutoGain]      = useState(true);
+  var [pro,           setPro]           = useState(function() { return audioPro.load(); });
   var [facingFront,   setFacingFront]   = useState(true);
   var [previewStream, setPreviewStream] = useState(null);
   var [micLevel,      setMicLevel]      = useState(0);
@@ -71,7 +73,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
   useEffect(function() {
     if (tab === 'camera') startPreview();
     return stopPreview;
-  }, [camId, micId, quality, noiseSup, echoCan, autoGain, facingFront, tab]);
+  }, [camId, micId, quality, noiseSup, echoCan, autoGain, pro.on, facingFront, tab]);
 
   var stopPreview = function() {
     if (cancelPreviewRef.current) { cancelPreviewRef.current(); cancelPreviewRef.current = null; }
@@ -102,12 +104,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
     } else {
       videoConstraints.facingMode = facingFront ? 'user' : 'environment';
     }
-    var audioConstraints = {
-      noiseSuppression: noiseSup,
-      echoCancellation: echoCan,
-      autoGainControl:  autoGain,
-    };
-    if (micId) audioConstraints.deviceId = { exact: micId };
+    var audioConstraints = audioPro.audioConstraints({ noiseSup: noiseSup, echoCan: echoCan, autoGain: autoGain }, pro, micId);
 
     try {
       var stream = await navigator.mediaDevices.getUserMedia({
@@ -168,6 +165,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
       noiseSup:    noiseSup,
       echoCan:     echoCan,
       autoGain:    autoGain,
+      audioPro:    audioPro.save(pro),
       facingFront: facingFront,
       bgMode:       bgMode,
       bgImageUrl:   bgImageUrl,
@@ -308,9 +306,41 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
                 </div>
               )}
 
+              {/* Audio Pro: music-grade mic (audioPro.js) */}
+              <div data-testid="audio-pro" style={{ background: pro.on ? 'rgba(201,168,76,.10)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (pro.on ? 'rgba(201,168,76,.55)' : '#3D3020'), borderRadius: 10, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <div>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4' }}>🎚 AUDIO PRO</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 2 }}>Stereo, high bitrate, no processing. For music, DJ sets, instruments and good mics.</div>
+                  </div>
+                  <button data-testid="audio-pro-toggle" onClick={function() { setPro(function(p) { return { on: !p.on, kbps: p.kbps }; }); }}
+                    style={{ background: pro.on ? '#C9A84C' : 'rgba(26,21,16,.5)', border: '1px solid ' + (pro.on ? '#C9A84C' : '#3D3020'), borderRadius: 20, padding: '5px 14px', color: pro.on ? '#0E0C09' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 9, fontWeight: 700, cursor: 'pointer', minWidth: 52 }}>
+                    {pro.on ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+                {pro.on && (
+                  <>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      {audioPro.BITRATES.map(function(k) {
+                        var active = pro.kbps === k;
+                        return (
+                          <button key={k} data-testid={'audio-pro-kbps-' + k} onClick={function() { setPro({ on: true, kbps: k }); }}
+                            style={{ flex: 1, padding: '6px 0', background: active ? 'rgba(201,168,76,.2)' : 'rgba(26,21,16,.6)', border: '1px solid ' + (active ? 'rgba(201,168,76,.6)' : '#3D3020'), borderRadius: 6, color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
+                            {k} kbps
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#E8C46A', lineHeight: 1.5 }}>
+                      🎧 Wear headphones: echo cancellation is off, so speakers will feed back into your mic. Uses about {pro.kbps} kbps of upload for audio.
+                    </div>
+                  </>
+                )}
+              </div>
+
               {/* Audio processing toggles */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>AUDIO PROCESSING</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: pro.on ? 0.45 : 1, pointerEvents: pro.on ? 'none' : 'auto' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>AUDIO PROCESSING{pro.on ? ' (OFF IN AUDIO PRO)' : ''}</div>
                 {[
                   ['Noise Suppression', noiseSup, setNoiseSup, '#C9A84C'],
                   ['Echo Cancellation', echoCan, setEchoCan, '#C9A84C'],

@@ -1428,7 +1428,7 @@ function buildGuestList(room) {
     if (_seen.has(g.guestId)) {
       _seen.get(g.guestId).deviceCount++;
     } else {
-      _seen.set(g.guestId, { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1, hostMuted: !!(room.hostMuted && room.hostMuted.has(g.guestId)), backstage: backstage.isBackstage(room, g.guestId) });
+      _seen.set(g.guestId, { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1, hostMuted: !!(room.hostMuted && room.hostMuted.has(g.guestId)), backstage: backstage.isBackstage(room, g.guestId), audioPro: !!(room.audioPro && room.audioPro.has(g.guestId)) });
     }
   });
   if (room.whipFeeds) {
@@ -4750,6 +4750,8 @@ io.on('connection', function(socket) {
     var safeAppData = rawAppData.source === 'screen' ? { source: 'screen' } : {};
     var _isProgram = rawAppData.source === 'program' && HOST_ROLES[socket.data.role];
     if (_isProgram) safeAppData = { source: 'program' };
+    // Audio Pro mic (frontend/src/audioPro.js): stereo, high bitrate. Shown to the host in the roster.
+    if (kind === 'audio' && !_isProgram && rawAppData.audioPro === true) safeAppData = { audioPro: true };
 
     mediasoup.createProducer(transportId, rtpParameters, kind, guestId, safeAppData)
       .then(function(result) {
@@ -4767,6 +4769,13 @@ io.on('connection', function(socket) {
           return;
         }
 
+        if (kind === 'audio' && roomId && rooms.has(roomId)) {
+          var _apRoom = rooms.get(roomId);
+          if (!_apRoom.audioPro) _apRoom.audioPro = new Set();
+          var _apWas = _apRoom.audioPro.has(guestId);
+          if (safeAppData.audioPro) _apRoom.audioPro.add(guestId); else _apRoom.audioPro.delete(guestId);
+          if (_apWas !== !!safeAppData.audioPro) emitRoster(roomId, _apRoom);
+        }
         // Per-guest recording picks up the new camera/mic (on-air only).
         if (roomId && iso.isActive(roomId) && !backstage.isBackstage(rooms.get(roomId), guestId)) {
           iso.ensureGuest(roomId, guestId, socket.data.username);

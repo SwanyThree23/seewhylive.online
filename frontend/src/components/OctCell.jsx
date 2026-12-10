@@ -1,4 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import * as audioPro from '../audioPro.js';
+
+// Audio Pro comes from the applied media config, else this device's saved choice.
+function _audioProOf(mediaConfig) { return mediaConfig && mediaConfig.audioPro ? mediaConfig.audioPro : audioPro.load(); }
 
 var OCT = 'polygon(29% 0%,71% 0%,100% 29%,100% 71%,71% 100%,29% 100%,0% 71%,0% 29%)';
 
@@ -81,12 +85,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         } else {
           videoConstraints.facingMode = !facingFront ? 'environment' : 'user';
         }
-        var audioConstraints = {
-          noiseSuppression: mediaConfig ? mediaConfig.noiseSup !== false : true,
-          echoCancellation: mediaConfig ? mediaConfig.echoCan  !== false : true,
-          autoGainControl:  mediaConfig ? mediaConfig.autoGain !== false : true,
-        };
-        if (mediaConfig && mediaConfig.micId) audioConstraints.deviceId = { exact: mediaConfig.micId };
+        var audioConstraints = audioPro.audioConstraints(mediaConfig, _audioProOf(mediaConfig), mediaConfig && mediaConfig.micId);
 
         var stream;
         if (mediaConfig && mediaConfig.stream && mediaConfig.stream.active) {
@@ -101,6 +100,9 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         if (cancelled) { stream.getTracks().forEach(function(t) { t.stop(); }); return; }
         streamRef.current = stream;
 
+        // onCameraTrack only records the track. Don't swap it into the live
+        // producer there: the publish effect below republishes this stream,
+        // and closing the old producer would stop a track swapped into it.
         if (onCameraTrack) {
           var vt = stream.getVideoTracks()[0];
           if (vt) {
@@ -151,9 +153,8 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
   // Own cell: publish stream once both stream and rtcManager are ready
   useEffect(function() {
     if (!isOwnCell || !streamReady || !rtcManager || !rtcManager.sendTransport) return;
-    var publishOptions = (mediaConfig && mediaConfig.preset && mediaConfig.preset.bitrate)
-      ? { maxBitrate: mediaConfig.preset.bitrate }
-      : null;
+    var publishOptions = { audioPro: _audioProOf(mediaConfig) };
+    if (mediaConfig && mediaConfig.preset && mediaConfig.preset.bitrate) publishOptions.maxBitrate = mediaConfig.preset.bitrate;
     rtcManager.publishStream(streamRef.current, publishOptions).catch(function(e) {
       console.error('[OctCell] publishStream error:', e);
     });
