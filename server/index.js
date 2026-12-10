@@ -9769,7 +9769,20 @@ function _dropRoomIfEmpty(roomId, room) {
   if (room.viewers.size || room.guests.size || (room.whipFeeds && room.whipFeeds.size) || reconnectGrace.any(room)) return false;
   iso.stop(roomId);
   mediasoup.cleanupRoom(roomId);
-  rtmp.stopFanout(roomId); // nothing left to send; also forgets a failed fan-out
+  // The host left without "End" (closed the tab, lost the connection past the
+  // grace): stop what end-broadcast would have, or the bridge's FFmpeg waits
+  // for RTP forever and its ports stay reserved.
+  // Platform fan-outs read live/<roomId>: keep them while an outside encoder
+  // (OBS over RTMP) still publishes there, as before rooms were dropped.
+  if (!require('./lib/ingestStatus').read(roomId).connected) rtmp.stopFanout(roomId); // also forgets a failed fan-out
+  guestFanout.stopRoom(roomId, 'room closed');
+  if (_bridgeRefreshTimers.has(roomId)) { clearTimeout(_bridgeRefreshTimers.get(roomId)); _bridgeRefreshTimers.delete(roomId); }
+  bridge.stopBridge(roomId).catch(function(err) { logger.error('[room-drop] stopBridge error: ' + err.message); });
+  try { whisper.cleanup(roomId); } catch (e) {}
+  if (room.isLive) {
+    room.isLive = false;
+    try { db.prepare('UPDATE rooms SET ended_at = ? WHERE room_id = ? AND ended_at IS NULL').run(Math.floor(Date.now() / 1000), roomId); } catch (e) { logger.warn('[room-drop] ended_at update failed: ' + e.message); }
+  }
   rooms.delete(roomId);
   stageRooms.delete(roomId);
   viewerAlertSnapshot.delete(roomId);
