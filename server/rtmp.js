@@ -29,6 +29,10 @@ var RTMP_BASE_URLS = {
 // ─── Internal state ───────────────────────────────────────────────────────
 // roomId → { process, destinations, restartCount, lastRestart, healthTimer }
 var fanouts = new Map();
+// roomId → { hostGuestId, destinations, at }: fan-outs that gave up while the
+// room is still live, so they can resume when the host's feed comes back.
+var failed = new Map();
+var FAILED_TTL_MS = 10 * 60 * 1000;
 
 var SAFE_ROOM_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var PRIVATE_HOST_RE = /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|169\.254\.|localhost$|::1$)/i;
@@ -200,6 +204,7 @@ function healthCheck(roomId) {
     entry.logStream.end();
     clearInterval(entry.healthTimer);
     fanouts.delete(roomId);
+    failed.set(roomId, { hostGuestId: entry.hostGuestId, destinations: entry.destinations, at: Date.now() });
     emitter.emit('fanout-failed', { roomId: roomId });
     logger.error('[rtmp] fanout permanently failed for room', roomId);
     return;
@@ -238,6 +243,7 @@ function healthCheck(roomId) {
 }
 
 function stopFanout(roomId) {
+  failed.delete(roomId);
   var entry = fanouts.get(roomId);
   if (!entry) return;
 
@@ -262,6 +268,18 @@ function stopFanout(roomId) {
   fanouts.delete(roomId);
   emitter.emit('fanout-stopped', { roomId: roomId });
   logger.info('[rtmp] fanout stopped for room', roomId);
+}
+
+// Start a fan-out that gave up again (e.g. the host's connection dropped for
+// longer than the quick restarts and came back). Returns true if restarted.
+function resumeFanout(roomId) {
+  var f = failed.get(roomId);
+  if (!f || fanouts.has(roomId)) return false;
+  failed.delete(roomId);
+  if (Date.now() - f.at > FAILED_TTL_MS) return false;
+  startFanout(roomId, f.hostGuestId, f.destinations);
+  logger.info('[rtmp] fanout resumed for room', roomId);
+  return true;
 }
 
 function getFanoutStatus(roomId) {
@@ -296,6 +314,7 @@ function getAllFanouts() {
 }
 
 function stopAllFanouts() {
+  failed.clear();
   var roomIds = Array.from(fanouts.keys());
   roomIds.forEach(function(roomId) {
     try { stopFanout(roomId); } catch (e) { /* ignore */ }
@@ -307,6 +326,7 @@ module.exports = {
   STABLE_RUN_MS:  STABLE_RUN_MS,
   startFanout:    startFanout,
   stopFanout:     stopFanout,
+  resumeFanout:   resumeFanout,
   stopAllFanouts: stopAllFanouts,
   getFanoutStatus: getFanoutStatus,
   getAllFanouts:   getAllFanouts,

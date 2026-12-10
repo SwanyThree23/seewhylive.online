@@ -1012,6 +1012,8 @@ function refreshBridge(roomId) {
       if (!want || !rooms.has(roomId)) return;
       return bridge.startBridge(roomId, { audio: want.audio, video: want.video }).then(function() {
         room.programSource = want.source;
+        // The host's feed is back: platform fan-outs that gave up meanwhile resume.
+        if (rtmp.resumeFanout(roomId)) logger.info('[program] platform fan-out resumed', { roomId: roomId });
         io.sockets.sockets.forEach(function(s) {
           if (s.data.roomId === roomId && HOST_ROLES[s.data.role]) s.emit('program-feed', { source: want.source });
         });
@@ -9767,6 +9769,7 @@ function _dropRoomIfEmpty(roomId, room) {
   if (room.viewers.size || room.guests.size || (room.whipFeeds && room.whipFeeds.size) || reconnectGrace.any(room)) return false;
   iso.stop(roomId);
   mediasoup.cleanupRoom(roomId);
+  rtmp.stopFanout(roomId); // nothing left to send; also forgets a failed fan-out
   rooms.delete(roomId);
   stageRooms.delete(roomId);
   viewerAlertSnapshot.delete(roomId);
