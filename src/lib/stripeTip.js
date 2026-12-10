@@ -225,6 +225,9 @@ var MAX_ROWS = 100;
 /* Is this subscription giving access right now? */
 export function isSubscriptionActive(row) {
   if (!row) return false;
+  // Only subscriptions paid through Stripe count. Rows created without a
+  // payment (the old free subscribe buttons) are switched off.
+  if (!SUB_RE.test(row.stripe_subscription_id || '')) return false;
   if (row.status === 'past_due') return true;            // Stripe is still retrying the card
   if (row.status !== 'active') return false;
   return !row.expires_at || new Date(row.expires_at).getTime() > Date.now();
@@ -326,4 +329,11 @@ export function dropWithdrawn(rows) {
   return fetchPaymentStates(ids).then(function (states) {
     return rows.filter(function (r) { return !(r && r.stripe_session_id && paymentWithdrawn(states[r.stripe_session_id])); });
   }, function () { return rows; });
+}
+
+/* A creator's paying subscribers right now (card memberships through Stripe). */
+export function fetchPaidSubscribers(creatorId) {
+  if (!creatorId) return Promise.resolve([]);
+  return base44.entities.ViewerSubscription.filter({ creator_id: creatorId }, '-created_date', 500)
+    .then(function (rows) { return (rows || []).filter(isSubscriptionActive); }, function () { return []; });
 }

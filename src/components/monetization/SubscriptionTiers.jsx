@@ -33,28 +33,22 @@ export default function SubscriptionTiers({ communityId, userId }) {
 
   var creatorIds = Array.from(new Set(tiers.map((t) => t.creator_id).filter(Boolean)));
 
-  // Paid subscriptions (Stripe, kept in step with renewals and cancellations),
-  // plus any older community subscription rows.
-  var { data: mySubs = { paid: [], legacy: [] } } = useQuery({
-    queryKey: ['userSubscription', userId, communityId, creatorIds.join(',')],
+  // Paid subscriptions (Stripe, kept in step with renewals and cancellations).
+  var { data: mySubs = { paid: [] } } = useQuery({
+    queryKey: ['userSubscription', userId, creatorIds.join(',')],
     queryFn: async () => {
       var paid = creatorIds.length
         ? await base44.entities.ViewerSubscription.filter({ viewer_id: userId }, '-created_date', 100)
             .then((rows) => syncViewerSubscriptions((rows || []).filter((r) => creatorIds.indexOf(r.creator_id) !== -1)))
             .then((rows) => rows.filter(isSubscriptionActive))
         : [];
-      var legacy = communityId
-        ? await base44.entities.Subscription.filter({ user_id: userId, community_id: communityId, status: 'active' }).catch(() => [])
-        : [];
-      return { paid, legacy: legacy || [] };
+      return { paid };
     },
     enabled: !!userId && tiers.length > 0,
   });
 
   function currentFor(tier) {
-    var paid = mySubs.paid.find((r) => r.tier_id === tier.id);
-    if (paid) return paid;
-    return mySubs.legacy.find((r) => r.tier === String(tier.name || '').toLowerCase()) || null;
+    return mySubs.paid.find((r) => r.tier_id === tier.id) || null;
   }
 
   // Monthly through Stripe: 90% to the creator. Recorded once Stripe confirms payment.

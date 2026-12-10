@@ -12,14 +12,8 @@ export default function SubscriberTierView({ creatorId, userId }) {
     enabled: !!creatorId,
   });
 
-  var { data: userSubs = [] } = useQuery({
-    queryKey: ['userSubs', userId, creatorId],
-    queryFn: () => base44.entities.Subscription.filter({ user_id: userId, creator_id: creatorId }),
-    enabled: !!userId,
-  });
-
-  // Card memberships (Stripe, with their live status) come first; older
-  // unpaid rows are still shown so nobody loses what they had.
+  // Card memberships through Stripe, with their live status. Memberships that
+  // were never paid are switched off.
   var { data: paidSubs = [] } = useQuery({
     queryKey: ['paidUserSubs', userId, creatorId],
     queryFn: () => base44.entities.ViewerSubscription.filter({ viewer_id: userId, creator_id: creatorId }, '-created_date')
@@ -38,7 +32,7 @@ export default function SubscriberTierView({ creatorId, userId }) {
     cancel_at_period_end: !!paid.cancel_at_period_end,
     past_due: paid.status === 'past_due',
     manageUrl: paid.manageUrl || null,
-  } : userSubs.find(s => s.status === 'active');
+  } : null;
 
   if (isLoading) {
     return (

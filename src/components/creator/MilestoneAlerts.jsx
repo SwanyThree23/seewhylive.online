@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { fetchPaidSubscribers } from '@/lib/stripeTip';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, X, Star, Users, DollarSign, Radio } from 'lucide-react';
@@ -51,7 +52,7 @@ export default function MilestoneAlerts({ creatorId, userId, roomId }) {
 
   var { data: subscriptions = [] } = useQuery({
     queryKey: ['milestone-subs', creatorId],
-    queryFn: function() { return base44.entities.Subscription.filter({ creator_id: creatorId, status: 'active' }); },
+    queryFn: function() { return fetchPaidSubscribers(creatorId); },   // paying (Stripe) subscribers only
     enabled: !!creatorId,
     refetchInterval: 60000,
   });

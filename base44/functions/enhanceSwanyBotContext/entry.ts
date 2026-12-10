@@ -18,9 +18,10 @@ Deno.serve(async (req) => {
       10
     );
 
-    const userSubscriptions = await base44.entities.ViewerSubscription.filter(
+    // Only paid (Stripe) subscriptions that are still running count.
+    const userSubscriptions = (await base44.entities.ViewerSubscription.filter(
       { viewer_id: user.id }
-    );
+    )).filter((s) => !!s.stripe_subscription_id && (s.status === 'active' || s.status === 'past_due'));
 
     const userPreferences = await base44.entities.SwanyBotPreference.filter(
       { user_id: user.id }

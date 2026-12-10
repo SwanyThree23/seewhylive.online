@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { fetchPaidSubscribers } from '@/lib/stripeTip';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Trash2, Users, DollarSign, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
@@ -23,7 +24,7 @@ export default function CreatorTierManager({ creatorId }) {
 
   var { data: subscriptions = [] } = useQuery({
     queryKey: ['creatorSubscriptions', creatorId],
-    queryFn: () => base44.entities.Subscription.filter({ creator_id: creatorId, status: 'active' }),
+    queryFn: () => fetchPaidSubscribers(creatorId),   // paying (Stripe) subscribers only
     enabled: !!creatorId,
   });
 

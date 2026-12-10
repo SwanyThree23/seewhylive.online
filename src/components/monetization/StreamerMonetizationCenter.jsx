@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Zap, Heart, Gift, Users, TrendingUp, DollarSign } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { fetchPaidSubscribers } from '@/lib/stripeTip';
 
 var GOLD = '#FFB800';
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
@@ -42,15 +43,15 @@ var StreamerMonetizationCenter = ({ userId }) => {
   useEffect(function() {
     if (!userId) return;
     var tiersPromise = base44.entities.SubscriptionTier.filter({ creator_id: userId, is_active: true }, 'sort_order', 20);
-    var subsPromise = base44.entities.Subscription.filter({ creator_id: userId, status: 'active' });
+    var subsPromise = fetchPaidSubscribers(userId);   // paying (Stripe) subscribers only
     Promise.all([tiersPromise, subsPromise])
       .then(function(results) {
         var tiers = results[0] || [];
         var subs = results[1] || [];
         var mapped = tiers.map(function(tier) {
-          var tierSubs = subs.filter(function(s) { return s.tier_name === tier.name; });
+          var tierSubs = subs.filter(function(s) { return s.tier_id ? s.tier_id === tier.id : s.tier === String(tier.name || '').toLowerCase(); });
           var priceDollars = tier.price_cents ? Math.floor(tier.price_cents / 100) : (tier.price || 0);
-          var monthlyRevenue = Math.floor(tierSubs.length * priceDollars * 0.90);
+          var monthlyRevenue = Math.floor(tierSubs.reduce(function(sum, s) { return sum + (s.price_usd || priceDollars); }, 0) * 0.90);
           return { name: tier.name, price: priceDollars, members: tierSubs.length, revenue: monthlyRevenue };
         });
         setSubscriptionTiers(mapped);
