@@ -1437,7 +1437,7 @@ export default function LiveRoom() {
       {isHost && <StreamMetadataEditor initialTitle={(party && party.title) || 'Live Stream'} initialCategory={'entertainment'} />}
       {isHost && <StreamerMonetizationCenter />}
       {!isHost && showGiftShop && roomId && <AnimatedGiftShop recipientId={(party && party.host_id) || (user && user.id)} roomId={roomId} onClose={function() { return setShowGiftShop(false); }} />}
-      {isHost && (user && user.id) && <VirtualGoodsStore userId={user.id} />}
+      {(user && user.id) && roomId && <VirtualGoodsStore userId={user.id} roomId={roomId} hostId={(party && party.host_id) || ''} />}
       {isHost && <SoundAlertsManager creatorId={(party && party.host_id) || (user && user.id)} />}
       <ShareToSocial content={{ title: (party && party.title) || 'Live Room on SeeWhy LIVE', url: window.location.href }} />
       {isHost && roomId && (user && user.id) && <VideoShortRecorder roomId={roomId} creatorId={user.id} />}

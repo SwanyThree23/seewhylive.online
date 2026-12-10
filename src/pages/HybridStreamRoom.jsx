@@ -459,7 +459,7 @@ export default function HybridStreamRoom() {
       {isHost && <StreamMetadataEditor initialTitle={(room && room.title) || 'Hybrid Stream'} initialCategory={'entertainment'} />}
       {isHost && <StreamerMonetizationCenter />}
       {!isHost && showGiftShop && roomId && <AnimatedGiftShop recipientId={(room && room.host_id) || (user && user.id)} roomId={roomId} onClose={function() { return setShowGiftShop(false); }} />}
-      {isHost && (user && user.id) && <VirtualGoodsStore userId={user.id} />}
+      {(user && user.id) && roomId && <VirtualGoodsStore userId={user.id} roomId={roomId} hostId={(room && room.host_id) || ''} />}
       {isHost && <SoundAlertsManager creatorId={(room && room.host_id) || (user && user.id)} />}
       <ShareToSocial content={{ title: (room && room.title) || 'Hybrid Stream on SeeWhy LIVE', url: window.location.href }} />
       {isHost && roomId && (user && user.id) && <VideoShortRecorder roomId={roomId} creatorId={user.id} />}
