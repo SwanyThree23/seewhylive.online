@@ -580,6 +580,14 @@ app.use(function(req, res, next) {
 });
 app.use(resolveTenant);
 
+// Responses that carry stream/ingest keys must never sit in a browser or proxy
+// cache. Targeted (not all of /api): replay and media routes rely on caching.
+var NO_STORE_RE = require('./lib/noStore').NO_STORE_RE;
+app.use(function(req, res, next) {
+  if (NO_STORE_RE.test(req.path)) res.set('Cache-Control', 'no-store');
+  next();
+});
+
 /* Global rate limit — generous for a live streaming app */
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
