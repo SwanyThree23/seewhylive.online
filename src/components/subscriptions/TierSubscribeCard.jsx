@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import TierBadge from './TierBadge';
 import { startStripeTip } from '@/lib/stripeTip';
+import SplitBar from '@/components/monetization/SplitBar';
 
 var STRIPE_TIER = { bronze: 'bronze', silver: 'silver', gold: 'gold', basic: 'bronze', premium: 'silver', elite: 'gold', diamond: 'gold', crown: 'gold' };
 
@@ -132,13 +133,16 @@ export default function TierSubscribeCard({ tier, currentSub, userId, creatorId,
               Preview: fans see a Join button here
             </span>
           ) : (
+            <>
+            {!isFull && Number(tier.price) > 0 && <SplitBar amount={Number(tier.price)} trust="Secure card checkout by Stripe · Monthly · Cancel any time" />}
             <button
               style={{ width: '100%', padding: '10px 0', background: tier.color || '#ffb800', border: 'none', borderRadius: 8, color: '#000', fontSize: 14, fontWeight: 700, cursor: (subscribeMutation.isPending || isFull) ? 'not-allowed' : 'pointer', opacity: (subscribeMutation.isPending || isFull) ? 0.7 : 1, fontFamily: 'Barlow Condensed, sans-serif' }}
               onClick={() => subscribeMutation.mutate()}
               disabled={subscribeMutation.isPending || isFull}
             >
-              {subscribeMutation.isPending ? 'Opening checkout…' : isFull ? 'Full' : `Join ${tier.name}`}
+              {subscribeMutation.isPending ? 'Opening checkout…' : isFull ? 'Full' : 'Join ' + tier.name + ' · $' + tier.price + '/mo'}
             </button>
+            </>
           )}
         </div>
       </div>

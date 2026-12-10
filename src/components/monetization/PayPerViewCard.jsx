@@ -8,6 +8,7 @@ import { Lock, Users, DollarSign, Calendar, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { startStripeTip, fetchPaymentStates, paymentWithdrawn } from '@/lib/stripeTip';
+import SplitBar from '@/components/monetization/SplitBar';
 import moment from 'moment';
 
 var GOLD    = '#FFB800';
@@ -158,6 +159,10 @@ export default function PayPerViewCard({ event }) {
             </div>
           </div>
 
+          {!hasAccess && !isSoldOut && Number(event.price) > 0 && (
+            <SplitBar amount={Number(event.price)} creatorName="the host" />
+          )}
+
           {!hasAccess ? (
             <Button
               onClick={() => purchaseAccessMutation.mutate()}
@@ -169,7 +174,7 @@ export default function PayPerViewCard({ event }) {
               ) : (
                 <>
                   <DollarSign className="w-4 h-4 mr-2" />
-                  Purchase Access
+                  {purchaseAccessMutation.isPending ? 'Opening checkout…' : 'Get access · $' + event.price}
                 </>
               )}
             </Button>
