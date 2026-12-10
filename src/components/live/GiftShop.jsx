@@ -5,6 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { startStripeTip } from '@/lib/stripeTip';
+import SplitBar from '@/components/monetization/SplitBar';
 var GOLD = '#FFB800';
 var CRIMSON = '#FF1564';
 var PINK = '#FF2040';
@@ -822,6 +823,7 @@ export default function GiftShop({
                       {80 - giftMessage.length}
                     </span>}
                 </div>}
+              {selected && !belowCardMin && <SplitBar amount={Number(totalPrice)} creatorName={creatorName} style={{ marginBottom: 8 }} />}
               <motion.button whileTap={{
             scale: selected ? 0.97 : 1
           }} onClick={handleSend} disabled={!selected || sending || belowCardMin} style={{

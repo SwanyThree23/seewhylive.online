@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Gift, X, Star, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { startStripeTip } from '@/lib/stripeTip';
+import SplitBar from '@/components/monetization/SplitBar';
 var SUPER_AMOUNTS = [{
   value: 2,
   label: '$2',
@@ -388,14 +389,7 @@ export default function SuperChatBar({
             }} className="font-bold">${effectiveAmount.value}</span>
                 {recipientName ? ` to ${recipientName}` : ''}?
               </p>
-              <p className="text-[10px] mb-4" style={{
-            color: 'rgba(255,255,255,0.35)'
-          }}>
-                Creator receives <span style={{
-              color: '#00FF88',
-              fontWeight: 700
-            }}>${(Math.floor(effectiveAmount.value * 0.9 * 100) / 100).toFixed(2)}</span> (90%)
-              </p>
+              <SplitBar amount={Number(effectiveAmount.value)} creatorName={recipientName} style={{ marginBottom: 16, textAlign: 'left' }} />
               <div className="flex gap-2">
                 <button onClick={function () {
               return setConfirming(false);

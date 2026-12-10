@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CreditCard, Crown, Loader2, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { startStripeTip } from '@/lib/stripeTip';
+import SplitBar from '@/components/monetization/SplitBar';
 
 var TIERS = [
   { id: 'bronze', label: 'Bronze', price: 1.00, color: '#cd7f32', description: 'Support your creator' },
@@ -81,9 +82,7 @@ export default function StripeSubscribeButton({ creatorId, creatorName, currentU
           </div>
         </div>
       ))}
-      <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', textAlign: 'center' }}>
-        Powered by Stripe · Creator receives 90% · Cancel anytime
-      </p>
+      <SplitBar trust="Secure card checkout by Stripe · Monthly · Cancel any time" />
     </div>
   );
 }
