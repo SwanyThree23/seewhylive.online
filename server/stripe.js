@@ -192,6 +192,13 @@ async function verifyPPVPayment(paymentIntentId, roomId, viewerId) {
   return { token: token };
 }
 
+/* Move a PPV unlock between states (only from the expected one). */
+function setPaidAccess(paymentIntentId, from, to) {
+  var r = getDb().prepare('UPDATE ppv_unlocks SET status = ? WHERE payment_intent_id = ? AND status = ?').run(to, String(paymentIntentId), from);
+  if (r.changes) logger.info('[stripe] ppv access ' + from + ' -> ' + to, { piId: String(paymentIntentId) });
+  return r.changes;
+}
+
 async function handleStripeWebhook(rawBody, signature) {
   var stripe = getStripe();
   var db = getDb();
@@ -247,6 +254,23 @@ async function handleStripeWebhook(rawBody, signature) {
         }
       } catch (idErr) {
         logger.error('[stripe] identity retrieve failed', { session: vs.id, err: idErr.message });
+      }
+    }
+  }
+
+  // Paid entry follows the money: a fully refunded charge, or one under dispute,
+  // no longer unlocks the room. A dispute the platform wins restores it.
+  if (event.type === 'charge.refunded' || event.type === 'charge.dispute.created' || event.type === 'charge.dispute.closed') {
+    var _ac = event.data.object;
+    var _acPi = typeof _ac.payment_intent === 'string' ? _ac.payment_intent : (_ac.payment_intent && _ac.payment_intent.id);
+    if (_acPi) {
+      try {
+        if (event.type === 'charge.refunded' && _ac.refunded === true) setPaidAccess(_acPi, 'succeeded', 'refunded');
+        else if (event.type === 'charge.dispute.created') setPaidAccess(_acPi, 'succeeded', 'disputed');
+        else if (event.type === 'charge.dispute.closed' && _ac.status === 'won') setPaidAccess(_acPi, 'disputed', 'succeeded');
+        else if (event.type === 'charge.dispute.closed' && _ac.status === 'lost') setPaidAccess(_acPi, 'disputed', 'charged_back');
+      } catch (acErr) {
+        logger.error('[stripe] paid access update failed', { piId: _acPi, err: acErr.message });
       }
     }
   }
