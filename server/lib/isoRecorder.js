@@ -287,6 +287,14 @@ function create(opts) {
 
   function isActive(roomId) { return sessions.has(roomId); }
 
+  // Who started the room's recording — lets that host read the files even when
+  // they are publishing over RTMP (OBS) rather than WHIP, where no whip room
+  // host is known.
+  function owner(roomId) {
+    var sess = sessions.get(roomId);
+    return sess ? sess.by : null;
+  }
+
   // Upload chunks a previous process left behind (crash or restart).
   function sweep() {
     var found = [];
@@ -312,7 +320,7 @@ function create(opts) {
 
   return {
     start: start, stop: stop, ensureGuest: ensureGuest, stopGuest: stopGuest,
-    status: status, isActive: isActive, sweep: sweep,
+    status: status, isActive: isActive, owner: owner, sweep: sweep,
     _sessions: sessions, _currentProducers: currentProducers
   };
 }

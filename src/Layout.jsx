@@ -20,6 +20,7 @@ import UserMenu from '@/components/shared/UserMenu';
 import ErrorBoundary from '@/components/shared/ErrorBoundary';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePresenceHeartbeat } from '@/components/shared/PresenceDot';
+import useMediaToken from '@/hooks/useMediaToken';
 import { useBackground } from '@/lib/BackgroundManager';
 import BrandChyron from '@/components/live/BrandChyron';
 import SignalBars from '@/components/live/SignalBars';
@@ -186,6 +187,8 @@ export default function Layout({ children, currentPageName }) {
   });
 
   usePresenceHeartbeat();
+  // One media-server token per session, whatever the sign-in method.
+  useMediaToken(!!user);
 
   // Back from Stripe Checkout: record the card tip once Stripe has it as paid.
   var tipQc = useQueryClient();

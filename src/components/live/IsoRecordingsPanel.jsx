@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { API_BASE, API_ORIGIN, authHeaders } from '@/lib/ingestApi';
+import { API_BASE, API_ORIGIN, authHeaders, ensureMediaToken } from '@/lib/ingestApi';
 import { Download, RefreshCw, Mic } from 'lucide-react';
 
 var POLL_MS = 20000;
@@ -22,7 +22,10 @@ export default function IsoRecordingsPanel({ roomId }) {
     if (!roomId) return;
     var alive = true;
     function load() {
-      fetch(API_BASE + '/recordings/iso/' + encodeURIComponent(roomId), { headers: authHeaders() })
+      ensureMediaToken()
+        .then(function() {
+          return fetch(API_BASE + '/recordings/iso/' + encodeURIComponent(roomId), { headers: authHeaders() });
+        })
         .then(function(r) {
           if (r.status === 403) throw new Error('host-only');
           if (!r.ok) throw new Error('recordings: ' + r.status);

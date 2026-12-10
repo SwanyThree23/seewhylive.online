@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import BitratePresets from './BitratePresets';
 import GuestStreamMonitor from './GuestStreamMonitor';
 import ObsWhipCard from '../live/ObsWhipCard';
+import IsoRecordingsPanel from '../live/IsoRecordingsPanel';
 
 var PLATFORM_PRESETS = [
   { id: 'youtube',   label: 'YouTube',   color: '#ff0000', server: 'rtmp://a.rtmp.youtube.com/live2' },
@@ -186,6 +187,9 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
                     </p>
                   </div>
                 )}
+
+                {/* Per-guest (ISO) recordings — host only, host-guarded server-side */}
+                {roomId && <IsoRecordingsPanel roomId={roomId} />}
 
                 <div className="border border-green-600/30 rounded p-2 flex gap-2" style={{ background: 'rgba(0,255,136,0.15)' }}>
                   <CheckCircle2 className="w-4 h-4 text-[#00FF88] shrink-0 mt-0.5" />

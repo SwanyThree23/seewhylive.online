@@ -3828,10 +3828,8 @@ function _isoToken(key, exp) {
 function _whipHostOf(roomId) {
   var live = rooms.get(roomId);
   if (live && live.hostUserId) return live.hostUserId;
-  try {
-    var row = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId);
-    return row ? row.host_id : null;
-  } catch (e) { return null; }
+  // An OBS/RTMP host has no whip room: fall back to whoever started recording.
+  try { var row = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId); return (row && row.host_id) || iso.owner(roomId); } catch (e) { return iso.owner(roomId); }
 }
 function _whipKeyOwner(key) {
   if (!/^[a-f0-9]{40}$/.test(String(key || ''))) return null;
