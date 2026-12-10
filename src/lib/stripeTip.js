@@ -41,7 +41,7 @@ export function startStripeTip(opts) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         creatorAccount: acct, amountCents: cents, kind: opts.kind || 'tip', label: opts.label || '',
-        tier: opts.tier || '', tierId: opts.tierId || '', creatorId: opts.creatorId || '', creatorName: opts.creatorName || '', roomId: opts.roomId || '',
+        tier: opts.tier || '', tierId: opts.tierId || '', itemId: opts.itemId || '', creatorId: opts.creatorId || '', creatorName: opts.creatorName || '', roomId: opts.roomId || '',
         senderId: opts.sender.id, senderName: opts.sender.full_name || '', message: opts.message || '',
         returnUrl: window.location.href,
       }),
@@ -104,6 +104,7 @@ export function completeStripeTipFromUrl(currentUser) {
         }).then(function () { return Object.assign({ recorded: true }, s); });
       });
     }
+    if (s.kind === 'ppv') return recordPpv(currentUser, s);
     return base44.entities.Transaction.filter({ stripe_session_id: s.id }).then(function (rows) {
       if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
       var amount = s.amountCents / 100;
@@ -135,6 +136,43 @@ export function completeStripeTipFromUrl(currentUser) {
       ]).then(function () { return Object.assign({ recorded: true }, s); });
     });
   }, function (err) { stripParams(); throw err; });
+}
+
+/*
+ * Pay-per-view: unlock the event once Stripe has the payment, and only if
+ * what was paid covers the event's price.
+ */
+function recordPpv(currentUser, s) {
+  return base44.entities.Transaction.filter({ stripe_session_id: s.id }).then(function (rows) {
+    if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
+    return base44.entities.PayPerViewEvent.filter({ id: s.itemId }).then(function (evs) {
+      var ev = evs && evs[0];
+      if (!ev) throw new Error('Paid, but that event is gone. Contact support for a refund.');
+      if (s.amountCents < Math.round(Number(ev.price) * 100)) throw new Error('That payment does not cover this event. Contact support.');
+      return base44.entities.Transaction.create({
+        sender_id: currentUser.id,
+        sender_name: s.senderName || currentUser.full_name || 'Viewer',
+        recipient_id: s.creatorId,
+        room_id: ev.room_id,
+        amount: s.amountCents / 100,
+        creator_payout: s.creatorCents / 100,
+        platform_cut: s.platformCents / 100,
+        payment_method: 'card',
+        transaction_type: 'ppv',
+        status: 'completed',
+        stripe_session_id: s.id,
+        processed_at: new Date().toISOString(),
+      }).then(function (tx) {
+        return base44.entities.PayPerViewAccess.create({
+          event_id: ev.id,
+          user_id: currentUser.id,
+          amount_paid: s.amountCents / 100,
+          transaction_id: tx && tx.id,
+          access_granted_at: new Date().toISOString(),
+        });
+      }).then(function () { return Object.assign({ recorded: true, eventTitle: ev.title }, s); });
+    });
+  });
 }
 
 /*

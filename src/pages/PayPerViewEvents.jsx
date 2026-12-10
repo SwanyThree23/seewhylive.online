@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Lock, Users, Calendar, Clock, CheckCircle, Tv, BarChart3, ChevronRight } from 'lucide-react';
@@ -53,9 +52,10 @@ var STATUS_COLORS = {
 };
 
 var CREATOR_SHARE = 0.90;
+var WATCH_URL = (import.meta.env.VITE_WATCH_URL || 'https://seewhylive.online').replace(/\/+$/, '');
 
 function EventCard({ event, user, myEventIds, onPurchase, purchasing }) {
-  var hasAccess  = myEventIds.includes(event.id);
+  var hasAccess  = myEventIds.includes(event.id) || (!!event.room_id && myEventIds.includes(event.room_id));
   var statusC    = STATUS_COLORS[event.status] || STATUS_COLORS.upcoming;
   var isSoldOut  = event.max_participants && event.current_participants >= event.max_participants;
   var payout     = Math.floor((event.revenue || 0) * CREATOR_SHARE);
@@ -134,7 +134,7 @@ function EventCard({ event, user, myEventIds, onPurchase, purchasing }) {
               cursor: isSoldOut ? 'not-allowed' : 'pointer',
               fontFamily: FONT,
             }}>
-            {purchasing === event.id ? 'Processing…' : isSoldOut ? 'Sold Out' : 'Buy Access — $' + event.price}
+            {purchasing === event.id ? 'Opening room…' : isSoldOut ? 'Sold Out' : 'Buy Access — $' + event.price}
           </button>
         )}
       </div>
@@ -273,23 +273,16 @@ export default function PayPerViewEventsPage() {
 
   var myEventIds = myAccess.map(function(a) { return a.event_id; });
 
-  async function handlePurchase(event) {
+  // Paid entry is taken in the room itself: the room's paywall charges the card
+  // through Stripe (90% to the host) and unlocks only once Stripe confirms.
+  // This page used to say "Access granted" without charging anything.
+  function handlePurchase(event) {
     if (!user) { toast.error('Sign in to purchase'); return; }
+    var roomId = String(event.room_id || event.roomId || event.id || '');
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId)) { toast.error('This event has no room to open yet'); return; }
     setPurchasing(event.id);
-    try {
-      var ppvResp = await fetch(API_BASE + '/ppv/create', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ streamId: event.id, priceCents: Math.floor(((event.price || event.ticket_price || 4.99) * 100)) }) }).then(function(r) { return r.ok ? r.json() : {}; });
-      if (ppvResp.token) {
-        await fetch(API_BASE + '/ppv/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ token: ppvResp.token, streamId: event.id }) });
-      }
-      await fetch(API_BASE + '/notifications/broadcast', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ message: 'PPV access granted: ' + (event.title || '') }) }).catch(function() {});
-      queryClient.invalidateQueries({ queryKey: ['my-ppv-access'] });
-      queryClient.invalidateQueries({ queryKey: ['ppv-events'] });
-      toast.success('Access granted! 🎟️ Enjoy the event');
-    } catch {
-      toast.error('Purchase failed — try again');
-    } finally {
-      setPurchasing(null);
-    }
+    toast.info('Opening the room: pay by card there to unlock it.');
+    window.location.assign(WATCH_URL + '/?room=' + encodeURIComponent(roomId));
   }
 
   var totalRevenue   = events.filter(function(e) { return e.creator_id === (user && user.id); }).reduce(function(s, e) { return s + (e.revenue || 0); }, 0);

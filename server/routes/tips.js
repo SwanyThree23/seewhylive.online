@@ -18,7 +18,7 @@ var rateLimit = require('express-rate-limit');
 var CREATOR_SPLIT = 0.90;
 var MIN_CENTS = 100;
 var MAX_CENTS = 50000;
-var KINDS = { tip: 'Tip', gift: 'Gift', superchat: 'Super Chat', virtual_good: 'Virtual gift', subscription: 'Subscription' };
+var KINDS = { tip: 'Tip', gift: 'Gift', superchat: 'Super Chat', virtual_good: 'Virtual gift', subscription: 'Subscription', ppv: 'Pay-per-view' };
 var TIERS = { bronze: 1, silver: 1, gold: 1 };
 var ACCT_RE = /^acct_[A-Za-z0-9]{8,32}$/;
 var SESSION_RE = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
@@ -120,7 +120,7 @@ function register(app, d) {
       type: 'base44_tip', kind: kind, label: label,
       creatorId: clean(b.creatorId, 64), roomId: clean(b.roomId, 64),
       senderId: clean(b.senderId, 64), senderName: clean(b.senderName, 40) || 'Viewer',
-      message: clean(b.message, 200), tier: TIERS[b.tier] ? b.tier : '', tierId: clean(b.tierId, 64), creatorCents: String(creatorCents), platformCents: String(platformCents),
+      message: clean(b.message, 200), tier: TIERS[b.tier] ? b.tier : '', tierId: clean(b.tierId, 64), itemId: clean(b.itemId, 64), creatorCents: String(creatorCents), platformCents: String(platformCents),
     };
     accountReady(acct).then(function (ok) {
       if (!ok) return res.status(409).json({ error: 'This creator cannot take card payments yet.' });
@@ -158,7 +158,7 @@ function register(app, d) {
       res.json({
         id: s.id, paid: s.status === 'complete' && s.payment_status === 'paid', amountCents: s.amount_total || 0,
         creatorCents: parseInt(m.creatorCents, 10) || 0, platformCents: parseInt(m.platformCents, 10) || 0,
-        kind: m.kind, label: m.label, tier: m.tier || '', tierId: m.tierId || '',
+        kind: m.kind, label: m.label, tier: m.tier || '', tierId: m.tierId || '', itemId: m.itemId || '',
         subscriptionId: typeof s.subscription === 'string' ? s.subscription : (s.subscription && s.subscription.id) || null, creatorId: m.creatorId, roomId: m.roomId,
         senderId: m.senderId, senderName: m.senderName, message: m.message,
         paymentIntent: typeof s.payment_intent === 'string' ? s.payment_intent : (s.payment_intent && s.payment_intent.id) || null,

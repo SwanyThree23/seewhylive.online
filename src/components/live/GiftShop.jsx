@@ -4,6 +4,7 @@ import { X, Gift } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { startStripeTip } from '@/lib/stripeTip';
 var GOLD = '#FFB800';
 var CRIMSON = '#FF1564';
 var PINK = '#FF2040';
@@ -277,6 +278,7 @@ function TopGifters({
       </div>
     </div>;
 }
+var QTY_OPTIONS = [1, 3, 5, 10];
 export default function GiftShop({
   isOpen,
   onClose,
@@ -310,6 +312,12 @@ export default function GiftShop({
     return g.featured;
   });
   var totalPrice = selected ? (selected.price * qty).toFixed(2) : null;
+  var belowCardMin = !!selected && selected.price * qty < 1;   // Stripe's card minimum is $1
+  var minQty = selected ? QTY_OPTIONS.find(function (n) {
+    return selected.price * n >= 1;
+  }) : null;
+  // Gifts are paid by card through Stripe Checkout: 90% to the creator. They are
+  // recorded and shown on stream once Stripe confirms (src/lib/stripeTip.js).
   async function handleBundleBuy(bundle) {
     if (sendingBundle) return;
     if (!(user && user.id)) {
@@ -318,42 +326,23 @@ export default function GiftShop({
     }
     setSendingBundle(bundle.id);
     try {
-      var bundleGifts = bundle.gifts.map(function (gid) {
-        return GIFTS.find(function (x) {
+      var emojis = bundle.gifts.map(function (gid) {
+        var g = GIFTS.find(function (x) {
           return x.id === gid;
         });
-      }).filter(Boolean);
-      var emojis = bundleGifts.map(function (g) {
-        return g.emoji;
+        return g ? g.emoji : '';
       }).join(' ');
-      await base44.entities.TipAlert.create({
-        room_id: roomId,
-        sender_id: user.id,
-        sender_name: user.full_name || user.email || 'Guest',
-        creator_id: creatorId,
-        amount_usd: bundle.price,
-        message: `${bundle.label} ${emojis}`
+      await startStripeTip({
+        creatorId: creatorId,
+        creatorName: creatorName,
+        roomId: roomId,
+        amountUsd: bundle.price,
+        kind: 'gift',
+        label: (bundle.label + ' ' + emojis).trim(),
+        sender: user
       });
-      toast.success(`${bundle.label} sent to ${creatorName}!`);
-      if (onGiftSent) onGiftSent(bundleGifts[0], user);
-      var entry = {
-        ...bundleGifts[0],
-        label: bundle.label,
-        qty: bundleGifts.length,
-        sentAt: Date.now()
-      };
-      setRecentSent(function (prev) {
-        return [entry, ...prev].slice(0, 4);
-      });
-      setTimeout(function () {
-        return setRecentSent(function (prev) {
-          return prev.filter(function (r) {
-            return r.sentAt !== entry.sentAt;
-          });
-        });
-      }, 30000);
-    } catch {
-      toast.error('Failed to send bundle');
+    } catch (err) {
+      toast.error(err && err.message || 'Failed to send bundle');
     } finally {
       setSendingBundle(null);
     }
@@ -366,54 +355,18 @@ export default function GiftShop({
     }
     setSending(true);
     try {
-      var gemTypeMap = {
-        diamond: 'diamond',
-        crown: 'gold',
-        lightning: 'diamond',
-        fire: 'ruby',
-        heart: 'ruby',
-        rose: 'gold',
-        crystal: 'purple',
-        skull: 'bone'
-      };
-      await Promise.all([base44.entities.TipAlert.create({
-        room_id: roomId,
-        sender_id: user.id,
-        sender_name: user.full_name || user.email || 'Guest',
-        creator_id: creatorId,
-        amount_usd: selected.price,
-        message: giftMessage.trim() ? `${selected.emoji} ${selected.name} — ${giftMessage.trim()}` : `${selected.emoji} ${selected.name}`
-      }), base44.entities.GemTransaction && base44.entities.GemTransaction.create({
-        sender_id: user.id,
-        recipient_id: creatorId,
-        stream_id: roomId,
-        gem_type: gemTypeMap[selected.id] || 'gold',
-        quantity: 1,
-        usd_value: selected.price
-      }).catch(function () {})]);
-      toast.success(`${selected.emoji} ${qty > 1 ? `x${qty} ` : ''}${selected.name} sent to ${creatorName}!`);
-      if (onGiftSent) onGiftSent(selected, user);
-      var entry = {
-        ...selected,
-        qty,
-        sentAt: Date.now()
-      };
-      setRecentSent(function (prev) {
-        return [entry, ...prev].slice(0, 4);
+      await startStripeTip({
+        creatorId: creatorId,
+        creatorName: creatorName,
+        roomId: roomId,
+        amountUsd: Math.round(selected.price * qty * 100) / 100,
+        kind: 'gift',
+        label: (qty > 1 ? qty + '× ' : '') + selected.emoji + ' ' + selected.name,
+        message: giftMessage.trim(),
+        sender: user
       });
-      setTimeout(function () {
-        return setRecentSent(function (prev) {
-          return prev.filter(function (r) {
-            return r.sentAt !== entry.sentAt;
-          });
-        });
-      }, 30000);
-      onClose();
-      setSelected(null);
-      setQty(1);
-      setGiftMessage('');
-    } catch {
-      toast.error('Failed to send gift');
+    } catch (err) {
+      toast.error(err && err.message || 'Failed to send gift');
     } finally {
       setSending(false);
     }
@@ -610,7 +563,7 @@ export default function GiftShop({
                 textTransform: 'uppercase',
                 letterSpacing: '0.06em'
               }}>Qty</span>
-                    {[1, 3, 5, 10].map(function (n) {
+                    {QTY_OPTIONS.map(function (n) {
                 return <button key={n} onClick={function () {
                   return setQty(n);
                 }} style={{
@@ -871,7 +824,7 @@ export default function GiftShop({
                 </div>}
               <motion.button whileTap={{
             scale: selected ? 0.97 : 1
-          }} onClick={handleSend} disabled={!selected || sending} style={{
+          }} onClick={handleSend} disabled={!selected || sending || belowCardMin} style={{
             width: '100%',
             height: 50,
             borderRadius: 14,
@@ -892,7 +845,7 @@ export default function GiftShop({
             transition: 'all 0.2s',
             opacity: sending ? 0.7 : 1
           }}>
-                {selected ? sending ? 'Sending…' : `${selected.emoji} Send ${qty > 1 ? `×${qty} ` : ''}${selected.name} — $${totalPrice}` : 'Select a gift'}
+                {selected && belowCardMin ? `Card minimum is $1: pick ×${minQty} or more` : selected ? sending ? 'Sending…' : `${selected.emoji} Send ${qty > 1 ? `×${qty} ` : ''}${selected.name} — $${totalPrice}` : 'Select a gift'}
               </motion.button>
             </div>
           </motion.div>

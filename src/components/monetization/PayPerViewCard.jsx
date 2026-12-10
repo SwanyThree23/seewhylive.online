@@ -1,12 +1,13 @@
 import React from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Lock, Users, DollarSign, Calendar, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { startStripeTip } from '@/lib/stripeTip';
 import moment from 'moment';
 
 var GOLD    = '#FFB800';
@@ -28,7 +29,6 @@ var STATUS_CONFIG = {
 };
 
 export default function PayPerViewCard({ event }) {
-  var queryClient = useQueryClient();
 
   var { data: user } = useQuery({
     queryKey: ['currentUser'],
@@ -47,46 +47,25 @@ export default function PayPerViewCard({ event }) {
     enabled: !!user,
   });
 
+  // Card through Stripe Checkout: 90% to the host, 10% platform fee. Access is
+  // granted only after Stripe confirms the payment (src/lib/stripeTip.js).
   var purchaseAccessMutation = useMutation({
     mutationFn: async () => {
-      // Create transaction
-      var transaction = await base44.entities.Transaction.create({
-        transaction_type: 'ppv',
-        creator_payout: Math.floor(event.price * 90) / 100,
-        platform_cut: event.price - Math.floor(event.price * 90) / 100,
-        sender_id: user.id,
-        room_id: event.room_id,
-        community_id: event.community_id,
+      if (!(user && user.id)) throw new Error('Sign in to buy access');
+      var rooms = await base44.entities.Room.filter({ id: event.room_id });
+      var hostId = rooms && rooms[0] && rooms[0].host_id;
+      if (!hostId) throw new Error("Could not find this event's host");
+      return startStripeTip({
+        creatorId: hostId,
+        roomId: event.room_id,
+        amountUsd: Number(event.price),
+        kind: 'ppv',
+        itemId: event.id,
+        label: event.title || 'Pay-per-view',
+        sender: { id: user.id, full_name: user.full_name },
       });
-
-      // Grant access
-      await base44.entities.PayPerViewAccess.create({
-        event_id: event.id,
-        user_id: user.id,
-        amount_paid: event.price,
-        transaction_id: transaction.id,
-      });
-
-      // Update event stats
-      await base44.entities.PayPerViewEvent.update(event.id, {
-        current_participants: event.current_participants + 1,
-        revenue: event.revenue + event.price,
-      });
-
-      // Log activity
-      await base44.entities.Activity.create({
-        user_id: user.id,
-        type: 'ppv_purchase',
-        title: `Purchased access: ${event.title || 'PPV Event'}`,
-        amount: event.price,
-      }).catch(() => {});
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['ppv-access'] });
-      queryClient.invalidateQueries({ queryKey: ['ppv-events'] });
-      toast.success('Access granted! Enjoy the event 🎉');
-    },
-    onError: () => toast.error('Action failed.'),
+    onError: (err) => toast.error((err && err.message) || 'Could not start checkout'),
   });
 
   var statusColors = {
