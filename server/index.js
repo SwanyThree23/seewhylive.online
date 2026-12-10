@@ -3505,19 +3505,6 @@ app.post('/api/summarize-chat', requireAuth, function(req, res) {
   }
 });
 
-// ─── Stream ingress status (pre-flight INGRESS CONNECTED pill) ───────────────
-app.get('/api/stream-status/:key', function(req, res) {
-  var key = String(req.params.key || '').replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64);
-  if (!key) return res.json({ connected: false });
-  var _ssFsM = require('fs');
-  var _ssPaM = require('path');
-  var _ssHLS = '/var/www/html/hls';
-  var _ssNow = Date.now();
-  try { var _ssSt1 = _ssFsM.statSync(_ssPaM.join(_ssHLS, key + '.m3u8')); if (_ssNow - _ssSt1.mtimeMs < 15000) return res.json({ connected: true }); } catch (_) {}
-  try { var _ssSt2 = _ssFsM.statSync(_ssPaM.join(_ssHLS, key, 'index.m3u8')); if (_ssNow - _ssSt2.mtimeMs < 15000) return res.json({ connected: true }); } catch (_) {}
-  return res.json({ connected: false });
-});
-
 // ─── Personal ingest credentials (lib/personalIngest.js) ─────────────────────
 // GET /api/ingest-credentials — the caller's personal key and permanent RTMP
 // channel (auto-created). OBS: Server = obs_server, Stream key = obs_stream_key.
