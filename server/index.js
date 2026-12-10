@@ -865,6 +865,7 @@ var spotlightState      = new Map();  // roomId → { guestId, username } when s
 var roomTimerState      = new Map();  // roomId → { seconds, startTs } when countdown timer is running
 var roomRaisedHands     = new Map();  // roomId → Map<guestId, { username, ts }> for raised hands
 var stageQueue = require('./lib/stageQueue');
+var displayName = require('./lib/displayName');
 var hostControls = require('./lib/hostControls');
 // Seats held for on-stage people whose connection dropped (lib/reconnectGrace.js).
 var reconnectGrace = require('./lib/reconnectGrace').create({
@@ -4442,6 +4443,13 @@ io.on('connection', function(socket) {
       return;
     }
 
+    // No anonymous viewers or panel guests: a real display name is required.
+    // Hosts and moderators come in with their account.
+    if (['host', 'cohost', 'owner', 'admin'].indexOf(role) < 0 && !displayName.isRealName(data.username)) {
+      if (ack) ack({ error: 'Display name required', nameRequired: true });
+      return;
+    }
+
     // Stage queue: while the stage is locked, claiming 'guest' is not enough —
     // the host must have approved you. Until then you wait as a viewer.
     if (role === 'guest' && _elevatedJwt.indexOf(_jwtRole) < 0 && stageQueue.mustWait(rooms.get(roomId), guestId)) {
@@ -5599,6 +5607,11 @@ io.on('connection', function(socket) {
       newName = newName.replace(/^[🛡✂🎤📡\s]+/u, '').trim();
     }
     if (!roomId || !newName) return;
+    // Renaming to a placeholder would make you anonymous again.
+    if (['host', 'cohost', 'owner', 'admin'].indexOf(socket.data.role) < 0 && !displayName.isRealName(newName)) {
+      socket.emit('username-rejected', { error: 'Pick a real display name' });
+      return;
+    }
     var _unNow = Date.now();
     if (_unNow - (updateUsernameThrottle.get(socket.data.userId) || 0) < 2000) return;
     updateUsernameThrottle.set(socket.data.userId, _unNow);

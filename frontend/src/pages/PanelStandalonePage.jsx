@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { getSocket } from '../socket.js';
 import rtcManager from '../webrtc.js';
+import { cleanName, isRealName, savedName } from '../displayName.js';
 
 var PanelGrid = React.lazy(function() { return import('../components/panel/PanelGrid.jsx'); });
 
@@ -23,7 +24,16 @@ export default function PanelStandalonePage(props) {
   var [socketReady, setSocketReady] = useState(false);
   var [toasts, setToasts] = useState([]);
   var [userId, setUserId] = useState('viewer-' + Math.random().toString(36).slice(2, 8));
-  var [username, setUsername] = useState('Viewer');
+  // No anonymous viewers or panel guests: a display name is required.
+  var [username, setUsername] = useState(function() { return savedName(); });
+  var [nameInput, setNameInput] = useState('');
+  var [nameError, setNameError] = useState('');
+  var submitName = function() {
+    var n = cleanName(nameInput);
+    if (!isRealName(n)) { setNameError('Pick a name people will see (not Guest, Viewer or Anonymous).'); return; }
+    try { localStorage.setItem('sw_username', n); } catch (e) {}
+    setUsername(n);
+  };
   var socketRef = useRef(null);
 
   var addToast = function(msg, type) {
@@ -52,7 +62,7 @@ export default function PanelStandalonePage(props) {
   }, [slug]);
 
   useEffect(function() {
-    if (!streamInfo) return;
+    if (!streamInfo || !username) return;
     var socket = getSocket();
     socketRef.current = socket;
 
@@ -63,6 +73,9 @@ export default function PanelStandalonePage(props) {
       token: token,
       userId: userId,
       username: username,
+    }, function(ack) {
+      if (ack && ack.nameRequired) { setUsername(''); return; }
+      if (ack && ack.error) addToast('Could not join: ' + ack.error, 'error');
     });
 
     socket.on('connect', function() { setSocketReady(true); });
@@ -73,7 +86,27 @@ export default function PanelStandalonePage(props) {
     return function() {
       rtcManager.disconnect && rtcManager.disconnect();
     };
-  }, [streamInfo]);
+  }, [streamInfo, username]);
+
+  if (!loading && !error && !username) {
+    return (
+      <div style={{ background: BG, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <div style={{ width: '100%', maxWidth: 360, background: '#1A1510', border: '1px solid rgba(201,168,76,.3)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ fontFamily: '"Bebas Neue", sans-serif', fontSize: 24, color: GOLD, letterSpacing: 2, textAlign: 'center' }}>WHAT'S YOUR DISPLAY NAME?</div>
+          <div style={{ color: '#8A7A62', fontFamily: '"DM Mono", monospace', fontSize: 11, textAlign: 'center' }}>Everyone on a panel shows a name.</div>
+          <input data-testid="panel-name-input" autoFocus maxLength={32} value={nameInput} placeholder="Enter your name..."
+            onChange={function(e) { setNameInput(e.target.value); if (nameError) setNameError(''); }}
+            onKeyDown={function(e) { if (e.key === 'Enter') submitName(); }}
+            style={{ background: BG, border: '1px solid rgba(201,168,76,.4)', borderRadius: 9, padding: '12px 14px', color: CREAM, fontSize: 17, outline: 'none' }} />
+          {nameError ? <div style={{ color: '#FF6B81', fontFamily: '"DM Mono", monospace', fontSize: 11 }}>{nameError}</div> : null}
+          <button data-testid="panel-name-join" onClick={submitName} disabled={!nameInput.trim()}
+            style={{ background: nameInput.trim() ? 'linear-gradient(135deg,#C9A84C,#A07830)' : '#2E2318', border: 'none', borderRadius: 9, padding: 12, color: BG, fontFamily: '"Bebas Neue", sans-serif', fontSize: 18, letterSpacing: 2, cursor: nameInput.trim() ? 'pointer' : 'default' }}>
+            JOIN THE PANEL
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
