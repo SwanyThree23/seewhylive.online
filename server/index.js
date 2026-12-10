@@ -2850,6 +2850,21 @@ stripeModule.registerEventHandler(require('./routes/growth').register(app, {
   roomOf: function(creatorId) { try { var r = db.prepare('SELECT room_id FROM rooms WHERE host_id = ? LIMIT 1').get(String(creatorId)); return r ? r.room_id : null; } catch (e) { return null; } },
 }));
 app.locals.billing = billing;
+// For /api/fanout-start (routes.js): a fan-out may only read a room the caller
+// hosts. Same rule as join-room: the first host to claim a room owns it.
+app.locals.claimRoomHost = function(roomId, userId) {
+  if (!roomId || !userId) return false;
+  return db.transaction(function() {
+    var row = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId);
+    if (row) return row.host_id === userId;
+    db.prepare('INSERT OR IGNORE INTO rooms (room_id, host_id, created_at) VALUES (?, ?, ?)').run(roomId, userId, Math.floor(Date.now() / 1000));
+    return true;
+  })();
+};
+app.locals.ingestKeyOwner = function(key) {
+  var row = db.prepare('SELECT user_id FROM ingest_credentials WHERE stream_key = ?').get(String(key || ''));
+  return row ? row.user_id : null;
+};
 // Card tips / gifts / Super Chats from the Base44 app (Stripe Checkout, 90/10).
 require('./routes/tips').register(app, { getStripe: stripeModule.getStripe, logger: logger });
 
