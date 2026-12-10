@@ -2,6 +2,7 @@
 var express = require('express');
 var crypto = require('crypto');
 var spawn = require('./lib/childReaper').spawn; // tracked: never outlives the server
+var redactKeys = require('./lib/redactKeys');
 var db = require('./db');
 var requireAuth = require('./middleware/auth');
 var logger = require('./lib/logger');
@@ -118,10 +119,12 @@ router.post('/start-stream', requireAuth, async function (req, res) {
     var plainKey = decryptKey(destination.stream_key_encrypted || destination.stream_key);
     var inputUrl = RTMP_INGEST_BASE + '/' + streamId;
     var outputUrl = (destination.rtmp_url || destination.stream_url).replace(/\/$/, '') + '/' + plainKey;
-    var ffmpegProcess = spawn('ffmpeg', ['-i', inputUrl, '-c', 'copy', '-f', 'flv', outputUrl]);
+    // Warnings and errors only (no per-frame progress), with the key redacted:
+    // FFmpeg names the output URL, key included, when a connection fails.
+    var ffmpegProcess = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'warning', '-i', inputUrl, '-c', 'copy', '-f', 'flv', outputUrl]);
 
-    ffmpegProcess.stderr.on('data', function (chunk) {
-      logger.info('[ffmpeg ' + destinationId + ']', chunk.toString().slice(0, 200));
+    ffmpegProcess.stderr.pipe(redactKeys.stream([plainKey])).on('data', function (chunk) {
+      logger.warn('[ffmpeg ' + destinationId + ']', chunk.toString().slice(0, 200));
     });
     ffmpegProcess.on('exit', function (code) {
       activeProcesses.delete(destinationId);
