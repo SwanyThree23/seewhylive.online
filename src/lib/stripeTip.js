@@ -158,33 +158,17 @@ export function completeStripeTipFromUrl(currentUser) {
  * Store item: add it to the buyer's inventory once Stripe has the payment,
  * and only if what was paid covers the item's price.
  */
+// Store items are delivered by the grantStoreItem backend function, which
+// checks the payment with Stripe itself: users can't create inventory rows.
 function recordStoreItem(currentUser, s) {
-  return base44.entities.Transaction.filter({ stripe_session_id: s.id }).then(function (rows) {
-    if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
-    return base44.entities.VirtualGood.filter({ id: s.itemId }).then(function (goods) {
-      var good = goods && goods[0];
-      if (!good) throw new Error('Paid, but that item is gone. Contact support for a refund.');
-      if (s.amountCents < Math.round(Number(good.price) * 100)) throw new Error('That payment does not cover this item. Contact support.');
-      var now = new Date().toISOString();
-      return Promise.all([
-        base44.entities.Transaction.create({
-          sender_id: currentUser.id,
-          sender_name: s.senderName || currentUser.full_name || 'Viewer',
-          recipient_id: s.creatorId || '',
-          room_id: s.roomId || '',
-          amount: s.amountCents / 100,
-          creator_payout: s.creatorCents / 100,
-          platform_cut: s.platformCents / 100,
-          payment_method: 'card',
-          transaction_type: 'direct_support',
-          virtual_good_id: good.id,
-          status: 'completed',
-          stripe_session_id: s.id,
-          processed_at: now,
-        }),
-        base44.entities.UserInventory.create({ user_id: currentUser.id, virtual_good_id: good.id, is_equipped: false, acquired_date: now }),
-      ]).then(function () { return Object.assign({ recorded: true, itemName: good.name }, s); });
-    });
+  return base44.functions.invoke('grantStoreItem', { session_id: s.id }).then(function (res) {
+    var d = (res && res.data) || res || {};
+    if (d.error) throw new Error(d.error);
+    return Object.assign({ recorded: !!d.recorded, duplicate: !!d.duplicate, itemName: d.itemName || '' }, s);
+  }, function (err) {
+    var d = err && err.response && err.response.data;
+    var why = (d && d.error) || (err && err.message) || '';
+    throw new Error('Your payment went through, but the item could not be added yet' + (why ? ' (' + why + ')' : '') + '. Contact support with reference ' + s.id + '.');
   });
 }
 
