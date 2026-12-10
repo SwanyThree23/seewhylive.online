@@ -222,8 +222,8 @@ export default function TipNowModal({
           {finalAmount > 0 && <SplitBar amount={finalAmount} />}
 
           <button onClick={function () {
-          return finalAmount > 0 && sendMutation.mutate();
-        }} disabled={finalAmount <= 0} style={{
+          return finalAmount > 0 && !sendMutation.isPending && sendMutation.mutate();
+        }} disabled={finalAmount <= 0 || sendMutation.isPending} style={{
           width: "100%",
           padding: "14px",
           borderRadius: 8,
@@ -232,10 +232,11 @@ export default function TipNowModal({
           color: finalAmount > 0 ? "#000" : C.dim,
           fontFamily: C.fBeb,
           fontSize: 18,
-          cursor: finalAmount > 0 ? "pointer" : "not-allowed",
+          cursor: finalAmount > 0 && !sendMutation.isPending ? "pointer" : "not-allowed",
+          opacity: sendMutation.isPending ? 0.7 : 1,
           letterSpacing: 2
         }}>
-            SEND TIP {finalAmount > 0 ? "$" + finalAmount.toFixed(2) : ""}
+            {sendMutation.isPending ? "OPENING CHECKOUT…" : "SEND TIP " + (finalAmount > 0 ? "$" + finalAmount.toFixed(2) : "")}
           </button>
         </div>
       </div>

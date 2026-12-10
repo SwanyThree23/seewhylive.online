@@ -94,7 +94,10 @@ function GuestCard({ participant, isHost, roomId, onSpotlight, spotlitId, raised
   });
 
   // A real card tip to the guest through Stripe Checkout (90% to the guest).
+  var [tipOpening, setTipOpening] = useState(false);
   var sendTip = function() {
+    if (tipOpening) return;
+    setTipOpening(true);
     base44.auth.me().then(function(me) {
       return startStripeTip({
         creatorId: participant.user_id,
@@ -105,7 +108,7 @@ function GuestCard({ participant, isHost, roomId, onSpotlight, spotlitId, raised
         label: 'Tip for ' + (participant.user_name || 'guest'),
         sender: me,
       });
-    }).catch(function(err) { toast.error((err && err.message) || 'Tip failed'); });
+    }).catch(function(err) { setTipOpening(false); toast.error((err && err.message) || 'Tip failed'); });
   };
 
   return (
@@ -287,11 +290,11 @@ function GuestCard({ participant, isHost, roomId, onSpotlight, spotlitId, raised
                   ${amt}
                 </button>
               ); })}
-              <button onClick={sendTip} style={{
-                ...T, padding: '3px 12px', borderRadius: 99, fontSize: 10, fontWeight: 900, cursor: 'pointer',
+              <button onClick={sendTip} disabled={tipOpening} style={{
+                ...T, padding: '3px 12px', borderRadius: 99, fontSize: 10, fontWeight: 900, cursor: tipOpening ? 'not-allowed' : 'pointer', opacity: tipOpening ? 0.7 : 1,
                 background: `linear-gradient(90deg, ${CRIMSON}, ${G})`, color: '#fff', border: 'none',
               }}>
-                Send Tip
+                {tipOpening ? 'Opening checkout…' : 'Send Tip'}
               </button>
             </div>
           </motion.div>
