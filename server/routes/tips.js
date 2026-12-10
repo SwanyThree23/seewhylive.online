@@ -192,6 +192,42 @@ function register(app, d) {
       function () { res.status(502).json({ error: 'Stripe is not answering, try again shortly' }); });
   });
 
+  // Was a paid tip, gift or pay-per-view later refunded or disputed? The app
+  // stops honouring it (pay-per-view entry) when it was. Payment state only.
+  var payCache = new Map();   // cs id → { view, at }
+  function paymentState(id) {
+    var hit = payCache.get(id);
+    if (hit && Date.now() - hit.at < 60 * 1000) return Promise.resolve(hit.view);
+    var stripe = d.getStripe();
+    return stripe.checkout.sessions.retrieve(id, { expand: ['payment_intent.latest_charge'] }).then(function (s) {
+      var m = (s && s.metadata) || {};
+      if (m.type !== 'base44_tip') return { id: id, state: 'unknown' };
+      if (!(s.status === 'complete' && s.payment_status === 'paid')) return { id: id, state: 'unpaid' };
+      var ch = s.payment_intent && s.payment_intent.latest_charge;
+      if (!ch || typeof ch !== 'object') return { id: id, state: 'paid' };   // subscriptions: see /subscriptions/status
+      if (ch.refunded) return { id: id, state: 'refunded' };
+      var partial = ch.amount_refunded > 0;
+      if (!ch.disputed) return { id: id, state: partial ? 'partially_refunded' : 'paid' };
+      return stripe.disputes.list({ charge: ch.id, limit: 1 }).then(function (l) {
+        var dp = l && l.data && l.data[0];
+        return { id: id, state: dp && dp.status === 'won' ? (partial ? 'partially_refunded' : 'paid') : 'disputed' };
+      });
+    }).then(function (view) {
+      if (payCache.size > 5000) payCache.clear();
+      payCache.set(id, { view: view, at: Date.now() });
+      return view;
+    }, function () { return { id: id, state: 'unknown' }; });
+  }
+
+  router.post('/tips/payments/status', readLimit, function (req, res) {
+    var ids = Array.isArray(req.body && req.body.ids) ? req.body.ids : null;
+    if (!ids || !ids.length) return res.status(400).json({ error: 'ids required' });
+    if (ids.length > MAX_SUB_BATCH) return res.status(400).json({ error: 'at most ' + MAX_SUB_BATCH + ' ids' });
+    ids = ids.map(String).filter(function (id, i, a) { return SESSION_RE.test(id) && a.indexOf(id) === i; });
+    Promise.all(ids.map(paymentState)).then(function (out) { res.json({ payments: out }); },
+      function () { res.status(502).json({ error: 'Stripe is not answering, try again shortly' }); });
+  });
+
   app.use('/api', router);
 }
 

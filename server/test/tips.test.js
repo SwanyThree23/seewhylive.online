@@ -13,9 +13,11 @@ var fakeStripe = {
     create: async function (o) { var s = Object.assign({ id: 'cs_test_' + 'a'.repeat(20) + sessions.length, url: 'https://checkout.test/x', payment_status: 'unpaid', amount_total: o.line_items[0].price_data.unit_amount }, o); sessions.push(o); stored[s.id] = s; return s; },
     retrieve: async function (id) { if (!stored[id]) throw new Error('nope'); return stored[id]; },
   } },
+  disputes: { list: async function (q) { return { data: disputes[q.charge] ? [disputes[q.charge]] : [] }; } },
   subscriptions: { retrieve: async function (id) { subCalls++; if (!subs[id]) throw new Error('No such subscription'); return subs[id]; } },
 };
 var subs = {};
+var disputes = {};
 var subCalls = 0;
 
 var base, server;
@@ -160,4 +162,29 @@ test('pay-per-view: a one-off 90/10 charge that names the event it unlocks', asy
   stored[r.id].status = 'complete'; stored[r.id].payment_status = 'paid';
   var got = await fetch(base + '/tips/checkout/' + r.id).then(function (x) { return x.json(); });
   assert.deepStrictEqual([got.kind, got.itemId, got.amountCents], ['ppv', 'evt_42', 1500]);
+});
+
+test('payment state: refunds and disputes are reported, nothing else leaks', async function () {
+  var tip = { type: 'base44_tip', kind: 'ppv' };
+  function sess(id, charge, extra) {
+    stored[id] = Object.assign({ id: id, status: 'complete', payment_status: 'paid', metadata: tip,
+      payment_intent: charge ? { id: 'pi_' + id.slice(-6), latest_charge: charge } : null, customer_details: { email: 'secret@x.test' } }, extra || {});
+  }
+  var ids = ['cs_test_paidOkay00001', 'cs_test_refunded00001', 'cs_test_partialRef0001', 'cs_test_disputeOpen001', 'cs_test_disputeWon0001', 'cs_test_unpaidSess0001', 'cs_test_otherKind00001'];
+  sess(ids[0], { id: 'ch_a', refunded: false, amount_refunded: 0, disputed: false });
+  sess(ids[1], { id: 'ch_b', refunded: true, amount_refunded: 1500, disputed: false });
+  sess(ids[2], { id: 'ch_c', refunded: false, amount_refunded: 200, disputed: false });
+  sess(ids[3], { id: 'ch_d', refunded: false, amount_refunded: 0, disputed: true });
+  sess(ids[4], { id: 'ch_e', refunded: false, amount_refunded: 0, disputed: true });
+  sess(ids[5], null, { status: 'open', payment_status: 'unpaid' });
+  sess(ids[6], { id: 'ch_g', refunded: true }, { metadata: { type: 'boost' } });
+  disputes.ch_d = { status: 'needs_response' };
+  disputes.ch_e = { status: 'won' };
+  var r = await fetch(base + '/tips/payments/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: ids.concat(['bad']) }) })
+    .then(function (x) { return x.json(); });
+  var by = {};
+  r.payments.forEach(function (p) { by[p.id] = p; });
+  assert.deepStrictEqual(ids.map(function (id) { return by[id].state; }), ['paid', 'refunded', 'partially_refunded', 'disputed', 'paid', 'unpaid', 'unknown']);
+  assert.strictEqual(r.payments.length, ids.length);
+  assert.deepStrictEqual(Object.keys(by[ids[1]]).sort(), ['id', 'state']);
 });

@@ -251,3 +251,28 @@ export function syncViewerSubscriptions(rows, opts) {
     }));
   });
 }
+
+/*
+ * Card payments can be refunded or disputed after the fact. Resolves to
+ * { cs_id: 'paid' | 'partially_refunded' | 'refunded' | 'disputed' | 'unpaid' }.
+ * Ids Stripe can't answer for are left out, so callers keep their old answer.
+ */
+export function fetchPaymentStates(sessionIds) {
+  var list = (sessionIds || []).filter(function (id, i, a) { return /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id || '') && a.indexOf(id) === i; }).slice(0, MAX_ROWS);
+  var batches = [];
+  for (var i = 0; i < list.length; i += BATCH) batches.push(list.slice(i, i + BATCH));
+  return Promise.all(batches.map(function (b) {
+    return fetch('/api/tips/payments/status', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: b }),
+    }).then(json).then(function (r) { return r.payments || []; }, function () { return []; });
+  })).then(function (parts) {
+    var out = {};
+    parts.forEach(function (p) { p.forEach(function (v) { if (v && v.state && v.state !== 'unknown') out[v.id] = v.state; }); });
+    return out;
+  });
+}
+
+/* A payment that no longer counts: the money went back, or the bank is deciding. */
+export function paymentWithdrawn(state) {
+  return state === 'refunded' || state === 'disputed' || state === 'unpaid';
+}
