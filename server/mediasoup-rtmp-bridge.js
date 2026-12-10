@@ -23,7 +23,7 @@
  * local RTMP input, exactly as it does today for OBS-based hosts.
  */
 
-var { spawn } = require('child_process');
+var spawn = require('./lib/childReaper').spawn; // tracked: never outlives the server
 var fs = require('fs');
 var path = require('path');
 var os = require('os');

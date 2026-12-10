@@ -6,7 +6,7 @@
  * plus writes HLS and DASH manifests for in-app playback.
  */
 
-var { spawn } = require('child_process');
+var spawn = require('./lib/childReaper').spawn; // tracked: never outlives the server
 var EventEmitter = require('events');
 var fs = require('fs');
 var path = require('path');

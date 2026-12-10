@@ -28,7 +28,7 @@ function create(opts) {
   var rtp = opts.rtp;
   var dir = opts.dir;
   var SEG = Math.max(10, parseInt(opts.segmentSeconds, 10) || 300);
-  var spawn = opts.spawn || require('child_process').spawn;
+  var spawn = opts.spawn || require('./childReaper').spawn;
   var logger = opts.logger || console;
   var now = opts.now || Date.now;
   var upload = opts.upload;

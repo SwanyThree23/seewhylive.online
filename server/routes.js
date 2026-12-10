@@ -1759,7 +1759,7 @@ router.get('/vault/health', requireAuth, function(req, res) {
 // Keys are resolved from Vault Pro; plaintext keys in body are only a fallback.
 // Transmuxing only: -c copy (no re-encoding), <2s startup latency.
 
-var { spawn } = require('child_process');
+var spawn = require('./lib/childReaper').spawn; // tracked: never outlives the server
 
 // Map of streamId → { process, restarts, destCount, startedAt }
 var activeFanouts = Object.create(null); // null prototype prevents __proto__ pollution
