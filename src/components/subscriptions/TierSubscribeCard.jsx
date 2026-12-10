@@ -5,6 +5,9 @@ import { Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import TierBadge from './TierBadge';
+import { startStripeTip } from '@/lib/stripeTip';
+
+var STRIPE_TIER = { bronze: 'bronze', silver: 'silver', gold: 'gold', basic: 'bronze', premium: 'silver', elite: 'gold', diamond: 'gold', crown: 'gold' };
 
 var FEATURE_LABELS = [
   { key: 'has_early_access', label: 'Early access to streams' },
@@ -23,59 +26,27 @@ export default function TierSubscribeCard({ tier, currentSub, userId, creatorId,
   var isCurrentTier = !!tier && currentSub?.tier_id === tier.id && currentSub?.status === 'active';
   var isFull = !!tier && tier.max_subscribers && tier.subscriber_count >= tier.max_subscribers;
 
+  var isOwnTier = !!userId && userId === creatorId;
+
+  // Monthly by card through Stripe Checkout: 90% to the creator. The
+  // membership is recorded only once Stripe confirms the first payment
+  // (src/lib/stripeTip.js). It used to be created here with no payment.
   var subscribeMutation = useMutation({
     mutationFn: async () => {
-      var now = new Date();
-      var end = new Date();
-      end.setMonth(end.getMonth() + 1);
-      var allBenefits = [
-        ...FEATURE_LABELS.filter(f => tier[f.key]).map(f => f.label),
-        ...(tier.benefits || []),
-      ];
-      var sub = await base44.entities.Subscription.create({
-        user_id: userId,
-        creator_id: creatorId,
-        tier_id: tier.id,
-        tier_name: tier.name,
-        price: tier.price,
-        status: 'active',
-        start_date: now.toISOString(),
-        end_date: end.toISOString(),
-        auto_renew: true,
-        benefits_snapshot: allBenefits,
+      if (!userId) throw new Error('Sign in to join');
+      var me = await base44.auth.me().catch(() => null);
+      var key = String(tier.icon || tier.name || '').toLowerCase();
+      return startStripeTip({
+        creatorId: creatorId,
+        amountUsd: Number(tier.price),
+        kind: 'subscription',
+        tier: STRIPE_TIER[key] || 'bronze',
+        tierId: tier.id,
+        label: (tier.name || 'Member') + ' membership',
+        sender: { id: userId, full_name: me && me.full_name },
       });
-      var me = await base44.auth.me();
-      await base44.entities.Notification.create({
-        user_id: creatorId,
-        type: 'subscription',
-        title: `⭐ New ${tier.name} subscriber!`,
-        message: `${me.full_name || me.email} just subscribed to your ${tier.name} tier for $${tier.price}/month.`,
-        sender_id: userId,
-      });
-      await Promise.allSettled([
-        base44.entities.Activity.create({
-          user_id: userId,
-          type: 'subscription',
-          title: `Subscribed to ${tier.name} tier`,
-          creator_id: creatorId,
-          amount: tier.price,
-        }),
-        base44.entities.Activity.create({
-          user_id: creatorId,
-          type: 'subscription',
-          title: `New ${tier.name} subscriber`,
-          amount: tier.price,
-          sender_id: userId,
-        }),
-      ]);
-      return sub;
     },
-    onSuccess: () => {
-      toast.success(`Subscribed to ${tier.name}! 🎉`);
-      qc.invalidateQueries({ queryKey: ['userSubs'] });
-      qc.invalidateQueries({ queryKey: ['creatorSubscriptions'] });
-    },
-    onError: () => toast.error('Action failed.'),
+    onError: (err) => toast.error((err && err.message) || 'Could not start checkout'),
   });
 
   var cancelMutation = useMutation({
@@ -158,21 +129,32 @@ export default function TierSubscribeCard({ tier, currentSub, userId, creatorId,
               <button disabled style={{ width: '100%', padding: '10px 0', background: tier.color, border: 'none', borderRadius: 8, color: '#000', fontSize: 14, fontWeight: 700, cursor: 'not-allowed', fontFamily: 'Barlow Condensed, sans-serif' }}>
                 ✓ Current Plan
               </button>
-              <button
-                style={{ width: '100%', padding: '6px 0', background: 'transparent', border: 'none', borderRadius: 8, color: 'rgba(255,255,255,0.4)', fontSize: 12, cursor: cancelMutation.isPending ? 'not-allowed' : 'pointer', opacity: cancelMutation.isPending ? 0.6 : 1, fontFamily: 'Barlow Condensed, sans-serif' }}
-                onClick={() => cancelMutation.mutate()}
-                disabled={cancelMutation.isPending}
-              >
-                Cancel subscription
-              </button>
+              {currentSub.paid ? (currentSub.manageUrl && (
+                <a href={currentSub.manageUrl} target="_blank" rel="noopener noreferrer" data-testid="tier-card-manage"
+                  style={{ display: 'block', textAlign: 'center', padding: '6px 0', color: 'rgba(255,255,255,0.55)', fontSize: 12, fontFamily: 'Barlow Condensed, sans-serif' }}>
+                  {currentSub.past_due ? 'Renewal failed: update card' : 'Manage or cancel'}
+                </a>
+              )) : (
+                <button
+                  style={{ width: '100%', padding: '6px 0', background: 'transparent', border: 'none', borderRadius: 8, color: 'rgba(255,255,255,0.4)', fontSize: 12, cursor: cancelMutation.isPending ? 'not-allowed' : 'pointer', opacity: cancelMutation.isPending ? 0.6 : 1, fontFamily: 'Barlow Condensed, sans-serif' }}
+                  onClick={() => cancelMutation.mutate()}
+                  disabled={cancelMutation.isPending}
+                >
+                  Cancel subscription
+                </button>
+              )}
             </>
+          ) : isOwnTier ? (
+            <span data-testid="tier-card-preview" style={{ display: 'block', textAlign: 'center', padding: '10px 0', fontSize: 12, color: 'rgba(255,255,255,0.5)', borderRadius: 8, border: '1px dashed rgba(255,255,255,0.2)' }}>
+              Preview: fans see a Join button here
+            </span>
           ) : (
             <button
               style={{ width: '100%', padding: '10px 0', background: tier.color || '#ffb800', border: 'none', borderRadius: 8, color: '#000', fontSize: 14, fontWeight: 700, cursor: (subscribeMutation.isPending || isFull) ? 'not-allowed' : 'pointer', opacity: (subscribeMutation.isPending || isFull) ? 0.7 : 1, fontFamily: 'Barlow Condensed, sans-serif' }}
               onClick={() => subscribeMutation.mutate()}
               disabled={subscribeMutation.isPending || isFull}
             >
-              {subscribeMutation.isPending ? 'Processing...' : isFull ? 'Full' : `Join ${tier.name}`}
+              {subscribeMutation.isPending ? 'Opening checkout…' : isFull ? 'Full' : `Join ${tier.name}`}
             </button>
           )}
         </div>

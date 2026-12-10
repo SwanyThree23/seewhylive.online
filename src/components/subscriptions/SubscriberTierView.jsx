@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import TierSubscribeCard from './TierSubscribeCard';
+import { syncViewerSubscriptions, isSubscriptionActive } from '@/lib/stripeTip';
 
 export default function SubscriberTierView({ creatorId, userId }) {
   var { data: tiers = [], isLoading } = useQuery({
@@ -17,7 +18,27 @@ export default function SubscriberTierView({ creatorId, userId }) {
     enabled: !!userId,
   });
 
-  var currentSub = userSubs.find(s => s.status === 'active');
+  // Card memberships (Stripe, with their live status) come first; older
+  // unpaid rows are still shown so nobody loses what they had.
+  var { data: paidSubs = [] } = useQuery({
+    queryKey: ['paidUserSubs', userId, creatorId],
+    queryFn: () => base44.entities.ViewerSubscription.filter({ viewer_id: userId, creator_id: creatorId }, '-created_date')
+      .then((rows) => syncViewerSubscriptions(rows || []))
+      .then((rows) => rows.filter(isSubscriptionActive)),
+    enabled: !!userId && !!creatorId,
+  });
+  var paid = paidSubs[0];
+  var paidTier = paid && tiers.find((t) => t.id === paid.tier_id);
+  var currentSub = paid ? {
+    paid: true,
+    status: 'active',
+    tier_id: paid.tier_id,
+    tier_name: (paidTier && paidTier.name) || paid.tier,
+    end_date: paid.expires_at,
+    cancel_at_period_end: !!paid.cancel_at_period_end,
+    past_due: paid.status === 'past_due',
+    manageUrl: paid.manageUrl || null,
+  } : userSubs.find(s => s.status === 'active');
 
   if (isLoading) {
     return (
@@ -50,7 +71,11 @@ export default function SubscriberTierView({ creatorId, userId }) {
           <span className="text-2xl">⭐</span>
           <div>
             <p className="font-semibold text-[#FFB800]">You're a <span className="text-[#FFB800]">{currentSub.tier_name}</span> member!</p>
-            <p className="text-sm text-[#FFB800]">Your subscription renews on {new Date(currentSub.end_date).toLocaleDateString()}</p>
+            <p className="text-sm text-[#FFB800]">
+              {currentSub.past_due ? 'Your last renewal failed. Stripe will try your card again.'
+                : !currentSub.end_date ? 'Active'
+                : (currentSub.cancel_at_period_end ? 'Cancelled, access until ' : 'Your subscription renews on ') + new Date(currentSub.end_date).toLocaleDateString()}
+            </p>
           </div>
         </motion.div>
       )}
