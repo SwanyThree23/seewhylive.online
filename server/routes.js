@@ -1971,6 +1971,12 @@ router.post('/fanout-start', requireAuth, fanoutStartRateLimit, async function(r
     if (destinations.length > 10) {
       return res.status(400).json({ ok: false, error: 'maximum 10 destinations per fanout' });
     }
+    // Plan cap on multistream destinations (Infinity unless PLAN_ENFORCEMENT=on).
+    var _billing = req.app && req.app.locals && req.app.locals.billing;
+    var _destCap = _billing ? _billing.limit(req.user.id, 'destinations') : Infinity;
+    if (destinations.length > _destCap) {
+      return res.status(402).json({ ok: false, error: 'Your plan streams to ' + _destCap + ' destination' + (_destCap === 1 ? '' : 's') + ' at once. Upgrade for more.', upgrade: true });
+    }
 
     // Per-user fanout cap checked BEFORE claiming the stream-ID entry.
     // Checking after the claim leaves orphaned entries that permanently block the user

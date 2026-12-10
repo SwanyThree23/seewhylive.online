@@ -1058,7 +1058,7 @@ function applyLegacyState(roomId, key, value, socket) {
   // 'layout' has no legacy event: clients read it from state:changed.
 }
 // Close every producer a user has in a room (used when they leave the stage).
-var _stageCtx = { io: io, canBroadcast: function(u) { return !_broadcastBlock(u); }, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest };
+var _stageCtx = { io: io, canBroadcast: function(u) { return !_broadcastBlock(u); }, stageLimit: function(room) { return room && room.hostUserId ? billing.limit(room.hostUserId, 'stageGuests') : Infinity; }, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest };
 function _stageCloseProducers(userId, roomId) {
   var ids = mediasoup.getProducerIdsByGuest(userId, roomId) || [];
   ids.forEach(function(pid) { producerOwners.delete(pid); mediasoup.closeProducer(pid); });
@@ -2809,6 +2809,26 @@ app.delete('/api/promo-banner', requireAuth, function(req, res) {
   return res.json({ success: true });
 });
 
+// ─── Plans, promotion and affiliates (lib/billing, lib/marketing, lib/affiliates) ──
+var billing = require('./lib/billing').create({ db: db });
+var marketing = require('./lib/marketing').create({ db: db });
+function _profileField(userId, col) {
+  try { var r = db.prepare('SELECT ' + col + ' AS v FROM user_profiles WHERE user_id = ?').get(String(userId || '')); return r ? r.v : null; } catch (e) { return null; }
+}
+var affiliates = require('./lib/affiliates').create({ db: db, legacyReferrer: function(uid) { return _profileField(uid, 'referred_by'); } });
+function _payoutAccount(userId) { var a = _profileField(userId, 'stripe_account_id'); return /^acct_[A-Za-z0-9]{8,32}$/.test(a || '') ? a : null; }
+stripeModule.registerAffiliateCut(function(acct, buyerId, amountCents, creatorCents) {
+  var row = null;
+  try { row = db.prepare('SELECT user_id FROM user_profiles WHERE stripe_account_id = ?').get(acct); } catch (e) {}
+  return row ? affiliates.creatorCut(row.user_id, buyerId, amountCents, creatorCents) : null;
+});
+stripeModule.registerEventHandler(require('./routes/growth').register(app, {
+  db: db, requireAuth: requireAuth, billing: billing, marketing: marketing, affiliates: affiliates, stripeModule: stripeModule, logger: logger,
+  roomOwner: _whipHostOf, payoutAccount: _payoutAccount,
+  roomOf: function(creatorId) { try { var r = db.prepare('SELECT room_id FROM rooms WHERE host_id = ? LIMIT 1').get(String(creatorId)); return r ? r.room_id : null; } catch (e) { return null; } },
+}));
+app.locals.billing = billing;
+
 // ─── Community Posts ───────────────────────────────────────────────────────
 
 var wrapScreen = require('./lib/wrapScreen');
@@ -3599,7 +3619,8 @@ function liveRoomList() {
   return result;
 }
 app.get('/api/rooms/live', function(req, res) {
-  res.json({ ts: Date.now(), rooms: liveRoomList() });
+  // Boosted rooms come first and carry promoted: true so Discover can label them.
+  res.json({ ts: Date.now(), rooms: marketing.rankRooms(liveRoomList()) });
 });
 
 // ─── MCP bridge — POST /api/mcp (see server/lib/mcpBridge.js) ─────────────
