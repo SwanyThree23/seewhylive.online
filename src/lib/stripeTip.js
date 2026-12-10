@@ -28,6 +28,15 @@ function json(res) {
  *         label, message, sender: { id, full_name }, alert: { animation_type, ... } }
  * Resolves only if checkout could not open (it throws); otherwise the page leaves for Stripe.
  */
+// The name a fan sees on checkout and on the thank-you sheet. Screens that
+// don't pass one get the creator's public profile name, else none.
+function creatorDisplayName(creatorId, given) {
+  var name = given && String(given).trim();
+  if (name || !creatorId) return Promise.resolve(name || '');
+  return base44.entities.CreatorProfile.filter({ user_id: creatorId })
+    .then(function (rows) { return (rows && rows[0] && rows[0].display_name) || ''; }, function () { return ''; });
+}
+
 export function startStripeTip(opts) {
   var cents = Math.round(Number(opts.amountUsd) * 100);
   if (!Number.isFinite(cents) || cents < 100) return Promise.reject(new Error('Card payments start at $1'));
@@ -36,14 +45,18 @@ export function startStripeTip(opts) {
   if (opts.creatorId && opts.creatorId === opts.sender.id) return Promise.reject(new Error("That's you. Fans see this button on your channel."));
   // Store items bought outside a creator's room are the platform's sale.
   var platformOnly = opts.kind === 'virtual_good' && opts.platformOnly === true;
-  return (platformOnly ? Promise.resolve('') : creatorAccount(opts.creatorId)).then(function (acct) {
+  return Promise.all([
+    platformOnly ? '' : creatorAccount(opts.creatorId),
+    platformOnly ? '' : creatorDisplayName(opts.creatorId, opts.creatorName),
+  ]).then(function (got) {
+    var acct = got[0];
     if (!acct && !platformOnly) throw new Error('This creator has not connected Stripe yet, so card payments are not open.');
     return fetch('/api/tips/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         creatorAccount: acct, platformOnly: platformOnly, amountCents: cents, kind: opts.kind || 'tip', label: opts.label || '',
-        tier: opts.tier || '', tierId: opts.tierId || '', itemId: opts.itemId || '', creatorId: opts.creatorId || '', creatorName: opts.creatorName || '', roomId: opts.roomId || '',
+        tier: opts.tier || '', tierId: opts.tierId || '', itemId: opts.itemId || '', creatorId: opts.creatorId || '', creatorName: got[1], roomId: opts.roomId || '',
         senderId: opts.sender.id, senderName: opts.sender.full_name || '', message: opts.message || '',
         returnUrl: window.location.href,
       }),

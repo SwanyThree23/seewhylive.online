@@ -121,7 +121,7 @@ function register(app, d) {
     var back = safeReturnUrl(b.returnUrl, env);
     var metadata = {
       type: 'base44_tip', kind: kind, label: label,
-      creatorId: clean(b.creatorId, 64), roomId: clean(b.roomId, 64),
+      creatorId: clean(b.creatorId, 64), creatorName: platformOnly ? '' : clean(b.creatorName, 40), roomId: clean(b.roomId, 64),
       senderId: clean(b.senderId, 64), senderName: clean(b.senderName, 40) || 'Viewer',
       message: clean(b.message, 200), tier: TIERS[b.tier] ? b.tier : '', tierId: clean(b.tierId, 64), itemId: clean(b.itemId, 64), creatorCents: String(creatorCents), platformCents: String(platformCents),
     };
@@ -162,7 +162,7 @@ function register(app, d) {
         id: s.id, paid: s.status === 'complete' && s.payment_status === 'paid', amountCents: s.amount_total || 0,
         creatorCents: parseInt(m.creatorCents, 10) || 0, platformCents: parseInt(m.platformCents, 10) || 0,
         kind: m.kind, label: m.label, tier: m.tier || '', tierId: m.tierId || '', itemId: m.itemId || '',
-        subscriptionId: typeof s.subscription === 'string' ? s.subscription : (s.subscription && s.subscription.id) || null, creatorId: m.creatorId, roomId: m.roomId,
+        subscriptionId: typeof s.subscription === 'string' ? s.subscription : (s.subscription && s.subscription.id) || null, creatorId: m.creatorId, creatorName: m.creatorName || '', roomId: m.roomId,
         senderId: m.senderId, senderName: m.senderName, message: m.message,
         paymentIntent: typeof s.payment_intent === 'string' ? s.payment_intent : (s.payment_intent && s.payment_intent.id) || null,
       });

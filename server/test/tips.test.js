@@ -35,7 +35,7 @@ function post(body) {
   return fetch(base + '/tips/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
 }
-var ok = { creatorAccount: 'acct_1ReadyCreator', amountCents: 1000, kind: 'tip', creatorId: 'c1', roomId: 'r1', senderName: 'Ana', message: 'gg', returnUrl: 'https://app.example.test/LiveRoom?id=r1' };
+var ok = { creatorAccount: 'acct_1ReadyCreator', amountCents: 1000, kind: 'tip', creatorId: 'c1', roomId: 'r1', creatorName: 'Sam', senderName: 'Ana', message: 'gg', returnUrl: 'https://app.example.test/LiveRoom?id=r1' };
 
 test('a tip is a Connect destination charge: 90% creator, 10% platform', async function () {
   var r = await post(ok);
@@ -82,6 +82,7 @@ test('status check: paid only when Stripe says so; other sessions are not expose
   assert.strictEqual(s2.amountCents, 1000);
   assert.strictEqual(s2.creatorCents, 900);
   assert.strictEqual(s2.senderName, 'Ana');
+  assert.strictEqual(s2.creatorName, 'Sam');
   stored['cs_test_' + 'b'.repeat(20)] = { id: 'cs_test_' + 'b'.repeat(20), payment_status: 'paid', metadata: { type: 'boost' } };
   assert.strictEqual((await get('cs_test_' + 'b'.repeat(20)))._status, 404);
   assert.strictEqual((await get('nope'))._status, 400);
