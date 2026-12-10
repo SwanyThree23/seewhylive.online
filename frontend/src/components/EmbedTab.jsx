@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
+import UnifiedChatCard from './UnifiedChatCard.jsx';
 
 var PPV_PRICE_USD = 4.99;
 var CREATOR_SPLIT = 0.90;
@@ -517,6 +518,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
         </div>
 
         <WatchLinkCard roomId={roomId} />
+        <UnifiedChatCard roomId={roomId} />
 
         <div style={{ marginBottom: '4px' }}>
           <h3

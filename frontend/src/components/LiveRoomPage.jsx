@@ -24,6 +24,7 @@ import { useRoomState, usePresence } from '../roomSync.js';
 import PresenceBar from './PresenceBar.jsx';
 import CoStreamSheet from './CoStreamSheet.jsx';
 import { createProgramMixer } from '../programMixer.js';
+import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
 
 var MAX_STAGE = 20;
 
@@ -6130,6 +6131,20 @@ export default function LiveRoomPage({
                   </div>
                 );
               }
+              if (m.role === 'external' && m.kind && m.kind !== 'chat') {
+                var _xs = sourceInfo(m.source);
+                return (
+                  <div key={m.id || i} data-testid="external-event" style={{ marginBottom: 12, background: _xs.color + '14', border: '1px solid ' + _xs.color + '66', borderRadius: 10, padding: '8px 10px', animation: 'fadeSlideIn .2s ease' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: m.message ? 3 : 0 }}>
+                      <span style={{ fontSize: 13 }}>{kindIcon(m.kind)}</span>
+                      <span style={{ fontWeight: 700, fontSize: 13, color: TEXT }}>{m.username}</span>
+                      {m.amount ? <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: GOLD, letterSpacing: 1 }}>{amountText(m.amount, m.currency)}</span> : null}
+                      <span data-testid="chat-source" style={{ marginLeft: 'auto', fontFamily: "'DM Mono',monospace", fontSize: 7, color: _xs.color, border: '1px solid ' + _xs.color + '66', borderRadius: 4, padding: '0 4px', letterSpacing: .5 }}>{_xs.label}</span>
+                    </div>
+                    {m.message && <p style={{ fontSize: 12.5, color: TEXT, margin: 0, lineHeight: 1.4 }}>{m.message}</p>}
+                  </div>
+                );
+              }
               var isMention = username && (m.message || '').toLowerCase().indexOf('@' + username.toLowerCase()) !== -1 && m.userId !== userId;
               if (isMention) {
                 playTone([440], 0.1);
@@ -6139,6 +6154,9 @@ export default function LiveRoomPage({
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 2 }}>
                     <span style={{ fontWeight: 700, fontSize: 13, color: gold }}>{m.username || 'Guest'}</span>
                     {isMention && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD, letterSpacing: .5 }}>@you</span>}
+                    {m.source && m.source !== 'seewhy' && (function() { var _si = sourceInfo(m.source); return (
+                      <span data-testid="chat-source" title={'From ' + _si.label} style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: _si.color, background: _si.color + '18', border: '1px solid ' + _si.color + '55', borderRadius: 4, padding: '0 4px', letterSpacing: .5 }}>{_si.label}</span>
+                    ); })()}
                     {m.lang && m.lang !== 'en' && (
                       <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, background: TEAL + '18', border: '1px solid ' + TEAL + '44', borderRadius: 4, padding: '0 4px', letterSpacing: .3 }}>{m.lang.toUpperCase()}</span>
                     )}

@@ -567,7 +567,9 @@ app.use(rateLimit({
   validate: { xForwardedForHeader: false },
   // /api/hls/authorize is nginx's auth_request subrequest: every viewer's
   // playlist and segment fetch arrives from 127.0.0.1.
-  skip: function(req) { return req.path === '/api/health' || req.path === '/api/hls/authorize' || req.path.startsWith('/socket.io'); }
+  skip: function(req) { return req.path === '/api/health' || req.path === '/api/hls/authorize' || req.path.startsWith('/socket.io') ||
+    /^\/api\/chat-bridge\/[A-Za-z0-9_-]+\/ingest$/.test(req.path); } // relays post per message; own limiter below
+
 }));
 
 /* AI endpoint — tighter limit to protect Anthropic API key costs */
@@ -3663,6 +3665,7 @@ var mcpBridge = require('./lib/mcpBridge').createMcpBridge({
         if (!p) return null;
         pinnedMessages.set(roomId, p);
         io.to(roomId).emit('chat-pinned', p);
+        overlayFeed.publish(roomId, 'pin', p);
         return p;
       };
       if (messageId.indexOf('chatter:') === 0) {
@@ -3680,6 +3683,7 @@ var mcpBridge = require('./lib/mcpBridge').createMcpBridge({
     unpinMessage: function(roomId) {
       pinnedMessages.delete(roomId);
       io.to(roomId).emit('chat-unpinned', {});
+      overlayFeed.publish(roomId, 'unpin', {});
     }
   }
 });
@@ -4040,6 +4044,188 @@ app.get('/embed/:roomId', function(req, res) {
   res.sendFile(EMBED_HTML);
 });
 
+// ─── Unified chat + overlay feed (lib/chatBridge.js, lib/overlayFeed.js) ─────
+// Twitch / YouTube / relay chat comes into the room's chat tagged with its
+// source; OBS browser sources read chat, pins and alerts over SSE with a
+// read-only overlay token. Tokens per purpose: 'overlay' (read the feed) and
+// 'chatin' (post into the room's chat from a relay). Revocable per purpose.
+var chatBridgeLib = require('./lib/chatBridge');
+var overlayFeed = require('./lib/overlayFeed').create();
+var _feedToks = _embedSecret ? { overlay: audienceToken.create(_embedSecret, 'overlay'), chatin: audienceToken.create(_embedSecret, 'chatin') } : null;
+var OVERLAY_HTML = path.join(__dirname, '..', 'frontend', 'dist', 'overlay.html');
+db.exec('CREATE TABLE IF NOT EXISTS feed_revocations (room_id TEXT NOT NULL, purpose TEXT NOT NULL, not_before INTEGER NOT NULL, PRIMARY KEY (room_id, purpose))');
+db.exec('CREATE TABLE IF NOT EXISTS chat_bridge_config (room_id TEXT PRIMARY KEY, cfg TEXT NOT NULL, updated_at INTEGER NOT NULL)');
+try { db.exec('ALTER TABLE chat_history ADD COLUMN source TEXT'); } catch (_e) { /* already there */ }
+
+function _feedNotBefore(roomId, purpose) {
+  var row = db.prepare('SELECT not_before FROM feed_revocations WHERE room_id = ? AND purpose = ?').get(roomId, purpose);
+  return row ? row.not_before : 0;
+}
+function _feedTokenOk(roomId, purpose, token) {
+  if (!_feedToks || !_feedToks[purpose] || !audienceToken.looksLikeToken(token)) return null;
+  return _feedToks[purpose].verify(token, roomId, { notBefore: _feedNotBefore(roomId, purpose) });
+}
+function _bearer(req) {
+  var h = String(req.headers.authorization || '');
+  if (/^Bearer\s+/i.test(h)) return h.replace(/^Bearer\s+/i, '').trim();
+  return req.query && req.query.t ? String(req.query.t) : '';
+}
+function _isRoomHostReq(req, roomId) {
+  var userId = req.user && (req.user.userId || req.user.id);
+  return ROOM_ID_RE.test(roomId) && !!userId && _whipHostOf(roomId) === userId;
+}
+function _emitToRoomHosts(roomId, event, data) {
+  io.sockets.sockets.forEach(function(s) {
+    if (s.data.roomId === roomId && (s.data.role === 'host' || s.data.role === 'cohost')) s.emit(event, data);
+  });
+}
+// What an overlay sees of a chat message (no user ids, no roles beyond host).
+function _overlayMsg(m) {
+  var o = { id: m.id, username: m.username, message: m.message, source: m.source || 'seewhy', ts: m.ts };
+  if (m.translated && m.translated !== m.message) { o.translated = m.translated; o.lang = m.lang; }
+  if (m.kind && m.kind !== 'chat') o.kind = m.kind;
+  if (m.amount) { o.amount = m.amount; o.currency = m.currency || null; }
+  if (m.color) o.color = m.color;
+  if (m.role === 'host' || m.role === 'cohost') o.host = true;
+  return o;
+}
+function _externalAltText(ev) {
+  if (ev.type === 'tip') return 'sent ' + ev.amount + (ev.currency ? ' ' + ev.currency : '');
+  if (ev.type === 'raid') return 'is raiding with ' + (ev.amount || 0) + ' viewers';
+  if (ev.type === 'follow') return 'followed';
+  if (ev.type === 'sub') return 'subscribed';
+  return '';
+}
+function _relayExternalChat(roomId, ev) {
+  var hostId = _whipHostOf(roomId);
+  if (ev.message && hostId && moderation) {
+    try { if (moderation.containsBannedWord(hostId, ev.message).blocked) return; } catch (_e) {}
+  }
+  var msg = {
+    id: uuidv4(), username: ev.username, role: 'external', source: ev.source, kind: ev.type,
+    message: ev.message || _externalAltText(ev), hasExternalLinks: /https?:\/\//i.test(ev.message || ''),
+    ts: Math.floor(Date.now() / 1000)
+  };
+  if (ev.amount) { msg.amount = ev.amount; msg.currency = ev.currency || null; }
+  if (ev.color) msg.color = ev.color;
+  if (ev.type !== 'chat') msg.highlighted = true;
+  function finish(tr) {
+    tr = tr || {};
+    msg.translated = tr.translated || msg.message;
+    msg.lang = tr.detectedLang || 'UNK';
+    try {
+      db.prepare('INSERT INTO chat_history (id, room_id, user_id, username, message, translated, lang, ts, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(msg.id, roomId, 'ext:' + ev.source, msg.username, msg.message, msg.translated, msg.lang, msg.ts, ev.source);
+    } catch (e) { logger.warn('[chat-bridge] store: ' + e.message); }
+    io.to(roomId).emit('chat-message', msg);
+    overlayFeed.publish(roomId, 'chat', _overlayMsg(msg));
+    if (ev.type !== 'chat') overlayFeed.publish(roomId, 'alert', { id: msg.id, kind: ev.type, source: ev.source, username: msg.username, message: ev.message || '', amount: ev.amount || 0, currency: ev.currency || null, ts: msg.ts });
+  }
+  if (ev.type !== 'chat' || !msg.message) return finish(null);
+  translation.detectAndTranslate(msg.message).then(finish, function() { finish(null); });
+}
+var chatBridge = chatBridgeLib.create({
+  WebSocket: require('ws'),
+  fetch: typeof fetch === 'function' ? fetch : null,
+  youtubeKey: process.env.YOUTUBE_API_KEY || '',
+  ytPollMs: parseInt(process.env.YOUTUBE_CHAT_POLL_MS, 10) || 8000,
+  log: function(level, m) { (logger[level] || logger.info)(m); },
+  onEvent: _relayExternalChat,
+  onStatus: function(roomId, status) { _emitToRoomHosts(roomId, 'chat-bridge-status', status); }
+});
+function _savedBridgeCfg(roomId) {
+  var row = db.prepare('SELECT cfg FROM chat_bridge_config WHERE room_id = ?').get(roomId);
+  if (!row) return {};
+  try { return JSON.parse(row.cfg) || {}; } catch (e) { return {}; }
+}
+// The host (re)joined: bring back the bridges they set up before.
+function _chatBridgeAutostart(roomId, userId) {
+  if (!userId || chatBridge.isRunning(roomId) || _whipHostOf(roomId) !== userId) return;
+  var cfg = _savedBridgeCfg(roomId);
+  if (cfg.twitch || cfg.youtube) chatBridge.configure(roomId, cfg);
+}
+
+// Host: sources + live status.
+app.get('/api/chat-bridge/:roomId', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!_isRoomHostReq(req, roomId)) return res.status(403).json({ error: 'forbidden' });
+  res.json({ cfg: _savedBridgeCfg(roomId), status: chatBridge.status(roomId), youtubeAvailable: !!process.env.YOUTUBE_API_KEY, tokensAvailable: !!_feedToks, overlayClients: overlayFeed.count(roomId) });
+});
+// Host: set sources. Body { twitch?: 'twitch.tv/name', youtube?: 'https://youtu.be/…' }; empty = off.
+app.put('/api/chat-bridge/:roomId', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!_isRoomHostReq(req, roomId)) return res.status(403).json({ error: 'forbidden' });
+  var b = req.body || {};
+  var out = chatBridge.configure(roomId, { twitch: String(b.twitch || '').slice(0, 200), youtube: String(b.youtube || '').slice(0, 300) });
+  if (!out.ok) return res.status(400).json({ error: out.error });
+  db.prepare('INSERT INTO chat_bridge_config (room_id, cfg, updated_at) VALUES (?, ?, ?) ON CONFLICT(room_id) DO UPDATE SET cfg = excluded.cfg, updated_at = excluded.updated_at')
+    .run(roomId, JSON.stringify(out.cfg), Date.now());
+  res.json({ cfg: out.cfg, status: out.status });
+});
+// Relay → room chat. Auth: "Authorization: Bearer <chatin token>" or ?t=.
+var chatIngestRateLimit = rateLimit({ windowMs: 60 * 1000, max: 600, standardHeaders: true, legacyHeaders: false });
+app.post('/api/chat-bridge/:roomId/ingest', chatIngestRateLimit, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).json({ error: 'bad room id' });
+  if (!_feedTokenOk(roomId, 'chatin', _bearer(req))) return res.status(401).json({ error: 'invalid or revoked token' });
+  if (!rooms.has(roomId)) return res.status(409).json({ error: 'room is not live' });
+  var list = Array.isArray(req.body) ? req.body.slice(0, 20) : [req.body];
+  var delivered = 0, rejected = 0;
+  list.forEach(function(b) { var r = chatBridge.ingest(roomId, b); if (r.ok && r.delivered) delivered++; else if (!r.ok) rejected++; });
+  res.status(rejected && !delivered ? 400 : 200).json({ ok: delivered > 0 || !rejected, delivered: delivered, rejected: rejected });
+});
+// Host: mint an overlay (read) or chat-in (write) token.
+app.post('/api/feed-tokens/:roomId', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!_isRoomHostReq(req, roomId)) return res.status(403).json({ error: 'forbidden' });
+  var purpose = String((req.body || {}).purpose || '');
+  if (purpose !== 'overlay' && purpose !== 'chatin') return res.status(400).json({ error: 'purpose must be overlay or chatin' });
+  if (!_feedToks) return res.status(503).json({ error: 'tokens are not configured (EMBED_TOKEN_SECRET)' });
+  var hours = Math.min(720, Math.max(1, parseInt((req.body || {}).hours, 10) || 720));
+  var now = Math.max(Date.now(), _feedNotBefore(roomId, purpose) * 1000);
+  var out = _feedToks[purpose].sign(roomId, { ttlSeconds: hours * 3600, now: now });
+  var base = req.protocol + '://' + req.get('host');
+  var body = { purpose: purpose, token: out.token, expiresAt: out.payload.exp * 1000 };
+  if (purpose === 'overlay') {
+    body.overlayUrl = base + '/overlay/' + roomId + '?t=' + out.token;
+    body.urls = { chat: body.overlayUrl + '&mode=chat', featured: body.overlayUrl + '&mode=featured', alerts: body.overlayUrl + '&mode=alerts' };
+  } else {
+    body.ingestUrl = base + '/api/chat-bridge/' + roomId + '/ingest';
+  }
+  res.json(body);
+});
+// Host: revoke every token of that purpose (and drop connected overlays).
+app.post('/api/feed-tokens/:roomId/revoke', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!_isRoomHostReq(req, roomId)) return res.status(403).json({ error: 'forbidden' });
+  var purpose = String((req.body || {}).purpose || '');
+  if (purpose !== 'overlay' && purpose !== 'chatin') return res.status(400).json({ error: 'purpose must be overlay or chatin' });
+  var nb = Math.floor(Date.now() / 1000) + 1;
+  db.prepare('INSERT INTO feed_revocations (room_id, purpose, not_before) VALUES (?, ?, ?) ON CONFLICT(room_id, purpose) DO UPDATE SET not_before = excluded.not_before').run(roomId, purpose, nb);
+  if (purpose === 'overlay') overlayFeed.closeRoom(roomId);
+  res.json({ ok: true, revokedBefore: nb * 1000 });
+});
+// OBS browser source → live feed (SSE).
+app.get('/api/overlay/:roomId/events', function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).json({ error: 'bad room id' });
+  if (!_feedTokenOk(roomId, 'overlay', _bearer(req))) return res.status(401).json({ error: 'invalid or revoked token' });
+  if (!overlayFeed.add(roomId, req, res)) return res.status(429).json({ error: 'too many overlays for this room' });
+});
+// The overlay page itself (frontend/overlay.html). The token is checked by the feed.
+app.get('/overlay/:roomId', function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).type('text/plain').send('bad room id');
+  if (!fs.existsSync(OVERLAY_HTML)) return res.status(503).type('text/plain').send('overlay not built');
+  res.removeHeader('X-Frame-Options');
+  res.set('Content-Security-Policy',
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; " +
+    "connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'");
+  res.set('Referrer-Policy', 'no-referrer');
+  res.set('Cache-Control', 'no-cache');
+  res.sendFile(OVERLAY_HTML);
+});
+
 // ─── New API routes (analytics, search, moderation, aura, payments) ──────
 var apiRoutes = null;
 try {
@@ -4266,6 +4452,7 @@ io.on('connection', function(socket) {
     // Back within the reconnect grace: the held seat is theirs again (the
     // roster emitted below drops the "reconnecting" flag).
     if (guestId && reconnectGrace.take(room, guestId)) logger.info('[reconnect] back in time', { roomId: roomId, userId: guestId });
+    _chatBridgeAutostart(roomId, guestId);
     room.presence.set(socket.id, Date.now());
     presence.update(roomId, socket.id, { userId: guestId || socket.id, name: username, role: role }, null, Date.now());
     scheduleRoster(roomId);
@@ -5008,6 +5195,7 @@ io.on('connection', function(socket) {
     };
     pinnedMessages.set(roomId, pinned);
     io.to(roomId).emit('chat-pinned', pinned);
+    overlayFeed.publish(roomId, 'pin', pinned);
   });
 
   socket.on('unpin-chat-message', function() {
@@ -5016,6 +5204,7 @@ io.on('connection', function(socket) {
     if (!roomId) return;
     pinnedMessages.delete(roomId);
     io.to(roomId).emit('chat-unpinned', {});
+    overlayFeed.publish(roomId, 'unpin', {});
   });
 
   socket.on('chat-delete', function(data) {
@@ -5032,6 +5221,7 @@ io.on('connection', function(socket) {
       return; // don't broadcast deletion if DB write failed
     }
     io.to(roomId).emit('chat-deleted', { id: _cdId });
+    overlayFeed.remove(roomId, _cdId);
   });
 
   // ── set-slow-mode ──────────────────────────────────────────────────────
@@ -5633,6 +5823,7 @@ io.on('connection', function(socket) {
           hasExternalLinks: _hasExternalLinks,
           ts:              ts
         });
+        overlayFeed.publish(roomId, 'chat', _overlayMsg({ id: msgId, username: username, role: socket.data.role, message: message, translated: result.translated, lang: result.detectedLang, ts: ts }));
       })
       .catch(function(err) {
         logger.error('[chat-message] translation failed: ' + err.message);
@@ -5649,6 +5840,7 @@ io.on('connection', function(socket) {
           hasExternalLinks: _hasExternalLinks,
           ts:              ts
         });
+        overlayFeed.publish(roomId, 'chat', _overlayMsg({ id: msgId, username: username, role: socket.data.role, message: message, ts: ts }));
       });
   });
 
@@ -8460,6 +8652,8 @@ io.on('connection', function(socket) {
     }
     guestFanout.stopRoom(roomId, 'broadcast ended');
     reconnectGrace.forget(room); // the show is over: no seats to hold
+    chatBridge.stop(roomId);
+    overlayFeed.publish(roomId, 'clear', {});
 
     bridge.stopBridge(roomId).catch(function(err) {
       logger.error('[end-broadcast] stopBridge error: ' + err.message);
@@ -9160,6 +9354,7 @@ function _dropRoomIfEmpty(roomId, room) {
   rooms.delete(roomId);
   stageRooms.delete(roomId);
   viewerAlertSnapshot.delete(roomId);
+  chatBridge.stop(roomId);
   return true;
 }
 
@@ -9347,6 +9542,7 @@ process.on('SIGTERM', function() {
   if (_isShuttingDown) return;
   _isShuttingDown = true;
   logger.info('SIGTERM received, shutting down gracefully...');
+  try { chatBridge.stopAll(); } catch (_e) {}
 
   // Notify all connected clients so they can display a reconnect banner
   try {

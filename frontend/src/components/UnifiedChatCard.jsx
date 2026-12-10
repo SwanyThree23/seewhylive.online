@@ -1,0 +1,148 @@
+import React, { useState, useEffect } from 'react';
+import { sourceInfo } from '../chatSources.js';
+
+// Host: unified chat (Twitch / YouTube / relays into the room's chat) and the
+// OBS overlay links that read the room's chat, pinned message and alerts.
+// Server: lib/chatBridge.js, lib/overlayFeed.js, docs/UNIFIED_CHAT.md.
+
+var GOLD = '#C9A84C', TEXT = '#F0E8D4', MUTED = '#8A7A62', RED = '#FF1A3C';
+var lbl = { fontFamily: "'DM Mono',monospace", fontSize: 11, color: MUTED, letterSpacing: .4 };
+var inp = { fontFamily: "'DM Mono',monospace", fontSize: 12, color: TEXT, background: 'rgba(0,0,0,.35)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 6, padding: '8px 10px', outline: 'none' };
+var btn = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 2, border: 'none', borderRadius: 6, padding: '9px 16px', cursor: 'pointer' };
+var gold = Object.assign({}, btn, { color: '#0E0C09', background: GOLD });
+var ghost = Object.assign({}, btn, { color: GOLD, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)' });
+var danger = Object.assign({}, btn, { color: RED, background: 'transparent', border: '1px solid rgba(255,26,60,.4)' });
+
+function auth(extra) {
+  var tok = localStorage.getItem('sw_token') || '';
+  return Object.assign(tok ? { 'Authorization': 'Bearer ' + tok } : {}, extra || {});
+}
+function api(method, path, body) {
+  return fetch(path, { method: method, headers: auth({ 'Content-Type': 'application/json' }), body: body ? JSON.stringify(body) : undefined })
+    .then(function(r) { return r.json().catch(function() { return {}; }).then(function(j) { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); });
+}
+function copy(text) { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function() {}); }
+
+var STATE_COLOR = { live: '#3DDC84', connecting: '#E8C46A', reconnecting: '#E8C46A', error: RED, stopped: MUTED };
+
+function StateChip({ source, s, testid }) {
+  if (!s) return null;
+  var si = sourceInfo(source);
+  var c = STATE_COLOR[s.state] || MUTED;
+  return (
+    <div data-testid={testid} style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: "'DM Mono',monospace", fontSize: 11, color: TEXT, marginTop: 6 }}>
+      <span style={{ color: si.color, border: '1px solid ' + si.color + '66', borderRadius: 4, padding: '0 5px', fontSize: 9 }}>{si.label}</span>
+      <span>{s.channel || s.videoId}</span>
+      <span style={{ color: c }}>● {String(s.state || '').toUpperCase()}</span>
+      {s.error && s.state !== 'live' && <span style={{ color: MUTED }}>{s.error}</span>}
+    </div>
+  );
+}
+
+function UrlRow({ label, url, testid }) {
+  return (
+    <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
+      <span style={Object.assign({}, lbl, { width: 120 })}>{label}</span>
+      <input data-testid={testid} readOnly value={url} onFocus={function(e) { e.target.select(); }} style={Object.assign({}, inp, { flex: '1 1 260px' })} />
+      <button onClick={function() { copy(url); }} style={Object.assign({}, ghost, { padding: '7px 12px', fontSize: 13 })}>COPY</button>
+    </div>
+  );
+}
+
+export default function UnifiedChatCard({ roomId }) {
+  var twS = useState(''); var tw = twS[0], setTw = twS[1];
+  var ytS = useState(''); var yt = ytS[0], setYt = ytS[1];
+  var infoS = useState(null); var info = infoS[0], setInfo = infoS[1];
+  var msgS = useState(''); var msg = msgS[0], setMsg = msgS[1];
+  var busyS = useState(false); var busy = busyS[0], setBusy = busyS[1];
+  var ovS = useState(null); var ov = ovS[0], setOv = ovS[1];
+  var inS = useState(null); var relay = inS[0], setRelay = inS[1];
+  var loadedS = useState(false); var loaded = loadedS[0], setLoaded = loadedS[1];
+
+  useEffect(function() {
+    var alive = true;
+    function load(first) {
+      api('GET', '/api/chat-bridge/' + roomId).then(function(j) {
+        if (!alive) return;
+        setInfo(j);
+        if (first) { setTw(j.cfg.twitch ? 'twitch.tv/' + j.cfg.twitch : ''); setYt(j.cfg.youtube ? 'https://youtu.be/' + j.cfg.youtube : ''); setLoaded(true); }
+      }).catch(function(e) { if (alive && first) { setMsg(e.message === 'forbidden' ? 'Only the host of this room can set up unified chat.' : e.message); setLoaded(true); } });
+    }
+    load(true);
+    var t = setInterval(function() { load(false); }, 5000);
+    return function() { alive = false; clearInterval(t); };
+  }, [roomId]);
+
+  function save() {
+    setBusy(true); setMsg('');
+    api('PUT', '/api/chat-bridge/' + roomId, { twitch: tw.trim(), youtube: yt.trim() })
+      .then(function(j) { setInfo(function(p) { return Object.assign({}, p || {}, { cfg: j.cfg, status: j.status }); }); setMsg(j.cfg.twitch || j.cfg.youtube ? 'Connecting…' : 'Unified chat is off.'); })
+      .catch(function(e) { setMsg(e.message); })
+      .then(function() { setBusy(false); });
+  }
+  function mint(purpose) {
+    setMsg('');
+    api('POST', '/api/feed-tokens/' + roomId, { purpose: purpose, hours: 720 })
+      .then(function(j) { if (purpose === 'overlay') setOv(j); else setRelay(j); })
+      .catch(function(e) { setMsg(e.message); });
+  }
+  function revoke(purpose) {
+    var what = purpose === 'overlay' ? 'every OBS overlay link' : 'every relay token';
+    if (!window.confirm('Stop ' + what + ' made for this room so far?')) return;
+    api('POST', '/api/feed-tokens/' + roomId + '/revoke', { purpose: purpose })
+      .then(function() { if (purpose === 'overlay') setOv(null); else setRelay(null); setMsg('Done: earlier ' + (purpose === 'overlay' ? 'overlay links' : 'relay tokens') + ' stopped working.'); })
+      .catch(function(e) { setMsg(e.message); });
+  }
+
+  var st = info && info.status;
+  var counts = st && st.counts ? Object.keys(st.counts).map(function(k) { return sourceInfo(k).label + ' ' + st.counts[k]; }).join(' · ') : '';
+  var h3 = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: TEXT, margin: '0 0 4px 0' };
+  var h4 = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 1.5, color: GOLD, margin: '16px 0 6px 0' };
+
+  return (
+    <div data-testid="unified-chat-card" style={{ marginBottom: 24, padding: 16, border: '1px solid rgba(201,168,76,.25)', borderRadius: 8, background: 'rgba(201,168,76,.04)' }}>
+      <h3 style={h3}>UNIFIED CHAT &amp; OBS OVERLAYS</h3>
+      <div style={Object.assign({}, lbl, { marginBottom: 12 })}>Bring chat from the other places you stream to into this room, each message tagged with where it came from. Your word filter applies to it, and it is translated like room chat.</div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <input data-testid="uc-twitch" placeholder="Twitch channel: twitch.tv/yourname" value={tw} onChange={function(e) { setTw(e.target.value); }} style={Object.assign({}, inp, { flex: '1 1 220px' })} />
+        <input data-testid="uc-youtube" placeholder={info && !info.youtubeAvailable ? 'YouTube (server needs YOUTUBE_API_KEY)' : 'YouTube live link: https://youtu.be/…'} disabled={!!(info && !info.youtubeAvailable)} value={yt} onChange={function(e) { setYt(e.target.value); }} style={Object.assign({}, inp, { flex: '1 1 220px', opacity: info && !info.youtubeAvailable ? .5 : 1 })} />
+        <button data-testid="uc-save" disabled={busy || !loaded} onClick={save} style={gold}>{busy ? 'SAVING…' : 'CONNECT'}</button>
+      </div>
+      {st && <StateChip source="twitch" s={st.twitch} testid="uc-status-twitch" />}
+      {st && <StateChip source="youtube" s={st.youtube} testid="uc-status-youtube" />}
+      {counts && <div data-testid="uc-counts" style={Object.assign({}, lbl, { marginTop: 6 })}>Messages this session: {counts}{st.dropped ? ' · ' + st.dropped + ' dropped (flood limit)' : ''}</div>}
+
+      <h4 style={h4}>OBS OVERLAYS</h4>
+      <div style={Object.assign({}, lbl, { marginBottom: 8 })}>Add as a Browser Source in OBS (transparent background). Chat shows the last messages, Featured shows the message you pin with 📌, Alerts shows tips, subs and raids.</div>
+      {ov ? (
+        <div>
+          <UrlRow label="Chat" url={ov.urls.chat} testid="uc-overlay-chat" />
+          <UrlRow label="Featured" url={ov.urls.featured} testid="uc-overlay-featured" />
+          <UrlRow label="Alerts" url={ov.urls.alerts} testid="uc-overlay-alerts" />
+          <div style={lbl}>Valid until {new Date(ov.expiresAt).toLocaleDateString()}. Anyone with a link can read this room's chat.</div>
+        </div>
+      ) : null}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+        <button data-testid="uc-overlay-create" disabled={info && !info.tokensAvailable} onClick={function() { mint('overlay'); }} style={ghost}>{ov ? 'NEW OVERLAY LINKS' : 'CREATE OVERLAY LINKS'}</button>
+        <button data-testid="uc-overlay-revoke" onClick={function() { revoke('overlay'); }} style={danger}>STOP ALL OVERLAY LINKS</button>
+      </div>
+
+      <h4 style={h4}>RELAYS (KICK, TIKTOK, FACEBOOK …)</h4>
+      <div style={Object.assign({}, lbl, { marginBottom: 8 })}>For platforms without a direct connection, a relay such as Social Stream Ninja or Streamer.bot can post each message here. Keep the token private: whoever has it can post into your chat.</div>
+      {relay ? (
+        <div>
+          <UrlRow label="POST URL" url={relay.ingestUrl} testid="uc-relay-url" />
+          <UrlRow label="Bearer token" url={relay.token} testid="uc-relay-token" />
+          <div style={lbl}>Body: {'{ "source": "kick", "username": "…", "message": "…" }'} — Social Stream Ninja's webhook format works as is.</div>
+        </div>
+      ) : null}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+        <button data-testid="uc-relay-create" disabled={info && !info.tokensAvailable} onClick={function() { mint('chatin'); }} style={ghost}>{relay ? 'NEW RELAY TOKEN' : 'CREATE RELAY TOKEN'}</button>
+        <button data-testid="uc-relay-revoke" onClick={function() { revoke('chatin'); }} style={danger}>STOP ALL RELAY TOKENS</button>
+      </div>
+
+      {msg && <div data-testid="uc-msg" style={Object.assign({}, lbl, { marginTop: 10, color: '#E8C46A' })}>{msg}</div>}
+    </div>
+  );
+}
