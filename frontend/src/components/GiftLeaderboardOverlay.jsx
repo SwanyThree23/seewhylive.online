@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 
-var GOLD   = '#C9A84C';
+var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
 var AMBER  = '#D4854A';
-var TEXT   = '#F0E8D4';
-var MUTED  = '#8A7A62';
-var CARD   = '#241C12';
-var SURF   = '#1A1510';
-var BORDER = 'rgba(201,168,76,.12)';
-var DIM    = '#3D3020';
+var TEXT   = 'var(--text)';
+var MUTED  = 'var(--muted)';
+var CARD   = 'var(--card)';
+var SURF   = 'var(--surf)';
+var BORDER = 'rgba(var(--gold-rgb),.12)';
+var DIM    = 'var(--dim)';
 
 var STYLE_TAG =
   '@keyframes podiumRise {' +
@@ -85,10 +85,10 @@ export default function GiftLeaderboardOverlay(props) {
       {/* Header row */}
       <div
         onClick={function() { setExpanded(function(e) { return !e; }); }}
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(14,12,9,.92)', border: '1px solid ' + BORDER, borderRadius: expanded ? '8px 8px 0 0' : 8, padding: '5px 10px', cursor: 'pointer', backdropFilter: 'blur(8px)' }}>
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(var(--bg-rgb),.92)', border: '1px solid ' + BORDER, borderRadius: expanded ? '8px 8px 0 0' : 8, padding: '5px 10px', cursor: 'pointer', backdropFilter: 'blur(8px)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontSize: 13, animation: 'crownSpin 3s ease infinite' }}>👑</span>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 1 }}>TOP GIFTERS</span>
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1 }}>TOP GIFTERS</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: TEXT }}>{leaders.length}</span>
@@ -97,7 +97,7 @@ export default function GiftLeaderboardOverlay(props) {
       </div>
 
       {/* Top-3 podium */}
-      <div style={{ background: 'rgba(14,12,9,.92)', border: '1px solid ' + BORDER, borderTop: 'none', borderRadius: expanded ? 0 : '0 0 8px 8px', padding: '8px 10px', backdropFilter: 'blur(8px)' }}>
+      <div style={{ background: 'rgba(var(--bg-rgb),.92)', border: '1px solid ' + BORDER, borderTop: 'none', borderRadius: expanded ? 0 : '0 0 8px 8px', padding: '8px 10px', backdropFilter: 'blur(8px)' }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
           {[1, 0, 2].map(function(rank) {
             var entry = top3[rank];
@@ -109,14 +109,14 @@ export default function GiftLeaderboardOverlay(props) {
             return (
               <div key={rank} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, animation: 'podiumRise .4s ease ' + (rank * 0.08) + 's both' }}>
                 <span style={{ fontSize: rank === 0 ? 14 : 11, lineHeight: 1 }}>{MEDALS[rank]}</span>
-                <div style={{ width: size, height: size, borderRadius: '50%', background: 'radial-gradient(circle at 35% 35%, ' + color + ', rgba(0,0,0,.6))', border: '2px solid ' + color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: rank === 0 ? 14 : 11, color: rank === 0 ? '#0E0C09' : TEXT }}>
+                <div style={{ width: size, height: size, borderRadius: '50%', background: 'radial-gradient(circle at 35% 35%, ' + color + ', rgba(0,0,0,.6))', border: '2px solid ' + color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: rank === 0 ? 14 : 11, color: rank === 0 ? 'var(--bg)' : TEXT }}>
                   {initials}
                 </div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: color, textAlign: 'center', maxWidth: 52, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {entry.username || 'Anon'}
                 </div>
                 <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: TEXT }}>{fmtAmount(entry.totalCents)}</div>
-                <div style={{ height: podiumH, width: size + 8, background: 'linear-gradient(180deg,' + color + '22,' + color + '08)', border: '1px solid ' + color + '33', borderBottom: 'none', borderRadius: '3px 3px 0 0' }} />
+                <div style={{ height: podiumH, width: size + 8, background: 'linear-gradient(180deg,' + 'color-mix(in srgb,' + color + ' 13%,transparent),' + 'color-mix(in srgb,' + color + ' 3%,transparent))', border: '1px solid ' + 'color-mix(in srgb,' + color + ' 20%,transparent)', borderBottom: 'none', borderRadius: '3px 3px 0 0' }} />
               </div>
             );
           })}
@@ -125,10 +125,10 @@ export default function GiftLeaderboardOverlay(props) {
 
       {/* Expanded #4-10 list */}
       {expanded && rest.length > 0 && (
-        <div style={{ background: 'rgba(14,12,9,.92)', border: '1px solid ' + BORDER, borderTop: 'none', borderRadius: '0 0 8px 8px', padding: '6px 10px', backdropFilter: 'blur(8px)' }}>
+        <div style={{ background: 'rgba(var(--bg-rgb),.92)', border: '1px solid ' + BORDER, borderTop: 'none', borderRadius: '0 0 8px 8px', padding: '6px 10px', backdropFilter: 'blur(8px)' }}>
           {rest.map(function(entry, i) {
             return (
-              <div key={entry.username || i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0', borderBottom: i < rest.length - 1 ? '1px solid rgba(201,168,76,.06)' : 'none' }}>
+              <div key={entry.username || i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0', borderBottom: i < rest.length - 1 ? '1px solid rgba(var(--gold-rgb),.06)' : 'none' }}>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, width: 12, textAlign: 'right', flexShrink: 0 }}>{i + 4}</span>
                 <div style={{ width: 20, height: 20, borderRadius: '50%', background: DIM, border: '1px solid ' + BORDER, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 8, color: TEXT, flexShrink: 0 }}>
                   {getInitials(entry.username)}

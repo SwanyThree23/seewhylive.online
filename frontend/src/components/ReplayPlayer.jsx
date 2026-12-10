@@ -3,10 +3,10 @@ import React, { useEffect, useRef, useState } from 'react';
 // Replay player: the recording plus an activity timeline (where chat and
 // gifts spiked), jump-to chapters, playback speed, bookmarks and sharing.
 
-var GOLD = '#C9A84C';
+var GOLD = 'var(--gold)';
 var CHAT = '#5FB8A8';
-var INK = '#F0E8D4';
-var MUTED = '#8A7A62';
+var INK = 'var(--text)';
+var MUTED = 'var(--muted)';
 var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 var SPEEDS = [1, 1.25, 1.5, 2];
@@ -37,7 +37,7 @@ function Pill(props) {
   return (
     <span style={Object.assign({
       display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 11px', borderRadius: 999,
-      border: '1px solid rgba(255,255,255,.1)', background: 'rgba(255,255,255,.04)',
+      border: '1px solid rgba(var(--ink-rgb),.1)', background: 'rgba(var(--ink-rgb),.04)',
       color: INK, fontFamily: FONT, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap'
     }, props.style || {})}>{props.children}</span>
   );
@@ -113,7 +113,7 @@ export default function ReplayPlayer(props) {
   };
 
   return (
-    <div data-testid="replay-player" style={{ background: 'linear-gradient(180deg,#1A1510,#0E0C09)', border: '1px solid rgba(201,168,76,.18)', borderRadius: 20, overflow: 'hidden', marginBottom: 14 }}>
+    <div data-testid="replay-player" style={{ background: 'linear-gradient(180deg,var(--surf),var(--bg))', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 20, overflow: 'hidden', marginBottom: 14 }}>
       <div style={{ position: 'relative', paddingTop: '56.25%', background: '#000' }}>
         <video
           ref={videoRef}
@@ -141,7 +141,7 @@ export default function ReplayPlayer(props) {
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-          <Pill style={{ color: GOLD, borderColor: 'rgba(201,168,76,.45)', background: 'rgba(201,168,76,.1)' }}>▶ REPLAY</Pill>
+          <Pill style={{ color: 'var(--gold-ink)', borderColor: 'rgba(var(--gold-rgb),.45)', background: 'rgba(var(--gold-rgb),.1)' }}>▶ REPLAY</Pill>
           {vod.view_count > 0 && <Pill>👥 {vod.view_count} replayed</Pill>}
           {vod.created_at && <Pill>{new Date(toUnix(vod.created_at) * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' })}</Pill>}
         </div>
@@ -151,9 +151,9 @@ export default function ReplayPlayer(props) {
           <span>{fmtClock(cur)}</span>
           <span style={{ display: 'flex', gap: 8 }}>
             <button onClick={addBookmark} aria-label="Bookmark this moment" title="Bookmark this moment"
-              style={{ background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 999, color: GOLD, padding: '4px 12px', cursor: 'pointer', fontFamily: MONO, fontSize: 12 }}>🔖</button>
+              style={{ background: 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.12)', borderRadius: 999, color: 'var(--gold-ink)', padding: '4px 12px', cursor: 'pointer', fontFamily: MONO, fontSize: 12 }}>🔖</button>
             <button onClick={cycleSpeed} aria-label="Playback speed"
-              style={{ background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 999, color: INK, padding: '4px 12px', cursor: 'pointer', fontFamily: MONO, fontSize: 12 }}>{SPEEDS[speedIdx]}×</button>
+              style={{ background: 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.12)', borderRadius: 999, color: INK, padding: '4px 12px', cursor: 'pointer', fontFamily: MONO, fontSize: 12 }}>{SPEEDS[speedIdx]}×</button>
           </span>
           <span>{fmtClock(total)}</span>
         </div>
@@ -167,7 +167,7 @@ export default function ReplayPlayer(props) {
             if (e.key === 'ArrowRight') seek(cur + 10);
             else if (e.key === 'ArrowLeft') seek(cur - 10);
           }}
-          style={{ position: 'relative', marginTop: 10, height: 56, borderRadius: 16, background: 'rgba(255,255,255,.035)', border: '1px solid rgba(255,255,255,.07)', padding: '8px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 2 }}
+          style={{ position: 'relative', marginTop: 10, height: 56, borderRadius: 16, background: 'rgba(var(--ink-rgb),.035)', border: '1px solid rgba(var(--ink-rgb),.07)', padding: '8px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 2 }}
         >
           {buckets.length > 0 ? buckets.map(function(b, i) {
             var score = b.chat + b.gifts * 3;
@@ -176,14 +176,14 @@ export default function ReplayPlayer(props) {
             return (
               <span key={i} style={{
                 flex: 1, height: h + '%', borderRadius: 2,
-                background: b.gifts * 3 >= b.chat && b.gifts > 0 ? GOLD : (b.chat ? CHAT : 'rgba(240,232,212,.18)'),
+                background: b.gifts * 3 >= b.chat && b.gifts > 0 ? GOLD : (b.chat ? CHAT : 'rgba(var(--ink-rgb),.18)'),
                 opacity: played ? 1 : 0.55
               }} />
             );
           }) : (
-            <span style={{ flex: 1, height: 4, borderRadius: 2, background: 'linear-gradient(90deg,' + GOLD + ' ' + pct + '%, rgba(240,232,212,.18) ' + pct + '%)' }} />
+            <span style={{ flex: 1, height: 4, borderRadius: 2, background: 'linear-gradient(90deg,' + GOLD + ' ' + pct + '%, rgba(var(--ink-rgb),.18) ' + pct + '%)' }} />
           )}
-          <span aria-hidden="true" style={{ position: 'absolute', top: 4, bottom: 4, left: 'calc(10px + (100% - 20px) * ' + (pct / 100) + ')', width: 3, borderRadius: 2, background: '#fff', boxShadow: '0 0 8px rgba(255,255,255,.8)' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', top: 4, bottom: 4, left: 'calc(10px + (100% - 20px) * ' + (pct / 100) + ')', width: 3, borderRadius: 2, background: '#fff', boxShadow: '0 0 8px rgba(var(--ink-rgb),.8)' }} />
           {bookmarks.map(function(t) {
             return <span key={'bm' + t} aria-hidden="true" style={{ position: 'absolute', top: -4, left: 'calc(10px + (100% - 20px) * ' + Math.min(1, t / total) + ')', width: 6, height: 6, marginLeft: -3, borderRadius: 999, background: GOLD }} />;
           })}
@@ -195,7 +195,7 @@ export default function ReplayPlayer(props) {
             {(activity ? activity.peaks : []).map(function(p) {
               return (
                 <button key={'pk' + p.offset} onClick={function() { seek(p.offset); }}
-                  style={{ flexShrink: 0, background: 'rgba(255,255,255,.04)', border: '1px solid ' + (p.kind === 'gifts' ? 'rgba(201,168,76,.4)' : 'rgba(95,184,168,.4)'), borderRadius: 12, padding: '6px 10px', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 13 }}>
+                  style={{ flexShrink: 0, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (p.kind === 'gifts' ? 'rgba(var(--gold-rgb),.4)' : 'rgba(95,184,168,.4)'), borderRadius: 12, padding: '6px 10px', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 13 }}>
                   {p.kind === 'gifts' ? '🎁 Gift rush' : '💬 Chat spike'} · {fmtClock(p.offset)}
                 </button>
               );
@@ -203,7 +203,7 @@ export default function ReplayPlayer(props) {
             {bookmarks.map(function(t) {
               return (
                 <button key={'bmc' + t} onClick={function() { seek(t); }}
-                  style={{ flexShrink: 0, background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 12, padding: '6px 10px', color: GOLD, cursor: 'pointer', fontFamily: FONT, fontSize: 13 }}>
+                  style={{ flexShrink: 0, background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 12, padding: '6px 10px', color: 'var(--gold-ink)', cursor: 'pointer', fontFamily: FONT, fontSize: 13 }}>
                   🔖 {fmtClock(t)}
                 </button>
               );
@@ -215,11 +215,11 @@ export default function ReplayPlayer(props) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginTop: 14 }}>
           <a href={'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText) + '&url=' + encodeURIComponent(shareUrl)}
             target="_blank" rel="noopener noreferrer" aria-label="Share on X"
-            style={{ textAlign: 'center', padding: '12px 0', borderRadius: 16, background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', color: INK, textDecoration: 'none', fontFamily: FONT, fontSize: 16, fontWeight: 700 }}>𝕏</a>
+            style={{ textAlign: 'center', padding: '12px 0', borderRadius: 16, background: 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.1)', color: INK, textDecoration: 'none', fontFamily: FONT, fontSize: 16, fontWeight: 700 }}>𝕏</a>
           <button onClick={copyLink} aria-label="Copy link"
-            style={{ padding: '12px 0', borderRadius: 16, background: copied ? 'rgba(34,197,94,.15)' : 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', color: copied ? '#22c55e' : INK, cursor: 'pointer', fontFamily: FONT, fontSize: 15, fontWeight: 700 }}>{copied ? 'Copied' : '🔗 Link'}</button>
+            style={{ padding: '12px 0', borderRadius: 16, background: copied ? 'rgba(34,197,94,.15)' : 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.1)', color: copied ? '#22c55e' : INK, cursor: 'pointer', fontFamily: FONT, fontSize: 15, fontWeight: 700 }}>{copied ? 'Copied' : '🔗 Link'}</button>
           <button onClick={nativeShare} aria-label="Share"
-            style={{ padding: '12px 0', borderRadius: 16, background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 15, fontWeight: 700 }}>⤴ Share</button>
+            style={{ padding: '12px 0', borderRadius: 16, background: 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.1)', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 15, fontWeight: 700 }}>⤴ Share</button>
         </div>
       </div>
     </div>

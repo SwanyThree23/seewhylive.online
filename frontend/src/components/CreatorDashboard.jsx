@@ -10,8 +10,8 @@ function _cdAuthHeaders() {
 var RANGE_TO_PERIOD = { '7D': 'week', '30D': 'month', '365D': 'month' };
 
 var D = {
-  obs:  '#07050A', surf: '#0F0D14', card: '#161220', bord: '#2a1f3d',
-  gold: '#C9A84C', golH: '#E8C46A', burg: '#800020', burH: '#C01838',
+  obs:  'var(--bg)', surf: '#0F0D14', card: '#161220', bord: '#2a1f3d',
+  gold: 'var(--gold)', golH: 'var(--gold-hi)', burg: '#800020', burH: '#C01838',
   volt: '#C8FF00', crm:  '#F0E6CC', mut:  '#6b5c7e', suc:  '#10b981',
   mono: "'IBM Plex Mono',monospace",
   disp: "'Bebas Neue',sans-serif",
@@ -56,7 +56,7 @@ function Bar(props) {
         style: {
           flex: 1,
           height: Math.max(4, (v / max) * 80) + 'px',
-          background: 'linear-gradient(' + color + ',' + color + '66)',
+          background: 'linear-gradient(' + color + ',' + 'color-mix(in srgb,' + color + ' 40%,transparent))',
           borderRadius: '3px 3px 0 0',
         },
       });

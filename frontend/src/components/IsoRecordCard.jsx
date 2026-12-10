@@ -3,10 +3,10 @@ import React, { useState, useEffect } from 'react';
 // Host: record every on-air participant as their own file (ISO recording).
 // The server chunks each recording and uploads chunks as they close, so a
 // crash loses at most one chunk. Everyone in the room sees a REC notice.
-var GOLD = '#C9A84C';
-var BORDER = 'rgba(201,168,76,.22)';
-var TEXT = '#F0E8D4';
-var MUTED = '#8A7A62';
+var GOLD = 'var(--gold)';
+var BORDER = 'rgba(var(--gold-rgb),.22)';
+var TEXT = 'var(--text)';
+var MUTED = 'var(--muted)';
 var GREEN = '#2ECC71';
 var RED = '#FF1A3C';
 
@@ -87,14 +87,14 @@ export default function IsoRecordCard(props) {
     <div data-testid="iso-record-card" style={{ borderTop: '1px solid ' + BORDER, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: GOLD, letterSpacing: 1.5 }}>RECORD EACH GUEST</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>RECORD EACH GUEST</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED }}>
             One file per person, saved in {st && st.segmentSeconds ? Math.round(st.segmentSeconds / 60) || 1 : 5}-minute chunks as you go
           </div>
         </div>
         <button data-testid="iso-record-toggle" onClick={toggle} disabled={busy}
           style={{ minHeight: 40, padding: '0 14px', borderRadius: 10, cursor: busy ? 'wait' : 'pointer', fontFamily: "'DM Mono',monospace", fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap',
-            background: active ? 'rgba(255,26,60,.18)' : 'rgba(201,168,76,.12)', border: '1px solid ' + (active ? 'rgba(255,26,60,.55)' : 'rgba(201,168,76,.45)'), color: active ? RED : GOLD }}>
+            background: active ? 'rgba(255,26,60,.18)' : 'rgba(var(--gold-rgb),.12)', border: '1px solid ' + (active ? 'rgba(255,26,60,.55)' : 'rgba(var(--gold-rgb),.45)'), color: active ? RED : GOLD }}>
           {busy ? '…' : active ? '■ STOP' : '⏺ RECORD'}
         </button>
       </div>

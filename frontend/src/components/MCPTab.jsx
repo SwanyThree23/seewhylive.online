@@ -1,22 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-var GOLD   = '#C9A84C';
-var GOLD_H = '#E8C46A';
+var GOLD   = 'var(--gold)';
+var GOLD_H = 'var(--gold-hi)';
 var BURG   = '#800020';
 var BURG_H = '#C01838';
-var TEAL   = '#C9A84C';
-var TEAL_H = '#C9A84C';
+var TEAL   = 'var(--gold)';
+var TEAL_H = 'var(--gold)';
 var PURP   = '#800020';
-var PURP_H = '#C9A84C';
-var LIME   = '#C9A84C';
-var MUTED  = '#6B5F82';
-var TEXT   = '#EDE8F4';
-var TEXT_M = '#A89CC8';
-var BG0    = '#07050A';
-var BG1    = '#0E0C09';
-var FAINT  = '#1C1530';
-var BORDER = 'rgba(255,255,255,.07)';
-var GLASS  = 'rgba(13,10,20,.75)';
+var PURP_H = 'var(--gold)';
+var LIME   = 'var(--gold)';
+var MUTED  = 'var(--muted)';
+var TEXT   = 'var(--text)';
+var TEXT_M = 'var(--muted)';
+var BG0    = 'var(--bg)';
+var BG1    = 'var(--bg)';
+var FAINT  = 'var(--surf)';
+var BORDER = 'rgba(var(--ink-rgb),.07)';
+var GLASS  = 'rgba(var(--bg-rgb),.75)';
 var fD = "'Bebas Neue',sans-serif";
 var fU = "'Barlow Condensed',sans-serif";
 var fM = "'DM Mono',monospace";
@@ -26,7 +26,7 @@ var fmtS = function(s) { s = s || 0; var m = Math.floor(s / 60); var sec = s % 6
 
 // Tool cards come from the live MCP bridge (GET /api/mcp/bridge-status):
 // the real catalog served at POST /api/mcp, with per-tool call counts.
-var READ_C  = '#C9A84C';
+var READ_C  = 'var(--gold)';
 var WRITE_C = '#FF1A3C';
 
 var fmtT = function() {
@@ -153,7 +153,7 @@ export default function MCPTab({ addToast, isLive }) {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ fontFamily: fD, fontSize: 18, color: TEAL, letterSpacing: 2, lineHeight: 1 }}>
+              <div style={{ fontFamily: fD, fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 2, lineHeight: 1 }}>
                 MCP SERVER STATUS
               </div>
               {isLive && (
@@ -184,11 +184,11 @@ export default function MCPTab({ addToast, isLive }) {
             <button
               onClick={copyEndpoint}
               style={{
-                background: copiedEndpoint ? 'rgba(201,168,76,.2)' : 'rgba(201,168,76,.1)',
-                border: '1px solid rgba(201,168,76,' + (copiedEndpoint ? '.6' : '.3') + ')',
+                background: copiedEndpoint ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--gold-rgb),.1)',
+                border: '1px solid rgba(var(--gold-rgb),' + (copiedEndpoint ? '.6' : '.3') + ')',
                 borderRadius: 7,
                 padding: '6px 10px',
-                color: GOLD,
+                color: 'var(--gold-ink)',
                 fontFamily: fU,
                 fontWeight: 700,
                 fontSize: 11,
@@ -218,9 +218,9 @@ export default function MCPTab({ addToast, isLive }) {
               disabled={pinging}
               style={{
                 background: pinging
-                  ? 'rgba(201,168,76,.1)'
+                  ? 'rgba(var(--gold-rgb),.1)'
                   : 'linear-gradient(135deg,' + TEAL + ',' + TEAL_H + ')',
-                border: '1px solid ' + (pinging ? 'rgba(201,168,76,.3)' : TEAL),
+                border: '1px solid ' + (pinging ? 'rgba(var(--gold-rgb),.3)' : TEAL),
                 borderRadius: 7,
                 padding: '6px 12px',
                 color: pinging ? TEAL : BG0,
@@ -247,11 +247,11 @@ export default function MCPTab({ addToast, isLive }) {
             <div style={{ fontFamily: fM, fontSize: 7, color: TEXT_M, letterSpacing: 1 }}>BRIDGE</div>
           </div>
           <div style={{ background: FAINT, borderRadius: 7, padding: '7px 8px', textAlign: 'center', border: '1px solid ' + BORDER }}>
-            <div style={{ fontFamily: fD, fontSize: 18, color: GOLD, letterSpacing: 1 }}>{fmtN(totalCalls)}</div>
+            <div style={{ fontFamily: fD, fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1 }}>{fmtN(totalCalls)}</div>
             <div style={{ fontFamily: fM, fontSize: 7, color: TEXT_M, letterSpacing: 1 }}>TOTAL CALLS</div>
           </div>
           <div style={{ background: FAINT, borderRadius: 7, padding: '7px 8px', textAlign: 'center', border: '1px solid ' + BORDER }}>
-            <div style={{ fontFamily: fD, fontSize: 18, color: TEAL, letterSpacing: 1 }}>{avgLatency}</div>
+            <div style={{ fontFamily: fD, fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1 }}>{avgLatency}</div>
             <div style={{ fontFamily: fM, fontSize: 7, color: TEXT_M, letterSpacing: 1 }}>AVG LATENCY</div>
           </div>
         </div>
@@ -286,7 +286,7 @@ export default function MCPTab({ addToast, isLive }) {
                     fontSize: 9,
                     color: TEXT_M,
                     padding: '3px 6px',
-                    background: idx % 2 === 0 ? 'rgba(255,255,255,.02)' : 'transparent',
+                    background: idx % 2 === 0 ? 'rgba(var(--ink-rgb),.02)' : 'transparent',
                     borderRadius: 4,
                     whiteSpace: 'pre',
                   }}>
@@ -313,8 +313,8 @@ export default function MCPTab({ addToast, isLive }) {
             <div
               key={tool.id}
               style={{
-                background: pinging ? 'rgba(201,168,76,.04)' : GLASS,
-                border: '1px solid ' + (pinging ? 'rgba(201,168,76,.18)' : BORDER),
+                background: pinging ? 'rgba(var(--gold-rgb),.04)' : GLASS,
+                border: '1px solid ' + (pinging ? 'rgba(var(--gold-rgb),.18)' : BORDER),
                 borderRadius: 9,
                 padding: '9px 11px',
                 display: 'flex',
@@ -332,7 +332,7 @@ export default function MCPTab({ addToast, isLive }) {
 
               {/* Names */}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: fM, fontSize: 10, color: TEAL, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ fontFamily: fM, fontSize: 10, color: 'var(--gold-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {tool.name}
                 </div>
                 <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -366,36 +366,36 @@ export default function MCPTab({ addToast, isLive }) {
 
         {/* SCHEMA ALIGNMENT card */}
         <div style={{
-          background: 'rgba(201,168,76,.05)',
-          border: '1px solid rgba(201,168,76,.3)',
+          background: 'rgba(var(--gold-rgb),.05)',
+          border: '1px solid rgba(var(--gold-rgb),.3)',
           borderRadius: 10,
           padding: '12px 13px',
-          boxShadow: '0 0 16px rgba(201,168,76,.06)',
+          boxShadow: '0 0 16px rgba(var(--gold-rgb),.06)',
           marginTop: 4,
         }}>
-          <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: TEAL, letterSpacing: 1, marginBottom: 10 }}>
+          <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 10 }}>
             SCHEMA ALIGNMENT — SUPABASE DB
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontFamily: fM, fontSize: 9, color: TEXT_M }}>90/10 Split Enforcement</span>
-              <span style={{ fontFamily: fM, fontSize: 9, color: LIME }}>4/4 layers ✓</span>
+              <span style={{ fontFamily: fM, fontSize: 9, color: 'var(--gold-ink)' }}>4/4 layers ✓</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontFamily: fM, fontSize: 9, color: TEXT_M }}>Math.floor() Verification</span>
-              <span style={{ fontFamily: fM, fontSize: 9, color: LIME }}>ENFORCED</span>
+              <span style={{ fontFamily: fM, fontSize: 9, color: 'var(--gold-ink)' }}>ENFORCED</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontFamily: fM, fontSize: 9, color: TEXT_M }}>20-Guest Cap Trigger</span>
-              <span style={{ fontFamily: fM, fontSize: 9, color: LIME }}>ACTIVE</span>
+              <span style={{ fontFamily: fM, fontSize: 9, color: 'var(--gold-ink)' }}>ACTIVE</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontFamily: fM, fontSize: 9, color: TEXT_M }}>IMMUTABLE Audit Ledger</span>
-              <span style={{ fontFamily: fM, fontSize: 9, color: TEAL }}>CHAINED SHA-256</span>
+              <span style={{ fontFamily: fM, fontSize: 9, color: 'var(--gold-ink)' }}>CHAINED SHA-256</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -423,35 +423,35 @@ export default function MCPTab({ addToast, isLive }) {
               <span style={{ fontSize: 12 }}>🌐</span>
               <span style={{ fontFamily: fM, fontSize: 9, color: TEXT_M, flex: 1 }}>seewhylive.online</span>
               <div style={{ width: 7, height: 7, borderRadius: '50%', background: LIME, boxShadow: '0 0 5px ' + LIME, flexShrink: 0 }} />
-              <span style={{ fontFamily: fM, fontSize: 9, color: LIME, flexShrink: 0 }}>LIVE</span>
+              <span style={{ fontFamily: fM, fontSize: 9, color: 'var(--gold-ink)', flexShrink: 0 }}>LIVE</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 12 }}>🔗</span>
               <span style={{ fontFamily: fM, fontSize: 9, color: TEXT_M, flex: 1 }}>seewhylive.vibepreview.com</span>
               <div style={{ width: 7, height: 7, borderRadius: '50%', background: LIME, boxShadow: '0 0 5px ' + LIME, flexShrink: 0 }} />
-              <span style={{ fontFamily: fM, fontSize: 9, color: LIME, flexShrink: 0 }}>LIVE</span>
+              <span style={{ fontFamily: fM, fontSize: 9, color: 'var(--gold-ink)', flexShrink: 0 }}>LIVE</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 12 }}>🔒</span>
               <span style={{ fontFamily: fM, fontSize: 9, color: TEXT_M, flex: 1 }}>SSL</span>
               <div style={{ width: 7, height: 7, borderRadius: '50%', background: TEAL, boxShadow: '0 0 5px ' + TEAL, flexShrink: 0 }} />
-              <span style={{ fontFamily: fM, fontSize: 9, color: TEAL, flexShrink: 0 }}>VALID</span>
+              <span style={{ fontFamily: fM, fontSize: 9, color: 'var(--gold-ink)', flexShrink: 0 }}>VALID</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 12 }}>🐳</span>
               <span style={{ fontFamily: fM, fontSize: 9, color: TEXT_M, flex: 1 }}>Docker nginx</span>
               <div style={{ width: 7, height: 7, borderRadius: '50%', background: LIME, boxShadow: '0 0 5px ' + LIME, flexShrink: 0 }} />
-              <span style={{ fontFamily: fM, fontSize: 9, color: LIME, flexShrink: 0 }}>RUNNING</span>
+              <span style={{ fontFamily: fM, fontSize: 9, color: 'var(--gold-ink)', flexShrink: 0 }}>RUNNING</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 12 }}>⚡</span>
               <span style={{ fontFamily: fM, fontSize: 9, color: TEXT_M, flex: 1 }}>GoHighLevel→VPS</span>
               <div style={{ width: 7, height: 7, borderRadius: '50%', background: GOLD, boxShadow: '0 0 5px ' + GOLD, flexShrink: 0 }} />
-              <span style={{ fontFamily: fM, fontSize: 9, color: GOLD, flexShrink: 0 }}>CONNECTED</span>
+              <span style={{ fontFamily: fM, fontSize: 9, color: 'var(--gold-ink)', flexShrink: 0 }}>CONNECTED</span>
             </div>
 
           </div>
@@ -460,13 +460,13 @@ export default function MCPTab({ addToast, isLive }) {
         {/* SERVER VITALS card — populated by /api/health */}
         {serverHealth && (
           <div style={{
-            background: 'rgba(201,168,76,.04)',
-            border: '1px solid rgba(201,168,76,.2)',
+            background: 'rgba(var(--gold-rgb),.04)',
+            border: '1px solid rgba(var(--gold-rgb),.2)',
             borderRadius: 10,
             padding: '12px 13px',
             marginTop: 4,
           }}>
-            <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: TEAL, letterSpacing: 1, marginBottom: 10 }}>
+            <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 10 }}>
               SERVER VITALS — {serverHealth.version || 'v33'}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
@@ -477,7 +477,7 @@ export default function MCPTab({ addToast, isLive }) {
                 ['DB', serverHealth.db === 'ok' ? 'OK' : 'ERR', serverHealth.db === 'ok' ? LIME : '#FF3B3B'],
               ].map(function(stat) {
                 return (
-                  <div key={stat[0]} style={{ background: 'rgba(255,255,255,.03)', borderRadius: 7, padding: '6px 8px', textAlign: 'center' }}>
+                  <div key={stat[0]} style={{ background: 'rgba(var(--ink-rgb),.03)', borderRadius: 7, padding: '6px 8px', textAlign: 'center' }}>
                     <div style={{ fontFamily: fD, fontSize: 16, color: stat[2], letterSpacing: 1 }}>{stat[1]}</div>
                     <div style={{ fontFamily: fM, fontSize: 7, color: TEXT_M, letterSpacing: 1 }}>{stat[0]}</div>
                   </div>
@@ -487,7 +487,7 @@ export default function MCPTab({ addToast, isLive }) {
             {serverHealth.memoryMB && (
               <div>
                 <div style={{ fontFamily: fM, fontSize: 7, color: TEXT_M, letterSpacing: 1, marginBottom: 4 }}>HEAP USAGE</div>
-                <div style={{ height: 6, background: '#3D3020', borderRadius: 3, overflow: 'hidden' }}>
+                <div style={{ height: 6, background: 'var(--dim)', borderRadius: 3, overflow: 'hidden' }}>
                   <div style={{ width: Math.floor((serverHealth.memoryMB.heap / serverHealth.memoryMB.heapTotal) * 100) + '%', height: '100%', background: 'linear-gradient(90deg,' + TEAL + ',' + TEAL_H + ')', borderRadius: 3 }} />
                 </div>
                 <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, marginTop: 3 }}>

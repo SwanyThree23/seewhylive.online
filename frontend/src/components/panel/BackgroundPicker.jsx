@@ -1,15 +1,15 @@
 // frontend/src/components/panel/BackgroundPicker.jsx
 import { useState, useRef, useEffect } from 'react';
 
-var GOLD = '#C9A84C';
-var TEXT = '#F0E8D4';
+var GOLD = 'var(--gold)';
+var TEXT = 'var(--text)';
 
 // Preset IDs must match the server-side allowlist in panelHandlers.js and index.js
 var PRESETS = [
   {
     id: 'default', label: 'Dark',
-    previewBg: '#0E0C09',
-    style: { background: '#0E0C09' },
+    previewBg: 'var(--bg)',
+    style: { background: 'var(--bg)' },
   },
   {
     id: 'aurora', label: 'Aurora',
@@ -19,7 +19,7 @@ var PRESETS = [
   {
     id: 'gold', label: 'Gold Haze',
     previewBg: 'radial-gradient(ellipse,#4a3800 0%,#1a1000 100%)',
-    style: { background: 'radial-gradient(ellipse at 50% 20%,rgba(201,168,76,.22) 0%,rgba(60,45,10,.28) 38%,#080604 68%)' },
+    style: { background: 'radial-gradient(ellipse at 50% 20%,rgba(var(--gold-rgb),.22) 0%,rgba(60,45,10,.28) 38%,#080604 68%)' },
   },
   {
     id: 'neon', label: 'Neon',
@@ -118,7 +118,7 @@ export default function BackgroundPicker({ currentBgId, currentCustomUrl, onSele
         title="Stage background"
         style={{
           background: 'transparent', color: open ? GOLD : '#888',
-          border: '1px solid ' + (open ? 'rgba(201,168,76,.4)' : '#333'),
+          border: '1px solid ' + (open ? 'rgba(var(--gold-rgb),.4)' : '#333'),
           borderRadius: 6, padding: '4px 8px', fontSize: 11,
           fontFamily: '"DM Sans", sans-serif', cursor: 'pointer',
           transition: 'color 0.2s, border-color 0.2s',
@@ -129,7 +129,7 @@ export default function BackgroundPicker({ currentBgId, currentCustomUrl, onSele
       {open && (
         <div style={{
           position: 'absolute', top: '100%', right: 0, marginTop: 6, zIndex: 60,
-          background: '#1a1510', border: '1px solid rgba(201,168,76,.28)',
+          background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.28)',
           borderRadius: 10, padding: 10, minWidth: 220,
           boxShadow: '0 8px 28px rgba(0,0,0,.8)',
         }}>
@@ -145,7 +145,7 @@ export default function BackgroundPicker({ currentBgId, currentCustomUrl, onSele
                     style={{
                       width: 40, height: 40, borderRadius: 8, cursor: 'pointer', padding: 0,
                       background: p.previewBg,
-                      border: '2px solid ' + (isSelected ? GOLD : 'rgba(255,255,255,.08)'),
+                      border: '2px solid ' + (isSelected ? GOLD : 'rgba(var(--ink-rgb),.08)'),
                       position: 'relative', overflow: 'hidden',
                       transition: 'border-color 0.15s, transform 0.1s',
                     }}
@@ -167,8 +167,8 @@ export default function BackgroundPicker({ currentBgId, currentCustomUrl, onSele
                   width: 40, height: 40, borderRadius: 8, cursor: 'pointer', padding: 0,
                   background: currentBgId === 'custom' && currentCustomUrl
                     ? 'url("' + currentCustomUrl + '") center/cover no-repeat'
-                    : 'linear-gradient(135deg,#1a1510,#2a2018)',
-                  border: '2px solid ' + (currentBgId === 'custom' ? GOLD : 'rgba(255,255,255,.08)'),
+                    : 'linear-gradient(135deg,var(--surf),#2a2018)',
+                  border: '2px solid ' + (currentBgId === 'custom' ? GOLD : 'rgba(var(--ink-rgb),.08)'),
                   position: 'relative', overflow: 'hidden',
                   transition: 'border-color 0.15s',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -184,7 +184,7 @@ export default function BackgroundPicker({ currentBgId, currentCustomUrl, onSele
             </div>
           </div>
           {showCustomInput && (
-            <div style={{ marginTop: 10, borderTop: '1px solid rgba(201,168,76,.15)', paddingTop: 10 }}>
+            <div style={{ marginTop: 10, borderTop: '1px solid rgba(var(--gold-rgb),.15)', paddingTop: 10 }}>
               {/* File upload from device */}
               <input
                 ref={fileInputRef}
@@ -197,8 +197,8 @@ export default function BackgroundPicker({ currentBgId, currentCustomUrl, onSele
                 onClick={function() { if (!uploading && fileInputRef.current) fileInputRef.current.click(); }}
                 disabled={uploading}
                 style={{
-                  width: '100%', background: uploading ? 'rgba(201,168,76,.08)' : 'rgba(201,168,76,.14)',
-                  border: '1px solid rgba(201,168,76,.35)', borderRadius: 5,
+                  width: '100%', background: uploading ? 'rgba(var(--gold-rgb),.08)' : 'rgba(var(--gold-rgb),.14)',
+                  border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 5,
                   padding: '7px 0', color: uploading ? '#888' : GOLD,
                   fontFamily: '"DM Sans",sans-serif', fontSize: 10, fontWeight: 700,
                   cursor: uploading ? 'default' : 'pointer', letterSpacing: 0.5,
@@ -210,9 +210,9 @@ export default function BackgroundPicker({ currentBgId, currentCustomUrl, onSele
               </button>
               {/* Divider */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '8px 0' }}>
-                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,.07)' }} />
+                <div style={{ flex: 1, height: 1, background: 'rgba(var(--ink-rgb),.07)' }} />
                 <span style={{ fontFamily: '"DM Sans",sans-serif', fontSize: 8, color: '#555' }}>or paste URL</span>
-                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,.07)' }} />
+                <div style={{ flex: 1, height: 1, background: 'rgba(var(--ink-rgb),.07)' }} />
               </div>
               <input
                 value={customInput}
@@ -220,7 +220,7 @@ export default function BackgroundPicker({ currentBgId, currentCustomUrl, onSele
                 onKeyDown={function(e) { if (e.key === 'Enter') handleCustomSubmit(); }}
                 placeholder="https://example.com/bg.jpg"
                 style={{
-                  width: '100%', background: 'rgba(14,12,9,.9)', border: '1px solid #333',
+                  width: '100%', background: 'rgba(var(--bg-rgb),.9)', border: '1px solid #333',
                   borderRadius: 5, padding: '5px 8px', color: TEXT,
                   fontFamily: '"DM Mono",monospace', fontSize: 9, outline: 'none',
                   boxSizing: 'border-box',
@@ -229,9 +229,9 @@ export default function BackgroundPicker({ currentBgId, currentCustomUrl, onSele
               <button
                 onClick={handleCustomSubmit}
                 style={{
-                  marginTop: 5, width: '100%', background: 'rgba(201,168,76,.2)',
-                  border: '1px solid rgba(201,168,76,.4)', borderRadius: 5,
-                  padding: '5px 0', color: GOLD, fontFamily: '"DM Sans",sans-serif',
+                  marginTop: 5, width: '100%', background: 'rgba(var(--gold-rgb),.2)',
+                  border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 5,
+                  padding: '5px 0', color: 'var(--gold-ink)', fontFamily: '"DM Sans",sans-serif',
                   fontSize: 10, fontWeight: 700, cursor: 'pointer', letterSpacing: 0.5,
                   boxSizing: 'border-box',
                 }}

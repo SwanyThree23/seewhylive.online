@@ -7,13 +7,13 @@ import React, { useState, useEffect, useRef } from 'react';
 // Keys go to the server once (optionally saved to the encrypted vault) and
 // are never sent back: this sheet only ever sees labels and statuses.
 
-var GOLD = '#C9A84C';
-var BG = '#0E0C09';
-var SURF = '#16130E';
-var CARD2 = '#221D15';
-var BORDER = 'rgba(201,168,76,.22)';
-var TEXT = '#F0E8D4';
-var MUTED = '#8A7A62';
+var GOLD = 'var(--gold)';
+var BG = 'var(--bg)';
+var SURF = 'var(--surf)';
+var CARD2 = 'var(--card)';
+var BORDER = 'rgba(var(--gold-rgb),.22)';
+var TEXT = 'var(--text)';
+var MUTED = 'var(--muted)';
 var RED = '#FF1A3C';
 var GREEN = '#2ECC71';
 var TEAL = '#00C3FF';
@@ -46,7 +46,7 @@ var ERRORS = {
 };
 
 var STATUS = {
-  starting:   { label: 'CONNECTING', color: GOLD },
+  starting:   { label: 'CONNECTING', color: 'var(--gold-ink)' },
   live:       { label: 'LIVE',       color: RED },
   restarting: { label: 'RECONNECTING', color: TEAL },
   failed:     { label: 'FAILED',     color: MUTED },
@@ -170,15 +170,15 @@ export default function CoStreamSheet(props) {
   };
 
   var input = { width: '100%', boxSizing: 'border-box', minHeight: 44, background: BG, border: '1px solid ' + BORDER, borderRadius: 8, color: TEXT, padding: '0 12px', fontFamily: "'DM Mono',monospace", fontSize: 13, outline: 'none' };
-  var bigBtn = { minHeight: 48, width: '100%', background: GOLD, border: 'none', borderRadius: 10, color: BG, fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 2, cursor: 'pointer' };
+  var bigBtn = { minHeight: 48, width: '100%', background: GOLD, border: 'none', borderRadius: 10, color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 2, cursor: 'pointer' };
   var smallBtn = { minHeight: 36, minWidth: 44, padding: '0 10px', background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 8, color: RED, fontFamily: "'DM Mono',monospace", fontSize: 11, fontWeight: 700, cursor: 'pointer' };
 
   var feedLine = (function() {
     if (!info) return { text: 'Checking the program feed…', color: MUTED };
     if (!info.live) return { text: 'Co-streaming opens when the show goes live.', color: MUTED };
-    if (!info.programFeed) return { text: 'Program feed starting…', color: GOLD };
+    if (!info.programFeed) return { text: 'Program feed starting…', color: 'var(--gold-ink)' };
     if (info.programSource === 'program') return { text: 'Sending the full stage — every guest, graphics and mixed audio.', color: GREEN };
-    return { text: "Sending the host's camera (full-stage mix not running).", color: GOLD };
+    return { text: "Sending the host's camera (full-stage mix not running).", color: 'var(--gold-ink)' };
   })();
 
   var canStart = info && info.live && info.programFeed && allowed && activeMine.length < perGuest;
@@ -196,7 +196,7 @@ export default function CoStreamSheet(props) {
         style={{ width: '100%', maxWidth: 560, maxHeight: '88vh', overflowY: 'auto', background: SURF, borderTop: '1px solid ' + BORDER, borderRadius: '16px 16px 0 0', padding: '16px 16px calc(env(safe-area-inset-bottom, 0px) + 18px)', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: GOLD, letterSpacing: 2 }}>📡 MY CHANNELS</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>📡 MY CHANNELS</div>
             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: MUTED }}>Bring this show to your own audience — at the same time.</div>
           </div>
           <button aria-label="Close" onClick={props.onClose} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 22, cursor: 'pointer', minWidth: 44, minHeight: 44 }}>×</button>
@@ -205,7 +205,7 @@ export default function CoStreamSheet(props) {
         <div data-testid="costream-feed" style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: feedLine.color, background: CARD2, border: '1px solid ' + BORDER, borderRadius: 8, padding: '8px 10px' }}>{feedLine.text}</div>
 
         {!allowed && (
-          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 15, color: GOLD }}>The host has turned co-streaming off for this show.</div>
+          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 15, color: 'var(--gold-ink)' }}>The host has turned co-streaming off for this show.</div>
         )}
 
         {/* My live destinations */}
@@ -238,7 +238,7 @@ export default function CoStreamSheet(props) {
                 var on = platform === p.id;
                 return (
                   <button key={p.id} data-testid={'costream-platform-' + p.id} onClick={function() { setPlatform(p.id); }} aria-pressed={on}
-                    style={{ minHeight: 40, padding: '0 12px', borderRadius: 999, cursor: 'pointer', background: on ? 'rgba(201,168,76,.18)' : 'transparent', border: '1px solid ' + (on ? GOLD : BORDER), color: on ? GOLD : TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15 }}>
+                    style={{ minHeight: 40, padding: '0 12px', borderRadius: 999, cursor: 'pointer', background: on ? 'rgba(var(--gold-rgb),.18)' : 'transparent', border: '1px solid ' + (on ? GOLD : BORDER), color: on ? GOLD : TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15 }}>
                     {p.icon} {p.label}{saved.indexOf(p.id) !== -1 ? ' ✓' : ''}
                   </button>
                 );
@@ -287,7 +287,7 @@ export default function CoStreamSheet(props) {
           <div style={{ borderTop: '1px solid ' + BORDER, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: GOLD, letterSpacing: 1.5 }}>GUEST CO-STREAMS · {room.filter(function(s) { return s.status !== 'failed' && s.status !== 'ended'; }).length}</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>GUEST CO-STREAMS · {room.filter(function(s) { return s.status !== 'failed' && s.status !== 'ended'; }).length}</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED }}>Panelists pushing this show to their own channels</div>
               </div>
               <button data-testid="costream-allow-toggle" onClick={function() { if (props.onToggleAllowed) props.onToggleAllowed(!allowed); }} aria-pressed={allowed}

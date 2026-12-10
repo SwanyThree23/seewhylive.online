@@ -5,18 +5,18 @@ var CREATOR  = 0.90;
 var PLATFORM = 0.10;
 
 var ROLE_COLORS = {
-  host:    '#C9A84C',
-  cohost:  '#C9A84C',
-  'co-host': '#C9A84C',
-  guest:   '#C9A84C',
+  host:    'var(--gold)',
+  cohost:  'var(--gold)',
+  'co-host': 'var(--gold)',
+  guest:   'var(--gold)',
   viewer:  'rgba(138,122,98,.5)'
 };
 var ROLE_BG = {
-  host:    'rgba(201,168,76,.18)',
-  cohost:  'rgba(201,168,76,.15)',
-  'co-host': 'rgba(201,168,76,.15)',
+  host:    'rgba(var(--gold-rgb),.18)',
+  cohost:  'rgba(var(--gold-rgb),.15)',
+  'co-host': 'rgba(var(--gold-rgb),.15)',
   guest:   'rgba(212,133,74,.15)',
-  viewer:  'rgba(26,21,16,.6)'
+  viewer:  'rgba(var(--surf-rgb),.6)'
 };
 
 function RoleBadge({ role }) {
@@ -24,7 +24,7 @@ function RoleBadge({ role }) {
   var rc = ROLE_COLORS[r] || ROLE_COLORS.viewer;
   var bg = ROLE_BG[r]     || ROLE_BG.viewer;
   return (
-    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: rc, background: bg, border: '1px solid ' + rc + '44', borderRadius: 3, padding: '1px 5px', letterSpacing: 1, textTransform: 'uppercase', flexShrink: 0 }}>
+    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: rc, background: bg, border: '1px solid ' + 'color-mix(in srgb,' + rc + ' 27%,transparent)', borderRadius: 3, padding: '1px 5px', letterSpacing: 1, textTransform: 'uppercase', flexShrink: 0 }}>
       {r}
     </span>
   );
@@ -337,19 +337,19 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           {audioOnly && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(212,133,74,.12)', border: '1px solid rgba(212,133,74,.3)', borderRadius: 999, padding: '3px 10px' }}>
               <span style={{ fontSize: 10 }}>🎙️</span>
-              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: '#C9A84C', letterSpacing: 1 }}>AUDIO ONLY</span>
+              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>AUDIO ONLY</span>
             </div>
           )}
           {privateRoom && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 999, padding: '3px 10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 999, padding: '3px 10px' }}>
               <span style={{ fontSize: 10 }}>🔒</span>
-              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: '#C9A84C', letterSpacing: 1 }}>PRIVATE</span>
+              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>PRIVATE</span>
             </div>
           )}
           {paywallOn && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 999, padding: '3px 10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 999, padding: '3px 10px' }}>
               <span style={{ fontSize: 10 }}>💰</span>
-              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: '#C9A84C', letterSpacing: 1 }}>${(Math.floor(paywallCents) / 100).toFixed(2)} ENTRY</span>
+              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>${(Math.floor(paywallCents) / 100).toFixed(2)} ENTRY</span>
             </div>
           )}
         </div>
@@ -365,15 +365,15 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
             <button
               key={t.id}
               onClick={function() { setSection(t.id); }}
-              style={{ flex: 1, minWidth: 0, position: 'relative', background: active ? 'rgba(128,0,32,.3)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (active ? '#C01838' : '#3D3020'), borderRadius: 6, padding: '7px 0', color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
+              style={{ flex: 1, minWidth: 0, position: 'relative', background: active ? 'rgba(128,0,32,.3)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (active ? '#C01838' : 'var(--dim)'), borderRadius: 6, padding: '7px 0', color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
               {t.label}
               {badge && (
-                <span style={{ position: 'absolute', top: -5, right: -5, width: 15, height: 15, borderRadius: '50%', background: '#FF1A3C', color: '#fff', fontFamily: "'DM Mono',monospace", fontSize: 7, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #07050A' }}>
+                <span style={{ position: 'absolute', top: -5, right: -5, width: 15, height: 15, borderRadius: '50%', background: '#FF1A3C', color: '#fff', fontFamily: "'DM Mono',monospace", fontSize: 7, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--bg)' }}>
                   {handQueue.length}
                 </span>
               )}
               {dotOn && !badge && (
-                <span style={{ position: 'absolute', top: -4, right: -4, width: 8, height: 8, borderRadius: '50%', background: '#C9A84C', border: '1px solid #07050A' }} />
+                <span style={{ position: 'absolute', top: -4, right: -4, width: 8, height: 8, borderRadius: '50%', background: 'var(--gold)', border: '1px solid var(--bg)' }} />
               )}
             </button>
           );
@@ -387,14 +387,14 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           {/* Stats bar */}
           <div style={{ display: 'flex', gap: 6 }}>
             {[
-              [roster.length,    'ONLINE',    '#C9A84C', 'rgba(201,168,76,.08)', 'rgba(201,168,76,.25)'],
-              [stageList.length, 'ON STAGE',  '#C9A84C', 'rgba(201,168,76,.08)', 'rgba(201,168,76,.25)'],
+              [roster.length,    'ONLINE',    'var(--gold)', 'rgba(var(--gold-rgb),.08)', 'rgba(var(--gold-rgb),.25)'],
+              [stageList.length, 'ON STAGE',  'var(--gold)', 'rgba(var(--gold-rgb),.08)', 'rgba(var(--gold-rgb),.25)'],
               [handQueue.length, 'HANDS UP',  '#FF6B81', 'rgba(255,26,60,.08)', 'rgba(255,26,60,.25)'],
             ].map(function(row) {
               return (
                 <div key={row[1]} style={{ flex: 1, background: row[3], border: '1px solid ' + row[4], borderRadius: 8, padding: '8px 4px', textAlign: 'center' }}>
                   <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, fontSize: 20, color: row[2], lineHeight: 1 }}>{row[0]}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginTop: 2 }}>{row[1]}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 2 }}>{row[1]}</div>
                 </div>
               );
             })}
@@ -408,21 +408,21 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
             var gRole     = g.role || 'viewer';
             var isSelf    = id === userId;
             return (
-              <div key={id} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid ' + (isOnStage ? 'rgba(201,168,76,.3)' : '#3D3020'), borderRadius: 10, padding: '10px 12px' }}>
+              <div key={id} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (isOnStage ? 'rgba(var(--gold-rgb),.3)' : 'var(--dim)'), borderRadius: 10, padding: '10px 12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#C9A84C', boxShadow: '0 0 5px #C9A84C88', flexShrink: 0 }} />
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--gold)', boxShadow: '0 0 5px color-mix(in srgb,var(--gold) 53%,transparent)', flexShrink: 0 }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 120 }}>
+                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 120 }}>
                         {g.username || id}
                       </span>
-                      {isSelf && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>(you)</span>}
-                      {g.deviceCount > 1 && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 3, padding: '1px 5px' }}>{'📱×' + g.deviceCount}</span>}
+                      {isSelf && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>(you)</span>}
+                      {g.deviceCount > 1 && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 3, padding: '1px 5px' }}>{'📱×' + g.deviceCount}</span>}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 3, flexWrap: 'wrap' }}>
                       <RoleBadge role={gRole} />
                       {isOnStage && (
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 3, padding: '1px 5px' }}>STAGE</span>
+                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 3, padding: '1px 5px' }}>STAGE</span>
                       )}
                       {isMuted && (
                         <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF6B81', background: 'rgba(255,26,60,.12)', borderRadius: 3, padding: '1px 5px' }}>🔇 MUTED</span>
@@ -436,13 +436,13 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                       <button
                         onClick={function() { isMuted ? unmuteGuest(id) : muteGuest(id); }}
                         title={isMuted ? 'Unmute' : 'Mute'}
-                        style={{ width: 44, height: 44, borderRadius: 8, background: isMuted ? 'rgba(201,168,76,.2)' : 'rgba(255,26,60,.12)', border: '1px solid ' + (isMuted ? 'rgba(201,168,76,.4)' : 'rgba(255,26,60,.3)'), color: isMuted ? '#C9A84C' : '#FF6B81', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        style={{ width: 44, height: 44, borderRadius: 8, background: isMuted ? 'rgba(var(--gold-rgb),.2)' : 'rgba(255,26,60,.12)', border: '1px solid ' + (isMuted ? 'rgba(var(--gold-rgb),.4)' : 'rgba(255,26,60,.3)'), color: isMuted ? 'var(--gold)' : '#FF6B81', fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {isMuted ? '🔊' : '🔇'}
                       </button>
                       <button
                         onClick={function() { isOnStage ? removeFromStage(id) : inviteToStage(id); }}
                         title={isOnStage ? 'Remove from stage' : 'Add to stage'}
-                        style={{ width: 44, height: 44, borderRadius: 8, background: isOnStage ? 'rgba(255,107,53,.15)' : 'rgba(212,133,74,.15)', border: '1px solid ' + (isOnStage ? 'rgba(255,107,53,.4)' : 'rgba(212,133,74,.4)'), color: isOnStage ? '#D4854A' : '#C9A84C', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'monospace' }}>
+                        style={{ width: 44, height: 44, borderRadius: 8, background: isOnStage ? 'rgba(255,107,53,.15)' : 'rgba(212,133,74,.15)', border: '1px solid ' + (isOnStage ? 'rgba(255,107,53,.4)' : 'rgba(212,133,74,.4)'), color: isOnStage ? '#D4854A' : 'var(--gold)', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'monospace' }}>
                         {isOnStage ? '↓' : '↑'}
                       </button>
                       <button
@@ -457,8 +457,8 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
 
                 {/* Host: promote dropdown */}
                 {isHost && !isSelf && gRole !== 'host' && (
-                  <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid #3D3020', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', flexShrink: 0 }}>PROMOTE TO:</span>
+                  <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--dim)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', flexShrink: 0 }}>PROMOTE TO:</span>
                     {['cohost', 'guest', 'viewer'].map(function(r) {
                       var active = gRole === r;
                       return (
@@ -466,7 +466,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                           key={r}
                           onClick={function() { if (!active) promoteGuest(id, r); }}
                           disabled={active}
-                          style={{ padding: '3px 8px', background: active ? (ROLE_BG[r] || 'rgba(26,21,16,.6)') : 'rgba(26,21,16,.4)', border: '1px solid ' + (active ? (ROLE_COLORS[r] || '#8A7A62') + '55' : '#3D3020'), borderRadius: 4, color: active ? (ROLE_COLORS[r] || '#8A7A62') : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: active ? 'default' : 'pointer', opacity: active ? 1 : 0.7 }}>
+                          style={{ padding: '3px 8px', background: active ? (ROLE_BG[r] || 'rgba(var(--surf-rgb),.6)') : 'rgba(var(--surf-rgb),.4)', border: '1px solid ' + (active ? 'color-mix(in srgb,' + (ROLE_COLORS[r] || 'var(--muted)') + ' 33%,transparent)' : 'var(--dim)'), borderRadius: 4, color: active ? (ROLE_COLORS[r] || 'var(--muted)') : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: active ? 'default' : 'pointer', opacity: active ? 1 : 0.7 }}>
                           {r.toUpperCase()}
                         </button>
                       );
@@ -493,32 +493,32 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               </button>
               <button
                 onClick={toggleLockStage}
-                style={{ flex: 1, background: lockStage ? 'rgba(201,168,76,.15)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (lockStage ? 'rgba(201,168,76,.4)' : '#3D3020'), borderRadius: 8, padding: '8px 0', color: lockStage ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+                style={{ flex: 1, background: lockStage ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (lockStage ? 'rgba(var(--gold-rgb),.4)' : 'var(--dim)'), borderRadius: 8, padding: '8px 0', color: lockStage ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
                 {lockStage ? '🔒 LOCKED' : '🔓 LOCK STAGE'}
               </button>
             </div>
           )}
 
           {/* Current stage occupants */}
-          <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid ' + (lockStage ? 'rgba(201,168,76,.2)' : '#3D3020'), borderRadius: 10, padding: '12px 14px' }}>
+          <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (lockStage ? 'rgba(var(--gold-rgb),.2)' : 'var(--dim)'), borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2 }}>STAGE ROSTER</div>
-                {lockStage && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 3, padding: '1px 5px' }}>LOCKED</span>}
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>STAGE ROSTER</div>
+                {lockStage && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 3, padding: '1px 5px' }}>LOCKED</span>}
               </div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62' }}>{stageList.length} / 6</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>{stageList.length} / 6</div>
             </div>
             {stageList.length === 0 ? (
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', textAlign: 'center', padding: 8 }}>Stage is empty.</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', textAlign: 'center', padding: 8 }}>Stage is empty.</div>
             ) : stageList.map(function(gid) {
               var g    = null;
               for (var i = 0; i < roster.length; i++) { if ((roster[i].userId || roster[i].guestId) === gid) { g = roster[i]; break; } }
               var name = g ? (g.username || gid) : gid;
               var isSelf = gid === userId;
               return (
-                <div key={gid} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: '1px solid #3D3020' }}>
-                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#C9A84C', boxShadow: '0 0 5px #C9A84C88', flexShrink: 0 }} />
-                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4', flex: 1 }}>{name}</span>
+                <div key={gid} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: '1px solid var(--dim)' }}>
+                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)', boxShadow: '0 0 5px color-mix(in srgb,var(--gold) 53%,transparent)', flexShrink: 0 }} />
+                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)', flex: 1 }}>{name}</span>
                   {g && <RoleBadge role={g.role || 'guest'} />}
                   {(isHost || isSelf) && gid !== userId && (
                     <button
@@ -533,25 +533,25 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           </div>
 
           {/* Hand raise queue */}
-          <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid ' + (handQueue.length > 0 ? 'rgba(255,26,60,.3)' : '#3D3020'), borderRadius: 10, padding: '12px 14px' }}>
+          <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (handQueue.length > 0 ? 'rgba(255,26,60,.3)' : 'var(--dim)'), borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81', letterSpacing: 2 }}>✋ HAND RAISE QUEUE</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: handQueue.length > 0 ? '#FF1A3C' : '#8A7A62' }}>{handQueue.length}</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: handQueue.length > 0 ? '#FF1A3C' : 'var(--muted)' }}>{handQueue.length}</div>
             </div>
             {handQueue.length === 0 ? (
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', textAlign: 'center', padding: 8 }}>No one waiting.</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', textAlign: 'center', padding: 8 }}>No one waiting.</div>
             ) : handQueue.map(function(hq) {
               return (
-                <div key={hq.guestId} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: '1px solid #3D3020' }}>
+                <div key={hq.guestId} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: '1px solid var(--dim)' }}>
                   <div style={{ flexShrink: 0, position: 'relative' }}>
                     <AvatarPortrait username={hq.username} size={36} />
                     <span style={{ position: 'absolute', top: -2, right: -2, fontSize: 10 }}>✋</span>
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {hq.username}
                     </div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>
                       {hq.ts ? new Date(hq.ts * 1000).toLocaleTimeString() : 'now'}
                     </div>
                   </div>
@@ -559,12 +559,12 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                     <div style={{ display: 'flex', gap: 4 }}>
                       <button
                         onClick={function() { inviteToStage(hq.guestId); }}
-                        style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 6, padding: '4px 10px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
+                        style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, padding: '4px 10px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
                         INVITE
                       </button>
                       <button
                         onClick={function() { setHandQueue(function(q) { return q.filter(function(x) { return x.guestId !== hq.guestId; }); }); }}
-                        style={{ background: 'none', border: '1px solid #3D3020', borderRadius: 6, padding: '4px 8px', color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
+                        style={{ background: 'none', border: '1px solid var(--dim)', borderRadius: 6, padding: '4px 8px', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
                         DENY
                       </button>
                     </div>
@@ -576,8 +576,8 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
 
           {/* Quick-invite from roster (host only) */}
           {isHost && roster.length > 0 && (
-            <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '12px 14px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 2, marginBottom: 8 }}>QUICK INVITE</div>
+            <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>QUICK INVITE</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {roster.filter(function(g) {
                   var id = g.userId || g.guestId;
@@ -589,10 +589,10 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                       <div style={{ flexShrink: 0 }}>
                         <AvatarPortrait username={g.username || id} size={32} />
                       </div>
-                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4', flex: 1 }}>{g.username || id}</span>
+                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)', flex: 1 }}>{g.username || id}</span>
                       <button
                         onClick={function() { inviteToStage(id); }}
-                        style={{ background: 'rgba(212,133,74,.15)', border: '1px solid rgba(212,133,74,.4)', borderRadius: 5, padding: '3px 10px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
+                        style={{ background: 'rgba(212,133,74,.15)', border: '1px solid rgba(212,133,74,.4)', borderRadius: 5, padding: '3px 10px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
                         + STAGE
                       </button>
                     </div>
@@ -602,7 +602,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                   var id = g.userId || g.guestId;
                   return id !== userId && stageList.indexOf(id) === -1;
                 }).length === 0 && (
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', textAlign: 'center', padding: 4 }}>All guests are on stage.</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', textAlign: 'center', padding: 4 }}>All guests are on stage.</div>
                 )}
               </div>
             </div>
@@ -613,29 +613,29 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
       {/* ── GUARD ──────────────────────────────────────────────────────────── */}
       {section === 'guard' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 10, padding: '12px 14px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2, marginBottom: 12 }}>GUARDIAN AI THRESHOLDS</div>
+          <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 12 }}>GUARDIAN AI THRESHOLDS</div>
             {[
-              ['FLAG (review)',  50, '#C9A84C'],
+              ['FLAG (review)',  50, 'var(--gold)'],
               ['MUTE (enforce)', 75, '#D4854A'],
               ['BAN (enforce)',  95, '#FF1A3C'],
             ].map(function(row) {
               return (
                 <div key={row[0]} style={{ marginBottom: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4' }}>{row[0]}</span>
+                    <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)' }}>{row[0]}</span>
                     <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: row[2] }}>{row[1]}%</span>
                   </div>
-                  <div style={{ background: '#3D3020', borderRadius: 3, height: 6, overflow: 'hidden' }}>
-                    <div style={{ width: row[1] + '%', height: '100%', background: 'linear-gradient(90deg,#C9A84C,' + row[2] + ')', borderRadius: 3 }} />
+                  <div style={{ background: 'var(--dim)', borderRadius: 3, height: 6, overflow: 'hidden' }}>
+                    <div style={{ width: row[1] + '%', height: '100%', background: 'linear-gradient(90deg,var(--gold),' + row[2] + ')', borderRadius: 3 }} />
                   </div>
                 </div>
               );
             })}
             <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-              {[['12 LANGS', '#C9A84C'], ['ACTIVE', '#C9A84C'], ['claude-haiku', '#800020']].map(function(s) {
+              {[['12 LANGS', 'var(--gold)'], ['ACTIVE', 'var(--gold)'], ['claude-haiku', '#800020']].map(function(s) {
                 return (
-                  <span key={s[0]} style={{ background: s[1] + '18', border: '1px solid ' + s[1] + '44', borderRadius: 999, padding: '2px 8px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: s[1] }}>
+                  <span key={s[0]} style={{ background: 'color-mix(in srgb,' + s[1] + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + s[1] + ' 27%,transparent)', borderRadius: 999, padding: '2px 8px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: s[1] }}>
                     {s[0]}
                   </span>
                 );
@@ -643,8 +643,8 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
             </div>
           </div>
 
-          <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '12px 14px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 2, marginBottom: 10 }}>AUTO-MODERATION RULES</div>
+          <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 10 }}>AUTO-MODERATION RULES</div>
             {[
               { key: 'spamBurst',    label: 'Spam burst (5 msg / 3s)' },
               { key: 'toxicity',     label: 'Toxicity filter'          },
@@ -653,12 +653,12 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
             ].map(function(row) {
               var on = Boolean(modRules[row.key]);
               return (
-                <div key={row.key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: '1px solid #3D3020' }}>
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: on ? '#C9A84C' : '#8A7A62', flexShrink: 0 }} />
-                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 12, color: '#F0E8D4', flex: 1 }}>{row.label}</span>
+                <div key={row.key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: '1px solid var(--dim)' }}>
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: on ? 'var(--gold)' : 'var(--muted)', flexShrink: 0 }} />
+                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 12, color: 'var(--text)', flex: 1 }}>{row.label}</span>
                   <button
                     onClick={function() { toggleModRule(row.key); }}
-                    style={{ background: on ? 'rgba(201,168,76,.15)' : 'rgba(26,21,16,.5)', border: '1px solid ' + (on ? 'rgba(201,168,76,.4)' : '#3D3020'), borderRadius: 5, padding: '3px 10px', color: on ? '#C9A84C' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontWeight: 700, fontSize: 8, cursor: 'pointer', minWidth: 36 }}>
+                    style={{ background: on ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (on ? 'rgba(var(--gold-rgb),.4)' : 'var(--dim)'), borderRadius: 5, padding: '3px 10px', color: on ? 'var(--gold)' : 'var(--muted)', fontFamily: "'DM Mono',monospace", fontWeight: 700, fontSize: 8, cursor: 'pointer', minWidth: 36 }}>
                     {on ? 'ON' : 'OFF'}
                   </button>
                 </div>
@@ -677,7 +677,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               onChange={function(e) { setNewBan(e.target.value); }}
               onKeyDown={function(e) { if (e.key === 'Enter') addBan(); }}
               placeholder="Username to ban..."
-              style={{ flex: 1, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 12px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12 }}
+              style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12 }}
             />
             <button
               onClick={addBan}
@@ -686,16 +686,16 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
             </button>
           </div>
           {banned.length === 0 && (
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', textAlign: 'center', padding: 16 }}>No banned users.</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', textAlign: 'center', padding: 16 }}>No banned users.</div>
           )}
           {banned.map(function(u) {
             return (
-              <div key={u} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(26,21,16,.8)', border: '1px solid rgba(255,26,60,.2)', borderRadius: 8, padding: '10px 12px' }}>
+              <div key={u} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(255,26,60,.2)', borderRadius: 8, padding: '10px 12px' }}>
                 <span style={{ fontSize: 12, color: '#FF1A3C' }}>🚫</span>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#8A7A62', flex: 1 }}>{u}</span>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--muted)', flex: 1 }}>{u}</span>
                 <button
                   onClick={function() { removeBan(u); }}
-                  style={{ background: 'none', border: '1px solid #3D3020', borderRadius: 6, padding: '3px 8px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
+                  style={{ background: 'none', border: '1px solid var(--dim)', borderRadius: 6, padding: '3px 8px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
                   UNBAN
                 </button>
               </div>
@@ -709,51 +709,51 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
 
           {/* Run of show segments */}
-          <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '12px 14px' }}>
+          <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2 }}>RUN OF SHOW</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#3D3020' }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>RUN OF SHOW</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--dim)' }}>
                 {segments.filter(function(s) { return s.done; }).length}/{segments.length} done
               </div>
             </div>
 
             {segments.map(function(seg) {
               return (
-                <div key={seg.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: '1px solid #1A1510' }}>
+                <div key={seg.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: '1px solid var(--surf)' }}>
                   <button onClick={function() { toggleSegDone(seg.id); }}
-                    style={{ width: 18, height: 18, borderRadius: 4, background: seg.done ? 'rgba(201,168,76,.2)' : 'rgba(26,21,16,.8)', border: '2px solid ' + (seg.done ? '#C9A84C' : '#3D3020'), flexShrink: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#C9A84C', fontSize: 10 }}>
+                    style={{ width: 18, height: 18, borderRadius: 4, background: seg.done ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--surf-rgb),.8)', border: '2px solid ' + (seg.done ? 'var(--gold)' : 'var(--dim)'), flexShrink: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold)', fontSize: 10 }}>
                     {seg.done ? '✓' : ''}
                   </button>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', width: 36, flexShrink: 0 }}>{seg.time}</span>
-                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 12, color: seg.done ? '#3D3020' : '#F0E8D4', flex: 1, textDecoration: seg.done ? 'line-through' : 'none' }}>
+                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', width: 36, flexShrink: 0 }}>{seg.time}</span>
+                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 12, color: seg.done ? 'var(--dim)' : 'var(--text)', flex: 1, textDecoration: seg.done ? 'line-through' : 'none' }}>
                     {seg.title}
                   </span>
                   <button onClick={function() { removeSegment(seg.id); }}
-                    style={{ background: 'none', border: 'none', color: '#3D3020', fontSize: 11, cursor: 'pointer', flexShrink: 0, padding: '0 2px' }}>✕</button>
+                    style={{ background: 'none', border: 'none', color: 'var(--dim)', fontSize: 11, cursor: 'pointer', flexShrink: 0, padding: '0 2px' }}>✕</button>
                 </div>
               );
             })}
 
             <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
               <input value={newSegTime} onChange={function(e) { setNewSegTime(e.target.value); }} placeholder="0:00"
-                style={{ width: 52, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 6, padding: '6px 8px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 9, flexShrink: 0 }} />
+                style={{ width: 52, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '6px 8px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 9, flexShrink: 0 }} />
               <input value={newSegTitle} onChange={function(e) { setNewSegTitle(e.target.value); }}
                 onKeyDown={function(e) { if (e.key === 'Enter') addSegment(); }}
                 placeholder="Segment title..."
-                style={{ flex: 1, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 6, padding: '6px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11 }} />
-              <button onClick={addSegment} style={{ background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '6px 12px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>+</button>
+                style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '6px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11 }} />
+              <button onClick={addSegment} style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '6px 12px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>+</button>
             </div>
           </div>
 
           {/* Freeform show notes */}
-          <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '12px 14px' }}>
+          <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 2 }}>SHOW NOTES</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2 }}>SHOW NOTES</div>
               <button onClick={function() {
                 if (navigator.clipboard) { navigator.clipboard.writeText(showNotes).catch(function() {}); }
                 if (addToast) addToast('Notes copied', 'info');
               }}
-                style={{ background: 'none', border: '1px solid #3D3020', borderRadius: 5, padding: '2px 8px', color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer' }}>
+                style={{ background: 'none', border: '1px solid var(--dim)', borderRadius: 5, padding: '2px 8px', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer' }}>
                 📋 COPY
               </button>
             </div>
@@ -761,7 +761,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               value={showNotes}
               onChange={function(e) { setShowNotes(e.target.value); }}
               rows={8}
-              style={{ width: '100%', background: 'rgba(14,12,9,.7)', border: '1px solid #3D3020', borderRadius: 8, padding: '10px 12px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 9, lineHeight: 1.6, resize: 'vertical', boxSizing: 'border-box' }}
+              style={{ width: '100%', background: 'rgba(var(--bg-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 8, padding: '10px 12px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, lineHeight: 1.6, resize: 'vertical', boxSizing: 'border-box' }}
             />
           </div>
         </div>
@@ -772,23 +772,23 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
 
           {/* Stream metadata card */}
-          <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '12px 14px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 2, marginBottom: 10 }}>STREAM INFO</div>
+          <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 10 }}>STREAM INFO</div>
 
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginBottom: 4 }}>TITLE</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 4 }}>TITLE</div>
               <input
                 value={streamTitle}
                 onChange={function(e) { setStreamTitle(e.target.value); }}
                 onKeyDown={function(e) { if (e.key === 'Enter') saveStreamInfo(); }}
                 disabled={!isHost}
                 placeholder="Stream title..."
-                style={{ width: '100%', background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 7, padding: '8px 11px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, boxSizing: 'border-box', opacity: isHost ? 1 : 0.5 }}
+                style={{ width: '100%', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 7, padding: '8px 11px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, boxSizing: 'border-box', opacity: isHost ? 1 : 0.5 }}
               />
             </div>
 
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginBottom: 4 }}>CATEGORY</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 4 }}>CATEGORY</div>
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                 {CATS.map(function(cat) {
                   var active = streamCategory === cat;
@@ -797,7 +797,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                       key={cat}
                       onClick={function() { if (isHost) setStreamCategory(cat); }}
                       disabled={!isHost}
-                      style={{ background: active ? 'rgba(192,24,56,.3)' : 'rgba(26,21,16,.6)', border: '1px solid ' + (active ? '#C01838' : '#3D3020'), borderRadius: 6, padding: '5px 11px', color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: isHost ? 'pointer' : 'default', opacity: isHost ? 1 : 0.5 }}>
+                      style={{ background: active ? 'rgba(192,24,56,.3)' : 'rgba(var(--surf-rgb),.6)', border: '1px solid ' + (active ? '#C01838' : 'var(--dim)'), borderRadius: 6, padding: '5px 11px', color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: isHost ? 'pointer' : 'default', opacity: isHost ? 1 : 0.5 }}>
                       {cat}
                     </button>
                   );
@@ -806,21 +806,21 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
             </div>
 
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginBottom: 4 }}>DESCRIPTION</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 4 }}>DESCRIPTION</div>
               <textarea
                 value={streamDesc}
                 onChange={function(e) { setStreamDesc(e.target.value); }}
                 disabled={!isHost}
                 rows={3}
                 placeholder="Describe this stream for your audience..."
-                style={{ width: '100%', background: 'rgba(14,12,9,.7)', border: '1px solid #3D3020', borderRadius: 7, padding: '8px 11px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 9, lineHeight: 1.6, resize: 'vertical', boxSizing: 'border-box', opacity: isHost ? 1 : 0.5 }}
+                style={{ width: '100%', background: 'rgba(var(--bg-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 7, padding: '8px 11px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, lineHeight: 1.6, resize: 'vertical', boxSizing: 'border-box', opacity: isHost ? 1 : 0.5 }}
               />
             </div>
 
             {isHost && (
               <button
                 onClick={saveStreamInfo}
-                style={{ width: '100%', background: 'rgba(128,0,32,.25)', border: '1px solid #C01838', borderRadius: 8, padding: '9px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
+                style={{ width: '100%', background: 'rgba(128,0,32,.25)', border: '1px solid #C01838', borderRadius: 8, padding: '9px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
                 SAVE STREAM INFO
               </button>
             )}
@@ -828,22 +828,22 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
 
           {/* Co-host invite link — host only */}
           {isHost && (
-            <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '12px 14px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2 }}>CO-HOST INVITE LINKS</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>CO-HOST INVITE LINKS</div>
                 <button
                   onClick={fetchCohostLinks}
-                  style={{ background: 'none', border: '1px solid #3D3020', borderRadius: 5, padding: '2px 8px', color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>
+                  style={{ background: 'none', border: '1px solid var(--dim)', borderRadius: 5, padding: '2px 8px', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>
                   {linksLoading ? '…' : '↻'}
                 </button>
               </div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', lineHeight: 1.5, marginBottom: 10 }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', lineHeight: 1.5, marginBottom: 10 }}>
                 Single-use links granting co-host privileges. Share privately.
               </div>
               {cohostToken ? (
                 <div style={{ marginBottom: 10 }}>
                   <div style={{ display: 'flex', gap: 6 }}>
-                    <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#C9A84C', background: 'rgba(14,12,9,.8)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 6, padding: '7px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 6, padding: '7px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {'seewhylive.online/join/' + roomId + '?role=cohost&token=' + cohostToken}
                     </div>
                     <button
@@ -852,7 +852,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                         if (navigator.clipboard) { navigator.clipboard.writeText(link).catch(function() {}); }
                         if (addToast) addToast('Co-host link copied', 'success');
                       }}
-                      style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 6, padding: '6px 12px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
+                      style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 6, padding: '6px 12px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
                       📋 COPY
                     </button>
                   </div>
@@ -860,22 +860,22 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               ) : null}
               <button
                 onClick={genCohostLink}
-                style={{ width: '100%', background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 8, padding: '9px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1, marginBottom: cohostLinks.length > 0 ? 10 : 0 }}>
+                style={{ width: '100%', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 8, padding: '9px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1, marginBottom: cohostLinks.length > 0 ? 10 : 0 }}>
                 🔗 GENERATE CO-HOST LINK
               </button>
               {cohostLinks.length > 0 && (
                 <div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1, marginBottom: 6 }}>ACTIVE LINKS</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1, marginBottom: 6 }}>ACTIVE LINKS</div>
                   {cohostLinks.filter(function(l) { return !l.revoked_at; }).map(function(l) {
                     var link = 'https://seewhylive.online/join/' + roomId + '?role=cohost&token=' + l.token;
                     return (
                       <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                        <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', background: 'rgba(14,12,9,.8)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 5, padding: '5px 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 5, padding: '5px 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {link}
                         </div>
                         <button
                           onClick={function() { if (navigator.clipboard) { navigator.clipboard.writeText(link).catch(function() {}); } if (addToast) addToast('Copied', 'success'); }}
-                          style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 5, padding: '4px 8px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', flexShrink: 0 }}>
+                          style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 5, padding: '4px 8px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', flexShrink: 0 }}>
                           📋
                         </button>
                         <button
@@ -887,7 +887,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                     );
                   })}
                   {cohostLinks.filter(function(l) { return !l.revoked_at; }).length === 0 && (
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', textAlign: 'center', padding: 6 }}>No active links.</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', textAlign: 'center', padding: 6 }}>No active links.</div>
                   )}
                 </div>
               )}
@@ -895,19 +895,19 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           )}
 
           {/* Live preview card */}
-          <div style={{ background: 'rgba(26,21,16,.5)', border: '1px solid #3D3020', borderRadius: 10, padding: '12px 14px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 2, marginBottom: 8 }}>LIVE PREVIEW</div>
+          <div style={{ background: 'rgba(var(--surf-rgb),.5)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>LIVE PREVIEW</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
               {isLive && (
                 <span style={{ background: '#C01838', borderRadius: 4, padding: '2px 7px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: '#fff', letterSpacing: 1 }}>● LIVE</span>
               )}
-              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: '#F0E8D4' }}>{streamTitle || 'Untitled stream'}</span>
+              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>{streamTitle || 'Untitled stream'}</span>
             </div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <span style={{ background: 'rgba(128,0,32,.2)', border: '1px solid rgba(192,24,56,.3)', borderRadius: 4, padding: '2px 8px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: '#C9A84C' }}>{streamCategory}</span>
+              <span style={{ background: 'rgba(128,0,32,.2)', border: '1px solid rgba(192,24,56,.3)', borderRadius: 4, padding: '2px 8px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: 'var(--gold)' }}>{streamCategory}</span>
             </div>
             {streamDesc ? (
-              <div style={{ marginTop: 8, fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', lineHeight: 1.5 }}>{streamDesc}</div>
+              <div style={{ marginTop: 8, fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', lineHeight: 1.5 }}>{streamDesc}</div>
             ) : null}
           </div>
 
@@ -918,17 +918,17 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
       {section === 'settings' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
 
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 2, marginBottom: -4 }}>ROOM MODE CONTROLS</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: -4 }}>ROOM MODE CONTROLS</div>
 
           {/* Audio-Only Toggle */}
-          <div style={{ background: audioOnly ? 'rgba(212,133,74,.08)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (audioOnly ? 'rgba(212,133,74,.4)' : '#3D3020'), borderRadius: 12, padding: '14px 16px', transition: 'border-color .2s' }}>
+          <div style={{ background: audioOnly ? 'rgba(212,133,74,.08)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (audioOnly ? 'rgba(212,133,74,.4)' : 'var(--dim)'), borderRadius: 12, padding: '14px 16px', transition: 'border-color .2s' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                   <span style={{ fontSize: 16 }}>🎙️</span>
-                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: audioOnly ? '#C9A84C' : '#F0E8D4' }}>Audio-Only Mode</span>
+                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: audioOnly ? 'var(--gold)' : 'var(--text)' }}>Audio-Only Mode</span>
                 </div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', lineHeight: 1.5 }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', lineHeight: 1.5 }}>
                   {audioOnly
                     ? 'All cameras off — waveform / avatar indicators only. Saves bandwidth and battery.'
                     : 'Enable to hide all video feeds. Great for podcast-style streams or low-bandwidth sessions.'}
@@ -936,7 +936,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               </div>
               <button
                 onClick={toggleAudioOnly}
-                style={{ flexShrink: 0, width: 52, height: 28, borderRadius: 14, background: audioOnly ? '#C9A84C' : '#3D3020', border: '2px solid ' + (audioOnly ? '#C9A84C' : '#3D3020'), position: 'relative', cursor: 'pointer', transition: 'background .2s' }}>
+                style={{ flexShrink: 0, width: 52, height: 28, borderRadius: 14, background: audioOnly ? 'var(--gold)' : 'var(--dim)', border: '2px solid ' + (audioOnly ? 'var(--gold)' : 'var(--dim)'), position: 'relative', cursor: 'pointer', transition: 'background .2s' }}>
                 <div style={{ position: 'absolute', top: 3, left: audioOnly ? 26 : 3, width: 18, height: 18, borderRadius: '50%', background: '#fff', transition: 'left .2s' }} />
               </button>
             </div>
@@ -944,7 +944,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(212,133,74,.2)', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {['🎵 Chill stream', '🎙️ Talk show', '📻 Radio vibe', '🎧 DJ session'].map(function(tag) {
                   return (
-                    <span key={tag} style={{ background: 'rgba(212,133,74,.12)', border: '1px solid rgba(212,133,74,.25)', borderRadius: 999, padding: '2px 8px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 9, color: '#C9A84C' }}>
+                    <span key={tag} style={{ background: 'rgba(212,133,74,.12)', border: '1px solid rgba(212,133,74,.25)', borderRadius: 999, padding: '2px 8px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold)' }}>
                       {tag}
                     </span>
                   );
@@ -954,14 +954,14 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           </div>
 
           {/* Private Room Toggle */}
-          <div style={{ background: privateRoom ? 'rgba(201,168,76,.06)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (privateRoom ? 'rgba(201,168,76,.4)' : '#3D3020'), borderRadius: 12, padding: '14px 16px' }}>
+          <div style={{ background: privateRoom ? 'rgba(var(--gold-rgb),.06)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (privateRoom ? 'rgba(var(--gold-rgb),.4)' : 'var(--dim)'), borderRadius: 12, padding: '14px 16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                   <span style={{ fontSize: 16 }}>{privateRoom ? '🔒' : '🔓'}</span>
-                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: privateRoom ? '#C9A84C' : '#F0E8D4' }}>Private Room</span>
+                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: privateRoom ? 'var(--gold)' : 'var(--text)' }}>Private Room</span>
                 </div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', lineHeight: 1.5 }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', lineHeight: 1.5 }}>
                   {privateRoom
                     ? 'Invite-only access. New viewers need a direct link or your approval to join.'
                     : 'Currently public — anyone can discover and join your stream. Lock for invite-only.'}
@@ -969,15 +969,15 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               </div>
               <button
                 onClick={togglePrivateRoom}
-                style={{ flexShrink: 0, width: 52, height: 28, borderRadius: 14, background: privateRoom ? '#C9A84C' : '#3D3020', border: '2px solid ' + (privateRoom ? '#C9A84C' : '#3D3020'), position: 'relative', cursor: 'pointer', transition: 'background .2s' }}>
+                style={{ flexShrink: 0, width: 52, height: 28, borderRadius: 14, background: privateRoom ? 'var(--gold)' : 'var(--dim)', border: '2px solid ' + (privateRoom ? 'var(--gold)' : 'var(--dim)'), position: 'relative', cursor: 'pointer', transition: 'background .2s' }}>
                 <div style={{ position: 'absolute', top: 3, left: privateRoom ? 26 : 3, width: 18, height: 18, borderRadius: '50%', background: '#fff', transition: 'left .2s' }} />
               </button>
             </div>
             {privateRoom && (
-              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(201,168,76,.2)' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', marginBottom: 6 }}>INVITE LINK</div>
+              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(var(--gold-rgb),.2)' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', marginBottom: 6 }}>INVITE LINK</div>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', background: 'rgba(14,12,9,.8)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 6, padding: '7px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 6, padding: '7px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {'https://seewhylive.online/join/' + (roomId || 'live') + '?private=1'}
                   </div>
                   <button
@@ -986,7 +986,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                       if (navigator.clipboard) { navigator.clipboard.writeText(link).catch(function() {}); }
                       if (addToast) addToast('Invite link copied', 'success');
                     }}
-                    style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 6, padding: '6px 12px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
+                    style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 6, padding: '6px 12px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
                     📋 COPY
                   </button>
                 </div>
@@ -995,14 +995,14 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           </div>
 
           {/* Paywall Toggle */}
-          <div style={{ background: paywallOn ? 'rgba(201,168,76,.06)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (paywallOn ? 'rgba(201,168,76,.4)' : '#3D3020'), borderRadius: 12, padding: '14px 16px' }}>
+          <div style={{ background: paywallOn ? 'rgba(var(--gold-rgb),.06)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (paywallOn ? 'rgba(var(--gold-rgb),.4)' : 'var(--dim)'), borderRadius: 12, padding: '14px 16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                   <span style={{ fontSize: 16 }}>💰</span>
-                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: paywallOn ? '#C9A84C' : '#F0E8D4' }}>Paid Entry (Paywall)</span>
+                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: paywallOn ? 'var(--gold)' : 'var(--text)' }}>Paid Entry (Paywall)</span>
                 </div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', lineHeight: 1.5 }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', lineHeight: 1.5 }}>
                   {paywallOn
                     ? 'Viewers pay $' + (Math.floor(paywallCents) / 100).toFixed(2) + ' to enter. You keep 90% — platform takes 10%.'
                     : 'Charge a ticket price to enter your room. You set the amount.'}
@@ -1010,21 +1010,21 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               </div>
               <button
                 onClick={togglePaywall}
-                style={{ flexShrink: 0, width: 64, height: 40, borderRadius: 20, background: paywallOn ? '#C9A84C' : '#3D3020', border: '2px solid ' + (paywallOn ? '#C9A84C' : '#3D3020'), position: 'relative', cursor: 'pointer', transition: 'background .2s' }}>
+                style={{ flexShrink: 0, width: 64, height: 40, borderRadius: 20, background: paywallOn ? 'var(--gold)' : 'var(--dim)', border: '2px solid ' + (paywallOn ? 'var(--gold)' : 'var(--dim)'), position: 'relative', cursor: 'pointer', transition: 'background .2s' }}>
                 <div style={{ position: 'absolute', top: 3, left: paywallOn ? 27 : 3, width: 34, height: 34, borderRadius: '50%', background: '#fff', transition: 'left .2s' }} />
               </button>
             </div>
-            <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid ' + (paywallOn ? 'rgba(201,168,76,.2)' : '#1A1510') }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 2, marginBottom: 6 }}>ENTRY PRICE</div>
+            <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid ' + (paywallOn ? 'rgba(var(--gold-rgb),.2)' : 'var(--surf)') }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 6 }}>ENTRY PRICE</div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(14,12,9,.8)', border: '1px solid ' + (paywallOn ? 'rgba(201,168,76,.3)' : '#3D3020'), borderRadius: 8, padding: '0 10px', flex: 1 }}>
-                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: paywallOn ? '#C9A84C' : '#8A7A62', marginRight: 4 }}>$</span>
+                <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid ' + (paywallOn ? 'rgba(var(--gold-rgb),.3)' : 'var(--dim)'), borderRadius: 8, padding: '0 10px', flex: 1 }}>
+                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: paywallOn ? 'var(--gold)' : 'var(--muted)', marginRight: 4 }}>$</span>
                   <input
                     value={paywallInput}
                     onChange={function(e) { setPaywallInput(e.target.value); }}
                     onBlur={savePaywallAmount}
                     onKeyDown={function(e) { if (e.key === 'Enter') { e.target.blur(); } }}
-                    style={{ background: 'none', border: 'none', outline: 'none', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 12, width: '100%', padding: '9px 0' }}
+                    style={{ background: 'none', border: 'none', outline: 'none', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 12, width: '100%', padding: '9px 0' }}
                   />
                 </div>
                 <div style={{ display: 'flex', gap: 4 }}>
@@ -1038,7 +1038,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                           setPaywallInput(amt.toFixed(2));
                           if (paywallOn && socket) socket.emit('room-paywall', { roomId: roomId, enabled: true, amountCents: amt * 100 });
                         }}
-                        style={{ background: active ? 'rgba(201,168,76,.2)' : 'rgba(26,21,16,.6)', border: '1px solid ' + (active ? 'rgba(201,168,76,.4)' : '#3D3020'), borderRadius: 8, padding: '12px 14px', minHeight: 44, color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+                        style={{ background: active ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--surf-rgb),.6)', border: '1px solid ' + (active ? 'rgba(var(--gold-rgb),.4)' : 'var(--dim)'), borderRadius: 8, padding: '12px 14px', minHeight: 44, color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
                         ${amt}
                       </button>
                     );
@@ -1046,9 +1046,9 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                 </div>
               </div>
               {paywallOn && (
-                <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>
-                  <span>You receive: <span style={{ color: '#C9A84C' }}>${(Math.floor(paywallCents * CREATOR) / 100).toFixed(2)}</span></span>
-                  <span>Platform: <span style={{ color: '#8A7A62' }}>${((paywallCents - Math.floor(paywallCents * CREATOR)) / 100).toFixed(2)}</span></span>
+                <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>
+                  <span>You receive: <span style={{ color: 'var(--gold-ink)' }}>${(Math.floor(paywallCents * CREATOR) / 100).toFixed(2)}</span></span>
+                  <span>Platform: <span style={{ color: 'var(--muted)' }}>${((paywallCents - Math.floor(paywallCents * CREATOR)) / 100).toFixed(2)}</span></span>
                 </div>
               )}
             </div>

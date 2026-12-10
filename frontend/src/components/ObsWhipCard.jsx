@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 
 // Host-only: connect OBS (WHIP) and outside players (WHEP) to this room.
 // The ingest key is fetched only when copied and is never rendered.
-var GOLD = '#C9A84C';
-var CARD2 = '#221D15';
-var BORDER = 'rgba(201,168,76,.22)';
-var TEXT = '#F0E8D4';
-var MUTED = '#8A7A62';
+var GOLD = 'var(--gold)';
+var CARD2 = 'var(--card)';
+var BORDER = 'rgba(var(--gold-rgb),.22)';
+var TEXT = 'var(--text)';
+var MUTED = 'var(--muted)';
 var GREEN = '#2ECC71';
 var RED = '#FF1A3C';
 
@@ -61,7 +61,7 @@ export default function ObsWhipCard(props) {
       .catch(function() { addToast('Could not load your key', 'error'); });
   };
 
-  var rowBtn = { minHeight: 36, padding: '0 10px', background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 8, color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 11, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' };
+  var rowBtn = { minHeight: 36, padding: '0 10px', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 8, color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 11, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' };
   var mono = { flex: 1, minWidth: 0, fontFamily: "'DM Mono',monospace", fontSize: 11, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
   var label = { fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: 1 };
 
@@ -69,7 +69,7 @@ export default function ObsWhipCard(props) {
     <div data-testid="obs-whip-card" style={{ borderTop: '1px solid ' + BORDER, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: GOLD, letterSpacing: 1.5 }}>OBS &amp; OUTSIDE PLAYERS</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>OBS &amp; OUTSIDE PLAYERS</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED }}>Publish from OBS (WHIP) · watch from any WebRTC player (WHEP)</div>
         </div>
         {info && (

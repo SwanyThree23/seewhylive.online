@@ -1,17 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-var BG     = '#0E0C09';
-var SURF   = '#1A1510';
-var CARD   = '#241C12';
-var CARD2  = '#2E2318';
-var GOLD   = '#C9A84C';
+var BG     = 'var(--bg)';
+var SURF   = 'var(--surf)';
+var CARD   = 'var(--card)';
+var CARD2  = 'var(--card2)';
+var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
 var AMBER  = '#D4854A';
 var RED    = '#FF1A3C';
-var TEXT   = '#F0E8D4';
-var MUTED  = '#8A7A62';
-var DIM    = '#3D3020';
-var BORDER = 'rgba(201,168,76,.12)';
+var TEXT   = 'var(--text)';
+var MUTED  = 'var(--muted)';
+var DIM    = 'var(--dim)';
+var BORDER = 'rgba(var(--gold-rgb),.12)';
 
 var OCT_CLIP = 'polygon(29% 0%,71% 0%,100% 29%,100% 71%,71% 100%,29% 100%,0% 71%,0% 29%)';
 
@@ -33,8 +33,8 @@ function avatarColor(name) {
 
 var STYLE_TAG = '' +
   '@keyframes stagePulse {' +
-  '  0%,100% { box-shadow: 0 0 0 0 rgba(201,168,76,0); }' +
-  '  50%     { box-shadow: 0 0 0 4px rgba(201,168,76,.45); }' +
+  '  0%,100% { box-shadow: 0 0 0 0 rgba(var(--gold-rgb),0); }' +
+  '  50%     { box-shadow: 0 0 0 4px rgba(var(--gold-rgb),.45); }' +
   '}' +
   '@keyframes handWave {' +
   '  0%,100% { transform: rotate(0deg); }' +
@@ -359,7 +359,7 @@ export default function AudioStageTab(props) {
           fontWeight: 700,
           fontSize: 18,
           color: TEXT,
-          boxShadow: isSpeaking ? ('0 0 0 3px ' + GOLD + ', 0 0 12px rgba(201,168,76,.5)') : ('0 0 0 1px ' + BORDER),
+          boxShadow: isSpeaking ? ('0 0 0 3px ' + GOLD + ', 0 0 12px rgba(var(--gold-rgb),.5)') : ('0 0 0 1px ' + BORDER),
           animation: isSpeaking ? 'stagePulse 1.2s ease infinite' : 'none',
           position: 'relative',
           cursor: isHost && !isMe ? 'pointer' : 'default',
@@ -458,7 +458,7 @@ export default function AudioStageTab(props) {
             fontSize: 13,
             color: TEXT,
             border: '2px solid ' + (lst.handRaised ? GOLD : CARD2),
-            boxShadow: lst.handRaised ? ('0 0 0 2px rgba(201,168,76,.4)') : 'none',
+            boxShadow: lst.handRaised ? ('0 0 0 2px rgba(var(--gold-rgb),.4)') : 'none',
             cursor: isHost ? 'pointer' : 'default'
           }}
             onClick={isHost ? function() { promoteUser(lst.stageId); } : undefined}
@@ -476,7 +476,7 @@ export default function AudioStageTab(props) {
         {isHost && (
           <button
             onClick={function() { promoteUser(lst.stageId); }}
-            style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 4, padding: '1px 6px', color: GOLD, fontSize: 7, fontFamily: "'DM Mono',monospace", cursor: 'pointer', lineHeight: 1.5 }}>
+            style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 4, padding: '1px 6px', color: 'var(--gold-ink)', fontSize: 7, fontFamily: "'DM Mono',monospace", cursor: 'pointer', lineHeight: 1.5 }}>
             UP
           </button>
         )}
@@ -518,7 +518,7 @@ export default function AudioStageTab(props) {
         </div>
         <div style={{ textAlign: 'right' }}>
           {activeSpeaker && (
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: GOLD, letterSpacing: 1, animation: 'micPulse 1.5s ease infinite' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1, animation: 'micPulse 1.5s ease infinite' }}>
               🎙 {activeSpeaker} is speaking
             </div>
           )}
@@ -540,7 +540,7 @@ export default function AudioStageTab(props) {
                 placeholder="Paste YouTube URL..."
                 style={{ flex: 1, background: 'rgba(0,0,0,.4)', border: '1px solid ' + BORDER, borderRadius: 6, padding: '6px 8px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 9, outline: 'none' }}
               />
-              <button onClick={pinYoutube} style={{ background: 'rgba(201,168,76,.2)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 6, padding: '6px 12px', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>PIN</button>
+              <button onClick={pinYoutube} style={{ background: 'rgba(var(--gold-rgb),.2)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, padding: '6px 12px', color: 'var(--gold-ink)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>PIN</button>
               {pinnedYtId && (
                 <button onClick={unpinYoutube} style={{ background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 6, padding: '6px 10px', color: RED, fontFamily: "'DM Mono',monospace", fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>✕</button>
               )}
@@ -575,7 +575,7 @@ export default function AudioStageTab(props) {
             return (
               <div key={stat.label} style={{ flex: 1, background: CARD, borderRadius: 8, border: '1px solid ' + BORDER, padding: '5px 6px', textAlign: 'center', minWidth: 48 }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: MUTED, letterSpacing: 0.8 }}>{stat.label}</div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: GOLD, letterSpacing: 0.5, lineHeight: 1.1 }}>{stat.value}</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 0.5, lineHeight: 1.1 }}>{stat.value}</div>
               </div>
             );
           })}
@@ -654,7 +654,7 @@ export default function AudioStageTab(props) {
                 title={item.label}
                 style={{
                   display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-                  background: item.active ? 'rgba(255,26,60,.12)' : 'rgba(255,255,255,.04)',
+                  background: item.active ? 'rgba(255,26,60,.12)' : 'rgba(var(--ink-rgb),.04)',
                   border: '1px solid ' + (item.active ? 'rgba(255,26,60,.4)' : BORDER),
                   borderRadius: 8, padding: '5px 10px', cursor: 'pointer', flex: 1
                 }}>
@@ -677,7 +677,7 @@ export default function AudioStageTab(props) {
             zIndex: 49, padding: '10px 12px',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: GOLD, letterSpacing: 2 }}>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>
                 SPEAKER QUEUE ({queued.length})
               </span>
               <button onClick={function() { setShowQueue(false); }}
@@ -695,7 +695,7 @@ export default function AudioStageTab(props) {
                 <div key={lst.userId || idx} style={{
                   display: 'flex', alignItems: 'center', gap: 10,
                   padding: '7px 0',
-                  borderBottom: idx < queued.length - 1 ? '1px solid rgba(255,255,255,.04)' : 'none',
+                  borderBottom: idx < queued.length - 1 ? '1px solid rgba(var(--ink-rgb),.04)' : 'none',
                 }}>
                   <div style={{
                     width: 30, height: 30, borderRadius: '50%', background: avatarColor(lst.username),
@@ -713,9 +713,9 @@ export default function AudioStageTab(props) {
                         setShowQueue(false);
                       }}
                       style={{
-                        background: 'rgba(201,168,76,.2)', border: '1px solid rgba(201,168,76,.4)',
+                        background: 'rgba(var(--gold-rgb),.2)', border: '1px solid rgba(var(--gold-rgb),.4)',
                         borderRadius: 6, padding: '4px 10px',
-                        color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 9, fontWeight: 700,
+                        color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 9, fontWeight: 700,
                         cursor: 'pointer', flexShrink: 0, letterSpacing: 0.5,
                       }}
                     >
@@ -737,7 +737,7 @@ export default function AudioStageTab(props) {
           zIndex: 49, padding: '12px 14px',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: GOLD, letterSpacing: 2 }}>AUDIO SETTINGS</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>AUDIO SETTINGS</span>
             <button onClick={function() { setShowSettings(false); }}
               style={{ background: 'transparent', border: 'none', color: MUTED, fontSize: 14, cursor: 'pointer', padding: '0 4px' }}>
               ✕
@@ -756,8 +756,8 @@ export default function AudioStageTab(props) {
                   onClick={function() { item.set(function(v) { return !v; }); }}
                   style={{
                     width: 40, height: 22, borderRadius: 11,
-                    background: item.value ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.08)',
-                    border: '1px solid ' + (item.value ? 'rgba(201,168,76,.7)' : BORDER),
+                    background: item.value ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.08)',
+                    border: '1px solid ' + (item.value ? 'rgba(var(--gold-rgb),.7)' : BORDER),
                     cursor: 'pointer', position: 'relative', flexShrink: 0,
                   }}
                 >
@@ -780,7 +780,7 @@ export default function AudioStageTab(props) {
                 value={selectedMicId}
                 onChange={function(e) { setSelectedMicId(e.target.value); }}
                 style={{
-                  width: '100%', background: 'rgba(14,12,9,.9)', border: '1px solid ' + BORDER,
+                  width: '100%', background: 'rgba(var(--bg-rgb),.9)', border: '1px solid ' + BORDER,
                   borderRadius: 6, padding: '5px 8px', color: TEXT,
                   fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12,
                 }}
@@ -808,7 +808,7 @@ export default function AudioStageTab(props) {
           onClick={toggleMic}
           style={{
             flex: 1,
-            background: myMicOn ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.05)',
+            background: myMicOn ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.05)',
             border: '1px solid ' + (myMicOn ? GOLD : MUTED),
             borderRadius: 8,
             padding: '9px 0',
@@ -830,7 +830,7 @@ export default function AudioStageTab(props) {
             disabled={stageLocked}
             style={{
               flex: 1,
-              background: stageLocked ? 'rgba(255,255,255,.03)' : myHandRaised ? 'rgba(212,133,74,.2)' : 'rgba(255,255,255,.05)',
+              background: stageLocked ? 'rgba(var(--ink-rgb),.03)' : myHandRaised ? 'rgba(212,133,74,.2)' : 'rgba(var(--ink-rgb),.05)',
               border: '1px solid ' + (stageLocked ? 'rgba(138,122,98,.25)' : myHandRaised ? AMBER : MUTED),
               borderRadius: 8,
               padding: '9px 0',

@@ -1,12 +1,12 @@
 'use strict';
 import React, { useState, useEffect } from 'react';
 
-var SURF = '#1A1510';
-var CARD = '#241C12';
-var GOLD = '#C9A84C';
+var SURF = 'var(--surf)';
+var CARD = 'var(--card)';
+var GOLD = 'var(--gold)';
 var BURG = '#800020';
-var TEXT = '#F0E8D4';
-var MUTED = '#8A7A62';
+var TEXT = 'var(--text)';
+var MUTED = 'var(--muted)';
 var fD = "'Bebas Neue',sans-serif";
 var fU = "'Barlow Condensed',sans-serif";
 var fM = "'DM Mono',monospace";
@@ -80,21 +80,21 @@ export default function BlocksTab({ addToast }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 2px' }}>
 
       <div>
-        <div style={{ fontFamily: fD, fontSize: 22, color: GOLD, letterSpacing: 2 }}>BLOCKED USERS</div>
+        <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>BLOCKED USERS</div>
         <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 3, lineHeight: 1.5 }}>
           Blocks apply across all of SeeWhy — rooms, DMs, search, and mentions
         </div>
       </div>
 
       {/* Block by ID */}
-      <div style={{ background: SURF, border: '1px solid rgba(201,168,76,.15)', borderRadius: 12, padding: '12px 14px' }}>
-        <div style={{ fontFamily: fM, fontSize: 8, color: GOLD, letterSpacing: 2, marginBottom: 8 }}>BLOCK A USER</div>
+      <div style={{ background: SURF, border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 12, padding: '12px 14px' }}>
+        <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>BLOCK A USER</div>
         <div style={{ display: 'flex', gap: 8 }}>
           <input
             value={blockId}
             onChange={function(e) { setBlockId(e.target.value.slice(0, 64)); }}
             placeholder="User ID or username"
-            style={{ flex: 1, background: CARD, border: '1px solid rgba(201,168,76,.2)', borderRadius: 8, padding: '7px 10px', color: TEXT, fontFamily: fM, fontSize: 9, outline: 'none' }}
+            style={{ flex: 1, background: CARD, border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '7px 10px', color: TEXT, fontFamily: fM, fontSize: 9, outline: 'none' }}
           />
           <button
             onClick={handleBlock}
@@ -109,21 +109,21 @@ export default function BlocksTab({ addToast }) {
       {loading ? (
         <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, textAlign: 'center', padding: 20 }}>Loading...</div>
       ) : blocks.length === 0 ? (
-        <div style={{ background: SURF, border: '1px dashed rgba(201,168,76,.15)', borderRadius: 12, padding: '24px 16px', textAlign: 'center' }}>
+        <div style={{ background: SURF, border: '1px dashed rgba(var(--gold-rgb),.15)', borderRadius: 12, padding: '24px 16px', textAlign: 'center' }}>
           <div style={{ fontFamily: fM, fontSize: 9, color: MUTED }}>No blocked users</div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {blocks.map(function(b) {
             return (
-              <div key={b.blocked_id} style={{ background: SURF, border: '1px solid rgba(201,168,76,.08)', borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div key={b.blocked_id} style={{ background: SURF, border: '1px solid rgba(var(--gold-rgb),.08)', borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
                   <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: TEXT }}>{b.username || b.blocked_id}</div>
                   <div style={{ fontFamily: fM, fontSize: 7, color: MUTED }}>blocked {fmtDate(b.created_at)}</div>
                 </div>
                 <button
                   onClick={function() { handleUnblock(b.blocked_id); }}
-                  style={{ background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '4px 10px', color: GOLD, fontFamily: fD, fontSize: 11, letterSpacing: 1, cursor: 'pointer' }}>
+                  style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '4px 10px', color: 'var(--gold-ink)', fontFamily: fD, fontSize: 11, letterSpacing: 1, cursor: 'pointer' }}>
                   UNBLOCK
                 </button>
               </div>

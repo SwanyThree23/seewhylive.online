@@ -5,11 +5,11 @@ import { useEffect, useRef, useState } from 'react';
 import panelService from '../../services/panelService';
 import rtcManager from '../../webrtc.js';
 
-var GOLD = '#C9A84C';
-var CREAM = '#F0E8D4';
-var BG = '#111';
-var SURFACE = '#1e1e1e';
-var BORDER = '#2a2a2a';
+var GOLD = 'var(--gold)';
+var CREAM = 'var(--text)';
+var BG = 'var(--bg)';
+var SURFACE = 'var(--surf)';
+var BORDER = 'var(--card2)';
 var RED = '#FF1A3C';
 
 export default function PanelJoinModal({ socket, roomId, onJoined, onCancel }) {
@@ -183,7 +183,7 @@ export default function PanelJoinModal({ socket, roomId, onJoined, onCancel }) {
         {/* Mic level meter */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ color: '#666', fontSize: 11, fontFamily: '"DM Sans", sans-serif', flexShrink: 0 }}>MIC</span>
-          <div style={{ flex: 1, height: 6, background: '#1a1a1a', borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ flex: 1, height: 6, background: 'var(--surf)', borderRadius: 3, overflow: 'hidden' }}>
             <div style={{
               height: '100%', borderRadius: 3,
               width: (micOn ? Math.round(micLevel * 100) : 0) + '%',
@@ -203,7 +203,7 @@ export default function PanelJoinModal({ socket, roomId, onJoined, onCancel }) {
             disabled={camError}
             style={{
               flex: 1, padding: '10px 0', borderRadius: 8, border: '1px solid ' + BORDER,
-              background: camOn && !camError ? '#2a2a2a' : RED + '33',
+              background: camOn && !camError ? 'var(--card2)' : 'color-mix(in srgb,' + RED + ' 20%,transparent)',
               color: camOn && !camError ? CREAM : RED,
               cursor: camError ? 'default' : 'pointer',
               fontFamily: '"DM Sans", sans-serif', fontSize: 13,
@@ -216,7 +216,7 @@ export default function PanelJoinModal({ socket, roomId, onJoined, onCancel }) {
             onClick={toggleMic}
             style={{
               flex: 1, padding: '10px 0', borderRadius: 8, border: '1px solid ' + BORDER,
-              background: micOn ? '#2a2a2a' : RED + '33',
+              background: micOn ? 'var(--card2)' : 'color-mix(in srgb,' + RED + ' 20%,transparent)',
               color: micOn ? CREAM : RED,
               cursor: 'pointer',
               fontFamily: '"DM Sans", sans-serif', fontSize: 13,
@@ -251,7 +251,7 @@ export default function PanelJoinModal({ socket, roomId, onJoined, onCancel }) {
             style={{
               flex: 2, padding: '12px 0', borderRadius: 8, border: 'none',
               background: joining ? '#333' : GOLD,
-              color: joining ? '#888' : '#111',
+              color: joining ? '#888' : 'var(--bg)',
               cursor: joining ? 'default' : 'pointer',
               fontWeight: 700, fontFamily: '"DM Sans", sans-serif', fontSize: 14,
             }}

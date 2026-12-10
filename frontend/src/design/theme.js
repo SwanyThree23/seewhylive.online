@@ -1,18 +1,20 @@
 /* SeeWhy LIVE — design tokens. Single source of truth for the frontend/ app. */
 export var T = {
   /* ── Color ── */
-  bg:      '#0E0C09',
-  surf:    '#1A1510',
-  card:    '#241C12',
-  card2:   '#2E2318',
-  line:    'rgba(201,168,76,.12)',
-  lineHi:  'rgba(201,168,76,.30)',
+  bg:      'var(--bg)',
+  surf:    'var(--surf)',
+  card:    'var(--card)',
+  card2:   'var(--card2)',
+  line:    'rgba(var(--gold-rgb),.16)',
+  lineHi:  'rgba(var(--gold-rgb),.34)',
 
-  gold:    '#C9A84C',
+  gold:    'var(--gold)',
   goldDim: '#7A6428',
-  cream:   '#F0E8D4',
-  muted:   '#8A7A62',
-  dim:     '#3D3020',
+  goldInk: 'var(--gold-ink)',
+  onGold:  'var(--on-gold)',
+  cream:   'var(--text)',
+  muted:   'var(--muted)',
+  dim:     'var(--dim)',
 
   red:     '#FF1A3C',
   burg:    '#800020',

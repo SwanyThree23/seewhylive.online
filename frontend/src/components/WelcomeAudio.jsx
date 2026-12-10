@@ -181,7 +181,7 @@ export default function WelcomeAudio(props) {
   return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 10000,
-      background: 'rgba(14,12,9,.96)',
+      background: 'rgba(var(--bg-rgb),.96)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: '0 16px'
     }}>
@@ -189,8 +189,8 @@ export default function WelcomeAudio(props) {
 
       <div style={{
         width: '100%', maxWidth: 460,
-        background: 'linear-gradient(160deg,#1A1510,#0E0C09)',
-        border: '1px solid rgba(201,168,76,.3)',
+        background: 'linear-gradient(160deg,var(--surf),var(--bg))',
+        border: '1px solid rgba(var(--gold-rgb),.3)',
         borderRadius: 18,
         overflow: 'hidden',
         boxShadow: '0 0 80px rgba(128,0,32,.3), 0 4px 40px rgba(0,0,0,.85)'
@@ -200,19 +200,19 @@ export default function WelcomeAudio(props) {
         <div style={{ background: 'linear-gradient(135deg,#5A0015,#9A0025)', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{
             width: 46, height: 46, borderRadius: '50%',
-            background: 'rgba(255,255,255,.08)', border: '2px solid rgba(201,168,76,.3)',
+            background: 'rgba(var(--ink-rgb),.08)', border: '2px solid rgba(var(--gold-rgb),.3)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0,
             animation: playing ? 'speakerPulse 1.4s ease infinite' : 'none'
           }}>
             {playing ? '🔊' : '🤖'}
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: '#C9A84C', letterSpacing: 3, lineHeight: 1 }}>SEEWHY LIVE</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'rgba(255,255,255,.5)', letterSpacing: 2, marginTop: 2 }}>PLATFORM ORIENTATION · SWANYBOT v33</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 3, lineHeight: 1 }}>SEEWHY LIVE</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'rgba(var(--ink-rgb),.5)', letterSpacing: 2, marginTop: 2 }}>PLATFORM ORIENTATION · SWANYBOT v33</div>
           </div>
           <button
             onClick={handleClose}
-            style={{ background: 'rgba(255,255,255,.1)', border: 'none', borderRadius: 8, width: 30, height: 30, color: 'rgba(255,255,255,.6)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            style={{ background: 'rgba(var(--ink-rgb),.1)', border: 'none', borderRadius: 8, width: 30, height: 30, color: 'rgba(var(--ink-rgb),.6)', cursor: 'pointer', fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             ✕
           </button>
         </div>
@@ -224,10 +224,10 @@ export default function WelcomeAudio(props) {
           {!started && (
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: 50, marginBottom: 10 }}>🎙</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#F0E8D4', letterSpacing: 2, lineHeight: 1, marginBottom: 8 }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--text)', letterSpacing: 2, lineHeight: 1, marginBottom: 8 }}>
                 WELCOME, CREATOR
               </div>
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: '#8A7A62', lineHeight: 1.6, marginBottom: 14 }}>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: 'var(--muted)', lineHeight: 1.6, marginBottom: 14 }}>
                 Let SwanyBot walk you through everything SeeWhy LIVE can do — features, revenue tools, A.I. automation, global reach, and creator-first power.
               </div>
 
@@ -240,11 +240,11 @@ export default function WelcomeAudio(props) {
                   ['🌍', '11 FEATURES', 'Full platform audio tour']
                 ].map(function(item) {
                   return (
-                    <div key={item[1]} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid rgba(201,168,76,.12)', borderRadius: 8, padding: '9px 10px', textAlign: 'left', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                    <div key={item[1]} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.12)', borderRadius: 8, padding: '9px 10px', textAlign: 'left', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                       <span style={{ fontSize: 16, lineHeight: 1, marginTop: 1 }}>{item[0]}</span>
                       <div>
-                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#C9A84C', letterSpacing: 1 }}>{item[1]}</div>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#8A7A62', marginTop: 2 }}>{item[2]}</div>
+                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 1 }}>{item[1]}</div>
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--muted)', marginTop: 2 }}>{item[2]}</div>
                       </div>
                     </div>
                   );
@@ -254,18 +254,18 @@ export default function WelcomeAudio(props) {
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   onClick={handleStart}
-                  style={{ flex: 2, padding: '13px', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 10, color: '#C9A84C', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: 'pointer' }}>
+                  style={{ flex: 2, padding: '13px', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 10, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: 'pointer' }}>
                   {hasAudio ? '▶ PLAY AUDIO TOUR' : '▶ START PLATFORM TOUR'}
                 </button>
                 <button
                   onClick={handleClose}
-                  style={{ flex: 1, padding: '13px', background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, color: '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, letterSpacing: 1, cursor: 'pointer' }}>
+                  style={{ flex: 1, padding: '13px', background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, color: 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, letterSpacing: 1, cursor: 'pointer' }}>
                   SKIP
                 </button>
               </div>
 
               {hasAudio && (
-                <div style={{ marginTop: 8, fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020', letterSpacing: 1 }}>
+                <div style={{ marginTop: 8, fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', letterSpacing: 1 }}>
                   🔊 AUDIO NARRATION VIA BROWSER SPEECH SYNTHESIS
                 </div>
               )}
@@ -278,21 +278,21 @@ export default function WelcomeAudio(props) {
               {/* Active section card */}
               <div style={{
                 background: 'rgba(128,0,32,.07)',
-                border: '1px solid ' + (playing ? 'rgba(201,168,76,.4)' : 'rgba(201,168,76,.2)'),
+                border: '1px solid ' + (playing ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--gold-rgb),.2)'),
                 borderRadius: 12, padding: '14px 16px', minHeight: 105,
-                boxShadow: playing ? '0 0 24px rgba(201,168,76,.06)' : 'none',
+                boxShadow: playing ? '0 0 24px rgba(var(--gold-rgb),.06)' : 'none',
                 transition: 'border-color .3s, box-shadow .3s'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                   <span style={{ fontSize: 22 }}>{current.icon}</span>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2, flex: 1 }}>{current.label}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, flex: 1 }}>{current.label}</div>
                   {playing && (
                     <div style={{ display: 'flex', gap: 2.5, alignItems: 'flex-end', height: 18 }}>
                       {[4, 6, 8, 6, 4].map(function(h, i) {
                         return (
                           <div key={i} style={{
                             width: 2.5, height: h,
-                            background: '#C9A84C', borderRadius: 999,
+                            background: 'var(--gold)', borderRadius: 999,
                             animation: 'waveBar .55s ease-in-out ' + (i * 0.1) + 's infinite alternate',
                             transformOrigin: 'bottom'
                           }} />
@@ -301,7 +301,7 @@ export default function WelcomeAudio(props) {
                     </div>
                   )}
                 </div>
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: '#F0E8D4', lineHeight: 1.55 }}>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: 'var(--text)', lineHeight: 1.55 }}>
                   {current.text}
                 </div>
               </div>
@@ -315,11 +315,11 @@ export default function WelcomeAudio(props) {
                     <div key={i} title={s.label} style={{
                       width: 30, height: 30, borderRadius: 7, fontSize: 13,
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      background: done   ? 'rgba(201,168,76,.08)' :
-                                  active ? 'rgba(201,168,76,.12)' : 'rgba(26,21,16,.6)',
-                      border: '1px solid ' + (done   ? 'rgba(201,168,76,.3)' :
-                                              active ? 'rgba(201,168,76,.45)' : '#3D3020'),
-                      color: done ? '#C9A84C' : '#F0E8D4',
+                      background: done   ? 'rgba(var(--gold-rgb),.08)' :
+                                  active ? 'rgba(var(--gold-rgb),.12)' : 'rgba(var(--surf-rgb),.6)',
+                      border: '1px solid ' + (done   ? 'rgba(var(--gold-rgb),.3)' :
+                                              active ? 'rgba(var(--gold-rgb),.45)' : 'var(--dim)'),
+                      color: done ? 'var(--gold)' : 'var(--text)',
                       transform: active ? 'scale(1.12)' : 'scale(1)',
                       transition: 'all .2s'
                     }}>
@@ -331,12 +331,12 @@ export default function WelcomeAudio(props) {
 
               {/* Progress */}
               <div>
-                <div style={{ height: 5, background: '#1A1510', borderRadius: 999, overflow: 'hidden', marginBottom: 5 }}>
-                  <div style={{ height: '100%', width: progress + '%', background: 'linear-gradient(90deg,#800020,#C9A84C)', borderRadius: 999, transition: 'width .45s ease' }} />
+                <div style={{ height: 5, background: 'var(--surf)', borderRadius: 999, overflow: 'hidden', marginBottom: 5 }}>
+                  <div style={{ height: '100%', width: progress + '%', background: 'linear-gradient(90deg,#800020,var(--gold))', borderRadius: 999, transition: 'width .45s ease' }} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{currentIdx + 1} of {SECTIONS.length}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{progress}%</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{currentIdx + 1} of {SECTIONS.length}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{progress}%</div>
                 </div>
               </div>
 
@@ -345,24 +345,24 @@ export default function WelcomeAudio(props) {
                 <button
                   onClick={handlePrev}
                   disabled={currentIdx === 0}
-                  style={{ flex: 1, padding: '9px 4px', background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 8, color: currentIdx === 0 ? '#3D3020' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: currentIdx === 0 ? 'not-allowed' : 'pointer', letterSpacing: 1 }}>
+                  style={{ flex: 1, padding: '9px 4px', background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, color: currentIdx === 0 ? 'var(--dim)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: currentIdx === 0 ? 'not-allowed' : 'pointer', letterSpacing: 1 }}>
                   ◀ PREV
                 </button>
                 {hasAudio && (
                   <button
                     onClick={handleTogglePause}
-                    style={{ flex: 1, padding: '9px 4px', background: 'rgba(212,133,74,.1)', border: '1px solid rgba(212,133,74,.25)', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
+                    style={{ flex: 1, padding: '9px 4px', background: 'rgba(212,133,74,.1)', border: '1px solid rgba(212,133,74,.25)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
                     {playing ? '⏸ PAUSE' : '▶ RESUME'}
                   </button>
                 )}
                 <button
                   onClick={handleNext}
-                  style={{ flex: 1, padding: '9px 4px', background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.22)', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
+                  style={{ flex: 1, padding: '9px 4px', background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.22)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
                   NEXT ▶
                 </button>
                 <button
                   onClick={handleClose}
-                  style={{ flex: 1, padding: '9px 4px', background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 8, color: '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
+                  style={{ flex: 1, padding: '9px 4px', background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, color: 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
                   ✕ EXIT
                 </button>
               </div>
@@ -373,25 +373,25 @@ export default function WelcomeAudio(props) {
           {completed && (
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: 48, marginBottom: 10 }}>🏆</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 30, color: '#C9A84C', letterSpacing: 3, marginBottom: 8 }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 30, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 8 }}>
                 YOU'RE READY
               </div>
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: '#8A7A62', lineHeight: 1.6, marginBottom: 16 }}>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: 'var(--muted)', lineHeight: 1.6, marginBottom: 16 }}>
                 SeeWhy LIVE is yours. Go live, grow your audience, earn your ninety percent, and build what's next.
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 16 }}>
                 {[['90%', 'YOUR CUT'], ['11', 'FEATURES'], ['∞', 'POTENTIAL']].map(function(stat) {
                   return (
-                    <div key={stat[0]} style={{ background: 'rgba(26,21,16,.7)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 8, padding: '8px 6px', textAlign: 'center' }}>
-                      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: '#C9A84C', lineHeight: 1 }}>{stat[0]}</div>
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#8A7A62', letterSpacing: 1, marginTop: 2 }}>{stat[1]}</div>
+                    <div key={stat[0]} style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 8, padding: '8px 6px', textAlign: 'center' }}>
+                      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--gold-ink)', lineHeight: 1 }}>{stat[0]}</div>
+                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--muted)', letterSpacing: 1, marginTop: 2 }}>{stat[1]}</div>
                     </div>
                   );
                 })}
               </div>
               <button
                 onClick={handleClose}
-                style={{ width: '100%', padding: '14px', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 10, color: '#C9A84C', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 3, cursor: 'pointer' }}>
+                style={{ width: '100%', padding: '14px', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 10, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 3, cursor: 'pointer' }}>
                 LET'S GO LIVE 🔴
               </button>
             </div>
@@ -400,9 +400,9 @@ export default function WelcomeAudio(props) {
         </div>
 
         {/* Footer */}
-        <div style={{ borderTop: '1px solid rgba(255,255,255,.04)', padding: '7px 18px', display: 'flex', justifyContent: 'space-between' }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020', letterSpacing: 1 }}>POWERED BY SWANYBOT</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020', letterSpacing: 1 }}>SWANYTHREE ENTTECH · v33</div>
+        <div style={{ borderTop: '1px solid rgba(var(--ink-rgb),.04)', padding: '7px 18px', display: 'flex', justifyContent: 'space-between' }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', letterSpacing: 1 }}>POWERED BY SWANYBOT</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', letterSpacing: 1 }}>SWANYTHREE ENTTECH · v33</div>
         </div>
 
       </div>

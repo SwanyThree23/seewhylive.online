@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 
-var GOLD_H  = '#E8C46A';
+var GOLD_H  = 'var(--gold-hi)';
 var BURG    = '#800020';
 var BURG_H  = '#C01838';
-var TEAL_H  = '#C9A84C';
-var MUTED   = '#6B5F82';
-var TEXT    = '#EDE8F4';
-var BG1     = '#0E0C09';
-var FAINT   = '#1C1530';
-var BORDER  = 'rgba(255,255,255,.07)';
-var GLASS   = 'rgba(13,10,20,.75)';
+var TEAL_H  = 'var(--gold)';
+var MUTED   = 'var(--muted)';
+var TEXT    = 'var(--text)';
+var BG1     = 'var(--bg)';
+var FAINT   = 'var(--surf)';
+var BORDER  = 'rgba(var(--ink-rgb),.07)';
+var GLASS   = 'rgba(var(--bg-rgb),.75)';
 var fD      = "'Bebas Neue',sans-serif";
 var fU      = "'Barlow Condensed',sans-serif";
 var fM      = "'DM Mono',monospace";
@@ -103,7 +103,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
         id: 'live-' + (data.from || '') + '-' + data.ts,
         from: data.from,
         flag: '🌐',
-        color: TEAL_H,
+        color: 'var(--gold-ink)',
         type: data.type || 'LIVE COLLAB',
         msg: data.message || '',
         time: ts,
@@ -281,10 +281,10 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
               return (
                 <div
                   key={req.id}
-                  style={{ background: FAINT, border: '1px solid ' + (isPending ? req.color + '44' : 'rgba(201,168,76,.2)'), borderRadius: 12, overflow: 'hidden' }}>
+                  style={{ background: FAINT, border: '1px solid ' + (isPending ? 'color-mix(in srgb,' + req.color + ' 27%,transparent)' : 'rgba(var(--gold-rgb),.2)'), borderRadius: 12, overflow: 'hidden' }}>
 
                   {/* Top accent bar */}
-                  <div style={{ height: 3, background: 'linear-gradient(90deg,' + req.color + ',' + req.color + '44)' }} />
+                  <div style={{ height: 3, background: 'linear-gradient(90deg,' + req.color + ',' + 'color-mix(in srgb,' + req.color + ' 27%,transparent))' }} />
 
                   <div style={{ padding: '14px 16px' }}>
                     {/* From row */}
@@ -300,7 +300,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                     </div>
 
                     {/* Message */}
-                    <div style={{ fontFamily: fM, fontSize: 10, color: TEXT, background: 'rgba(255,255,255,.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '9px 12px', marginBottom: 10, lineHeight: 1.5 }}>
+                    <div style={{ fontFamily: fM, fontSize: 10, color: TEXT, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '9px 12px', marginBottom: 10, lineHeight: 1.5 }}>
                       "{req.msg}"
                     </div>
 
@@ -317,19 +317,19 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button
                           onClick={function() { acceptRequest(req.id); }}
-                          style={{ flex: 1, background: 'linear-gradient(135deg,rgba(201,168,76,.18),rgba(201,168,76,.08))', border: '1px solid rgba(201,168,76,.4)', borderRadius: 8, padding: '9px 0', color: TEAL_H, fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
+                          style={{ flex: 1, background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.18),rgba(var(--gold-rgb),.08))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, padding: '9px 0', color: 'var(--gold-ink)', fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
                           ✓ ACCEPT
                         </button>
                         <button
                           onClick={function() { handleDecline(req.id); }}
-                          style={{ flex: 1, background: 'rgba(255,255,255,.04)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '9px 0', color: MUTED, fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
+                          style={{ flex: 1, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '9px 0', color: MUTED, fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
                           ✕ DECLINE
                         </button>
                       </div>
                     ) : (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 8, padding: '9px 14px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, padding: '9px 14px' }}>
                         <div style={{ width: 7, height: 7, borderRadius: '50%', background: TEAL_H, boxShadow: '0 0 6px ' + TEAL_H }} />
-                        <span style={{ fontFamily: fU, fontWeight: 700, fontSize: 12, color: TEAL_H, letterSpacing: 1 }}>
+                        <span style={{ fontFamily: fU, fontWeight: 700, fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 1 }}>
                           COLLAB ACTIVE — {req.split} SPLIT
                         </span>
                       </div>
@@ -355,7 +355,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                     <button
                       key={t}
                       onClick={function() { setInviteType(t); }}
-                      style={{ background: isActive ? 'rgba(232,196,106,.14)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (isActive ? 'rgba(232,196,106,.5)' : BORDER), borderRadius: 7, padding: '6px 12px', color: isActive ? GOLD_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+                      style={{ background: isActive ? 'rgba(232,196,106,.14)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (isActive ? 'rgba(232,196,106,.5)' : BORDER), borderRadius: 7, padding: '6px 12px', color: isActive ? GOLD_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
                       {t}
                     </button>
                   );
@@ -370,7 +370,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                     <button
                       key={s}
                       onClick={function() { setInviteSplit(s); }}
-                      style={{ background: isActive ? 'rgba(201,168,76,.12)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (isActive ? 'rgba(201,168,76,.4)' : BORDER), borderRadius: 7, padding: '6px 12px', color: isActive ? TEAL_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+                      style={{ background: isActive ? 'rgba(var(--gold-rgb),.12)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (isActive ? 'rgba(var(--gold-rgb),.4)' : BORDER), borderRadius: 7, padding: '6px 12px', color: isActive ? TEAL_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
                       {s}
                     </button>
                   );
@@ -383,7 +383,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                 onChange={function(e) { setInviteMsg(e.target.value); }}
                 placeholder="Write a short message to the creator..."
                 rows={3}
-                style={{ width: '100%', background: 'rgba(255,255,255,.04)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '10px 12px', color: TEXT, fontFamily: fM, fontSize: 11, resize: 'none', outline: 'none', boxSizing: 'border-box', lineHeight: 1.5 }}
+                style={{ width: '100%', background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '10px 12px', color: TEXT, fontFamily: fM, fontSize: 11, resize: 'none', outline: 'none', boxSizing: 'border-box', lineHeight: 1.5 }}
               />
             </div>
 
@@ -399,11 +399,11 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                   onChange={function(e) { setInviteTarget(e.target.value); }}
                   onKeyDown={function(e) { if (e.key === 'Enter') sendInvite(null); }}
                   placeholder="@username"
-                  style={{ flex: 1, background: 'rgba(255,255,255,.04)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '9px 12px', color: TEXT, fontFamily: fM, fontSize: 11, outline: 'none' }}
+                  style={{ flex: 1, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '9px 12px', color: TEXT, fontFamily: fM, fontSize: 11, outline: 'none' }}
                 />
                 <button
                   onClick={function() { sendInvite(null); }}
-                  style={{ background: (inviteTarget.trim() && inviteMsg) ? 'linear-gradient(135deg,' + BURG + ',' + BURG_H + ')' : 'rgba(255,255,255,.04)', border: '1px solid ' + ((inviteTarget.trim() && inviteMsg) ? BURG_H + '88' : BORDER), borderRadius: 8, padding: '9px 16px', color: (inviteTarget.trim() && inviteMsg) ? GOLD_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 12, cursor: (inviteTarget.trim() && inviteMsg) ? 'pointer' : 'default', letterSpacing: 1, flexShrink: 0 }}>
+                  style={{ background: (inviteTarget.trim() && inviteMsg) ? 'linear-gradient(135deg,' + BURG + ',' + BURG_H + ')' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + ((inviteTarget.trim() && inviteMsg) ? 'color-mix(in srgb,' + BURG_H + ' 53%,transparent)' : BORDER), borderRadius: 8, padding: '9px 16px', color: (inviteTarget.trim() && inviteMsg) ? GOLD_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 12, cursor: (inviteTarget.trim() && inviteMsg) ? 'pointer' : 'default', letterSpacing: 1, flexShrink: 0 }}>
                   SEND
                 </button>
               </div>
@@ -415,7 +415,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
               value={creatorQuery}
               onChange={function(e) { setCreatorQuery(e.target.value); }}
               placeholder="Search creators by name..."
-              style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,.04)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '8px 12px', color: TEXT, fontFamily: fM, fontSize: 11, outline: 'none', marginBottom: 10 }}
+              style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '8px 12px', color: TEXT, fontFamily: fM, fontSize: 11, outline: 'none', marginBottom: 10 }}
             />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {suggestedCreators.length === 0 && (
@@ -437,7 +437,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                     </div>
                     <button
                       onClick={function() { sendInvite(creator); }}
-                      style={{ background: inviteMsg ? 'linear-gradient(135deg,' + BURG + ',' + BURG_H + ')' : 'rgba(255,255,255,.05)', border: '1px solid ' + (inviteMsg ? BURG_H + '88' : BORDER), borderRadius: 8, padding: '8px 14px', color: inviteMsg ? GOLD_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: inviteMsg ? 'pointer' : 'default', letterSpacing: 1, flexShrink: 0 }}>
+                      style={{ background: inviteMsg ? 'linear-gradient(135deg,' + BURG + ',' + BURG_H + ')' : 'rgba(var(--ink-rgb),.05)', border: '1px solid ' + (inviteMsg ? 'color-mix(in srgb,' + BURG_H + ' 53%,transparent)' : BORDER), borderRadius: 8, padding: '8px 14px', color: inviteMsg ? GOLD_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: inviteMsg ? 'pointer' : 'default', letterSpacing: 1, flexShrink: 0 }}>
                       INVITE
                     </button>
                   </div>
@@ -463,9 +463,9 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
               return (
                 <div
                   key={req.id}
-                  style={{ background: FAINT, border: '1px solid rgba(201,168,76,.2)', borderRadius: 12, overflow: 'hidden' }}>
+                  style={{ background: FAINT, border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 12, overflow: 'hidden' }}>
 
-                  <div style={{ height: 3, background: 'linear-gradient(90deg,' + TEAL_H + ',rgba(201,168,76,.2))' }} />
+                  <div style={{ height: 3, background: 'linear-gradient(90deg,' + TEAL_H + ',rgba(var(--gold-rgb),.2))' }} />
 
                   <div style={{ padding: '14px 16px' }}>
                     {/* Header row */}
@@ -477,9 +477,9 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                         <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 14, color: TEXT }}>{req.from}</div>
                         <div style={{ fontFamily: fM, fontSize: 8, color: req.color, letterSpacing: 1 }}>{req.type}</div>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 999, padding: '3px 10px', flexShrink: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 999, padding: '3px 10px', flexShrink: 0 }}>
                         <div style={{ width: 6, height: 6, borderRadius: '50%', background: TEAL_H, boxShadow: '0 0 6px ' + TEAL_H }} />
-                        <span style={{ fontFamily: fU, fontWeight: 700, fontSize: 9, color: TEAL_H, letterSpacing: 1 }}>ACTIVE</span>
+                        <span style={{ fontFamily: fU, fontWeight: 700, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>ACTIVE</span>
                       </div>
                     </div>
 
@@ -492,7 +492,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                     </div>
 
                     {/* Message */}
-                    <div style={{ fontFamily: fM, fontSize: 10, color: TEXT, background: 'rgba(255,255,255,.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '9px 12px', marginBottom: 12, lineHeight: 1.5 }}>
+                    <div style={{ fontFamily: fM, fontSize: 10, color: TEXT, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '9px 12px', marginBottom: 12, lineHeight: 1.5 }}>
                       "{req.msg}"
                     </div>
 
@@ -509,12 +509,12 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                           }
                           addToast('📡 Stream link copied & shared to collab!', 'success');
                         }}
-                        style={{ flex: 1, background: 'linear-gradient(135deg,rgba(201,168,76,.16),rgba(201,168,76,.07))', border: '1px solid rgba(201,168,76,.35)', borderRadius: 8, padding: '9px 0', color: TEAL_H, fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
+                        style={{ flex: 1, background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.16),rgba(var(--gold-rgb),.07))', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 8, padding: '9px 0', color: 'var(--gold-ink)', fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
                         📡 SHARE STREAM
                       </button>
                       <button
                         onClick={function() { declineRequest(req.id); addToast('👋 Collab ended', 'info'); }}
-                        style={{ flex: 1, background: 'rgba(255,255,255,.04)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '9px 0', color: MUTED, fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
+                        style={{ flex: 1, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '9px 0', color: MUTED, fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
                         ✕ END COLLAB
                       </button>
                     </div>
@@ -522,7 +522,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                     {/* Mini chat panel */}
                     <div
                       ref={function(el) { chatBoxRefs.current[req.id] = el; }}
-                      style={{ maxHeight: 120, overflowY: 'auto', background: 'rgba(14,12,9,.7)', border: '1px solid rgba(201,168,76,.12)', borderRadius: 8, padding: 8, marginBottom: 8 }}>
+                      style={{ maxHeight: 120, overflowY: 'auto', background: 'rgba(var(--bg-rgb),.7)', border: '1px solid rgba(var(--gold-rgb),.12)', borderRadius: 8, padding: 8, marginBottom: 8 }}>
                       {msgs.length === 0 && (
                         <div style={{ fontFamily: fM, fontSize: 9, color: MUTED, textAlign: 'center', padding: '8px 0' }}>
                           No messages yet — say hi!
@@ -557,11 +557,11 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                           if (e.key === 'Enter') { sendChat(req.id, req.from); }
                         }}
                         placeholder={'Message ' + req.from + '…'}
-                        style={{ flex: 1, background: 'rgba(255,255,255,.05)', border: '1px solid rgba(201,168,76,.18)', borderRadius: 7, padding: '7px 10px', color: TEXT, fontFamily: fM, fontSize: 10, outline: 'none' }}
+                        style={{ flex: 1, background: 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 7, padding: '7px 10px', color: TEXT, fontFamily: fM, fontSize: 10, outline: 'none' }}
                       />
                       <button
                         onClick={function() { sendChat(req.id, req.from); }}
-                        style={{ background: 'linear-gradient(135deg,rgba(201,168,76,.22),rgba(201,168,76,.10))', border: '1px solid rgba(201,168,76,.4)', borderRadius: 7, padding: '7px 13px', color: TEAL_H, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
+                        style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.22),rgba(var(--gold-rgb),.10))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 7, padding: '7px 13px', color: 'var(--gold-ink)', fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                         SEND
                       </button>
                     </div>

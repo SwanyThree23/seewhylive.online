@@ -5,10 +5,10 @@
 import { useState } from 'react';
 import panelService from '../../services/panelService';
 
-var GOLD = '#C9A84C';
-var CREAM = '#F0E8D4';
-var SURFACE = '#1a1a1a';
-var BORDER = '#2a2a2a';
+var GOLD = 'var(--gold)';
+var CREAM = 'var(--text)';
+var SURFACE = 'var(--surf)';
+var BORDER = 'var(--card2)';
 var RED = '#FF1A3C';
 
 export default function PanelPrivacySettings({ roomId, addToast }) {
@@ -76,7 +76,7 @@ export default function PanelPrivacySettings({ roomId, addToast }) {
                   style={{
                     flex: 1, padding: '8px 0', borderRadius: 6,
                     border: '1px solid ' + (isPrivate === opt.value ? GOLD : BORDER),
-                    background: isPrivate === opt.value ? GOLD + '22' : 'transparent',
+                    background: isPrivate === opt.value ? 'color-mix(in srgb,'+GOLD+' 13%,transparent)' : 'transparent',
                     color: isPrivate === opt.value ? GOLD : '#888',
                     fontSize: 11, fontFamily: '"DM Sans", sans-serif', cursor: 'pointer',
                   }}
@@ -104,7 +104,7 @@ export default function PanelPrivacySettings({ roomId, addToast }) {
                     style={{
                       width: '100%', textAlign: 'left', padding: '8px 10px', marginBottom: 4,
                       borderRadius: 6, border: '1px solid ' + (gatingMode === opt.value ? GOLD : BORDER),
-                      background: gatingMode === opt.value ? GOLD + '15' : 'transparent',
+                      background: gatingMode === opt.value ? 'color-mix(in srgb,'+GOLD+' 8%,transparent)' : 'transparent',
                       cursor: 'pointer',
                     }}
                   >
@@ -124,9 +124,9 @@ export default function PanelPrivacySettings({ roomId, addToast }) {
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
                 <div style={{
-                  flex: 1, background: '#111', border: '1px solid ' + GOLD + '44',
+                  flex: 1, background: 'var(--bg)', border: '1px solid ' + 'color-mix(in srgb,'+GOLD+' 27%,transparent)',
                   borderRadius: 6, padding: '8px 12px', fontFamily: 'monospace',
-                  fontSize: 16, color: GOLD, letterSpacing: 3, textAlign: 'center',
+                  fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 3, textAlign: 'center',
                 }}>
                   {inviteCode}
                 </div>
@@ -150,7 +150,7 @@ export default function PanelPrivacySettings({ roomId, addToast }) {
             disabled={saving}
             style={{
               width: '100%', background: saving ? '#333' : GOLD,
-              color: saving ? '#888' : '#111', border: 'none',
+              color: saving ? '#888' : 'var(--bg)', border: 'none',
               borderRadius: 6, padding: '10px 0', fontSize: 12, fontWeight: 700,
               fontFamily: '"DM Sans", sans-serif', cursor: saving ? 'default' : 'pointer',
             }}

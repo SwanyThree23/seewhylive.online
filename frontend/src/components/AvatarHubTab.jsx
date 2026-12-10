@@ -13,24 +13,24 @@ var AVATAR_ITEMS = [
 ];
 
 var RARITY_COLORS = {
-  common:    '#8A7A62',
-  rare:      '#C9A84C',
-  epic:      '#C9A84C',
-  legendary: '#C9A84C',
+  common:    'var(--muted)',
+  rare:      'var(--gold)',
+  epic:      'var(--gold)',
+  legendary: 'var(--gold)',
   mythic:    '#FF1A3C',
 };
 
 var FRAMES = [
-  { id: 'f1', name: 'Gold Classic',  style: '3px solid #C9A84C', price: 50,  owned: false },
+  { id: 'f1', name: 'Gold Classic',  style: '3px solid var(--gold)', price: 50,  owned: false },
   { id: 'f2', name: 'Blood Ring',    style: '3px solid #C01838', price: 75,  owned: false },
-  { id: 'f3', name: 'Teal Pulse',    style: '3px solid #C9A84C', price: 100, owned: false },
+  { id: 'f3', name: 'Teal Pulse',    style: '3px solid var(--gold)', price: 100, owned: false },
   { id: 'f4', name: 'Mythic Flame',  style: '4px solid #FF1A3C', price: 200, owned: false },
 ];
 
 var FRAME_ACCENT_COLORS = {
-  f1: '#C9A84C',
+  f1: 'var(--gold)',
   f2: '#C01838',
-  f3: '#C9A84C',
+  f3: 'var(--gold)',
   f4: '#FF1A3C',
 };
 
@@ -144,15 +144,15 @@ export default function AvatarHubTab({ addToast, isLive }) {
   });
 
   var liveShadow = isLive
-    ? '0 0 ' + (8 + Math.floor(livePulse / 10)) + 'px rgba(201,168,76,' + (0.4 + livePulse / 250).toFixed(2) + ')'
+    ? '0 0 ' + (8 + Math.floor(livePulse / 10)) + 'px rgba(var(--gold-rgb),' + (0.4 + livePulse / 250).toFixed(2) + ')'
     : 'none';
 
   return (
     <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: 430 }}>
-      <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 10, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
         {equipped && (
           <div style={{ position: 'relative', width: 56, height: 56, flexShrink: 0 }}>
-            <div style={{ width: 56, height: 56, borderRadius: 12, background: 'radial-gradient(ellipse,rgba(201,168,76,.25),rgba(128,0,32,.15))', border: activeFrame ? activeFrame.style : '2px solid #C9A84C55', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, boxShadow: liveShadow }}>
+            <div style={{ width: 56, height: 56, borderRadius: 12, background: 'radial-gradient(ellipse,rgba(var(--gold-rgb),.25),rgba(128,0,32,.15))', border: activeFrame ? activeFrame.style : '2px solid color-mix(in srgb,var(--gold) 33%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, boxShadow: liveShadow }}>
               {equipped.emoji}
             </div>
             {isLive && (
@@ -161,46 +161,46 @@ export default function AvatarHubTab({ addToast, isLive }) {
           </div>
         )}
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#C9A84C', letterSpacing: 2 }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>
             {equipped ? equipped.name : 'NO AVATAR'}
           </div>
           {equipped && (
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: RARITY_COLORS[equipped.rarity] || '#8A7A62', textTransform: 'uppercase', letterSpacing: 1 }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: RARITY_COLORS[equipped.rarity] || 'var(--muted)', textTransform: 'uppercase', letterSpacing: 1 }}>
               {equipped.rarity} · equipped
             </div>
           )}
           {activeFrame && (
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: FRAME_ACCENT_COLORS[activeFrame.id] || '#8A7A62', textTransform: 'uppercase', letterSpacing: 1, marginTop: 2 }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: FRAME_ACCENT_COLORS[activeFrame.id] || 'var(--muted)', textTransform: 'uppercase', letterSpacing: 1, marginTop: 2 }}>
               {activeFrame.name} frame
             </div>
           )}
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: '#C9A84C' }}>{gemBal}</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>💎 GEMS</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)' }}>{gemBal}</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>💎 GEMS</div>
           {isLive && (
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#C9A84C', marginTop: 2, letterSpacing: 0.5 }}>+1/30s ▲</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--gold-ink)', marginTop: 2, letterSpacing: 0.5 }}>+1/30s ▲</div>
           )}
         </div>
       </div>
 
       {!dailyClaimed && (
-        <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <div>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#C9A84C' }}>🎁 DAILY BONUS · +50 💎 GEMS</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginTop: 2 }}>Claim once per day</div>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--gold-ink)' }}>🎁 DAILY BONUS · +50 💎 GEMS</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 2 }}>Claim once per day</div>
           </div>
           <button
             onClick={function() { claimDailyBonus(); }}
-            style={{ background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, padding: '7px 18px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+            style={{ background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, padding: '7px 18px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
             CLAIM
           </button>
         </div>
       )}
 
       {isLive && liveViewerAvatars.length > 0 && (
-        <div style={{ background: 'rgba(201,168,76,.07)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', letterSpacing: 2, flexShrink: 0 }}>WATCHING LIVE</div>
+        <div style={{ background: 'rgba(var(--gold-rgb),.07)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 2, flexShrink: 0 }}>WATCHING LIVE</div>
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             {liveViewerAvatars.map(function(v) {
               return (
@@ -216,12 +216,12 @@ export default function AvatarHubTab({ addToast, isLive }) {
       <div style={{ display: 'flex', gap: 4, overflowX: 'auto', paddingBottom: 2 }}>
         {filters.map(function(f) {
           var active = filter === f;
-          var color = f === 'all' || f === 'owned' ? '#C9A84C' : (RARITY_COLORS[f] || '#8A7A62');
+          var color = f === 'all' || f === 'owned' ? 'var(--gold)' : (RARITY_COLORS[f] || 'var(--muted)');
           return (
             <button
               key={f}
               onClick={function() { setFilter(f); }}
-              style={{ background: active ? color + '22' : 'rgba(26,21,16,.7)', border: '1px solid ' + (active ? color + '66' : '#3D3020'), borderRadius: 999, padding: '3px 10px', color: active ? color : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', flexShrink: 0, textTransform: 'uppercase', letterSpacing: 1 }}>
+              style={{ background: active ? 'color-mix(in srgb,' + color + ' 13%,transparent)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (active ? 'color-mix(in srgb,' + color + ' 40%,transparent)' : 'var(--dim)'), borderRadius: 999, padding: '3px 10px', color: active ? color : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', flexShrink: 0, textTransform: 'uppercase', letterSpacing: 1 }}>
               {f}
             </button>
           );
@@ -230,33 +230,33 @@ export default function AvatarHubTab({ addToast, isLive }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 8 }}>
         {visible.map(function(a) {
-          var rc = RARITY_COLORS[a.rarity] || '#8A7A62';
+          var rc = RARITY_COLORS[a.rarity] || 'var(--muted)';
           var cardShadow = (a.equipped && isLive) ? liveShadow : 'none';
           return (
             <div
               key={a.id}
-              style={{ background: a.equipped ? 'rgba(201,168,76,.1)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (a.equipped ? '#C9A84C55' : a.owned ? rc + '33' : '#3D3020'), borderRadius: 10, padding: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, position: 'relative', boxShadow: cardShadow }}>
+              style={{ background: a.equipped ? 'rgba(var(--gold-rgb),.1)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (a.equipped ? 'color-mix(in srgb,var(--gold) 33%,transparent)' : a.owned ? 'color-mix(in srgb,' + rc + ' 20%,transparent)' : 'var(--dim)'), borderRadius: 10, padding: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, position: 'relative', boxShadow: cardShadow }}>
               {a.equipped && (
-                <div style={{ position: 'absolute', top: 7, right: 7, background: '#C9A84C', borderRadius: 3, padding: '1px 5px', fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#07050A', letterSpacing: 1 }}>ON</div>
+                <div style={{ position: 'absolute', top: 7, right: 7, background: 'var(--gold)', borderRadius: 3, padding: '1px 5px', fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--on-gold)', letterSpacing: 1 }}>ON</div>
               )}
               {a.equipped && isLive && (
                 <div style={{ position: 'absolute', top: 7, left: 7, background: '#FF1A3C', borderRadius: 3, padding: '1px 5px', fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#fff', letterSpacing: 1 }}>🔴 LIVE</div>
               )}
               <div style={{ fontSize: 34, filter: a.owned ? 'none' : 'grayscale(80%) opacity(0.5)' }}>{a.emoji}</div>
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: a.owned ? '#F0E8D4' : '#8A7A62', textAlign: 'center' }}>{a.name}</div>
-              <div style={{ background: rc + '18', border: '1px solid ' + rc + '44', borderRadius: 999, padding: '1px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: rc, textTransform: 'uppercase', letterSpacing: 1 }}>{a.rarity}</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', textAlign: 'center' }}>{a.desc}</div>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: a.owned ? 'var(--text)' : 'var(--muted)', textAlign: 'center' }}>{a.name}</div>
+              <div style={{ background: 'color-mix(in srgb,' + rc + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + rc + ' 27%,transparent)', borderRadius: 999, padding: '1px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: rc, textTransform: 'uppercase', letterSpacing: 1 }}>{a.rarity}</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', textAlign: 'center' }}>{a.desc}</div>
               {a.owned ? (
                 <button
                   onClick={function() { if (!a.equipped) equip(a.id); }}
                   disabled={a.equipped}
-                  style={{ width: '100%', padding: '6px 0', background: a.equipped ? 'rgba(201,168,76,.1)' : 'rgba(201,168,76,.12)', border: '1px solid ' + (a.equipped ? '#C9A84C44' : 'rgba(201,168,76,.35)'), borderRadius: 6, color: a.equipped ? '#C9A84C' : '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: a.equipped ? 'not-allowed' : 'pointer' }}>
+                  style={{ width: '100%', padding: '6px 0', background: a.equipped ? 'rgba(var(--gold-rgb),.1)' : 'rgba(var(--gold-rgb),.12)', border: '1px solid ' + (a.equipped ? 'color-mix(in srgb,var(--gold) 27%,transparent)' : 'rgba(var(--gold-rgb),.35)'), borderRadius: 6, color: a.equipped ? 'var(--gold)' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: a.equipped ? 'not-allowed' : 'pointer' }}>
                   {a.equipped ? '✓ EQUIPPED' : 'EQUIP'}
                 </button>
               ) : (
                 <button
                   onClick={function() { purchase(a); }}
-                  style={{ width: '100%', padding: '6px 0', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 6, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
+                  style={{ width: '100%', padding: '6px 0', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 6, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
                   💎{a.price} BUY
                 </button>
               )}
@@ -265,19 +265,19 @@ export default function AvatarHubTab({ addToast, isLive }) {
         })}
       </div>
 
-      <div style={{ background: 'rgba(26,21,16,.6)', border: '1px solid #3D3020', borderRadius: 10, padding: '12px' }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: '#C9A84C', letterSpacing: 3, marginBottom: 8 }}>AVATAR FRAMES</div>
+      <div style={{ background: 'rgba(var(--surf-rgb),.6)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px' }}>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 8 }}>AVATAR FRAMES</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {frames.map(function(f) {
-            var accentColor = FRAME_ACCENT_COLORS[f.id] || '#8A7A62';
+            var accentColor = FRAME_ACCENT_COLORS[f.id] || 'var(--muted)';
             var isEquipped = equippedFrame === f.id;
             return (
-              <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: isEquipped ? accentColor + '12' : 'rgba(14,12,9,.5)', border: '1px solid ' + (isEquipped ? accentColor + '44' : '#3D3020'), borderRadius: 8, padding: '8px 10px' }}>
-                <div style={{ width: 28, height: 28, borderRadius: 6, border: f.style, background: 'rgba(26,21,16,.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 14 }}>
+              <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: isEquipped ? 'color-mix(in srgb,' + accentColor + ' 7%,transparent)' : 'rgba(var(--bg-rgb),.5)', border: '1px solid ' + (isEquipped ? 'color-mix(in srgb,' + accentColor + ' 27%,transparent)' : 'var(--dim)'), borderRadius: 8, padding: '8px 10px' }}>
+                <div style={{ width: 28, height: 28, borderRadius: 6, border: f.style, background: 'rgba(var(--surf-rgb),.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 14 }}>
                   {equipped ? equipped.emoji : '?'}
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: isEquipped ? accentColor : '#F0E8D4' }}>{f.name}</div>
+                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: isEquipped ? accentColor : 'var(--text)' }}>{f.name}</div>
                   {isEquipped && (
                     <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: accentColor, letterSpacing: 1 }}>EQUIPPED</div>
                   )}
@@ -286,13 +286,13 @@ export default function AvatarHubTab({ addToast, isLive }) {
                   <button
                     onClick={function() { if (!isEquipped) equipFrame(f.id); }}
                     disabled={isEquipped}
-                    style={{ padding: '4px 10px', background: isEquipped ? accentColor + '20' : 'rgba(201,168,76,.12)', border: '1px solid ' + (isEquipped ? accentColor + '44' : 'rgba(201,168,76,.35)'), borderRadius: 6, color: isEquipped ? accentColor : '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: isEquipped ? 'not-allowed' : 'pointer' }}>
+                    style={{ padding: '4px 10px', background: isEquipped ? 'color-mix(in srgb,' + accentColor + ' 13%,transparent)' : 'rgba(var(--gold-rgb),.12)', border: '1px solid ' + (isEquipped ? 'color-mix(in srgb,' + accentColor + ' 27%,transparent)' : 'rgba(var(--gold-rgb),.35)'), borderRadius: 6, color: isEquipped ? accentColor : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: isEquipped ? 'not-allowed' : 'pointer' }}>
                     {isEquipped ? '✓ ON' : 'EQUIP'}
                   </button>
                 ) : (
                   <button
                     onClick={function() { purchaseFrame(f); }}
-                    style={{ padding: '4px 10px', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 6, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                    style={{ padding: '4px 10px', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 6, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', whiteSpace: 'nowrap' }}>
                     💎{f.price} BUY
                   </button>
                 )}
@@ -302,21 +302,21 @@ export default function AvatarHubTab({ addToast, isLive }) {
         </div>
       </div>
 
-      <div style={{ background: 'rgba(26,21,16,.6)', border: '1px solid #3D3020', borderRadius: 10, padding: '12px' }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: '#C9A84C', letterSpacing: 3, marginBottom: 8 }}>ACHIEVEMENT BADGES</div>
+      <div style={{ background: 'rgba(var(--surf-rgb),.6)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px' }}>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 8 }}>ACHIEVEMENT BADGES</div>
         <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
           {BADGES.map(function(b) {
             var pct = (b.progress !== null && b.total) ? Math.floor((b.progress / b.total) * 100) : 0;
             return (
-              <div key={b.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0, background: b.unlocked ? 'rgba(201,168,76,.1)' : 'rgba(14,12,9,.6)', border: '1px solid ' + (b.unlocked ? 'rgba(201,168,76,.35)' : '#3D3020'), borderRadius: 8, padding: '8px 10px', minWidth: 72 }}>
+              <div key={b.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0, background: b.unlocked ? 'rgba(var(--gold-rgb),.1)' : 'rgba(var(--bg-rgb),.6)', border: '1px solid ' + (b.unlocked ? 'rgba(var(--gold-rgb),.35)' : 'var(--dim)'), borderRadius: 8, padding: '8px 10px', minWidth: 72 }}>
                 <span style={{ fontSize: 20, filter: b.unlocked ? 'none' : 'grayscale(100%) opacity(0.4)' }}>{b.icon}</span>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: b.unlocked ? '#C9A84C' : '#8A7A62', textAlign: 'center', lineHeight: 1.3, textTransform: 'uppercase', letterSpacing: 0.5 }}>{b.label}</span>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: b.unlocked ? 'var(--gold)' : 'var(--muted)', textAlign: 'center', lineHeight: 1.3, textTransform: 'uppercase', letterSpacing: 0.5 }}>{b.label}</span>
                 {!b.unlocked && b.progress !== null && (
                   <div style={{ width: '100%' }}>
-                    <div style={{ height: 3, background: '#3D3020', borderRadius: 2, overflow: 'hidden', width: '100%' }}>
-                      <div style={{ width: pct + '%', height: '100%', background: 'linear-gradient(90deg,#C9A84C,#C9A84C)', borderRadius: 2 }} />
+                    <div style={{ height: 3, background: 'var(--dim)', borderRadius: 2, overflow: 'hidden', width: '100%' }}>
+                      <div style={{ width: pct + '%', height: '100%', background: 'linear-gradient(90deg,var(--gold),var(--gold))', borderRadius: 2 }} />
                     </div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 5.5, color: '#C9A84C', textAlign: 'center', marginTop: 2 }}>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 5.5, color: 'var(--gold-ink)', textAlign: 'center', marginTop: 2 }}>
                       {b.progress}/{b.total} {b.how}
                     </div>
                   </div>

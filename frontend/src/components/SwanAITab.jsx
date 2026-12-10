@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 // ─── Palette ──────────────────────────────────────────────────────────────────
-var BG    = '#0E0C09';
-var SURF  = '#0E0C09';
-var CARD  = '#1A1510';
-var CARD2 = '#241C12';
-var GOLD  = '#C9A84C';
+var BG    = 'var(--bg)';
+var SURF  = 'var(--bg)';
+var CARD  = 'var(--surf)';
+var CARD2 = 'var(--card)';
+var GOLD  = 'var(--gold)';
 var BURG  = '#800020';
-var TEAL  = '#C9A84C';
+var TEAL  = 'var(--gold)';
 var RED   = '#FF1A3C';
-var TEXT  = '#F0E8D4';
-var MUTED = '#8A7A62';
-var DIM   = '#2E2318';
-var BORD  = 'rgba(255,255,255,.06)';
+var TEXT  = 'var(--text)';
+var MUTED = 'var(--muted)';
+var DIM   = 'var(--card2)';
+var BORD  = 'rgba(var(--ink-rgb),.06)';
 var ORG   = '#D4854A';
 
 var ANIM = [
@@ -247,12 +247,12 @@ export default function SwanAITab(props) {
             </div>
           )}
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: TEAL, lineHeight: 1 }}>{(viewerCount || 0).toLocaleString()}</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', lineHeight: 1 }}>{(viewerCount || 0).toLocaleString()}</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>VIEWERS</div>
           </div>
           {sessionEarningsCents > 0 && (
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: GOLD, lineHeight: 1 }}>{fmtEarnings(sessionEarningsCents)}</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', lineHeight: 1 }}>{fmtEarnings(sessionEarningsCents)}</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>EARNED</div>
             </div>
           )}
@@ -301,7 +301,7 @@ export default function SwanAITab(props) {
             {/* Chat log */}
             <div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 6 }}>DIRECTOR CHAT</div>
-              <div ref={chatRef} style={{ background: 'rgba(14,12,9,.8)', border: '1px solid rgba(255,107,53,.12)', borderRadius: 12, padding: '10px', height: 260, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 7, scrollbarWidth: 'none' }}>
+              <div ref={chatRef} style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(255,107,53,.12)', borderRadius: 12, padding: '10px', height: 260, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 7, scrollbarWidth: 'none' }}>
                 {msgs.map(function(m, i) {
                   var isUser = m.role === 'user';
                   return (
@@ -311,16 +311,16 @@ export default function SwanAITab(props) {
                           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: ORG, letterSpacing: 1, marginBottom: 2 }}>🎯 SWANAI · {m.time}</div>
                         )}
                         <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: TEXT, lineHeight: 1.45 }}>{m.text}</div>
-                        {isUser && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(255,255,255,.3)', marginTop: 2, textAlign: 'right' }}>{m.time}</div>}
+                        {isUser && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(var(--ink-rgb),.3)', marginTop: 2, textAlign: 'right' }}>{m.time}</div>}
                       </div>
                       {!isUser && m.pinnable && (
                         <div style={{ display: 'flex', gap: 5, marginTop: 3 }}>
                           <button onClick={function() { pinCard(m.text); }}
-                            style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 5, padding: '2px 7px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 6.5, cursor: 'pointer' }}>
+                            style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 5, padding: '2px 7px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 6.5, cursor: 'pointer' }}>
                             📌 PIN
                           </button>
                           <button onClick={function() { sendToRoom(m.text, i); }}
-                            style={{ background: sendingToRoom === i ? 'rgba(201,168,76,.18)' : 'rgba(201,168,76,.07)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 5, padding: '2px 7px', color: TEAL, fontFamily: "'DM Mono',monospace", fontSize: 6.5, cursor: 'pointer', transition: 'background .2s' }}>
+                            style={{ background: sendingToRoom === i ? 'rgba(var(--gold-rgb),.18)' : 'rgba(var(--gold-rgb),.07)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 5, padding: '2px 7px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 6.5, cursor: 'pointer', transition: 'background .2s' }}>
                             {sendingToRoom === i ? '✓ SENT' : '📡 ROOM'}
                           </button>
                         </div>
@@ -344,7 +344,7 @@ export default function SwanAITab(props) {
                 placeholder="Brief the Director…"
                 style={{ flex: 1, background: CARD2, border: '1px solid ' + DIM, borderRadius: 9, padding: '9px 12px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none' }} />
               <button onClick={send} disabled={loading || !input.trim()}
-                style={{ background: 'linear-gradient(135deg,' + ORG + ',#FF8C5A)', border: 'none', borderRadius: 9, padding: '9px 16px', color: '#07050A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: loading || !input.trim() ? 'not-allowed' : 'pointer', opacity: loading || !input.trim() ? .5 : 1, flexShrink: 0 }}>
+                style={{ background: 'linear-gradient(135deg,' + ORG + ',#FF8C5A)', border: 'none', borderRadius: 9, padding: '9px 16px', color: 'var(--bg)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: loading || !input.trim() ? 'not-allowed' : 'pointer', opacity: loading || !input.trim() ? .5 : 1, flexShrink: 0 }}>
                 DIRECT
               </button>
             </div>
@@ -395,7 +395,7 @@ export default function SwanAITab(props) {
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: ORG, letterSpacing: 1 }}>YOUR SHOW PLAN</div>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button onClick={function() { pinCard('RUNDOWN:\n' + rundown); }}
-                      style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 6, padding: '3px 8px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>
+                      style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 6, padding: '3px 8px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>
                       📌 PIN
                     </button>
                     <button onClick={generateRundown}
@@ -438,15 +438,15 @@ export default function SwanAITab(props) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {cueCards.map(function(card) {
                   return (
-                    <div key={card.id} style={{ background: CARD, border: '1px solid rgba(201,168,76,.2)', borderRadius: 12, padding: '12px 14px', animation: 'cardPop .25s ease', position: 'relative' }}>
+                    <div key={card.id} style={{ background: CARD, border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 12, padding: '12px 14px', animation: 'cardPop .25s ease', position: 'relative' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: GOLD, letterSpacing: 1 }}>📌 CUE · {card.ts}</div>
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--gold-ink)', letterSpacing: 1 }}>📌 CUE · {card.ts}</div>
                         <div style={{ display: 'flex', gap: 5 }}>
                           <button onClick={function() {
                             navigator.clipboard && navigator.clipboard.writeText(card.text).then(function() {
                               if (addToast) addToast('Copied!', 'success');
                             });
-                          }} style={{ background: 'rgba(255,255,255,.05)', border: 'none', borderRadius: 5, padding: '2px 6px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>COPY</button>
+                          }} style={{ background: 'rgba(var(--ink-rgb),.05)', border: 'none', borderRadius: 5, padding: '2px 6px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>COPY</button>
                           <button onClick={function() { removeCard(card.id); }}
                             style={{ background: 'none', border: 'none', color: MUTED, fontSize: 13, cursor: 'pointer', lineHeight: 1 }}>✕</button>
                         </div>
@@ -473,7 +473,7 @@ export default function SwanAITab(props) {
                   navigator.clipboard && navigator.clipboard.writeText(notes).then(function() {
                     if (addToast) addToast('Notes copied!', 'success');
                   });
-                }} style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 8, padding: '5px 10px', color: TEAL, fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer' }}>
+                }} style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '5px 10px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer' }}>
                   📋 COPY
                 </button>
               )}
@@ -492,7 +492,7 @@ export default function SwanAITab(props) {
               <button onClick={function() {
                 if (!notes.trim()) { if (addToast) addToast('Nothing to pin', 'error'); return; }
                 pinCard('NOTES:\n' + notes);
-              }} style={{ flex: 1, background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 8, padding: '9px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
+              }} style={{ flex: 1, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, padding: '9px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
                 📌 PIN NOTES AS CUE CARD
               </button>
             </div>

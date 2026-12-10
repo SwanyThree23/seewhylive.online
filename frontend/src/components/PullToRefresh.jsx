@@ -42,8 +42,8 @@ export default function PullToRefresh({ onRefresh, children }) {
       onTouchEnd={onTouchEnd}
     >
       {pullY > 10 && (
-        <div style={{ position: 'absolute', top: indicatorTop, left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(26,21,16,.95)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 20, padding: '6px 16px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C', letterSpacing: 1, pointerEvents: 'none', zIndex: 50, whiteSpace: 'nowrap', transition: 'top .1s ease' }}>
-          <div style={{ width: 12, height: 12, border: '1.5px solid rgba(201,168,76,.3)', borderTopColor: ready ? '#C9A84C' : 'rgba(201,168,76,.3)', borderRadius: '50%', animation: ready ? 'ptrSpin .7s linear infinite' : 'none', transform: ready ? 'none' : 'rotate(' + Math.floor(pullY * 3) + 'deg)' }} />
+        <div style={{ position: 'absolute', top: indicatorTop, left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(var(--surf-rgb),.95)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 20, padding: '6px 16px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold)', letterSpacing: 1, pointerEvents: 'none', zIndex: 50, whiteSpace: 'nowrap', transition: 'top .1s ease' }}>
+          <div style={{ width: 12, height: 12, border: '1.5px solid rgba(var(--gold-rgb),.3)', borderTopColor: ready ? 'var(--gold)' : 'rgba(var(--gold-rgb),.3)', borderRadius: '50%', animation: ready ? 'ptrSpin .7s linear infinite' : 'none', transform: ready ? 'none' : 'rotate(' + Math.floor(pullY * 3) + 'deg)' }} />
           {ready ? 'RELEASE TO REFRESH' : 'PULL TO REFRESH'}
         </div>
       )}

@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 
-var BG    = '#0E0C09';
-var SURF  = '#1A1510';
-var CARD  = '#241C12';
-var GOLD  = '#C9A84C';
-var TEXT  = '#F0E8D4';
-var MUTED = '#8A7A62';
-var BORDER = 'rgba(201,168,76,.12)';
+var BG    = 'var(--bg)';
+var SURF  = 'var(--surf)';
+var CARD  = 'var(--card)';
+var GOLD  = 'var(--gold)';
+var TEXT  = 'var(--text)';
+var MUTED = 'var(--muted)';
+var BORDER = 'rgba(var(--gold-rgb),.12)';
 var GREEN = '#22c55e';
 var RED   = '#FF1A3C';
 var AMBER = '#f59e0b';
@@ -68,7 +68,7 @@ export default function PlatformHealthTab({ socket, addToast }) {
     <div style={{ background: BG, minHeight: '100%', padding: 16 }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: GOLD, letterSpacing: 2, marginBottom: 4 }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 4 }}>
             PLATFORM HEALTH
           </div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1.5 }}>
@@ -81,7 +81,7 @@ export default function PlatformHealthTab({ socket, addToast }) {
           style={{
             background: 'transparent', border: '1px solid ' + GOLD,
             borderRadius: 8, padding: '6px 14px',
-            color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 9,
+            color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 9,
             cursor: checking ? 'not-allowed' : 'pointer',
             opacity: checking ? 0.6 : 1, letterSpacing: 1,
           }}

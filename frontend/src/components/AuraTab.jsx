@@ -19,9 +19,9 @@ var INITIAL_MSG = { role: 'aura', text: '🤖 AURA ONLINE — SeeWhy LIVE v33 su
 
 var AURA_MODES = [
   { id: 'hype',  label: 'HYPE',  emoji: '🔥', desc: 'MAX energy. CAPS. Stadium vibes.', color: '#C0392B' },
-  { id: 'sassy', label: 'SASSY', emoji: '💅', desc: 'Sharp & witty with light shade.',  color: '#C9A84C' },
-  { id: 'calm',  label: 'CALM',  emoji: '🧊', desc: 'Analytical. Data-driven.',          color: '#C9A84C' },
-  { id: 'kind',  label: 'KIND',  emoji: '💛', desc: 'Warm. Inclusive. Community-first.', color: '#C9A84C' },
+  { id: 'sassy', label: 'SASSY', emoji: '💅', desc: 'Sharp & witty with light shade.',  color: 'var(--gold-ink)' },
+  { id: 'calm',  label: 'CALM',  emoji: '🧊', desc: 'Analytical. Data-driven.',          color: 'var(--gold-ink)' },
+  { id: 'kind',  label: 'KIND',  emoji: '💛', desc: 'Warm. Inclusive. Community-first.', color: 'var(--gold-ink)' },
 ];
 
 function _authHeaders(extra) {
@@ -210,7 +210,7 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#C0392B' }}>
             &#x26A0; AURA AI requires Pro or Studio tier
           </div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 4 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>
             Upgrade in Settings to unlock AI-powered co-hosting
           </div>
         </div>
@@ -225,17 +225,17 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
               key={mode.id}
               onClick={function() { selectMode(mode); }}
               style={{
-                background: isActive ? (mode.color + '22') : 'rgba(26,21,16,.5)',
-                border: isActive ? ('1px solid ' + mode.color) : '1px solid rgba(255,255,255,.07)',
+                background: isActive ? ('color-mix(in srgb,' + mode.color + ' 13%,transparent)') : 'rgba(var(--surf-rgb),.5)',
+                border: isActive ? ('1px solid ' + mode.color) : '1px solid rgba(var(--ink-rgb),.07)',
                 borderRadius: 8,
                 padding: '8px 10px',
                 cursor: 'pointer',
                 textAlign: 'left'
               }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: isActive ? mode.color : '#F0E8D4', letterSpacing: 1.5, marginBottom: 2 }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: isActive ? mode.color : 'var(--text)', letterSpacing: 1.5, marginBottom: 2 }}>
                 {mode.emoji + ' ' + mode.label}
               </div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', lineHeight: 1.3 }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', lineHeight: 1.3 }}>
                 {mode.desc}
               </div>
             </button>
@@ -245,7 +245,7 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
 
       {/* TRIGGER BUTTONS */}
       <div>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2, marginBottom: 6 }}>TRIGGER EVENTS</div>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 6 }}>TRIGGER EVENTS</div>
         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 10 }}>
           {TRIGGERS.map(function(trigger) {
             var isFiring = triggerLoading === trigger.type;
@@ -259,7 +259,7 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
                   border: '1px solid rgba(139,92,246,.3)',
                   borderRadius: 6,
                   padding: '4px 8px',
-                  color: '#C9A84C',
+                  color: 'var(--gold-ink)',
                   fontFamily: "'DM Mono',monospace",
                   fontSize: 8,
                   cursor: isFiring ? 'not-allowed' : 'pointer',
@@ -272,7 +272,7 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
         </div>
 
         {/* USAGE COUNTER */}
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: usageCount >= 18 ? '#C0392B' : '#8A7A62', marginBottom: 6 }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: usageCount >= 18 ? '#C0392B' : 'var(--muted)', marginBottom: 6 }}>
           {'AURA CALLS THIS HOUR: ' + usageCount + ' / 60'}
         </div>
       </div>
@@ -286,10 +286,10 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#7B5DA6', letterSpacing: 1, marginBottom: 3 }}>
                   {msg.mode.toUpperCase()}
                 </div>
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: '#F0E8D4', lineHeight: 1.4 }}>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--text)', lineHeight: 1.4 }}>
                   {msg.text}
                 </div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginTop: 3 }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 3 }}>
                   {msg.ts}
                 </div>
               </div>
@@ -299,29 +299,29 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
       )}
 
       <div style={{ background: 'rgba(128,0,32,.1)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 10, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'radial-gradient(circle,rgba(201,168,76,.35),rgba(128,0,32,.15))', border: '2px solid rgba(128,0,32,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>🤖</div>
+        <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'radial-gradient(circle,rgba(var(--gold-rgb),.35),rgba(128,0,32,.15))', border: '2px solid rgba(128,0,32,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>🤖</div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#C9A84C', letterSpacing: 2 }}>AURA AI CO-HOST</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62' }}>claude-sonnet-4 · v33 · Washington Classic</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>AURA AI CO-HOST</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>claude-sonnet-4 · v33 · Washington Classic</div>
         </div>
         <button
           onClick={function() { setAutoHype(function(v) { return !v; }); }}
-          style={{ background: autoHype && isLive ? 'rgba(201,168,76,.25)' : 'rgba(128,0,32,.08)', border: '1px solid ' + (autoHype && isLive ? 'rgba(201,168,76,.6)' : 'rgba(128,0,32,.25)'), borderRadius: 6, padding: '4px 9px', color: autoHype && isLive ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
+          style={{ background: autoHype && isLive ? 'rgba(var(--gold-rgb),.25)' : 'rgba(128,0,32,.08)', border: '1px solid ' + (autoHype && isLive ? 'rgba(var(--gold-rgb),.6)' : 'rgba(128,0,32,.25)'), borderRadius: 6, padding: '4px 9px', color: autoHype && isLive ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
           {autoHype ? 'AUTO ON' : 'AUTO'}
         </button>
         {loading && (
           <div style={{ display: 'flex', gap: 3 }}>
             {[0, 1, 2].map(function(i) {
-              return <div key={i} style={{ width: 5, height: 5, borderRadius: '50%', background: '#C9A84C', animation: 'pulse 1.2s ease infinite', animationDelay: i * 0.3 + 's' }} />;
+              return <div key={i} style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--gold)', animation: 'pulse 1.2s ease infinite', animationDelay: i * 0.3 + 's' }} />;
             })}
           </div>
         )}
       </div>
 
       {autoHype && isLive && (
-        <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#C9A84C', animation: 'pulse 1.2s ease infinite' }} />
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 1 }}>AUTO-HYPE ACTIVE · fires every 45s</span>
+        <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 10px', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)', animation: 'pulse 1.2s ease infinite' }} />
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1 }}>AUTO-HYPE ACTIVE · fires every 45s</span>
         </div>
       )}
 
@@ -332,7 +332,7 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
               key={qp.label}
               onClick={function() { callAura(qp.prompt, null); }}
               disabled={loading}
-              style={{ background: 'rgba(128,0,32,.12)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 6, padding: '5px 11px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.5 : 1 }}>
+              style={{ background: 'rgba(128,0,32,.12)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 6, padding: '5px 11px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.5 : 1 }}>
               {qp.label}
             </button>
           );
@@ -341,20 +341,20 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1 }}>CHAT LOG</span>
-          <div style={{ background: 'rgba(128,0,32,.18)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 10, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C' }}>
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1 }}>CHAT LOG</span>
+          <div style={{ background: 'rgba(128,0,32,.18)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 10, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold)' }}>
             {msgs.length}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 5 }}>
           <button
             onClick={function() { setPromptOpen(function(v) { return !v; }); }}
-            style={{ background: promptOpen ? 'rgba(128,0,32,.2)' : 'rgba(128,0,32,.07)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 5, padding: '3px 8px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
+            style={{ background: promptOpen ? 'rgba(128,0,32,.2)' : 'rgba(128,0,32,.07)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 5, padding: '3px 8px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
             &#x270F; PROMPT
           </button>
           <button
             onClick={copyHistory}
-            style={{ background: 'rgba(201,168,76,.07)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 5, padding: '3px 8px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
+            style={{ background: 'rgba(var(--gold-rgb),.07)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 5, padding: '3px 8px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
             &#x1F4CB; COPY
           </button>
           <button
@@ -366,23 +366,23 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
       </div>
 
       {promptOpen && (
-        <div style={{ background: 'rgba(15,12,20,.9)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 8, padding: '10px' }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#C9A84C', letterSpacing: 1, marginBottom: 6 }}>SYSTEM PROMPT</div>
+        <div style={{ background: 'rgba(var(--bg-rgb),.9)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 8, padding: '10px' }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 6 }}>SYSTEM PROMPT</div>
           <textarea
             value={customPrompt}
             onChange={function(e) { setCustomPrompt(e.target.value); }}
             rows={4}
-            style={{ width: '100%', background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 6, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 9, resize: 'none', boxSizing: 'border-box', lineHeight: 1.5 }}
+            style={{ width: '100%', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, resize: 'none', boxSizing: 'border-box', lineHeight: 1.5 }}
           />
           <button
             onClick={function() { setPromptOpen(false); }}
-            style={{ marginTop: 6, background: 'rgba(128,0,32,.2)', border: '1px solid rgba(128,0,32,.4)', borderRadius: 5, padding: '4px 12px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
+            style={{ marginTop: 6, background: 'rgba(128,0,32,.2)', border: '1px solid rgba(128,0,32,.4)', borderRadius: 5, padding: '4px 12px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
             SAVE &amp; CLOSE
           </button>
         </div>
       )}
 
-      <div ref={chatRef} style={{ background: 'rgba(15,12,20,.8)', border: '1px solid rgba(128,0,32,.2)', borderRadius: 10, padding: '10px', height: 260, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div ref={chatRef} style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(128,0,32,.2)', borderRadius: 10, padding: '10px', height: 260, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {msgs.map(function(m, i) {
           var isTrigger = m.role === 'trigger';
           var isUser = m.role === 'user';
@@ -394,7 +394,7 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
                   ? 'rgba(139,92,246,.12)'
                   : (isUser
                     ? 'linear-gradient(135deg,#800020,#C01838)'
-                    : 'linear-gradient(135deg,rgba(128,0,32,.18),rgba(201,168,76,.08))'),
+                    : 'linear-gradient(135deg,rgba(128,0,32,.18),rgba(var(--gold-rgb),.08))'),
                 border: '1px solid ' + (isTrigger
                   ? 'rgba(139,92,246,.3)'
                   : (isUser ? 'rgba(192,24,56,.5)' : 'rgba(128,0,32,.4)')),
@@ -405,12 +405,12 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#7B5DA6', letterSpacing: 1, marginBottom: 2 }}>⚡ AURA TRIGGER</div>
                 )}
                 {m.role === 'aura' && (
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', letterSpacing: 1, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 5 }}>
                     {'🤖 AURA · ' + activeModeObj.emoji + ' ' + activeModeObj.label}
-                    {m.auto && <span style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 3, padding: '0px 4px', color: '#C9A84C', fontSize: 6, letterSpacing: 0.5 }}>AUTO</span>}
+                    {m.auto && <span style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 3, padding: '0px 4px', color: 'var(--gold)', fontSize: 6, letterSpacing: 0.5 }}>AUTO</span>}
                   </div>
                 )}
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: '#F0E8D4', lineHeight: 1.4 }}>{m.text}</div>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--text)', lineHeight: 1.4 }}>{m.text}</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#483D60', marginTop: 3, textAlign: isUser ? 'right' : 'left' }}>{m.time}</div>
               </div>
             </div>
@@ -431,12 +431,12 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
           onChange={function(e) { setInput(e.target.value); }}
           onKeyDown={function(e) { if (e.key === 'Enter') send(); }}
           placeholder="Ask AURA anything..."
-          style={{ flex: 1, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 12px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12 }}
+          style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12 }}
         />
         <button
           onClick={send}
           disabled={loading || !input.trim()}
-          style={{ background: 'rgba(128,0,32,.2)', border: '1px solid rgba(128,0,32,.4)', borderRadius: 8, padding: '8px 16px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: loading || !input.trim() ? 'not-allowed' : 'pointer', opacity: loading || !input.trim() ? 0.5 : 1 }}>
+          style={{ background: 'rgba(128,0,32,.2)', border: '1px solid rgba(128,0,32,.4)', borderRadius: 8, padding: '8px 16px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: loading || !input.trim() ? 'not-allowed' : 'pointer', opacity: loading || !input.trim() ? 0.5 : 1 }}>
           ASK
         </button>
       </div>

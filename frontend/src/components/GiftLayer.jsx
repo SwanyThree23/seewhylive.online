@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 
-var GOLD = '#C9A84C';
+var GOLD = 'var(--gold)';
 var TEAL = '#D4854A';
 
 var ANIM =
@@ -73,12 +73,12 @@ export default function GiftLayer(props) {
         <div style={{
           position: 'absolute', top: '18%', left: '50%',
           transform: 'translateX(-50%)',
-          background: 'rgba(14,12,9,.96)',
+          background: 'rgba(var(--bg-rgb),.96)',
           border: '1.5px solid ' + (combo >= 5 ? GOLD : TEAL),
           borderRadius: 999, padding: '7px 22px',
           display: 'flex', alignItems: 'center', gap: 10,
           animation: 'comboPop .35s ease',
-          boxShadow: combo >= 5 ? '0 0 24px rgba(201,168,76,.35)' : '0 0 14px rgba(201,168,76,.25)',
+          boxShadow: combo >= 5 ? '0 0 24px rgba(var(--gold-rgb),.35)' : '0 0 14px rgba(var(--gold-rgb),.25)',
           whiteSpace: 'nowrap',
         }}>
           <span style={{ fontSize: 20 }}>{combo >= 10 ? '🔥' : combo >= 5 ? '💎' : '⚡'}</span>
@@ -90,7 +90,7 @@ export default function GiftLayer(props) {
       )}
 
       {showerActive && combo >= 5 && (
-        <div style={{ position: 'absolute', top: '7%', left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,rgba(128,0,32,.95),rgba(36,28,18,.9))', border: '2px solid #C9A84C', borderRadius: 999, padding: '9px 26px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 26, letterSpacing: 4, color: '#C9A84C', animation: 'showerBurst .35s ease', boxShadow: '0 0 36px rgba(201,168,76,.45)', whiteSpace: 'nowrap', zIndex: 802, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', top: '7%', left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,rgba(128,0,32,.95),rgba(var(--surf-rgb),.9))', border: '2px solid var(--gold)', borderRadius: 999, padding: '9px 26px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 26, letterSpacing: 4, color: 'var(--gold)', animation: 'showerBurst .35s ease', boxShadow: '0 0 36px rgba(var(--gold-rgb),.45)', whiteSpace: 'nowrap', zIndex: 802, pointerEvents: 'none' }}>
           {combo >= 10 ? '🎲 DOMINO RAIN! 🎲' : '🔥 GIFT SHOWER! 🔥'}
         </div>
       )}
@@ -106,10 +106,10 @@ export default function GiftLayer(props) {
         var valueCents  = Math.floor(g.value_cents || g.valueCents || 0);
         var isLegendary = valueCents >= 500;
         var isLarge     = valueCents >= 100;
-        var borderColor = isLegendary ? 'rgba(201,168,76,.85)' : isLarge ? 'rgba(201,168,76,.65)' : 'rgba(255,255,255,.14)';
-        var glowColor   = isLegendary ? 'rgba(201,168,76,.3)'  : isLarge ? 'rgba(201,168,76,.18)' : 'transparent';
+        var borderColor = isLegendary ? 'rgba(var(--gold-rgb),.85)' : isLarge ? 'rgba(var(--gold-rgb),.65)' : 'rgba(var(--ink-rgb),.14)';
+        var glowColor   = isLegendary ? 'rgba(var(--gold-rgb),.3)'  : isLarge ? 'rgba(var(--gold-rgb),.18)' : 'transparent';
         var sender      = g.from_user || g.fromUser || 'anon';
-        var amtColor    = isLegendary ? GOLD : isLarge ? TEAL : '#A89CC8';
+        var amtColor    = isLegendary ? GOLD : isLarge ? TEAL : 'var(--muted)';
         var animDur     = isLegendary ? '4.2s' : '3.5s';
         return (
           <div key={g.floatId != null ? g.floatId : ('gift_' + gi)}
@@ -121,7 +121,7 @@ export default function GiftLayer(props) {
               animation: isLegendary
                 ? 'legendBurst .4s ease, giftRise ' + animDur + ' ease-out forwards'
                 : 'giftRise ' + animDur + ' ease-out forwards',
-              background: 'rgba(13,10,20,.94)',
+              background: 'rgba(var(--bg-rgb),.94)',
               border: '1px solid ' + borderColor,
               borderRadius: isLegendary ? 16 : 12,
               padding: isLegendary ? '12px 16px' : '8px 12px',
@@ -131,10 +131,10 @@ export default function GiftLayer(props) {
             }}
           >
             <span style={{ fontSize: isLegendary ? 38 : 28, lineHeight: 1 }}>{g.emoji || '🎁'}</span>
-            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: isLegendary ? 14 : 11, color: '#F0E8D4' }}>{g.name || 'Gift'}</span>
+            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: isLegendary ? 14 : 11, color: 'var(--text)' }}>{g.name || 'Gift'}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
               <AvatarPortrait username={sender} size={16} />
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#A89CC8', maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sender}</span>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sender}</span>
             </div>
             {valueCents > 0 && (
               <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: isLegendary ? 20 : 14, color: amtColor, letterSpacing: 1, marginTop: 1 }}>
@@ -143,9 +143,9 @@ export default function GiftLayer(props) {
             )}
             {isLegendary && (
               <span style={{
-                fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 8, color: GOLD,
+                fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 8, color: 'var(--gold-ink)',
                 letterSpacing: 2, borderRadius: 4, padding: '2px 8px', marginTop: 2,
-                background: 'linear-gradient(90deg,rgba(201,168,76,.2),rgba(201,168,76,.45),rgba(201,168,76,.2))',
+                background: 'linear-gradient(90deg,rgba(var(--gold-rgb),.2),rgba(var(--gold-rgb),.45),rgba(var(--gold-rgb),.2))',
                 backgroundSize: '200% auto', animation: 'shimmer 1.8s linear infinite',
               }}>LEGENDARY</span>
             )}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
+import { useTheme } from '../design/appearance.js';
 import { getPlatformHandles, setPlatformHandle } from '../platformConfig.js';
 import { usePushNotifications } from '../usePushNotifications.js';
 
@@ -10,16 +11,17 @@ function _authHeaders(extra) {
 }
 
 var PLATFORM_TIERS = [
-  { id: 'free',    label: 'FREE',    priceCents: 0,     color: '#8A7A62', perks: ['Basic streaming', 'Chat', '1 guest panel', 'Standard quality'] },
-  { id: 'creator', label: 'CREATOR', priceCents: 1900,  color: '#C9A84C', perks: ['All Free', 'Up to 4 panels', 'Analytics', 'Gift receipts', '$19/mo'] },
-  { id: 'pro',     label: 'PRO',     priceCents: 4900,  color: '#C9A84C', perks: ['All Creator', 'Up to 9 panels', 'AURA AI', 'Paywall', 'Priority support', '$49/mo'] },
-  { id: 'studio',  label: 'STUDIO',  priceCents: 14900, color: '#C9A84C', perks: ['All Pro', 'White-label embed', 'Watch Party sync', 'Custom AURA', 'Dedicated support', '$149/mo'] },
+  { id: 'free',    label: 'FREE',    priceCents: 0,     color: 'var(--muted)', perks: ['Basic streaming', 'Chat', '1 guest panel', 'Standard quality'] },
+  { id: 'creator', label: 'CREATOR', priceCents: 1900,  color: 'var(--gold-ink)', perks: ['All Free', 'Up to 4 panels', 'Analytics', 'Gift receipts', '$19/mo'] },
+  { id: 'pro',     label: 'PRO',     priceCents: 4900,  color: 'var(--gold-ink)', perks: ['All Creator', 'Up to 9 panels', 'AURA AI', 'Paywall', 'Priority support', '$49/mo'] },
+  { id: 'studio',  label: 'STUDIO',  priceCents: 14900, color: 'var(--gold-ink)', perks: ['All Pro', 'White-label embed', 'Watch Party sync', 'Custom AURA', 'Dedicated support', '$149/mo'] },
 ];
 
 var AVATAR_EMOJIS = ['🎭','🎲','🎵','🎸','🏆','🎤','🎬','🎨','🔥','💎','⚡','🌊','🦁','🐉','🌙','⭐','🎯','🏀','🎮','💫'];
 
 var SETTINGS_TABS = [
   { id: 'profile',      label: 'PROFILE'      },
+  { id: 'appearance',   label: 'APPEARANCE'   },
   { id: 'payouts',      label: 'PAYOUTS'      },
   { id: 'notifications',label: 'NOTIFICATIONS' },
   { id: 'subscription', label: 'SUBSCRIPTION' },
@@ -28,11 +30,11 @@ var SETTINGS_TABS = [
 
 var inputStyle = {
   width: '100%',
-  background: 'rgba(14,12,9,.8)',
-  border: '1px solid rgba(201,168,76,.18)',
+  background: 'rgba(var(--bg-rgb),.8)',
+  border: '1px solid rgba(var(--gold-rgb),.18)',
   borderRadius: 8,
   padding: '8px 12px',
-  color: '#F0E8D4',
+  color: 'var(--text)',
   fontFamily: "'Barlow Condensed',sans-serif",
   fontSize: 13,
   boxSizing: 'border-box'
@@ -41,18 +43,49 @@ var inputStyle = {
 var labelStyle = {
   fontFamily: "'DM Mono',monospace",
   fontSize: 8,
-  color: '#8A7A62',
+  color: 'var(--muted)',
   letterSpacing: 2,
   marginBottom: 4,
   display: 'block'
 };
 
 var cardStyle = {
-  background: 'rgba(26,21,16,.8)',
-  border: '1px solid rgba(201,168,76,.12)',
+  background: 'rgba(var(--surf-rgb),.8)',
+  border: '1px solid rgba(var(--gold-rgb),.12)',
   borderRadius: 10,
   padding: '12px 14px'
 };
+
+function AppearancePanel() {
+  var pair = useTheme(), theme = pair[0], setTheme = pair[1];
+  var opts = [
+    { id: 'light', label: 'Light', desc: 'Bright and airy. The default.', bg: '#FBF7F0', card: '#FFFFFF', ink: '#2A2118', gold: '#B8902F' },
+    { id: 'dark',  label: 'Dark',  desc: 'Warm cocoa, easy on the eyes at night.', bg: '#2B241C', card: '#3A3026', ink: '#F7F0E1', gold: '#D9B45A' },
+  ];
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ fontSize: 13, color: 'var(--muted)' }}>Choose how SeeWhy LIVE looks on this device. Video always plays on black.</div>
+      <div role="radiogroup" aria-label="Appearance" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 10 }}>
+        {opts.map(function (o) {
+          var on = theme === o.id;
+          return (
+            <button key={o.id} type="button" role="radio" aria-checked={on} data-testid={'theme-' + o.id}
+              onClick={function () { setTheme(o.id); }}
+              style={{ textAlign: 'left', cursor: 'pointer', padding: 10, borderRadius: 14, background: 'var(--card)', color: 'var(--text)',
+                border: on ? '2px solid var(--gold)' : '2px solid rgba(var(--ink-rgb),.1)', boxShadow: on ? 'var(--shadow)' : 'none' }}>
+              <div style={{ height: 64, borderRadius: 10, background: o.bg, padding: 8, boxSizing: 'border-box', display: 'flex', gap: 6, alignItems: 'flex-end' }}>
+                <div style={{ flex: 1, height: 34, borderRadius: 6, background: o.card, boxShadow: '0 1px 3px rgba(0,0,0,.15)' }} />
+                <div style={{ width: 34, height: 14, borderRadius: 7, background: o.gold }} />
+              </div>
+              <div style={{ marginTop: 8, fontWeight: 700, fontSize: 15 }}>{(on ? '\u2713 ' : '') + o.label}</div>
+              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{o.desc}</div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export default function SettingsTab({ addToast, username, socket, roomId, isLive }) {
   var [activeTab, setActiveTab] = useState('profile');
@@ -259,8 +292,8 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
           width: 40,
           height: 22,
           borderRadius: 999,
-          background: value ? '#C9A84C' : 'rgba(61,48,32,.25)',
-          border: value ? '1px solid #C9A84C' : '1px solid rgba(61,48,32,.4)',
+          background: value ? 'var(--gold)' : 'rgba(61,48,32,.25)',
+          border: value ? '1px solid var(--gold)' : '1px solid rgba(61,48,32,.4)',
           cursor: 'pointer',
           position: 'relative',
           flexShrink: 0,
@@ -273,7 +306,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
           width: 16,
           height: 16,
           borderRadius: '50%',
-          background: '#F0E8D4',
+          background: 'var(--text)',
           transition: 'left 0.2s'
         }} />
       </button>
@@ -286,15 +319,15 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 18 }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
             <AvatarPortrait username={username || 'creator'} size={64} />
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1 }}>YOUR AVATAR</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1 }}>YOUR AVATAR</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
             <div
               onClick={cycleEmoji}
-              style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(201,168,76,.15)', border: '2px solid rgba(201,168,76,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, cursor: 'pointer' }}>
+              style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(var(--gold-rgb),.15)', border: '2px solid rgba(var(--gold-rgb),.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, cursor: 'pointer' }}>
               {avatarEmoji}
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>Click to change</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>Click to change</div>
           </div>
         </div>
 
@@ -309,8 +342,8 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
                   width: 26,
                   height: 26,
                   borderRadius: '50%',
-                  background: isActive ? 'rgba(201,168,76,.2)' : 'rgba(26,21,16,.5)',
-                  border: isActive ? '2px solid #C9A84C' : '1px solid rgba(255,255,255,.07)',
+                  background: isActive ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--surf-rgb),.5)',
+                  border: isActive ? '2px solid var(--gold)' : '1px solid rgba(var(--ink-rgb),.07)',
                   cursor: 'pointer',
                   fontSize: 14,
                   display: 'flex',
@@ -347,7 +380,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
 
         <div>
           <span style={labelStyle}>USERNAME</span>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', padding: '8px 12px', background: 'rgba(14,12,9,.5)', border: '1px solid rgba(255,255,255,.05)', borderRadius: 8 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', padding: '8px 12px', background: 'rgba(var(--bg-rgb),.5)', border: '1px solid rgba(var(--ink-rgb),.05)', borderRadius: 8 }}>
             {'@' + (username || 'creator')}
           </div>
         </div>
@@ -357,11 +390,11 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
           disabled={profileSaving}
           style={{
             width: '100%',
-            background: profileSaving ? 'rgba(201,168,76,.4)' : '#C9A84C',
-            border: '1px solid #C9A84C',
+            background: profileSaving ? 'rgba(var(--gold-rgb),.4)' : 'var(--gold)',
+            border: '1px solid var(--gold)',
             borderRadius: 8,
             padding: '10px 0',
-            color: '#0E0C09',
+            color: 'var(--on-gold)',
             fontFamily: "'Bebas Neue',sans-serif",
             fontSize: 14,
             letterSpacing: 2,
@@ -377,7 +410,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
   var renderPayoutsTab = function() {
     if (stripeChecking) {
       return (
-        <div style={Object.assign({}, cardStyle, { color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 9 })}>
+        <div style={Object.assign({}, cardStyle, { color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 9 })}>
           Checking Stripe status...
         </div>
       );
@@ -386,41 +419,41 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {!stripeConnected ? (
-          <div style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 10, padding: '12px 14px' }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: '#C9A84C', letterSpacing: 2, marginBottom: 6 }}>
+          <div style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 6 }}>
               &#x26A0; STRIPE NOT CONNECTED
             </div>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: '#F0E8D4', marginBottom: 10 }}>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--text)', marginBottom: 10 }}>
               Connect Stripe to receive tips, subscriptions, and payouts
             </div>
             <button
               onClick={connectStripe}
-              style={{ background: '#C9A84C', border: '1px solid #C9A84C', borderRadius: 8, padding: '8px 16px', color: '#0E0C09', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 2, cursor: 'pointer' }}>
+              style={{ background: 'var(--gold)', border: '1px solid var(--gold)', borderRadius: 8, padding: '8px 16px', color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 2, cursor: 'pointer' }}>
               CONNECT STRIPE
             </button>
           </div>
         ) : (
           <div>
-            <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: '#C9A84C', fontWeight: 700 }}>
+            <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--gold-ink)', fontWeight: 700 }}>
                 &#x2705; STRIPE CONNECTED
               </div>
             </div>
 
             <div style={Object.assign({}, cardStyle, { display: 'flex', flexDirection: 'column', gap: 8 })}>
               <div style={labelStyle}>AVAILABLE BALANCE</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: '#C9A84C', letterSpacing: 2 }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: 'var(--gold-ink)', letterSpacing: 2 }}>
                 {'$' + (Math.floor(availableCents) / 100).toFixed(2)}
               </div>
               <button
                 onClick={requestPayout}
                 disabled={availableCents < 1000 || payoutLoading}
                 style={{
-                  background: availableCents < 1000 || payoutLoading ? 'rgba(201,168,76,.2)' : '#C9A84C',
-                  border: '1px solid rgba(201,168,76,.5)',
+                  background: availableCents < 1000 || payoutLoading ? 'rgba(var(--gold-rgb),.2)' : 'var(--gold)',
+                  border: '1px solid rgba(var(--gold-rgb),.5)',
                   borderRadius: 8,
                   padding: '8px 16px',
-                  color: availableCents < 1000 || payoutLoading ? '#8A7A62' : '#0E0C09',
+                  color: availableCents < 1000 || payoutLoading ? 'var(--muted)' : 'var(--bg)',
                   fontFamily: "'Bebas Neue',sans-serif",
                   fontSize: 13,
                   letterSpacing: 2,
@@ -428,21 +461,21 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
                 }}>
                 {payoutLoading ? 'PROCESSING...' : 'REQUEST PAYOUT'}
               </button>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>$10.00 minimum</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>$10.00 minimum</div>
             </div>
           </div>
         )}
 
-        <div style={{ borderTop: '1px solid rgba(255,255,255,.07)', paddingTop: 10 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', lineHeight: 1.6 }}>
+        <div style={{ borderTop: '1px solid rgba(var(--ink-rgb),.07)', paddingTop: 10 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', lineHeight: 1.6 }}>
             90% creator / 10% platform &mdash; this is immutable
           </div>
         </div>
 
         {/* Platform Fee Accounts */}
-        <div style={Object.assign({}, cardStyle, { border: '1px solid rgba(201,168,76,.2)' })}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 1.5, marginBottom: 10 }}>SEEWHY PLATFORM ACCOUNTS (10% FEE)</div>
-          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: '#8A7A62', marginBottom: 12, lineHeight: 1.4 }}>
+        <div style={Object.assign({}, cardStyle, { border: '1px solid rgba(var(--gold-rgb),.2)' })}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 10 }}>SEEWHY PLATFORM ACCOUNTS (10% FEE)</div>
+          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)', marginBottom: 12, lineHeight: 1.4 }}>
             Viewers sending DirectPay will be shown these handles for the platform&rsquo;s 10% cut.
           </div>
           {[
@@ -489,9 +522,9 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
             <div key={i} style={Object.assign({}, cardStyle, { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10 })}>
               <div>
                 <div
-                  style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: '#F0E8D4', fontWeight: 600 }}
+                  style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--text)', fontWeight: 600 }}
                 >{row.label}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 2 }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 2 }}>
                   {row.desc}
                 </div>
               </div>
@@ -502,14 +535,14 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
 
         <button
           onClick={saveNotifications}
-          style={{ width: '100%', background: '#C9A84C', border: '1px solid #C9A84C', borderRadius: 8, padding: '10px 0', color: '#0E0C09', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: 'pointer', marginTop: 4 }}>
+          style={{ width: '100%', background: 'var(--gold)', border: '1px solid var(--gold)', borderRadius: 8, padding: '10px 0', color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: 'pointer', marginTop: 4 }}>
           SAVE PREFERENCES
         </button>
 
         {/* Push Notifications */}
-        <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid rgba(201,168,76,.12)', borderRadius: 12, padding: '16px' }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2, marginBottom: 10 }}>PUSH NOTIFICATIONS</div>
-          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: '#8A7A62', marginBottom: 12, lineHeight: 1.4 }}>
+        <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.12)', borderRadius: 12, padding: '16px' }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>PUSH NOTIFICATIONS</div>
+          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--muted)', marginBottom: 12, lineHeight: 1.4 }}>
             {push.supported ? 'Get notified when your favorite hosts go live.' : 'Push notifications not supported in this browser.'}
           </div>
           {push.supported && (
@@ -526,7 +559,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
                   );
                 }
               }}
-              style={{ width: '100%', padding: '11px', background: pushSubscribed ? 'rgba(128,0,32,.25)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + (pushSubscribed ? 'rgba(128,0,32,.5)' : 'transparent'), borderRadius: 9, color: pushSubscribed ? '#C01838' : '#C9A84C', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: pushLoading ? 'wait' : 'pointer' }}>
+              style={{ width: '100%', padding: '11px', background: pushSubscribed ? 'rgba(128,0,32,.25)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + (pushSubscribed ? 'rgba(128,0,32,.5)' : 'transparent'), borderRadius: 9, color: pushSubscribed ? '#C01838' : 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: pushLoading ? 'wait' : 'pointer' }}>
               {pushLoading ? 'WORKING...' : pushSubscribed ? 'DISABLE NOTIFICATIONS' : 'ENABLE NOTIFICATIONS'}
             </button>
           )}
@@ -541,7 +574,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 2, marginBottom: 4 }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 4 }}>
           YOUR PLATFORM PLAN
         </div>
 
@@ -551,22 +584,22 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
           var isUpgrade = tierIdx > currentIdx;
 
           return (
-            <div key={tier.id} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid ' + (isActive ? tier.color : 'rgba(255,255,255,.07)'), borderRadius: 10, padding: '12px 14px', position: 'relative' }}>
+            <div key={tier.id} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (isActive ? tier.color : 'rgba(var(--ink-rgb),.07)'), borderRadius: 10, padding: '12px 14px', position: 'relative' }}>
               {isActive && (
-                <div style={{ position: 'absolute', top: 10, right: 10, fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 1 }}>
+                <div style={{ position: 'absolute', top: 10, right: 10, fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1 }}>
                   CURRENT PLAN
                 </div>
               )}
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: tier.color, letterSpacing: 2, marginBottom: 2 }}>
                 {tier.label}
               </div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', marginBottom: 8 }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', marginBottom: 8 }}>
                 {tier.priceCents === 0 ? 'FREE' : ('$' + (Math.floor(tier.priceCents) / 100).toFixed(2) + '/mo')}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginBottom: 8 }}>
                 {tier.perks.map(function(perk) {
                   return (
-                    <div key={perk} style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: '#F0E8D4', display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <div key={perk} style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 5 }}>
                       <span style={{ color: tier.color, fontSize: 10 }}>&#x2713;</span>
                       {perk}
                     </div>
@@ -592,7 +625,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
                       })
                       .catch(function() { addToast('Network error — try again', 'error'); });
                   }}
-                  style={{ background: tier.color + '22', border: '1px solid ' + tier.color, borderRadius: 6, padding: '6px 14px', color: tier.color, fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 2, cursor: 'pointer' }}>
+                  style={{ background: 'color-mix(in srgb,' + tier.color + ' 13%,transparent)', border: '1px solid ' + tier.color, borderRadius: 6, padding: '6px 14px', color: tier.color, fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 2, cursor: 'pointer' }}>
                   UPGRADE
                 </button>
               )}
@@ -600,8 +633,8 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
           );
         })}
 
-        <div style={{ borderTop: '1px solid rgba(255,255,255,.07)', paddingTop: 10 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', textAlign: 'center' }}>
+        <div style={{ borderTop: '1px solid rgba(var(--ink-rgb),.07)', paddingTop: 10 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', textAlign: 'center' }}>
             90% of all payments go directly to creators
           </div>
         </div>
@@ -645,10 +678,10 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
           return (
             <div key={i} style={Object.assign({}, cardStyle, { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10 })}>
               <div>
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: '#F0E8D4', fontWeight: 600 }}>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--text)', fontWeight: 600 }}>
                   {row.label}
                 </div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 2 }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 2 }}>
                   {row.desc}
                 </div>
               </div>
@@ -672,10 +705,10 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
     <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: 430 }}>
 
       <div>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: '#C9A84C', letterSpacing: 3 }}>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 3 }}>
           &#x2699; SETTINGS
         </div>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62' }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>
           {'@' + (username || 'creator')}
         </div>
       </div>
@@ -688,11 +721,11 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
               key={tab.id}
               onClick={function() { setActiveTab(tab.id); }}
               style={{
-                background: isActive ? '#C9A84C' : 'transparent',
-                border: isActive ? '1px solid #C9A84C' : '1px solid rgba(61,48,32,.3)',
+                background: isActive ? 'var(--gold)' : 'transparent',
+                border: isActive ? '1px solid var(--gold)' : '1px solid rgba(61,48,32,.3)',
                 borderRadius: 999,
                 padding: '4px 10px',
-                color: isActive ? '#0E0C09' : '#8A7A62',
+                color: isActive ? 'var(--bg)' : 'var(--muted)',
                 fontFamily: "'DM Mono',monospace",
                 fontSize: 8,
                 letterSpacing: 1,
@@ -707,6 +740,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
       </div>
 
       {activeTab === 'profile'       && renderProfileTab()}
+      {activeTab === 'appearance'    && <AppearancePanel />}
       {activeTab === 'payouts'       && renderPayoutsTab()}
       {activeTab === 'notifications' && renderNotificationsTab()}
       {activeTab === 'subscription'  && renderSubscriptionTab()}
@@ -714,30 +748,30 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
 
       {showDeleteModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.88)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-          <div style={{ background: '#1A1510', border: '1.5px solid rgba(255,26,60,.4)', borderRadius: 16, padding: 24, width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ background: 'var(--surf)', border: '1.5px solid rgba(255,26,60,.4)', borderRadius: 16, padding: 24, width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: '#C0392B', letterSpacing: 2 }}>&#x26A0; DELETE ACCOUNT</div>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: '#F0E8D4', lineHeight: 1.5 }}>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--text)', lineHeight: 1.5 }}>
               This action is <strong>permanent</strong> and cannot be undone. All your content, earnings history, followers, and settings will be permanently erased.
             </div>
-            <ul style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', paddingLeft: 16, margin: 0, lineHeight: 2.2 }}>
+            <ul style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', paddingLeft: 16, margin: 0, lineHeight: 2.2 }}>
               <li>All stream history deleted</li>
               <li>Pending payouts forfeited</li>
               <li>Followers and profile removed</li>
               <li>This cannot be reversed</li>
             </ul>
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', marginBottom: 6, letterSpacing: 1 }}>TYPE DELETE TO CONFIRM</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', marginBottom: 6, letterSpacing: 1 }}>TYPE DELETE TO CONFIRM</div>
               <input
                 value={deleteConfirm}
                 onChange={function(e) { setDeleteConfirm(e.target.value); }}
                 placeholder="DELETE"
-                style={{ width: '100%', background: 'rgba(255,26,60,.05)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 8, padding: '9px 12px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 12, boxSizing: 'border-box', outline: 'none' }}
+                style={{ width: '100%', background: 'rgba(255,26,60,.05)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 8, padding: '9px 12px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 12, boxSizing: 'border-box', outline: 'none' }}
               />
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               <button
                 onClick={function() { setShowDeleteModal(false); setDeleteConfirm(''); }}
-                style={{ flex: 1, background: 'transparent', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '10px 0', color: '#8A7A62', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: 'pointer' }}>
+                style={{ flex: 1, background: 'transparent', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '10px 0', color: 'var(--muted)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: 'pointer' }}>
                 CANCEL
               </button>
               <button

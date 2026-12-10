@@ -1,20 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-var GOLD   = '#C9A84C';
+var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
 var AMBER  = '#D4854A';
 var RED    = '#FF1A3C';
-var TEXT   = '#F0E8D4';
-var MUTED  = '#8A7A62';
-var CARD   = '#241C12';
-var SURF   = '#1A1510';
-var BORDER = 'rgba(201,168,76,.12)';
-var DIM    = '#3D3020';
+var TEXT   = 'var(--text)';
+var MUTED  = 'var(--muted)';
+var CARD   = 'var(--card)';
+var SURF   = 'var(--surf)';
+var BORDER = 'rgba(var(--gold-rgb),.12)';
+var DIM    = 'var(--dim)';
 
 var STYLE_TAG =
   '@keyframes goalPulse {' +
-  '  0%,100% { box-shadow: 0 0 0 0 rgba(201,168,76,0); }' +
-  '  50%     { box-shadow: 0 0 0 4px rgba(201,168,76,.3); }' +
+  '  0%,100% { box-shadow: 0 0 0 0 rgba(var(--gold-rgb),0); }' +
+  '  50%     { box-shadow: 0 0 0 4px rgba(var(--gold-rgb),.3); }' +
   '}' +
   '@keyframes burstStar {' +
   '  0%   { transform: translate(0,0) scale(1);   opacity: 1; }' +
@@ -168,14 +168,14 @@ export default function StreamGoalBar(props) {
 
       {/* Goal bar — shown to all when active */}
       {visible && goal && (
-        <div style={{ margin: '0 10px', background: 'rgba(14,12,9,.9)', border: '1px solid ' + (completed ? GOLD : BORDER), borderRadius: 10, padding: '8px 12px', backdropFilter: 'blur(8px)', animation: 'goalSlideIn .3s ease forwards', pointerEvents: 'all', position: 'relative' }}>
+        <div style={{ margin: '0 10px', background: 'rgba(var(--bg-rgb),.9)', border: '1px solid ' + (completed ? GOLD : BORDER), borderRadius: 10, padding: '8px 12px', backdropFilter: 'blur(8px)', animation: 'goalSlideIn .3s ease forwards', pointerEvents: 'all', position: 'relative' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ fontSize: 13 }}>{typeInfo.icon}</span>
               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: completed ? GOLD : MUTED, letterSpacing: 1 }}>
                 {goal.label || (typeInfo.label.toUpperCase() + ' GOAL')}
               </span>
-              {completed && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 1, animation: 'goalPulse 1s ease infinite' }}>🎉 REACHED!</span>}
+              {completed && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1, animation: 'goalPulse 1s ease infinite' }}>🎉 REACHED!</span>}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: TEXT }}>
@@ -208,7 +208,7 @@ export default function StreamGoalBar(props) {
         <div style={{ display: 'flex', justifyContent: 'center', pointerEvents: 'all' }}>
           <button
             onClick={function() { setShowSetup(true); }}
-            style={{ background: 'rgba(14,12,9,.85)', border: '1px solid ' + BORDER, borderRadius: 20, padding: '4px 14px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>
+            style={{ background: 'rgba(var(--bg-rgb),.85)', border: '1px solid ' + BORDER, borderRadius: 20, padding: '4px 14px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>
             🎯 SET STREAM GOAL
           </button>
         </div>
@@ -216,13 +216,13 @@ export default function StreamGoalBar(props) {
 
       {/* Host setup panel */}
       {isHost && showSetup && (
-        <div style={{ margin: '0 10px', background: 'rgba(14,12,9,.95)', border: '1px solid ' + BORDER, borderRadius: 10, padding: '10px 12px', pointerEvents: 'all' }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 1, marginBottom: 8 }}>🎯 SET STREAM GOAL</div>
+        <div style={{ margin: '0 10px', background: 'rgba(var(--bg-rgb),.95)', border: '1px solid ' + BORDER, borderRadius: 10, padding: '10px 12px', pointerEvents: 'all' }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 8 }}>🎯 SET STREAM GOAL</div>
           <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
             {GOAL_TYPES.map(function(gt) {
               return (
                 <button key={gt.id} onClick={function() { setGoalType(gt.id); }}
-                  style={{ flex: 1, background: goalType === gt.id ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (goalType === gt.id ? GOLD : BORDER), borderRadius: 6, padding: '5px 0', color: goalType === gt.id ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
+                  style={{ flex: 1, background: goalType === gt.id ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (goalType === gt.id ? GOLD : BORDER), borderRadius: 6, padding: '5px 0', color: goalType === gt.id ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
                   {gt.icon} {gt.label}
                 </button>
               );
@@ -245,10 +245,10 @@ export default function StreamGoalBar(props) {
             />
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
-            <button onClick={handleSetGoal} style={{ flex: 1, background: 'rgba(201,168,76,.2)', border: '1px solid rgba(201,168,76,.5)', borderRadius: 6, padding: '7px', color: GOLD, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
+            <button onClick={handleSetGoal} style={{ flex: 1, background: 'rgba(var(--gold-rgb),.2)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 6, padding: '7px', color: 'var(--gold-ink)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
               SET GOAL
             </button>
-            <button onClick={function() { setShowSetup(false); }} style={{ background: 'rgba(255,255,255,.04)', border: '1px solid ' + BORDER, borderRadius: 6, padding: '7px 12px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
+            <button onClick={function() { setShowSetup(false); }} style={{ background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 6, padding: '7px 12px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
               CANCEL
             </button>
           </div>

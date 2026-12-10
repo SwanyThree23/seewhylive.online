@@ -7,13 +7,13 @@ function _authHeaders(extra) {
   return Object.assign(h, extra || {});
 }
 
-var BG   = '#0E0C09';
-var SURF = '#1A1510';
-var CARD = '#1E1810';
-var GOLD = '#C9A84C';
+var BG   = 'var(--bg)';
+var SURF = 'var(--surf)';
+var CARD = 'var(--card)';
+var GOLD = 'var(--gold)';
 var RED  = '#FF1A3C';
-var MUTED = '#8A7A62';
-var TEXT  = '#F0E8D4';
+var MUTED = 'var(--muted)';
+var TEXT  = 'var(--text)';
 
 function fmtUsd(cents) {
   return '$' + (Math.floor(cents) / 100).toFixed(2);
@@ -32,9 +32,9 @@ function typeLabel(type) {
   return type;
 }
 function typeColor(type) {
-  if (type === 'gift') return '#C9A84C';
+  if (type === 'gift') return 'var(--gold)';
   if (type === 'superchat') return '#FF1A3C';
-  return '#8A7A62';
+  return 'var(--muted)';
 }
 
 export default function AdminDashboard({ addToast }) {
@@ -83,7 +83,7 @@ export default function AdminDashboard({ addToast }) {
     return (
       <button
         onClick={function() { setTab(id); }}
-        style={{ padding: '7px 16px', background: active ? 'rgba(201,168,76,.18)' : 'transparent', border: 'none', borderBottom: active ? '2px solid ' + GOLD : '2px solid transparent', color: active ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}
+        style={{ padding: '7px 16px', background: active ? 'rgba(var(--gold-rgb),.18)' : 'transparent', border: 'none', borderBottom: active ? '2px solid ' + GOLD : '2px solid transparent', color: active ? GOLD : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}
       >
         {label}
       </button>
@@ -101,13 +101,13 @@ export default function AdminDashboard({ addToast }) {
         </div>
         <button
           onClick={load}
-          style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 8, padding: '6px 12px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>
+          style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, padding: '6px 12px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>
           ↻ REFRESH
         </button>
       </div>
 
       {loading && !data && (
-        <div style={{ textAlign: 'center', padding: '60px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#3D3020', letterSpacing: 2 }}>LOADING...</div>
+        <div style={{ textAlign: 'center', padding: '60px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)', letterSpacing: 2 }}>LOADING...</div>
       )}
       {error && (
         <div style={{ background: 'rgba(255,26,60,.08)', border: '1px solid rgba(255,26,60,.25)', borderRadius: 8, padding: 12, fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#FF6B81', marginBottom: 12 }}>
@@ -119,17 +119,17 @@ export default function AdminDashboard({ addToast }) {
         <>
           {/* KPI cards */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
-            <div style={{ background: 'linear-gradient(135deg,rgba(201,168,76,.18),rgba(14,12,9,.9))', border: '1px solid rgba(201,168,76,.3)', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.18),rgba(var(--bg-rgb),.9))', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px 14px' }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>TOTAL CREATOR EARNINGS</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: GOLD, lineHeight: 1 }}>{fmtUsd(summary.totalCreatorCents || 0)}</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--gold-ink)', lineHeight: 1 }}>{fmtUsd(summary.totalCreatorCents || 0)}</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, marginTop: 3 }}>{creatorPct}% of volume</div>
             </div>
-            <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.22),rgba(14,12,9,.9))', border: '1px solid rgba(128,0,32,.35)', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.22),rgba(var(--bg-rgb),.9))', border: '1px solid rgba(128,0,32,.35)', borderRadius: 10, padding: '12px 14px' }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>PLATFORM REVENUE</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: RED, lineHeight: 1 }}>{fmtUsd(summary.totalPlatformCents || 0)}</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, marginTop: 3 }}>{platformPct}% of volume</div>
             </div>
-            <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 10, padding: '12px 14px', gridColumn: '1 / -1' }}>
+            <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--ink-rgb),.07)', borderRadius: 10, padding: '12px 14px', gridColumn: '1 / -1' }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>TOTAL VOLUME</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: TEXT, lineHeight: 1 }}>{fmtUsd(totalVolumeCents)}</div>
               <div style={{ display: 'flex', height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 8, gap: 1 }}>
@@ -137,7 +137,7 @@ export default function AdminDashboard({ addToast }) {
                 <div style={{ width: platformPct + '%', background: RED, borderRadius: 3 }} />
               </div>
               <div style={{ display: 'flex', gap: 12, marginTop: 5 }}>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD }}>■ Creator {creatorPct}%</span>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)' }}>■ Creator {creatorPct}%</span>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: RED }}>■ Platform {platformPct}%</span>
               </div>
             </div>
@@ -146,13 +146,13 @@ export default function AdminDashboard({ addToast }) {
           {/* Revenue split breakdown */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 14 }}>
             {[
-              { label: 'GIFTS', data: summary.gifts, icon: '🎁', color: GOLD },
+              { label: 'GIFTS', data: summary.gifts, icon: '🎁', color: 'var(--gold-ink)' },
               { label: 'SUPERCHATS', data: summary.superChats, icon: '💬', color: RED },
               { label: 'PPV', data: summary.ppv, icon: '🔒', color: '#8A6AFF' },
             ].map(function(row) {
               var d = row.data || {};
               return (
-                <div key={row.label} style={{ background: SURF, border: '1px solid rgba(255,255,255,.06)', borderRadius: 8, padding: '10px 10px' }}>
+                <div key={row.label} style={{ background: SURF, border: '1px solid rgba(var(--ink-rgb),.06)', borderRadius: 8, padding: '10px 10px' }}>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>{row.icon} {row.label}</div>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: row.color, lineHeight: 1, marginBottom: 2 }}>{fmtUsd(d.creatorCents || 0)}</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: MUTED }}>creator</div>
@@ -165,7 +165,7 @@ export default function AdminDashboard({ addToast }) {
           </div>
 
           {/* Tab switcher */}
-          <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,.06)', marginBottom: 12 }}>
+          <div style={{ display: 'flex', borderBottom: '1px solid rgba(var(--ink-rgb),.06)', marginBottom: 12 }}>
             {tabBtn('overview', 'TRANSACTIONS')}
             {tabBtn('creators', 'TOP CREATORS')}
           </div>
@@ -174,13 +174,13 @@ export default function AdminDashboard({ addToast }) {
           {tab === 'overview' && (
             <div>
               {txns.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '32px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#3D3020' }}>No transactions yet</div>
+                <div style={{ textAlign: 'center', padding: '32px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)' }}>No transactions yet</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {txns.map(function(tx, i) {
                     return (
-                      <div key={tx.id || (tx.ts + ':' + tx.type + ':' + i)} style={{ background: SURF, border: '1px solid rgba(255,255,255,.05)', borderRadius: 8, padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div style={{ flexShrink: 0, fontFamily: "'DM Mono',monospace", fontSize: 8, color: typeColor(tx.type), background: typeColor(tx.type) + '18', border: '1px solid ' + typeColor(tx.type) + '33', borderRadius: 4, padding: '2px 6px', whiteSpace: 'nowrap' }}>
+                      <div key={tx.id || (tx.ts + ':' + tx.type + ':' + i)} style={{ background: SURF, border: '1px solid rgba(var(--ink-rgb),.05)', borderRadius: 8, padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{ flexShrink: 0, fontFamily: "'DM Mono',monospace", fontSize: 8, color: typeColor(tx.type), background: 'color-mix(in srgb,' + typeColor(tx.type) + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + typeColor(tx.type) + ' 20%,transparent)', borderRadius: 4, padding: '2px 6px', whiteSpace: 'nowrap' }}>
                           {typeLabel(tx.type)}
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -192,7 +192,7 @@ export default function AdminDashboard({ addToast }) {
                         <div style={{ textAlign: 'right', flexShrink: 0 }}>
                           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: TEXT, lineHeight: 1 }}>{fmtUsd(tx.totalCents)}</div>
                           <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', marginTop: 1 }}>
-                            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: GOLD }}>{fmtUsd(tx.creatorCents)} cr</span>
+                            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--gold-ink)' }}>{fmtUsd(tx.creatorCents)} cr</span>
                             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: RED }}>{fmtUsd(tx.platformCents)} pl</span>
                           </div>
                         </div>
@@ -208,13 +208,13 @@ export default function AdminDashboard({ addToast }) {
           {tab === 'creators' && (
             <div>
               {creators.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '32px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#3D3020' }}>No creator data yet</div>
+                <div style={{ textAlign: 'center', padding: '32px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)' }}>No creator data yet</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {creators.map(function(c, i) {
                     var pct = creators[0].totalEarningsCents > 0 ? Math.floor((c.totalEarningsCents / creators[0].totalEarningsCents) * 100) : 0;
                     return (
-                      <div key={c.userId} style={{ background: SURF, border: i === 0 ? '1px solid rgba(201,168,76,.25)' : '1px solid rgba(255,255,255,.05)', borderRadius: 8, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div key={c.userId} style={{ background: SURF, border: i === 0 ? '1px solid rgba(var(--gold-rgb),.25)' : '1px solid rgba(var(--ink-rgb),.05)', borderRadius: 8, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
                         <div style={{ width: 22, textAlign: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: i === 0 ? GOLD : i === 1 ? '#A0A0A0' : i === 2 ? '#C87533' : MUTED, flexShrink: 0 }}>
                           {i < 3 ? ['🥇','🥈','🥉'][i] : i + 1}
                         </div>
@@ -223,8 +223,8 @@ export default function AdminDashboard({ addToast }) {
                           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {c.displayName || c.username}
                           </div>
-                          <div style={{ height: 3, background: '#2D2820', borderRadius: 2, marginTop: 4 }}>
-                            <div style={{ height: 3, width: pct + '%', background: i === 0 ? GOLD : 'rgba(201,168,76,.4)', borderRadius: 2, transition: 'width 0.4s ease' }} />
+                          <div style={{ height: 3, background: 'var(--card)', borderRadius: 2, marginTop: 4 }}>
+                            <div style={{ height: 3, width: pct + '%', background: i === 0 ? GOLD : 'rgba(var(--gold-rgb),.4)', borderRadius: 2, transition: 'width 0.4s ease' }} />
                           </div>
                         </div>
                         <div style={{ textAlign: 'right', flexShrink: 0 }}>

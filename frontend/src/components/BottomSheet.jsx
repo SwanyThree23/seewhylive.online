@@ -58,14 +58,14 @@ export default function BottomSheet(props) {
         onClick={handleClose}
         style={{
           position: 'fixed', inset: 0, zIndex: 1000,
-          background: 'rgba(14,12,9,.72)',
+          background: 'rgba(var(--bg-rgb),.72)',
         }}
       />
       {/* Sheet */}
       <div style={{
         position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1001,
-        background: '#1A1510',
-        borderTop: '1px solid rgba(201,168,76,.18)',
+        background: 'var(--surf)',
+        borderTop: '1px solid rgba(var(--gold-rgb),.18)',
         borderRadius: '16px 16px 0 0',
         maxHeight: maxH,
         display: 'flex', flexDirection: 'column',
@@ -74,15 +74,15 @@ export default function BottomSheet(props) {
       }}>
         {/* Handle */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px 8px' }}>
-          <div style={{ width: 36, height: 4, borderRadius: 99, background: 'rgba(201,168,76,.25)', margin: '0 auto', position: 'absolute', left: '50%', transform: 'translateX(-50%)' }} />
+          <div style={{ width: 36, height: 4, borderRadius: 99, background: 'rgba(var(--gold-rgb),.25)', margin: '0 auto', position: 'absolute', left: '50%', transform: 'translateX(-50%)' }} />
           {title && (
-            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: '#F0E8D4', letterSpacing: .5 }}>
+            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--text)', letterSpacing: .5 }}>
               {title}
             </span>
           )}
           <button
             onClick={handleClose}
-            style={{ marginLeft: 'auto', background: 'none', border: 'none', color: '#8A7A62', fontSize: 18, cursor: 'pointer', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', lineHeight: 1, userSelect: 'none', WebkitUserSelect: 'none' }}
+            style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--muted)', fontSize: 18, cursor: 'pointer', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', lineHeight: 1, userSelect: 'none', WebkitUserSelect: 'none' }}
           >✕</button>
         </div>
         {/* Body */}

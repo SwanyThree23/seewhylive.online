@@ -4,14 +4,14 @@ var OCT_CLIP = 'polygon(29% 0%,71% 0%,100% 29%,100% 71%,71% 100%,29% 100%,0% 71%
 
 var COLOR_PAIRS = [
   ['#C0392B', '#800020'],
-  ['#C9A84C', '#7A4800'],
-  ['#C9A84C', '#005048'],
-  ['#C9A84C', '#5B0099'],
-  ['#C9A84C', '#0033AA'],
+  ['var(--gold)', '#7A4800'],
+  ['var(--gold)', '#005048'],
+  ['var(--gold)', '#5B0099'],
+  ['var(--gold)', '#0033AA'],
   ['#D4854A', '#AA3300'],
   ['#5B7FA6', '#005566'],
   ['#FF1493', '#880055'],
-  ['#C9A84C', '#335500'],
+  ['var(--gold)', '#335500'],
   ['#D4854A', '#663300'],
 ];
 
@@ -25,7 +25,7 @@ function strHash(s) {
   return Math.abs(h);
 }
 
-var RANK_COLORS = { 1: '#C9A84C', 2: '#C0C0C0', 3: '#CD7F32' };
+var RANK_COLORS = { 1: 'var(--gold)', 2: '#C0C0C0', 3: '#CD7F32' };
 
 export default function AvatarPortrait({ username, size, isLive, isHost, rank, showName }) {
   var sz = size || 56;
@@ -35,9 +35,9 @@ export default function AvatarPortrait({ username, size, isLive, isHost, rank, s
   var pair = COLOR_PAIRS[h % COLOR_PAIRS.length];
   var accentColor = pair[0];
   var darkColor   = pair[1];
-  var bg = 'radial-gradient(ellipse at 35% 25%, ' + accentColor + '88, ' + darkColor + '66, rgba(14,12,9,.95))';
+  var bg = 'radial-gradient(ellipse at 35% 25%, ' + 'color-mix(in srgb,' + accentColor + ' 53%,transparent), ' + 'color-mix(in srgb,' + darkColor + ' 40%,transparent), rgba(var(--bg-rgb),.95))';
 
-  var ringColor = rank === 1 ? '#C9A84C' : (isHost ? '#C0392B' : accentColor + '88');
+  var ringColor = rank === 1 ? 'var(--gold)' : (isHost ? '#C0392B' : 'color-mix(in srgb,' + accentColor + ' 53%,transparent)');
   var ringW     = (rank === 1 || isHost) ? 3 : 2;
   var glowSz    = Math.floor(sz / 3);
 
@@ -51,13 +51,13 @@ export default function AvatarPortrait({ username, size, isLive, isHost, rank, s
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        boxShadow: '0 0 0 ' + ringW + 'px ' + ringColor + ', 0 0 ' + glowSz + 'px ' + accentColor + '44',
+        boxShadow: '0 0 0 ' + ringW + 'px ' + ringColor + ', 0 0 ' + glowSz + 'px ' + 'color-mix(in srgb,' + accentColor + ' 27%,transparent)',
       }}>
         <span style={{
           fontFamily: "'Bebas Neue',sans-serif",
           fontSize: Math.floor(sz * 0.44),
           color: '#fff',
-          textShadow: '0 0 10px ' + accentColor + ', 0 0 20px ' + accentColor + '66',
+          textShadow: '0 0 10px ' + accentColor + ', 0 0 20px ' + 'color-mix(in srgb,' + accentColor + ' 40%,transparent)',
           lineHeight: 1,
           userSelect: 'none',
         }}>{initial}</span>
@@ -89,17 +89,17 @@ export default function AvatarPortrait({ username, size, isLive, isHost, rank, s
           width: Math.floor(sz * 0.3),
           height: Math.floor(sz * 0.3),
           borderRadius: '50%',
-          background: RANK_COLORS[rank] || '#8A7A62',
+          background: RANK_COLORS[rank] || 'var(--muted)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           fontFamily: "'Bebas Neue',sans-serif",
           fontSize: Math.max(7, Math.floor(sz * 0.13)),
-          color: '#07050A',
+          color: 'var(--bg)',
           fontWeight: 700,
           zIndex: 2,
           border: '1px solid rgba(0,0,0,.5)',
-          boxShadow: '0 0 6px ' + (RANK_COLORS[rank] || '#8A7A62'),
+          boxShadow: '0 0 6px ' + (RANK_COLORS[rank] || 'var(--muted)'),
         }}>{'#' + rank}</div>
       )}
 

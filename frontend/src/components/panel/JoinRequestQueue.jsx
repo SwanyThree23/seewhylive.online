@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import panelService from '../../services/panelService';
 
-var BG = '#0C0806';
-var GOLD = '#C9A84C';
-var CREAM = '#F0E8D4';
+var BG = 'var(--bg)';
+var GOLD = 'var(--gold)';
+var CREAM = 'var(--text)';
 
 export default function JoinRequestQueue({ socket, roomId }) {
   var [requests, setRequests] = useState([]);
@@ -30,7 +30,7 @@ export default function JoinRequestQueue({ socket, roomId }) {
 
   return (
     <div style={{ background: BG, borderRadius: 10, padding: 12, marginBottom: 12 }}>
-      <h4 style={{ color: GOLD, fontFamily: '"Barlow Condensed", sans-serif', fontSize: 14, marginBottom: 8 }}>
+      <h4 style={{ color: 'var(--gold-ink)', fontFamily: '"Barlow Condensed", sans-serif', fontSize: 14, marginBottom: 8 }}>
         Join Requests ({requests.length})
       </h4>
       {requests.map(function(req) {

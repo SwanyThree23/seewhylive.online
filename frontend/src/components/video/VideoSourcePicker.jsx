@@ -1,17 +1,17 @@
 import React, { useState, useRef } from 'react';
 
-var GOLD  = '#C9A84C';
-var CREAM = '#F0E8D4';
-var MUTED = 'rgba(255,255,255,0.35)';
-var BG    = 'rgba(8,11,24,0.98)';
-var CARD  = 'rgba(255,255,255,0.04)';
+var GOLD  = 'var(--gold)';
+var CREAM = 'var(--text)';
+var MUTED = 'rgba(var(--ink-rgb),0.35)';
+var BG    = 'rgba(var(--bg-rgb),0.98)';
+var CARD  = 'rgba(var(--ink-rgb),0.04)';
 
 var TABS = [
   { id: 'youtube',  label: 'YouTube', emoji: '▶',  color: '#FF0000' },
-  { id: 'device',   label: 'Device',  emoji: '📂',  color: GOLD },
-  { id: 'url',      label: 'URL',     emoji: '🔗',  color: GOLD },
+  { id: 'device',   label: 'Device',  emoji: '📂',  color: 'var(--gold-ink)' },
+  { id: 'url',      label: 'URL',     emoji: '🔗',  color: 'var(--gold-ink)' },
   { id: 'stream',   label: 'Stream',  emoji: '📡',  color: '#6DBF7E' },
-  { id: 'playlist', label: 'Queue',   emoji: '📋',  color: GOLD },
+  { id: 'playlist', label: 'Queue',   emoji: '📋',  color: 'var(--gold-ink)' },
 ];
 
 export function getYouTubeId(url) {
@@ -115,7 +115,7 @@ export default function VideoSourcePicker({ onSelect, playlist, onPlaylistChange
           borderRadius: 10, cursor: 'pointer',
           background: 'rgba(212,175,55,0.12)',
           border: '1px solid rgba(212,175,55,0.3)',
-          color: GOLD,
+          color: 'var(--gold-ink)',
           fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700,
           fontSize: compact ? 11 : 13, letterSpacing: 1,
         }}>
@@ -136,13 +136,13 @@ export default function VideoSourcePicker({ onSelect, playlist, onPlaylistChange
           <style>{'@keyframes vspFade{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}'}</style>
 
           {/* Header */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid rgba(var(--ink-rgb),0.06)' }}>
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED, letterSpacing: 1 }}>VIDEO SOURCE</span>
             <button onClick={function() { setOpen(false); }} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 14, cursor: 'pointer', padding: '0 2px', lineHeight: 1 }}>✕</button>
           </div>
 
           {/* Tab bar */}
-          <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+          <div style={{ display: 'flex', borderBottom: '1px solid rgba(var(--ink-rgb),0.06)' }}>
             {TABS.map(function(t) {
               var active = tab === t.id;
               return (
@@ -150,7 +150,7 @@ export default function VideoSourcePicker({ onSelect, playlist, onPlaylistChange
                   style={{
                     flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1,
                     padding: '6px 2px', border: 'none', cursor: 'pointer',
-                    background: active ? (t.color + '10') : 'transparent',
+                    background: active ? ('color-mix(in srgb,' + t.color + ' 6%,transparent)') : 'transparent',
                     borderBottom: '2px solid ' + (active ? t.color : 'transparent'),
                     transition: 'all 0.15s',
                     fontFamily: "'DM Mono',monospace", fontSize: 7,
@@ -197,7 +197,7 @@ export default function VideoSourcePicker({ onSelect, playlist, onPlaylistChange
                 <button
                   onClick={function() { if (fileRef.current) fileRef.current.click(); }}
                   disabled={uploading}
-                  style={{ height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 12, fontWeight: 700, background: 'rgba(201,168,76,0.15)', color: GOLD, border: '1px solid rgba(201,168,76,0.3)', borderRadius: 8, cursor: uploading ? 'default' : 'pointer', opacity: uploading ? 0.7 : 1, fontFamily: "'Barlow Condensed',sans-serif", letterSpacing: 1 }}
+                  style={{ height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 12, fontWeight: 700, background: 'rgba(var(--gold-rgb),0.15)', color: 'var(--gold-ink)', border: '1px solid rgba(var(--gold-rgb),0.3)', borderRadius: 8, cursor: uploading ? 'default' : 'pointer', opacity: uploading ? 0.7 : 1, fontFamily: "'Barlow Condensed',sans-serif", letterSpacing: 1 }}
                 >
                   📂 Choose Video File
                 </button>
@@ -212,9 +212,9 @@ export default function VideoSourcePicker({ onSelect, playlist, onPlaylistChange
                   value={directUrl}
                   onChange={function(e) { setDirectUrl(e.target.value); }}
                   onKeyDown={function(e) { if (e.key === 'Enter') submitDirect(); }}
-                  style={{ width: '100%', height: 34, padding: '0 10px', fontSize: 12, background: 'rgba(201,168,76,0.05)', border: '1px solid rgba(201,168,76,0.2)', color: CREAM, borderRadius: 8, outline: 'none', boxSizing: 'border-box' }}
+                  style={{ width: '100%', height: 34, padding: '0 10px', fontSize: 12, background: 'rgba(var(--gold-rgb),0.05)', border: '1px solid rgba(var(--gold-rgb),0.2)', color: CREAM, borderRadius: 8, outline: 'none', boxSizing: 'border-box' }}
                 />
-                <button onClick={submitDirect} style={{ height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 12, fontWeight: 700, background: 'rgba(201,168,76,0.15)', color: GOLD, border: '1px solid rgba(201,168,76,0.3)', borderRadius: 8, cursor: 'pointer', fontFamily: "'Barlow Condensed',sans-serif", letterSpacing: 1 }}>
+                <button onClick={submitDirect} style={{ height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 12, fontWeight: 700, background: 'rgba(var(--gold-rgb),0.15)', color: 'var(--gold-ink)', border: '1px solid rgba(var(--gold-rgb),0.3)', borderRadius: 8, cursor: 'pointer', fontFamily: "'Barlow Condensed',sans-serif", letterSpacing: 1 }}>
                   🔗 Play URL
                 </button>
               </div>
@@ -243,25 +243,25 @@ export default function VideoSourcePicker({ onSelect, playlist, onPlaylistChange
                   placeholder="Video URL (YouTube or direct)"
                   value={newPlaylistUrl}
                   onChange={function(e) { setNewPlaylistUrl(e.target.value); }}
-                  style={{ width: '100%', height: 30, padding: '0 10px', fontSize: 11, background: 'rgba(201,168,76,0.06)', border: '1px solid rgba(201,168,76,0.2)', color: CREAM, borderRadius: 6, outline: 'none', boxSizing: 'border-box' }}
+                  style={{ width: '100%', height: 30, padding: '0 10px', fontSize: 11, background: 'rgba(var(--gold-rgb),0.06)', border: '1px solid rgba(var(--gold-rgb),0.2)', color: CREAM, borderRadius: 6, outline: 'none', boxSizing: 'border-box' }}
                 />
                 <div style={{ display: 'flex', gap: 6 }}>
                   <input
                     placeholder="Title (optional)"
                     value={newPlaylistTitle}
                     onChange={function(e) { setNewPlaylistTitle(e.target.value); }}
-                    style={{ flex: 1, height: 30, padding: '0 10px', fontSize: 11, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: CREAM, borderRadius: 6, outline: 'none', boxSizing: 'border-box' }}
+                    style={{ flex: 1, height: 30, padding: '0 10px', fontSize: 11, background: 'rgba(var(--ink-rgb),0.04)', border: '1px solid rgba(var(--ink-rgb),0.08)', color: CREAM, borderRadius: 6, outline: 'none', boxSizing: 'border-box' }}
                   />
-                  <button onClick={addToPlaylist} style={{ height: 30, padding: '0 10px', background: 'rgba(201,168,76,0.2)', color: GOLD, border: '1px solid rgba(201,168,76,0.3)', borderRadius: 6, cursor: 'pointer', flexShrink: 0, fontSize: 14 }}>+</button>
+                  <button onClick={addToPlaylist} style={{ height: 30, padding: '0 10px', background: 'rgba(var(--gold-rgb),0.2)', color: 'var(--gold-ink)', border: '1px solid rgba(var(--gold-rgb),0.3)', borderRadius: 6, cursor: 'pointer', flexShrink: 0, fontSize: 14 }}>+</button>
                 </div>
 
                 {playlist.length > 0 ? (
                   <div style={{ maxHeight: 130, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {playlist.map(function(item, i) {
                       return (
-                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', borderRadius: 8, background: CARD, border: '1px solid rgba(255,255,255,0.06)' }}>
+                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', borderRadius: 8, background: CARD, border: '1px solid rgba(var(--ink-rgb),0.06)' }}>
                           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, width: 14, flexShrink: 0, textAlign: 'right' }}>{i + 1}</span>
-                          <button onClick={function() { playFromPlaylist(item); }} style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)', fontSize: 11, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <button onClick={function() { playFromPlaylist(item); }} style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', color: 'rgba(var(--ink-rgb),0.7)', fontSize: 11, cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {item.title || item.url}
                           </button>
                           <button onClick={function() { removeFromPlaylist(i); }} style={{ background: 'none', border: 'none', color: 'rgba(192,57,43,0.5)', fontSize: 12, cursor: 'pointer', padding: '0 2px', flexShrink: 0, lineHeight: 1 }}>🗑</button>
@@ -270,7 +270,7 @@ export default function VideoSourcePicker({ onSelect, playlist, onPlaylistChange
                     })}
                   </div>
                 ) : (
-                  <p style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'rgba(255,255,255,0.15)', textAlign: 'center', margin: '6px 0' }}>No items in queue yet</p>
+                  <p style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'rgba(var(--ink-rgb),0.15)', textAlign: 'center', margin: '6px 0' }}>No items in queue yet</p>
                 )}
               </div>
             )}

@@ -76,8 +76,8 @@ export function Avatar(props) {
   var initial    = (name[0] || '?').toUpperCase();
 
   var ringColor = isSpeaking ? T.teal : (isLive ? T.red : 'transparent');
-  var shadow    = isSpeaking ? ('0 0 0 2px ' + T.teal + ',0 0 12px ' + T.teal + '44')
-                : isLive     ? ('0 0 0 2px ' + T.red  + ',0 0 10px ' + T.red  + '44')
+  var shadow    = isSpeaking ? ('0 0 0 2px ' + T.teal + ',0 0 12px ' + 'color-mix(in srgb,' + T.teal + ' 27%,transparent)')
+                : isLive     ? ('0 0 0 2px ' + T.red  + ',0 0 10px ' + 'color-mix(in srgb,' + T.red + ' 27%,transparent)')
                 : 'none';
 
   return (
@@ -200,7 +200,7 @@ export function FAB(props) {
         width: 52, height: 52, borderRadius: '50%',
         background: 'linear-gradient(135deg,' + color + ',' + T.burg + ')',
         border: 'none', color: '#fff', cursor: 'pointer',
-        boxShadow: '0 4px 20px ' + color + '55',
+        boxShadow: '0 4px 20px ' + 'color-mix(in srgb,' + color + ' 33%,transparent)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: 22,
         transition: 'transform .15s',
@@ -240,7 +240,7 @@ export function TourModal(props) {
   return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 2000,
-      background: 'rgba(14,12,9,.96)',
+      background: 'rgba(var(--bg-rgb),.96)',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       padding: 24,
     }}>

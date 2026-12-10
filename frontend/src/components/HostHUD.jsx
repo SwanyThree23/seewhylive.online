@@ -4,12 +4,12 @@ import SelectSheet from './SelectSheet.jsx';
 
 var CREATOR_SPLIT = 0.90;
 
-var CARD   = '#241C12';
-var GOLD   = '#C9A84C';
+var CARD   = 'var(--card)';
+var GOLD   = 'var(--gold)';
 var AMBER  = '#D4854A';
 var RED    = '#FF1A3C';
-var MUTED  = '#8A7A62';
-var BORDER = 'rgba(201,168,76,.12)';
+var MUTED  = 'var(--muted)';
+var BORDER = 'rgba(var(--gold-rgb),.12)';
 
 var MILESTONES = [10, 25, 50, 100, 250, 500, 1000];
 
@@ -245,22 +245,22 @@ export default function HostHUD(props) {
   if (!isVisible) return null;
 
   return (
-    <div style={{ position: 'fixed', top: 50, right: 0, zIndex: 8000, display: 'flex', alignItems: 'flex-start', pointerEvents: 'none' }}>
+    <div style={{ position: 'fixed', top: '42%', right: 0, zIndex: 8000, display: 'flex', alignItems: 'flex-start', pointerEvents: 'none' }}>
 
       {open && (
-        <div style={{ background: 'rgba(26,21,16,.96)', border: '1px solid ' + BORDER, borderRadius: '10px 0 0 10px', padding: '12px 12px 14px', width: 210, pointerEvents: 'all', boxShadow: '-4px 4px 24px rgba(0,0,0,.5)', maxHeight: 'calc(100vh - 80px)', overflowY: 'auto' }}>
+        <div style={{ background: 'rgba(var(--surf-rgb),.96)', border: '1px solid ' + BORDER, borderRadius: '10px 0 0 10px', padding: '12px 12px 14px', width: 210, pointerEvents: 'all', boxShadow: '-4px 4px 24px rgba(0,0,0,.5)', maxHeight: 'calc(100vh - 80px)', overflowY: 'auto' }}>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 10 }}>📊 HOST STATS</div>
 
           {/* Session earnings */}
-          <div style={{ marginBottom: 10, padding: '8px 10px', background: CARD, borderRadius: 8, border: '1px solid rgba(201,168,76,.15)' }}>
+          <div style={{ marginBottom: 10, padding: '8px 10px', background: CARD, borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.15)' }}>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: MUTED, letterSpacing: 1, marginBottom: 3 }}>SESSION EARNED</div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 26, color: GOLD, lineHeight: 1 }}>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 26, color: 'var(--gold-ink)', lineHeight: 1 }}>
               ${(totalCents / 100).toFixed(2)}
             </div>
             <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-              <div style={{ flex: 1, background: 'rgba(201,168,76,.08)', borderRadius: 5, padding: '4px 6px' }}>
+              <div style={{ flex: 1, background: 'rgba(var(--gold-rgb),.08)', borderRadius: 5, padding: '4px 6px' }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>YOU (90%)</div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: GOLD }}>${(creatorCents / 100).toFixed(2)}</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--gold-ink)' }}>${(creatorCents / 100).toFixed(2)}</div>
               </div>
               <div style={{ flex: 1, background: 'rgba(138,122,98,.06)', borderRadius: 5, padding: '4px 6px' }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>PLATFORM (10%)</div>
@@ -291,28 +291,28 @@ export default function HostHUD(props) {
 
           {/* Super chats + gifts + clips */}
           <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
-            <div style={{ flex: 1, background: CARD, borderRadius: 7, padding: '6px 8px', border: '1px solid rgba(201,168,76,.1)' }}>
+            <div style={{ flex: 1, background: CARD, borderRadius: 7, padding: '6px 8px', border: '1px solid rgba(var(--gold-rgb),.1)' }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>SUPER CHATS</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: GOLD, marginTop: 2 }}>{superChatCount || 0}</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', marginTop: 2 }}>{superChatCount || 0}</div>
             </div>
-            <div style={{ flex: 1, background: CARD, borderRadius: 7, padding: '6px 8px', border: '1px solid rgba(201,168,76,.1)' }}>
+            <div style={{ flex: 1, background: CARD, borderRadius: 7, padding: '6px 8px', border: '1px solid rgba(var(--gold-rgb),.1)' }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>GIFTS</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: GOLD, marginTop: 2 }}>{giftCount || 0}</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', marginTop: 2 }}>{giftCount || 0}</div>
             </div>
-            <div style={{ flex: 1, background: CARD, borderRadius: 7, padding: '6px 8px', border: '1px solid rgba(201,168,76,.1)' }}>
+            <div style={{ flex: 1, background: CARD, borderRadius: 7, padding: '6px 8px', border: '1px solid rgba(var(--gold-rgb),.1)' }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>CLIPS</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: clipCount > 0 ? GOLD : MUTED, marginTop: 2 }}>{clipCount}</div>
             </div>
           </div>
 
           {/* Hype Meter */}
-          <div style={{ marginBottom: 10, padding: '8px 10px', background: CARD, borderRadius: 8, border: '1px solid ' + hypeColor + '33' }}>
+          <div style={{ marginBottom: 10, padding: '8px 10px', background: CARD, borderRadius: 8, border: '1px solid ' + 'color-mix(in srgb,' + hypeColor + ' 20%,transparent)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: MUTED, letterSpacing: 1 }}>HYPE METER</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: hypeColor, letterSpacing: 1 }}>{hypeLabel}</div>
             </div>
-            <div style={{ height: 8, background: 'rgba(255,255,255,.06)', borderRadius: 4, overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: hype + '%', background: hype >= 80 ? 'linear-gradient(90deg,#C9A84C,#FF1A3C)' : hype >= 40 ? GOLD : MUTED, borderRadius: 4, transition: 'width .4s ease, background .4s ease', boxShadow: hype >= 80 ? '0 0 8px ' + RED + '88' : 'none' }} />
+            <div style={{ height: 8, background: 'rgba(var(--ink-rgb),.06)', borderRadius: 4, overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: hype + '%', background: hype >= 80 ? 'linear-gradient(90deg,var(--gold),#FF1A3C)' : hype >= 40 ? GOLD : MUTED, borderRadius: 4, transition: 'width .4s ease, background .4s ease', boxShadow: hype >= 80 ? '0 0 8px ' + 'color-mix(in srgb,' + RED + ' 53%,transparent)' : 'none' }} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>0</div>
@@ -322,9 +322,9 @@ export default function HostHUD(props) {
           </div>
 
           {/* Stream health */}
-          <div style={{ borderTop: '1px solid rgba(201,168,76,.1)', paddingTop: 10 }}>
+          <div style={{ borderTop: '1px solid rgba(var(--gold-rgb),.1)', paddingTop: 10 }}>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 8 }}>📡 STREAM HEALTH</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, padding: '6px 10px', background: CARD, borderRadius: 8, border: '1px solid ' + hCol + '33' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, padding: '6px 10px', background: CARD, borderRadius: 8, border: '1px solid ' + 'color-mix(in srgb,' + hCol + ' 20%,transparent)' }}>
               <div style={{ width: 8, height: 8, borderRadius: '50%', background: hCol, boxShadow: '0 0 6px ' + hCol, flexShrink: 0 }} />
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: hCol, letterSpacing: 2 }}>{hLbl}</div>
             </div>
@@ -347,7 +347,7 @@ export default function HostHUD(props) {
           </div>
 
           {/* ── Trivia launcher ─────────────────────────────────────────── */}
-          <div style={{ borderTop: '1px solid rgba(201,168,76,.1)', paddingTop: 10, marginTop: 10 }}>
+          <div style={{ borderTop: '1px solid rgba(var(--gold-rgb),.1)', paddingTop: 10, marginTop: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 2 }}>🎯 TRIVIA</div>
               {!triviaActive && (
@@ -359,12 +359,12 @@ export default function HostHUD(props) {
             </div>
 
             {triviaActive && (
-              <div style={{ padding: '8px 10px', background: CARD, borderRadius: 8, border: '1px solid rgba(201,168,76,.2)' }}>
+              <div style={{ padding: '8px 10px', background: CARD, borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.2)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD }}>LIVE</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)' }}>LIVE</div>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: triviaSecsLeft <= 5 ? RED : GOLD }}>{triviaSecsLeft}s</div>
                 </div>
-                <div style={{ height: 4, background: 'rgba(255,255,255,.06)', borderRadius: 2, overflow: 'hidden', marginBottom: 8 }}>
+                <div style={{ height: 4, background: 'rgba(var(--ink-rgb),.06)', borderRadius: 2, overflow: 'hidden', marginBottom: 8 }}>
                   <div style={{ height: '100%', width: (triviaDurRef.current > 0 ? Math.round(triviaSecsLeft / triviaDurRef.current * 100) : 0) + '%', background: triviaSecsLeft <= 5 ? RED : GOLD, borderRadius: 2, transition: 'width 1s linear, background .3s' }} />
                 </div>
                 <button onClick={endTrivia}
@@ -377,7 +377,7 @@ export default function HostHUD(props) {
             {!triviaActive && showTriviaForm && (
               <div>
                 <input value={triviaQ} onChange={function(e) { setTriviaQ(e.target.value); }} placeholder="Question..."
-                  style={{ width: '100%', boxSizing: 'border-box', background: CARD, border: '1px solid rgba(201,168,76,.15)', borderRadius: 6, padding: '5px 7px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 9, outline: 'none', marginBottom: 6 }} />
+                  style={{ width: '100%', boxSizing: 'border-box', background: CARD, border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 6, padding: '5px 7px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, outline: 'none', marginBottom: 6 }} />
 
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED, marginBottom: 4 }}>Radio = correct answer</div>
 
@@ -394,7 +394,7 @@ export default function HostHUD(props) {
                           setTriviaOpts(function(prev) { return prev.map(function(o) { return o.id === optId ? { id: o.id, text: val } : o; }); });
                         }}
                         placeholder={'Option ' + (i + 1)}
-                        style={{ flex: 1, background: CARD, border: '1px solid ' + (triviaCorrect === i ? 'rgba(201,168,76,.4)' : 'rgba(201,168,76,.1)'), borderRadius: 5, padding: '4px 6px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 9, outline: 'none' }} />
+                        style={{ flex: 1, background: CARD, border: '1px solid ' + (triviaCorrect === i ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--gold-rgb),.1)'), borderRadius: 5, padding: '4px 6px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, outline: 'none' }} />
                       {triviaOpts.length > 2 && (
                         <button onClick={function() {
                           var idx = i;
@@ -412,7 +412,7 @@ export default function HostHUD(props) {
                     nextOptIdRef.current = nextOptIdRef.current + 1;
                     setTriviaOpts(function(prev) { return prev.concat({ id: newId, text: '' }); });
                   }}
-                    style={{ background: 'none', border: '1px dashed rgba(201,168,76,.2)', borderRadius: 5, color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 8, padding: '3px 0', cursor: 'pointer', width: '100%', marginBottom: 5 }}>
+                    style={{ background: 'none', border: '1px dashed rgba(var(--gold-rgb),.2)', borderRadius: 5, color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 8, padding: '3px 0', cursor: 'pointer', width: '100%', marginBottom: 5 }}>
                     + OPTION
                   </button>
                 )}
@@ -428,7 +428,7 @@ export default function HostHUD(props) {
                 </div>
 
                 <button onClick={launchTrivia}
-                  style={{ width: '100%', padding: '7px 0', background: 'linear-gradient(135deg,rgba(201,168,76,.2),rgba(201,168,76,.08))', border: '1px solid rgba(201,168,76,.4)', borderRadius: 7, color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>
+                  style={{ width: '100%', padding: '7px 0', background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.2),rgba(var(--gold-rgb),.08))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 7, color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>
                   LAUNCH
                 </button>
               </div>
@@ -439,13 +439,13 @@ export default function HostHUD(props) {
 
       <button
         onClick={function() { setOpen(function(v) { return !v; }); }}
-        style={{ background: open ? 'rgba(26,21,16,.96)' : 'rgba(26,21,16,.85)', border: '1px solid ' + (hype >= 80 && !open ? RED + '99' : BORDER), borderRight: 'none', borderRadius: open ? '0 6px 6px 0' : '6px 0 0 6px', padding: '10px 7px', cursor: 'pointer', pointerEvents: 'all', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, boxShadow: hype >= 80 && !open ? '-2px 2px 14px ' + RED + '55' : '-2px 2px 10px rgba(0,0,0,.4)', transition: 'border-color .3s, box-shadow .3s' }}>
+        style={{ background: open ? 'rgba(var(--surf-rgb),.96)' : 'rgba(var(--surf-rgb),.85)', border: '1px solid ' + (hype >= 80 && !open ? 'color-mix(in srgb,' + RED + ' 60%,transparent)' : BORDER), borderRight: 'none', borderRadius: open ? '0 6px 6px 0' : '6px 0 0 6px', padding: '10px 7px', cursor: 'pointer', pointerEvents: 'all', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, boxShadow: hype >= 80 && !open ? '-2px 2px 14px ' + 'color-mix(in srgb,' + RED + ' 33%,transparent)' : '-2px 2px 10px rgba(0,0,0,.4)', transition: 'border-color .3s, box-shadow .3s' }}>
         <span style={{ fontSize: 14 }}>{open ? '▶' : hype >= 80 ? '🔥' : '📊'}</span>
         {!open && (
           <div style={{ width: 6, height: 6, borderRadius: 2, background: hypeColor, boxShadow: '0 0 5px ' + hypeColor, transition: 'background .3s' }} />
         )}
         {!open && (
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: GOLD, letterSpacing: 0.5, writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>HOST</span>
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--gold-ink)', letterSpacing: 0.5, writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>HOST</span>
         )}
       </button>
     </div>

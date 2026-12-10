@@ -7,12 +7,12 @@ import PresenceBar from './PresenceBar.jsx';
 // the room over the socket while the studio (laptop) and stage display (TV)
 // render. Every edit is optimistic and rolls back if the server refuses it.
 
-var BG = '#0E0C09';
-var CARD = 'rgba(26,21,16,.85)';
-var BORDER = 'rgba(201,168,76,.18)';
-var GOLD = '#C9A84C';
-var TEXT = '#F0E8D4';
-var MUTED = '#8A7A62';
+var BG = 'var(--bg)';
+var CARD = 'rgba(var(--surf-rgb),.85)';
+var BORDER = 'rgba(var(--gold-rgb),.18)';
+var GOLD = 'var(--gold)';
+var TEXT = 'var(--text)';
+var MUTED = 'var(--muted)';
 var RED = '#FF1A3C';
 var GREEN = '#6DBF7E';
 var HOST_ROLES = { host: 1, cohost: 1, owner: 1, admin: 1 };
@@ -21,10 +21,10 @@ var KEY_LABEL = { chyron: 'lower third', ticker: 'ticker', brb: 'BRB', layout: '
 
 var label = { fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: 1.5 };
 var card = { background: CARD, border: '1px solid ' + BORDER, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 };
-var input = { flex: 1, minWidth: 0, minHeight: 44, boxSizing: 'border-box', background: 'rgba(14,12,9,.9)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '0 12px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 16, outline: 'none' };
+var input = { flex: 1, minWidth: 0, minHeight: 44, boxSizing: 'border-box', background: 'rgba(var(--bg-rgb),.9)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '0 12px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 16, outline: 'none' };
 
 function btn(kind, active) {
-  var bg = kind === 'primary' ? GOLD : kind === 'danger' ? 'rgba(255,26,60,.14)' : active ? 'rgba(201,168,76,.22)' : 'rgba(201,168,76,.08)';
+  var bg = kind === 'primary' ? GOLD : kind === 'danger' ? 'rgba(255,26,60,.14)' : active ? 'rgba(var(--gold-rgb),.22)' : 'rgba(var(--gold-rgb),.08)';
   var color = kind === 'primary' ? BG : kind === 'danger' ? '#FF6B81' : active ? GOLD : TEXT;
   var border = kind === 'danger' ? 'rgba(255,26,60,.4)' : active || kind === 'primary' ? GOLD : BORDER;
   return { minHeight: 44, minWidth: 44, padding: '0 14px', background: bg, color: color, border: '1px solid ' + border, borderRadius: 8, fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 1.5, cursor: 'pointer', whiteSpace: 'nowrap', touchAction: 'manipulation' };
@@ -180,7 +180,7 @@ export default function ControlPanel({ socket, role, userId, username, isLive, v
     <div data-testid="control-panel" style={{ minHeight: '100dvh', background: BG, color: TEXT, padding: '12px 12px calc(env(safe-area-inset-bottom, 0px) + 24px)', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 560, margin: '0 auto', width: '100%' }}>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: GOLD, letterSpacing: 2 }}>📱 REMOTE</span>
+          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>📱 REMOTE</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: isLive ? RED : 'rgba(138,122,98,.25)', borderRadius: 999, padding: '3px 9px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 2, color: '#fff' }}>
             {isLive ? 'LIVE' : 'OFF AIR'}
           </span>
@@ -247,7 +247,7 @@ export default function ControlPanel({ socket, role, userId, username, isLive, v
           )}
 
           <Section title="LOWER THIRD" right={rs.pending.chyron ? <span style={label}>SENDING…</span> : chyronLive ? <span style={Object.assign({}, label, { color: GREEN })}>● ON AIR</span> : null}>
-            {chyronLive && <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: GOLD }}>Now: {chyronLive.text}{chyronLive.subtitle ? ' — ' + chyronLive.subtitle : ''}</div>}
+            {chyronLive && <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: 'var(--gold-ink)' }}>Now: {chyronLive.text}{chyronLive.subtitle ? ' — ' + chyronLive.subtitle : ''}</div>}
             <input aria-label="Lower third title" style={input} value={chyronText} maxLength={120} placeholder="Name / headline" onFocus={focus('editing:chyron')} onBlur={blur} onChange={function(e) { setChyronText(e.target.value); }} />
             <input aria-label="Lower third subtitle" style={input} value={chyronSub} maxLength={120} placeholder="Subtitle (optional)" onFocus={focus('editing:chyron')} onBlur={blur} onChange={function(e) { setChyronSub(e.target.value); }} />
             <div style={{ display: 'flex', gap: 8 }}>
@@ -290,7 +290,7 @@ export default function ControlPanel({ socket, role, userId, username, isLive, v
               </>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                <div data-testid="pair-code" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 54, letterSpacing: 10, color: GOLD, lineHeight: 1 }}>{pair.code.slice(0, 3)} {pair.code.slice(3)}</div>
+                <div data-testid="pair-code" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 54, letterSpacing: 10, color: 'var(--gold-ink)', lineHeight: 1 }}>{pair.code.slice(0, 3)} {pair.code.slice(3)}</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED }}>on the TV: {origin.replace(/^https?:\/\//, '')}/?pair · expires in {Math.floor(pairLeft / 60)}:{String(pairLeft % 60).padStart(2, '0')}</div>
               </div>
             )}

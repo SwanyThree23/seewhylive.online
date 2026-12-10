@@ -30,18 +30,18 @@ import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
 var MAX_STAGE = 20;
 
 // ─── Palette ───────────────────────────────────────────────────────────────
-var BG      = '#0E0C09';
-var SURF    = '#1A1510';
-var CARD    = '#241C12';
-var CARD2   = '#2E2318';
-var BORDER  = 'rgba(201,168,76,.12)';
-var GOLD    = '#C9A84C';
+var BG      = 'var(--bg)';
+var SURF    = 'var(--surf)';
+var CARD    = 'var(--card)';
+var CARD2   = 'var(--card2)';
+var BORDER  = 'rgba(var(--gold-rgb),.12)';
+var GOLD    = 'var(--gold)';
 var BURG    = '#800020';
 var TEAL    = '#D4854A';
 var RED     = '#FF1A3C';
-var TEXT    = '#F0E8D4';
-var MUTED   = '#8A7A62';
-var DIM     = '#3D3020';
+var TEXT    = 'var(--text)';
+var MUTED   = 'var(--muted)';
+var DIM     = 'var(--dim)';
 
 // ─── Animation CSS ─────────────────────────────────────────────────────────
 var ANIM = [
@@ -62,7 +62,7 @@ var ANIM = [
   '@keyframes cellExpand{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}',
   '@keyframes recPulse{0%,100%{opacity:1;background:rgba(255,26,60,.9)}50%{opacity:.6;background:rgba(255,26,60,.5)}}',
   '@keyframes waveBar{0%{height:4px}100%{height:20px}}',
-  '@keyframes speakPulseGrid{0%,100%{box-shadow:0 0 0 2px '+TEAL+'99,0 0 8px '+TEAL+'22}50%{box-shadow:0 0 0 3px '+TEAL+',0 0 18px '+TEAL+'44}}',
+  '@keyframes speakPulseGrid{0%,100%{box-shadow:0 0 0 2px '+'color-mix(in srgb,' + TEAL + ' 60%,transparent),0 0 8px '+TEAL+'22}50%{box-shadow:0 0 0 3px '+TEAL+',0 0 18px '+TEAL+'44}}',
   '@keyframes handBadgePulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.15);opacity:.85}}',
   '@keyframes cellMenuIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}',
   '@keyframes announceIn{from{opacity:0;transform:translateX(-50%) translateY(-14px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}',
@@ -129,10 +129,10 @@ function SpeakBars({ color, small }) {
 
 function RolePill({ role }) {
   var cfg = {
-    host:   { bg: 'rgba(201,168,76,.18)',  color: GOLD,    label: 'HOST'    },
-    cohost: { bg: 'rgba(201,168,76,.12)',   color: TEAL,    label: 'CO-HOST' },
+    host:   { bg: 'rgba(var(--gold-rgb),.18)',  color: 'var(--gold-ink)',    label: 'HOST'    },
+    cohost: { bg: 'rgba(var(--gold-rgb),.12)',   color: TEAL,    label: 'CO-HOST' },
     guest:  { bg: 'rgba(212,133,74,.14)',  color: '#D4854A', label: 'GUEST'  },
-    viewer: { bg: 'rgba(36,28,20,.7)',     color: MUTED,   label: 'VIEWER'  },
+    viewer: { bg: 'rgba(var(--surf-rgb),.7)',     color: MUTED,   label: 'VIEWER'  },
   };
   var s = cfg[role] || cfg.viewer;
   return (
@@ -154,20 +154,20 @@ function AudienceCircle({ g, speaking, handRaised, onInvite, isTopGifter }) {
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0, width: 64, cursor: onInvite ? 'pointer' : 'default' }}>
       <div style={{
         width: 46, height: 46, borderRadius: '50%',
-        background: 'linear-gradient(135deg,' + BURG + '50,' + CARD + ')',
+        background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + BURG + ' 31%,transparent),' + CARD + ')',
         border: '2px solid ' + (handRaised ? 'rgba(255,140,0,.8)' : speaking ? TEAL : DIM),
-        boxShadow: handRaised ? '0 0 10px rgba(255,140,0,.5)' : (speaking ? ('0 0 10px ' + TEAL + '55') : 'none'),
+        boxShadow: handRaised ? '0 0 10px rgba(255,140,0,.5)' : (speaking ? ('0 0 10px ' + 'color-mix(in srgb,' + TEAL + ' 33%,transparent)') : 'none'),
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         position: 'relative', flexShrink: 0, overflow: 'visible',
         transition: 'border-color .3s, box-shadow .3s',
       }}>
-        <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: GOLD, lineHeight: 1, userSelect: 'none' }}>
+        <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', lineHeight: 1, userSelect: 'none' }}>
           {init}
         </span>
         {isTopGifter && !handRaised && (
           <div style={{
             position: 'absolute', top: -7, left: '50%', transform: 'translateX(-50%)',
-            fontSize: 13, lineHeight: 1, filter: 'drop-shadow(0 0 4px rgba(201,168,76,.8))',
+            fontSize: 13, lineHeight: 1, filter: 'drop-shadow(0 0 4px rgba(var(--gold-rgb),.8))',
           }}>👑</div>
         )}
         {handRaised && (
@@ -226,11 +226,11 @@ function NetChip({ stat }) {
 function IconBtn({ icon, label, active, danger, badge, onPress, size, help }) {
   var sz  = size || 42;
   var bg  = active && danger  ? 'rgba(255,26,60,.25)'
-          : active            ? 'rgba(201,168,76,.18)'
-          :                     'rgba(255,255,255,.06)';
+          : active            ? 'rgba(var(--gold-rgb),.18)'
+          :                     'rgba(var(--ink-rgb),.06)';
   var bc  = active && danger  ? 'rgba(255,26,60,.5)'
-          : active            ? 'rgba(201,168,76,.4)'
-          :                     'rgba(255,255,255,.1)';
+          : active            ? 'rgba(var(--gold-rgb),.4)'
+          :                     'rgba(var(--ink-rgb),.1)';
   var ic  = active && danger  ? RED
           : active            ? TEAL
           :                     MUTED;
@@ -324,8 +324,8 @@ function OverlayBanner({ banner }) {
   if (!banner || !banner.visible || !banner.text) return null;
   var isTop = banner.position === 'top';
   return (
-    <div style={{ position: 'absolute', [isTop ? 'top' : 'bottom']: 0, left: 0, right: 0, zIndex: 30, pointerEvents: 'none', padding: isTop ? '10px 16px 20px' : '20px 16px 10px', background: isTop ? 'linear-gradient(rgba(14,12,9,.85),transparent)' : 'linear-gradient(transparent,rgba(14,12,9,.85))' }}>
-      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: banner.color || '#C9A84C', letterSpacing: 4, textShadow: '0 2px 10px rgba(0,0,0,.9)', textAlign: 'center' }}>
+    <div style={{ position: 'absolute', [isTop ? 'top' : 'bottom']: 0, left: 0, right: 0, zIndex: 30, pointerEvents: 'none', padding: isTop ? '10px 16px 20px' : '20px 16px 10px', background: isTop ? 'linear-gradient(rgba(var(--bg-rgb),.85),transparent)' : 'linear-gradient(transparent,rgba(var(--bg-rgb),.85))' }}>
+      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: banner.color || 'var(--gold)', letterSpacing: 4, textShadow: '0 2px 10px rgba(0,0,0,.9)', textAlign: 'center' }}>
         {banner.text}
       </div>
     </div>
@@ -347,9 +347,9 @@ function OverlayCountdown({ countdown }) {
   var s   = rem % 60;
   var str = (h > 0 ? String(h).padStart(2, '0') + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   return (
-    <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', zIndex: 35, pointerEvents: 'none', textAlign: 'center', background: 'rgba(14,12,9,.75)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 12, padding: '14px 24px', backdropFilter: 'blur(8px)' }}>
-      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 3, marginBottom: 4 }}>{countdown.label || 'STARTING SOON'}</div>
-      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: '#C9A84C', letterSpacing: 6, lineHeight: 1 }}>{str}</div>
+    <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', zIndex: 35, pointerEvents: 'none', textAlign: 'center', background: 'rgba(var(--bg-rgb),.75)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 12, padding: '14px 24px', backdropFilter: 'blur(8px)' }}>
+      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 3, marginBottom: 4 }}>{countdown.label || 'STARTING SOON'}</div>
+      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: 'var(--gold-ink)', letterSpacing: 6, lineHeight: 1 }}>{str}</div>
     </div>
   );
 }
@@ -358,18 +358,18 @@ function OverlayScoreBug({ scoreBug }) {
   if (!scoreBug || !scoreBug.visible) return null;
   return (
     <div style={{ position: 'absolute', bottom: 12, right: 12, zIndex: 30, pointerEvents: 'none' }}>
-      <div style={{ display: 'flex', alignItems: 'stretch', background: 'rgba(10,7,18,.88)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 6, overflow: 'hidden', backdropFilter: 'blur(4px)' }}>
-        <div style={{ padding: '5px 10px', textAlign: 'center', borderRight: '1px solid rgba(201,168,76,.2)' }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: '#F0E8D4', letterSpacing: 2 }}>{scoreBug.team1.name || 'TEAM 1'}</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: '#C9A84C', lineHeight: 1 }}>{scoreBug.team1.score}</div>
+      <div style={{ display: 'flex', alignItems: 'stretch', background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, overflow: 'hidden', backdropFilter: 'blur(4px)' }}>
+        <div style={{ padding: '5px 10px', textAlign: 'center', borderRight: '1px solid rgba(var(--gold-rgb),.2)' }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 2 }}>{scoreBug.team1.name || 'TEAM 1'}</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: 'var(--gold-ink)', lineHeight: 1 }}>{scoreBug.team1.score}</div>
         </div>
         <div style={{ padding: '5px 8px', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#8A7A62', letterSpacing: 1 }}>{scoreBug.label || ''}</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--muted)', letterSpacing: 1 }}>{scoreBug.label || ''}</div>
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, fontSize: 10, color: '#FF6B81' }}>VS</div>
         </div>
-        <div style={{ padding: '5px 10px', textAlign: 'center', borderLeft: '1px solid rgba(201,168,76,.2)' }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: '#F0E8D4', letterSpacing: 2 }}>{scoreBug.team2.name || 'TEAM 2'}</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: '#C9A84C', lineHeight: 1 }}>{scoreBug.team2.score}</div>
+        <div style={{ padding: '5px 10px', textAlign: 'center', borderLeft: '1px solid rgba(var(--gold-rgb),.2)' }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 2 }}>{scoreBug.team2.name || 'TEAM 2'}</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: 'var(--gold-ink)', lineHeight: 1 }}>{scoreBug.team2.score}</div>
         </div>
       </div>
     </div>
@@ -381,10 +381,10 @@ function OverlayCustomLT({ lowerThirds, guestId }) {
   var lt = lowerThirds[guestId];
   if (!lt || !lt.visible) return null;
   return (
-    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 25, pointerEvents: 'none', padding: '24px 10px 8px', background: 'linear-gradient(transparent,rgba(14,12,9,.9))' }}>
-      <div style={{ borderLeft: '3px solid #C9A84C', paddingLeft: 7 }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#F0E8D4', letterSpacing: 2, lineHeight: 1, textShadow: '0 2px 8px rgba(0,0,0,.9)' }}>{lt.name}</div>
-        {lt.title && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', marginTop: 2, letterSpacing: 1 }}>{lt.title}</div>}
+    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 25, pointerEvents: 'none', padding: '24px 10px 8px', background: 'linear-gradient(transparent,rgba(var(--bg-rgb),.9))' }}>
+      <div style={{ borderLeft: '3px solid var(--gold)', paddingLeft: 7 }}>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 2, lineHeight: 1, textShadow: '0 2px 8px rgba(0,0,0,.9)' }}>{lt.name}</div>
+        {lt.title && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', marginTop: 2, letterSpacing: 1 }}>{lt.title}</div>}
       </div>
     </div>
   );
@@ -3280,9 +3280,9 @@ export default function LiveRoomPage({
 
       {/* ── Inbound private host message banner ── */}
       {inboundHostMsg && role !== 'host' && (
-        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 62, animation: 'announceIn .3s ease', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(201,168,76,.18)', border: '1px solid rgba(201,168,76,.6)', borderRadius: 20, padding: '8px 18px', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', boxShadow: '0 4px 20px rgba(0,0,0,.6)', whiteSpace: 'nowrap', maxWidth: '80%' }}>
+        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 62, animation: 'announceIn .3s ease', display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(var(--gold-rgb),.18)', border: '1px solid rgba(var(--gold-rgb),.6)', borderRadius: 20, padding: '8px 18px', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', boxShadow: '0 4px 20px rgba(0,0,0,.6)', whiteSpace: 'nowrap', maxWidth: '80%' }}>
           <span style={{ fontSize: 14, lineHeight: 1 }}>📨</span>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: GOLD, letterSpacing: .5, flexShrink: 0 }}>{inboundHostMsg.from}</span>
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', letterSpacing: .5, flexShrink: 0 }}>{inboundHostMsg.from}</span>
           <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis' }}>{inboundHostMsg.text}</span>
           <button onClick={function() { setInboundHostMsg(null); }} style={{ background: 'none', border: 'none', color: MUTED, cursor: 'pointer', fontSize: 12, padding: 0, lineHeight: 1, flexShrink: 0 }}>×</button>
         </div>
@@ -3291,8 +3291,8 @@ export default function LiveRoomPage({
       {/* ── Broadcast overlay (fullscreen text from host) ── */}
       {broadcastOverlay && (
         <div style={{ position: 'absolute', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', animation: 'fadeSlideIn .35s ease' }}>
-          <div style={{ background: 'rgba(0,0,0,.82)', borderRadius: 24, padding: '28px 40px', maxWidth: '80%', textAlign: 'center', border: '2px solid ' + GOLD + '55', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', boxShadow: '0 0 60px rgba(201,168,76,.25)' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 2, marginBottom: 10 }}>{broadcastOverlay.from.toUpperCase()}</div>
+          <div style={{ background: 'rgba(0,0,0,.82)', borderRadius: 24, padding: '28px 40px', maxWidth: '80%', textAlign: 'center', border: '2px solid ' + 'color-mix(in srgb,'+GOLD+' 33%,transparent)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', boxShadow: '0 0 60px rgba(var(--gold-rgb),.25)' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>{broadcastOverlay.from.toUpperCase()}</div>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: TEXT, lineHeight: 1.15, letterSpacing: 1.5 }}>{broadcastOverlay.text}</div>
           </div>
         </div>
@@ -3311,7 +3311,7 @@ export default function LiveRoomPage({
         var qColor = hQ === 'green' ? '#00e676' : hQ === 'yellow' ? '#ffc107' : hQ === 'red' ? RED : MUTED;
         return (
           <div style={{ position: 'fixed', top: hoverRect.top - 4, left: hoverRect.left + hoverRect.width / 2, transform: 'translate(-50%,-100%)', zIndex: 9999, pointerEvents: 'none', animation: 'fadeSlideIn .15s ease' }}>
-            <div style={{ background: 'rgba(9,7,14,.97)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '6px 10px', minWidth: 120, maxWidth: 200, boxShadow: '0 4px 16px rgba(0,0,0,.7)' }}>
+            <div style={{ background: 'rgba(var(--bg-rgb),.97)', border: '1px solid ' + BORDER, borderRadius: 8, padding: '6px 10px', minWidth: 120, maxWidth: 200, boxShadow: '0 4px 16px rgba(0,0,0,.7)' }}>
               <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: TEXT, marginBottom: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{hName}</div>
               {hQ && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
@@ -3332,7 +3332,7 @@ export default function LiveRoomPage({
 
       {/* ── Stage join announcement banner ── */}
       {stageAnnounce && (
-        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, pointerEvents: 'none', animation: 'announceIn .3s ease', display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(26,21,16,.95)', border: '1px solid rgba(212,133,74,.5)', borderRadius: 20, padding: '7px 16px', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', boxShadow: '0 4px 20px rgba(0,0,0,.55)', whiteSpace: 'nowrap' }}>
+        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, pointerEvents: 'none', animation: 'announceIn .3s ease', display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(var(--surf-rgb),.95)', border: '1px solid rgba(212,133,74,.5)', borderRadius: 20, padding: '7px 16px', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', boxShadow: '0 4px 20px rgba(0,0,0,.55)', whiteSpace: 'nowrap' }}>
           <span style={{ fontSize: 14, lineHeight: 1 }}>🎤</span>
           <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: TEXT, letterSpacing: .5 }}>{stageAnnounce.username}</span>
           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: .3 }}>joined the stage</span>
@@ -3416,7 +3416,7 @@ export default function LiveRoomPage({
               </div>
             )}
             {audioOnly && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 999, padding: '3px 8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 999, padding: '3px 8px' }}>
                 <span style={{ fontSize: 9 }}>🎤</span>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, letterSpacing: 1 }}>AUDIO</span>
               </div>
@@ -3424,7 +3424,7 @@ export default function LiveRoomPage({
             {(role === 'host' || role === 'cohost') && (
               <button onClick={function() { setShowSessionSummary(true); }}
                 title="Session summary"
-                style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 999, padding: '4px 8px', cursor: 'pointer', fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: .5 }}>
+                style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 999, padding: '4px 8px', cursor: 'pointer', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: .5 }}>
                 📈 SUMMARY
               </button>
             )}
@@ -3448,7 +3448,7 @@ export default function LiveRoomPage({
                 <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: '#fff', letterSpacing: 1 }}>GO LIVE</span>
               </button>
             ) : (
-              <div style={{ background: 'rgba(36,28,20,.8)', borderRadius: 999, padding: '4px 10px' }}>
+              <div style={{ background: 'rgba(var(--surf-rgb),.8)', borderRadius: 999, padding: '4px 10px' }}>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1 }}>OFFLINE</span>
               </div>
             )}
@@ -3460,8 +3460,8 @@ export default function LiveRoomPage({
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <div style={{
               width: 22, height: 22, borderRadius: '50%',
-              background: 'linear-gradient(135deg,' + gold + '55,' + BURG + '55)',
-              border: '1.5px solid ' + gold + '66',
+              background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + gold + ' 33%,transparent),' + 'color-mix(in srgb,' + BURG + ' 33%,transparent))',
+              border: '1.5px solid ' + 'color-mix(in srgb,' + gold + ' 40%,transparent)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
             }}>
               <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: gold, lineHeight: 1 }}>
@@ -3483,14 +3483,14 @@ export default function LiveRoomPage({
 
         {/* Stage Room View — stream title (when set) */}
         {isLive && activeStreamTitle && (
-          <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,.06)' }}>
+          <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--ink-rgb),.06)' }}>
             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{activeStreamTitle}</div>
           </div>
         )}
 
         {/* Stage Room View — Rec strip + viewer count */}
         {isLive && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: activeStreamTitle ? 4 : 8, paddingTop: activeStreamTitle ? 4 : 8, borderTop: activeStreamTitle ? 'none' : '1px solid rgba(255,255,255,.06)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: activeStreamTitle ? 4 : 8, paddingTop: activeStreamTitle ? 4 : 8, borderTop: activeStreamTitle ? 'none' : '1px solid rgba(var(--ink-rgb),.06)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <div style={{ width: 7, height: 7, borderRadius: '50%', background: RED, animation: 'livePulse 1.2s infinite', flexShrink: 0 }} />
               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: RED, letterSpacing: 1 }}>REC</span>
@@ -3507,7 +3507,7 @@ export default function LiveRoomPage({
                     <span key={i} title={fs.platform} style={{ fontSize: 9, lineHeight: 1 }}>{icons[fs.platform] || '📡'}</span>
                   );
                 })}
-                {fanoutStatus.length > 4 && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD }}>+{fanoutStatus.length - 4}</span>}
+                {fanoutStatus.length > 4 && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)' }}>+{fanoutStatus.length - 4}</span>}
               </div>
             )}
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
@@ -3516,7 +3516,7 @@ export default function LiveRoomPage({
                   var next = !stageLocked;
                   if (socket) socket.emit('lock-stage', { roomId: roomId, locked: next });
                 }} title={stageLocked ? 'Unlock stage — let guests join' : 'Lock stage — no new guests'}
-                  style={{ background: stageLocked ? 'rgba(201,168,76,.18)' : 'rgba(255,255,255,.06)', border: '1px solid ' + (stageLocked ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.1)'), borderRadius: 6, padding: '3px 8px', fontSize: 10, color: stageLocked ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", transition: 'all .15s' }}>
+                  style={{ background: stageLocked ? 'rgba(var(--gold-rgb),.18)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (stageLocked ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 6, padding: '3px 8px', fontSize: 10, color: stageLocked ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", transition: 'all .15s' }}>
                   {stageLocked ? '🔒' : '🔓'}
                 </button>
               )}
@@ -3524,22 +3524,22 @@ export default function LiveRoomPage({
                 <button onClick={function() {
                   if (socket) socket.emit('mute-all', { roomId: roomId });
                   if (addToast) addToast('🔇 All participants muted', 'info');
-                }} title="Mute all participants" style={{ background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>🔇</button>
+                }} title="Mute all participants" style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>🔇</button>
               )}
               {(role === 'host' || role === 'cohost') && (
                 <button onClick={function() {
                   if (socket) socket.emit('unmute-all', { roomId: roomId });
                   if (addToast) addToast('🎙 Mutes lifted: guests can unmute themselves', 'info');
-                }} title="Lift all host mutes (guests unmute themselves)" style={{ background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>🎙</button>
+                }} title="Lift all host mutes (guests unmute themselves)" style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>🎙</button>
               )}
               {Object.keys(guestGiftTotals).some(function(k) { return guestGiftTotals[k] > 0; }) && (
                 <button onClick={function() { setShowGiftStrip(function(v) { return !v; }); }}
                   title="Gift leaderboard"
-                  style={{ background: showGiftStrip ? 'rgba(201,168,76,.15)' : 'rgba(255,255,255,.06)', border: '1px solid ' + (showGiftStrip ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.1)'), borderRadius: 6, padding: '3px 8px', fontSize: 10, color: showGiftStrip ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>🎁</button>
+                  style={{ background: showGiftStrip ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (showGiftStrip ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 6, padding: '3px 8px', fontSize: 10, color: showGiftStrip ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>🎁</button>
               )}
               <button onClick={function() { setShowTTSSheet(true); }} title="Voice SuperChat" style={{ background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.25)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: RED, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>🚀</button>
-              <button onClick={function() { setShowSuperChatSheet(true); }} title="Super Chat" style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: GOLD, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>💬</button>
-              <button onClick={function() { setShowShareSheet(true); }} title="Share" style={{ background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: TEXT, cursor: 'pointer' }}>🔗</button>
+              <button onClick={function() { setShowSuperChatSheet(true); }} title="Super Chat" style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: 'var(--gold-ink)', cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>💬</button>
+              <button onClick={function() { setShowShareSheet(true); }} title="Share" style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: TEXT, cursor: 'pointer' }}>🔗</button>
             </div>
           </div>
         )}
@@ -3573,13 +3573,13 @@ export default function LiveRoomPage({
         {spotlight && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 7, paddingTop: 7, borderTop: '1px solid ' + BORDER }}>
             <span style={{ fontSize: 13 }}>🔦</span>
-            <span style={{ fontSize: 12, color: GOLD, fontWeight: 600, letterSpacing: 0.5 }}>{spotlight.username} spotlighted</span>
+            <span style={{ fontSize: 12, color: 'var(--gold-ink)', fontWeight: 600, letterSpacing: 0.5 }}>{spotlight.username} spotlighted</span>
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, marginLeft: 2 }}>
               {Math.floor(spotlightElapsed / 60) + ':' + (spotlightElapsed % 60 < 10 ? '0' : '') + (spotlightElapsed % 60)}
             </span>
             {(role === 'host' || role === 'cohost') && (
               <button onClick={function() { if (socket) socket.emit('spotlight-end', { roomId: roomId }); }}
-                style={{ marginLeft: 'auto', padding: '3px 8px', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 5, color: GOLD, fontSize: 10, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>
+                style={{ marginLeft: 'auto', padding: '3px 8px', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 5, color: 'var(--gold-ink)', fontSize: 10, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>
                 END
               </button>
             )}
@@ -3599,12 +3599,12 @@ export default function LiveRoomPage({
         var earned = Math.floor(sessionEarningsCents || 0);
         var target = Math.floor(streamGoal.goalCents || 1);
         var pct    = Math.min(100, Math.floor(earned / target * 100));
-        var bar    = pct >= 100 ? GOLD : pct >= 75 ? TEAL : '#C9A84C';
+        var bar    = pct >= 100 ? GOLD : pct >= 75 ? TEAL : 'var(--gold)';
         return (
-          <div style={{ background: 'rgba(14,12,9,.9)', borderBottom: '1px solid ' + BORDER, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <div style={{ background: 'rgba(var(--bg-rgb),.9)', borderBottom: '1px solid ' + BORDER, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, flexShrink: 0 }}>GOAL</span>
             <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: TEXT, flexShrink: 0, maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{streamGoal.label || 'Stream Goal'}</span>
-            <div style={{ flex: 1, background: 'rgba(255,255,255,.07)', borderRadius: 999, height: 6, overflow: 'hidden' }}>
+            <div style={{ flex: 1, background: 'rgba(var(--ink-rgb),.07)', borderRadius: 999, height: 6, overflow: 'hidden' }}>
               <div style={{ height: '100%', borderRadius: 999, background: bar, width: pct + '%', transition: 'width .6s ease' }} />
             </div>
             <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: bar, letterSpacing: 1, flexShrink: 0 }}>{pct}%</span>
@@ -3614,8 +3614,8 @@ export default function LiveRoomPage({
         );
       })()}
       {!streamGoal && (role === 'host' || role === 'cohost') && isLive && (
-        <div style={{ background: 'rgba(14,12,9,.7)', borderBottom: '1px solid ' + BORDER, padding: '4px 14px', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexShrink: 0 }}>
-          <button onClick={function() { setShowGoalSet(true); }} style={{ background: 'none', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '3px 10px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer', letterSpacing: 1 }}>
+        <div style={{ background: 'rgba(var(--bg-rgb),.7)', borderBottom: '1px solid ' + BORDER, padding: '4px 14px', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexShrink: 0 }}>
+          <button onClick={function() { setShowGoalSet(true); }} style={{ background: 'none', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '3px 10px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer', letterSpacing: 1 }}>
             + SET STREAM GOAL
           </button>
         </div>
@@ -3623,7 +3623,7 @@ export default function LiveRoomPage({
 
       {/* ── Quick emoji fire bar (host/cohost) ── */}
       {showEmojiBar && (role === 'host' || role === 'cohost') && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '6px 16px', background: 'rgba(9,7,14,.95)', borderBottom: '1px solid ' + BORDER }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '6px 16px', background: 'rgba(var(--bg-rgb),.95)', borderBottom: '1px solid ' + BORDER }}>
           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5, flexShrink: 0 }}>FIRE EMOJI</span>
           {['🔥', '💯', '👏', '😂', '❤️', '🎉', '💎', '🙌', '😮', '💪'].map(function(em) {
             return (
@@ -3636,7 +3636,7 @@ export default function LiveRoomPage({
                   setReactionCounts(function(prev) { var next = Object.assign({}, prev); next[em] = (next[em] || 0) + 1; return next; });
                 }}
                 style={{ background: 'none', border: '1px solid ' + DIM, borderRadius: 8, padding: '4px 8px', fontSize: 18, cursor: 'pointer', transition: 'transform .1s, border-color .1s', lineHeight: 1 }}
-                onMouseEnter={function(e) { e.currentTarget.style.transform = 'scale(1.35)'; e.currentTarget.style.borderColor = GOLD + '66'; }}
+                onMouseEnter={function(e) { e.currentTarget.style.transform = 'scale(1.35)'; e.currentTarget.style.borderColor = 'color-mix(in srgb,'+GOLD+' 40%,transparent)'; }}
                 onMouseLeave={function(e) { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.borderColor = DIM; }}>
                 {em}
               </button>
@@ -3652,9 +3652,9 @@ export default function LiveRoomPage({
             marked data-no-program, so it never reaches the broadcast. */}
         {backstageList.length > 0 && !isStageDisplay && !theaterMode && (
           <div data-testid="backstage-strip" data-no-program="true"
-            style={{ margin: '10px 14px 0', padding: '10px 12px', background: 'rgba(201,168,76,.06)', border: '1px dashed rgba(201,168,76,.45)', borderRadius: 12 }}>
+            style={{ margin: '10px 14px 0', padding: '10px 12px', background: 'rgba(var(--gold-rgb),.06)', border: '1px dashed rgba(var(--gold-rgb),.45)', borderRadius: 12 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.5, color: GOLD }}>🎭 BACKSTAGE</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.5, color: 'var(--gold-ink)' }}>🎭 BACKSTAGE</span>
               <span data-testid="backstage-note" style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: .3 }}>
                 {iAmBackstage
                   ? "You're backstage: the host can see and hear you. Viewers can't, and you're not in the stream."
@@ -3708,7 +3708,7 @@ export default function LiveRoomPage({
         )}
 
         {/* ── Stage Section ── (full-screen board in stage display / theater mode) */}
-        <div data-testid="stage-section" style={(isStageDisplay || theaterMode)
+        <div data-testid="stage-section" className={(isStageDisplay || theaterMode) ? 'sw-stage' : undefined} style={(isStageDisplay || theaterMode)
           ? { position: 'fixed', top: 0, left: 0, bottom: 0, right: theaterMode && !isStageDisplay && theaterChatVisible ? 280 : 0, zIndex: 1990, background: stageBg || '#000', padding: 'calc(env(safe-area-inset-top, 0px) + ' + (isStageDisplay ? 56 : 64) + 'px) 16px 16px', overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', cursor: isStageDisplay && cursorIdle ? 'none' : 'auto' }
           : { padding: '12px 14px 6px', position: 'relative', overflow: 'hidden', background: stageBg || 'transparent' }}>
           {isStageDisplay && (
@@ -3720,7 +3720,7 @@ export default function LiveRoomPage({
                 </span>
                 {activeStreamTitle && <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 'clamp(14px, 1.6vw, 24px)', color: TEXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{activeStreamTitle}</span>}
               </div>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 'clamp(10px, 1vw, 14px)', color: 'rgba(240,232,212,.75)', whiteSpace: 'nowrap' }}>👁 {viewerCount || 0} · {typeof window !== 'undefined' ? window.location.host : ''}</span>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 'clamp(10px, 1vw, 14px)', color: 'rgba(var(--ink-rgb),.75)', whiteSpace: 'nowrap' }}>👁 {viewerCount || 0} · {typeof window !== 'undefined' ? window.location.host : ''}</span>
             </div>
           )}
           {/* Stage tint overlay */}
@@ -3729,8 +3729,8 @@ export default function LiveRoomPage({
           )}
           {/* BRB overlay */}
           {brbActive && (
-            <div style={{ position: 'absolute', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(14,12,9,.82)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', pointerEvents: 'none', animation: 'fadeSlideIn .3s ease' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: GOLD, letterSpacing: 3, lineHeight: 1, animation: 'goldPulse 2s ease-in-out infinite' }}>BE RIGHT BACK</div>
+            <div style={{ position: 'absolute', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(var(--bg-rgb),.82)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', pointerEvents: 'none', animation: 'fadeSlideIn .3s ease' }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: 'var(--gold-ink)', letterSpacing: 3, lineHeight: 1, animation: 'goldPulse 2s ease-in-out infinite' }}>BE RIGHT BACK</div>
               {brbMsg ? (
                 <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 16, color: TEXT, marginTop: 10, opacity: .85 }}>{brbMsg}</div>
               ) : null}
@@ -3760,7 +3760,7 @@ export default function LiveRoomPage({
             var urgent = remSec <= 30;
             if (remSec === 0) { setTimeout(function() { setStageCountdownMs(0); }, 100); }
             return (
-              <div style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', zIndex: 55, pointerEvents: 'none', background: urgent ? 'rgba(255,26,60,.18)' : 'rgba(14,12,9,.82)', border: '1px solid ' + (urgent ? 'rgba(255,26,60,.5)' : 'rgba(201,168,76,.35)'), borderRadius: 10, padding: '5px 14px', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', zIndex: 55, pointerEvents: 'none', background: urgent ? 'rgba(255,26,60,.18)' : 'rgba(var(--bg-rgb),.82)', border: '1px solid ' + (urgent ? 'rgba(255,26,60,.5)' : 'rgba(var(--gold-rgb),.35)'), borderRadius: 10, padding: '5px 14px', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: 10 }}>⏳</span>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 16, color: urgent ? RED : GOLD, letterSpacing: 2, fontWeight: 700 }}>{str}</span>
               </div>
@@ -3769,9 +3769,9 @@ export default function LiveRoomPage({
 
           {/* Room countdown timer overlay */}
           {roomTimerActive && (
-            <div style={{ position: 'absolute', inset: 0, zIndex: 58, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', background: 'rgba(14,12,9,.65)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)', animation: 'fadeSlideIn .25s ease' }}>
+            <div style={{ position: 'absolute', inset: 0, zIndex: 58, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', background: 'rgba(var(--bg-rgb),.65)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)', animation: 'fadeSlideIn .25s ease' }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 3, marginBottom: 6, textTransform: 'uppercase' }}>COUNTDOWN</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 80, lineHeight: 1, letterSpacing: 4, color: roomTimerSec <= 5 ? RED : GOLD, animation: roomTimerSec <= 5 ? 'livePulse .6s ease-in-out infinite' : 'none', textShadow: '0 0 40px ' + (roomTimerSec <= 5 ? RED : GOLD) + '55' }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 80, lineHeight: 1, letterSpacing: 4, color: roomTimerSec <= 5 ? RED : GOLD, animation: roomTimerSec <= 5 ? 'livePulse .6s ease-in-out infinite' : 'none', textShadow: '0 0 40px ' + 'color-mix(in srgb,' + (roomTimerSec <= 5 ? RED : GOLD) + ' 33%,transparent)' }}>
                 {roomTimerSec > 59 ? (Math.floor(roomTimerSec / 60) + ':' + (roomTimerSec % 60 < 10 ? '0' : '') + (roomTimerSec % 60)) : roomTimerSec}
               </div>
             </div>
@@ -3791,7 +3791,7 @@ export default function LiveRoomPage({
             var noPct  = total > 0 ? Math.round(sentimentPoll.noCount  * 100 / total) : 50;
             var secLeft = Math.max(0, Math.round((sentimentPoll.endTs - Date.now()) / 1000));
             return (
-              <div style={{ position: 'absolute', bottom: 48, left: '50%', transform: 'translateX(-50%)', zIndex: 62, width: 220, background: 'rgba(14,12,9,.92)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 14, padding: '12px 14px', boxShadow: '0 6px 28px rgba(0,0,0,.7)', animation: 'fadeSlideIn .25s ease' }}>
+              <div style={{ position: 'absolute', bottom: 48, left: '50%', transform: 'translateX(-50%)', zIndex: 62, width: 220, background: 'rgba(var(--bg-rgb),.92)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 14, padding: '12px 14px', boxShadow: '0 6px 28px rgba(0,0,0,.7)', animation: 'fadeSlideIn .25s ease' }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 6, display: 'flex', justifyContent: 'space-between' }}>
                   <span>QUICK POLL</span>
                   <span style={{ color: secLeft <= 5 ? RED : MUTED }}>{secLeft}s</span>
@@ -3805,7 +3805,7 @@ export default function LiveRoomPage({
                       setSentimentVoted('yes');
                       socket.emit('sentiment-vote', { vote: 'yes' });
                     }}
-                    style={{ flex: 1, background: sentimentVoted === 'yes' ? 'rgba(109,191,126,.25)' : 'rgba(255,255,255,.06)', border: '1.5px solid ' + (sentimentVoted === 'yes' ? '#6DBF7E' : 'rgba(255,255,255,.12)'), borderRadius: 8, padding: '7px 4px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: sentimentVoted ? 'default' : 'pointer', opacity: sentimentVoted && sentimentVoted !== 'yes' ? 0.5 : 1 }}>
+                    style={{ flex: 1, background: sentimentVoted === 'yes' ? 'rgba(109,191,126,.25)' : 'rgba(var(--ink-rgb),.06)', border: '1.5px solid ' + (sentimentVoted === 'yes' ? '#6DBF7E' : 'rgba(var(--ink-rgb),.12)'), borderRadius: 8, padding: '7px 4px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: sentimentVoted ? 'default' : 'pointer', opacity: sentimentVoted && sentimentVoted !== 'yes' ? 0.5 : 1 }}>
                     👍
                   </button>
                   <button
@@ -3815,7 +3815,7 @@ export default function LiveRoomPage({
                       setSentimentVoted('no');
                       socket.emit('sentiment-vote', { vote: 'no' });
                     }}
-                    style={{ flex: 1, background: sentimentVoted === 'no' ? 'rgba(255,26,60,.2)' : 'rgba(255,255,255,.06)', border: '1.5px solid ' + (sentimentVoted === 'no' ? RED : 'rgba(255,255,255,.12)'), borderRadius: 8, padding: '7px 4px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: sentimentVoted ? 'default' : 'pointer', opacity: sentimentVoted && sentimentVoted !== 'no' ? 0.5 : 1 }}>
+                    style={{ flex: 1, background: sentimentVoted === 'no' ? 'rgba(255,26,60,.2)' : 'rgba(var(--ink-rgb),.06)', border: '1.5px solid ' + (sentimentVoted === 'no' ? RED : 'rgba(var(--ink-rgb),.12)'), borderRadius: 8, padding: '7px 4px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: sentimentVoted ? 'default' : 'pointer', opacity: sentimentVoted && sentimentVoted !== 'no' ? 0.5 : 1 }}>
                     👎
                   </button>
                 </div>
@@ -3846,7 +3846,7 @@ export default function LiveRoomPage({
               return entries.reduce(function(worst, entry) { return (!worst || entry[1].bitratekbps < worst[1].bitratekbps) ? entry : worst; }, null);
             })();
             return (
-              <div style={{ position: 'absolute', top: 8, left: 8, zIndex: 52, background: 'rgba(14,12,9,.85)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 8, padding: '6px 10px', minWidth: 110, backdropFilter: 'blur(4px)', pointerEvents: 'none' }}>
+              <div style={{ position: 'absolute', top: 8, left: 8, zIndex: 52, background: 'rgba(var(--bg-rgb),.85)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 8, padding: '6px 10px', minWidth: 110, backdropFilter: 'blur(4px)', pointerEvents: 'none' }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED, letterSpacing: 2, marginBottom: 4 }}>STREAM HEALTH</div>
                 {st ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -3868,8 +3868,8 @@ export default function LiveRoomPage({
 
           {/* Scrolling ticker strip */}
           {tickerActive && tickerText && (
-            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 55, pointerEvents: 'none', overflow: 'hidden', background: 'rgba(14,12,9,.88)', borderTop: '1px solid rgba(201,168,76,.25)', height: 26, display: 'flex', alignItems: 'center' }}>
-              <span style={{ display: 'inline-block', whiteSpace: 'nowrap', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: GOLD, letterSpacing: .8, animation: 'tickerScroll 18s linear infinite' }}>
+            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 55, pointerEvents: 'none', overflow: 'hidden', background: 'rgba(var(--bg-rgb),.88)', borderTop: '1px solid rgba(var(--gold-rgb),.25)', height: 26, display: 'flex', alignItems: 'center' }}>
+              <span style={{ display: 'inline-block', whiteSpace: 'nowrap', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: 'var(--gold-ink)', letterSpacing: .8, animation: 'tickerScroll 18s linear infinite' }}>
                 {'⚡ ' + tickerText + '   ·   ⚡ ' + tickerText + '   ·   ⚡ ' + tickerText}
               </span>
             </div>
@@ -3897,14 +3897,14 @@ export default function LiveRoomPage({
             if (entries.length === 0) return null;
             var medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
             return (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, marginBottom: 6, flexWrap: 'wrap' }}>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD, letterSpacing: 1, flexShrink: 0 }}>🎁 TOP GIFTERS</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px', background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, marginBottom: 6, flexWrap: 'wrap' }}>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1, flexShrink: 0 }}>🎁 TOP GIFTERS</span>
                 {entries.map(function(e, i) {
                   return (
                     <span key={e.gid} style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 12, color: i === 0 ? GOLD : TEXT, display: 'flex', alignItems: 'center', gap: 3 }}>
                       <span style={{ fontSize: 11 }}>{medals[i]}</span>
                       <span style={{ maxWidth: 60, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name}</span>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: GOLD }}>${(e.cents / 100).toFixed(0)}</span>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)' }}>${(e.cents / 100).toFixed(0)}</span>
                     </span>
                   );
                 })}
@@ -3914,12 +3914,12 @@ export default function LiveRoomPage({
 
           {/* ── Reaction counter bar (host/cohost) ── */}
           {showReactionBar && (role === 'host' || role === 'cohost') && Object.keys(reactionCounts).length > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px', background: 'rgba(9,7,14,.8)', borderRadius: 20, border: '1px solid ' + DIM, marginBottom: 6, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 8px', background: 'rgba(var(--bg-rgb),.8)', borderRadius: 20, border: '1px solid ' + DIM, marginBottom: 6, flexWrap: 'wrap' }}>
               {Object.entries(reactionCounts).sort(function(a, b) { return b[1] - a[1]; }).slice(0, 8).map(function(entry) {
                 return (
                   <span key={entry[0]} style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: TEXT, display: 'flex', alignItems: 'center', gap: 2 }}>
                     <span style={{ fontSize: 13 }}>{entry[0]}</span>
-                    <span style={{ color: GOLD }}>{entry[1]}</span>
+                    <span style={{ color: 'var(--gold-ink)' }}>{entry[1]}</span>
                   </span>
                 );
               })}
@@ -3934,7 +3934,7 @@ export default function LiveRoomPage({
             <div style={{ marginBottom: 6 }}>
               {joinRequests.slice(0, 3).map(function(req) {
                 return (
-                  <div key={req.guestId} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 10px', background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 8, marginBottom: 3, animation: 'fadeSlideIn .2s ease' }}>
+                  <div key={req.guestId} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 10px', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 8, marginBottom: 3, animation: 'fadeSlideIn .2s ease' }}>
                     <span style={{ fontSize: 12, lineHeight: 1 }}>📩</span>
                     <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: TEXT, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{req.username}</span>
                     <NetChip stat={netByUser[req.guestId]} />
@@ -3950,7 +3950,7 @@ export default function LiveRoomPage({
                       if (socket) socket.emit('stage-join-approve', { roomId: roomId, guestId: req.guestId, backstage: true });
                       setJoinRequests(function(prev) { return prev.filter(function(r) { return r.guestId !== req.guestId; }); });
                       if (addToastRef.current) addToastRef.current('Backstage: ' + req.username, 'success');
-                    }} title="Let them in off air: you see and hear them, viewers don't" style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.45)', borderRadius: 6, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, cursor: 'pointer' }}>
+                    }} title="Let them in off air: you see and hear them, viewers don't" style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.45)', borderRadius: 6, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', cursor: 'pointer' }}>
                       🎭 BACKSTAGE
                     </button>
                     <button onClick={function() {
@@ -3978,7 +3978,7 @@ export default function LiveRoomPage({
                 data-testid="share-room-link"
                 onClick={shareRoomLink}
                 aria-label="Share room link"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 999, padding: '0 12px', minHeight: 32, color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, letterSpacing: .5, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 999, padding: '0 12px', minHeight: 32, color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, letterSpacing: .5, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
                 🔗 SHARE
               </button>
               {(role === 'host' || role === 'cohost') && (
@@ -3987,7 +3987,7 @@ export default function LiveRoomPage({
                   onClick={function() { setScreensOpen(true); }}
                   aria-label="Phone remote and TV screens"
                   title="Phone remote · TV / projector"
-                  style={{ display: 'inline-flex', alignItems: 'center', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: GOLD, fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
+                  style={{ display: 'inline-flex', alignItems: 'center', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: 'var(--gold-ink)', fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
                   📺
                 </button>
               )}
@@ -3997,7 +3997,7 @@ export default function LiveRoomPage({
                   onClick={function() { setCostreamOpen(true); }}
                   aria-label="Co-stream to my channels"
                   title="Go live on your own channels"
-                  style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 4, background: myCoStreams ? 'rgba(255,26,60,.15)' : 'rgba(201,168,76,.12)', border: '1px solid ' + (myCoStreams ? 'rgba(255,26,60,.5)' : 'rgba(201,168,76,.4)'), borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: myCoStreams ? RED : GOLD, fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>
+                  style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 4, background: myCoStreams ? 'rgba(255,26,60,.15)' : 'rgba(var(--gold-rgb),.12)', border: '1px solid ' + (myCoStreams ? 'rgba(255,26,60,.5)' : 'rgba(var(--gold-rgb),.4)'), borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: myCoStreams ? RED : GOLD, fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>
                   📡{myCoStreams ? ' ' + myCoStreams : ''}
                 </button>
               )}
@@ -4060,7 +4060,7 @@ export default function LiveRoomPage({
                       stageLimitWarnedRef.current = {};
                     }}
                     title="Per-guest stage time limit (0 = off)"
-                    style={{ background: stageLimitSec > 0 ? 'rgba(201,168,76,.15)' : CARD, border: '1px solid ' + (stageLimitSec > 0 ? 'rgba(201,168,76,.4)' : BORDER), borderRadius: 6, padding: '4px 6px', fontSize: 9, color: stageLimitSec > 0 ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace', letterSpacing: .3", outline: 'none', appearance: 'none', WebkitAppearance: 'none' }}>
+                    style={{ background: stageLimitSec > 0 ? 'rgba(var(--gold-rgb),.15)' : CARD, border: '1px solid ' + (stageLimitSec > 0 ? 'rgba(var(--gold-rgb),.4)' : BORDER), borderRadius: 6, padding: '4px 6px', fontSize: 9, color: stageLimitSec > 0 ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace', letterSpacing: .3", outline: 'none', appearance: 'none', WebkitAppearance: 'none' }}>
                     <option value="0">⏰ OFF</option>
                     <option value="180">⏰ 3m</option>
                     <option value="300">⏰ 5m</option>
@@ -4131,7 +4131,7 @@ export default function LiveRoomPage({
                   <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .3, flexShrink: 0 }}>TINT</span>
                   {[
                     { hex: '',        title: 'None'   },
-                    { hex: '#C9A84C', title: 'Gold'   },
+                    { hex: 'var(--gold)', title: 'Gold'   },
                     { hex: '#FF1A3C', title: 'Red'    },
                     { hex: '#0066FF', title: 'Blue'   },
                     { hex: '#00AA44', title: 'Green'  },
@@ -4158,7 +4158,7 @@ export default function LiveRoomPage({
                       setShowCountdownInput(function(v) { return !v; });
                     }}
                     title={stageCountdownMs > 0 ? 'Stop countdown' : 'Start stage countdown timer'}
-                    style={{ background: stageCountdownMs > 0 ? 'rgba(201,168,76,.2)' : CARD, border: '1px solid ' + (stageCountdownMs > 0 ? 'rgba(201,168,76,.5)' : BORDER), borderRadius: 6, padding: '4px 7px', fontSize: 9, color: stageCountdownMs > 0 ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .3, whiteSpace: 'nowrap' }}>
+                    style={{ background: stageCountdownMs > 0 ? 'rgba(var(--gold-rgb),.2)' : CARD, border: '1px solid ' + (stageCountdownMs > 0 ? 'rgba(var(--gold-rgb),.5)' : BORDER), borderRadius: 6, padding: '4px 7px', fontSize: 9, color: stageCountdownMs > 0 ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .3, whiteSpace: 'nowrap' }}>
                     ⏳ {stageCountdownMs > 0 ? 'STOP' : 'TIMER'}
                   </button>
                   {showCountdownInput && stageCountdownMs === 0 && (
@@ -4178,7 +4178,7 @@ export default function LiveRoomPage({
                           if (totalSec > 0) { setStageCountdownMs(Date.now() + totalSec * 1000); }
                           setShowCountdownInput(false);
                         }}
-                        style={{ background: GOLD, border: 'none', borderRadius: 5, padding: '4px 9px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#0E0C09', cursor: 'pointer', letterSpacing: .5 }}>
+                        style={{ background: GOLD, border: 'none', borderRadius: 5, padding: '4px 9px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: .5 }}>
                         START
                       </button>
                     </div>
@@ -4227,12 +4227,12 @@ export default function LiveRoomPage({
                   <button
                     onClick={function() { setShowBroadcastInput(function(v) { return !v; }); }}
                     title="Send fullscreen text overlay to all viewers"
-                    style={{ background: showBroadcastInput ? 'rgba(201,168,76,.2)' : CARD, border: '1px solid ' + (showBroadcastInput ? 'rgba(201,168,76,.5)' : BORDER), borderRadius: 6, padding: '4px 7px', fontSize: 9, color: showBroadcastInput ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .3, whiteSpace: 'nowrap' }}>
+                    style={{ background: showBroadcastInput ? 'rgba(var(--gold-rgb),.2)' : CARD, border: '1px solid ' + (showBroadcastInput ? 'rgba(var(--gold-rgb),.5)' : BORDER), borderRadius: 6, padding: '4px 7px', fontSize: 9, color: showBroadcastInput ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .3, whiteSpace: 'nowrap' }}>
                     📡 BROADCAST
                   </button>
                   {showBroadcastInput && (
                     <div style={{ position: 'absolute', top: '110%', right: 0, background: CARD, border: '1px solid ' + BORDER, borderRadius: 8, padding: '8px 10px', zIndex: 30, display: 'flex', flexDirection: 'column', gap: 6, boxShadow: '0 4px 14px rgba(0,0,0,.6)', minWidth: 220 }}>
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: .5 }}>FULLSCREEN OVERLAY (6s)</div>
+                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: .5 }}>FULLSCREEN OVERLAY (6s)</div>
                       <input
                         value={broadcastText}
                         onChange={function(e) { setBroadcastText(e.target.value.slice(0, 100)); }}
@@ -4252,7 +4252,7 @@ export default function LiveRoomPage({
                         var txt = broadcastText.trim();
                         if (txt && socket) { socket.emit('host-broadcast-overlay', { roomId: roomId, text: txt, from: username || 'Host' }); setBroadcastOverlay({ text: txt, from: username || 'Host' }); setTimeout(function() { setBroadcastOverlay(null); }, 6000); }
                         setBroadcastText(''); setShowBroadcastInput(false);
-                      }} style={{ background: GOLD, border: 'none', borderRadius: 5, padding: '4px 9px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#0E0C09', cursor: 'pointer', letterSpacing: .5 }}>
+                      }} style={{ background: GOLD, border: 'none', borderRadius: 5, padding: '4px 9px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: .5 }}>
                         SEND
                       </button>
                     </div>
@@ -4273,7 +4273,7 @@ export default function LiveRoomPage({
                 <button
                   onClick={function() { setSwapMode(function(v) { var next = !v; if (!next) { setSwapPickGid(null); } return next; }); }}
                   title={swapMode ? 'Exit swap mode' : 'Swap mode: click two cells to reorder them'}
-                  style={{ background: swapMode ? 'rgba(201,168,76,.25)' : CARD, border: '1px solid ' + (swapMode ? GOLD : BORDER), borderRadius: 6, padding: '4px 7px', fontSize: 9, color: swapMode ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .3, whiteSpace: 'nowrap' }}>
+                  style={{ background: swapMode ? 'rgba(var(--gold-rgb),.25)' : CARD, border: '1px solid ' + (swapMode ? GOLD : BORDER), borderRadius: 6, padding: '4px 7px', fontSize: 9, color: swapMode ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .3, whiteSpace: 'nowrap' }}>
                   ⇄ {swapMode ? 'SWAP ON' : 'SWAP'}
                 </button>
               )}
@@ -4282,7 +4282,7 @@ export default function LiveRoomPage({
                 <button
                   onClick={function() { setShowPresetsPanel(function(v) { return !v; }); }}
                   title="Save and load named layout presets"
-                  style={{ background: showPresetsPanel ? 'rgba(201,168,76,.18)' : CARD, border: '1px solid ' + (showPresetsPanel ? 'rgba(201,168,76,.45)' : BORDER), borderRadius: 6, padding: '4px 7px', fontSize: 9, color: showPresetsPanel ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .3, whiteSpace: 'nowrap' }}>
+                  style={{ background: showPresetsPanel ? 'rgba(var(--gold-rgb),.18)' : CARD, border: '1px solid ' + (showPresetsPanel ? 'rgba(var(--gold-rgb),.45)' : BORDER), borderRadius: 6, padding: '4px 7px', fontSize: 9, color: showPresetsPanel ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .3, whiteSpace: 'nowrap' }}>
                   📐 {layoutPresets.length > 0 ? 'PRESETS(' + layoutPresets.length + ')' : 'PRESETS'}
                 </button>
               )}
@@ -4339,7 +4339,7 @@ export default function LiveRoomPage({
             });
             if (cGood + cFair + cPoor + cFroz === 0) return null;
             return (
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, padding: '5px 10px', background: 'rgba(14,12,9,.55)', borderRadius: 8, border: '1px solid ' + BORDER }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, padding: '5px 10px', background: 'rgba(var(--bg-rgb),.55)', borderRadius: 8, border: '1px solid ' + BORDER }}>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, flexShrink: 0 }}>STAGE</span>
                 {cGood > 0 && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
@@ -4382,16 +4382,16 @@ export default function LiveRoomPage({
                     style={{
                       display: 'flex', alignItems: 'center', gap: 10,
                       background: CARD, borderRadius: 12, padding: '8px 12px',
-                      border: '1.5px solid ' + (isSp ? TEAL + '99' : isHand ? 'rgba(255,140,0,.5)' : BORDER),
-                      boxShadow: isSp ? ('0 0 10px ' + TEAL + '22') : 'none',
+                      border: '1.5px solid ' + (isSp ? 'color-mix(in srgb,' + TEAL + ' 60%,transparent)' : isHand ? 'rgba(255,140,0,.5)' : BORDER),
+                      boxShadow: isSp ? ('0 0 10px ' + 'color-mix(in srgb,' + TEAL + ' 13%,transparent)') : 'none',
                       animation: isSp ? 'speakPulseGrid 1.4s ease-in-out infinite' : 'fadeSlideIn .2s ease',
                       transition: 'border-color .2s, box-shadow .2s',
                     }}>
                     {/* Speaking bar */}
                     <div style={{ width: 3, alignSelf: 'stretch', borderRadius: 2, background: isSp ? TEAL : DIM, flexShrink: 0, transition: 'background .2s' }} />
                     {/* Avatar */}
-                    <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'linear-gradient(135deg,' + BURG + '55,' + CARD2 + ')', border: '1.5px solid ' + (isSp ? TEAL : DIM), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: GOLD, lineHeight: 1 }}>
+                    <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + BURG + ' 33%,transparent),' + CARD2 + ')', border: '1.5px solid ' + (isSp ? TEAL : DIM), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', lineHeight: 1 }}>
                         {(localGuestNames[gid] || g.username || gid).charAt(0).toUpperCase()}
                       </span>
                     </div>
@@ -4416,13 +4416,13 @@ export default function LiveRoomPage({
                       if (rem <= 0) return <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: RED, background: 'rgba(255,26,60,.18)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 4, padding: '1px 4px', flexShrink: 0 }}>TIME</span>;
                       var urgent = rem < 30;
                       var minStr = rem >= 60 ? Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0') : rem + 's';
-                      return <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: urgent ? RED : MUTED, background: urgent ? 'rgba(255,26,60,.12)' : 'rgba(255,255,255,.06)', border: '1px solid ' + (urgent ? 'rgba(255,26,60,.4)' : 'rgba(255,255,255,.1)'), borderRadius: 4, padding: '1px 4px', flexShrink: 0, animation: urgent ? 'livePulse .8s ease-in-out infinite' : 'none' }}>⏱ {minStr}</span>;
+                      return <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: urgent ? RED : MUTED, background: urgent ? 'rgba(255,26,60,.12)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (urgent ? 'rgba(255,26,60,.4)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 4, padding: '1px 4px', flexShrink: 0, animation: urgent ? 'livePulse .8s ease-in-out infinite' : 'none' }}>⏱ {minStr}</span>;
                     })()}
                     {/* Mute status */}
                     {(isOwn ? isMuted : g.remoteMuted) && <span style={{ fontSize: 12, color: RED }}>🔇</span>}
                     {g.audioPro && (
                       <span data-testid="audio-pro-badge" title="Audio Pro: stereo, high-bitrate mic with no processing"
-                        style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, fontWeight: 700, color: GOLD, border: '1px solid rgba(201,168,76,.5)', borderRadius: 4, padding: '1px 5px', letterSpacing: .5 }}>🎚 PRO</span>
+                        style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, fontWeight: 700, color: 'var(--gold-ink)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 4, padding: '1px 5px', letterSpacing: .5 }}>🎚 PRO</span>
                     )}
                     {/* Own controls */}
                     {isOwn && (
@@ -4476,14 +4476,14 @@ export default function LiveRoomPage({
               onClick={function() { if (cellMenuId) { setCellMenuId(null); setRemoveConfirmId(null); setRenamingGid(null); setMsgTargetGid(null); } }}>
               {/* Swap mode banner */}
               {swapMode && (
-                <div style={{ gridColumn: '1 / -1', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 6, padding: '5px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: .5 }}>
+                <div style={{ gridColumn: '1 / -1', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, padding: '5px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: .5 }}>
                     ⇄ SWAP MODE — {swapPickGid ? 'NOW CLICK THE TARGET CELL' : 'CLICK FIRST CELL TO SWAP'}
                     {stageOrderOverride ? ' · ORDER SAVED' : ''}
                   </span>
                   <div style={{ display: 'flex', gap: 5 }}>
                     {stageOrderOverride && (
-                      <button onClick={function(e) { e.stopPropagation(); setStageOrderOverride(null); if (addToastRef.current) addToastRef.current('Order reset', 'info'); }} style={{ background: 'rgba(255,255,255,.08)', border: '1px solid ' + BORDER, borderRadius: 4, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, cursor: 'pointer' }}>RESET ORDER</button>
+                      <button onClick={function(e) { e.stopPropagation(); setStageOrderOverride(null); if (addToastRef.current) addToastRef.current('Order reset', 'info'); }} style={{ background: 'rgba(var(--ink-rgb),.08)', border: '1px solid ' + BORDER, borderRadius: 4, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, cursor: 'pointer' }}>RESET ORDER</button>
                     )}
                     <button onClick={function(e) { e.stopPropagation(); setSwapMode(false); setSwapPickGid(null); }} style={{ background: 'rgba(255,26,60,.15)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 4, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: RED, cursor: 'pointer' }}>DONE</button>
                   </div>
@@ -4537,18 +4537,18 @@ export default function LiveRoomPage({
                       borderRadius: 10,
                       overflow: 'hidden',
                       cursor: swapMode ? (swapPickGid === gid ? 'copy' : 'crosshair') : 'pointer',
-                      border: '2px solid ' + (swapPickGid === gid ? GOLD : cellColors[gid] ? cellColors[gid] + '99' : isSp ? TEAL + 'BB' : isPinned ? GOLD + '66' : isHand ? 'rgba(255,140,0,.65)' : BORDER),
+                      border: '2px solid ' + (swapPickGid === gid ? GOLD : cellColors[gid] ? 'color-mix(in srgb,' + cellColors[gid] + ' 60%,transparent)' : isSp ? 'color-mix(in srgb,' + TEAL + ' 73%,transparent)' : isPinned ? 'color-mix(in srgb,'+GOLD+' 40%,transparent)' : isHand ? 'rgba(255,140,0,.65)' : BORDER),
                       animation: isSp ? 'speakPulseGrid 1.4s ease-in-out infinite' : 'fadeSlideIn .22s ease',
                       transition: 'border-color .2s',
-                      outline: swapMode && swapPickGid !== gid ? '1px dashed rgba(201,168,76,.35)' : 'none',
+                      outline: swapMode && swapPickGid !== gid ? '1px dashed rgba(var(--gold-rgb),.35)' : 'none',
                     }}>
                     {/* Video wrapper — aspect ratio driven by cellAspect */}
                     <div style={{ position: 'relative', paddingBottom: cellAspectPb }}>
                       <div style={{ position: 'absolute', inset: 0 }}>
                         {audioOnly ? (
                           <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg,' + CARD2 + ',' + BG + ')', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                            <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'linear-gradient(135deg,' + BURG + '55,' + CARD + ')', border: '2px solid ' + (isSp ? TEAL : DIM), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: GOLD }}>{(g.username || gid).charAt(0).toUpperCase()}</span>
+                            <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + BURG + ' 33%,transparent),' + CARD + ')', border: '2px solid ' + (isSp ? TEAL : DIM), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)' }}>{(g.username || gid).charAt(0).toUpperCase()}</span>
                             </div>
                             {isSp && <WaveBars color={TEAL} />}
                           </div>
@@ -4587,7 +4587,7 @@ export default function LiveRoomPage({
 
                     {/* Host-local video hide overlay */}
                     {!isOwn && hiddenVideos[gid] && (
-                      <div style={{ position: 'absolute', inset: 0, background: 'rgba(14,12,9,.92)', zIndex: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                      <div style={{ position: 'absolute', inset: 0, background: 'rgba(var(--bg-rgb),.92)', zIndex: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                         <div style={{ width: 32, height: 32, borderRadius: '50%', background: CARD2, border: '1px solid ' + DIM, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>🙈</div>
                         <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5 }}>VIDEO HIDDEN</span>
                       </div>
@@ -4601,7 +4601,7 @@ export default function LiveRoomPage({
                         </div>
                       )}
                       {gid === topSpeakerId && (
-                        <div style={{ background: 'rgba(201,168,76,.92)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <div style={{ background: 'rgba(var(--gold-rgb),.92)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center', gap: 2 }}>
                           <span style={{ fontSize: 7, lineHeight: 1 }}>👑</span>
                         </div>
                       )}
@@ -4614,7 +4614,7 @@ export default function LiveRoomPage({
                         <div style={{ background: 'rgba(255,140,0,.92)', borderRadius: 999, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#fff', animation: 'handBadgePulse 1.2s ease-in-out infinite' }}>✋{handPos > 0 ? ' #' + handPos : ''}</div>
                       )}
                       {isPinned && (
-                        <div style={{ background: 'rgba(201,168,76,.92)', borderRadius: 999, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#0E0C09' }}>📌</div>
+                        <div style={{ background: 'rgba(var(--gold-rgb),.92)', borderRadius: 999, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--bg)' }}>📌</div>
                       )}
                       {isSp && (
                         <div style={{ background: 'rgba(212,133,74,.85)', borderRadius: 999, padding: '1px 5px', display: 'flex', alignItems: 'center' }}>
@@ -4630,13 +4630,13 @@ export default function LiveRoomPage({
                         </div>
                       )}
                       {!isOwn && g.producerId && frozenProducers[g.producerId] && (
-                        <div style={{ background: 'rgba(14,12,9,.88)', border: '1px solid rgba(100,149,237,.5)', borderRadius: 999, padding: '2px 6px', display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <div style={{ background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(100,149,237,.5)', borderRadius: 999, padding: '2px 6px', display: 'flex', alignItems: 'center', gap: 2 }}>
                           <span style={{ fontSize: 7, lineHeight: 1 }}>❄</span>
                           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
                         </div>
                       )}
                       {lowBwMode && !isOwn && (
-                        <div style={{ background: 'rgba(14,12,9,.88)', border: '1px solid rgba(255,165,0,.4)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center' }}>
+                        <div style={{ background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(255,165,0,.4)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center' }}>
                           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(255,165,0,.9)', letterSpacing: .3 }}>LO</span>
                         </div>
                       )}
@@ -4647,7 +4647,7 @@ export default function LiveRoomPage({
                       <button
                         onClick={function(e) { e.stopPropagation(); raiseHand(); }}
                         title={handRaised ? 'Lower hand' : 'Raise hand'}
-                        style={{ position: 'absolute', bottom: 5, left: 5, zIndex: 10, width: 22, height: 22, borderRadius: '50%', background: handRaised ? 'rgba(255,140,0,.9)' : 'rgba(0,0,0,.65)', border: '1px solid ' + (handRaised ? 'rgba(255,140,0,.9)' : 'rgba(255,255,255,.2)'), cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, animation: handRaised ? 'handBadgePulse 1.2s ease-in-out infinite' : 'none' }}>
+                        style={{ position: 'absolute', bottom: 5, left: 5, zIndex: 10, width: 22, height: 22, borderRadius: '50%', background: handRaised ? 'rgba(255,140,0,.9)' : 'rgba(0,0,0,.65)', border: '1px solid ' + (handRaised ? 'rgba(255,140,0,.9)' : 'rgba(var(--ink-rgb),.2)'), cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, animation: handRaised ? 'handBadgePulse 1.2s ease-in-out infinite' : 'none' }}>
                         ✋
                       </button>
                     )}
@@ -4655,12 +4655,12 @@ export default function LiveRoomPage({
                     {/* Top-right buttons: expand + host ⋮ menu */}
                     <div style={{ position: 'absolute', top: 4, right: 4, display: 'flex', gap: 3, zIndex: 10 }}>
                       <button onClick={function(e) { e.stopPropagation(); setExpandedCell(gid); }}
-                        style={{ width: 20, height: 20, background: 'rgba(0,0,0,.6)', border: '1px solid rgba(255,255,255,.18)', borderRadius: 4, color: TEXT, fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        style={{ width: 20, height: 20, background: 'rgba(0,0,0,.6)', border: '1px solid rgba(var(--ink-rgb),.18)', borderRadius: 4, color: TEXT, fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         ⤢
                       </button>
                       {(role === 'host' || role === 'cohost') && !isOwn && (
                         <button onClick={function(e) { e.stopPropagation(); setCellMenuId(function(p) { return p === gid ? null : gid; }); }}
-                          style={{ width: 20, height: 20, background: showMenu ? 'rgba(201,168,76,.25)' : 'rgba(0,0,0,.6)', border: '1px solid ' + (showMenu ? 'rgba(201,168,76,.5)' : 'rgba(255,255,255,.18)'), borderRadius: 4, color: TEXT, fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
+                          style={{ width: 20, height: 20, background: showMenu ? 'rgba(var(--gold-rgb),.25)' : 'rgba(0,0,0,.6)', border: '1px solid ' + (showMenu ? 'rgba(var(--gold-rgb),.5)' : 'rgba(var(--ink-rgb),.18)'), borderRadius: 4, color: TEXT, fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
                           ⋮
                         </button>
                       )}
@@ -4816,7 +4816,7 @@ export default function LiveRoomPage({
                                   if (text && addToastRef.current) addToastRef.current('Msg sent to ' + (localGuestNames[gid] || g.username || gid), 'success');
                                   setMsgTargetGid(null); setCellMenuId(null);
                                 }}
-                                style={{ background: GOLD, border: 'none', borderRadius: 5, padding: '4px 9px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: '#0E0C09', cursor: 'pointer', flexShrink: 0 }}>
+                                style={{ background: GOLD, border: 'none', borderRadius: 5, padding: '4px 9px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: 'var(--on-gold)', cursor: 'pointer', flexShrink: 0 }}>
                                 ➤
                               </button>
                             </div>
@@ -4859,7 +4859,7 @@ export default function LiveRoomPage({
                                   });
                                   setRenamingGid(null); setCellMenuId(null);
                                 }}
-                                style={{ background: GOLD, border: 'none', borderRadius: 5, padding: '4px 8px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: '#0E0C09', cursor: 'pointer', flexShrink: 0 }}>
+                                style={{ background: GOLD, border: 'none', borderRadius: 5, padding: '4px 8px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: 'var(--on-gold)', cursor: 'pointer', flexShrink: 0 }}>
                                 ✓
                               </button>
                               {localGuestNames[gid] && (
@@ -4904,7 +4904,7 @@ export default function LiveRoomPage({
                                   });
                                   setLtEditGid(null); setCellMenuId(null);
                                 }}
-                                style={{ flex: 1, background: GOLD, border: 'none', borderRadius: 5, padding: '5px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: BG, cursor: 'pointer', letterSpacing: 1 }}>
+                                style={{ flex: 1, background: GOLD, border: 'none', borderRadius: 5, padding: '5px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: 1 }}>
                                 SHOW
                               </button>
                               <button
@@ -4927,7 +4927,7 @@ export default function LiveRoomPage({
                         <div style={{ padding: '7px 10px 6px', borderTop: '1px solid ' + DIM }}>
                           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .3, marginBottom: 5 }}>🎨 CELL COLOR</div>
                           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                            {['', '#C9A84C', '#FF1A3C', '#00C3FF', '#00E676', '#FF6D00', '#CE93D8'].map(function(hex) {
+                            {['', 'var(--gold)', '#FF1A3C', '#00C3FF', '#00E676', '#FF6D00', '#CE93D8'].map(function(hex) {
                               var isActive = hex ? (cellColors[gid] === hex) : !cellColors[gid];
                               return (
                                 <button key={hex || 'default'}
@@ -4964,7 +4964,7 @@ export default function LiveRoomPage({
                             />
                             {guestNotes[gid] && (
                               <button onClick={function(e) { e.stopPropagation(); setGuestNotes(function(prev) { var next = Object.assign({}, prev); delete next[gid]; return next; }); }}
-                                style={{ marginTop: 4, background: 'none', border: 'none', fontFamily: "'DM Mono',monospace", fontSize: 7, color: RED + '99', cursor: 'pointer', padding: 0, letterSpacing: .3 }}>
+                                style={{ marginTop: 4, background: 'none', border: 'none', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'color-mix(in srgb,' + RED + ' 60%,transparent)', cursor: 'pointer', padding: 0, letterSpacing: .3 }}>
                                 clear note
                               </button>
                             )}
@@ -5100,7 +5100,7 @@ export default function LiveRoomPage({
                         <button
                           onClick={function(e) { e.stopPropagation(); raiseHand(); }}
                           title={handRaised ? 'Lower hand' : 'Ask to speak'}
-                          style={{ background: handRaised ? 'rgba(255,140,0,.2)' : 'rgba(201,168,76,.08)', border: '1px solid ' + (handRaised ? 'rgba(255,140,0,.55)' : 'rgba(201,168,76,.3)'), borderRadius: 6, padding: '2px 4px', fontSize: 8, cursor: 'pointer', color: handRaised ? '#D4854A' : GOLD, fontFamily: "'DM Mono',monospace", letterSpacing: .3, flexShrink: 0, lineHeight: 1, animation: handRaised ? 'handBadgePulse 1.2s ease-in-out infinite' : 'none' }}>
+                          style={{ background: handRaised ? 'rgba(255,140,0,.2)' : 'rgba(var(--gold-rgb),.08)', border: '1px solid ' + (handRaised ? 'rgba(255,140,0,.55)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 6, padding: '2px 4px', fontSize: 8, cursor: 'pointer', color: handRaised ? '#D4854A' : GOLD, fontFamily: "'DM Mono',monospace", letterSpacing: .3, flexShrink: 0, lineHeight: 1, animation: handRaised ? 'handBadgePulse 1.2s ease-in-out infinite' : 'none' }}>
                           {handRaised ? '✋' : '🎙'}
                         </button>
                       )}
@@ -5135,15 +5135,15 @@ export default function LiveRoomPage({
                     return (
                       <div key={gid}
                         style={{ position: 'relative', background: CARD, borderRadius: 10, overflow: 'hidden',
-                          border: '2px solid ' + (isSp ? TEAL + 'BB' : isPinned ? GOLD + '66' : isHand ? 'rgba(255,140,0,.65)' : BORDER),
+                          border: '2px solid ' + (isSp ? 'color-mix(in srgb,' + TEAL + ' 73%,transparent)' : isPinned ? 'color-mix(in srgb,'+GOLD+' 40%,transparent)' : isHand ? 'rgba(255,140,0,.65)' : BORDER),
                           animation: isSp ? 'speakPulseGrid 1.4s ease-in-out infinite' : 'fadeSlideIn .22s ease',
                           transition: 'border-color .2s' }}>
                         <div style={{ position: 'relative', paddingBottom: '56.25%' }}>
                           <div style={{ position: 'absolute', inset: 0 }}>
                             {audioOnly ? (
                               <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg,' + CARD2 + ',' + BG + ')', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                                <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'linear-gradient(135deg,' + BURG + '55,' + CARD + ')', border: '2px solid ' + (isSp ? TEAL : DIM), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                  <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: GOLD }}>{(g.username || gid).charAt(0).toUpperCase()}</span>
+                                <div style={{ width: 42, height: 42, borderRadius: '50%', background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + BURG + ' 33%,transparent),' + CARD + ')', border: '2px solid ' + (isSp ? TEAL : DIM), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                  <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)' }}>{(g.username || gid).charAt(0).toUpperCase()}</span>
                                 </div>
                                 {isSp && <WaveBars color={TEAL} />}
                               </div>
@@ -5178,10 +5178,10 @@ export default function LiveRoomPage({
                           </div>
                         </div>
                         <div style={{ position: 'absolute', top: 5, left: 5, display: 'flex', gap: 3, zIndex: 10, pointerEvents: 'none' }}>
-                          {gid === topSpeakerId && <div style={{ background: 'rgba(201,168,76,.92)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center', gap: 2 }}><span style={{ fontSize: 7, lineHeight: 1 }}>👑</span></div>}
+                          {gid === topSpeakerId && <div style={{ background: 'rgba(var(--gold-rgb),.92)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center', gap: 2 }}><span style={{ fontSize: 7, lineHeight: 1 }}>👑</span></div>}
                           {gid === topGifterId && topGiftMax > 0 && <div style={{ background: 'rgba(100,200,120,.9)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center', gap: 2 }}><span style={{ fontSize: 7, lineHeight: 1 }}>🏆</span></div>}
                           {isHand && <div style={{ background: 'rgba(255,140,0,.92)', borderRadius: 999, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#fff', animation: 'handBadgePulse 1.2s ease-in-out infinite' }}>✋{handPos > 0 ? ' #' + handPos : ''}</div>}
-                          {isPinned && <div style={{ background: 'rgba(201,168,76,.92)', borderRadius: 999, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#0E0C09' }}>📌</div>}
+                          {isPinned && <div style={{ background: 'rgba(var(--gold-rgb),.92)', borderRadius: 999, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--bg)' }}>📌</div>}
                           {isSp && <div style={{ background: 'rgba(212,133,74,.85)', borderRadius: 999, padding: '1px 5px', display: 'flex', alignItems: 'center' }}><SpeakBars color='#fff' small /></div>}
                           {!isOwn && g.producerId && (producerQuality[g.producerId] === 'red' || producerQuality[g.producerId] === 'yellow') && (
                             <div style={{ background: producerQuality[g.producerId] === 'red' ? 'rgba(255,26,60,.88)' : 'rgba(240,165,0,.88)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -5190,19 +5190,19 @@ export default function LiveRoomPage({
                             </div>
                           )}
                           {!isOwn && g.producerId && frozenProducers[g.producerId] && (
-                            <div style={{ background: 'rgba(14,12,9,.88)', border: '1px solid rgba(100,149,237,.5)', borderRadius: 999, padding: '2px 6px', display: 'flex', alignItems: 'center', gap: 2 }}>
+                            <div style={{ background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(100,149,237,.5)', borderRadius: 999, padding: '2px 6px', display: 'flex', alignItems: 'center', gap: 2 }}>
                               <span style={{ fontSize: 7, lineHeight: 1 }}>❄</span>
                               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
                             </div>
                           )}
                           {lowBwMode && !isOwn && (
-                            <div style={{ background: 'rgba(14,12,9,.88)', border: '1px solid rgba(255,165,0,.4)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center' }}>
+                            <div style={{ background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(255,165,0,.4)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center' }}>
                               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(255,165,0,.9)', letterSpacing: .3 }}>LO</span>
                             </div>
                           )}
                         </div>
                         <button onClick={function(e) { e.stopPropagation(); setExpandedCell(gid); }}
-                          style={{ position: 'absolute', top: 4, right: 4, width: 20, height: 20, background: 'rgba(0,0,0,.6)', border: '1px solid rgba(255,255,255,.18)', borderRadius: 4, color: TEXT, fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
+                          style={{ position: 'absolute', top: 4, right: 4, width: 20, height: 20, background: 'rgba(0,0,0,.6)', border: '1px solid rgba(var(--ink-rgb),.18)', borderRadius: 4, color: TEXT, fontSize: 9, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
                           ⤢
                         </button>
                         <div style={{ padding: '4px 8px 6px', background: CARD, display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -5267,7 +5267,7 @@ export default function LiveRoomPage({
             return (
             <div>
               {/* Big featured cell */}
-              <div style={{ background: CARD, borderRadius: 16, overflow: 'hidden', border: '1.5px solid ' + (featuredIsSpotlit ? GOLD + '99' : speakingIds[featuredGid] ? TEAL + '88' : BORDER), boxShadow: featuredIsSpotlit ? ('0 0 28px ' + GOLD + '44') : speakingIds[featuredGid] ? ('0 0 24px ' + TEAL + '33') : 'none', marginBottom: 10 }}>
+              <div style={{ background: CARD, borderRadius: 16, overflow: 'hidden', border: '1.5px solid ' + (featuredIsSpotlit ? 'color-mix(in srgb,'+GOLD+' 60%,transparent)' : speakingIds[featuredGid] ? 'color-mix(in srgb,' + TEAL + ' 53%,transparent)' : BORDER), boxShadow: featuredIsSpotlit ? ('0 0 28px ' + 'color-mix(in srgb,'+GOLD+' 27%,transparent)') : speakingIds[featuredGid] ? ('0 0 24px ' + 'color-mix(in srgb,' + TEAL + ' 20%,transparent)') : 'none', marginBottom: 10 }}>
                 {featuredIsScreenSharing ? (
                   <div style={{ position: 'relative', width: '100%', paddingBottom: '56.25%' }}>
                     <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
@@ -5308,10 +5308,10 @@ export default function LiveRoomPage({
                         <button
                           onClick={function() { setPipCorner(function(c) { return c === 'BR' ? 'BL' : c === 'BL' ? 'TL' : c === 'TL' ? 'TR' : 'BR'; }); }}
                           title="Move camera PiP"
-                          style={{ position: 'absolute', top: -8, left: -8, width: 20, height: 20, borderRadius: '50%', background: 'rgba(14,12,9,.92)', border: '1px solid rgba(201,168,76,.5)', color: GOLD, fontSize: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2, lineHeight: 1, padding: 0 }}>
+                          style={{ position: 'absolute', top: -8, left: -8, width: 20, height: 20, borderRadius: '50%', background: 'rgba(var(--bg-rgb),.92)', border: '1px solid rgba(var(--gold-rgb),.5)', color: 'var(--gold-ink)', fontSize: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2, lineHeight: 1, padding: 0 }}>
                           ⤡
                         </button>
-                        <div style={{ borderRadius: 8, overflow: 'hidden', border: '2px solid rgba(201,168,76,.7)', boxShadow: '0 4px 18px rgba(0,0,0,.7)', background: '#0E0C09' }}>
+                        <div style={{ borderRadius: 8, overflow: 'hidden', border: '2px solid rgba(var(--gold-rgb),.7)', boxShadow: '0 4px 18px rgba(0,0,0,.7)', background: 'var(--bg)' }}>
                           <video
                             ref={pipVideoRef}
                             autoPlay={true}
@@ -5375,7 +5375,7 @@ export default function LiveRoomPage({
                     <RolePill role={featuredGuest.role || role} />
                     {speakingIds[featuredGuest.guestId || featuredGuest.userId] && <SpeakBars color={TEAL} small />}
                     {featuredGid !== userId && featuredGuest.producerId && frozenProducers[featuredGuest.producerId] && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(14,12,9,.88)', border: '1px solid rgba(100,149,237,.4)', borderRadius: 999, padding: '2px 6px', flexShrink: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(100,149,237,.4)', borderRadius: 999, padding: '2px 6px', flexShrink: 0 }}>
                         <span style={{ fontSize: 8, lineHeight: 1 }}>❄</span>
                         <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
                       </div>
@@ -5387,7 +5387,7 @@ export default function LiveRoomPage({
                       <button
                         onClick={function() { setCinemaMode(function(v) { return !v; }); }}
                         title={cinemaMode ? 'Show thumbnails' : 'Cinema mode'}
-                        style={{ flexShrink: 0, background: cinemaMode ? 'rgba(201,168,76,.18)' : 'none', border: '1px solid ' + (cinemaMode ? 'rgba(201,168,76,.4)' : 'transparent'), borderRadius: 5, color: cinemaMode ? GOLD : MUTED, cursor: 'pointer', fontSize: 10, padding: '2px 6px', fontFamily: "'DM Mono',monospace", letterSpacing: 0.3, lineHeight: 1 }}>
+                        style={{ flexShrink: 0, background: cinemaMode ? 'rgba(var(--gold-rgb),.18)' : 'none', border: '1px solid ' + (cinemaMode ? 'rgba(var(--gold-rgb),.4)' : 'transparent'), borderRadius: 5, color: cinemaMode ? GOLD : MUTED, cursor: 'pointer', fontSize: 10, padding: '2px 6px', fontFamily: "'DM Mono',monospace", letterSpacing: 0.3, lineHeight: 1 }}>
                         {cinemaMode ? '⊡' : '⊡'}
                       </button>
                     )}
@@ -5408,7 +5408,7 @@ export default function LiveRoomPage({
                         style={{
                           flexShrink: 0, width: 90,
                           background: CARD2, borderRadius: 10, overflow: 'hidden',
-                          border: '1.5px solid ' + (isSp ? TEAL + '66' : BORDER),
+                          border: '1.5px solid ' + (isSp ? 'color-mix(in srgb,' + TEAL + ' 40%,transparent)' : BORDER),
                           cursor: 'pointer', position: 'relative',
                         }}>
                         {!isOwn && g.producerId && (producerQuality[g.producerId] === 'red' || producerQuality[g.producerId] === 'yellow') && (
@@ -5509,8 +5509,8 @@ export default function LiveRoomPage({
               return (
                 <div key={gid} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderBottom: idx < handQueue.length - 1 ? '1px solid rgba(255,140,0,.1)' : 'none' }}>
                   <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#D4854A', minWidth: 18, textAlign: 'right' }}>#{idx + 1}</span>
-                  <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(135deg,rgba(212,133,74,.3),rgba(14,12,9,.8))', border: '1px solid rgba(255,140,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: GOLD }}>{uname.charAt(0).toUpperCase()}</span>
+                  <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(135deg,rgba(212,133,74,.3),rgba(var(--bg-rgb),.8))', border: '1px solid rgba(255,140,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)' }}>{uname.charAt(0).toUpperCase()}</span>
                   </div>
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{uname}</span>
@@ -5521,7 +5521,7 @@ export default function LiveRoomPage({
                       data-testid="bring-on-stage"
                       aria-label={'Bring ' + uname + ' on stage'}
                       onClick={function() { bringOnStage(gid, uname); }}
-                      style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, color: '#0E0C09', background: GOLD, border: 'none', borderRadius: 8, padding: '0 12px', minHeight: 36, cursor: 'pointer', letterSpacing: .5, flexShrink: 0 }}>
+                      style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, color: 'var(--on-gold)', background: GOLD, border: 'none', borderRadius: 8, padding: '0 12px', minHeight: 36, cursor: 'pointer', letterSpacing: .5, flexShrink: 0 }}>
                       BRING ON
                     </button>
                   )}
@@ -5531,7 +5531,7 @@ export default function LiveRoomPage({
                   <button
                     onClick={function() { setRaisedHands(function(h) { var n = Object.assign({}, h); delete n[gid]; return n; }); }}
                     title="Dismiss — skip this guest"
-                    style={{ width: 20, height: 20, background: 'none', border: '1px solid rgba(255,255,255,.15)', borderRadius: 4, color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, lineHeight: 1, padding: 0 }}>
+                    style={{ width: 20, height: 20, background: 'none', border: '1px solid rgba(var(--ink-rgb),.15)', borderRadius: 4, color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, lineHeight: 1, padding: 0 }}>
                     ×
                   </button>
                 </div>
@@ -5545,7 +5545,7 @@ export default function LiveRoomPage({
           <div style={{ padding: '0 14px 10px' }}>
             <button
               onClick={raiseHand}
-              style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 16px', borderRadius: 14, cursor: 'pointer', border: 'none', background: handRaised ? 'rgba(255,140,0,.18)' : 'rgba(201,168,76,.12)', outline: '1.5px solid ' + (handRaised ? 'rgba(255,140,0,.55)' : 'rgba(201,168,76,.4)'), animation: handRaised ? 'handBadgePulse 1.4s ease-in-out infinite' : 'none' }}>
+              style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 16px', borderRadius: 14, cursor: 'pointer', border: 'none', background: handRaised ? 'rgba(255,140,0,.18)' : 'rgba(var(--gold-rgb),.12)', outline: '1.5px solid ' + (handRaised ? 'rgba(255,140,0,.55)' : 'rgba(var(--gold-rgb),.4)'), animation: handRaised ? 'handBadgePulse 1.4s ease-in-out infinite' : 'none' }}>
               <span style={{ fontSize: 20, lineHeight: 1 }}>{handRaised ? '✋' : '🎙'}</span>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
                 <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: handRaised ? '#D4854A' : GOLD, letterSpacing: 1.5, lineHeight: 1 }}>{handRaised ? 'Hand Raised — Waiting for Host' : 'Ask to Speak'}</span>
@@ -5600,7 +5600,7 @@ export default function LiveRoomPage({
                     setTimeout(function() { setReactionBurst(function(prev) { return prev.filter(function(r) { return r.id !== rid; }); }); }, 2200);
                     if (socket) socket.emit('stage-reaction', { roomId: roomId, emoji: em });
                   }}
-                    style={{ background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 999, padding: '4px 9px', fontSize: 13, cursor: 'pointer', lineHeight: 1 }}>
+                    style={{ background: 'rgba(var(--ink-rgb),.07)', border: '1px solid rgba(var(--ink-rgb),.12)', borderRadius: 999, padding: '4px 9px', fontSize: 13, cursor: 'pointer', lineHeight: 1 }}>
                     {em}
                   </button>
                 );
@@ -5658,7 +5658,7 @@ export default function LiveRoomPage({
           ].map(function(tool) {
             return (
               <div key={tool.label} onClick={tool.onTap} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0, cursor: 'pointer' }}>
-                <div style={{ width: 46, height: 46, borderRadius: '50%', background: tool.active ? 'rgba(201,168,76,.18)' : CARD2, border: '1px solid ' + (tool.active ? 'rgba(201,168,76,.4)' : BORDER), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, transition: 'background .15s' }}>
+                <div style={{ width: 46, height: 46, borderRadius: '50%', background: tool.active ? 'rgba(var(--gold-rgb),.18)' : CARD2, border: '1px solid ' + (tool.active ? 'rgba(var(--gold-rgb),.4)' : BORDER), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, transition: 'background .15s' }}>
                   {tool.emoji}
                 </div>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: tool.active ? TEAL : MUTED, letterSpacing: .5 }}>{tool.label}</span>
@@ -5674,9 +5674,9 @@ export default function LiveRoomPage({
       {/* ════════════════ STAGE INVITE MODAL ════════════════ */}
       {stageInvitePending && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 9500, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', background: 'rgba(0,0,0,.55)', animation: 'fadeSlideIn .25s ease' }}>
-          <div style={{ width: '100%', maxWidth: 480, background: '#1A1510', borderRadius: '20px 20px 0 0', padding: '24px 20px 36px', border: '1px solid rgba(201,168,76,.2)', boxShadow: '0 -8px 40px rgba(0,0,0,.6)' }}>
+          <div style={{ width: '100%', maxWidth: 480, background: 'var(--surf)', borderRadius: '20px 20px 0 0', padding: '24px 20px 36px', border: '1px solid rgba(var(--gold-rgb),.2)', boxShadow: '0 -8px 40px rgba(0,0,0,.6)' }}>
             {/* 30-second countdown bar */}
-            <div style={{ height: 3, background: 'rgba(255,255,255,.08)', borderRadius: 2, marginBottom: 18, overflow: 'hidden' }}>
+            <div style={{ height: 3, background: 'rgba(var(--ink-rgb),.08)', borderRadius: 2, marginBottom: 18, overflow: 'hidden' }}>
               <div style={{ height: '100%', background: GOLD, borderRadius: 2, width: '100%', animation: 'stageInviteCountdown 30s linear forwards', transformOrigin: 'left' }} />
             </div>
             <div style={{ textAlign: 'center', marginBottom: 18 }}>
@@ -5695,7 +5695,7 @@ export default function LiveRoomPage({
                   setStageInvitePending(null);
                   if (addToast) addToast('🎤 You joined the stage!', 'success');
                 }}
-                style={{ flex: 1, padding: '14px 0', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 12, color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: 'pointer' }}>
+                style={{ flex: 1, padding: '14px 0', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 12, color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: 'pointer' }}>
                 ACCEPT
               </button>
               <button
@@ -5703,7 +5703,7 @@ export default function LiveRoomPage({
                   if (socket) socket.emit('stage-invite-decline', { hostSocketId: stageInvitePending.hostSocketId });
                   setStageInvitePending(null);
                 }}
-                style={{ flex: 1, padding: '14px 0', background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, color: MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: 'pointer' }}>
+                style={{ flex: 1, padding: '14px 0', background: 'rgba(var(--ink-rgb),.06)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 12, color: MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: 'pointer' }}>
                 DECLINE
               </button>
             </div>
@@ -5718,7 +5718,7 @@ export default function LiveRoomPage({
             <span style={{ fontSize: 18, lineHeight: 1 }}>❤️</span>
             <div>
               <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, color: '#fff', letterSpacing: 1.2 }}>{followAlert.follower}</span>
-              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: 'rgba(255,255,255,.82)', marginLeft: 6 }}>is now following!</span>
+              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: 'rgba(var(--ink-rgb),.82)', marginLeft: 6 }}>is now following!</span>
             </div>
           </div>
         </div>
@@ -5727,9 +5727,9 @@ export default function LiveRoomPage({
       {/* ════════════════ SHOUTOUT BANNER ════════════════ */}
       {shoutout && (
         <div style={{ position: 'absolute', left: 12, right: 12, top: 72, zIndex: 62, pointerEvents: 'none', animation: 'fadeSlideIn .35s ease' }}>
-          <div style={{ background: 'linear-gradient(135deg,rgba(201,168,76,.18),rgba(201,168,76,.08))', border: '1.5px solid rgba(201,168,76,.55)', borderRadius: 16, padding: '14px 18px', boxShadow: '0 6px 28px rgba(201,168,76,.22),0 2px 12px rgba(0,0,0,.6)', backdropFilter: 'blur(8px)' }}>
+          <div style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.18),rgba(var(--gold-rgb),.08))', border: '1.5px solid rgba(var(--gold-rgb),.55)', borderRadius: 16, padding: '14px 18px', boxShadow: '0 6px 28px rgba(var(--gold-rgb),.22),0 2px 12px rgba(0,0,0,.6)', backdropFilter: 'blur(8px)' }}>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 2, marginBottom: 5 }}>🎤 SHOUTOUT from {shoutout.by}</div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: gold, letterSpacing: 3, lineHeight: 1, textShadow: '0 0 20px rgba(201,168,76,.6)' }}>@{shoutout.username}</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: gold, letterSpacing: 3, lineHeight: 1, textShadow: '0 0 20px rgba(var(--gold-rgb),.6)' }}>@{shoutout.username}</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1, marginTop: 4 }}>✨ show some love in chat!</div>
           </div>
         </div>
@@ -5739,8 +5739,8 @@ export default function LiveRoomPage({
       {viewerMilestone && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 65, pointerEvents: 'none', animation: 'fadeSlideIn .4s ease' }}>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 52, lineHeight: 1, marginBottom: 8, filter: 'drop-shadow(0 0 18px rgba(201,168,76,.8))' }}>🎉</div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 54, color: gold, letterSpacing: 4, lineHeight: 1, textShadow: '0 0 32px rgba(201,168,76,.9),0 4px 16px rgba(0,0,0,.9)' }}>
+            <div style={{ fontSize: 52, lineHeight: 1, marginBottom: 8, filter: 'drop-shadow(0 0 18px rgba(var(--gold-rgb),.8))' }}>🎉</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 54, color: gold, letterSpacing: 4, lineHeight: 1, textShadow: '0 0 32px rgba(var(--gold-rgb),.9),0 4px 16px rgba(0,0,0,.9)' }}>
               {(viewerMilestone.count || 0).toLocaleString()}
             </div>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 6, marginTop: 4, textShadow: '0 2px 12px rgba(0,0,0,.9)' }}>VIEWERS</div>
@@ -5782,16 +5782,16 @@ export default function LiveRoomPage({
         <div style={{ position: 'fixed', bottom: 80, left: '50%', transform: 'translateX(-50%)', zIndex: 1100, display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 340, width: '92vw' }}>
           {hostPendingPlays.map(function(pp) {
             return (
-              <div key={pp.playId} style={{ background: '#1A1510', border: '1px solid rgba(201,168,76,.4)', borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div key={pp.playId} style={{ background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{ fontSize: 24 }}>{pp.emoji}</span>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4' }}>{pp.fromUser} → {pp.name}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>target: {pp.targetGuestId}</div>
+                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{pp.fromUser} → {pp.name}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>target: {pp.targetGuestId}</div>
                 </div>
                 <button onClick={function() {
                   if (socket) socket.emit('power-play:approve', { playId: pp.playId });
                   setHostPendingPlays(function(prev) { return prev.filter(function(p) { return p.playId !== pp.playId; }); });
-                }} style={{ background: 'rgba(201,168,76,.2)', border: '1px solid rgba(201,168,76,.5)', borderRadius: 8, padding: '4px 10px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>✓</button>
+                }} style={{ background: 'rgba(var(--gold-rgb),.2)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 8, padding: '4px 10px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>✓</button>
                 <button onClick={function() {
                   if (socket) socket.emit('power-play:reject', { playId: pp.playId });
                   setHostPendingPlays(function(prev) { return prev.filter(function(p) { return p.playId !== pp.playId; }); });
@@ -5804,7 +5804,7 @@ export default function LiveRoomPage({
 
       {/* ════════════════ AUDIO-ONLY BANNER ════════════════ */}
       {audioOnly && (
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, background: 'rgba(201,168,76,.12)', borderBottom: '1px solid rgba(201,168,76,.3)', padding: '5px 14px', display: 'flex', alignItems: 'center', gap: 8, zIndex: 35, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, background: 'rgba(var(--gold-rgb),.12)', borderBottom: '1px solid rgba(var(--gold-rgb),.3)', padding: '5px 14px', display: 'flex', alignItems: 'center', gap: 8, zIndex: 35, pointerEvents: 'none' }}>
           <WaveBars color={TEAL} />
           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: TEAL, letterSpacing: 2 }}>AUDIO-ONLY MODE</span>
         </div>
@@ -5830,7 +5830,7 @@ export default function LiveRoomPage({
           {(role === 'host' || role === 'cohost') && (
             <button onClick={function() { setShowReactionPicker(function(v) { return !v; }); setReactsOpen(false); }}
               title="Customise reactions"
-              style={{ background: 'none', border: '1px dashed rgba(255,255,255,.2)', borderRadius: 8, fontSize: 12, cursor: 'pointer', padding: '2px 5px', color: MUTED, lineHeight: 1 }}>
+              style={{ background: 'none', border: '1px dashed rgba(var(--ink-rgb),.2)', borderRadius: 8, fontSize: 12, cursor: 'pointer', padding: '2px 5px', color: MUTED, lineHeight: 1 }}>
               ✎
             </button>
           )}
@@ -5855,7 +5855,7 @@ export default function LiveRoomPage({
                 return (
                   <button key={idx}
                     onClick={function() { setReactionPickerSlot(idx); setReactionPickerInput(em); }}
-                    style={{ flex: 1, background: isActive ? 'rgba(201,168,76,.18)' : CARD, border: '1.5px solid ' + (isActive ? GOLD : BORDER), borderRadius: 10, padding: '8px 4px', fontSize: 22, cursor: 'pointer', textAlign: 'center' }}>
+                    style={{ flex: 1, background: isActive ? 'rgba(var(--gold-rgb),.18)' : CARD, border: '1.5px solid ' + (isActive ? GOLD : BORDER), borderRadius: 10, padding: '8px 4px', fontSize: 22, cursor: 'pointer', textAlign: 'center' }}>
                     {em}
                   </button>
                 );
@@ -5878,7 +5878,7 @@ export default function LiveRoomPage({
                   });
                   setReactionPickerInput('');
                 }}
-                style={{ background: GOLD, border: 'none', borderRadius: 8, padding: '8px 18px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: BG, cursor: 'pointer', letterSpacing: 1 }}>
+                style={{ background: GOLD, border: 'none', borderRadius: 8, padding: '8px 18px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: 1 }}>
                 SET
               </button>
             </div>
@@ -5912,7 +5912,7 @@ export default function LiveRoomPage({
       {chatOpen && (
         <div style={{
           position: 'absolute', bottom: 62, left: 0, right: 0,
-          height: '52%', background: 'rgba(9,7,14,.97)',
+          height: '52%', background: 'rgba(var(--bg-rgb),.97)',
           borderTop: '1px solid ' + BORDER, display: 'flex', flexDirection: 'column',
           animation: 'slideUp .2s ease', zIndex: 48,
         }}>
@@ -5920,8 +5920,8 @@ export default function LiveRoomPage({
           <div style={{ padding: '10px 14px', borderBottom: '1px solid ' + BORDER, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontWeight: 700, fontSize: 18, color: TEXT, letterSpacing: .3 }}>Chat</span>
-              {slowModeSec > 0 && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, background: 'rgba(255,255,255,.07)', borderRadius: 4, padding: '2px 5px', letterSpacing: 1 }}>🐌 {slowModeSec}s</span>}
-              {subscriberOnly && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 4, padding: '2px 5px', letterSpacing: 1 }}>⭐ SUB ONLY</span>}
+              {slowModeSec > 0 && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, background: 'rgba(var(--ink-rgb),.07)', borderRadius: 4, padding: '2px 5px', letterSpacing: 1 }}>🐌 {slowModeSec}s</span>}
+              {subscriberOnly && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 4, padding: '2px 5px', letterSpacing: 1 }}>⭐ SUB ONLY</span>}
               {(function() {
                 var maxVal = Math.max.apply(null, chatSparkline.concat([1]));
                 return (
@@ -5930,7 +5930,7 @@ export default function LiveRoomPage({
                       var pct = maxVal > 0 ? v / maxVal : 0;
                       var isLast = i === chatSparkline.length - 1;
                       return (
-                        <div key={i} style={{ width: 3, borderRadius: 1, background: isLast ? GOLD : 'rgba(201,168,76,.35)', height: Math.max(2, Math.round(pct * 12)), alignSelf: 'flex-end', transition: 'height .3s ease' }} />
+                        <div key={i} style={{ width: 3, borderRadius: 1, background: isLast ? GOLD : 'rgba(var(--gold-rgb),.35)', height: Math.max(2, Math.round(pct * 12)), alignSelf: 'flex-end', transition: 'height .3s ease' }} />
                       );
                     })}
                   </div>
@@ -5943,30 +5943,30 @@ export default function LiveRoomPage({
                   var steps = [0, 3, 5, 10, 30, 60];
                   var next = steps[(steps.indexOf(slowModeSec) + 1) % steps.length];
                   if (socket) socket.emit('set-slow-mode', { seconds: next });
-                }} style={{ background: slowModeSec > 0 ? 'rgba(201,168,76,.15)' : 'rgba(255,255,255,.05)', border: '1px solid ' + (slowModeSec > 0 ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.1)'), borderRadius: 6, padding: '3px 7px', color: slowModeSec > 0 ? gold : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: 1 }}>
+                }} style={{ background: slowModeSec > 0 ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--ink-rgb),.05)', border: '1px solid ' + (slowModeSec > 0 ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 6, padding: '3px 7px', color: slowModeSec > 0 ? gold : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: 1 }}>
                   🐌 {slowModeSec > 0 ? (slowModeSec + 's') : 'OFF'}
                 </button>
               )}
               {starredMsgs.length > 0 && (
                 <button onClick={function() { setShowStarred(function(v) { return !v; }); }}
                   title="Show starred messages"
-                  style={{ background: showStarred ? 'rgba(240,165,0,.2)' : 'rgba(255,255,255,.05)', border: '1px solid ' + (showStarred ? 'rgba(240,165,0,.5)' : 'rgba(255,255,255,.1)'), borderRadius: 6, padding: '3px 7px', color: showStarred ? '#F0A500' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', lineHeight: 1 }}>
+                  style={{ background: showStarred ? 'rgba(240,165,0,.2)' : 'rgba(var(--ink-rgb),.05)', border: '1px solid ' + (showStarred ? 'rgba(240,165,0,.5)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 6, padding: '3px 7px', color: showStarred ? '#F0A500' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', lineHeight: 1 }}>
                   ⭐{starredMsgs.length}
                 </button>
               )}
               <button onClick={function() { setShowChatSearch(function(v) { return !v; }); if (showChatSearch) setChatSearch(''); }}
                 title="Search chat"
-                style={{ background: showChatSearch ? 'rgba(201,168,76,.15)' : 'rgba(255,255,255,.05)', border: '1px solid ' + (showChatSearch ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.1)'), borderRadius: 6, padding: '3px 7px', color: showChatSearch ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', lineHeight: 1 }}>
+                style={{ background: showChatSearch ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--ink-rgb),.05)', border: '1px solid ' + (showChatSearch ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 6, padding: '3px 7px', color: showChatSearch ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', lineHeight: 1 }}>
                 🔍
               </button>
               <button onClick={downloadChat} title="Export chat as .txt"
-                style={{ background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 6, padding: '3px 7px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', lineHeight: 1 }}>
+                style={{ background: 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 6, padding: '3px 7px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', lineHeight: 1 }}>
                 📥
               </button>
               {(role === 'host' || role === 'cohost') && (
                 <button onClick={function() { setShowWordFilter(function(v) { return !v; }); }}
                   title={wordFilter.length > 0 ? ('Word filter: ' + wordFilter.length + ' words') : 'Word filter (none)'}
-                  style={{ background: wordFilter.length > 0 ? 'rgba(255,140,0,.15)' : 'rgba(255,255,255,.05)', border: '1px solid ' + (wordFilter.length > 0 ? 'rgba(255,140,0,.4)' : 'rgba(255,255,255,.1)'), borderRadius: 6, padding: '3px 7px', color: wordFilter.length > 0 ? 'rgba(255,140,0,.9)' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', lineHeight: 1 }}>
+                  style={{ background: wordFilter.length > 0 ? 'rgba(255,140,0,.15)' : 'rgba(var(--ink-rgb),.05)', border: '1px solid ' + (wordFilter.length > 0 ? 'rgba(255,140,0,.4)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 6, padding: '3px 7px', color: wordFilter.length > 0 ? 'rgba(255,140,0,.9)' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', lineHeight: 1 }}>
                   🚫{wordFilter.length > 0 ? (' ' + wordFilter.length) : ''}
                 </button>
               )}
@@ -5975,7 +5975,7 @@ export default function LiveRoomPage({
                 setSoundOn(next);
                 soundOnRef.current = next;
               }} title={soundOn ? 'Mute sound alerts' : 'Enable sound alerts'}
-                style={{ background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 6, padding: '3px 7px', color: soundOn ? MUTED : RED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', lineHeight: 1 }}>
+                style={{ background: 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 6, padding: '3px 7px', color: soundOn ? MUTED : RED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', lineHeight: 1 }}>
                 {soundOn ? '🔊' : '🔇'}
               </button>
               <button onClick={function() { setChatOpen(false); }}
@@ -5984,7 +5984,7 @@ export default function LiveRoomPage({
           </div>
           {/* Chat search bar */}
           {showChatSearch && (
-            <div style={{ padding: '7px 12px', borderBottom: '1px solid ' + DIM, background: 'rgba(201,168,76,.04)', flexShrink: 0 }}>
+            <div style={{ padding: '7px 12px', borderBottom: '1px solid ' + DIM, background: 'rgba(var(--gold-rgb),.04)', flexShrink: 0 }}>
               <input
                 autoFocus
                 value={chatSearch}
@@ -6051,7 +6051,7 @@ export default function LiveRoomPage({
           )}
           {/* Pinned message banner */}
           {pinnedMsg && (
-            <div style={{ padding: '7px 14px', background: 'rgba(201,168,76,.10)', borderBottom: '1px solid rgba(201,168,76,.22)', display: 'flex', alignItems: 'flex-start', gap: 8, flexShrink: 0 }}>
+            <div style={{ padding: '7px 14px', background: 'rgba(var(--gold-rgb),.10)', borderBottom: '1px solid rgba(var(--gold-rgb),.22)', display: 'flex', alignItems: 'flex-start', gap: 8, flexShrink: 0 }}>
               <span style={{ fontSize: 13, flexShrink: 0, marginTop: 1 }}>📌</span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: gold, display: 'block', marginBottom: 2 }}>{pinnedMsg.username}</span>
@@ -6080,7 +6080,7 @@ export default function LiveRoomPage({
                     setChatScrolledUp(false); setChatUnread(0);
                     if (chatEndRef.current) chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  style={{ background: GOLD, border: 'none', borderRadius: 999, padding: '4px 14px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: BG, cursor: 'pointer', letterSpacing: 1, boxShadow: '0 2px 10px rgba(201,168,76,.45)' }}>
+                  style={{ background: GOLD, border: 'none', borderRadius: 999, padding: '4px 14px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: 1, boxShadow: '0 2px 10px rgba(var(--gold-rgb),.45)' }}>
                   ↓ {chatUnread} NEW
                 </button>
               </div>
@@ -6095,10 +6095,10 @@ export default function LiveRoomPage({
               return msgs;
             })().map(function(m, i) {
               if (m.type === 'super') {
-                var scColor = m.tierColor || '#C9A84C';
+                var scColor = m.tierColor || 'var(--gold)';
                 var scDollars = '$' + (Math.floor(m.amountCents || 0) / 100).toFixed(2);
                 return (
-                  <div key={m.id || i} style={{ marginBottom: 12, background: scColor + '18', border: '1.5px solid ' + scColor + '66', borderRadius: 12, padding: '10px 12px', animation: 'fadeSlideIn .2s ease' }}>
+                  <div key={m.id || i} style={{ marginBottom: 12, background: 'color-mix(in srgb,' + scColor + ' 9%,transparent)', border: '1.5px solid ' + 'color-mix(in srgb,' + scColor + ' 40%,transparent)', borderRadius: 12, padding: '10px 12px', animation: 'fadeSlideIn .2s ease' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                       <span style={{ fontSize: 14 }}>💬</span>
                       <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: scColor, letterSpacing: 1 }}>{scDollars} SUPER CHAT</span>
@@ -6109,17 +6109,17 @@ export default function LiveRoomPage({
                 );
               }
               if (m.type === 'tts-super') {
-                var ttsColor = m.tierColor || '#C9A84C';
+                var ttsColor = m.tierColor || 'var(--gold)';
                 var ttsDollars = '$' + (Math.floor(m.amountCents || 0) / 100).toFixed(2);
                 var voiceEmoji = (m.voice && m.voice.emoji) ? m.voice.emoji : '🎙';
                 var voiceLabel = (m.voice && m.voice.label) ? m.voice.label : 'Voice';
                 return (
-                  <div key={m.id || i} style={{ marginBottom: 12, background: 'linear-gradient(135deg,' + ttsColor + '22,rgba(255,26,60,.1))', border: '1.5px solid ' + ttsColor + '88', borderRadius: 12, padding: '10px 12px', animation: 'fadeSlideIn .2s ease' }}>
+                  <div key={m.id || i} style={{ marginBottom: 12, background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + ttsColor + ' 13%,transparent),rgba(255,26,60,.1))', border: '1.5px solid ' + 'color-mix(in srgb,' + ttsColor + ' 53%,transparent)', borderRadius: 12, padding: '10px 12px', animation: 'fadeSlideIn .2s ease' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                       <span style={{ fontSize: 14 }}>🚀</span>
                       <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: ttsColor, letterSpacing: 1 }}>{ttsDollars} VOICE SC</span>
                       <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>from {m.username}</span>
-                      <span style={{ marginLeft: 'auto', fontFamily: "'DM Mono',monospace", fontSize: 8, color: ttsColor, background: ttsColor + '22', borderRadius: 4, padding: '1px 5px' }}>{voiceEmoji} {voiceLabel}</span>
+                      <span style={{ marginLeft: 'auto', fontFamily: "'DM Mono',monospace", fontSize: 8, color: ttsColor, background: 'color-mix(in srgb,' + ttsColor + ' 13%,transparent)', borderRadius: 4, padding: '1px 5px' }}>{voiceEmoji} {voiceLabel}</span>
                     </div>
                     <p style={{ fontSize: 13, color: TEXT, margin: 0, lineHeight: 1.45, fontWeight: 600, fontStyle: 'italic' }}>"{m.message}"</p>
                   </div>
@@ -6139,12 +6139,12 @@ export default function LiveRoomPage({
               if (m.role === 'external' && m.kind && m.kind !== 'chat') {
                 var _xs = sourceInfo(m.source);
                 return (
-                  <div key={m.id || i} data-testid="external-event" style={{ marginBottom: 12, background: _xs.color + '14', border: '1px solid ' + _xs.color + '66', borderRadius: 10, padding: '8px 10px', animation: 'fadeSlideIn .2s ease' }}>
+                  <div key={m.id || i} data-testid="external-event" style={{ marginBottom: 12, background: 'color-mix(in srgb,' + _xs.color + ' 8%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + _xs.color + ' 40%,transparent)', borderRadius: 10, padding: '8px 10px', animation: 'fadeSlideIn .2s ease' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: m.message ? 3 : 0 }}>
                       <span style={{ fontSize: 13 }}>{kindIcon(m.kind)}</span>
                       <span style={{ fontWeight: 700, fontSize: 13, color: TEXT }}>{m.username}</span>
-                      {m.amount ? <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: GOLD, letterSpacing: 1 }}>{amountText(m.amount, m.currency)}</span> : null}
-                      <span data-testid="chat-source" style={{ marginLeft: 'auto', fontFamily: "'DM Mono',monospace", fontSize: 7, color: _xs.color, border: '1px solid ' + _xs.color + '66', borderRadius: 4, padding: '0 4px', letterSpacing: .5 }}>{_xs.label}</span>
+                      {m.amount ? <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1 }}>{amountText(m.amount, m.currency)}</span> : null}
+                      <span data-testid="chat-source" style={{ marginLeft: 'auto', fontFamily: "'DM Mono',monospace", fontSize: 7, color: _xs.color, border: '1px solid ' + 'color-mix(in srgb,' + _xs.color + ' 40%,transparent)', borderRadius: 4, padding: '0 4px', letterSpacing: .5 }}>{_xs.label}</span>
                     </div>
                     {m.message && <p style={{ fontSize: 12.5, color: TEXT, margin: 0, lineHeight: 1.4 }}>{m.message}</p>}
                   </div>
@@ -6155,15 +6155,15 @@ export default function LiveRoomPage({
                 playTone([440], 0.1);
               }
               return (
-                <div key={m.id || i} style={{ marginBottom: 12, animation: 'fadeSlideIn .2s ease', position: 'relative', background: isMention ? 'rgba(201,168,76,.09)' : 'transparent', border: isMention ? '1px solid rgba(201,168,76,.25)' : '1px solid transparent', borderRadius: isMention ? 8 : 0, padding: isMention ? '4px 8px' : 0, marginLeft: isMention ? -8 : 0, marginRight: isMention ? -8 : 0 }}>
+                <div key={m.id || i} style={{ marginBottom: 12, animation: 'fadeSlideIn .2s ease', position: 'relative', background: isMention ? 'rgba(var(--gold-rgb),.09)' : 'transparent', border: isMention ? '1px solid rgba(var(--gold-rgb),.25)' : '1px solid transparent', borderRadius: isMention ? 8 : 0, padding: isMention ? '4px 8px' : 0, marginLeft: isMention ? -8 : 0, marginRight: isMention ? -8 : 0 }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 2 }}>
                     <span style={{ fontWeight: 700, fontSize: 13, color: gold }}>{m.username || 'Guest'}</span>
-                    {isMention && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD, letterSpacing: .5 }}>@you</span>}
+                    {isMention && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: .5 }}>@you</span>}
                     {m.source && m.source !== 'seewhy' && (function() { var _si = sourceInfo(m.source); return (
-                      <span data-testid="chat-source" title={'From ' + _si.label} style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: _si.color, background: _si.color + '18', border: '1px solid ' + _si.color + '55', borderRadius: 4, padding: '0 4px', letterSpacing: .5 }}>{_si.label}</span>
+                      <span data-testid="chat-source" title={'From ' + _si.label} style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: _si.color, background: 'color-mix(in srgb,' + _si.color + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + _si.color + ' 33%,transparent)', borderRadius: 4, padding: '0 4px', letterSpacing: .5 }}>{_si.label}</span>
                     ); })()}
                     {m.lang && m.lang !== 'en' && (
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, background: TEAL + '18', border: '1px solid ' + TEAL + '44', borderRadius: 4, padding: '0 4px', letterSpacing: .3 }}>{m.lang.toUpperCase()}</span>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, background: 'color-mix(in srgb,' + TEAL + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + TEAL + ' 27%,transparent)', borderRadius: 4, padding: '0 4px', letterSpacing: .3 }}>{m.lang.toUpperCase()}</span>
                     )}
                     {m.ts && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED }}>
                       {new Date(m.ts * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
@@ -6203,7 +6203,7 @@ export default function LiveRoomPage({
                         {m.id && (
                           <button onClick={function() {
                             if (socket) socket.emit('chat-delete', { id: m.id });
-                          }} title="Delete message" style={{ background: 'none', border: 'none', color: RED + '99', fontSize: 11, cursor: 'pointer', padding: '0 2px', lineHeight: 1, opacity: .7 }}>🗑</button>
+                          }} title="Delete message" style={{ background: 'none', border: 'none', color: 'color-mix(in srgb,' + RED + ' 60%,transparent)', fontSize: 11, cursor: 'pointer', padding: '0 2px', lineHeight: 1, opacity: .7 }}>🗑</button>
                         )}
                       </span>
                     )}
@@ -6233,7 +6233,7 @@ export default function LiveRoomPage({
                           return (
                             <button key={emoji}
                               onClick={function() { addChatReaction(m.id, emoji); }}
-                              style={{ background: count > 0 ? 'rgba(201,168,76,.12)' : 'transparent', border: count > 0 ? '1px solid rgba(201,168,76,.25)' : '1px dashed rgba(255,255,255,.1)', borderRadius: 10, padding: '1px 5px', cursor: 'pointer', fontSize: 9, display: 'flex', alignItems: 'center', gap: 2, color: count > 0 ? TEXT : MUTED }}>
+                              style={{ background: count > 0 ? 'rgba(var(--gold-rgb),.12)' : 'transparent', border: count > 0 ? '1px solid rgba(var(--gold-rgb),.25)' : '1px dashed rgba(var(--ink-rgb),.1)', borderRadius: 10, padding: '1px 5px', cursor: 'pointer', fontSize: 9, display: 'flex', alignItems: 'center', gap: 2, color: count > 0 ? TEXT : MUTED }}>
                               {emoji}
                               {count > 0 && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7 }}>{count}</span>}
                             </button>
@@ -6242,7 +6242,7 @@ export default function LiveRoomPage({
                         {!hasAny && (
                           <button
                             onClick={function() { addChatReaction(m.id, '👍'); }}
-                            style={{ background: 'transparent', border: '1px dashed rgba(255,255,255,.1)', borderRadius: 10, padding: '1px 6px', cursor: 'pointer', fontSize: 8, color: MUTED }}>
+                            style={{ background: 'transparent', border: '1px dashed rgba(var(--ink-rgb),.1)', borderRadius: 10, padding: '1px 6px', cursor: 'pointer', fontSize: 8, color: MUTED }}>
                             + react
                           </button>
                         )}
@@ -6256,21 +6256,21 @@ export default function LiveRoomPage({
           </div>{/* end messages scroll container */}
           {/* GIF input bar */}
           {showGifInput && (
-            <div style={{ padding: '6px 12px', display: 'flex', gap: 8, borderTop: '1px solid rgba(255,255,255,.06)', flexShrink: 0 }}>
+            <div style={{ padding: '6px 12px', display: 'flex', gap: 8, borderTop: '1px solid rgba(var(--ink-rgb),.06)', flexShrink: 0 }}>
               <input
                 value={gifInput}
                 onChange={function(e) { setGifInput(e.target.value); }}
                 onKeyDown={function(e) { if (e.key === 'Enter') sendGif(); }}
                 placeholder="Paste GIF URL (giphy.com, tenor.com...)"
-                style={{ flex: 1, background: '#1E1810', border: '1px solid rgba(201,168,76,.3)', borderRadius: 999, padding: '7px 14px', fontSize: 12, color: '#F0E8D4', outline: 'none', fontFamily: "'Barlow Condensed',sans-serif" }}
+                style={{ flex: 1, background: 'var(--card)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 999, padding: '7px 14px', fontSize: 12, color: 'var(--text)', outline: 'none', fontFamily: "'Barlow Condensed',sans-serif" }}
               />
-              <button onClick={sendGif} style={{ background: '#C9A84C', border: 'none', borderRadius: 999, padding: '7px 14px', fontWeight: 700, fontSize: 12, color: '#0E0C09', cursor: 'pointer' }}>GIF</button>
+              <button onClick={sendGif} style={{ background: 'var(--gold)', border: 'none', borderRadius: 999, padding: '7px 14px', fontWeight: 700, fontSize: 12, color: 'var(--on-gold)', cursor: 'pointer' }}>GIF</button>
             </div>
           )}
           {/* Slash-command hint (host/cohost only) */}
           {chatCmdHint && (role === 'host' || role === 'cohost') && (
-            <div style={{ padding: '6px 12px', borderTop: '1px solid ' + DIM, background: 'rgba(201,168,76,.06)', flexShrink: 0 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD, letterSpacing: .5, marginBottom: 5 }}>⌨ COMMANDS</div>
+            <div style={{ padding: '6px 12px', borderTop: '1px solid ' + DIM, background: 'rgba(var(--gold-rgb),.06)', flexShrink: 0 }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: .5, marginBottom: 5 }}>⌨ COMMANDS</div>
               {[
                 { cmd: '/slow 5', desc: 'Slow mode 5s' },
                 { cmd: '/shout @user', desc: 'Shoutout' },
@@ -6282,7 +6282,7 @@ export default function LiveRoomPage({
                 return (
                   <button key={item.cmd} onClick={function() { setChatInput(item.cmd.split(' ')[0] + ' '); setChatCmdHint(false); }}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginRight: 6, marginBottom: 4, background: CARD2, border: '1px solid ' + BORDER, borderRadius: 6, padding: '3px 7px', cursor: 'pointer' }}>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD }}>{item.cmd.split(' ')[0]}</span>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>{item.cmd.split(' ')[0]}</span>
                     <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>{item.desc}</span>
                   </button>
                 );
@@ -6335,7 +6335,7 @@ export default function LiveRoomPage({
                   playTone([440, 554, 659, 880], 2.0); // A4 C#5 E5 A5 — warm rising chord
                 }} style={{
                   width: '100%', display: 'flex', alignItems: 'center', gap: 14,
-                  background: 'rgba(255,255,255,.04)', border: '1.5px solid rgba(255,255,255,.1)',
+                  background: 'rgba(var(--ink-rgb),.04)', border: '1.5px solid rgba(var(--ink-rgb),.1)',
                   borderRadius: 14, padding: '14px 16px', marginBottom: 10,
                   cursor: 'pointer', textAlign: 'left', transition: 'background .15s',
                 }}>
@@ -6377,29 +6377,29 @@ export default function LiveRoomPage({
       {/* ════════════════ STREAM RECAP MODAL ════════════════ */}
       {streamRecap && (
         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 80, padding: 20 }}>
-          <div style={{ width: '100%', maxWidth: 380, background: '#1A140D', borderRadius: 18, border: '1px solid rgba(201,168,76,.25)', padding: '24px 20px 28px' }}>
+          <div style={{ width: '100%', maxWidth: 380, background: 'var(--surf)', borderRadius: 18, border: '1px solid rgba(var(--gold-rgb),.25)', padding: '24px 20px 28px' }}>
             <div style={{ textAlign: 'center', marginBottom: 20 }}>
               <div style={{ fontSize: 36, marginBottom: 6 }}>🎉</div>
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, fontSize: 22, color: '#F0E8D4', letterSpacing: 1 }}>BROADCAST ENDED</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', letterSpacing: 1, marginTop: 4 }}>HERE'S HOW YOUR STREAM WENT</div>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, fontSize: 22, color: 'var(--text)', letterSpacing: 1 }}>BROADCAST ENDED</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>HERE'S HOW YOUR STREAM WENT</div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
-              <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: '#C9A84C', fontWeight: 700, lineHeight: 1 }}>{streamRecap.peakViewers || 0}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1, marginTop: 4 }}>PEAK VIEWERS</div>
+              <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: 'var(--gold-ink)', fontWeight: 700, lineHeight: 1 }}>{streamRecap.peakViewers || 0}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>PEAK VIEWERS</div>
               </div>
-              <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: '#C9A84C', fontWeight: 700, lineHeight: 1 }}>${streamRecap.sessionRevenueCents ? (Math.floor(streamRecap.sessionRevenueCents) / 100).toFixed(2) : '0.00'}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1, marginTop: 4 }}>EARNINGS (90%)</div>
+              <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: 'var(--gold-ink)', fontWeight: 700, lineHeight: 1 }}>${streamRecap.sessionRevenueCents ? (Math.floor(streamRecap.sessionRevenueCents) / 100).toFixed(2) : '0.00'}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>EARNINGS (90%)</div>
               </div>
-              <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: '#C9A84C', fontWeight: 700, lineHeight: 1 }}>{streamRecap.superChatCount || 0}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1, marginTop: 4 }}>SUPER CHATS</div>
+              <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: 'var(--gold-ink)', fontWeight: 700, lineHeight: 1 }}>{streamRecap.superChatCount || 0}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>SUPER CHATS</div>
               </div>
-              <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: '#C9A84C', fontWeight: 700, lineHeight: 1 }}>{streamRecap.clipCount || 0}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1, marginTop: 4 }}>CLIPS MADE</div>
+              <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: 'var(--gold-ink)', fontWeight: 700, lineHeight: 1 }}>{streamRecap.clipCount || 0}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>CLIPS MADE</div>
               </div>
             </div>
 
@@ -6409,24 +6409,24 @@ export default function LiveRoomPage({
               var ds = streamRecap.duration % 60;
               var dStr = (dh > 0 ? dh + 'h ' : '') + dm + 'm ' + ds + 's';
               return (
-                <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.18)', borderRadius: 10, padding: '10px', textAlign: 'center', marginBottom: 10 }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: '#C9A84C', fontWeight: 700, lineHeight: 1 }}>{dStr}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1, marginTop: 4 }}>STREAM DURATION</div>
+                <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 10, padding: '10px', textAlign: 'center', marginBottom: 10 }}>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: 'var(--gold-ink)', fontWeight: 700, lineHeight: 1 }}>{dStr}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>STREAM DURATION</div>
                 </div>
               );
             })()}
 
             {streamRecap.topGifters && streamRecap.topGifters.length > 0 && (
               <div style={{ marginBottom: 14 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 1, marginBottom: 8 }}>TOP SUPPORTERS</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginBottom: 8 }}>TOP SUPPORTERS</div>
                 {streamRecap.topGifters.slice(0, 3).map(function(g, i) {
                   return (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', background: 'rgba(201,168,76,.06)', borderRadius: 6, marginBottom: 4 }}>
+                    <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', background: 'rgba(var(--gold-rgb),.06)', borderRadius: 6, marginBottom: 4 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#C9A84C' }}>{'#' + (i + 1)}</span>
-                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: '#F0E8D4', fontWeight: 600 }}>{g.username || 'Anonymous'}</span>
+                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--gold-ink)' }}>{'#' + (i + 1)}</span>
+                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: 'var(--text)', fontWeight: 600 }}>{g.username || 'Anonymous'}</span>
                       </div>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#C9A84C' }}>${(Math.floor(g.totalCents || 0) / 100).toFixed(2)}</span>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--gold-ink)' }}>${(Math.floor(g.totalCents || 0) / 100).toFixed(2)}</span>
                     </div>
                   );
                 })}
@@ -6459,13 +6459,13 @@ export default function LiveRoomPage({
                     } catch(e) {}
                   }
                 }}
-                style={{ flex: 1, background: recapShareCopied ? 'rgba(34,197,94,.18)' : 'rgba(201,168,76,.1)', border: '1px solid ' + (recapShareCopied ? 'rgba(34,197,94,.5)' : 'rgba(201,168,76,.3)'), borderRadius: 10, padding: '12px', fontFamily: "'DM Mono',monospace", fontWeight: 700, fontSize: 10, color: recapShareCopied ? '#22c55e' : '#C9A84C', cursor: 'pointer', letterSpacing: 1 }}
+                style={{ flex: 1, background: recapShareCopied ? 'rgba(34,197,94,.18)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (recapShareCopied ? 'rgba(34,197,94,.5)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 10, padding: '12px', fontFamily: "'DM Mono',monospace", fontWeight: 700, fontSize: 10, color: recapShareCopied ? '#22c55e' : 'var(--gold)', cursor: 'pointer', letterSpacing: 1 }}
               >
                 {recapShareCopied ? '✅ COPIED!' : '📊 SHARE STATS'}
               </button>
               <button
                 onClick={function() { setStreamRecap(null); setRecapShareCopied(false); }}
-                style={{ flex: 1, background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 10, padding: '12px', fontFamily: "'DM Mono',monospace", fontWeight: 700, fontSize: 11, color: '#C9A84C', cursor: 'pointer', letterSpacing: 1 }}
+                style={{ flex: 1, background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 10, padding: '12px', fontFamily: "'DM Mono',monospace", fontWeight: 700, fontSize: 11, color: 'var(--gold)', cursor: 'pointer', letterSpacing: 1 }}
               >
                 DISMISS
               </button>
@@ -6501,9 +6501,9 @@ export default function LiveRoomPage({
                       var icons = { youtube: '▶️', twitch: '💜', tiktok: '🎵', facebook: '👍', kick: '🟢', rumble: '🔴', custom: '📡' };
                       var labels = { youtube: 'YouTube', twitch: 'Twitch', tiktok: 'TikTok', facebook: 'Facebook', kick: 'Kick', rumble: 'Rumble', custom: 'Custom' };
                       return (
-                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 999, padding: '2px 8px' }}>
+                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 999, padding: '2px 8px' }}>
                           <span style={{ fontSize: 10 }}>{icons[fs.platform] || '📡'}</span>
-                          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD }}>{labels[fs.platform] || fs.platform}</span>
+                          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>{labels[fs.platform] || fs.platform}</span>
                         </div>
                       );
                     })}
@@ -6517,7 +6517,7 @@ export default function LiveRoomPage({
 
             {/* Stream title */}
             <div style={{ marginBottom: 14 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 2, marginBottom: 6 }}>STREAM TITLE</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 6 }}>STREAM TITLE</div>
               <input
                 type="text"
                 maxLength={80}
@@ -6531,7 +6531,7 @@ export default function LiveRoomPage({
             {/* Multi-platform fanout */}
             <div style={{ marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 2 }}>MULTISTREAM DESTINATIONS</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>MULTISTREAM DESTINATIONS</div>
                 <button onClick={function() { setLiveKeys({}); setCustomRtmpUrl(''); setCustomRtmpKey(''); setLiveDestinations({}); try { localStorage.removeItem('sw_stream_keys'); localStorage.removeItem('sw_custom_rtmp_url'); localStorage.removeItem('sw_custom_rtmp_key'); localStorage.removeItem('sw_stream_dests'); } catch(e) {} }} style={{ background: 'none', border: 'none', fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, cursor: 'pointer', padding: 0 }}>clear all</button>
               </div>
               {[
@@ -6546,15 +6546,15 @@ export default function LiveRoomPage({
                 var keyVal = liveKeys[p.id] || '';
                 var keyVisible = !!liveKeysVisible[p.id];
                 return (
-                  <div key={p.id} style={{ background: BG, border: '1px solid ' + (enabled ? GOLD + '44' : BORDER), borderRadius: 9, padding: '10px 12px', marginBottom: 8 }}>
+                  <div key={p.id} style={{ background: BG, border: '1px solid ' + (enabled ? 'color-mix(in srgb,'+GOLD+' 27%,transparent)' : BORDER), borderRadius: 9, padding: '10px 12px', marginBottom: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: enabled ? 8 : 0 }}>
                       <span style={{ fontSize: 16 }}>{p.emoji}</span>
                       <span style={{ flex: 1, color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14 }}>{p.label}</span>
                       <button
                         onClick={function() { setLiveDestinations(function(prev) { var n = Object.assign({}, prev); n[p.id] = !n[p.id]; return n; }); }}
-                        style={{ width: 40, height: 22, borderRadius: 11, border: 'none', cursor: 'pointer', background: enabled ? GOLD : 'rgba(255,255,255,.1)', position: 'relative', transition: 'background .2s', flexShrink: 0 }}
+                        style={{ width: 40, height: 22, borderRadius: 11, border: 'none', cursor: 'pointer', background: enabled ? GOLD : 'rgba(var(--ink-rgb),.1)', position: 'relative', transition: 'background .2s', flexShrink: 0 }}
                       >
-                        <div style={{ position: 'absolute', top: 2, left: enabled ? 20 : 2, width: 18, height: 18, borderRadius: '50%', background: enabled ? BG : '#F0E8D4', transition: 'left .2s' }} />
+                        <div style={{ position: 'absolute', top: 2, left: enabled ? 20 : 2, width: 18, height: 18, borderRadius: '50%', background: enabled ? BG : 'var(--text)', transition: 'left .2s' }} />
                       </button>
                     </div>
                     {enabled && (
@@ -6565,11 +6565,11 @@ export default function LiveRoomPage({
                             placeholder={p.placeholder}
                             value={keyVal}
                             onChange={function(e) { var v = e.target.value; setLiveKeys(function(prev) { var n = Object.assign({}, prev); n[p.id] = v; return n; }); }}
-                            style={{ flex: 1, background: 'rgba(255,255,255,.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 11, outline: 'none' }}
+                            style={{ flex: 1, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 11, outline: 'none' }}
                           />
                           <button
                             onClick={function() { setLiveKeysVisible(function(prev) { var n = Object.assign({}, prev); n[p.id] = !n[p.id]; return n; }); }}
-                            style={{ background: 'rgba(255,255,255,.06)', border: '1px solid ' + BORDER, borderRadius: 6, padding: '7px 9px', color: MUTED, fontSize: 12, cursor: 'pointer', flexShrink: 0 }}
+                            style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + BORDER, borderRadius: 6, padding: '7px 9px', color: MUTED, fontSize: 12, cursor: 'pointer', flexShrink: 0 }}
                           >{keyVisible ? '🙈' : '👁'}</button>
                         </div>
                         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginTop: 4 }}>Get key: {p.keyHint}</div>
@@ -6580,15 +6580,15 @@ export default function LiveRoomPage({
               })}
 
               {/* Custom RTMP */}
-              <div style={{ background: BG, border: '1px solid ' + (customRtmpEnabled ? GOLD + '44' : BORDER), borderRadius: 9, padding: '10px 12px', marginBottom: 8 }}>
+              <div style={{ background: BG, border: '1px solid ' + (customRtmpEnabled ? 'color-mix(in srgb,'+GOLD+' 27%,transparent)' : BORDER), borderRadius: 9, padding: '10px 12px', marginBottom: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: customRtmpEnabled ? 8 : 0 }}>
                   <span style={{ fontSize: 16 }}>📡</span>
                   <span style={{ flex: 1, color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14 }}>Custom RTMP</span>
                   <button
                     onClick={function() { setCustomRtmpEnabled(function(v) { return !v; }); }}
-                    style={{ width: 40, height: 22, borderRadius: 11, border: 'none', cursor: 'pointer', background: customRtmpEnabled ? GOLD : 'rgba(255,255,255,.1)', position: 'relative', transition: 'background .2s', flexShrink: 0 }}
+                    style={{ width: 40, height: 22, borderRadius: 11, border: 'none', cursor: 'pointer', background: customRtmpEnabled ? GOLD : 'rgba(var(--ink-rgb),.1)', position: 'relative', transition: 'background .2s', flexShrink: 0 }}
                   >
-                    <div style={{ position: 'absolute', top: 2, left: customRtmpEnabled ? 20 : 2, width: 18, height: 18, borderRadius: '50%', background: customRtmpEnabled ? BG : '#F0E8D4', transition: 'left .2s' }} />
+                    <div style={{ position: 'absolute', top: 2, left: customRtmpEnabled ? 20 : 2, width: 18, height: 18, borderRadius: '50%', background: customRtmpEnabled ? BG : 'var(--text)', transition: 'left .2s' }} />
                   </button>
                 </div>
                 {customRtmpEnabled && (
@@ -6598,7 +6598,7 @@ export default function LiveRoomPage({
                       placeholder="rtmp://your-server/app"
                       value={customRtmpUrl}
                       onChange={function(e) { setCustomRtmpUrl(e.target.value); }}
-                      style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 11, outline: 'none', marginBottom: 6 }}
+                      style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 11, outline: 'none', marginBottom: 6 }}
                     />
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                       <input
@@ -6606,11 +6606,11 @@ export default function LiveRoomPage({
                         placeholder="Stream key"
                         value={customRtmpKey}
                         onChange={function(e) { setCustomRtmpKey(e.target.value); }}
-                        style={{ flex: 1, background: 'rgba(255,255,255,.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 11, outline: 'none' }}
+                        style={{ flex: 1, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 11, outline: 'none' }}
                       />
                       <button
                         onClick={function() { setCustomRtmpVisible(function(v) { return !v; }); }}
-                        style={{ background: 'rgba(255,255,255,.06)', border: '1px solid ' + BORDER, borderRadius: 6, padding: '7px 9px', color: MUTED, fontSize: 12, cursor: 'pointer', flexShrink: 0 }}
+                        style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + BORDER, borderRadius: 6, padding: '7px 9px', color: MUTED, fontSize: 12, cursor: 'pointer', flexShrink: 0 }}
                       >{customRtmpVisible ? '🙈' : '👁'}</button>
                     </div>
                   </div>
@@ -6619,9 +6619,9 @@ export default function LiveRoomPage({
             </div>
 
             {/* Co-streaming invite panel */}
-            <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 8, padding: '10px 12px', marginBottom: 16 }}>
+            <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '10px 12px', marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 2 }}>CO-STREAMING</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>CO-STREAMING</div>
                 {guests && guests.filter(function(g) { return g.role === 'cohost'; }).length > 0 && (
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>
                     {guests.filter(function(g) { return g.role === 'cohost'; }).length} co-host{guests.filter(function(g) { return g.role === 'cohost'; }).length !== 1 ? 's' : ''} on stage
@@ -6643,7 +6643,7 @@ export default function LiveRoomPage({
                     if (addToast) addToast('Copy the URL from your address bar', 'info');
                   }
                 }}
-                style={{ width: '100%', background: coHostLinkCopied ? 'rgba(34,197,94,.12)' : 'rgba(201,168,76,.1)', border: '1px solid ' + (coHostLinkCopied ? 'rgba(34,197,94,.4)' : 'rgba(201,168,76,.35)'), borderRadius: 7, padding: '8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: coHostLinkCopied ? '#22c55e' : GOLD, cursor: 'pointer', letterSpacing: 1, transition: 'all .2s' }}
+                style={{ width: '100%', background: coHostLinkCopied ? 'rgba(34,197,94,.12)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (coHostLinkCopied ? 'rgba(34,197,94,.4)' : 'rgba(var(--gold-rgb),.35)'), borderRadius: 7, padding: '8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: coHostLinkCopied ? '#22c55e' : GOLD, cursor: 'pointer', letterSpacing: 1, transition: 'all .2s' }}
               >
                 {coHostLinkCopied ? '✅ LINK COPIED' : '🔗 COPY CO-HOST INVITE LINK'}
               </button>
@@ -6690,7 +6690,7 @@ export default function LiveRoomPage({
               setShowGoalSet(false);
               setGoalDraft({ label: '', amount: '' });
               if (addToast) addToast('Stream goal set!', 'success');
-            }} style={{ width: '100%', background: GOLD, border: 'none', borderRadius: 12, padding: '13px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, color: BG, cursor: 'pointer', letterSpacing: 2 }}>
+            }} style={{ width: '100%', background: GOLD, border: 'none', borderRadius: 12, padding: '13px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: 2 }}>
               ACTIVATE GOAL
             </button>
             <button onClick={function() { setShowGoalSet(false); setGoalDraft({ label: '', amount: '' }); }} style={{ width: '100%', background: 'transparent', border: 'none', marginTop: 10, padding: '10px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 14, color: MUTED, cursor: 'pointer' }}>
@@ -6705,12 +6705,12 @@ export default function LiveRoomPage({
         <div style={{
           position: 'absolute', bottom: 68, left: '50%',
           transform: 'translateX(-50%)',
-          background: 'rgba(14,12,9,.96)',
-          border: '1.5px solid rgba(201,168,76,.5)',
+          background: 'rgba(var(--bg-rgb),.96)',
+          border: '1.5px solid rgba(var(--gold-rgb),.5)',
           borderRadius: 999, padding: '8px 18px',
           display: 'flex', alignItems: 'center', gap: 10,
           animation: 'musicIn .35s ease',
-          boxShadow: '0 0 18px rgba(201,168,76,.2)',
+          boxShadow: '0 0 18px rgba(var(--gold-rgb),.2)',
           whiteSpace: 'nowrap', zIndex: 42, pointerEvents: 'none',
         }}>
           <span style={{ fontSize: 18 }}>{musicBanner.emoji}</span>
@@ -6737,25 +6737,25 @@ export default function LiveRoomPage({
                   <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: '#fff', letterSpacing: 2 }}>LIVE</span>
                 </div>}
                 {isLive && activeStreamTitle && (
-                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'rgba(240,232,212,.85)', maxWidth: 160, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{activeStreamTitle}</span>
+                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'rgba(var(--ink-rgb),.85)', maxWidth: 160, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{activeStreamTitle}</span>
                 )}
                 {isLive && fanoutStatus.length > 0 && (
                   <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                     {fanoutStatus.map(function(fs, i) {
                       var icons = { youtube: '▶️', twitch: '💜', tiktok: '🎵', facebook: '👍', kick: '🟢', rumble: '🔴', custom: '📡' };
                       return (
-                        <div key={i} title={fs.platform} style={{ background: 'rgba(201,168,76,.18)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 999, padding: '2px 7px', fontSize: 10, display: 'flex', alignItems: 'center', gap: 3 }}>
+                        <div key={i} title={fs.platform} style={{ background: 'rgba(var(--gold-rgb),.18)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 999, padding: '2px 7px', fontSize: 10, display: 'flex', alignItems: 'center', gap: 3 }}>
                           <span style={{ fontSize: 10 }}>{icons[fs.platform] || '📡'}</span>
                         </div>
                       );
                     })}
                   </div>
                 )}
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'rgba(240,232,212,.6)' }}>{viewerCount || 0} viewers</span>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'rgba(var(--ink-rgb),.6)' }}>{viewerCount || 0} viewers</span>
               </div>
               <button
                 onClick={function(e) { e.stopPropagation(); setTheaterMode(false); }}
-                style={{ background: 'rgba(14,12,9,.7)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '6px 12px', color: '#C9A84C', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 2, cursor: 'pointer' }}
+                style={{ background: 'rgba(var(--bg-rgb),.7)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '6px 12px', color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 2, cursor: 'pointer' }}
               >
                 ⊡ EXIT THEATER
               </button>
@@ -6763,15 +6763,15 @@ export default function LiveRoomPage({
             {/* Chat toggle */}
             <button
               onClick={function() { setTheaterChatVisible(function(v) { return !v; }); }}
-              style={{ pointerEvents: 'auto', position: 'absolute', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)', right: 16, minHeight: 40, padding: '0 14px', background: 'rgba(14,12,9,.75)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 999, fontFamily: "'DM Mono',monospace", fontSize: 10, color: GOLD, letterSpacing: 1, cursor: 'pointer' }}>
+              style={{ pointerEvents: 'auto', position: 'absolute', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)', right: 16, minHeight: 40, padding: '0 14px', background: 'rgba(var(--bg-rgb),.75)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 999, fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--gold-ink)', letterSpacing: 1, cursor: 'pointer' }}>
               💬 {theaterChatVisible ? 'HIDE' : 'SHOW'} CHAT
             </button>
           </div>
 
           {/* Floating chat panel */}
           {theaterChatVisible && (
-            <div style={{ pointerEvents: 'auto', width: 280, flexShrink: 0, background: 'rgba(14,12,9,.88)', borderLeft: '1px solid rgba(201,168,76,.12)', display: 'flex', flexDirection: 'column' }}>
-              <div style={{ padding: '10px 12px', borderBottom: '1px solid rgba(201,168,76,.1)', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 2 }}>
+            <div style={{ pointerEvents: 'auto', width: 280, flexShrink: 0, background: 'rgba(var(--bg-rgb),.88)', borderLeft: '1px solid rgba(var(--gold-rgb),.12)', display: 'flex', flexDirection: 'column' }}>
+              <div style={{ padding: '10px 12px', borderBottom: '1px solid rgba(var(--gold-rgb),.1)', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2 }}>
                 💬 LIVE CHAT
               </div>
               <div style={{ flex: 1, overflowY: 'auto', padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -6779,26 +6779,26 @@ export default function LiveRoomPage({
                   var isSuper = msg.type === 'super';
                   return (
                     <div key={msg.id || i} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: isSuper ? '#C9A84C' : '#8A7A62' }}>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: isSuper ? 'var(--gold)' : 'var(--muted)' }}>
                         {msg.username}
-                        {isSuper && <span style={{ color: '#C9A84C', marginLeft: 4 }}>💛 ${(Math.floor(msg.amountCents || 0) / 100).toFixed(2)}</span>}
+                        {isSuper && <span style={{ color: 'var(--gold-ink)', marginLeft: 4 }}>💛 ${(Math.floor(msg.amountCents || 0) / 100).toFixed(2)}</span>}
                       </span>
-                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: '#F0E8D4', lineHeight: 1.3 }}>{msg.message}</span>
+                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--text)', lineHeight: 1.3 }}>{msg.message}</span>
                     </div>
                   );
                 })}
                 <div ref={chatEndRef} />
               </div>
               {/* Theater chat input */}
-              <div style={{ padding: '8px 10px', borderTop: '1px solid rgba(201,168,76,.1)', display: 'flex', gap: 6 }}>
+              <div style={{ padding: '8px 10px', borderTop: '1px solid rgba(var(--gold-rgb),.1)', display: 'flex', gap: 6 }}>
                 <input
                   value={chatInput}
                   onChange={function(e) { setChatInput(e.target.value); }}
                   onKeyDown={function(e) { if (e.key === 'Enter') { sendChat(); } }}
                   placeholder="Say something..."
-                  style={{ flex: 1, background: '#241C12', border: '1px solid rgba(201,168,76,.2)', borderRadius: 8, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none' }}
+                  style={{ flex: 1, background: 'var(--card)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '7px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none' }}
                 />
-                <button onClick={sendChat} style={{ background: '#800020', border: 'none', borderRadius: 8, padding: '7px 10px', color: '#C9A84C', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
+                <button onClick={sendChat} style={{ background: '#800020', border: 'none', borderRadius: 8, padding: '7px 10px', color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
                   SEND
                 </button>
               </div>
@@ -6813,7 +6813,7 @@ export default function LiveRoomPage({
         if (!myPos) return null;
         return (
           <div style={{ position: 'absolute', bottom: 62, left: '50%', transform: 'translateX(-50%)', zIndex: 41, pointerEvents: 'none' }}>
-            <div style={{ background: 'rgba(14,12,9,.9)', border: '1px solid rgba(255,140,0,.5)', borderRadius: 999, padding: '4px 14px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#D4854A', whiteSpace: 'nowrap', animation: 'handBadgePulse 1.2s ease-in-out infinite' }}>
+            <div style={{ background: 'rgba(var(--bg-rgb),.9)', border: '1px solid rgba(255,140,0,.5)', borderRadius: 999, padding: '4px 14px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#D4854A', whiteSpace: 'nowrap', animation: 'handBadgePulse 1.2s ease-in-out infinite' }}>
               ✋ You are #{myPos} in queue
             </div>
           </div>
@@ -6823,7 +6823,7 @@ export default function LiveRoomPage({
       {/* ════════════════ BOTTOM TOOLBAR ════════════════ */}
       <div style={{
         position: 'absolute', bottom: 0, left: 0, right: 0,
-        background: 'rgba(14,12,9,.97)',
+        background: 'rgba(var(--bg-rgb),.97)',
         borderTop: '1px solid ' + BORDER,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '6px 10px',
@@ -7031,7 +7031,7 @@ export default function LiveRoomPage({
                       setShowBrbInput(false);
                       setBrbInput('');
                     }}
-                    style={{ width: '100%', background: GOLD, border: 'none', borderRadius: 6, padding: '6px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: BG, cursor: 'pointer', letterSpacing: 1 }}>
+                    style={{ width: '100%', background: GOLD, border: 'none', borderRadius: 6, padding: '6px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: 1 }}>
                     GO BRB
                   </button>
                   <button onClick={function() { setShowBrbInput(false); }}
@@ -7125,7 +7125,7 @@ export default function LiveRoomPage({
                   />
                   <button
                     onClick={function() { startTicker(tickerInput); }}
-                    style={{ width: '100%', background: GOLD, border: 'none', borderRadius: 6, padding: '6px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: BG, cursor: 'pointer', letterSpacing: 1 }}>
+                    style={{ width: '100%', background: GOLD, border: 'none', borderRadius: 6, padding: '6px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: 1 }}>
                     START TICKER
                   </button>
                   <button onClick={function() { setShowTickerInput(false); }}
@@ -7151,7 +7151,7 @@ export default function LiveRoomPage({
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
                     {[
                       { label: 'Default', val: '' },
-                      { label: 'Deep Space', val: 'linear-gradient(135deg,#0a0015 0%,#0e0c09 50%,#0a0820 100%)' },
+                      { label: 'Deep Space', val: 'linear-gradient(135deg,#0a0015 0%,var(--bg) 50%,#0a0820 100%)' },
                       { label: 'Sunset', val: 'linear-gradient(160deg,#1a0a00 0%,#3d1200 40%,#1a0020 100%)' },
                       { label: 'Ocean', val: 'linear-gradient(160deg,#001428 0%,#002244 50%,#001020 100%)' },
                       { label: 'Forest', val: 'linear-gradient(160deg,#041a08 0%,#0a2412 50%,#041008 100%)' },
@@ -7247,7 +7247,7 @@ export default function LiveRoomPage({
                       setShowSentimentInput(false);
                       setSentimentInput('');
                     }}
-                    style={{ width: '100%', background: GOLD, border: 'none', borderRadius: 6, padding: '6px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: BG, cursor: 'pointer', letterSpacing: 1 }}>
+                    style={{ width: '100%', background: GOLD, border: 'none', borderRadius: 6, padding: '6px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: 1 }}>
                     LAUNCH POLL
                   </button>
                   <button onClick={function() { setShowSentimentInput(false); }}
@@ -7382,14 +7382,14 @@ export default function LiveRoomPage({
           {tipFeed.slice(0, 5).map(function(tip, i) {
             var isLarge = tip.amount >= 10000;
             var isMed   = tip.amount >= 500;
-            var border  = isLarge ? 'rgba(201,168,76,.7)' : isMed ? 'rgba(201,168,76,.5)' : 'rgba(255,255,255,.12)';
+            var border  = isLarge ? 'rgba(var(--gold-rgb),.7)' : isMed ? 'rgba(var(--gold-rgb),.5)' : 'rgba(var(--ink-rgb),.12)';
             var amtColor = isLarge ? GOLD : isMed ? TEAL : TEXT;
             return (
               <div key={tip.id} style={{
-                background: 'rgba(14,12,9,.92)', border: '1px solid ' + border,
+                background: 'rgba(var(--bg-rgb),.92)', border: '1px solid ' + border,
                 borderRadius: 10, padding: '6px 10px', display: 'flex', alignItems: 'center', gap: 7,
                 animation: 'tipSlide .3s ease ' + (i * .05) + 's both',
-                boxShadow: isLarge ? ('0 0 12px rgba(201,168,76,.25)') : 'none',
+                boxShadow: isLarge ? ('0 0 12px rgba(var(--gold-rgb),.25)') : 'none',
               }}>
                 <span style={{ fontSize: 16, flexShrink: 0 }}>{tip.emoji}</span>
                 <div style={{ minWidth: 0, flex: 1 }}>
@@ -7405,7 +7405,7 @@ export default function LiveRoomPage({
           })}
           {/* Leaderboard toggle */}
           <button onClick={function() { setShowLeader(function(v) { return !v; }); }}
-            style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '4px 8px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: .5, pointerEvents: 'all' }}>
+            style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '4px 8px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: .5, pointerEvents: 'all' }}>
             🏆 TOP TIPPERS
           </button>
         </div>
@@ -7424,13 +7424,13 @@ export default function LiveRoomPage({
       {showLeader && (
         <div style={{
           position: 'absolute', right: 8, top: 80, zIndex: 60,
-          background: 'rgba(9,7,14,.97)', border: '1px solid rgba(201,168,76,.3)',
+          background: 'rgba(var(--bg-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.3)',
           borderRadius: 14, padding: '12px 14px', width: 180,
           animation: 'fadeSlideIn .2s ease',
           boxShadow: '0 8px 32px rgba(0,0,0,.6)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: GOLD, letterSpacing: 2 }}>🏆 TOP TIPPERS</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>🏆 TOP TIPPERS</span>
             <button onClick={function() { setShowLeader(false); }} style={{ background: 'none', border: 'none', color: MUTED, cursor: 'pointer', fontSize: 14, lineHeight: 1, padding: 0 }}>✕</button>
           </div>
           {tipLeader.length === 0 && (
@@ -7442,7 +7442,7 @@ export default function LiveRoomPage({
               <div key={e.username} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 7 }}>
                 <span style={{ fontSize: 13, flexShrink: 0 }}>{medals[i] || (i + 1) + '.'}</span>
                 <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 12, color: TEXT, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.username}</span>
-                <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: GOLD, letterSpacing: 1, flexShrink: 0 }}>${(Math.floor(e.totalCents) / 100).toFixed(2)}</span>
+                <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 1, flexShrink: 0 }}>${(Math.floor(e.totalCents) / 100).toFixed(2)}</span>
               </div>
             );
           })}
@@ -7454,8 +7454,8 @@ export default function LiveRoomPage({
         <div style={{
           position: 'absolute', left: 10, right: 10,
           bottom: activePoll ? 228 : 74, zIndex: 53,
-          background: 'rgba(9,7,14,.97)',
-          border: '1px solid rgba(255,255,255,.12)',
+          background: 'rgba(var(--bg-rgb),.97)',
+          border: '1px solid rgba(var(--ink-rgb),.12)',
           borderRadius: 14, overflow: 'hidden',
           animation: 'vsIn .3s ease',
           boxShadow: '0 8px 36px rgba(0,0,0,.65)',
@@ -7463,7 +7463,7 @@ export default function LiveRoomPage({
           {/* VS header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 14px 4px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: GOLD, letterSpacing: 2 }}>VS POLL</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 2 }}>VS POLL</span>
               {vsPoll.active && <div style={{ width: 5, height: 5, borderRadius: '50%', background: RED, animation: 'livePulse 1.2s infinite' }} />}
               {!vsPoll.active && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>FINAL</span>}
             </div>
@@ -7476,8 +7476,8 @@ export default function LiveRoomPage({
             </div>
           </div>
           {/* Animated split bar */}
-          <div style={{ margin: '0 14px 6px', height: 7, background: 'rgba(255,255,255,.07)', borderRadius: 999, overflow: 'hidden', position: 'relative' }}>
-            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 999, background: 'linear-gradient(90deg,#C9A84C,#2A6FFF)', width: (vsPoll.pctA || 50) + '%', transition: 'width .7s cubic-bezier(.4,0,.2,1)' }} />
+          <div style={{ margin: '0 14px 6px', height: 7, background: 'rgba(var(--ink-rgb),.07)', borderRadius: 999, overflow: 'hidden', position: 'relative' }}>
+            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 999, background: 'linear-gradient(90deg,var(--gold),#2A6FFF)', width: (vsPoll.pctA || 50) + '%', transition: 'width .7s cubic-bezier(.4,0,.2,1)' }} />
             <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, borderRadius: 999, background: 'linear-gradient(270deg,' + RED + ',#C01230)', width: (vsPoll.pctB || 50) + '%', transition: 'width .7s cubic-bezier(.4,0,.2,1)' }} />
           </div>
           {/* Side cards */}
@@ -7488,18 +7488,18 @@ export default function LiveRoomPage({
               setVsVoted('A');
             }} style={{
               flex: 1, background: vsVoted === 'A' ? 'rgba(212,133,74,.22)' : 'rgba(212,133,74,.07)',
-              border: '1.5px solid ' + (vsVoted === 'A' ? '#C9A84C' : 'rgba(212,133,74,.28)'),
+              border: '1.5px solid ' + (vsVoted === 'A' ? 'var(--gold)' : 'rgba(212,133,74,.28)'),
               borderRadius: 10, padding: '8px 6px',
               cursor: (vsPoll.active && !vsVoted) ? 'pointer' : 'default',
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, transition: 'background .2s, border-color .2s',
             }}>
               <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: TEXT, textAlign: 'center', lineHeight: 1.2 }}>{vsPoll.sideA}</span>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: '#C9A84C', letterSpacing: 1, lineHeight: 1 }}>{vsPoll.pctA}%</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 1, lineHeight: 1 }}>{vsPoll.pctA}%</span>
               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED }}>{vsPoll.votesA} vote{vsPoll.votesA !== 1 ? 's' : ''}</span>
-              {vsVoted === 'A' && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', marginTop: 1 }}>✓ YOUR PICK</span>}
+              {vsVoted === 'A' && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', marginTop: 1 }}>✓ YOUR PICK</span>}
             </button>
             <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: GOLD, letterSpacing: 3 }}>VS</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 3 }}>VS</span>
             </div>
             <button onClick={function() {
               if (!socket || vsVoted || !vsPoll.active) return;
@@ -7528,7 +7528,7 @@ export default function LiveRoomPage({
       {activePoll && (
         <div style={{
           position: 'absolute', left: 10, right: 10, bottom: 74, zIndex: 52,
-          background: 'rgba(9,7,14,.96)', border: '1px solid rgba(255,255,255,.1)',
+          background: 'rgba(var(--bg-rgb),.96)', border: '1px solid rgba(var(--ink-rgb),.1)',
           borderRadius: 14, padding: '14px 16px',
           animation: 'fadeSlideIn .25s ease',
           boxShadow: '0 8px 32px rgba(0,0,0,.5)',
@@ -7552,11 +7552,11 @@ export default function LiveRoomPage({
                     <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: isWin ? GOLD : TEXT }}>{opt.text}</span>
                     {pollVoted && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: isWin ? GOLD : MUTED }}>{pct}%</span>}
                   </div>
-                  <div style={{ height: 6, background: 'rgba(255,255,255,.08)', borderRadius: 999, overflow: 'hidden' }}>
+                  <div style={{ height: 6, background: 'rgba(var(--ink-rgb),.08)', borderRadius: 999, overflow: 'hidden' }}>
                     {pollVoted && (
                       <div style={{
                         height: '100%', borderRadius: 999,
-                        background: isWin ? GOLD : 'rgba(201,168,76,.6)',
+                        background: isWin ? GOLD : 'rgba(var(--gold-rgb),.6)',
                         width: pct + '%', transition: 'width .5s ease',
                       }} />
                     )}
@@ -7575,7 +7575,7 @@ export default function LiveRoomPage({
       {/* ════════════════ NOW ANSWERING BANNER ════════════════ */}
       {answeringQ && (
         <div style={{ position: 'absolute', left: 10, right: 10, bottom: showQa ? 'calc(60% + 70px)' : 74, zIndex: 51, animation: 'qaIn .25s ease' }}>
-          <div style={{ background: 'rgba(9,7,14,.97)', border: '1.5px solid rgba(201,168,76,.45)', borderRadius: 14, padding: '10px 14px', boxShadow: '0 4px 20px rgba(0,0,0,.6)' }}>
+          <div style={{ background: 'rgba(var(--bg-rgb),.97)', border: '1.5px solid rgba(var(--gold-rgb),.45)', borderRadius: 14, padding: '10px 14px', boxShadow: '0 4px 20px rgba(0,0,0,.6)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                 <span style={{ fontSize: 14, lineHeight: 1 }}>🎤</span>
@@ -7597,7 +7597,7 @@ export default function LiveRoomPage({
       {showQa && (
         <div style={{
           position: 'absolute', left: 0, right: 0, bottom: 62,
-          height: '60%', background: 'rgba(9,7,14,.97)',
+          height: '60%', background: 'rgba(var(--bg-rgb),.97)',
           borderTop: '1px solid ' + BORDER,
           display: 'flex', flexDirection: 'column',
           animation: 'slideUp .22s ease', zIndex: 49,
@@ -7607,7 +7607,7 @@ export default function LiveRoomPage({
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               {(role === 'host' || role === 'cohost') && (
                 <button onClick={function() { setShowPollCreate(function(v) { var next = !v; if (next) { setShowVsCreate(false); setShowJudges(false); } return next; }); }}
-                  style={{ background: showPollCreate ? 'rgba(201,168,76,.25)' : 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '5px 8px', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
+                  style={{ background: showPollCreate ? 'rgba(var(--gold-rgb),.25)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '5px 8px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
                   📊 POLL
                 </button>
               )}
@@ -7619,7 +7619,7 @@ export default function LiveRoomPage({
               )}
               {(role === 'host' || judges.some(function(j) { return j.userId === userId; })) && (
                 <button onClick={function() { setShowJudges(function(v) { var next = !v; if (next) { setShowPollCreate(false); setShowVsCreate(false); } return next; }); }}
-                  style={{ background: showJudges ? 'rgba(201,168,76,.2)' : 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '5px 8px', color: TEAL, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
+                  style={{ background: showJudges ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '5px 8px', color: TEAL, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
                   ⚖{judges.length > 0 ? (' ' + judges.length) : ''}
                 </button>
               )}
@@ -7643,7 +7643,7 @@ export default function LiveRoomPage({
                   );
                 })}
               </div>
-              <button onClick={submitPoll} style={{ width: '100%', background: BURG, border: 'none', borderRadius: 8, padding: '9px', color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 1 }}>LAUNCH POLL</button>
+              <button onClick={submitPoll} style={{ width: '100%', background: BURG, border: 'none', borderRadius: 8, padding: '9px', color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 1 }}>LAUNCH POLL</button>
             </div>
           )}
 
@@ -7656,7 +7656,7 @@ export default function LiveRoomPage({
                   onChange={function(e) { var v = e.target.value; setVsDraft(function(d) { return { sideA: v, sideB: d.sideB, duration: d.duration }; }); }}
                   placeholder="Side A (e.g. Player 1)"
                   style={{ flex: 1, background: 'rgba(212,133,74,.08)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 8, padding: '8px 10px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none' }} />
-                <div style={{ display: 'flex', alignItems: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: GOLD, padding: '0 2px' }}>VS</div>
+                <div style={{ display: 'flex', alignItems: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', padding: '0 2px' }}>VS</div>
                 <input value={vsDraft.sideB}
                   onChange={function(e) { var v = e.target.value; setVsDraft(function(d) { return { sideA: d.sideA, sideB: v, duration: d.duration }; }); }}
                   placeholder="Side B (e.g. Player 2)"
@@ -7707,7 +7707,7 @@ export default function LiveRoomPage({
                     </div>
                     {j.avgScore !== null && (
                       <div style={{ textAlign: 'center', flexShrink: 0 }}>
-                        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: GOLD, lineHeight: 1, letterSpacing: 1 }}>{j.avgScore}</div>
+                        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', lineHeight: 1, letterSpacing: 1 }}>{j.avgScore}</div>
                         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>AVG</div>
                       </div>
                     )}
@@ -7753,7 +7753,7 @@ export default function LiveRoomPage({
               return (
                 <div key={item.id} style={{ marginBottom: 10, background: CARD, borderRadius: 10, padding: '10px 12px', display: 'flex', gap: 10, alignItems: 'flex-start', animation: 'qaIn .2s ease' }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: GOLD, marginBottom: 3 }}>{item.username}</div>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--gold-ink)', marginBottom: 3 }}>{item.username}</div>
                     <div style={{ fontSize: 13, color: TEXT, lineHeight: 1.4 }}>{item.text}</div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, flexShrink: 0 }}>
@@ -7762,7 +7762,7 @@ export default function LiveRoomPage({
                       if (socket) socket.emit('qa-upvote', { roomId: roomId, id: item.id });
                       setQaMyVotes(function(v) { return Object.assign({}, v, { [item.id]: true }); });
                       setQaQueue(function(q) { return q.map(function(x) { return x.id === item.id ? { id: x.id, username: x.username, text: x.text, upvotes: x.upvotes + 1 } : x; }).sort(function(a, b) { return b.upvotes - a.upvotes; }); });
-                    }} style={{ background: qaMyVotes[item.id] ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.06)', border: '1px solid ' + (qaMyVotes[item.id] ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.1)'), borderRadius: 6, padding: '4px 8px', color: qaMyVotes[item.id] ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
+                    }} style={{ background: qaMyVotes[item.id] ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (qaMyVotes[item.id] ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 6, padding: '4px 8px', color: qaMyVotes[item.id] ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
                       ▲ {item.upvotes}
                     </button>
                     {(role === 'host' || role === 'cohost') && (
@@ -7775,7 +7775,7 @@ export default function LiveRoomPage({
                           if (socket) socket.emit('qa-answering', { id: item.id, username: item.username, text: item.text });
                           setAnsweringQ({ id: item.id, username: item.username, text: item.text });
                         }
-                      }} style={{ background: (answeringQ && answeringQ.id === item.id) ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.06)', border: '1px solid ' + ((answeringQ && answeringQ.id === item.id) ? 'rgba(201,168,76,.5)' : 'rgba(255,255,255,.1)'), borderRadius: 6, padding: '4px 7px', color: (answeringQ && answeringQ.id === item.id) ? gold : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: .5 }}>
+                      }} style={{ background: (answeringQ && answeringQ.id === item.id) ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + ((answeringQ && answeringQ.id === item.id) ? 'rgba(var(--gold-rgb),.5)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 6, padding: '4px 7px', color: (answeringQ && answeringQ.id === item.id) ? gold : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: .5 }}>
                         {(answeringQ && answeringQ.id === item.id) ? '🎤' : 'ANS'}
                       </button>
                     )}
@@ -7814,8 +7814,8 @@ export default function LiveRoomPage({
           return (
             <button key={p.id} onClick={function() { openPayLink(p, handle); }}
               style={{
-                background: hasHandle ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.02)',
-                border: '1.5px solid ' + (hasHandle ? (accentColor + '55') : 'rgba(255,255,255,.07)'),
+                background: hasHandle ? 'rgba(var(--ink-rgb),.05)' : 'rgba(var(--ink-rgb),.02)',
+                border: '1.5px solid ' + (hasHandle ? ('color-mix(in srgb,' + accentColor + ' 33%,transparent)') : 'rgba(var(--ink-rgb),.07)'),
                 borderRadius: 14, padding: '12px 16px', cursor: hasHandle ? 'pointer' : 'default',
                 display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left',
                 opacity: hasHandle ? 1 : .4, transition: 'background .2s',
@@ -7857,7 +7857,7 @@ export default function LiveRoomPage({
 
               {/* ── Platform 10% ── */}
               <div style={{ marginTop: 16, marginBottom: 4 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 1.5, marginBottom: 8 }}>SEEWHY PLATFORM FEE — 10%</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 8 }}>SEEWHY PLATFORM FEE — 10%</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {DP_PLATFORMS.map(function(p) { return renderPayRow(p, platHandles[p.id] || '', GOLD); })}
                 </div>
@@ -7865,7 +7865,7 @@ export default function LiveRoomPage({
 
               {role === 'host' && (
                 <div style={{ marginTop: 16, padding: '12px 14px', background: CARD, borderRadius: 12, border: '1px solid ' + BORDER }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 1, marginBottom: 10 }}>SET UP YOUR PAY LINKS</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 10 }}>SET UP YOUR PAY LINKS</div>
                   {DP_PLATFORMS.map(function(p) {
                     var handle = handles[p.id] || '';
                     return (
@@ -7913,9 +7913,9 @@ export default function LiveRoomPage({
       {/* ════════════════ SUPER CHAT SHEET ════════════════ */}
       {showSuperChatSheet && (function() {
         var SC_TIERS = [
-          { cents: 100,  label: '$1',  color: '#C9A84C' },
-          { cents: 200,  label: '$2',  color: '#C9A84C' },
-          { cents: 500,  label: '$5',  color: '#C9A84C' },
+          { cents: 100,  label: '$1',  color: 'var(--gold-ink)' },
+          { cents: 200,  label: '$2',  color: 'var(--gold-ink)' },
+          { cents: 500,  label: '$5',  color: 'var(--gold-ink)' },
           { cents: 1000, label: '$10', color: '#FF8C42' },
           { cents: 2000, label: '$20', color: '#FF1A3C' },
           { cents: 5000, label: '$50', color: '#800020' },
@@ -7955,7 +7955,7 @@ export default function LiveRoomPage({
                   var active = scAmt === t.cents;
                   return (
                     <button key={t.cents} onClick={function() { setScAmt(t.cents); }}
-                      style={{ flexShrink: 0, background: active ? (t.color + '28') : 'rgba(255,255,255,.04)', border: '2px solid ' + (active ? t.color : 'rgba(255,255,255,.1)'), borderRadius: 12, padding: '10px 14px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, transition: 'border .15s' }}>
+                      style={{ flexShrink: 0, background: active ? ('color-mix(in srgb,' + t.color + ' 16%,transparent)') : 'rgba(var(--ink-rgb),.04)', border: '2px solid ' + (active ? t.color : 'rgba(var(--ink-rgb),.1)'), borderRadius: 12, padding: '10px 14px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, transition: 'border .15s' }}>
                       <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: active ? t.color : TEXT, letterSpacing: 1 }}>{t.label}</span>
                     </button>
                   );
@@ -7969,13 +7969,13 @@ export default function LiveRoomPage({
                   onChange={function(e) { setScMsg(e.target.value.slice(0, 200)); }}
                   placeholder="Your message (max 200 chars)..."
                   rows={3}
-                  style={{ width: '100%', background: CARD2, border: '1.5px solid ' + selectedTier.color + '66', borderRadius: 12, padding: '10px 14px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, resize: 'none', outline: 'none', boxSizing: 'border-box' }}
+                  style={{ width: '100%', background: CARD2, border: '1.5px solid ' + 'color-mix(in srgb,' + selectedTier.color + ' 40%,transparent)', borderRadius: 12, padding: '10px 14px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, resize: 'none', outline: 'none', boxSizing: 'border-box' }}
                 />
                 <span style={{ position: 'absolute', bottom: 8, right: 12, fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED }}>{scMsg.length}/200</span>
               </div>
 
               {/* Preview */}
-              <div style={{ background: selectedTier.color + '18', border: '1.5px solid ' + selectedTier.color + '55', borderRadius: 10, padding: '10px 12px', marginBottom: 16 }}>
+              <div style={{ background: 'color-mix(in srgb,' + selectedTier.color + ' 9%,transparent)', border: '1.5px solid ' + 'color-mix(in srgb,' + selectedTier.color + ' 33%,transparent)', borderRadius: 10, padding: '10px 12px', marginBottom: 16 }}>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: selectedTier.color, letterSpacing: 1, marginBottom: 2 }}>
                   💬 {SC_TIERS.filter(function(t) { return t.cents === scAmt; })[0] && SC_TIERS.filter(function(t) { return t.cents === scAmt; })[0].label} SUPER CHAT · {username}
                 </div>
@@ -8005,13 +8005,13 @@ export default function LiveRoomPage({
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, position: 'relative' }}>
               {audioOnly ? (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24 }}>
-                  <div style={{ width: 120, height: 120, borderRadius: '50%', background: 'linear-gradient(135deg,' + BURG + '55,' + CARD + ')', border: '3px solid ' + (isSp ? TEAL : DIM), display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: isSp ? ('0 0 40px ' + TEAL + '55') : 'none' }}>
-                    <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 56, color: GOLD, lineHeight: 1 }}>{(g.username || gid).charAt(0).toUpperCase()}</span>
+                  <div style={{ width: 120, height: 120, borderRadius: '50%', background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + BURG + ' 33%,transparent),' + CARD + ')', border: '3px solid ' + (isSp ? TEAL : DIM), display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: isSp ? ('0 0 40px ' + 'color-mix(in srgb,' + TEAL + ' 33%,transparent)') : 'none' }}>
+                    <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 56, color: 'var(--gold-ink)', lineHeight: 1 }}>{(g.username || gid).charAt(0).toUpperCase()}</span>
                   </div>
                   {isSp && <WaveBars color={TEAL} />}
                 </div>
               ) : (
-                <div style={{ width: '100%', maxWidth: 380, borderRadius: 20, overflow: 'hidden', border: '2px solid ' + (isSp ? TEAL + '88' : BORDER), boxShadow: isSp ? ('0 0 40px ' + TEAL + '33') : 'none' }}>
+                <div style={{ width: '100%', maxWidth: 380, borderRadius: 20, overflow: 'hidden', border: '2px solid ' + (isSp ? 'color-mix(in srgb,' + TEAL + ' 53%,transparent)' : BORDER), boxShadow: isSp ? ('0 0 40px ' + 'color-mix(in srgb,' + TEAL + ' 20%,transparent)') : 'none' }}>
                   <OctCell
                     guest={g}
                     sz={380}
@@ -8038,16 +8038,16 @@ export default function LiveRoomPage({
                 </div>
               )}
               <button onClick={function() { setExpandedCell(null); }}
-                style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.2)', borderRadius: 10, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: TEXT, fontSize: 16 }}>
+                style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(var(--ink-rgb),.12)', border: '1px solid rgba(var(--ink-rgb),.2)', borderRadius: 10, width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: TEXT, fontSize: 16 }}>
                 ✕
               </button>
             </div>
-            <div style={{ padding: '14px 20px 28px', background: 'rgba(9,7,14,.97)', borderTop: '1px solid ' + BORDER }}>
+            <div style={{ padding: '14px 20px 28px', background: 'rgba(var(--bg-rgb),.97)', borderTop: '1px solid ' + BORDER }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 22, color: localGuestNames[gid] ? GOLD : TEXT }}>
                     {localGuestNames[gid] || g.username || gid}
-                    {localGuestNames[gid] && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: GOLD, marginLeft: 5, opacity: .7 }}>*</span>}
+                    {localGuestNames[gid] && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', marginLeft: 5, opacity: .7 }}>*</span>}
                   </div>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 2 }}>
                     <RolePill role={g.role || (isOwn ? role : 'guest')} />
@@ -8074,7 +8074,7 @@ export default function LiveRoomPage({
                       var gifts = guestGiftTotals[gid] || 0;
                       if (!gifts) return null;
                       return React.createElement('span', {
-                        style: { fontFamily: "'DM Mono',monospace", fontSize: 9, color: GOLD }
+                        style: { fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)' }
                       }, '🎁 $' + (Math.floor(gifts) / 100).toFixed(2));
                     })()}
                     {(function() {
@@ -8124,7 +8124,7 @@ export default function LiveRoomPage({
                   setPrivateMode(next);
                   if (socket) socket.emit('room-private', { enabled: next });
                   if (addToast) addToast(next ? '🔒 Room locked' : '🔓 Room opened', next ? 'success' : 'info');
-                }} style={{ background: privateMode ? 'rgba(109,30,212,.7)' : 'rgba(255,255,255,.08)', border: '1px solid ' + (privateMode ? 'rgba(109,30,212,.5)' : BORDER), borderRadius: 8, padding: '6px 14px', color: privateMode ? '#fff' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
+                }} style={{ background: privateMode ? 'rgba(109,30,212,.7)' : 'rgba(var(--ink-rgb),.08)', border: '1px solid ' + (privateMode ? 'rgba(109,30,212,.5)' : BORDER), borderRadius: 8, padding: '6px 14px', color: privateMode ? '#fff' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                   {privateMode ? 'LOCKED' : 'OPEN'}
                 </button>
               </div>
@@ -8136,7 +8136,7 @@ export default function LiveRoomPage({
             </div>
 
             {/* ── Paywall toggle ── */}
-            <div style={{ background: CARD, borderRadius: 12, padding: '14px 16px', marginBottom: 16, border: '1px solid ' + (paywallOn ? 'rgba(201,168,76,.4)' : BORDER) }}>
+            <div style={{ background: CARD, borderRadius: 12, padding: '14px 16px', marginBottom: 16, border: '1px solid ' + (paywallOn ? 'rgba(var(--gold-rgb),.4)' : BORDER) }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: paywallOn ? 0 : 12 }}>
                 <div>
                   <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: TEXT }}>💰 Paid Entry</div>
@@ -8148,7 +8148,7 @@ export default function LiveRoomPage({
                   setPaywallOn(next);
                   if (socket) socket.emit('room-paywall', { roomId: roomId, enabled: next, amountCents: cents });
                   if (addToast) addToast(next ? ('💰 Paywall on — $' + (cents / 100).toFixed(2)) : 'Paywall removed', next ? 'success' : 'info');
-                }} style={{ background: paywallOn ? 'rgba(201,168,76,.6)' : 'rgba(255,255,255,.08)', border: '1px solid ' + (paywallOn ? 'rgba(201,168,76,.5)' : BORDER), borderRadius: 8, padding: '6px 14px', color: paywallOn ? BG : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
+                }} style={{ background: paywallOn ? 'rgba(var(--gold-rgb),.6)' : 'rgba(var(--ink-rgb),.08)', border: '1px solid ' + (paywallOn ? 'rgba(var(--gold-rgb),.5)' : BORDER), borderRadius: 8, padding: '6px 14px', color: paywallOn ? BG : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                   {paywallOn ? 'ACTIVE' : 'OFF'}
                 </button>
               </div>
@@ -8207,7 +8207,7 @@ export default function LiveRoomPage({
                   <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 38, color: RED, letterSpacing: 2 }}>{fmtTime(recSeconds)}</span>
                   <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>/ 10:00</span>
                 </div>
-                <div style={{ height: 5, background: 'rgba(255,255,255,.07)', borderRadius: 999, marginBottom: 20, overflow: 'hidden' }}>
+                <div style={{ height: 5, background: 'rgba(var(--ink-rgb),.07)', borderRadius: 999, marginBottom: 20, overflow: 'hidden' }}>
                   <div style={{ height: '100%', background: RED, borderRadius: 999, width: (recSeconds / 600 * 100) + '%', transition: 'width 1s linear' }} />
                 </div>
                 <button onClick={stopRecording} style={{ width: '100%', background: 'rgba(255,26,60,.15)', border: '1.5px solid rgba(255,26,60,.4)', borderRadius: 12, padding: '13px', color: RED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, cursor: 'pointer', letterSpacing: 2 }}>
@@ -8230,7 +8230,7 @@ export default function LiveRoomPage({
                       var file = new File([blob], 'seewhy-clip.webm', { type: 'video/webm' });
                       navigator.share({ files: [file], title: 'SeeWhy LIVE Clip' }).catch(function() {});
                     });
-                  }} style={{ width: '100%', background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 12, padding: '13px', color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: 'pointer', letterSpacing: 2, marginBottom: 10 }}>
+                  }} style={{ width: '100%', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 12, padding: '13px', color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: 'pointer', letterSpacing: 2, marginBottom: 10 }}>
                     📤 SHARE CLIP
                   </button>
                 )}
@@ -8256,10 +8256,10 @@ export default function LiveRoomPage({
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: TEAL, letterSpacing: 3, marginBottom: 10, textTransform: 'uppercase' }}>JUDGE SCORE</div>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: MUTED, letterSpacing: 2, marginBottom: 8 }}>{scoreReveal.username}</div>
             <div style={{
-              fontFamily: "'Bebas Neue',sans-serif", fontSize: 110, color: GOLD,
+              fontFamily: "'Bebas Neue',sans-serif", fontSize: 110, color: 'var(--gold-ink)',
               lineHeight: .9, letterSpacing: -2,
               animation: 'scoreReveal .5s cubic-bezier(.175,.885,.32,1.275)',
-              textShadow: '0 0 60px rgba(201,168,76,.6), 0 0 120px rgba(201,168,76,.3)',
+              textShadow: '0 0 60px rgba(var(--gold-rgb),.6), 0 0 120px rgba(var(--gold-rgb),.3)',
             }}>
               {scoreReveal.score}
             </div>
@@ -8297,7 +8297,7 @@ export default function LiveRoomPage({
             ].map(function(row) {
               return (
                 <div key={row.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '7px 0', borderBottom: '1px solid ' + DIM }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, background: CARD2, border: '1px solid ' + BORDER, borderRadius: 5, padding: '3px 8px', color: GOLD, letterSpacing: 0.5, flexShrink: 0, minWidth: 56, textAlign: 'center' }}>{row.key}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, background: CARD2, border: '1px solid ' + BORDER, borderRadius: 5, padding: '3px 8px', color: 'var(--gold-ink)', letterSpacing: 0.5, flexShrink: 0, minWidth: 56, textAlign: 'center' }}>{row.key}</div>
                   <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 500, fontSize: 13, color: TEXT, letterSpacing: 0.3 }}>{row.desc}</span>
                 </div>
               );
@@ -8329,7 +8329,7 @@ export default function LiveRoomPage({
                   });
                   exportStageStatsCsv(csvRows);
                   if (addToastRef.current) addToastRef.current('Stats exported', 'success');
-                }} style={{ background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '4px 9px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, cursor: 'pointer', letterSpacing: .5 }}>
+                }} style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '4px 9px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', cursor: 'pointer', letterSpacing: .5 }}>
                   ↓ CSV
                 </button>
                 <button onClick={function() { setShowStageStats(false); }}
@@ -8361,7 +8361,7 @@ export default function LiveRoomPage({
                 return (
                   <th key={col}
                     onClick={function() { setStatsSortCol(col); }}
-                    style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: statsSortCol === col ? GOLD : MUTED, letterSpacing: .5, textAlign: col === 'name' ? 'left' : 'right', padding: '6px 8px', cursor: 'pointer', borderBottom: '1px solid ' + (statsSortCol === col ? GOLD + '55' : BORDER), userSelect: 'none', whiteSpace: 'nowrap' }}>
+                    style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: statsSortCol === col ? GOLD : MUTED, letterSpacing: .5, textAlign: col === 'name' ? 'left' : 'right', padding: '6px 8px', cursor: 'pointer', borderBottom: '1px solid ' + (statsSortCol === col ? 'color-mix(in srgb,'+GOLD+' 33%,transparent)' : BORDER), userSelect: 'none', whiteSpace: 'nowrap' }}>
                     {label}{statsSortCol === col ? ' ↓' : ''}
                   </th>
                 );
@@ -8462,6 +8462,7 @@ export default function LiveRoomPage({
         <button
           onClick={function() { setShowClipLog(function(v) { return !v; }); }}
           title="Clip log"
+          className="sw-fab-clip"
           style={{
             position: 'fixed',
             bottom: 'calc(env(safe-area-inset-bottom,0px) + 144px)',
@@ -8469,28 +8470,28 @@ export default function LiveRoomPage({
             zIndex: 9999,
             width: 48, height: 48,
             borderRadius: '50%',
-            background: showClipLog ? 'rgba(201,168,76,.18)' : 'rgba(255,255,255,0.07)',
-            border: '1.5px solid ' + (clipLog.length > 0 ? 'rgba(201,168,76,0.55)' : 'rgba(201,168,76,0.25)'),
-            color: '#C9A84C',
+            background: showClipLog ? 'rgba(var(--gold-rgb),.18)' : 'rgba(var(--ink-rgb),0.07)',
+            border: '1.5px solid ' + (clipLog.length > 0 ? 'rgba(var(--gold-rgb),0.55)' : 'rgba(var(--gold-rgb),0.25)'),
+            color: 'var(--gold-ink)',
             fontSize: 20,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             cursor: 'pointer',
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
-            boxShadow: clipLog.length > 0 ? '0 2px 12px rgba(201,168,76,.25)' : '0 2px 8px rgba(0,0,0,0.4)',
+            boxShadow: clipLog.length > 0 ? '0 2px 12px rgba(var(--gold-rgb),.25)' : '0 2px 8px rgba(0,0,0,0.4)',
           }}>
           ✂️
           {clipLog.length > 0 && (
-            <span style={{ position: 'absolute', top: 2, right: 2, background: '#C9A84C', color: '#0E0C09', borderRadius: 999, fontSize: 8, fontWeight: 700, minWidth: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px', fontFamily: "'DM Mono',monospace", lineHeight: 1 }}>{clipLog.length > 99 ? '99+' : clipLog.length}</span>
+            <span style={{ position: 'absolute', top: 2, right: 2, background: 'var(--gold)', color: 'var(--on-gold)', borderRadius: 999, fontSize: 8, fontWeight: 700, minWidth: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px', fontFamily: "'DM Mono',monospace", lineHeight: 1 }}>{clipLog.length > 99 ? '99+' : clipLog.length}</span>
           )}
         </button>
       )}
 
       {/* ════════════════ PRESENTER NOTES OVERLAY ════════════════ */}
       {showNotes && (role === 'host' || role === 'cohost') && (
-        <div style={{ position: 'fixed', bottom: 'calc(env(safe-area-inset-bottom,0px) + 200px)', right: 12, zIndex: 9998, width: 260, background: 'rgba(26,21,16,.97)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 14, boxShadow: '4px 4px 24px rgba(0,0,0,.6)', display: 'flex', flexDirection: 'column', overflow: 'hidden', animation: 'fadeSlideIn .2s ease' }}>
-          <div style={{ padding: '9px 14px 7px', borderBottom: '1px solid rgba(201,168,76,.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: GOLD, letterSpacing: 2 }}>📝 NOTES</span>
+        <div style={{ position: 'fixed', bottom: 'calc(env(safe-area-inset-bottom,0px) + 200px)', right: 12, zIndex: 9998, width: 260, background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 14, boxShadow: '4px 4px 24px rgba(0,0,0,.6)', display: 'flex', flexDirection: 'column', overflow: 'hidden', animation: 'fadeSlideIn .2s ease' }}>
+          <div style={{ padding: '9px 14px 7px', borderBottom: '1px solid rgba(var(--gold-rgb),.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>📝 NOTES</span>
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>host-only · not broadcast</span>
           </div>
           <textarea
@@ -8508,11 +8509,11 @@ export default function LiveRoomPage({
 
       {/* ════════════════ CLIP LOG OVERLAY ════════════════ */}
       {showClipLog && (role === 'host' || role === 'cohost') && (
-        <div style={{ position: 'fixed', bottom: 'calc(env(safe-area-inset-bottom,0px) + 200px)', left: 12, zIndex: 9998, width: 270, maxHeight: 320, background: 'rgba(26,21,16,.97)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 14, boxShadow: '-4px 4px 24px rgba(0,0,0,.6)', display: 'flex', flexDirection: 'column', overflow: 'hidden', animation: 'fadeSlideIn .2s ease' }}>
-          <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid rgba(201,168,76,.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#C9A84C', letterSpacing: 2 }}>✂️ CLIP LOG</span>
+        <div style={{ position: 'fixed', bottom: 'calc(env(safe-area-inset-bottom,0px) + 200px)', left: 12, zIndex: 9998, width: 270, maxHeight: 320, background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 14, boxShadow: '-4px 4px 24px rgba(0,0,0,.6)', display: 'flex', flexDirection: 'column', overflow: 'hidden', animation: 'fadeSlideIn .2s ease' }}>
+          <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid rgba(var(--gold-rgb),.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>✂️ CLIP LOG</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>{clipLog.length} clip{clipLog.length !== 1 ? 's' : ''}</span>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{clipLog.length} clip{clipLog.length !== 1 ? 's' : ''}</span>
               {clipLog.length > 0 && (
                 <button
                   onClick={function() {
@@ -8528,7 +8529,7 @@ export default function LiveRoomPage({
                     URL.revokeObjectURL(url);
                   }}
                   title="Export clip log as .txt"
-                  style={{ background: 'none', border: '1px solid rgba(201,168,76,.3)', borderRadius: 5, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', cursor: 'pointer', letterSpacing: .3 }}>
+                  style={{ background: 'none', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 5, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold)', cursor: 'pointer', letterSpacing: .3 }}>
                   ⬇ EXPORT
                 </button>
               )}
@@ -8536,7 +8537,7 @@ export default function LiveRoomPage({
           </div>
           <div style={{ overflowY: 'auto', flex: 1 }}>
             {clipLog.length === 0 && (
-              <div style={{ padding: '18px 14px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', textAlign: 'center' }}>No clips yet — viewers can type !clip to mark moments</div>
+              <div style={{ padding: '18px 14px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', textAlign: 'center' }}>No clips yet — viewers can type !clip to mark moments</div>
             )}
             {clipLog.map(function(entry) {
               var d = new Date(entry.ts * 1000);
@@ -8545,9 +8546,9 @@ export default function LiveRoomPage({
               var ss = d.getSeconds();
               var timeStr = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
               return (
-                <div key={entry.id} style={{ padding: '8px 14px', borderBottom: '1px solid rgba(255,255,255,.04)', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', flexShrink: 0, marginTop: 1, letterSpacing: .5 }}>{timeStr}</span>
-                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: '#F0E8D4', lineHeight: 1.35, wordBreak: 'break-word' }}>{entry.label}</span>
+                <div key={entry.id} style={{ padding: '8px 14px', borderBottom: '1px solid rgba(var(--ink-rgb),.04)', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', flexShrink: 0, marginTop: 1, letterSpacing: .5 }}>{timeStr}</span>
+                  <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--text)', lineHeight: 1.35, wordBreak: 'break-word' }}>{entry.label}</span>
                 </div>
               );
             })}
@@ -8557,15 +8558,15 @@ export default function LiveRoomPage({
 
       {/* ════════════════ ACTIVITY LOG OVERLAY ════════════════ */}
       {showActivityLog && (role === 'host' || role === 'cohost') && (
-        <div style={{ position: 'fixed', bottom: 'calc(env(safe-area-inset-bottom,0px) + 200px)', left: 280, zIndex: 9998, width: 260, maxHeight: 340, background: 'rgba(26,21,16,.97)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 14, boxShadow: '4px 4px 24px rgba(0,0,0,.6)', display: 'flex', flexDirection: 'column', overflow: 'hidden', animation: 'fadeSlideIn .2s ease' }}>
-          <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid rgba(201,168,76,.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: GOLD, letterSpacing: 2 }}>📋 ACTIVITY</span>
+        <div style={{ position: 'fixed', bottom: 'calc(env(safe-area-inset-bottom,0px) + 200px)', left: 280, zIndex: 9998, width: 260, maxHeight: 340, background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 14, boxShadow: '4px 4px 24px rgba(0,0,0,.6)', display: 'flex', flexDirection: 'column', overflow: 'hidden', animation: 'fadeSlideIn .2s ease' }}>
+          <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid rgba(var(--gold-rgb),.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>📋 ACTIVITY</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {activityLog.length > 0 && (
                 <button
                   onClick={function() { setActivityLog([]); }}
                   title="Clear activity log"
-                  style={{ background: 'none', border: '1px solid rgba(255,255,255,.15)', borderRadius: 5, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, cursor: 'pointer', letterSpacing: .3 }}>
+                  style={{ background: 'none', border: '1px solid rgba(var(--ink-rgb),.15)', borderRadius: 5, padding: '2px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, cursor: 'pointer', letterSpacing: .3 }}>
                   CLEAR
                 </button>
               )}
@@ -8587,7 +8588,7 @@ export default function LiveRoomPage({
               var ss = d.getSeconds();
               var timeStr = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
               return (
-                <div key={entry.id} style={{ padding: '7px 14px', borderBottom: '1px solid rgba(255,255,255,.04)', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                <div key={entry.id} style={{ padding: '7px 14px', borderBottom: '1px solid rgba(var(--ink-rgb),.04)', display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                   <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, flexShrink: 0, marginTop: 1, letterSpacing: .5 }}>{timeStr}</span>
                   <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: TEXT, lineHeight: 1.35, wordBreak: 'break-word' }}>{entry.msg}</span>
                 </div>
@@ -8602,6 +8603,7 @@ export default function LiveRoomPage({
       <button
         onClick={function() { setShowShareSheet(true); }}
         title="Share room"
+        className="sw-hide-sm"
         style={{
           position: 'fixed',
           bottom: 'calc(env(safe-area-inset-bottom,0px) + 88px)',
@@ -8609,9 +8611,9 @@ export default function LiveRoomPage({
           zIndex: 9999,
           width: 48, height: 48,
           borderRadius: '50%',
-          background: 'rgba(255,255,255,0.07)',
-          border: '1.5px solid rgba(201,168,76,0.25)',
-          color: '#C9A84C',
+          background: 'rgba(var(--ink-rgb),0.07)',
+          border: '1.5px solid rgba(var(--gold-rgb),0.25)',
+          color: 'var(--gold-ink)',
           fontSize: 20,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           cursor: 'pointer',
@@ -8655,14 +8657,14 @@ export default function LiveRoomPage({
             setScreenPair(res);
           });
         };
-        var rowBtn = { minHeight: 40, padding: '0 12px', background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 8, color: GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 1.5, cursor: 'pointer', whiteSpace: 'nowrap' };
+        var rowBtn = { minHeight: 40, padding: '0 12px', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 8, color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 1.5, cursor: 'pointer', whiteSpace: 'nowrap' };
         return (
           <div role="dialog" aria-modal="true" aria-label="Multi-screen" onClick={function() { setScreensOpen(false); }}
             style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
             <div data-testid="screens-sheet" onClick={function(e) { e.stopPropagation(); }}
               style={{ width: '100%', maxWidth: 520, background: SURF, borderTop: '1px solid ' + BORDER, borderRadius: '16px 16px 0 0', padding: '16px 16px calc(env(safe-area-inset-bottom, 0px) + 18px)', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: GOLD, letterSpacing: 2 }}>MULTI-SCREEN</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 2 }}>MULTI-SCREEN</div>
                 <button aria-label="Close" onClick={function() { setScreensOpen(false); }} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 20, cursor: 'pointer', minWidth: 44, minHeight: 44 }}>×</button>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -8677,10 +8679,10 @@ export default function LiveRoomPage({
                 <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: TEXT }}>📺 TV / projector</div>
                 <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: MUTED, lineHeight: 1.35 }}>Full-screen stage, no controls, follows the layout you pick. On the TV open <b style={{ color: TEXT }}>{window.location.host}/?pair</b> and enter the code — no sign-in.</div>
                 {screenPair && screenPair.expiresAt * 1000 > Date.now() ? (
-                  <div data-testid="screens-pair-code" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 44, letterSpacing: 8, color: GOLD, lineHeight: 1 }}>{screenPair.code.slice(0, 3)} {screenPair.code.slice(3)}</div>
+                  <div data-testid="screens-pair-code" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 44, letterSpacing: 8, color: 'var(--gold-ink)', lineHeight: 1 }}>{screenPair.code.slice(0, 3)} {screenPair.code.slice(3)}</div>
                 ) : null}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button data-testid="screens-pair" style={Object.assign({}, rowBtn, { background: GOLD, color: '#0E0C09' })} onClick={pairTv}>PAIR A TV</button>
+                  <button data-testid="screens-pair" style={Object.assign({}, rowBtn, { background: GOLD, color: 'var(--on-gold)' })} onClick={pairTv}>PAIR A TV</button>
                   <button style={rowBtn} onClick={function() { copy(stageUrl, 'Stage display'); }}>COPY LINK</button>
                   <a href={stageUrl} target="_blank" rel="noopener noreferrer" style={Object.assign({}, rowBtn, { display: 'inline-flex', alignItems: 'center', textDecoration: 'none' })}>OPEN</a>
                 </div>
@@ -8707,17 +8709,17 @@ export default function LiveRoomPage({
 
       {/* ════════════════ TRIVIA OVERLAY ════════════════ */}
       {(activeTrivia || triviaResults) && !kicked && (
-        <div style={{ position: 'fixed', bottom: 'calc(env(safe-area-inset-bottom,0px) + 76px)', left: '50%', transform: 'translateX(-50%)', zIndex: 200, width: 'min(340px,calc(100vw - 32px))', background: 'rgba(26,21,16,.97)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 12, padding: '14px 14px 12px', boxShadow: '0 8px 32px rgba(0,0,0,.7)', animation: 'fadeSlideIn .3s ease', pointerEvents: 'all' }}>
+        <div style={{ position: 'fixed', bottom: 'calc(env(safe-area-inset-bottom,0px) + 76px)', left: '50%', transform: 'translateX(-50%)', zIndex: 200, width: 'min(340px,calc(100vw - 32px))', background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 12, padding: '14px 14px 12px', boxShadow: '0 8px 32px rgba(0,0,0,.7)', animation: 'fadeSlideIn .3s ease', pointerEvents: 'all' }}>
 
           {activeTrivia && !triviaResults && (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 7 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD, letterSpacing: 2 }}>🎯 TRIVIA</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 2 }}>🎯 TRIVIA</div>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: triviaCountdown <= 5000 ? RED : GOLD, minWidth: 28, textAlign: 'right' }}>
                   {Math.ceil(triviaCountdown / 1000)}s
                 </div>
               </div>
-              <div style={{ height: 3, background: 'rgba(255,255,255,.06)', borderRadius: 2, overflow: 'hidden', marginBottom: 10 }}>
+              <div style={{ height: 3, background: 'rgba(var(--ink-rgb),.06)', borderRadius: 2, overflow: 'hidden', marginBottom: 10 }}>
                 <div style={{ height: '100%', width: (activeTrivia.durationMs > 0 ? Math.round(triviaCountdown / activeTrivia.durationMs * 100) : 0) + '%', background: triviaCountdown <= 5000 ? RED : GOLD, borderRadius: 2, transition: 'width .1s linear, background .3s' }} />
               </div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, color: TEXT, lineHeight: 1.25, marginBottom: 10, letterSpacing: 0.5 }}>
@@ -8733,10 +8735,10 @@ export default function LiveRoomPage({
                       setTriviaMyAnswer(i);
                       if (socket) socket.emit('trivia-answer', { answerIdx: i });
                     }}
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '7px 10px', marginBottom: 5, background: selected ? 'rgba(201,168,76,.18)' : answered ? 'rgba(255,255,255,.02)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (selected ? 'rgba(201,168,76,.5)' : 'rgba(255,255,255,.08)'), borderRadius: 7, cursor: answered ? 'default' : 'pointer', opacity: answered && !selected ? 0.45 : 1, color: TEXT }}>
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '7px 10px', marginBottom: 5, background: selected ? 'rgba(var(--gold-rgb),.18)' : answered ? 'rgba(var(--ink-rgb),.02)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (selected ? 'rgba(var(--gold-rgb),.5)' : 'rgba(var(--ink-rgb),.08)'), borderRadius: 7, cursor: answered ? 'default' : 'pointer', opacity: answered && !selected ? 0.45 : 1, color: TEXT }}>
                     <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: selected ? GOLD : MUTED, flexShrink: 0, width: 14 }}>{['A','B','C','D'][i]}</span>
                     <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, flex: 1 }}>{opt.text}</span>
-                    {selected && <span style={{ fontSize: 10, color: GOLD }}>✓</span>}
+                    {selected && <span style={{ fontSize: 10, color: 'var(--gold-ink)' }}>✓</span>}
                   </button>
                 );
               })}
@@ -8750,7 +8752,7 @@ export default function LiveRoomPage({
 
           {triviaResults && (
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD, letterSpacing: 2, marginBottom: 7 }}>🎯 RESULTS</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 7 }}>🎯 RESULTS</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: TEXT, lineHeight: 1.25, marginBottom: 10 }}>
                 {triviaResults.question}
               </div>
@@ -8758,7 +8760,7 @@ export default function LiveRoomPage({
                 var isCorrect  = i === triviaResults.correctIdx;
                 var userPicked = i === triviaMyAnswer;
                 return (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', marginBottom: 5, background: isCorrect ? 'rgba(92,184,92,.12)' : userPicked ? 'rgba(255,26,60,.08)' : 'rgba(255,255,255,.03)', border: '1px solid ' + (isCorrect ? 'rgba(92,184,92,.4)' : userPicked ? 'rgba(255,26,60,.3)' : 'rgba(255,255,255,.06)'), borderRadius: 7 }}>
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', marginBottom: 5, background: isCorrect ? 'rgba(92,184,92,.12)' : userPicked ? 'rgba(255,26,60,.08)' : 'rgba(var(--ink-rgb),.03)', border: '1px solid ' + (isCorrect ? 'rgba(92,184,92,.4)' : userPicked ? 'rgba(255,26,60,.3)' : 'rgba(var(--ink-rgb),.06)'), borderRadius: 7 }}>
                     <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: isCorrect ? '#5CB85C' : MUTED, flexShrink: 0, width: 14 }}>{['A','B','C','D'][i]}</span>
                     <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, flex: 1, color: isCorrect ? TEXT : MUTED }}>{opt.text}</span>
                     <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: isCorrect ? '#5CB85C' : MUTED }}>{opt.votes}</span>
@@ -8766,7 +8768,7 @@ export default function LiveRoomPage({
                   </div>
                 );
               })}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, paddingTop: 6, borderTop: '1px solid rgba(201,168,76,.1)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, paddingTop: 6, borderTop: '1px solid rgba(var(--gold-rgb),.1)' }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>{triviaResults.total} answered · {triviaResults.correct.length} correct</div>
                 {triviaMyAnswer !== -1 && (
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: triviaMyAnswer === triviaResults.correctIdx ? '#5CB85C' : RED }}>
@@ -8826,7 +8828,7 @@ export default function LiveRoomPage({
                     navigator.clipboard.writeText(text).then(function() {
                       if (addToastRef.current) addToastRef.current('Summary copied!', 'success');
                     });
-                  }} style={{ marginTop: 18, width: '100%', background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 10, padding: '10px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: GOLD, cursor: 'pointer', letterSpacing: .5 }}>
+                  }} style={{ marginTop: 18, width: '100%', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 10, padding: '10px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--gold-ink)', cursor: 'pointer', letterSpacing: .5 }}>
                     📋 COPY TO CLIPBOARD
                   </button>
                 </div>
@@ -8838,7 +8840,7 @@ export default function LiveRoomPage({
 
       {/* ════════════════ TELEPROMPTER OVERLAY (host-local) ════════════════ */}
       {showTeleprompter && (role === 'host' || role === 'cohost') && (
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 95, background: 'rgba(9,7,14,.94)', borderBottom: '2px solid ' + TEAL + '44', animation: 'fadeSlideIn .2s ease' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 95, background: 'rgba(var(--bg-rgb),.94)', borderBottom: '2px solid ' + 'color-mix(in srgb,' + TEAL + ' 27%,transparent)', animation: 'fadeSlideIn .2s ease' }}>
           {/* Controls bar */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px', borderBottom: '1px solid ' + DIM }}>
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: TEAL, letterSpacing: .5, flexShrink: 0 }}>📜 TELEPROMPTER</span>
@@ -8901,17 +8903,17 @@ export default function LiveRoomPage({
             </div>
             {avCameras.length > 0 && (
               <div style={{ padding: '12px 16px' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 1, marginBottom: 8 }}>📷 CAMERA</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 8 }}>📷 CAMERA</div>
                 {avCameras.map(function(cam, idx) {
                   var isActive = idx === camDevIdx;
                   return (
                     <button key={cam.deviceId} onClick={function() { handleCamSelect(idx); }}
-                      style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 10, padding: '10px 12px', marginBottom: 6, background: isActive ? 'rgba(201,168,76,.12)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (isActive ? 'rgba(201,168,76,.4)' : BORDER), borderRadius: 8, cursor: 'pointer', textAlign: 'left', boxSizing: 'border-box' }}>
+                      style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 10, padding: '10px 12px', marginBottom: 6, background: isActive ? 'rgba(var(--gold-rgb),.12)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (isActive ? 'rgba(var(--gold-rgb),.4)' : BORDER), borderRadius: 8, cursor: 'pointer', textAlign: 'left', boxSizing: 'border-box' }}>
                       <div style={{ width: 8, height: 8, borderRadius: '50%', background: isActive ? GOLD : DIM, flexShrink: 0 }} />
                       <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: isActive ? TEXT : MUTED, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {cam.label || 'Camera ' + (idx + 1)}
                       </span>
-                      {isActive && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD, flexShrink: 0 }}>ACTIVE</span>}
+                      {isActive && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', flexShrink: 0 }}>ACTIVE</span>}
                     </button>
                   );
                 })}
@@ -8919,17 +8921,17 @@ export default function LiveRoomPage({
             )}
             {avMics.length > 0 && (
               <div style={{ padding: '12px 16px', borderTop: avCameras.length > 0 ? '1px solid ' + DIM : 'none' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 1, marginBottom: 8 }}>🎙 MICROPHONE</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 8 }}>🎙 MICROPHONE</div>
                 {avMics.map(function(mic, idx) {
                   var isActive = idx === micDevIdx;
                   return (
                     <button key={mic.deviceId} onClick={function() { handleMicSelect(idx); }}
-                      style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 10, padding: '10px 12px', marginBottom: 6, background: isActive ? 'rgba(201,168,76,.12)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (isActive ? 'rgba(201,168,76,.4)' : BORDER), borderRadius: 8, cursor: 'pointer', textAlign: 'left', boxSizing: 'border-box' }}>
+                      style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 10, padding: '10px 12px', marginBottom: 6, background: isActive ? 'rgba(var(--gold-rgb),.12)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (isActive ? 'rgba(var(--gold-rgb),.4)' : BORDER), borderRadius: 8, cursor: 'pointer', textAlign: 'left', boxSizing: 'border-box' }}>
                       <div style={{ width: 8, height: 8, borderRadius: '50%', background: isActive ? GOLD : DIM, flexShrink: 0 }} />
                       <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: isActive ? TEXT : MUTED, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {mic.label || 'Mic ' + (idx + 1)}
                       </span>
-                      {isActive && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD, flexShrink: 0 }}>ACTIVE</span>}
+                      {isActive && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', flexShrink: 0 }}>ACTIVE</span>}
                     </button>
                   );
                 })}
@@ -8958,14 +8960,14 @@ export default function LiveRoomPage({
             </div>
             {/* Save current layout */}
             <div style={{ padding: '14px 16px', borderBottom: '1px solid ' + DIM }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, letterSpacing: 1, marginBottom: 8 }}>SAVE CURRENT LAYOUT</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 8 }}>SAVE CURRENT LAYOUT</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input type="text" value={presetNameInput}
                   onChange={function(e) { setPresetNameInput(e.target.value); }}
                   placeholder={'Layout ' + (layoutPresets.length + 1)}
                   style={{ flex: 1, background: BG, border: '1px solid ' + BORDER, borderRadius: 6, padding: '7px 10px', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: TEXT, outline: 'none' }} />
                 <button onClick={function() { saveLayoutPreset(presetNameInput || null); setPresetNameInput(''); }}
-                  style={{ background: GOLD, border: 'none', borderRadius: 6, padding: '7px 14px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: BG, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
+                  style={{ background: GOLD, border: 'none', borderRadius: 6, padding: '7px 14px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                   SAVE
                 </button>
               </div>
@@ -8987,7 +8989,7 @@ export default function LiveRoomPage({
                       </div>
                     </div>
                     <button onClick={function() { loadLayoutPreset(p); }}
-                      style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 6, padding: '5px 10px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: GOLD, cursor: 'pointer', letterSpacing: .3, flexShrink: 0 }}>
+                      style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, padding: '5px 10px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', cursor: 'pointer', letterSpacing: .3, flexShrink: 0 }}>
                       LOAD
                     </button>
                     <button onClick={function() { deleteLayoutPreset(p.id); }}
@@ -9008,7 +9010,7 @@ export default function LiveRoomPage({
 
       {/* ════════════════ KICKED OVERLAY ════════════════ */}
       {kicked && (
-        <div style={{ position: 'absolute', inset: 0, background: 'rgba(9,7,14,.95)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 300, textAlign: 'center', padding: '32px 24px' }}>
+        <div style={{ position: 'absolute', inset: 0, background: 'rgba(var(--bg-rgb),.95)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 300, textAlign: 'center', padding: '32px 24px' }}>
           <div style={{ fontSize: 56, lineHeight: 1, marginBottom: 20, filter: 'drop-shadow(0 0 20px rgba(255,26,60,.5))' }}>🚫</div>
           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 34, color: TEXT, letterSpacing: 5, marginBottom: 10 }}>YOU WERE REMOVED</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED, letterSpacing: 1, lineHeight: 1.8, maxWidth: 260 }}>The host has removed you from this room.</div>

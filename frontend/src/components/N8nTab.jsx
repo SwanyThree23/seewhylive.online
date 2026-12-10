@@ -1,23 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-var GOLD   = '#C9A84C';
-var GOLD_H = '#E8C46A';
+var GOLD   = 'var(--gold)';
+var GOLD_H = 'var(--gold-hi)';
 var BURG   = '#800020';
 var BURG_H = '#C01838';
-var TEAL   = '#C9A84C';
-var TEAL_H = '#C9A84C';
+var TEAL   = 'var(--gold)';
+var TEAL_H = 'var(--gold)';
 var LIME   = '#B4E628';
-var PURP_H = '#C9A84C';
+var PURP_H = 'var(--gold)';
 var AMBER  = '#F59E0B';
 var ORANGE = '#D4854A';
-var MUTED  = '#6B5F82';
-var TEXT   = '#EDE8F4';
-var TEXT_M = '#A89CC8';
-var BG0    = '#07050A';
-var BG1    = '#0E0C09';
-var FAINT  = '#1C1530';
-var BORDER = 'rgba(255,255,255,.07)';
-var GLASS  = 'rgba(13,10,20,.75)';
+var MUTED  = 'var(--muted)';
+var TEXT   = 'var(--text)';
+var TEXT_M = 'var(--muted)';
+var BG0    = 'var(--bg)';
+var BG1    = 'var(--bg)';
+var FAINT  = 'var(--surf)';
+var BORDER = 'rgba(var(--ink-rgb),.07)';
+var GLASS  = 'rgba(var(--bg-rgb),.75)';
 var fD = "'Bebas Neue',sans-serif";
 var fU = "'Barlow Condensed',sans-serif";
 var fM = "'DM Mono',monospace";
@@ -27,9 +27,9 @@ var fmtN = function(n) { n = n || 0; if (n >= 1000000) return (n/1000000).toFixe
 var N8N_WORKFLOWS = [
   {id:'w1', name:'VPS Health Monitor', desc:'Checks srv1581658 + srv1587098 every 5min. Alerts on downtime, high CPU, low disk.', status:'running', lastRun:'2m ago', runs24h:288, successRate:99.3, color:LIME, icon:'🖥', vps:'srv1581658 + srv1587098', trigger:'Every 5 min'},
   {id:'w2', name:'Stripe 90/10 Payment Router', desc:'Validates every transaction enforces CREATOR_SPLIT=0.90. Routes via Stripe Connect. Math.floor() verified.', status:'running', lastRun:'just now', runs24h:47, successRate:100, color:GOLD_H, icon:'💳', vps:'srv1581658', trigger:'On payment webhook'},
-  {id:'w3', name:'Guardian AI Moderation Pipeline', desc:'Routes flagged chat messages to Claude Haiku. Scores ≥0.95 → auto-ban. Logs to Supabase.', status:'running', lastRun:'45s ago', runs24h:1847, successRate:98.7, color:TEAL_H, icon:'🛡', vps:'srv1587098', trigger:'On chat message'},
+  {id:'w3', name:'Guardian AI Moderation Pipeline', desc:'Routes flagged chat messages to Claude Haiku. Scores ≥0.95 → auto-ban. Logs to Supabase.', status:'running', lastRun:'45s ago', runs24h:1847, successRate:98.7, color:'var(--gold-ink)', icon:'🛡', vps:'srv1587098', trigger:'On chat message'},
   {id:'w4', name:'RTMP Fanout State Sync', desc:'Syncs MediaMTX fanout status to DB. Verifies all 8 destinations. Alerts on stream drop.', status:'idle', lastRun:'12m ago', runs24h:124, successRate:97.2, color:ORANGE, icon:'📡', vps:'srv1581658', trigger:'On stream start/stop'},
-  {id:'w5', name:'Creator Onboarding Automation', desc:'Welcome email, Stripe Connect setup, sub tier activation, DB seed, Discord invite — all auto.', status:'running', lastRun:'3h ago', runs24h:8, successRate:100, color:PURP_H, icon:'🎉', vps:'srv1587098', trigger:'On creator signup'},
+  {id:'w5', name:'Creator Onboarding Automation', desc:'Welcome email, Stripe Connect setup, sub tier activation, DB seed, Discord invite — all auto.', status:'running', lastRun:'3h ago', runs24h:8, successRate:100, color:'var(--gold-ink)', icon:'🎉', vps:'srv1587098', trigger:'On creator signup'},
 ];
 
 function statusColor(s) {
@@ -45,9 +45,9 @@ function padTwo(n) {
 }
 
 function logLineColor(line) {
-  if (line.indexOf('✓') !== -1) return '#C9A84C';
+  if (line.indexOf('✓') !== -1) return 'var(--gold)';
   if (line.indexOf('✗') !== -1) return '#FF1A3C';
-  if (line.indexOf('↺') !== -1) return '#C9A84C';
+  if (line.indexOf('↺') !== -1) return 'var(--gold)';
   return TEXT_M;
 }
 
@@ -203,12 +203,12 @@ export default function N8nTab({ addToast, isLive }) {
       /* TOP SECTION */
       React.createElement('div', {style:{padding:12, borderBottom:'1px solid '+BORDER, flexShrink:0, background:BG1}},
         React.createElement('div', {style:{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8}},
-          React.createElement('span', {style:{fontSize:10, color:TEAL, fontFamily:fM, letterSpacing:1}},
+          React.createElement('span', {style:{fontSize:10, color:'var(--gold-ink)', fontFamily:fM, letterSpacing:1}},
             'VPS INFRASTRUCTURE · n8n.srv1587098.hstgr.cloud'
           ),
           React.createElement('span', {style:{
             fontSize:9, color:LIME, fontFamily:fM, fontWeight:700,
-            background:LIME+'18', border:'1px solid '+LIME+'55',
+            background:'color-mix(in srgb,' + LIME + ' 9%,transparent)', border:'1px solid '+'color-mix(in srgb,' + LIME + ' 33%,transparent)',
             borderRadius:4, padding:'2px 8px', letterSpacing:1
           }}, activeTriggersCount + ' ACTIVE TRIGGERS')
         ),
@@ -247,8 +247,8 @@ export default function N8nTab({ addToast, isLive }) {
               key: v.key,
               onClick: function() { setActiveView(v.key); },
               style:{
-                background: isActive ? TEAL+'22' : 'transparent',
-                border: '1px solid ' + (isActive ? TEAL+'88' : BORDER),
+                background: isActive ? 'color-mix(in srgb,'+TEAL+' 13%,transparent)' : 'transparent',
+                border: '1px solid ' + (isActive ? 'color-mix(in srgb,'+TEAL+' 53%,transparent)' : BORDER),
                 color: isActive ? TEAL : TEXT_M,
                 borderRadius: 5,
                 padding: '3px 10px',
@@ -282,7 +282,7 @@ export default function N8nTab({ addToast, isLive }) {
                   React.createElement('div', {style:{fontSize:9, color:TEXT_M, fontFamily:fU, letterSpacing:1, marginTop:1}}, 'RUNNING')
                 ),
                 React.createElement('div', {style:{flex:1, textAlign:'center'}},
-                  React.createElement('div', {style:{fontSize:20, fontFamily:fD, color:GOLD, letterSpacing:1}}, fmtN(totalRuns)),
+                  React.createElement('div', {style:{fontSize:20, fontFamily:fD, color:'var(--gold-ink)', letterSpacing:1}}, fmtN(totalRuns)),
                   React.createElement('div', {style:{fontSize:9, color:TEXT_M, fontFamily:fU, letterSpacing:1, marginTop:1}}, 'RUNS TODAY')
                 )
               ),
@@ -290,10 +290,10 @@ export default function N8nTab({ addToast, isLive }) {
               /* Workflow cards */
               workflows.map(function(wf) {
                 var isSelected = selected === wf.id;
-                var dotColor = wf.enabled ? statusColor(wf.status) : '#8A7A62';
+                var dotColor = wf.enabled ? statusColor(wf.status) : 'var(--muted)';
                 var cardBorder = wf.enabled
                   ? (isSelected ? wf.color : BORDER)
-                  : '#3D3020';
+                  : 'var(--dim)';
                 return (
                   React.createElement('div', {
                     key: wf.id,
@@ -315,8 +315,8 @@ export default function N8nTab({ addToast, isLive }) {
                       /* Icon box */
                       React.createElement('div', {style:{
                         width:36, height:36, borderRadius:8, flexShrink:0,
-                        background: wf.color+'22',
-                        border:'1px solid '+wf.color+'55',
+                        background: 'color-mix(in srgb,' + wf.color + ' 13%,transparent)',
+                        border:'1px solid '+'color-mix(in srgb,' + wf.color + ' 33%,transparent)',
                         display:'flex', alignItems:'center', justifyContent:'center',
                         fontSize:18
                       }}, wf.icon),
@@ -327,7 +327,7 @@ export default function N8nTab({ addToast, isLive }) {
                           React.createElement('span', {style:{fontSize:12, color:TEXT, fontFamily:fU, fontWeight:700, letterSpacing:0.5}}, wf.name),
                           React.createElement('span', {style:{
                             fontSize:9, color:dotColor, fontFamily:fM, fontWeight:700,
-                            background:dotColor+'22', border:'1px solid '+dotColor+'55',
+                            background:'color-mix(in srgb,' + dotColor + ' 13%,transparent)', border:'1px solid '+'color-mix(in srgb,' + dotColor + ' 33%,transparent)',
                             borderRadius:4, padding:'1px 5px', letterSpacing:0.5
                           }}, wf.enabled ? wf.status.toUpperCase() : 'DISABLED')
                         ),
@@ -355,7 +355,7 @@ export default function N8nTab({ addToast, isLive }) {
                         React.createElement('button', {
                           onClick: function() { triggerRun(wf.id); },
                           style:{
-                            background: wf.color+'22', border:'1px solid '+wf.color+'66',
+                            background: 'color-mix(in srgb,' + wf.color + ' 13%,transparent)', border:'1px solid '+'color-mix(in srgb,' + wf.color + ' 40%,transparent)',
                             color:wf.color, borderRadius:5, padding:'3px 8px',
                             fontSize:10, fontFamily:fU, fontWeight:700, cursor:'pointer',
                             letterSpacing:0.5
@@ -366,9 +366,9 @@ export default function N8nTab({ addToast, isLive }) {
                         React.createElement('button', {
                           onClick: function() { toggleWorkflow(wf.id); },
                           style:{
-                            background: wf.enabled ? LIME+'22' : '#8A7A62'+'22',
-                            border: '1px solid ' + (wf.enabled ? LIME+'66' : '#8A7A6266'),
-                            color: wf.enabled ? LIME : '#8A7A62',
+                            background: wf.enabled ? 'color-mix(in srgb,' + LIME + ' 13%,transparent)' : 'color-mix(in srgb,var(--muted) 13%,transparent)',
+                            border: '1px solid ' + (wf.enabled ? 'color-mix(in srgb,' + LIME + ' 40%,transparent)' : 'color-mix(in srgb,var(--muted) 40%,transparent)'),
+                            color: wf.enabled ? LIME : 'var(--muted)',
                             borderRadius: 5,
                             padding: '3px 8px',
                             fontSize: 10,
@@ -389,11 +389,11 @@ export default function N8nTab({ addToast, isLive }) {
                           React.createElement('div', {style:{display:'flex', gap:16, flexWrap:'wrap', marginBottom:8}},
                             React.createElement('div', null,
                               React.createElement('div', {style:{fontSize:9, color:TEXT_M, fontFamily:fM, letterSpacing:1, marginBottom:2}}, 'VPS'),
-                              React.createElement('div', {style:{fontSize:11, color:TEAL, fontFamily:fM}}, wf.vps)
+                              React.createElement('div', {style:{fontSize:11, color:'var(--gold-ink)', fontFamily:fM}}, wf.vps)
                             ),
                             React.createElement('div', null,
                               React.createElement('div', {style:{fontSize:9, color:TEXT_M, fontFamily:fM, letterSpacing:1, marginBottom:2}}, 'TRIGGER'),
-                              React.createElement('div', {style:{fontSize:11, color:GOLD, fontFamily:fM}}, wf.trigger)
+                              React.createElement('div', {style:{fontSize:11, color:'var(--gold-ink)', fontFamily:fM}}, wf.trigger)
                             ),
                             React.createElement('div', null,
                               React.createElement('div', {style:{fontSize:9, color:TEXT_M, fontFamily:fM, letterSpacing:1, marginBottom:2}}, 'LAST RUN'),
@@ -419,8 +419,8 @@ export default function N8nTab({ addToast, isLive }) {
                             onClick: function() { testWebhook(wf); },
                             disabled: Boolean(webhookTesting[wf.id]),
                             style:{
-                              background: webhookTesting[wf.id] ? TEAL+'11' : TEAL+'22',
-                              border: '1px solid ' + (webhookTesting[wf.id] ? TEAL+'44' : TEAL+'66'),
+                              background: webhookTesting[wf.id] ? 'color-mix(in srgb,'+TEAL+' 7%,transparent)' : 'color-mix(in srgb,'+TEAL+' 13%,transparent)',
+                              border: '1px solid ' + (webhookTesting[wf.id] ? 'color-mix(in srgb,'+TEAL+' 27%,transparent)' : 'color-mix(in srgb,'+TEAL+' 40%,transparent)'),
                               color: webhookTesting[wf.id] ? TEXT_M : TEAL,
                               borderRadius: 6,
                               padding: '4px 12px',
@@ -439,32 +439,32 @@ export default function N8nTab({ addToast, isLive }) {
               }),
 
               /* HMAC webhook bridge card */
-              React.createElement('div', {style:{background:FAINT, border:'1px solid '+TEAL+'44', borderRadius:10, padding:'10px 12px'}},
+              React.createElement('div', {style:{background:FAINT, border:'1px solid '+'color-mix(in srgb,'+TEAL+' 27%,transparent)', borderRadius:10, padding:'10px 12px'}},
                 React.createElement('div', {style:{display:'flex', alignItems:'center', gap:6, marginBottom:8}},
-                  React.createElement('span', {style:{fontSize:11, color:TEAL, fontFamily:fU, fontWeight:700, letterSpacing:0.5}}, 'HMAC WEBHOOK BRIDGE'),
+                  React.createElement('span', {style:{fontSize:11, color:'var(--gold-ink)', fontFamily:fU, fontWeight:700, letterSpacing:0.5}}, 'HMAC WEBHOOK BRIDGE'),
                   React.createElement('span', {style:{fontSize:9, color:TEXT_M, fontFamily:fM}}, '· n8n ↔ Anthropic Proxy')
                 ),
                 React.createElement('div', {style:{display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:8}},
                   React.createElement('div', {style:{
-                    background:LIME+'11', border:'1px solid '+LIME+'44', borderRadius:6,
+                    background:'color-mix(in srgb,' + LIME + ' 7%,transparent)', border:'1px solid '+'color-mix(in srgb,' + LIME + ' 27%,transparent)', borderRadius:6,
                     padding:'6px 8px', textAlign:'center'
                   }},
                     React.createElement('div', {style:{fontSize:14, marginBottom:3}}, '🔐'),
                     React.createElement('div', {style:{fontSize:9, color:LIME, fontFamily:fM, fontWeight:700}}, 'WEBHOOK SECRET ✓ SET')
                   ),
                   React.createElement('div', {style:{
-                    background:TEAL+'11', border:'1px solid '+TEAL+'44', borderRadius:6,
+                    background:'color-mix(in srgb,'+TEAL+' 7%,transparent)', border:'1px solid '+'color-mix(in srgb,'+TEAL+' 27%,transparent)', borderRadius:6,
                     padding:'6px 8px', textAlign:'center'
                   }},
                     React.createElement('div', {style:{fontSize:14, marginBottom:3}}, '✅'),
-                    React.createElement('div', {style:{fontSize:9, color:TEAL_H, fontFamily:fM, fontWeight:700}}, 'SIGNATURE VERIFIED')
+                    React.createElement('div', {style:{fontSize:9, color:'var(--gold-ink)', fontFamily:fM, fontWeight:700}}, 'SIGNATURE VERIFIED')
                   ),
                   React.createElement('div', {style:{
-                    background:PURP_H+'11', border:'1px solid '+PURP_H+'44', borderRadius:6,
+                    background:'color-mix(in srgb,'+PURP_H+' 7%,transparent)', border:'1px solid '+'color-mix(in srgb,'+PURP_H+' 27%,transparent)', borderRadius:6,
                     padding:'6px 8px', textAlign:'center'
                   }},
                     React.createElement('div', {style:{fontSize:14, marginBottom:3}}, '🤖'),
-                    React.createElement('div', {style:{fontSize:9, color:PURP_H, fontFamily:fM, fontWeight:700}}, 'ANTHROPIC PROXY ACTIVE')
+                    React.createElement('div', {style:{fontSize:9, color:'var(--gold-ink)', fontFamily:fM, fontWeight:700}}, 'ANTHROPIC PROXY ACTIVE')
                   )
                 )
               )
@@ -475,12 +475,12 @@ export default function N8nTab({ addToast, isLive }) {
         activeView === 'log'
           ? React.createElement('div', {style:{display:'flex', flexDirection:'column', gap:8}},
               React.createElement('div', {style:{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4}},
-                React.createElement('span', {style:{fontSize:10, color:TEAL, fontFamily:fM, letterSpacing:1}},
+                React.createElement('span', {style:{fontSize:10, color:'var(--gold-ink)', fontFamily:fM, letterSpacing:1}},
                   'EXECUTION LOG · LIVE'
                 ),
                 React.createElement('span', {style:{
                   fontSize:9, color:TEXT_M, fontFamily:fM,
-                  background:TEAL+'11', border:'1px solid '+TEAL+'33',
+                  background:'color-mix(in srgb,'+TEAL+' 7%,transparent)', border:'1px solid '+'color-mix(in srgb,'+TEAL+' 20%,transparent)',
                   borderRadius:4, padding:'2px 7px'
                 }}, execLog.length + ' entries')
               ),
@@ -506,7 +506,7 @@ export default function N8nTab({ addToast, isLive }) {
                           color: lineColor,
                           fontFamily: fM,
                           lineHeight: 1.6,
-                          borderBottom: i < execLog.length - 1 ? '1px solid rgba(255,255,255,0.03)' : 'none',
+                          borderBottom: i < execLog.length - 1 ? '1px solid rgba(var(--ink-rgb),0.03)' : 'none',
                           paddingBottom: 3,
                           wordBreak: 'break-word'
                         }

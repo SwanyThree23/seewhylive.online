@@ -3,15 +3,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import UpgradeGate from './UpgradeGate.jsx';
 import SelectSheet from './SelectSheet.jsx';
 
-var GOLD   = '#C9A84C';
+var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
-var CARD   = '#241C12';
-var CARD2  = '#2E2318';
-var BORDER = 'rgba(201,168,76,.12)';
-var TEXT   = '#F0E8D4';
-var MUTED  = '#8A7A62';
-var DIM    = '#3D3020';
-var BG     = '#0E0C09';
+var CARD   = 'var(--card)';
+var CARD2  = 'var(--card2)';
+var BORDER = 'rgba(var(--gold-rgb),.12)';
+var TEXT   = 'var(--text)';
+var MUTED  = 'var(--muted)';
+var DIM    = 'var(--dim)';
+var BG     = 'var(--bg)';
 var RED    = '#FF1A3C';
 
 export default function PollOverlay({ socket, roomId, role, isLive, addToast }) {
@@ -144,7 +144,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
         }}>
           <UpgradeGate feature="polls">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: GOLD, letterSpacing: 2 }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>
                 {activePoll ? 'POLL IN PROGRESS' : 'CREATE POLL'}
               </div>
 
@@ -242,7 +242,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
                       border: 'none',
                       borderRadius: 8,
                       padding: '10px',
-                      color: GOLD,
+                      color: '#F3D27A',
                       fontFamily: "'Bebas Neue',sans-serif",
                       fontSize: 14,
                       letterSpacing: 2,
@@ -284,8 +284,8 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
         pointerEvents: 'auto',
       }}>
         <div style={{
-          background: 'rgba(14,12,9,.97)',
-          border: '1px solid rgba(201,168,76,.3)',
+          background: 'rgba(var(--bg-rgb),.97)',
+          border: '1px solid rgba(var(--gold-rgb),.3)',
           borderRadius: 14,
           padding: '14px 16px',
           boxShadow: '0 8px 32px rgba(0,0,0,.6)',
@@ -318,7 +318,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
                     style={{
                       position: 'relative',
                       background: isWin ? 'rgba(128,0,32,.25)' : CARD,
-                      border: '1px solid ' + (isWin ? 'rgba(201,168,76,.5)' : (isMyVote ? 'rgba(201,168,76,.35)' : BORDER)),
+                      border: '1px solid ' + (isWin ? 'rgba(var(--gold-rgb),.5)' : (isMyVote ? 'rgba(var(--gold-rgb),.35)' : BORDER)),
                       borderRadius: 8,
                       padding: '9px 12px',
                       cursor: myVote === null && !pollEnded ? 'pointer' : 'default',
@@ -334,7 +334,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
                         top: 0,
                         bottom: 0,
                         width: pct + '%',
-                        background: isWin ? 'rgba(201,168,76,.2)' : 'rgba(138,122,98,.12)',
+                        background: isWin ? 'rgba(var(--gold-rgb),.2)' : 'rgba(138,122,98,.12)',
                         transition: 'width .5s ease',
                         borderRadius: 8,
                       }} />
@@ -348,7 +348,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
                           {opt}
                         </span>
                         {isMyVote && (
-                          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: GOLD }}>✓ YOU</span>
+                          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)' }}>✓ YOU</span>
                         )}
                       </div>
                       {showBars && (

@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import panelService from '../../services/panelService';
 
-var GOLD = '#C9A84C';
-var CREAM = '#F0E8D4';
+var GOLD = 'var(--gold)';
+var CREAM = 'var(--text)';
 
 /**
  * Host-only control. Toggling this both updates the room's persisted mode
@@ -40,7 +40,7 @@ export default function AudioOnlyToggle({ socket, roomId, isAudioOnly, videoProd
         alignItems: 'center',
         gap: 6,
         background: isAudioOnly ? GOLD : 'transparent',
-        color: isAudioOnly ? '#0C0806' : CREAM,
+        color: isAudioOnly ? 'var(--bg)' : CREAM,
         border: `1px solid ${GOLD}`,
         borderRadius: 8,
         padding: '8px 14px',

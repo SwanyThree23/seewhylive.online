@@ -18,9 +18,9 @@ var RULE_PRESETS = [
   { id: 'newacct', label: 'NEW ACCOUNTS',      desc: 'Hold msgs from accts <7 days',    enabled: false, sev: 'LOW'  },
 ];
 
-var SEV_COLORS = { HIGH: '#FF1A3C', MED: '#C9A84C', LOW: '#8A7A62' };
+var SEV_COLORS = { HIGH: '#FF1A3C', MED: 'var(--gold)', LOW: 'var(--muted)' };
 
-var ACTION_COLORS = { blocked: '#FF1A3C', stripped: '#C9A84C', held: '#C9A84C', passed: '#C9A84C' };
+var ACTION_COLORS = { blocked: '#FF1A3C', stripped: 'var(--gold)', held: 'var(--gold)', passed: 'var(--gold)' };
 
 var VIEWS = [
   { id: 'rules',   label: 'RULES'   },
@@ -322,18 +322,18 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
     <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: 430 }}>
 
       {/* MODERATION STATS PANEL */}
-      <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 10, padding: '10px 14px' }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2, marginBottom: 8 }}>MODERATION STATS</div>
+      <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--ink-rgb),.07)', borderRadius: 10, padding: '10px 14px' }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>MODERATION STATS</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
           {[
-            ['MESSAGES SCANNED', String(allowed + blocked), '#F0E8D4'],
+            ['MESSAGES SCANNED', String(allowed + blocked), 'var(--text)'],
             ['BLOCKED',          String(blocked),           '#FF1A3C'],
-            ['BLOCK RATE',       blockRate + '%',           '#C9A84C'],
-            ['WORD FILTERS',     String(banned.length),     '#C9A84C'],
+            ['BLOCK RATE',       blockRate + '%',           'var(--gold)'],
+            ['WORD FILTERS',     String(banned.length),     'var(--gold)'],
           ].map(function(row) {
             return (
-              <div key={row[0]} style={{ background: 'rgba(15,12,20,.6)', border: '1px solid rgba(255,255,255,.05)', borderRadius: 6, padding: '6px 10px' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#8A7A62', marginBottom: 2 }}>{row[0]}</div>
+              <div key={row[0]} style={{ background: 'rgba(var(--bg-rgb),.6)', border: '1px solid rgba(var(--ink-rgb),.05)', borderRadius: 6, padding: '6px 10px' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--muted)', marginBottom: 2 }}>{row[0]}</div>
                 <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: row[2] }}>{row[1]}</div>
               </div>
             );
@@ -342,30 +342,30 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
       </div>
 
       {/* SUBSCRIBER-ONLY MODE */}
-      <div style={{ background: subscriberOnly ? 'rgba(201,168,76,.1)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (subscriberOnly ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.07)'), borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ background: subscriberOnly ? 'rgba(var(--gold-rgb),.1)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (subscriberOnly ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.07)'), borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: subscriberOnly ? '#C9A84C' : '#F0E8D4' }}>SUBSCRIBER-ONLY CHAT</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginTop: 2 }}>Only active subscribers can chat</div>
+          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: subscriberOnly ? 'var(--gold)' : 'var(--text)' }}>SUBSCRIBER-ONLY CHAT</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginTop: 2 }}>Only active subscribers can chat</div>
         </div>
         <button
           onClick={toggleSubscriberOnly}
-          style={{ background: subscriberOnly ? 'rgba(201,168,76,.25)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (subscriberOnly ? '#C9A84C' : '#3D3020'), borderRadius: 20, padding: '5px 14px', color: subscriberOnly ? '#C9A84C' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', flexShrink: 0 }}>
+          style={{ background: subscriberOnly ? 'rgba(var(--gold-rgb),.25)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (subscriberOnly ? 'var(--gold)' : 'var(--dim)'), borderRadius: 20, padding: '5px 14px', color: subscriberOnly ? 'var(--gold)' : 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', flexShrink: 0 }}>
           {subscriberOnly ? 'ON' : 'OFF'}
         </button>
       </div>
 
       {/* Header */}
-      <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 10, height: 10, borderRadius: '50%', background: guardOn ? '#C9A84C' : '#8A7A62', boxShadow: guardOn ? '0 0 8px #C9A84C' : 'none' }} />
+          <div style={{ width: 10, height: 10, borderRadius: '50%', background: guardOn ? 'var(--gold)' : 'var(--muted)', boxShadow: guardOn ? '0 0 8px var(--gold)' : 'none' }} />
           <div>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: '#F0E8D4' }}>GUARDIAN AI</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>{guardOn ? 'ACTIVE — monitoring chat' : 'PAUSED'}</div>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--text)' }}>GUARDIAN AI</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{guardOn ? 'ACTIVE — monitoring chat' : 'PAUSED'}</div>
           </div>
         </div>
         <button
           onClick={function() { setGuardOn(function(v) { return !v; }); addToast('Guardian ' + (guardOn ? 'paused' : 'activated'), guardOn ? 'error' : 'success'); }}
-          style={{ background: guardOn ? 'rgba(201,168,76,.15)' : 'rgba(201,168,76,.1)', border: '1px solid ' + (guardOn ? '#C9A84C44' : '#C9A84C44'), borderRadius: 6, padding: '5px 12px', color: guardOn ? '#C9A84C' : '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
+          style={{ background: guardOn ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (guardOn ? 'color-mix(in srgb,var(--gold) 27%,transparent)' : 'color-mix(in srgb,var(--gold) 27%,transparent)'), borderRadius: 6, padding: '5px 12px', color: guardOn ? 'var(--gold)' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
           {guardOn ? 'PAUSE' : 'ACTIVATE'}
         </button>
       </div>
@@ -381,13 +381,13 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
       {/* Stats row */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
         {[
-          ['ALLOWED',   String(allowed),    '#C9A84C'],
+          ['ALLOWED',   String(allowed),    'var(--gold)'],
           ['BLOCKED',   String(blocked),    '#FF1A3C'],
-          ['BLOCK RATE', blockRate + '%',   '#C9A84C'],
+          ['BLOCK RATE', blockRate + '%',   'var(--gold)'],
         ].map(function(row) {
           return (
-            <div key={row[0]} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 10px', textAlign: 'center' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginBottom: 3 }}>{row[0]}</div>
+            <div key={row[0]} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 10px', textAlign: 'center' }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 3 }}>{row[0]}</div>
               <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, color: row[2] }}>{row[1]}</div>
             </div>
           );
@@ -395,14 +395,14 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
       </div>
 
       {/* View tabs */}
-      <div style={{ display: 'flex', background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 8, overflow: 'hidden' }}>
+      <div style={{ display: 'flex', background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, overflow: 'hidden' }}>
         {VIEWS.map(function(v) {
           var active = view === v.id;
           return (
             <button
               key={v.id}
               onClick={function() { setView(v.id); }}
-              style={{ flex: 1, padding: '7px 0', background: active ? 'rgba(128,0,32,.3)' : 'transparent', border: 'none', borderBottom: active ? '2px solid #C9A84C' : '2px solid transparent', color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', position: 'relative' }}>
+              style={{ flex: 1, padding: '7px 0', background: active ? 'rgba(128,0,32,.3)' : 'transparent', border: 'none', borderBottom: active ? '2px solid var(--gold)' : '2px solid transparent', color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', position: 'relative' }}>
               {v.label}
               {v.id === 'flags' && flags.length > 0 && (
                 <span style={{ position: 'absolute', top: 2, right: 6, background: '#FF1A3C', borderRadius: 999, width: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#fff', fontWeight: 700 }}>{flags.length}</span>
@@ -417,17 +417,17 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {rules.map(function(r) {
             return (
-              <div key={r.id} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid ' + (r.enabled ? '#C9A84C22' : '#3D3020'), borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div key={r.id} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (r.enabled ? 'color-mix(in srgb,var(--gold) 13%,transparent)' : 'var(--dim)'), borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: r.enabled ? '#F0E8D4' : '#8A7A62' }}>{r.label}</div>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: SEV_COLORS[r.sev], background: SEV_COLORS[r.sev] + '18', border: '1px solid ' + SEV_COLORS[r.sev] + '44', borderRadius: 3, padding: '1px 4px', letterSpacing: 0.5 }}>{r.sev}</span>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: r.enabled ? 'var(--text)' : 'var(--muted)' }}>{r.label}</div>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: SEV_COLORS[r.sev], background: 'color-mix(in srgb,' + SEV_COLORS[r.sev] + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + SEV_COLORS[r.sev] + ' 27%,transparent)', borderRadius: 3, padding: '1px 4px', letterSpacing: 0.5 }}>{r.sev}</span>
                   </div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{r.desc}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{r.desc}</div>
                 </div>
                 <button
                   onClick={function() { toggleRule(r.id); }}
-                  style={{ background: r.enabled ? 'rgba(201,168,76,.2)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (r.enabled ? '#C9A84C' : '#3D3020'), borderRadius: 20, padding: '4px 10px', color: r.enabled ? '#C9A84C' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', flexShrink: 0 }}>
+                  style={{ background: r.enabled ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (r.enabled ? 'var(--gold)' : 'var(--dim)'), borderRadius: 20, padding: '4px 10px', color: r.enabled ? 'var(--gold)' : 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', flexShrink: 0 }}>
                   {r.enabled ? 'ON' : 'OFF'}
                 </button>
               </div>
@@ -440,23 +440,23 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
       {view === 'flags' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {flags.length === 0 && (
-            <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: '16px', textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62' }}>No flagged messages</div>
+            <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '16px', textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>No flagged messages</div>
           )}
           {flags.map(function(f) {
             return (
-              <div key={f.id} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid ' + ((ACTION_COLORS[f.action] || '#3D3020') + '33'), borderRadius: 8, padding: '8px 12px' }}>
+              <div key={f.id} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + ('color-mix(in srgb,' + (ACTION_COLORS[f.action] || 'var(--dim)') + ' 20%,transparent)'), borderRadius: 8, padding: '8px 12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <AvatarPortrait username={f.user} size={30} />
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#F0E8D4' }}>{f.user}</div>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--text)' }}>{f.user}</div>
                   </div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: ACTION_COLORS[f.action] || '#8A7A62', background: ((ACTION_COLORS[f.action] || '#8A7A62') + '22'), borderRadius: 4, padding: '2px 6px' }}>{f.action ? f.action.toUpperCase() : 'FLAGGED'}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: ACTION_COLORS[f.action] || 'var(--muted)', background: ('color-mix(in srgb,' + (ACTION_COLORS[f.action] || 'var(--muted)') + ' 13%,transparent)'), borderRadius: 4, padding: '2px 6px' }}>{f.action ? f.action.toUpperCase() : 'FLAGGED'}</div>
                 </div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 4, wordBreak: 'break-word' }}>{f.msg || f.text}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 4, wordBreak: 'break-word' }}>{f.msg || f.text}</div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{(f.rule || f.reason || '') + ' · ' + f.ts}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{(f.rule || f.reason || '') + ' · ' + f.ts}</div>
                   <div style={{ display: 'flex', gap: 5 }}>
-                    <button onClick={function() { dismissFlag(f.id); }} style={{ background: 'rgba(201,168,76,.1)', border: '1px solid #C9A84C44', borderRadius: 4, padding: '3px 8px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>DISMISS</button>
+                    <button onClick={function() { dismissFlag(f.id); }} style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid color-mix(in srgb,var(--gold) 27%,transparent)', borderRadius: 4, padding: '3px 8px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>DISMISS</button>
                     <button onClick={function() { banUserFromFlag(f); }} style={{ background: 'rgba(255,26,60,.1)', border: '1px solid #FF1A3C44', borderRadius: 4, padding: '3px 8px', color: '#FF1A3C', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>BAN USER</button>
                   </div>
                 </div>
@@ -475,11 +475,11 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
               onChange={function(e) { setNewWord(e.target.value); }}
               onKeyDown={function(e) { if (e.key === 'Enter') addWord(); }}
               placeholder="add banned word..."
-              style={{ flex: 1, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 6, padding: '7px 10px', fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#F0E8D4', outline: 'none' }}
+              style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--text)', outline: 'none' }}
             />
             <button
               onClick={addWord}
-              style={{ background: 'rgba(128,0,32,.3)', border: '1px solid #C9A84C44', borderRadius: 6, padding: '7px 12px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+              style={{ background: 'rgba(128,0,32,.3)', border: '1px solid color-mix(in srgb,var(--gold) 27%,transparent)', borderRadius: 6, padding: '7px 12px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
               ADD
             </button>
           </div>
@@ -493,7 +493,7 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
               );
             })}
           </div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{banned.length + ' words in ban list · case-insensitive match'}</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{banned.length + ' words in ban list · case-insensitive match'}</div>
         </div>
       )}
 
@@ -501,28 +501,28 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
       {view === 'banned' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {bannedUsers.length === 0 && (
-            <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: '16px', textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62' }}>No banned users</div>
+            <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '16px', textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>No banned users</div>
           )}
           {bannedUsers.map(function(u) {
             var isShadow = shadowBanned[u.userId];
             return (
-              <div key={u.userId} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid rgba(255,26,60,.2)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div key={u.userId} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(255,26,60,.2)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
                   <AvatarPortrait username={u.username} size={34} />
                   <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                    <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4' }}>{u.username}</span>
+                    <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)' }}>{u.username}</span>
                     {isShadow && <span style={{ fontSize: 12 }}>&#x1F47B;</span>}
-                    {isShadow && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#C9A84C', background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 3, padding: '1px 4px' }}>SHADOW</span>}
+                    {isShadow && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 3, padding: '1px 4px' }}>SHADOW</span>}
                     {!isShadow && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#FF1A3C', background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 3, padding: '1px 4px' }}>BANNED</span>}
                   </div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{u.reason + ' · ' + (u.ts || '')}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{u.reason + ' · ' + (u.ts || '')}</div>
                   </div>
                 </div>
                 {!isShadow && (
                   <button
                     onClick={function() { shadowBanUser(u.userId, u.username); }}
-                    style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 5, padding: '4px 9px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
+                    style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 5, padding: '4px 9px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
                     SHADOW BAN
                   </button>
                 )}
@@ -535,7 +535,7 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
       {/* LOG view */}
       {view === 'log' && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: -6 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2 }}>{'GUARDIAN LOG · ' + guardLog.length + ' ENTRIES'}</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>{'GUARDIAN LOG · ' + guardLog.length + ' ENTRIES'}</div>
           <button onClick={function() { setGuardLog([]); }}
             style={{ background: 'rgba(255,26,60,.08)', border: '1px solid rgba(255,26,60,.2)', borderRadius: 5, padding: '3px 8px', color: '#FF6B6B', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
             &#x1F5D1; CLEAR
@@ -543,10 +543,10 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
         </div>
       )}
       {view === 'log' && (
-        <div style={{ background: 'rgba(14,12,9,.9)', border: '1px solid #3D3020', borderRadius: 8, padding: '10px 12px', maxHeight: 260, overflowY: 'auto' }} ref={logRef}>
+        <div style={{ background: 'rgba(var(--bg-rgb),.9)', border: '1px solid var(--dim)', borderRadius: 8, padding: '10px 12px', maxHeight: 260, overflowY: 'auto' }} ref={logRef}>
           {guardLog.map(function(entry, i) {
             var action = entry.indexOf('BLOCKED') !== -1 ? 'BLOCKED' : entry.indexOf('STRIPPED') !== -1 ? 'STRIPPED' : entry.indexOf('HELD') !== -1 ? 'HELD' : 'PASSED';
-            var color = ACTION_COLORS[action.toLowerCase()] || '#8A7A62';
+            var color = ACTION_COLORS[action.toLowerCase()] || 'var(--muted)';
             return (
               <div key={entry + ':' + i} style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: color, marginBottom: 4, lineHeight: 1.6 }}>
                 {entry}

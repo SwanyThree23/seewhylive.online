@@ -21,6 +21,7 @@ import PullToRefresh from './components/PullToRefresh.jsx';
 import Ticker from './components/Ticker.jsx';
 import BrandChyron from './components/BrandChyron.jsx';
 import MobileNavBar from './components/MobileNavBar.jsx';
+import { NAV_GROUPS, groupOf, visibleTabs } from './design/navGroups.js';
 import HelpAssistant from './components/HelpAssistant.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Login from './components/Login.jsx';
@@ -177,7 +178,7 @@ function CountdownClock({ targetTs }) {
   var s = secs % 60;
   var pad = function(n) { return n < 10 ? '0' + n : String(n); }
   return (
-    <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: '#F0E8D4', letterSpacing: 4, marginTop: 4 }}>
+    <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--text)', letterSpacing: 4, marginTop: 4 }}>
       {pad(h)}:{pad(m)}:{pad(s)}
     </div>
   );
@@ -256,14 +257,14 @@ function PlatformHealthMonitor() {
   ];
 
   var pillColor = {ok:"#3C5C2A", error:"#5C2A2A", unknown:"#2A2A30"};
-  var pillText = {ok:"#7AD45A", error:"#C06060", unknown:"#8A8678"};
+  var pillText = {ok:"#7AD45A", error:"#C06060", unknown:"var(--muted)"};
 
   return React.createElement("div",{style:{color:"#EDE7D9"}},
     React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}},
-      React.createElement("h2",{style:{margin:0,color:"#C9A84C",fontSize:22}},"Platform Health"),
+      React.createElement("h2",{style:{margin:0,color:"var(--gold)",fontSize:22}},"Platform Health"),
       React.createElement("div",{style:{display:"flex",gap:8,alignItems:"center"}},
-        lastCheck?React.createElement("span",{style:{fontSize: 11,color:"#8A8678"}},"Last check: "+lastCheck):null,
-        React.createElement("button",{onClick:runChecks,disabled:loading,style:{background:"#C9A84C",color:"#0B0B0D",border:"none",borderRadius:4,padding:"7px 14px",fontWeight:700,fontSize:12,cursor:"pointer"}},loading?"Checking...":"Run Checks"))),
+        lastCheck?React.createElement("span",{style:{fontSize: 11,color:"var(--muted)"}},"Last check: "+lastCheck):null,
+        React.createElement("button",{onClick:runChecks,disabled:loading,style:{background:"var(--gold)",color:"#0B0B0D",border:"none",borderRadius:4,padding:"7px 14px",fontWeight:700,fontSize:12,cursor:"pointer"}},loading?"Checking...":"Run Checks"))),
 
     React.createElement("div",{style:{display:"flex",gap:10,marginBottom:14,flexWrap:"wrap"}},
       checks.map(function(c){
@@ -271,28 +272,28 @@ function PlatformHealthMonitor() {
         return React.createElement("div",{key:c.id,style:{flex:"1 1 140px",background:pillColor[s],border:"1px solid #2A2A30",borderRadius:6,padding:12,textAlign:"center"}},
           React.createElement("div",{style:{fontSize:18,marginBottom:4}},s==="ok"?"\u2705":s==="error"?"\u274C":"\u23F3"),
           React.createElement("div",{style:{fontSize:12,fontWeight:700,color:pillText[s]}},c.label),
-          React.createElement("div",{style:{fontSize: 11,color:"#8A8678",marginTop:2}},s.toUpperCase()));
+          React.createElement("div",{style:{fontSize: 11,color:"var(--muted)",marginTop:2}},s.toUpperCase()));
       }),
       socketInfo?React.createElement("div",{style:{flex:"1 1 140px",background:"#1A2A1A",border:"1px solid #3C5C2A",borderRadius:6,padding:12,textAlign:"center"}},
         React.createElement("div",{style:{fontSize:18,marginBottom:4}},"\uD83D\uDD0C"),
         React.createElement("div",{style:{fontSize:12,fontWeight:700,color:"#7AD45A"}},"Socket.IO"),
-        React.createElement("div",{style:{fontSize: 11,color:"#8A8678",marginTop:2}},(socketInfo.socket_clients||0)+" clients")):null),
+        React.createElement("div",{style:{fontSize: 11,color:"var(--muted)",marginTop:2}},(socketInfo.socket_clients||0)+" clients")):null),
 
     React.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:8,marginBottom:14}},
       metrics.map(function(m){
         return React.createElement("div",{key:m.label,style:{background:"#1A1A1F",border:"1px solid #2A2A30",borderRadius:6,padding:10}},
-          React.createElement("div",{style:{fontSize: 11,color:"#8A8678",textTransform:"uppercase",letterSpacing:1,marginBottom:3}},m.label),
+          React.createElement("div",{style:{fontSize: 11,color:"var(--muted)",textTransform:"uppercase",letterSpacing:1,marginBottom:3}},m.label),
           React.createElement("div",{style:{fontSize:11,color:"#6A9AF0",fontFamily:"monospace",wordBreak:"break-all"}},m.value));
       })),
 
     React.createElement("div",{style:{background:"#1A1A1F",border:"1px solid #2A2A30",borderRadius:6,overflow:"hidden"}},
-      React.createElement("div",{style:{padding:"7px 12px",background:"#151518",fontSize: 11,color:"#8A8678",fontWeight:700,letterSpacing:1,textTransform:"uppercase"}},"n8n Webhook Endpoints"),
+      React.createElement("div",{style:{padding:"7px 12px",background:"#151518",fontSize: 11,color:"var(--muted)",fontWeight:700,letterSpacing:1,textTransform:"uppercase"}},"n8n Webhook Endpoints"),
       endpoints.map(function(ep){
         return React.createElement("div",{key:ep.path,style:{display:"flex",alignItems:"center",gap:10,padding:"9px 12px",borderBottom:"1px solid #151518"}},
           React.createElement("span",{style:{fontSize: 11,fontWeight:700,background:ep.method==="GET"?"#1A3A1A":"#1A2A3A",color:ep.method==="GET"?"#7AD45A":"#6A9AF0",padding:"2px 6px",borderRadius:3,minWidth:36,textAlign:"center"}},ep.method),
           React.createElement("div",{style:{flex:1}},
-            React.createElement("div",{style:{fontSize:11,fontFamily:"monospace",color:"#C9A84C"}},ep.path),
-            React.createElement("div",{style:{fontSize: 11,color:"#8A8678"}},ep.desc)));
+            React.createElement("div",{style:{fontSize:11,fontFamily:"monospace",color:"var(--gold)"}},ep.path),
+            React.createElement("div",{style:{fontSize: 11,color:"var(--muted)"}},ep.desc)));
       })));
 }
 /* ===== END PLATFORM HEALTH MONITOR ===== */
@@ -325,22 +326,22 @@ var GiftPayConfirmModal = function(props) {
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.85)', zIndex: 9500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <div style={{ background: '#1A1510', border: '1.5px solid rgba(201,168,76,.45)', borderRadius: 16, padding: 24, width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: '#C9A84C', letterSpacing: 2 }}>🎁 COMPLETE GIFT PAYMENT</div>
+      <div style={{ background: 'var(--surf)', border: '1.5px solid rgba(var(--gold-rgb),.45)', borderRadius: 16, padding: 24, width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 2 }}>🎁 COMPLETE GIFT PAYMENT</div>
         {done ? (
           <div style={{ color: '#4CAF50', fontFamily: "'DM Mono',monospace", fontSize: 13, textAlign: 'center', padding: '16px 0' }}>✅ Payment confirmed! Thank you.</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ background: '#0E0C09', borderRadius: 8, padding: 14, border: '1px solid rgba(201,168,76,.2)' }}>
-              <CardElement options={{ style: { base: { color: '#F0E8D4', fontFamily: 'monospace', fontSize: '14px' } } }} />
+            <div style={{ background: 'var(--bg)', borderRadius: 8, padding: 14, border: '1px solid rgba(var(--gold-rgb),.2)' }}>
+              <CardElement options={{ style: { base: { color: 'var(--text)', fontFamily: 'monospace', fontSize: '14px' } } }} />
             </div>
             {cardError ? <div style={{ color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 11 }}>{cardError}</div> : null}
             <button onClick={handleConfirm} disabled={processing || !stripe}
-              style={{ background: processing ? '#2E2318' : 'linear-gradient(135deg,#C9A84C,#A07830)', border: 'none', borderRadius: 10, padding: '12px 0', color: '#0E0C09', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: processing ? 'not-allowed' : 'pointer', opacity: processing ? 0.7 : 1 }}>
+              style={{ background: processing ? 'var(--card2)' : 'linear-gradient(135deg,var(--gold),#A07830)', border: 'none', borderRadius: 10, padding: '12px 0', color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: processing ? 'not-allowed' : 'pointer', opacity: processing ? 0.7 : 1 }}>
               {processing ? 'PROCESSING...' : 'CONFIRM PAYMENT'}
             </button>
             <button onClick={props.onClose}
-              style={{ background: 'transparent', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '8px 0', color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer' }}>
+              style={{ background: 'transparent', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '8px 0', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer' }}>
               CANCEL
             </button>
           </div>
@@ -355,7 +356,12 @@ injectMotion();
 export default function App() {
   var [splash, setSplash] = useState(VIEW_MODE === 'participant' && !PAIR_MODE);
   var [activeTab, setActiveTab] = useState(function() {
-    try { if (new URLSearchParams(window.location.search).get('vod')) return 'vod'; } catch (e) {}
+    try {
+      var qs = new URLSearchParams(window.location.search);
+      if (qs.get('vod')) return 'vod';
+      var t = qs.get('tab');
+      if (t && t !== 'room' && groupOf(t).tabs.some(function(x) { return x.id === t; })) return t;
+    } catch (e) {}
     return 'room';
   });
   var [isLive, setIsLive] = useState(false);
@@ -454,14 +460,14 @@ export default function App() {
       var b = localStorage.getItem('sw_branding');
       if (b) return JSON.parse(b);
     } catch(e) {}
-    return { gold: '#C9A84C', burg: '#800020', showScoreBar: true };
+    return { gold: 'var(--gold)', burg: '#800020', showScoreBar: true };
   });
   var [fadesScores, setFadesScores] = useState({ team1: 0, team2: 0 });
   var [paidRoom,    setPaidRoom]    = useState({ enabled: false, priceCents: 0 });
   var [paidUnlocked, setPaidUnlocked] = useState(function() { return role === 'host'; });
   var [activeBattleChallenge, setActiveBattleChallenge] = useState(null);
   var [ppvToken, setPpvToken] = useState(function() { return sessionStorage.getItem('sw_ppv_token') || null; });
-  var [overlayConfig, setOverlayConfig] = useState({ banner: { text: '', position: 'bottom', color: '#C9A84C', visible: false }, countdown: { label: 'STARTING SOON', targetTs: 0, visible: false }, scoreBug: { label: 'DOMINO CLASSIC', team1: { name: 'EAST', score: 0 }, team2: { name: 'WEST', score: 0 }, visible: false }, lowerThirds: {} });
+  var [overlayConfig, setOverlayConfig] = useState({ banner: { text: '', position: 'bottom', color: 'var(--gold-ink)', visible: false }, countdown: { label: 'STARTING SOON', targetTs: 0, visible: false }, scoreBug: { label: 'DOMINO CLASSIC', team1: { name: 'EAST', score: 0 }, team2: { name: 'WEST', score: 0 }, visible: false }, lowerThirds: {} });
   var [streamInfo, setStreamInfo] = useState({ title: '', category: '', desc: '' });
   var [userTier, setUserTier] = useState(function() { return localStorage.getItem('sw_user_tier') || 'free'; });
   var [auraMessages, setAuraMessages] = useState([]);
@@ -1580,7 +1586,7 @@ export default function App() {
       return <AgeGate role="viewer" minAge={ageGateInfo && ageGateInfo.minAge} reason={ageGateInfo && ageGateInfo.reason} message={ageGateInfo && ageGateInfo.message} onConfirm={onAgeGateDone} />;
     }
     return (
-      <div data-testid="stage-display" style={{ height: '100dvh', background: '#000', color: '#F0E8D4', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div data-testid="stage-display" style={{ height: '100dvh', background: '#000', color: 'var(--text)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
         <ErrorBoundary>
           {paidRoom.enabled && !paidUnlocked ? (
             <PaywallScreen priceCents={paidRoom.priceCents} onUnlock={function() { setPaidUnlocked(true); }} addToast={addToast} />
@@ -1617,16 +1623,16 @@ export default function App() {
 
   if (showNameModal) {
     return (
-      <div style={{ position: 'fixed', inset: 0, background: '#0E0C09', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 24 }}>
+      <div style={{ position: 'fixed', inset: 0, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 24 }}>
         <div style={{ width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 48, color: '#F0E8D4', letterSpacing: 4, lineHeight: 1 }}>SeeWhy LIVE</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', marginTop: 4, letterSpacing: 2 }}>v33.0 · WASHINGTON CLASSIC</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 48, color: 'var(--text)', letterSpacing: 4, lineHeight: 1 }}>SeeWhy LIVE</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', marginTop: 4, letterSpacing: 2 }}>v33.0 · WASHINGTON CLASSIC</div>
           </div>
-          <div style={{ background: 'rgba(26,21,16,.95)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ background: 'rgba(var(--surf-rgb),.95)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, color: '#F0E8D4', letterSpacing: 1 }}>What's your display name?</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', marginTop: 4 }}>This is how others see you in the room</div>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, color: 'var(--text)', letterSpacing: 1 }}>What's your display name?</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>This is how others see you in the room</div>
             </div>
             <input
               autoFocus
@@ -1636,18 +1642,18 @@ export default function App() {
               value={nameInput}
               onChange={function(e) { setNameInput(e.target.value); if (nameError) setNameError(''); }}
               onKeyDown={function(e) { if (e.key === 'Enter') handleNameSubmit(); }}
-              style={{ width: '100%', boxSizing: 'border-box', background: '#07050A', border: '1px solid rgba(201,168,76,.4)', borderRadius: 9, padding: '12px 14px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, outline: 'none', letterSpacing: 0.5 }}
+              style={{ width: '100%', boxSizing: 'border-box', background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 9, padding: '12px 14px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, outline: 'none', letterSpacing: 0.5 }}
             />
             <button
               onClick={handleNameSubmit}
               disabled={!nameInput.trim()}
-              style={{ width: '100%', padding: '13px', background: nameInput.trim() ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(26,21,16,.5)', border: '1px solid ' + (nameInput.trim() ? '#C01838' : '#6B5A44'), borderRadius: 9, color: nameInput.trim() ? '#C9A84C' : '#6B5A44', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: nameInput.trim() ? 'pointer' : 'default' }}>
+              style={{ width: '100%', padding: '13px', background: nameInput.trim() ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (nameInput.trim() ? '#C01838' : 'var(--muted)'), borderRadius: 9, color: nameInput.trim() ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: nameInput.trim() ? 'pointer' : 'default' }}>
               JOIN THE ROOM
             </button>
             {nameError ? <div data-testid="name-error" style={{ color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 11, textAlign: 'center' }}>{nameError}</div> : null}
               <button
                 onClick={function() { setShowLoginModal(true); }}
-                style={{ background: 'none', border: 'none', color: '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer', textDecoration: 'underline', textAlign: 'center' }}
+                style={{ background: 'none', border: 'none', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer', textDecoration: 'underline', textAlign: 'center' }}
               >
                 Already a host? Log In
               </button>
@@ -1673,9 +1679,9 @@ export default function App() {
 
   if (VIEW_MODE === 'control') {
     return (
-      <div style={{ minHeight: '100dvh', background: '#0E0C09' }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--bg)' }}>
         <ErrorBoundary>
-          <Suspense fallback={<div style={{ padding: 24, fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', letterSpacing: 2 }}>LOADING REMOTE...</div>}>
+          <Suspense fallback={<div style={{ padding: 24, fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', letterSpacing: 2 }}>LOADING REMOTE...</div>}>
             <ControlPanel
               socket={socketRef.current}
               role={role}
@@ -1701,10 +1707,10 @@ export default function App() {
 
   if (splash) {
     return (
-      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: '#0E0C09', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, overflow: 'hidden' }}>
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, overflow: 'hidden' }}>
         <style dangerouslySetInnerHTML={{ __html: [
           '@keyframes splashFade{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}',
-          '@keyframes splashPulse{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,.5)}70%{box-shadow:0 0 0 24px rgba(201,168,76,0)}}',
+          '@keyframes splashPulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--gold-rgb),.5)}70%{box-shadow:0 0 0 24px rgba(var(--gold-rgb),0)}}',
           '@keyframes splashBar{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}',
           '@keyframes splashDot{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}',
         ].join('') }} />
@@ -1712,26 +1718,26 @@ export default function App() {
         <div style={{ textAlign: 'center', animation: 'splashFade .5s ease', position: 'relative', zIndex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 8 }}>
             {[0,1,2,3,4].map(function(i) {
-              return <div key={i} style={{ width: 4, borderRadius: 2, background: i % 2 === 0 ? '#800020' : '#C9A84C', height: 18 + (i === 2 ? 14 : i === 1 || i === 3 ? 8 : 0), animation: 'splashDot 1s ease ' + (i * .1) + 's infinite' }} />;
+              return <div key={i} style={{ width: 4, borderRadius: 2, background: i % 2 === 0 ? '#800020' : 'var(--gold)', height: 18 + (i === 2 ? 14 : i === 1 || i === 3 ? 8 : 0), animation: 'splashDot 1s ease ' + (i * .1) + 's infinite' }} />;
             })}
           </div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 62, color: '#F0E8D4', letterSpacing: 5, lineHeight: 1, animation: 'splashPulse 1.8s infinite' }}>SeeWhy LIVE</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#C9A84C', marginTop: 6, letterSpacing: 3 }}>v33.0 · WASHINGTON CLASSIC</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 62, color: 'var(--text)', letterSpacing: 5, lineHeight: 1, animation: 'splashPulse 1.8s infinite' }}>SeeWhy LIVE</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--gold-ink)', marginTop: 6, letterSpacing: 3 }}>v33.0 · WASHINGTON CLASSIC</div>
           <div style={{ marginTop: 14, display: 'flex', gap: 8, justifyContent: 'center' }}>
             {['DOMINO ENTERTAINMENT','VIBENBONES','WASHINGTON DC'].map(function(label, i) {
-              return <span key={i} style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 4, padding: '3px 9px', color: '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: 1 }}>{label}</span>;
+              return <span key={i} style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 4, padding: '3px 9px', color: 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: 1 }}>{label}</span>;
             })}
           </div>
           {nextEventCountdown && (
-            <div style={{ background: 'rgba(128,0,32,.3)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 10, padding: '10px 20px', textAlign: 'center', marginTop: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', letterSpacing: 2, marginBottom: 4 }}>NEXT EVENT</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#C9A84C', letterSpacing: 2 }}>{nextEventCountdown.label}</div>
+            <div style={{ background: 'rgba(128,0,32,.3)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '10px 20px', textAlign: 'center', marginTop: 10 }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', letterSpacing: 2, marginBottom: 4 }}>NEXT EVENT</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 2 }}>{nextEventCountdown.label}</div>
               <CountdownClock targetTs={nextEventCountdown.ts} />
             </div>
           )}
           <div style={{ marginTop: 24, display: 'flex', gap: 4, justifyContent: 'center', alignItems: 'flex-end', height: 28 }}>
             {[4,7,5,9,6,8,4,6,9,7,5,8,6].map(function(h, i) {
-              return <div key={i} style={{ width: 3, borderRadius: 2, background: 'rgba(201,168,76,.5)', height: h * 2 + 4, animation: 'splashBar ' + (.6 + i * .07) + 's ease ' + (i * .04) + 's infinite' }} />;
+              return <div key={i} style={{ width: 3, borderRadius: 2, background: 'rgba(var(--gold-rgb),.5)', height: h * 2 + 4, animation: 'splashBar ' + (.6 + i * .07) + 's ease ' + (i * .04) + 's infinite' }} />;
             })}
           </div>
         </div>
@@ -1740,7 +1746,7 @@ export default function App() {
   }
 
   return (
-    <div style={{ minHeight: '100dvh', background: '#0E0C09', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif" }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif" }}>
       <style dangerouslySetInnerHTML={{ __html: '@keyframes tabSlideIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}' }} />
       {showTour && !showWizard && (
         <TourModal
@@ -1768,27 +1774,27 @@ export default function App() {
       )}
       <BrandChyron isLive={isLive} streamTitle={streamInfo.title} />
       {/* Header HUD */}
-      <header style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(15,12,20,.95)', borderBottom: '1px solid rgba(255,255,255,.07)', display: 'flex', alignItems: 'center', padding: '6px 16px', gap: 12, height: 44, paddingTop: 'max(6px, env(safe-area-inset-top, 6px))' }}>
+      <header style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(var(--bg-rgb),.95)', borderBottom: '1px solid rgba(var(--ink-rgb),.07)', display: 'flex', alignItems: 'center', padding: '6px 16px', gap: 12, height: 44, paddingTop: 'max(6px, env(safe-area-inset-top, 6px))' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
           {canGoBack && (
             <button
               onClick={function() { window.history.back(); }}
-              style={{ background: 'none', border: 'none', color: '#C9A84C', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', padding: '4px 8px 4px 0', letterSpacing: 1, userSelect: 'none', WebkitUserSelect: 'none', flexShrink: 0 }}>
+              style={{ background: 'none', border: 'none', color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', padding: '4px 8px 4px 0', letterSpacing: 1, userSelect: 'none', WebkitUserSelect: 'none', flexShrink: 0 }}>
               ← BACK
             </button>
           )}
-          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: '#F0E8D4', letterSpacing: 2 }}>SeeWhy LIVE</span>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62' }}>v33.0</span>
+          <span className="sw-brand" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--text)', letterSpacing: 2, whiteSpace: 'nowrap' }}>SeeWhy LIVE</span>
+          <span className="sw-hide-sm" style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)' }}>v33.0</span>
           {isLive && <span style={{ background: 'rgba(255,26,60,.2)', border: '1px solid rgba(255,26,60,.5)', borderRadius: 4, padding: '2px 8px', color: '#FF1A3C', fontFamily: "'DM Mono',monospace", fontSize: 11, fontWeight: 700 }}>● LIVE</span>}
-          {!connected && <span style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 4, padding: '2px 8px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 11 }}>OFFLINE</span>}
+          {!connected && <span style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 4, padding: '2px 8px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 11 }}>OFFLINE</span>}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, flexDirection: 'column', gap: 1 }}>
-          {isLive && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#C9A84C' }}>{formatUptime(uptime)}</span>}
+          {isLive && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--gold-ink)' }}>{formatUptime(uptime)}</span>}
           {isLive && !editingTitle && streamInfo.title ? (
             <span
               title="Click to edit title"
               onClick={function() { setTitleDraft(streamInfo.title); setEditingTitle(true); }}
-              style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#F0E8D4', letterSpacing: 0.5, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer', borderBottom: '1px dashed rgba(201,168,76,.35)' }}>
+              style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--text)', letterSpacing: 0.5, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer', borderBottom: '1px dashed rgba(var(--gold-rgb),.35)' }}>
               {streamInfo.title}
             </span>
           ) : null}
@@ -1812,10 +1818,10 @@ export default function App() {
                 if (t) setStreamInfo(function(prev) { return Object.assign({}, prev, { title: t }); });
                 setEditingTitle(false);
               }}
-              style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#F0E8D4', letterSpacing: 0.5, maxWidth: 180, background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.5)', borderRadius: 4, padding: '1px 5px', outline: 'none' }}
+              style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--text)', letterSpacing: 0.5, maxWidth: 180, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 4, padding: '1px 5px', outline: 'none' }}
             />
           ) : null}
-          {isLive && streamInfo.category ? <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#C9A84C', letterSpacing: 1 }}>{streamInfo.category.toUpperCase()}</span> : null}
+          {isLive && streamInfo.category ? <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 1 }}>{streamInfo.category.toUpperCase()}</span> : null}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, justifyContent: 'flex-end' }}>
           {isLive && viewerCount > 0 && (
@@ -1824,25 +1830,25 @@ export default function App() {
               <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: '#FF6B81', letterSpacing: 1 }}>
                 {viewerCount >= 1000 ? (Math.floor(viewerCount / 100) / 10).toFixed(1) + 'K' : viewerCount}
               </span>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62' }}>LIVE</span>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)' }}>LIVE</span>
             </div>
           )}
           {!isLive && (
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62' }}>👁 {viewerCount}</span>
+            <span className="sw-hide-sm" style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', whiteSpace: 'nowrap' }}>👁 {viewerCount}</span>
           )}
           {myLoyalty && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 999, padding: '3px 7px' }}>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#C9A84C' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 999, padding: '3px 7px' }}>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--gold-ink)' }}>
                 ⭐ Lvl {myLoyalty.level} · {myLoyalty.total_points}pts
               </span>
             </div>
           )}
           {isLive && sessionEarningsCents > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 999, padding: '3px 7px' }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: '#C9A84C', letterSpacing: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 999, padding: '3px 7px' }}>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 1 }}>
                 ${(Math.floor(sessionEarningsCents) / 100).toFixed(2)}
               </span>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62' }}>SESSION</span>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)' }}>SESSION</span>
             </div>
           )}
           {/* Username chip — tap to edit */}
@@ -1854,25 +1860,27 @@ export default function App() {
               onChange={function(e) { setNameEditVal(e.target.value); }}
               onKeyDown={function(e) { if (e.key === 'Enter') saveNameEdit(); if (e.key === 'Escape') setEditingName(false); }}
               onBlur={saveNameEdit}
-              style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#F0E8D4', background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.5)', borderRadius: 6, padding: '2px 7px', outline: 'none', width: 90 }}
+              style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--text)', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 6, padding: '2px 7px', outline: 'none', width: 90 }}
             />
           ) : (
             <button
               onClick={function() { setNameEditVal(username); setEditingName(true); }}
               title="Edit display name"
-              style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 6, padding: '3px 8px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '3px 8px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{username}</span>
-              <span style={{ fontSize: 11, color: '#8A7A62', flexShrink: 0 }}>✏</span>
+              <span style={{ fontSize: 11, color: 'var(--muted)', flexShrink: 0 }}>✏</span>
             </button>
           )}
           {/* Share / Invite button */}
           <button onClick={shareRoom} title="Share room link"
-            style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '4px 8px', color: '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer', flexShrink: 0 }}>
+            style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '4px 8px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer', flexShrink: 0 }}>
             🔗
           </button>
-          <span style={{ fontSize: 11, fontFamily: "'DM Mono',monospace", color: apiHealth === 'good' ? '#C9A84C' : apiHealth === 'degraded' ? '#C9A84C' : '#FF1A3C', marginRight: 4 }}>
-            {apiHealth === 'good' ? '● API' : apiHealth === 'degraded' ? '◑ API' : '○ API'}
-          </span>
+          {(apiHealth === 'degraded' || apiHealth === 'down') && (
+            <span title="Connection to the server is degraded" style={{ fontSize: 11, fontFamily: "'DM Mono',monospace", color: apiHealth === 'degraded' ? 'var(--gold-ink)' : '#FF1A3C', marginRight: 4, whiteSpace: 'nowrap' }}>
+              {apiHealth === 'degraded' ? '◑ SLOW' : '○ OFFLINE'}
+            </span>
+          )}
           {showInstallBanner && installPrompt && (
             <button
               onClick={function() {
@@ -1885,14 +1893,14 @@ export default function App() {
                   setShowInstallBanner(false);
                 });
               }}
-              style={{ background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 6, padding: '4px 10px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1, whiteSpace: 'nowrap' }}
+              style={{ background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 6, padding: '4px 10px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1, whiteSpace: 'nowrap' }}
             >
               ⬇ INSTALL
             </button>
           )}
           {showPushBanner && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '3px 8px' }}>
-              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: '#C9A84C', whiteSpace: 'nowrap' }}>🔔 ALERTS</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '3px 8px' }}>
+              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: 'var(--gold-ink)', whiteSpace: 'nowrap' }}>🔔 ALERTS</span>
               <button
                 onClick={function() {
                   var _name = localStorage.getItem('sw_username') || 'viewer';
@@ -1904,7 +1912,7 @@ export default function App() {
                     localStorage.setItem('sw_push_dismissed', '1');
                   });
                 }}
-                style={{ background: 'linear-gradient(135deg,#C9A84C,#E8C46A)', border: 'none', borderRadius: 4, padding: '2px 7px', color: '#07050A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 0.5 }}>
+                style={{ background: 'linear-gradient(135deg,var(--gold),var(--gold-hi))', border: 'none', borderRadius: 4, padding: '2px 7px', color: 'var(--on-gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 0.5 }}>
                 ON
               </button>
               <button
@@ -1912,7 +1920,7 @@ export default function App() {
                   setShowPushBanner(false);
                   localStorage.setItem('sw_push_dismissed', '1');
                 }}
-                style={{ background: 'none', border: 'none', color: '#8A7A62', fontSize: 12, cursor: 'pointer', padding: '0 2px', lineHeight: 1 }}>
+                style={{ background: 'none', border: 'none', color: 'var(--muted)', fontSize: 12, cursor: 'pointer', padding: '0 2px', lineHeight: 1 }}>
                 ✕
               </button>
             </div>
@@ -1920,52 +1928,68 @@ export default function App() {
         </div>
       </header>
 
-      {/* Secondary tab bar — hidden on room tab, shown when More drawer is open */}
-      {activeTab !== 'room' && (
-      <nav style={{ display: 'flex', overflowX: 'auto', background: 'rgba(14,12,9,.9)', borderBottom: '1px solid rgba(255,255,255,.05)', padding: '4px 8px', gap: 4, scrollbarWidth: 'none', overscrollBehavior: 'contain' }}>
-        {TABS.filter(function(t) {
-          if (t.id === 'room' || t.id === 'discover' || t.id === 'profile' || t.id === 'settings') return false;
-          if (t.roles && t.roles.indexOf(role) === -1) return false;
-          return true;
-        }).map(function(tab) { return (
-          <button
-            key={tab.id}
-            style={{ position: 'relative', background: activeTab === tab.id ? '#800020' : 'rgba(26,21,16,.8)', border: activeTab === tab.id ? '1px solid rgba(128,0,32,.6)' : '1px solid rgba(255,255,255,.06)', borderRadius: 6, padding: '8px 12px', minHeight: 36, color: activeTab === tab.id ? '#F0E8D4' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, letterSpacing: 1, cursor: 'pointer', whiteSpace: 'nowrap', userSelect: 'none', WebkitUserSelect: 'none' }}
-            onClick={function() { setActiveTab(tab.id); if (tab.id === 'aura') setAuraUnread(0); }}
-          >
-            {tab.label}
-            {tab.id === 'aura' && auraUnread > 0 && (
-              <span style={{ position: 'absolute', top: -4, right: -4, background: '#FF1A3C', color: '#fff', borderRadius: '50%', width: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Mono',monospace", fontSize: 11, fontWeight: 700, lineHeight: 1, border: '1px solid rgba(15,12,20,.8)' }}>
-                {auraUnread > 9 ? '9+' : auraUnread}
-              </span>
-            )}
-          </button>
-        ); })}
-      </nav>
-      )}
+      {/* Section bar: five creator-first groups, then the tools inside the current one */}
+      {activeTab !== 'room' && (function() {
+        var curGroup = groupOf(activeTab);
+        return (
+          <nav aria-label="Sections" data-testid="section-nav" style={{ background: 'rgba(var(--bg-rgb),.92)', borderBottom: '1px solid rgba(var(--ink-rgb),.08)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', position: 'sticky', top: 44, zIndex: 90 }}>
+            <div className="sw-scroll-x sw-hide-sm" style={{ display: 'flex', gap: 6, padding: '8px 12px 6px', overflowX: 'auto' }}>
+              {NAV_GROUPS.map(function(g) {
+                var on = g.id === curGroup.id;
+                return (
+                  <button key={g.id} data-testid={'group-' + g.id} aria-current={on ? 'true' : undefined}
+                    onClick={function() { if (!on) setActiveTab(visibleTabs(g, role)[0].id); }}
+                    style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 999, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 14, fontWeight: on ? 700 : 500,
+                      background: on ? 'var(--gold)' : 'var(--card)', color: on ? 'var(--on-gold)' : 'var(--text)', border: '1px solid ' + (on ? 'var(--gold)' : 'rgba(var(--ink-rgb),.1)'), boxShadow: on ? 'var(--shadow)' : 'none' }}>
+                    <span aria-hidden="true">{g.icon}</span>{g.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="sw-scroll-x" style={{ display: 'flex', gap: 4, padding: '0 12px 8px', overflowX: 'auto' }}>
+              {visibleTabs(curGroup, role).map(function(tab) {
+                var on = activeTab === tab.id;
+                return (
+                  <button key={tab.id} data-testid={'tab-' + tab.id}
+                    onClick={function() { setActiveTab(tab.id); if (tab.id === 'aura') setAuraUnread(0); }}
+                    style={{ position: 'relative', flexShrink: 0, padding: '6px 12px', borderRadius: 10, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 13, whiteSpace: 'nowrap',
+                      background: on ? 'rgba(var(--gold-rgb),.16)' : 'transparent', color: on ? 'var(--gold-ink)' : 'var(--muted)', fontWeight: on ? 700 : 500, border: 'none' }}>
+                    <span aria-hidden="true" style={{ marginRight: 5 }}>{tab.icon}</span>{tab.label}
+                    {tab.id === 'aura' && auraUnread > 0 && (
+                      <span style={{ position: 'absolute', top: 0, right: 0, background: '#FF1A3C', color: '#fff', borderRadius: 999, minWidth: 14, height: 14, fontSize: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        {auraUnread > 9 ? '9+' : auraUnread}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        );
+      })()}
 
       {/* Stream Goal Progress Bar */}
       {streamGoal && isLive && (
         (function() {
           var pct = Math.min(100, Math.floor((sessionEarningsCents / Math.max(1, streamGoal.goalCents)) * 100));
-          var barColor = pct >= 100 ? '#C9A84C' : pct >= 75 ? '#C9A84C' : '#C9A84C';
+          var barColor = pct >= 100 ? 'var(--gold)' : pct >= 75 ? 'var(--gold)' : 'var(--gold)';
           return (
-            <div style={{ background: 'rgba(14,12,9,.95)', borderBottom: '1px solid rgba(255,255,255,.05)', padding: '5px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', letterSpacing: 1, flexShrink: 0 }}>GOAL</span>
-              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#F0E8D4', flexShrink: 0, maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{streamGoal.label || 'Stream Goal'}</span>
-              <div style={{ flex: 1, background: 'rgba(255,255,255,.06)', borderRadius: 999, height: 6, overflow: 'hidden' }}>
+            <div style={{ background: 'rgba(var(--bg-rgb),.95)', borderBottom: '1px solid rgba(var(--ink-rgb),.05)', padding: '5px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', letterSpacing: 1, flexShrink: 0 }}>GOAL</span>
+              <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--text)', flexShrink: 0, maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{streamGoal.label || 'Stream Goal'}</span>
+              <div style={{ flex: 1, background: 'rgba(var(--ink-rgb),.06)', borderRadius: 999, height: 6, overflow: 'hidden' }}>
                 <div style={{ height: '100%', borderRadius: 999, background: barColor, width: pct + '%', transition: 'width .5s ease, background .3s' }} />
               </div>
               <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: barColor, letterSpacing: 1, flexShrink: 0 }}>{pct}%</span>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', flexShrink: 0 }}>${(Math.floor(sessionEarningsCents) / 100).toFixed(0)}/${(Math.floor(streamGoal.goalCents) / 100).toFixed(0)}</span>
-              <button onClick={function() { setStreamGoal(null); }} style={{ background: 'none', border: 'none', color: '#6B5A44', cursor: 'pointer', fontSize: 11, padding: '0 2px', flexShrink: 0, lineHeight: 1, minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', flexShrink: 0 }}>${(Math.floor(sessionEarningsCents) / 100).toFixed(0)}/${(Math.floor(streamGoal.goalCents) / 100).toFixed(0)}</span>
+              <button onClick={function() { setStreamGoal(null); }} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 11, padding: '0 2px', flexShrink: 0, lineHeight: 1, minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
             </div>
           );
         })()
       )}
 
       {isOffline && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9800, background: '#1A0A00', borderBottom: '2px solid #FF1A3C', padding: '10px 16px', fontFamily: "'DM Mono',monospace", fontSize: 12, color: '#F0E8D4', textAlign: 'center', letterSpacing: 1 }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9800, background: '#1A0A00', borderBottom: '2px solid #FF1A3C', padding: '10px 16px', fontFamily: "'DM Mono',monospace", fontSize: 12, color: 'var(--text)', textAlign: 'center', letterSpacing: 1 }}>
           You are offline — reconnecting when connection restores
         </div>
       )}
@@ -1973,7 +1997,7 @@ export default function App() {
       {/* Tab Content */}
       <main style={{ padding: activeTab === 'room' ? '0' : '16px', flex: 1, paddingBottom: activeTab === 'room' ? 0 : 70, display: 'flex', flexDirection: 'column', overflow: activeTab === 'room' ? 'hidden' : 'visible', overscrollBehavior: 'contain' }}>
       <ErrorBoundary>
-      <Suspense fallback={<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', letterSpacing: 2 }}>LOADING...</div>}>
+      <Suspense fallback={<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', letterSpacing: 2 }}>LOADING...</div>}>
       <div key={activeTab + '-' + tabResetKey} style={{ display: 'flex', flexDirection: 'column', flex: 1, animation: activeTab !== 'room' ? 'tabSlideIn .18s ease-out' : 'none' }}>
         {activeTab === 'room' && paidRoom.enabled && !paidUnlocked && (
           <PaywallScreen
@@ -2452,14 +2476,14 @@ export default function App() {
 
       {/* Stream Recap Modal */}
       {streamRecap && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(14,12,9,.88)', zIndex: 9000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <div style={{ background: 'linear-gradient(160deg,#1A1510,#0E0C09)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 16, padding: '28px 24px', maxWidth: 360, width: '100%', textAlign: 'center', boxShadow: '0 0 60px rgba(201,168,76,.15), 0 4px 30px rgba(0,0,0,.7)' }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: '#C9A84C', letterSpacing: 4, marginBottom: 4 }}>STREAM RECAP</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', letterSpacing: 2, marginBottom: 20 }}>SeeWhy LIVE · Washington Classic</div>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(var(--bg-rgb),.88)', zIndex: 9000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div style={{ background: 'linear-gradient(160deg,var(--surf),var(--bg))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 16, padding: '28px 24px', maxWidth: 360, width: '100%', textAlign: 'center', boxShadow: '0 0 60px rgba(var(--gold-rgb),.15), 0 4px 30px rgba(0,0,0,.7)' }}>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: 'var(--gold-ink)', letterSpacing: 4, marginBottom: 4 }}>STREAM RECAP</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', letterSpacing: 2, marginBottom: 20 }}>SeeWhy LIVE · Washington Classic</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
               <div style={{ background: 'rgba(255,26,60,.08)', border: '1px solid rgba(255,26,60,.2)', borderRadius: 10, padding: '12px 8px' }}>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#FF6B81', letterSpacing: 1 }}>{streamRecap.peakViewers >= 1000 ? (Math.floor(streamRecap.peakViewers / 100) / 10).toFixed(1) + 'K' : streamRecap.peakViewers}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', letterSpacing: 1, marginTop: 2 }}>PEAK VIEWERS</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', letterSpacing: 1, marginTop: 2 }}>PEAK VIEWERS</div>
               </div>
               <div style={{ background: 'rgba(212,133,74,.08)', border: '1px solid rgba(212,133,74,.2)', borderRadius: 10, padding: '12px 8px' }}>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#D4854A', letterSpacing: 1 }}>
@@ -2467,34 +2491,34 @@ export default function App() {
                     ? Math.floor(streamRecap.durationSecs / 3600) + 'h ' + Math.floor((streamRecap.durationSecs % 3600) / 60) + 'm'
                     : Math.floor(streamRecap.durationSecs / 60) + 'm ' + (streamRecap.durationSecs % 60) + 's'}
                 </div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', letterSpacing: 1, marginTop: 2 }}>DURATION</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', letterSpacing: 1, marginTop: 2 }}>DURATION</div>
               </div>
-              <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, padding: '12px 8px' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#C9A84C', letterSpacing: 1 }}>${(creatorCents(streamRecap.earningsCents) / 100).toFixed(2)}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', letterSpacing: 1, marginTop: 2 }}>YOUR CUT (90%)</div>
+              <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '12px 8px' }}>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--gold-ink)', letterSpacing: 1 }}>${(creatorCents(streamRecap.earningsCents) / 100).toFixed(2)}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 2 }}>YOUR CUT (90%)</div>
               </div>
-              <div style={{ background: 'rgba(201,168,76,.08)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, padding: '12px 8px' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#C9A84C', letterSpacing: 1 }}>${(Math.floor(streamRecap.earningsCents) / 100).toFixed(2)}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', letterSpacing: 1, marginTop: 2 }}>TOTAL EARNED</div>
+              <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '12px 8px' }}>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--gold-ink)', letterSpacing: 1 }}>${(Math.floor(streamRecap.earningsCents) / 100).toFixed(2)}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 2 }}>TOTAL EARNED</div>
               </div>
-              <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 10, padding: '12px 8px' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#C9A84C', letterSpacing: 1 }}>{streamRecap.superChatCount || 0}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', letterSpacing: 1, marginTop: 2 }}>SUPER CHATS</div>
+              <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 10, padding: '12px 8px' }}>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--gold-ink)', letterSpacing: 1 }}>{streamRecap.superChatCount || 0}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 2 }}>SUPER CHATS</div>
               </div>
-              <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 10, padding: '12px 8px' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#C9A84C', letterSpacing: 1 }}>{streamRecap.clipCount || 0}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', letterSpacing: 1, marginTop: 2 }}>CLIPS MARKED</div>
+              <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 10, padding: '12px 8px' }}>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--gold-ink)', letterSpacing: 1 }}>{streamRecap.clipCount || 0}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 2 }}>CLIPS MARKED</div>
               </div>
             </div>
             {streamRecap.topGifters && streamRecap.topGifters.length > 0 && (
-              <div style={{ marginBottom: 16, padding: '10px 12px', background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.15)', borderRadius: 10, textAlign: 'left' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', letterSpacing: 2, marginBottom: 8 }}>🏆 TOP GIFTERS</div>
+              <div style={{ marginBottom: 16, padding: '10px 12px', background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 10, textAlign: 'left' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>🏆 TOP GIFTERS</div>
                 {streamRecap.topGifters.map(function(g, i) {
                   var medals = ['🥇', '🥈', '🥉'];
                   return (
                     <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: i < streamRecap.topGifters.length - 1 ? 5 : 0 }}>
-                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: '#F0E8D4' }}>{medals[i] || '·'} {g.username}</span>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#C9A84C' }}>${(creatorCents(g.totalCents) / 100).toFixed(2)}</span>
+                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: 'var(--text)' }}>{medals[i] || '·'} {g.username}</span>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--gold-ink)' }}>${(creatorCents(g.totalCents) / 100).toFixed(2)}</span>
                     </div>
                   );
                 })}
@@ -2502,7 +2526,7 @@ export default function App() {
             )}
             <button
               onClick={function() { window.history.back(); }}
-              style={{ background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 10, padding: '12px 32px', minHeight: 44, color: '#C9A84C', fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, letterSpacing: 3, cursor: 'pointer', width: '100%', userSelect: 'none', WebkitUserSelect: 'none' }}
+              style={{ background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 10, padding: '12px 32px', minHeight: 44, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, letterSpacing: 3, cursor: 'pointer', width: '100%', userSelect: 'none', WebkitUserSelect: 'none' }}
             >
               CLOSE RECAP
             </button>
@@ -2512,13 +2536,13 @@ export default function App() {
 
       {/* Cross-device rejoin banner */}
       {syncRejoinBanner && (
-        <div style={{ position: 'fixed', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 9999, background: '#1a1a2e', border: '1px solid #C9A84C', borderRadius: 8, padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 4px 16px rgba(0,0,0,0.5)', maxWidth: 340, width: '90vw' }}>
-          <span style={{ color: '#F0E8D4', fontSize: 13, flex: 1 }}>
-            📱 Another device is live as <strong style={{ color: '#C9A84C' }}>{syncRejoinBanner.role}</strong>. Switch to that tab?
+        <div style={{ position: 'fixed', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 9999, background: 'var(--surf)', border: '1px solid var(--gold)', borderRadius: 8, padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 4px 16px rgba(0,0,0,0.5)', maxWidth: 340, width: '90vw' }}>
+          <span style={{ color: 'var(--text)', fontSize: 13, flex: 1 }}>
+            📱 Another device is live as <strong style={{ color: 'var(--gold-ink)' }}>{syncRejoinBanner.role}</strong>. Switch to that tab?
           </span>
           <button
             onClick={function() { setActiveTab(syncRejoinBanner.tab || 'room'); setSyncRejoinBanner(null); }}
-            style={{ background: '#C9A84C', color: '#0E0C09', border: 'none', borderRadius: 5, padding: '5px 12px', fontWeight: 700, cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap' }}
+            style={{ background: 'var(--gold)', color: 'var(--on-gold)', border: 'none', borderRadius: 5, padding: '5px 12px', fontWeight: 700, cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap' }}
           >Switch</button>
           <button
             onClick={function() { setSyncRejoinBanner(null); }}
@@ -2570,7 +2594,7 @@ export default function App() {
         </Suspense>
       )}
       {activeTab !== 'room' && (
-        <MobileNavBar activeTab={activeTab} setActiveTab={function(tab) { setActiveTab(tab); if (tab === 'dms') setDmUnread(0); }} isLive={isLive} onGoLive={handleGoLive} auraUnread={auraUnread} dmUnread={dmUnread} onAuraClick={function() { setAuraUnread(0); }} onResetTab={function() { setTabResetKey(function(k) { return k + 1; }); }} />
+        <MobileNavBar role={role} activeTab={activeTab} setActiveTab={function(tab) { setActiveTab(tab); if (tab === 'dms') setDmUnread(0); }} isLive={isLive} onGoLive={handleGoLive} auraUnread={auraUnread} dmUnread={dmUnread} onAuraClick={function() { setAuraUnread(0); }} onResetTab={function() { setTabResetKey(function(k) { return k + 1; }); }} />
       )}
       <WelcomeAudio socket={socketRef.current} />
       <HelpAssistant inRoom={activeTab === 'room'} />
@@ -2593,11 +2617,11 @@ export default function App() {
         <div style={{ position: 'fixed', bottom: 120, left: 12, zIndex: 820, pointerEvents: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
           {giftFloats.map(function(gf) {
             return (
-              <div key={gf.floatId} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(14,12,9,.92)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 10, padding: '7px 12px', animation: 'heartFloat 5s ease forwards', boxShadow: '0 4px 16px rgba(0,0,0,.5)' }}>
+              <div key={gf.floatId} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(var(--bg-rgb),.92)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '7px 12px', animation: 'heartFloat 5s ease forwards', boxShadow: '0 4px 16px rgba(0,0,0,.5)' }}>
                 <span style={{ fontSize: 20 }}>{gf.emoji}</span>
                 <div>
-                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#C9A84C', lineHeight: 1 }}>{gf.name}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#8A7A62', marginTop: 2 }}>{gf.from_user}</div>
+                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--gold-ink)', lineHeight: 1 }}>{gf.name}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', marginTop: 2 }}>{gf.from_user}</div>
                 </div>
               </div>
             );
@@ -2648,9 +2672,9 @@ export default function App() {
       {/* PK Battle challenge incoming */}
       {activeBattleChallenge && (
         <div style={{ position: 'fixed', bottom: 80, left: 16, right: 16, zIndex: 8900, animation: 'tabSlideIn .2s ease-out' }}>
-          <div style={{ background: 'linear-gradient(135deg,#1A1510,#0E0C09)', border: '1px solid rgba(201,168,76,.5)', borderRadius: 14, padding: '16px 18px', boxShadow: '0 0 40px rgba(201,168,76,.2)', display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: '#C9A84C', letterSpacing: 3 }}>⚔️ PK CHALLENGE</div>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: '#F0E8D4' }}>
+          <div style={{ background: 'linear-gradient(135deg,var(--surf),var(--bg))', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 14, padding: '16px 18px', boxShadow: '0 0 40px rgba(var(--gold-rgb),.2)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 3 }}>⚔️ PK CHALLENGE</div>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--text)' }}>
               <strong>{activeBattleChallenge.challenger_name || activeBattleChallenge.challenger_username || 'Someone'}</strong> challenged you to a PK Battle!
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -2658,11 +2682,11 @@ export default function App() {
                 if (socketRef.current) socketRef.current.emit('battle:accept', { battleId: activeBattleChallenge.id, challengerId: activeBattleChallenge.challenger_id });
                 setActiveBattleChallenge(null);
                 setActiveTab('pkbattle-arena');
-              }} style={{ flex: 1, padding: '8px', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, color: '#C9A84C', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: 'pointer' }}>ACCEPT</button>
+              }} style={{ flex: 1, padding: '8px', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: 'pointer' }}>ACCEPT</button>
               <button onClick={function() {
                 if (socketRef.current) socketRef.current.emit('battle:decline', { battleId: activeBattleChallenge.id, challengerId: activeBattleChallenge.challenger_id });
                 setActiveBattleChallenge(null);
-              }} style={{ flex: 1, padding: '8px', background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 8, color: '#8A7A62', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: 'pointer' }}>DECLINE</button>
+              }} style={{ flex: 1, padding: '8px', background: 'rgba(var(--ink-rgb),.06)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 8, color: 'var(--muted)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: 'pointer' }}>DECLINE</button>
             </div>
           </div>
         </div>
@@ -2673,9 +2697,9 @@ export default function App() {
 
 // ─── Paywall screen shown to viewers before entering a paid room ────────────
 function PaywallScreen({ priceCents, onUnlock, addToast }) {
-  var BG   = '#0E0C09'; var SURF = '#1A1510'; var CARD = '#241C12';
-  var GOLD = '#C9A84C'; var TEAL = '#D4854A'; var MUTED = '#8A7A62'; var TEXT = '#F0E8D4';
-  var BORDER = 'rgba(201,168,76,.12)';
+  var BG   = 'var(--bg)'; var SURF = 'var(--surf)'; var CARD = 'var(--card)';
+  var GOLD = 'var(--gold)'; var TEAL = '#D4854A'; var MUTED = 'var(--muted)'; var TEXT = 'var(--text)';
+  var BORDER = 'rgba(var(--gold-rgb),.12)';
 
   var creatorHandles = (function() {
     try { return JSON.parse(localStorage.getItem('sw_directpay_handles') || '{}'); } catch(e) { return {}; }
@@ -2710,7 +2734,7 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
   var renderPayRow = function(p, h, accentColor) {
     return (
       <button key={p.id} onClick={function() { openPay(p, h); }}
-        style={{ background: 'rgba(255,255,255,.04)', border: '1.5px solid ' + accentColor + '55', borderRadius: 14, padding: '12px 18px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left', transition: 'background .2s' }}>
+        style={{ background: 'rgba(var(--ink-rgb),.04)', border: '1.5px solid ' + 'color-mix(in srgb,' + accentColor + ' 33%,transparent)', borderRadius: 14, padding: '12px 18px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left', transition: 'background .2s' }}>
         <span style={{ fontSize: 24, flexShrink: 0 }}>{p.emoji}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: TEXT }}>{p.name}</div>
@@ -2729,7 +2753,7 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
           <div style={{ fontSize: 48, marginBottom: 10 }}>🔒</div>
           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: TEXT, letterSpacing: 2, marginBottom: 4 }}>PAID ACCESS</div>
           {totalDollars && (
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: GOLD, letterSpacing: 1, lineHeight: 1, marginBottom: 6 }}>{totalDollars}</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: 'var(--gold-ink)', letterSpacing: 1, lineHeight: 1, marginBottom: 6 }}>{totalDollars}</div>
           )}
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: MUTED, letterSpacing: 1 }}>
             90% creator &bull; 10% platform fee
@@ -2751,7 +2775,7 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
         {/* Platform fee section */}
         {activePlat.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: GOLD, letterSpacing: 1.5, marginBottom: 8 }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 8 }}>
               SEEWHY FEE — 10%{pDollars ? (' (' + pDollars + ')') : ''}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -2774,7 +2798,7 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
         </div>
 
         {/* Enter button */}
-        <button onClick={onUnlock} style={{ width: '100%', background: 'rgba(201,168,76,.15)', border: '1.5px solid rgba(201,168,76,.4)', borderRadius: 14, padding: '16px', color: TEAL, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', letterSpacing: 2, marginBottom: 10 }}>
+        <button onClick={onUnlock} style={{ width: '100%', background: 'rgba(var(--gold-rgb),.15)', border: '1.5px solid rgba(var(--gold-rgb),.4)', borderRadius: 14, padding: '16px', color: TEAL, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', letterSpacing: 2, marginBottom: 10 }}>
           ✓ I'VE PAID — ENTER LIVE
         </button>
         <div style={{ textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 11, color: MUTED, letterSpacing: .5 }}>
@@ -2862,18 +2886,18 @@ function StreamKeysTab(props) {
       .catch(function(e) { addToast('Delete error: ' + e.message, 'error'); });
   }
 
-  var glassCard = { background: 'rgba(26,21,16,.8)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 12, padding: '16px' };
-  var panelTitle = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: '#F0E8D4', letterSpacing: 2, margin: '0 0 4px 0' };
-  var panelSub = { fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', margin: '0 0 12px 0' };
+  var glassCard = { background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--ink-rgb),.07)', borderRadius: 12, padding: '16px' };
+  var panelTitle = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--text)', letterSpacing: 2, margin: '0 0 4px 0' };
+  var panelSub = { fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', margin: '0 0 12px 0' };
   var formRow = { marginBottom: 10 };
-  var inputStyle = { background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 12px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, width: '100%', boxSizing: 'border-box' };
-  var btnGold = { background: 'rgba(201,168,76,.2)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 8, padding: '9px 18px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, cursor: 'pointer' };
+  var inputStyle = { background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, width: '100%', boxSizing: 'border-box' };
+  var btnGold = { background: 'rgba(var(--gold-rgb),.2)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, padding: '9px 18px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, cursor: 'pointer' };
   var btnDelete = { background: 'rgba(255,26,60,.1)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 6, padding: '4px 10px', color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer' };
-  var keyRow = { display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.04)' };
-  var keyPlatform = { fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4', flex: 1 };
-  var keyStatus = { fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#C9A84C' };
-  var keyDate = { fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62' };
-  var mutedText = { fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62' };
+  var keyRow = { display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid rgba(var(--ink-rgb),.04)' };
+  var keyPlatform = { fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)', flex: 1 };
+  var keyStatus = { fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--gold-ink)' };
+  var keyDate = { fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)' };
+  var mutedText = { fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)' };
 
   return (
     <div style={{ padding: '8px 0' }}>

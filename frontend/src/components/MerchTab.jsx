@@ -1,23 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-var GOLD   = '#C9A84C';
-var GOLD_H = '#E8C46A';
+var GOLD   = 'var(--gold)';
+var GOLD_H = 'var(--gold-hi)';
 var BURG   = '#800020';
 var BURG_H = '#C01838';
-var TEAL   = '#C9A84C';
-var TEAL_H = '#C9A84C';
+var TEAL   = 'var(--gold)';
+var TEAL_H = 'var(--gold)';
 var LIME   = '#B4E628';
-var PURP_H = '#C9A84C';
+var PURP_H = 'var(--gold)';
 var AMBER  = '#F59E0B';
 var ORANGE = '#D4854A';
-var MUTED  = '#6B5F82';
-var TEXT   = '#EDE8F4';
-var TEXT_M = '#A89CC8';
-var BG0    = '#07050A';
-var BG1    = '#0E0C09';
-var FAINT  = '#1C1530';
-var BORDER = 'rgba(255,255,255,.07)';
-var GLASS  = 'rgba(13,10,20,.75)';
+var MUTED  = 'var(--muted)';
+var TEXT   = 'var(--text)';
+var TEXT_M = 'var(--muted)';
+var BG0    = 'var(--bg)';
+var BG1    = 'var(--bg)';
+var FAINT  = 'var(--surf)';
+var BORDER = 'rgba(var(--ink-rgb),.07)';
+var GLASS  = 'rgba(var(--bg-rgb),.75)';
 var fD = "'Bebas Neue',sans-serif";
 var fU = "'Barlow Condensed',sans-serif";
 var fM = "'DM Mono',monospace";
@@ -28,11 +28,11 @@ var CREATOR = 0.90;
 
 var MERCH_ITEMS = [
   {id:'m1', name:'Washington Classic Hoodie', price:65, stock:12, emoji:'🧥', color:'#C01838', limited:true, sold:0, cat:'apparel'},
-  {id:'m2', name:'Domino OG Snapback', price:45, stock:24, emoji:'🧢', color:'#E8C46A', limited:false, sold:0, cat:'apparel'},
+  {id:'m2', name:'Domino OG Snapback', price:45, stock:24, emoji:'🧢', color:'var(--gold-hi)', limited:false, sold:0, cat:'apparel'},
   {id:'m3', name:'SeeWhy LIVE Creator Mug', price:25, stock:50, emoji:'☕', color:'#800020', limited:false, sold:0, cat:'accessories'},
-  {id:'m4', name:'Techmunity Tee — Black', price:35, stock:6, emoji:'👕', color:'#C9A84C', limited:true, sold:0, cat:'apparel'},
+  {id:'m4', name:'Techmunity Tee — Black', price:35, stock:6, emoji:'👕', color:'var(--gold-ink)', limited:true, sold:0, cat:'apparel'},
   {id:'m5', name:'Washington Classic 2026 Tee', price:40, stock:20, emoji:'🏆', color:'#FFD700', limited:true, sold:0, cat:'apparel'},
-  {id:'m6', name:'Cali Bones Domino Set (Premium)', price:120, stock:5, emoji:'🎲', color:'#E8C46A', limited:true, sold:0, cat:'collectibles'},
+  {id:'m6', name:'Cali Bones Domino Set (Premium)', price:120, stock:5, emoji:'🎲', color:'var(--gold-hi)', limited:true, sold:0, cat:'collectibles'},
   {id:'m7', name:"VibeN'Bones Phone Case", price:30, stock:35, emoji:'📱', color:'#B4E628', limited:false, sold:0, cat:'accessories'},
   {id:'m8', name:'Signed Poster', price:80, stock:3, emoji:'🖼', color:'#D4854A', limited:true, sold:0, cat:'collectibles'},
 ];
@@ -158,7 +158,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
   var catBtnStyle = function(active) {
     return {
       padding: '4px 10px',
-      background: active ? BURG + '33' : 'transparent',
+      background: active ? 'color-mix(in srgb,' + BURG + ' 20%,transparent)' : 'transparent',
       border: '1px solid ' + (active ? BURG_H : BORDER),
       color: active ? GOLD_H : TEXT_M,
       borderRadius: 5,
@@ -179,7 +179,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
         ? React.createElement('div', {style:{
             flexShrink:0,
             background:'linear-gradient(90deg, '+BURG+', #3D000E)',
-            borderBottom:'1px solid '+BURG_H+'66',
+            borderBottom:'1px solid '+'color-mix(in srgb,' + BURG_H + ' 40%,transparent)',
             padding:'8px 14px',
             display:'flex', alignItems:'center', gap:10
           }},
@@ -195,7 +195,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
             React.createElement('button', {
               onClick: function() { addToCart(dropped); },
               style:{
-                background:GOLD_H, border:'none', color:BG0,
+                background:GOLD_H, border:'none', color:'var(--on-gold)',
                 borderRadius:6, padding:'5px 12px',
                 fontSize:11, fontFamily:fU, fontWeight:700,
                 cursor:'pointer', letterSpacing:0.5, flexShrink:0
@@ -230,7 +230,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
                   React.createElement('div', {style:{fontSize:9, color:TEXT_M, fontFamily:fU, letterSpacing:1, marginTop:1}}, 'ITEMS')
                 ),
                 React.createElement('div', {style:{flex:1, textAlign:'center', borderRight:'1px solid '+BORDER}},
-                  React.createElement('div', {style:{fontSize:20, fontFamily:fD, color:GOLD, letterSpacing:1}}, fmtN(totalSold)),
+                  React.createElement('div', {style:{fontSize:20, fontFamily:fD, color:'var(--gold-ink)', letterSpacing:1}}, fmtN(totalSold)),
                   React.createElement('div', {style:{fontSize:9, color:TEXT_M, fontFamily:fU, letterSpacing:1, marginTop:1}}, 'TOTAL SOLD')
                 ),
                 React.createElement('div', {style:{flex:1, textAlign:'center'}},
@@ -252,7 +252,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
 
               /* Empty state */
               filteredItems.length === 0 && React.createElement('div', {
-                style: { background: 'rgba(26,21,16,.7)', border: '1px dashed rgba(201,168,76,.15)', borderRadius: 10, padding: '28px 16px', textAlign: 'center' }
+                style: { background: 'rgba(var(--surf-rgb),.7)', border: '1px dashed rgba(var(--gold-rgb),.15)', borderRadius: 10, padding: '28px 16px', textAlign: 'center' }
               },
                 React.createElement('div', { style: { fontSize: 28, marginBottom: 6 } }, '👕'),
                 React.createElement('div', { style: { fontFamily: fM, fontSize: 9, color: MUTED } }, 'No merch items yet')
@@ -267,7 +267,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
                   key: item.id,
                   style:{
                     background:FAINT,
-                    border:'1px solid ' + (soldOut ? BORDER : item.color + '33'),
+                    border:'1px solid ' + (soldOut ? BORDER : 'color-mix(in srgb,' + item.color + ' 20%,transparent)'),
                     borderRadius:10,
                     padding:'10px 12px',
                     opacity: soldOut ? 0.6 : 1
@@ -277,8 +277,8 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
                     /* Emoji icon */
                     React.createElement('div', {style:{
                       width:40, height:40, borderRadius:8, flexShrink:0,
-                      background: item.color + '22',
-                      border:'1px solid ' + item.color + '55',
+                      background: 'color-mix(in srgb,' + item.color + ' 13%,transparent)',
+                      border:'1px solid ' + 'color-mix(in srgb,' + item.color + ' 33%,transparent)',
                       display:'flex', alignItems:'center', justifyContent:'center',
                       fontSize:20
                     }}, item.emoji),
@@ -290,7 +290,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
                         item.limited
                           ? React.createElement('span', {style:{
                               fontSize:8, color:BURG_H, fontFamily:fM, fontWeight:700,
-                              background:BURG+'33', border:'1px solid '+BURG+'66',
+                              background:'color-mix(in srgb,' + BURG + ' 20%,transparent)', border:'1px solid '+'color-mix(in srgb,' + BURG + ' 40%,transparent)',
                               borderRadius:3, padding:'1px 4px', letterSpacing:0.5
                             }}, 'LIMITED')
                           : null
@@ -323,8 +323,8 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
                         onClick: function() { addToCart(item); },
                         disabled: soldOut,
                         style:{
-                          background: soldOut ? FAINT : item.color + '22',
-                          border:'1px solid ' + (soldOut ? BORDER : item.color + '88'),
+                          background: soldOut ? FAINT : 'color-mix(in srgb,' + item.color + ' 13%,transparent)',
+                          border:'1px solid ' + (soldOut ? BORDER : 'color-mix(in srgb,' + item.color + ' 53%,transparent)'),
                           color: soldOut ? MUTED : item.color,
                           borderRadius:5, padding:'4px 10px',
                           fontSize:10, fontFamily:fU, fontWeight:700,
@@ -336,7 +336,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
                         ? React.createElement('button', {
                             onClick: function() { initiateDrop(item); },
                             style:{
-                              background:BURG+'22', border:'1px solid '+BURG_H+'66',
+                              background:'color-mix(in srgb,' + BURG + ' 13%,transparent)', border:'1px solid '+'color-mix(in srgb,' + BURG_H + ' 40%,transparent)',
                               color:BURG_H, borderRadius:5, padding:'4px 10px',
                               fontSize:10, fontFamily:fU, fontWeight:700,
                               cursor:'pointer', letterSpacing:0.5
@@ -355,7 +355,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
           ? React.createElement('div', {style:{display:'flex', flexDirection:'column', gap:8}},
 
               /* Explanation card */
-              React.createElement('div', {style:{background:BURG+'22', border:'1px solid '+BURG+'55', borderRadius:8, padding:'10px 12px'}},
+              React.createElement('div', {style:{background:'color-mix(in srgb,' + BURG + ' 13%,transparent)', border:'1px solid '+'color-mix(in srgb,' + BURG + ' 33%,transparent)', borderRadius:8, padding:'10px 12px'}},
                 React.createElement('div', {style:{fontSize:12, color:BURG_H, fontFamily:fU, fontWeight:700, letterSpacing:0.5, marginBottom:4}},
                   '⚡ LIVE DROP WINDOWS'
                 ),
@@ -366,7 +366,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
 
               /* Warning if not live */
               !isLive
-                ? React.createElement('div', {style:{background:AMBER+'22', border:'1px solid '+AMBER+'55', borderRadius:8, padding:'10px 12px', display:'flex', alignItems:'center', gap:8}},
+                ? React.createElement('div', {style:{background:'color-mix(in srgb,' + AMBER + ' 13%,transparent)', border:'1px solid '+'color-mix(in srgb,' + AMBER + ' 33%,transparent)', borderRadius:8, padding:'10px 12px', display:'flex', alignItems:'center', gap:8}},
                     React.createElement('span', {style:{fontSize:16}}, '⚠️'),
                     React.createElement('span', {style:{fontSize:11, color:AMBER, fontFamily:fU, fontWeight:700}}, 'Go LIVE to trigger drops')
                   )
@@ -380,7 +380,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
                   key: item.id,
                   style:{
                     background:FAINT,
-                    border:'1px solid ' + (isActive ? BURG_H : item.color + '33'),
+                    border:'1px solid ' + (isActive ? BURG_H : 'color-mix(in srgb,' + item.color + ' 20%,transparent)'),
                     borderRadius:10, padding:'10px 12px',
                     display:'flex', alignItems:'center', gap:10
                   }
@@ -401,7 +401,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
                         React.createElement('button', {
                           onClick: endDrop,
                           style:{
-                            background:MUTED+'33', border:'1px solid '+MUTED,
+                            background:'color-mix(in srgb,'+MUTED+' 20%,transparent)', border:'1px solid '+MUTED,
                             color:TEXT_M, borderRadius:5, padding:'4px 8px',
                             fontSize:10, fontFamily:fU, fontWeight:700,
                             cursor:'pointer'
@@ -412,8 +412,8 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
                         onClick: function() { if (isLive && !soldOut) initiateDrop(item); },
                         disabled: !isLive || soldOut,
                         style:{
-                          background: (!isLive || soldOut) ? FAINT : BURG+'33',
-                          border:'1px solid ' + ((!isLive || soldOut) ? BORDER : BURG_H+'66'),
+                          background: (!isLive || soldOut) ? FAINT : 'color-mix(in srgb,' + BURG + ' 20%,transparent)',
+                          border:'1px solid ' + ((!isLive || soldOut) ? BORDER : 'color-mix(in srgb,' + BURG_H + ' 40%,transparent)'),
                           color: (!isLive || soldOut) ? MUTED : BURG_H,
                           borderRadius:5, padding:'4px 10px',
                           fontSize:10, fontFamily:fU, fontWeight:700,
@@ -476,8 +476,8 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
                     }),
 
                     /* Order summary */
-                    React.createElement('div', {style:{background:FAINT, border:'1px solid '+GOLD+'33', borderRadius:10, padding:'12px 14px'}},
-                      React.createElement('div', {style:{fontSize:11, color:GOLD, fontFamily:fU, fontWeight:700, letterSpacing:0.8, marginBottom:8}}, 'ORDER SUMMARY'),
+                    React.createElement('div', {style:{background:FAINT, border:'1px solid '+'color-mix(in srgb,'+GOLD+' 20%,transparent)', borderRadius:10, padding:'12px 14px'}},
+                      React.createElement('div', {style:{fontSize:11, color:'var(--gold-ink)', fontFamily:fU, fontWeight:700, letterSpacing:0.8, marginBottom:8}}, 'ORDER SUMMARY'),
                       React.createElement('div', {style:{display:'flex', justifyContent:'space-between', marginBottom:5}},
                         React.createElement('span', {style:{fontSize:11, color:TEXT_M, fontFamily:fU}}, 'Total'),
                         React.createElement('span', {style:{fontSize:13, color:TEXT, fontFamily:fD, letterSpacing:0.5}}, '$' + cartTotal.toFixed(2))

@@ -175,28 +175,28 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
     if (onClose) onClose();
   }
 
-  var levelColor = micLevel > 70 ? '#FF1A3C' : micLevel > 40 ? '#D4854A' : '#C9A84C';
+  var levelColor = micLevel > 70 ? '#FF1A3C' : micLevel > 40 ? '#D4854A' : 'var(--gold)';
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(14,12,9,.92)', zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ width: '100%', maxWidth: 420, background: '#0E0C09', border: '1px solid rgba(201,168,76,.3)', borderRadius: 14, overflow: 'hidden', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(var(--bg-rgb),.92)', zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div style={{ width: '100%', maxWidth: 420, background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 14, overflow: 'hidden', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
 
         {/* Header */}
-        <div style={{ background: 'linear-gradient(135deg,rgba(201,168,76,.12),rgba(128,0,32,.15))', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+        <div style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.12),rgba(128,0,32,.15))', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#C9A84C', letterSpacing: 3 }}>⚙ MEDIA CONFIG</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62' }}>Camera · Microphone · Quality</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 3 }}>⚙ MEDIA CONFIG</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>Camera · Microphone · Quality</div>
           </div>
           <button onClick={onClose} style={{ background: 'rgba(255,26,60,.15)', border: '1px solid rgba(255,26,60,.35)', borderRadius: 8, width: 32, height: 32, color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 14, cursor: 'pointer' }}>✕</button>
         </div>
 
         {/* Sub-tabs */}
-        <div style={{ display: 'flex', borderBottom: '1px solid #3D3020', flexShrink: 0 }}>
+        <div style={{ display: 'flex', borderBottom: '1px solid var(--dim)', flexShrink: 0 }}>
           {[['camera','📷 CAMERA'],['audio','🎙 AUDIO'],['quality','📶 QUALITY'],['background','🖼️ BACKGROUND']].map(function(t) {
             var active = tab === t[0];
             return (
               <button key={t[0]} onClick={function() { setTab(t[0]); }}
-                style={{ flex: 1, padding: '10px 0', background: active ? 'rgba(201,168,76,.1)' : 'transparent', border: 'none', borderBottom: active ? '2px solid #C9A84C' : '2px solid transparent', color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+                style={{ flex: 1, padding: '10px 0', background: active ? 'rgba(var(--gold-rgb),.1)' : 'transparent', border: 'none', borderBottom: active ? '2px solid var(--gold)' : '2px solid transparent', color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
                 {t[1]}
               </button>
             );
@@ -209,10 +209,10 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
           {tab === 'camera' && (
             <>
               {/* Preview */}
-              <div style={{ position: 'relative', borderRadius: 10, overflow: 'hidden', background: '#07050A', aspectRatio: '16/9', border: '1px solid #3D3020' }}>
+              <div style={{ position: 'relative', borderRadius: 10, overflow: 'hidden', background: 'var(--bg)', aspectRatio: '16/9', border: '1px solid var(--dim)' }}>
                 {loading && (
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <div style={{ width: 32, height: 32, border: '3px solid #C9A84C33', borderTopColor: '#C9A84C', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                    <div style={{ width: 32, height: 32, border: '3px solid color-mix(in srgb,var(--gold) 20%,transparent)', borderTopColor: 'var(--gold)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
                   </div>
                 )}
                 {previewError && (
@@ -224,20 +224,20 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
                 <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover', display: previewStream && !previewError ? 'block' : 'none' }} />
                 {/* Resolution badge */}
                 {previewStream && (
-                  <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 4, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C' }}>
+                  <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 4, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold)' }}>
                     {quality.toUpperCase()}
                   </div>
                 )}
                 {/* Flip button */}
                 <button onClick={function() { setFacingFront(function(f) { return !f; }); }}
-                  style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 6, padding: '4px 8px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
+                  style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '4px 8px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
                   🔄 FLIP
                 </button>
               </div>
 
               {/* Camera selector */}
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 4 }}>CAMERA</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 4 }}>CAMERA</div>
                 {cameras.length === 0 ? (
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81' }}>No cameras detected</div>
                 ) : (
@@ -256,7 +256,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
                   var active = (fm[0] === 'user') === facingFront;
                   return (
                     <button key={fm[0]} onClick={function() { setFacingFront(fm[0] === 'user'); setCamId(''); }}
-                      style={{ flex: 1, padding: '7px', background: active ? 'rgba(201,168,76,.15)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (active ? 'rgba(201,168,76,.5)' : '#3D3020'), borderRadius: 7, color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
+                      style={{ flex: 1, padding: '7px', background: active ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (active ? 'rgba(var(--gold-rgb),.5)' : 'var(--dim)'), borderRadius: 7, color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
                       {fm[1]}
                     </button>
                   );
@@ -270,7 +270,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
             <>
               {/* Mic selector */}
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 4 }}>MICROPHONE</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 4 }}>MICROPHONE</div>
                 {microphones.length === 0 ? (
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81' }}>No microphones detected</div>
                 ) : (
@@ -285,10 +285,10 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
 
               {/* Mic level meter */}
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 6 }}>MIC LEVEL</div>
-                <div style={{ background: '#07050A', border: '1px solid #3D3020', borderRadius: 6, height: 20, overflow: 'hidden', position: 'relative' }}>
-                  <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: micLevel + '%', background: 'linear-gradient(90deg,' + levelColor + '88,' + levelColor + ')', borderRadius: 6, transition: 'width 60ms' }} />
-                  <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#F0E8D4' }}>{micLevel}%</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 6 }}>MIC LEVEL</div>
+                <div style={{ background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, height: 20, overflow: 'hidden', position: 'relative' }}>
+                  <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: micLevel + '%', background: 'linear-gradient(90deg,' + 'color-mix(in srgb,' + levelColor + ' 53%,transparent),' + levelColor + ')', borderRadius: 6, transition: 'width 60ms' }} />
+                  <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--text)' }}>{micLevel}%</div>
                 </div>
                 {micLevel > 70 && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF1A3C', marginTop: 3 }}>⚠ Clipping — lower your mic gain</div>}
               </div>
@@ -296,7 +296,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
               {/* Speaker selector */}
               {speakers.length > 0 && (
                 <div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginBottom: 4 }}>SPEAKER OUTPUT</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 4 }}>SPEAKER OUTPUT</div>
                   <SelectSheet
                 value={speakerId}
                 options={speakers.map(function(s, i) { return { value: s.deviceId, label: s.label || 'Speaker ' + (i + 1) }; })}
@@ -307,14 +307,14 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
               )}
 
               {/* Audio Pro: music-grade mic (audioPro.js) */}
-              <div data-testid="audio-pro" style={{ background: pro.on ? 'rgba(201,168,76,.10)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (pro.on ? 'rgba(201,168,76,.55)' : '#3D3020'), borderRadius: 10, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div data-testid="audio-pro" style={{ background: pro.on ? 'rgba(var(--gold-rgb),.10)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (pro.on ? 'rgba(var(--gold-rgb),.55)' : 'var(--dim)'), borderRadius: 10, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <div>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: '#F0E8D4' }}>🎚 AUDIO PRO</div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 2 }}>Stereo, high bitrate, no processing. For music, DJ sets, instruments and good mics.</div>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>🎚 AUDIO PRO</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 2 }}>Stereo, high bitrate, no processing. For music, DJ sets, instruments and good mics.</div>
                   </div>
                   <button data-testid="audio-pro-toggle" onClick={function() { setPro(function(p) { return { on: !p.on, kbps: p.kbps }; }); }}
-                    style={{ background: pro.on ? '#C9A84C' : 'rgba(26,21,16,.5)', border: '1px solid ' + (pro.on ? '#C9A84C' : '#3D3020'), borderRadius: 20, padding: '5px 14px', color: pro.on ? '#0E0C09' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 9, fontWeight: 700, cursor: 'pointer', minWidth: 52 }}>
+                    style={{ background: pro.on ? 'var(--gold)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (pro.on ? 'var(--gold)' : 'var(--dim)'), borderRadius: 20, padding: '5px 14px', color: pro.on ? 'var(--bg)' : 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 9, fontWeight: 700, cursor: 'pointer', minWidth: 52 }}>
                     {pro.on ? 'ON' : 'OFF'}
                   </button>
                 </div>
@@ -325,13 +325,13 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
                         var active = pro.kbps === k;
                         return (
                           <button key={k} data-testid={'audio-pro-kbps-' + k} onClick={function() { setPro({ on: true, kbps: k }); }}
-                            style={{ flex: 1, padding: '6px 0', background: active ? 'rgba(201,168,76,.2)' : 'rgba(26,21,16,.6)', border: '1px solid ' + (active ? 'rgba(201,168,76,.6)' : '#3D3020'), borderRadius: 6, color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
+                            style={{ flex: 1, padding: '6px 0', background: active ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--surf-rgb),.6)', border: '1px solid ' + (active ? 'rgba(var(--gold-rgb),.6)' : 'var(--dim)'), borderRadius: 6, color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer' }}>
                             {k} kbps
                           </button>
                         );
                       })}
                     </div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#E8C46A', lineHeight: 1.5 }}>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-hi)', lineHeight: 1.5 }}>
                       🎧 Wear headphones: echo cancellation is off, so speakers will feed back into your mic. Uses about {pro.kbps} kbps of upload for audio.
                     </div>
                   </>
@@ -340,17 +340,17 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
 
               {/* Audio processing toggles */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: pro.on ? 0.45 : 1, pointerEvents: pro.on ? 'none' : 'auto' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>AUDIO PROCESSING{pro.on ? ' (OFF IN AUDIO PRO)' : ''}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>AUDIO PROCESSING{pro.on ? ' (OFF IN AUDIO PRO)' : ''}</div>
                 {[
-                  ['Noise Suppression', noiseSup, setNoiseSup, '#C9A84C'],
-                  ['Echo Cancellation', echoCan, setEchoCan, '#C9A84C'],
-                  ['Auto Gain Control', autoGain, setAutoGain, '#C9A84C'],
+                  ['Noise Suppression', noiseSup, setNoiseSup, 'var(--gold)'],
+                  ['Echo Cancellation', echoCan, setEchoCan, 'var(--gold)'],
+                  ['Auto Gain Control', autoGain, setAutoGain, 'var(--gold)'],
                 ].map(function(item) {
                   return (
-                    <div key={item[0]} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(26,21,16,.7)', border: '1px solid #3D3020', borderRadius: 8, padding: '8px 12px' }}>
-                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: '#F0E8D4' }}>{item[0]}</span>
+                    <div key={item[0]} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 12px' }}>
+                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--text)' }}>{item[0]}</span>
                       <button onClick={function() { item[2](function(v) { return !v; }); }}
-                        style={{ background: item[1] ? item[3] + '22' : 'rgba(26,21,16,.5)', border: '1px solid ' + (item[1] ? item[3] + '66' : '#3D3020'), borderRadius: 20, padding: '4px 12px', color: item[1] ? item[3] : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', minWidth: 48 }}>
+                        style={{ background: item[1] ? 'color-mix(in srgb,' + item[3] + ' 13%,transparent)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (item[1] ? 'color-mix(in srgb,' + item[3] + ' 40%,transparent)' : 'var(--dim)'), borderRadius: 20, padding: '4px 12px', color: item[1] ? item[3] : 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', minWidth: 48 }}>
                         {item[1] ? 'ON' : 'OFF'}
                       </button>
                     </div>
@@ -363,21 +363,21 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
           {/* QUALITY TAB */}
           {tab === 'quality' && (
             <>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>VIDEO QUALITY PRESET</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>VIDEO QUALITY PRESET</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {QUALITY_PRESETS.map(function(p) {
                   var active = quality === p.id;
                   var mbps   = Math.floor(p.bitrate / 1000000 * 10) / 10;
                   return (
                     <button key={p.id} onClick={function() { setQuality(p.id); }}
-                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: active ? 'rgba(201,168,76,.1)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (active ? 'rgba(201,168,76,.45)' : '#3D3020'), borderRadius: 9, padding: '10px 14px', cursor: 'pointer', textAlign: 'left' }}>
+                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: active ? 'rgba(var(--gold-rgb),.1)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (active ? 'rgba(var(--gold-rgb),.45)' : 'var(--dim)'), borderRadius: 9, padding: '10px 14px', cursor: 'pointer', textAlign: 'left' }}>
                       <div>
-                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: active ? '#C9A84C' : '#F0E8D4' }}>{p.label}</div>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62' }}>{p.width}×{p.height} · {p.frameRate}fps</div>
+                        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: active ? 'var(--gold)' : 'var(--text)' }}>{p.label}</div>
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>{p.width}×{p.height} · {p.frameRate}fps</div>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: active ? '#C9A84C' : '#8A7A62' }}>{mbps} Mbps</div>
-                        {active && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C' }}>✓ SELECTED</div>}
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: active ? 'var(--gold)' : 'var(--muted)' }}>{mbps} Mbps</div>
+                        {active && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)' }}>✓ SELECTED</div>}
                       </div>
                     </button>
                   );
@@ -385,9 +385,9 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
               </div>
 
               {/* Bandwidth advisory */}
-              <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 8, padding: '8px 12px' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#C9A84C', marginBottom: 4 }}>BANDWIDTH GUIDE</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', lineHeight: 1.6 }}>
+              <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '8px 12px' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', marginBottom: 4 }}>BANDWIDTH GUIDE</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', lineHeight: 1.6 }}>
                   360p → 1 Mbps upload<br />
                   480p → 2 Mbps upload<br />
                   720p → 5 Mbps upload<br />
@@ -401,29 +401,29 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
           {/* BACKGROUND TAB */}
           {tab === 'background' && (
             <>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62' }}>VIRTUAL BACKGROUND</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>VIRTUAL BACKGROUND</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {[['none','None'],['blur','Blur']].map(function(o) {
                   var active = bgMode === o[0];
                   return (
                     <button key={o[0]} onClick={function() { setBgMode(o[0]); }}
-                      style={{ flex: 1, padding: '10px 14px', background: active ? 'rgba(201,168,76,.15)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (active ? 'rgba(201,168,76,.5)' : '#3D3020'), borderRadius: 8, color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                      style={{ flex: 1, padding: '10px 14px', background: active ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (active ? 'rgba(var(--gold-rgb),.5)' : 'var(--dim)'), borderRadius: 8, color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                       {o[1]}
                     </button>
                   );
                 })}
               </div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', marginTop: 4 }}>CUSTOM IMAGE URL</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>CUSTOM IMAGE URL</div>
               <input
                 type="text"
                 value={bgImageUrl}
                 onChange={function(e) { setBgImageUrl(e.target.value); }}
                 placeholder="https://..."
-                style={{ width: '100%', background: '#07050A', border: '1px solid #3D3020', borderRadius: 7, padding: '8px 10px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 9 }}
+                style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 7, padding: '8px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9 }}
               />
               <button
                 onClick={function() { if (bgImageUrl) setBgMode('image'); }}
-                style={{ padding: '8px 12px', background: bgMode === 'image' ? 'rgba(201,168,76,.15)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (bgMode === 'image' ? 'rgba(201,168,76,.5)' : '#3D3020'), borderRadius: 8, color: bgMode === 'image' ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+                style={{ padding: '8px 12px', background: bgMode === 'image' ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (bgMode === 'image' ? 'rgba(var(--gold-rgb),.5)' : 'var(--dim)'), borderRadius: 8, color: bgMode === 'image' ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
                 Use Image
               </button>
             </>
@@ -431,13 +431,13 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
         </div>
 
         {/* Footer buttons */}
-        <div style={{ padding: '12px 14px', borderTop: '1px solid #3D3020', display: 'flex', gap: 8, flexShrink: 0 }}>
+        <div style={{ padding: '12px 14px', borderTop: '1px solid var(--dim)', display: 'flex', gap: 8, flexShrink: 0 }}>
           <button onClick={startPreview}
-            style={{ flex: 1, padding: '9px', background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+            style={{ flex: 1, padding: '9px', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
             🔄 TEST
           </button>
           <button onClick={handleApply}
-            style={{ flex: 2, padding: '9px', background: 'linear-gradient(135deg,rgba(201,168,76,.25),rgba(128,0,32,.25))', border: '1px solid rgba(201,168,76,.5)', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+            style={{ flex: 2, padding: '9px', background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.25),rgba(128,0,32,.25))', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
             ✓ APPLY &amp; CLOSE
           </button>
         </div>

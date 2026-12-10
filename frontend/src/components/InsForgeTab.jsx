@@ -18,11 +18,11 @@ var APP_ID  = '6990f5f2-4823-453e-a1fc-dc9d00000000';
 var AUTO_REFRESH_SEC = 30;
 
 var SYSTEM_STATS = [
-  { label: 'CPU USAGE',  val: '—', bar: 0, color: '#C9A84C' },
-  { label: 'MEMORY',     val: '—', bar: 0, color: '#C9A84C' },
-  { label: 'DISK USED',  val: '—', bar: 0, color: '#C9A84C' },
-  { label: 'NETWORK RX', val: '—', bar: 0, color: '#C9A84C' },
-  { label: 'UPTIME',     val: '—', bar: 0, color: '#C9A84C' },
+  { label: 'CPU USAGE',  val: '—', bar: 0, color: 'var(--gold-ink)' },
+  { label: 'MEMORY',     val: '—', bar: 0, color: 'var(--gold-ink)' },
+  { label: 'DISK USED',  val: '—', bar: 0, color: 'var(--gold-ink)' },
+  { label: 'NETWORK RX', val: '—', bar: 0, color: 'var(--gold-ink)' },
+  { label: 'UPTIME',     val: '—', bar: 0, color: 'var(--gold-ink)' },
 ];
 
 var PORT_MAP = [
@@ -164,11 +164,11 @@ export default function InsForgeTab({ addToast, isLive }) {
         var uh = Math.floor(us / 3600);
         var um = Math.floor((us % 3600) / 60);
         setSystemStats([
-          { label: 'CPU USAGE',  val: (data.cpuPct || 0) + '%',                             bar: data.cpuPct  || 0, color: '#C9A84C' },
-          { label: 'MEMORY',     val: memUsedGb + ' / ' + memTotalGb + ' GB',               bar: data.memPct  || 0, color: '#C9A84C' },
-          { label: 'DISK USED',  val: '—',                                                   bar: 0,                 color: '#C9A84C' },
-          { label: 'NETWORK RX', val: (data.guests || 0) + ' guests · ' + (data.rooms || 0) + ' rooms', bar: 0, color: '#C9A84C' },
-          { label: 'UPTIME',     val: uh + 'h ' + String(um).padStart(2, '0') + 'm',        bar: 0,                 color: '#C9A84C' },
+          { label: 'CPU USAGE',  val: (data.cpuPct || 0) + '%',                             bar: data.cpuPct  || 0, color: 'var(--gold-ink)' },
+          { label: 'MEMORY',     val: memUsedGb + ' / ' + memTotalGb + ' GB',               bar: data.memPct  || 0, color: 'var(--gold-ink)' },
+          { label: 'DISK USED',  val: '—',                                                   bar: 0,                 color: 'var(--gold-ink)' },
+          { label: 'NETWORK RX', val: (data.guests || 0) + ' guests · ' + (data.rooms || 0) + ' rooms', bar: 0, color: 'var(--gold-ink)' },
+          { label: 'UPTIME',     val: uh + 'h ' + String(um).padStart(2, '0') + 'm',        bar: 0,                 color: 'var(--gold-ink)' },
         ]);
         setLastRefresh(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
         setRefreshing(false);
@@ -201,20 +201,20 @@ export default function InsForgeTab({ addToast, isLive }) {
   var warning = services.filter(function(s) { return s.status === 'warning' || s.status === 'warn'; }).length;
   var errors  = services.filter(function(s) { return s.status === 'error'; }).length;
 
-  var statusColors = { healthy: '#C9A84C', warning: '#C9A84C', warn: '#C9A84C', error: '#FF1A3C' };
-  var levelColors  = { INFO: '#C9A84C',    WARN: '#C9A84C',    ERROR: '#FF1A3C' };
+  var statusColors = { healthy: 'var(--gold)', warning: 'var(--gold)', warn: 'var(--gold)', error: '#FF1A3C' };
+  var levelColors  = { INFO: 'var(--gold)',    WARN: 'var(--gold)',    ERROR: '#FF1A3C' };
 
   var ITABS = [['status', '⚙ STATUS'], ['logs', '📋 LOGS'], ['system', '💻 SYSTEM'], ['actions', '⚡ ACTIONS']];
 
   var VPS_ACTIONS = [
-    { id: 'pm2restart',  label: 'RESTART PM2',     icon: '🔄', cmd: 'pm2 restart seewhylive-backend',  color: '#C9A84C' },
-    { id: 'pm2logs',     label: 'TAIL PM2 LOGS',   icon: '📋', cmd: 'pm2 logs --lines 50',              color: '#C9A84C' },
-    { id: 'nginxtest',   label: 'TEST NGINX CFG',  icon: '⚡', cmd: 'nginx -t',                         color: '#C9A84C' },
-    { id: 'nginxreload', label: 'RELOAD NGINX',    icon: '🔃', cmd: 'nginx -s reload',                  color: '#C9A84C' },
-    { id: 'diskcheck',   label: 'DISK USAGE',      icon: '💾', cmd: 'df -h /opt/seewhy',                color: '#C9A84C' },
+    { id: 'pm2restart',  label: 'RESTART PM2',     icon: '🔄', cmd: 'pm2 restart seewhylive-backend',  color: 'var(--gold-ink)' },
+    { id: 'pm2logs',     label: 'TAIL PM2 LOGS',   icon: '📋', cmd: 'pm2 logs --lines 50',              color: 'var(--gold-ink)' },
+    { id: 'nginxtest',   label: 'TEST NGINX CFG',  icon: '⚡', cmd: 'nginx -t',                         color: 'var(--gold-ink)' },
+    { id: 'nginxreload', label: 'RELOAD NGINX',    icon: '🔃', cmd: 'nginx -s reload',                  color: 'var(--gold-ink)' },
+    { id: 'diskcheck',   label: 'DISK USAGE',      icon: '💾', cmd: 'df -h /opt/seewhy',                color: 'var(--gold-ink)' },
     { id: 'memcheck',    label: 'MEMORY',          icon: '🧠', cmd: 'free -h',                          color: '#D4854A' },
     { id: 'dbbackup',    label: 'BACKUP DB',       icon: '🗄', cmd: 'cp seewhy.db seewhy.db.bak',        color: '#FF1A3C' },
-    { id: 'sslcheck',    label: 'SSL STATUS',      icon: '🔒', cmd: 'certbot certificates',             color: '#C9A84C' },
+    { id: 'sslcheck',    label: 'SSL STATUS',      icon: '🔒', cmd: 'certbot certificates',             color: 'var(--gold-ink)' },
   ];
 
   return (
@@ -222,49 +222,49 @@ export default function InsForgeTab({ addToast, isLive }) {
 
       {/* Stream Active status bar */}
       {isLive && (
-        <div style={{ background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 8px #FF1A3C', animation: 'pulse 1s infinite' }} />
-            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#C9A84C', letterSpacing: 2 }}>🔴 STREAM ACTIVE</span>
+            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 2 }}>🔴 STREAM ACTIVE</span>
           </div>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#C9A84C', letterSpacing: 1 }}>{fmtUptime(uptimeSec)}</span>
+          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--gold-ink)', letterSpacing: 1 }}>{fmtUptime(uptimeSec)}</span>
         </div>
       )}
 
       {/* Header */}
-      <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, padding: '10px 14px' }}>
+      <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: '#C9A84C', letterSpacing: 3 }}>⚙️ INSFORGE STATUS</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 3 }}>⚙️ INSFORGE STATUS</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#C9A84C', boxShadow: '0 0 6px #C9A84C' }} />
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>AUTO {countdown}s</span>
+            <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)', boxShadow: '0 0 6px var(--gold)' }} />
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>AUTO {countdown}s</span>
           </div>
         </div>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginBottom: 8 }}>VPS: {VPS_IP} · App: {APP_ID.substring(0, 12)}...</div>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 8 }}>VPS: {VPS_IP} · App: {APP_ID.substring(0, 12)}...</div>
         <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-          {[[healthy, 'HEALTHY', '#C9A84C'], [warning, 'WARN', '#C9A84C'], [errors, 'ERROR', '#FF1A3C']].map(function(s) {
+          {[[healthy, 'HEALTHY', 'var(--gold)'], [warning, 'WARN', 'var(--gold)'], [errors, 'ERROR', '#FF1A3C']].map(function(s) {
             return (
-              <div key={s[1]} style={{ flex: 1, background: s[2] + '12', border: '1px solid ' + s[2] + '33', borderRadius: 8, padding: '5px 6px', textAlign: 'center' }}>
+              <div key={s[1]} style={{ flex: 1, background: 'color-mix(in srgb,' + s[2] + ' 7%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + s[2] + ' 20%,transparent)', borderRadius: 8, padding: '5px 6px', textAlign: 'center' }}>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: s[2], lineHeight: 1 }}>{s[0]}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#8A7A62', letterSpacing: 1 }}>{s[1]}</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--muted)', letterSpacing: 1 }}>{s[1]}</div>
               </div>
             );
           })}
         </div>
         <button onClick={function() { doRefresh(); }} disabled={refreshing}
-          style={{ width: '100%', padding: '8px', background: refreshing ? 'rgba(201,168,76,.1)' : 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: refreshing ? 'not-allowed' : 'pointer', opacity: refreshing ? 0.7 : 1 }}>
+          style={{ width: '100%', padding: '8px', background: refreshing ? 'rgba(var(--gold-rgb),.1)' : 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: refreshing ? 'not-allowed' : 'pointer', opacity: refreshing ? 0.7 : 1 }}>
           {refreshing ? '🔄 REFRESHING...' : '🔄 REFRESH NOW'}
         </button>
-        {lastRefresh && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#3D3020', textAlign: 'center', marginTop: 4 }}>Last: {lastRefresh}</div>}
+        {lastRefresh && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--dim)', textAlign: 'center', marginTop: 4 }}>Last: {lastRefresh}</div>}
       </div>
 
       {/* Sub-tabs */}
-      <div style={{ display: 'flex', gap: 4, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: 3 }}>
+      <div style={{ display: 'flex', gap: 4, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: 3 }}>
         {ITABS.map(function(t) {
           var isActive = tab === t[0];
           return (
             <button key={t[0]} onClick={function() { setTab(t[0]); }}
-              style={{ flex: 1, padding: '7px 0', background: isActive ? 'rgba(201,168,76,.1)' : 'transparent', border: 'none', borderRadius: 6, color: isActive ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>
+              style={{ flex: 1, padding: '7px 0', background: isActive ? 'rgba(var(--gold-rgb),.1)' : 'transparent', border: 'none', borderRadius: 6, color: isActive ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>
               {t[1]}
             </button>
           );
@@ -275,14 +275,14 @@ export default function InsForgeTab({ addToast, isLive }) {
       {tab === 'status' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {services.map(function(s) {
-            var sc = statusColors[s.status] || '#8A7A62';
+            var sc = statusColors[s.status] || 'var(--muted)';
             return (
-              <div key={s.id} style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: sc + '12', border: '1px solid ' + sc + '30', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, flexShrink: 0 }}>
+              <div key={s.id} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '9px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ width: 32, height: 32, borderRadius: 8, background: 'color-mix(in srgb,' + sc + ' 7%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + sc + ' 19%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15, flexShrink: 0 }}>
                   {s.icon}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#F0E8D4' }}>{s.name}</div>
+                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)' }}>{s.name}</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: sc }}>{s.val}</div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
@@ -293,10 +293,10 @@ export default function InsForgeTab({ addToast, isLive }) {
             );
           })}
 
-          <div style={{ background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 2, marginBottom: 6 }}>RTMP INGEST</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C', wordBreak: 'break-all' }}>rtmp://{VPS_IP}:1935/live</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginTop: 4 }}>seewhylive.online · Port 443 nginx TLS</div>
+          <div style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: 6 }}>RTMP INGEST</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', wordBreak: 'break-all' }}>rtmp://{VPS_IP}:1935/live</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 4 }}>seewhylive.online · Port 443 nginx TLS</div>
           </div>
         </div>
       )}
@@ -305,23 +305,23 @@ export default function InsForgeTab({ addToast, isLive }) {
       {tab === 'logs' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 2 }}>LIVE LOG STREAM</span>
+            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2 }}>LIVE LOG STREAM</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#C9A84C', boxShadow: '0 0 4px #C9A84C' }} />
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#3D3020' }}>LIVE · {liveLogs.length} entries</span>
+              <div style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--gold)', boxShadow: '0 0 4px var(--gold)' }} />
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--dim)' }}>LIVE · {liveLogs.length} entries</span>
             </div>
           </div>
           {liveLogs.length === 0 && (
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#8A7A62', textAlign: 'center', padding: '16px 0' }}>No log entries yet — hit Refresh to populate</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', textAlign: 'center', padding: '16px 0' }}>No log entries yet — hit Refresh to populate</div>
           )}
           {liveLogs.map(function(log, i) {
-            var lc = levelColors[log.level] || '#8A7A62';
+            var lc = levelColors[log.level] || 'var(--muted)';
             return (
-              <div key={i} style={{ background: i === 0 ? 'rgba(201,168,76,.05)' : 'rgba(26,21,16,.7)', border: '1px solid ' + (i === 0 ? 'rgba(201,168,76,.2)' : '#3D3020'), borderRadius: 8, padding: '7px 10px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                <span style={{ background: lc + '18', border: '1px solid ' + lc + '33', borderRadius: 4, padding: '1px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: lc, letterSpacing: 1, flexShrink: 0, marginTop: 1 }}>{log.level}</span>
+              <div key={i} style={{ background: i === 0 ? 'rgba(var(--gold-rgb),.05)' : 'rgba(var(--surf-rgb),.7)', border: '1px solid ' + (i === 0 ? 'rgba(var(--gold-rgb),.2)' : 'var(--dim)'), borderRadius: 8, padding: '7px 10px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                <span style={{ background: 'color-mix(in srgb,' + lc + ' 9%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + lc + ' 20%,transparent)', borderRadius: 4, padding: '1px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: lc, letterSpacing: 1, flexShrink: 0, marginTop: 1 }}>{log.level}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8.5, color: i === 0 ? '#F0E8D4' : '#A899BE', lineHeight: 1.4, wordBreak: 'break-word' }}>{log.msg}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020', marginTop: 2 }}>{fmtTs(log.ts)}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8.5, color: i === 0 ? 'var(--text)' : '#A899BE', lineHeight: 1.4, wordBreak: 'break-word' }}>{log.msg}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', marginTop: 2 }}>{fmtTs(log.ts)}</div>
                 </div>
               </div>
             );
@@ -332,43 +332,43 @@ export default function InsForgeTab({ addToast, isLive }) {
       {/* ── SYSTEM ── */}
       {tab === 'system' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 2, marginBottom: 8 }}>VPS IDENTITY</div>
+          <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>VPS IDENTITY</div>
             {VPS_INFO.map(function(row) {
               return (
                 <div key={row[0]} style={{ display: 'flex', gap: 8, marginBottom: 5 }}>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1, width: 74, flexShrink: 0 }}>{row[0]}</span>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#C9A84C', flex: 1, wordBreak: 'break-all' }}>{row[1]}</span>
+                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1, width: 74, flexShrink: 0 }}>{row[0]}</span>
+                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', flex: 1, wordBreak: 'break-all' }}>{row[1]}</span>
                 </div>
               );
             })}
           </div>
 
-          <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 2, marginBottom: 8 }}>RESOURCE USAGE</div>
+          <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>RESOURCE USAGE</div>
             {systemStats.map(function(stat) {
               return (
                 <div key={stat.label} style={{ marginBottom: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1 }}>{stat.label}</span>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1 }}>{stat.label}</span>
                     <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: stat.color }}>{stat.val}</span>
                   </div>
-                  <div style={{ height: 4, background: '#3D3020', borderRadius: 2, overflow: 'hidden' }}>
-                    <div style={{ width: stat.bar + '%', height: '100%', background: 'linear-gradient(90deg,' + stat.color + '66,' + stat.color + ')', borderRadius: 2 }} />
+                  <div style={{ height: 4, background: 'var(--dim)', borderRadius: 2, overflow: 'hidden' }}>
+                    <div style={{ width: stat.bar + '%', height: '100%', background: 'linear-gradient(90deg,' + 'color-mix(in srgb,' + stat.color + ' 40%,transparent),' + stat.color + ')', borderRadius: 2 }} />
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 2, marginBottom: 8 }}>PORT MAP</div>
+          <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>PORT MAP</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
               {PORT_MAP.map(function(p) {
                 return (
                   <div key={p[0]} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: '#C9A84C', width: 44, flexShrink: 0 }}>{p[0]}</span>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62' }}>{p[1]}</span>
+                    <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--gold-ink)', width: 44, flexShrink: 0 }}>{p[0]}</span>
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{p[1]}</span>
                   </div>
                 );
               })}
@@ -380,35 +380,35 @@ export default function InsForgeTab({ addToast, isLive }) {
       {/* ── ACTIONS ── */}
       {tab === 'actions' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 2, padding: '0 2px' }}>VPS QUICK ACTIONS</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, padding: '0 2px' }}>VPS QUICK ACTIONS</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
             {VPS_ACTIONS.map(function(a) {
               var isThis = runningAction === a.id;
               return (
                 <button key={a.id} onClick={function() { runAction(a); }} disabled={runningAction !== null}
-                  style={{ background: isThis ? 'rgba(201,168,76,.12)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (isThis ? '#C9A84C' : '#3D3020'), borderRadius: 10, padding: '10px 8px', cursor: runningAction ? 'not-allowed' : 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 4, opacity: runningAction && !isThis ? 0.5 : 1 }}>
+                  style={{ background: isThis ? 'rgba(var(--gold-rgb),.12)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (isThis ? 'var(--gold)' : 'var(--dim)'), borderRadius: 10, padding: '10px 8px', cursor: runningAction ? 'not-allowed' : 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 4, opacity: runningAction && !isThis ? 0.5 : 1 }}>
                   <div style={{ fontSize: 18 }}>{isThis ? '⏳' : a.icon}</div>
-                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: '#F0E8D4', letterSpacing: 1 }}>{a.label}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020', wordBreak: 'break-all' }}>{a.cmd}</div>
+                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: 'var(--text)', letterSpacing: 1 }}>{a.label}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', wordBreak: 'break-all' }}>{a.cmd}</div>
                 </button>
               );
             })}
           </div>
 
           {actionLog.length > 0 && (
-            <div style={{ background: 'rgba(14,12,9,.9)', border: '1px solid #3D3020', borderRadius: 10, padding: '10px 12px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 2, marginBottom: 6 }}>ACTION LOG</div>
+            <div style={{ background: 'rgba(var(--bg-rgb),.9)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: 6 }}>ACTION LOG</div>
               {actionLog.map(function(entry, i) {
                 return (
-                  <div key={i} style={{ marginBottom: 8, borderBottom: i < actionLog.length - 1 ? '1px solid #1A1510' : 'none', paddingBottom: i < actionLog.length - 1 ? 8 : 0 }}>
+                  <div key={i} style={{ marginBottom: 8, borderBottom: i < actionLog.length - 1 ? '1px solid var(--surf)' : 'none', paddingBottom: i < actionLog.length - 1 ? 8 : 0 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
-                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: '#F0E8D4' }}>{entry.label}</span>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: entry.status === 'done' ? '#C9A84C' : '#C9A84C' }}>{entry.status === 'done' ? 'DONE' : 'RUNNING...'}</span>
+                      <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: 'var(--text)' }}>{entry.label}</span>
+                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: entry.status === 'done' ? 'var(--gold)' : 'var(--gold)' }}>{entry.status === 'done' ? 'DONE' : 'RUNNING...'}</span>
                     </div>
                     {entry.output && (
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#C9A84C', wordBreak: 'break-word', lineHeight: 1.5 }}>{entry.output}</div>
+                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', wordBreak: 'break-word', lineHeight: 1.5 }}>{entry.output}</div>
                     )}
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#3D3020', marginTop: 2 }}>{fmtTs(entry.ts)}</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--dim)', marginTop: 2 }}>{fmtTs(entry.ts)}</div>
                   </div>
                 );
               })}

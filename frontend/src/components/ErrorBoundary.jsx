@@ -1,7 +1,7 @@
 'use strict';
 import React from 'react';
 
-var GOLD = '#C9A84C';
+var GOLD = 'var(--gold)';
 var BURG = '#800020';
 
 class ErrorBoundary extends React.Component {
@@ -46,7 +46,7 @@ class ErrorBoundary extends React.Component {
           style: {
             fontFamily:    "'Bebas Neue',sans-serif",
             fontSize:      18,
-            color:         GOLD,
+            color:         'var(--gold-ink)',
             letterSpacing: 2,
           }
         }, 'TAB LOAD ERROR'),
@@ -54,7 +54,7 @@ class ErrorBoundary extends React.Component {
           style: {
             fontFamily: "'DM Mono',monospace",
             fontSize:   10,
-            color:      '#8A7A62',
+            color:      'var(--muted)',
             maxWidth:   280,
             lineHeight: 1.6,
           }
@@ -68,7 +68,7 @@ class ErrorBoundary extends React.Component {
               border:        'none',
               borderRadius:  8,
               padding:       '9px 22px',
-              color:         GOLD,
+              color:         '#F3D27A',
               fontFamily:    "'Barlow Condensed',sans-serif",
               fontWeight:    700,
               fontSize:      13,

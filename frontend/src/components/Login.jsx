@@ -38,11 +38,11 @@ export default function Login(props) {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,3,10,.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 24 }}>
-      <div style={{ width: '100%', maxWidth: 360, background: 'rgba(26,21,16,.97)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(var(--bg-rgb),.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 24 }}>
+      <div style={{ width: '100%', maxWidth: 360, background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: '#F0E8D4', letterSpacing: 3 }}>LOG IN</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', marginTop: 4 }}>Creators &amp; hosts only</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: 'var(--text)', letterSpacing: 3 }}>LOG IN</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>Creators &amp; hosts only</div>
         </div>
 
         <input
@@ -51,7 +51,7 @@ export default function Login(props) {
           value={email}
           onChange={function(e) { setEmail(e.target.value); }}
           onKeyDown={function(e) { if (e.key === 'Enter') handleSubmit(); }}
-          style={{ width: '100%', boxSizing: 'border-box', background: '#07050A', border: '1px solid rgba(201,168,76,.4)', borderRadius: 9, padding: '12px 14px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, outline: 'none' }}
+          style={{ width: '100%', boxSizing: 'border-box', background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 9, padding: '12px 14px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, outline: 'none' }}
         />
         <input
           type="password"
@@ -59,7 +59,7 @@ export default function Login(props) {
           value={password}
           onChange={function(e) { setPassword(e.target.value); }}
           onKeyDown={function(e) { if (e.key === 'Enter') handleSubmit(); }}
-          style={{ width: '100%', boxSizing: 'border-box', background: '#07050A', border: '1px solid rgba(201,168,76,.4)', borderRadius: 9, padding: '12px 14px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, outline: 'none' }}
+          style={{ width: '100%', boxSizing: 'border-box', background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 9, padding: '12px 14px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, outline: 'none' }}
         />
 
         {error ? (
@@ -69,14 +69,14 @@ export default function Login(props) {
         <button
           onClick={handleSubmit}
           disabled={loading || !email.trim() || !password}
-          style={{ width: '100%', padding: '13px', background: (email.trim() && password) ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(26,21,16,.5)', border: '1px solid ' + ((email.trim() && password) ? '#C01838' : '#6B5A44'), borderRadius: 9, color: (email.trim() && password) ? '#C9A84C' : '#6B5A44', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: (email.trim() && password) ? 'pointer' : 'default' }}
+          style={{ width: '100%', padding: '13px', background: (email.trim() && password) ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + ((email.trim() && password) ? '#C01838' : 'var(--muted)'), borderRadius: 9, color: (email.trim() && password) ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: (email.trim() && password) ? 'pointer' : 'default' }}
         >
           {loading ? 'LOGGING IN...' : 'LOG IN'}
         </button>
 
         <button
           onClick={onClose}
-          style={{ background: 'none', border: 'none', color: '#6B5A44', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer', textDecoration: 'underline', textAlign: 'center' }}
+          style={{ background: 'none', border: 'none', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer', textDecoration: 'underline', textAlign: 'center' }}
         >
           Cancel
         </button>

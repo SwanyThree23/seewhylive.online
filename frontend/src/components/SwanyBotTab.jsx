@@ -288,31 +288,31 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
     <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px', maxWidth: 430 }}>
 
       {/* Header */}
-      <div style={{ background: 'rgba(201,168,76,.06)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ width: 38, height: 38, borderRadius: 8, background: 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>🤖</div>
+      <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ width: 38, height: 38, borderRadius: 8, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>🤖</div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#C9A84C', letterSpacing: 3 }}>SWANYBOT ENGINE</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62' }}>Real-time event automation · SeeWhy LIVE v33</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 3 }}>SWANYBOT ENGINE</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>Real-time event automation · SeeWhy LIVE v33</div>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: '#C9A84C', lineHeight: 1 }}>{activeCount}</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1 }}>ACTIVE</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', lineHeight: 1 }}>{activeCount}</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1 }}>ACTIVE</div>
         </div>
         {isLive && (
           <div style={{ textAlign: 'right', marginLeft: 'auto' }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#C9A84C', lineHeight: 1 }}>{eventsPerMin}</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', letterSpacing: 1 }}>EVT/MIN</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', lineHeight: 1 }}>{eventsPerMin}</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1 }}>EVT/MIN</div>
           </div>
         )}
       </div>
 
       {/* Section tabs */}
-      <div style={{ display: 'flex', gap: 4, background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 8, padding: 3 }}>
+      <div style={{ display: 'flex', gap: 4, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: 3 }}>
         {SECTIONS.map(function(s) {
           var active = section === s[0];
           return (
             <button key={s[0]} onClick={function() { setSection(s[0]); }}
-              style={{ flex: 1, padding: '7px 0', background: active ? 'rgba(201,168,76,.12)' : 'transparent', border: 'none', borderRadius: 6, color: active ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>
+              style={{ flex: 1, padding: '7px 0', background: active ? 'rgba(var(--gold-rgb),.12)' : 'transparent', border: 'none', borderRadius: 6, color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1 }}>
               {s[1]}
             </button>
           );
@@ -322,44 +322,44 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
       {/* ── RULES ── */}
       {section === 'rules' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 1 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 1 }}>
             {activeCount}/{rules.length} rules active · hover for description
           </div>
           {rules.map(function(r) {
             return (
-              <div key={r.id} title={r.desc} style={{ background: r.enabled ? 'rgba(201,168,76,.04)' : 'rgba(26,21,16,.5)', border: '1px solid ' + (r.enabled ? 'rgba(201,168,76,.2)' : '#3D3020'), borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 7, background: r.enabled ? 'rgba(201,168,76,.1)' : 'rgba(26,21,16,.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0 }}>
+              <div key={r.id} title={r.desc} style={{ background: r.enabled ? 'rgba(var(--gold-rgb),.04)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (r.enabled ? 'rgba(var(--gold-rgb),.2)' : 'var(--dim)'), borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                <div style={{ width: 32, height: 32, borderRadius: 7, background: r.enabled ? 'rgba(var(--gold-rgb),.1)' : 'rgba(var(--surf-rgb),.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0 }}>
                   {r.icon}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: r.enabled ? '#F0E8D4' : '#8A7A62' }}>{r.label}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: r.enabled ? '#C9A84C' : '#3D3020', letterSpacing: 1 }}>{r.enabled ? 'ACTIVE' : 'DISABLED'}</div>
+                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: r.enabled ? 'var(--text)' : 'var(--muted)' }}>{r.label}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: r.enabled ? 'var(--gold)' : 'var(--dim)', letterSpacing: 1 }}>{r.enabled ? 'ACTIVE' : 'DISABLED'}</div>
                   {r.desc && <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 10, color: '#5A4A32', marginTop: 2, lineHeight: 1.3 }}>{r.desc}</div>}
                 </div>
                 <div
                   onClick={function() { toggleRule(r.id); }}
-                  style={{ width: 36, height: 20, borderRadius: 999, background: r.enabled ? 'rgba(201,168,76,.7)' : '#3D3020', position: 'relative', cursor: 'pointer', transition: 'background .2s', flexShrink: 0, marginTop: 2 }}>
-                  <div style={{ position: 'absolute', top: 3, left: r.enabled ? 18 : 3, width: 14, height: 14, borderRadius: '50%', background: r.enabled ? '#07050A' : '#8A7A62', transition: 'left .18s' }} />
+                  style={{ width: 36, height: 20, borderRadius: 999, background: r.enabled ? 'rgba(var(--gold-rgb),.7)' : 'var(--dim)', position: 'relative', cursor: 'pointer', transition: 'background .2s', flexShrink: 0, marginTop: 2 }}>
+                  <div style={{ position: 'absolute', top: 3, left: r.enabled ? 18 : 3, width: 14, height: 14, borderRadius: '50%', background: r.enabled ? 'var(--bg)' : 'var(--muted)', transition: 'left .18s' }} />
                 </div>
               </div>
             );
           })}
 
           {/* Manual message sender */}
-          <div style={{ background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '10px 12px', marginTop: 4 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginBottom: 7, letterSpacing: 2 }}>MANUAL BOT MESSAGE</div>
+          <div style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px', marginTop: 4 }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 7, letterSpacing: 2 }}>MANUAL BOT MESSAGE</div>
             <div style={{ display: 'flex', gap: 6 }}>
               <input
                 value={manualMsg}
                 onChange={function(e) { setManualMsg(e.target.value); }}
                 onKeyDown={function(e) { if (e.key === 'Enter') sendManual(); }}
                 placeholder="Broadcast a bot message to chat..."
-                style={{ flex: 1, background: '#07050A', border: '1px solid #3D3020', borderRadius: 7, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12 }}
+                style={{ flex: 1, background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 7, padding: '7px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12 }}
               />
               <button
                 onClick={sendManual}
                 disabled={sending || !manualMsg.trim()}
-                style={{ background: 'rgba(201,168,76,.15)', border: '1px solid rgba(201,168,76,.35)', borderRadius: 7, padding: '7px 14px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: sending || !manualMsg.trim() ? 'not-allowed' : 'pointer', opacity: sending || !manualMsg.trim() ? 0.5 : 1, letterSpacing: 1 }}>
+                style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 7, padding: '7px 14px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: sending || !manualMsg.trim() ? 'not-allowed' : 'pointer', opacity: sending || !manualMsg.trim() ? 0.5 : 1, letterSpacing: 1 }}>
                 SEND
               </button>
             </div>
@@ -370,15 +370,15 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
       {/* ── TRIGGERS ── */}
       {section === 'triggers' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 1 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 1 }}>
             Chat keyword → auto-response pairs. Prefix with ! (e.g. !hype)
           </div>
 
           {triggers.map(function(t) {
             return (
-              <div key={t.id} style={{ background: 'rgba(26,21,16,.7)', border: '1px solid #3D3020', borderRadius: 10, padding: '10px 12px' }}>
+              <div key={t.id} style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
-                  <div style={{ background: 'rgba(200,255,0,.08)', border: '1px solid rgba(200,255,0,.2)', borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C', flexShrink: 0 }}>{t.keyword}</div>
+                  <div style={{ background: 'rgba(200,255,0,.08)', border: '1px solid rgba(200,255,0,.2)', borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold)', flexShrink: 0 }}>{t.keyword}</div>
                   <div style={{ flex: 1 }} />
                   <button
                     onClick={function() { removeTrigger(t.id); }}
@@ -386,37 +386,37 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
                     ✕ REMOVE
                   </button>
                 </div>
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: '#8A7A62', lineHeight: 1.35, wordBreak: 'break-word' }}>{t.response}</div>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)', lineHeight: 1.35, wordBreak: 'break-word' }}>{t.response}</div>
               </div>
             );
           })}
 
           {triggers.length === 0 && (
-            <div style={{ textAlign: 'center', padding: 20, fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#3D3020' }}>No triggers yet — add one below</div>
+            <div style={{ textAlign: 'center', padding: 20, fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)' }}>No triggers yet — add one below</div>
           )}
 
           <div style={{ display: 'flex', gap: 5 }}>
             <button
               onClick={function() { setShowAddTrig(function(v) { return !v; }); setShowTplPicker(false); }}
-              style={{ flex: 2, padding: '9px', background: showAddTrig ? 'rgba(200,255,0,.1)' : 'rgba(26,21,16,.7)', border: '1px dashed ' + (showAddTrig ? 'rgba(200,255,0,.4)' : 'rgba(200,255,0,.2)'), borderRadius: 8, color: showAddTrig ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+              style={{ flex: 2, padding: '9px', background: showAddTrig ? 'rgba(200,255,0,.1)' : 'rgba(var(--surf-rgb),.7)', border: '1px dashed ' + (showAddTrig ? 'rgba(200,255,0,.4)' : 'rgba(200,255,0,.2)'), borderRadius: 8, color: showAddTrig ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
               {showAddTrig ? '✕ CANCEL' : '+ ADD TRIGGER'}
             </button>
             <button
               onClick={function() { setShowTplPicker(function(v) { return !v; }); setShowAddTrig(false); }}
-              style={{ flex: 1, padding: '9px', background: showTplPicker ? 'rgba(201,168,76,.12)' : 'rgba(26,21,16,.7)', border: '1px dashed rgba(201,168,76,.3)', borderRadius: 8, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+              style={{ flex: 1, padding: '9px', background: showTplPicker ? 'rgba(var(--gold-rgb),.12)' : 'rgba(var(--surf-rgb),.7)', border: '1px dashed rgba(var(--gold-rgb),.3)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
               📋 TEMPLATES
             </button>
           </div>
 
           {showTplPicker && (
-            <div style={{ background: 'rgba(201,168,76,.04)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2, marginBottom: 2 }}>TRIGGER TEMPLATES — click to add</div>
+            <div style={{ background: 'rgba(var(--gold-rgb),.04)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 2 }}>TRIGGER TEMPLATES — click to add</div>
               {TRIGGER_TEMPLATES.map(function(tpl) {
                 var alreadyAdded = triggers.some(function(t) { return t.keyword === tpl.keyword; });
                 return (
                   <div key={tpl.keyword} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div style={{ background: 'rgba(200,255,0,.08)', border: '1px solid rgba(200,255,0,.2)', borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C', flexShrink: 0 }}>{tpl.keyword}</div>
-                    <div style={{ flex: 1, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 10, color: '#8A7A62', lineHeight: 1.3 }}>{tpl.response}</div>
+                    <div style={{ background: 'rgba(200,255,0,.08)', border: '1px solid rgba(200,255,0,.2)', borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold)', flexShrink: 0 }}>{tpl.keyword}</div>
+                    <div style={{ flex: 1, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 10, color: 'var(--muted)', lineHeight: 1.3 }}>{tpl.response}</div>
                     <button
                       onClick={function() {
                         if (alreadyAdded) return;
@@ -426,7 +426,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
                         if (addToast) addToast('Added: ' + tpl.keyword, 'success');
                       }}
                       disabled={alreadyAdded}
-                      style={{ background: alreadyAdded ? 'rgba(26,21,16,.8)' : 'rgba(201,168,76,.12)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 5, padding: '3px 9px', color: alreadyAdded ? '#3D3020' : '#C9A84C', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: alreadyAdded ? 'not-allowed' : 'pointer' }}>
+                      style={{ background: alreadyAdded ? 'rgba(var(--surf-rgb),.8)' : 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 5, padding: '3px 9px', color: alreadyAdded ? 'var(--dim)' : 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: alreadyAdded ? 'not-allowed' : 'pointer' }}>
                       {alreadyAdded ? '✓' : '+ ADD'}
                     </button>
                   </div>
@@ -437,31 +437,31 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
 
           {showAddTrig && (
             <div style={{ background: 'rgba(200,255,0,.04)', border: '1px solid rgba(200,255,0,.15)', borderRadius: 10, padding: '12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: '#C9A84C', letterSpacing: 2, marginBottom: 2 }}>NEW KEYWORD TRIGGER</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 2 }}>NEW KEYWORD TRIGGER</div>
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginBottom: 3 }}>KEYWORD (starts with !)</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 3 }}>KEYWORD (starts with !)</div>
                 <input
                   value={newKw}
                   onChange={function(e) { setNewKw(e.target.value); }}
                   onKeyDown={function(e) { if (e.key === 'Enter') document.getElementById('sw-new-resp').focus(); }}
                   placeholder="!command"
-                  style={{ width: '100%', background: '#07050A', border: '1px solid #3D3020', borderRadius: 6, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
+                  style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
                 />
               </div>
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', marginBottom: 3 }}>RESPONSE</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 3 }}>RESPONSE</div>
                 <textarea
                   id="sw-new-resp"
                   value={newResp}
                   onChange={function(e) { setNewResp(e.target.value); }}
                   placeholder="Bot response text..."
                   rows={2}
-                  style={{ width: '100%', background: '#07050A', border: '1px solid #3D3020', borderRadius: 6, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, resize: 'vertical' }}
+                  style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, resize: 'vertical' }}
                 />
               </div>
               <button
                 onClick={addTrigger}
-                style={{ padding: '8px', background: 'rgba(200,255,0,.12)', border: '1px solid rgba(200,255,0,.3)', borderRadius: 7, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+                style={{ padding: '8px', background: 'rgba(200,255,0,.12)', border: '1px solid rgba(200,255,0,.3)', borderRadius: 7, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
                 ✓ SAVE TRIGGER
               </button>
             </div>
@@ -475,18 +475,18 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
 
           {/* Active poll display */}
           {activePoll && !pollEnded && (
-            <div style={{ background: 'rgba(201,168,76,.06)', border: '2px solid rgba(201,168,76,.35)', borderRadius: 12, padding: '12px 14px' }}>
+            <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '2px solid rgba(var(--gold-rgb),.35)', borderRadius: 12, padding: '12px 14px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 6px #FF1A3C' }} />
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2 }}>LIVE POLL</span>
+                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>LIVE POLL</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: pollTimer <= 10 ? '#FF1A3C' : '#C9A84C', lineHeight: 1 }}>{pollTimer}s</span>
+                  <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: pollTimer <= 10 ? '#FF1A3C' : 'var(--gold)', lineHeight: 1 }}>{pollTimer}s</span>
                   <button onClick={endPoll} style={{ background: 'rgba(255,26,60,.1)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 5, padding: '3px 9px', color: '#FF6B81', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>END</button>
                 </div>
               </div>
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: '#F0E8D4', marginBottom: 10, lineHeight: 1.3 }}>{activePoll.question}</div>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: 'var(--text)', marginBottom: 10, lineHeight: 1.3 }}>{activePoll.question}</div>
               {(function() {
                 var total = Object.values(pollVotes).reduce(function(s, v) { return s + v; }, 0);
                 return activePoll.options.map(function(opt, i) {
@@ -495,17 +495,17 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
                   return (
                     <div key={i} style={{ marginBottom: 6 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
-                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: '#F0E8D4' }}>{opt}</span>
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C' }}>{pct}% · {votes}</span>
+                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--text)' }}>{opt}</span>
+                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)' }}>{pct}% · {votes}</span>
                       </div>
-                      <div style={{ height: 8, borderRadius: 4, background: '#1A1510', overflow: 'hidden' }}>
-                        <div style={{ height: '100%', width: pct + '%', background: 'linear-gradient(90deg,#800020,#C9A84C)', borderRadius: 4, transition: 'width .4s ease' }} />
+                      <div style={{ height: 8, borderRadius: 4, background: 'var(--surf)', overflow: 'hidden' }}>
+                        <div style={{ height: '100%', width: pct + '%', background: 'linear-gradient(90deg,#800020,var(--gold))', borderRadius: 4, transition: 'width .4s ease' }} />
                       </div>
                     </div>
                   );
                 });
               })()}
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', marginTop: 6 }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 6 }}>
                 {Object.values(pollVotes).reduce(function(s, v) { return s + v; }, 0)} total votes
               </div>
             </div>
@@ -513,9 +513,9 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
 
           {/* Poll results after ended */}
           {activePoll && pollEnded && (
-            <div style={{ background: 'rgba(201,168,76,.05)', border: '1px solid rgba(201,168,76,.25)', borderRadius: 12, padding: '12px 14px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#C9A84C', letterSpacing: 2, marginBottom: 8 }}>POLL RESULTS</div>
-              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: '#F0E8D4', marginBottom: 10 }}>{activePoll.question}</div>
+            <div style={{ background: 'rgba(var(--gold-rgb),.05)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 12, padding: '12px 14px' }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>POLL RESULTS</div>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--text)', marginBottom: 10 }}>{activePoll.question}</div>
               {(function() {
                 var total = Object.values(pollVotes).reduce(function(s, v) { return s + v; }, 0);
                 var maxVotes = Math.max.apply(null, Object.values(pollVotes).concat([0]));
@@ -526,18 +526,18 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
                   return (
                     <div key={i} style={{ marginBottom: 6 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3, alignItems: 'center' }}>
-                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: isWinner ? '#C9A84C' : '#A89CC8', fontWeight: isWinner ? 700 : 400 }}>{isWinner ? '🏆 ' : ''}{opt}</span>
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: isWinner ? '#C9A84C' : '#8A7A62' }}>{pct}%</span>
+                        <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: isWinner ? 'var(--gold)' : 'var(--muted)', fontWeight: isWinner ? 700 : 400 }}>{isWinner ? '🏆 ' : ''}{opt}</span>
+                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: isWinner ? 'var(--gold)' : 'var(--muted)' }}>{pct}%</span>
                       </div>
-                      <div style={{ height: 7, borderRadius: 4, background: '#1A1510', overflow: 'hidden' }}>
-                        <div style={{ height: '100%', width: pct + '%', background: isWinner ? 'linear-gradient(90deg,#C9A84C,#C9A84C)' : 'rgba(201,168,76,.35)', borderRadius: 4 }} />
+                      <div style={{ height: 7, borderRadius: 4, background: 'var(--surf)', overflow: 'hidden' }}>
+                        <div style={{ height: '100%', width: pct + '%', background: isWinner ? 'linear-gradient(90deg,var(--gold),var(--gold))' : 'rgba(var(--gold-rgb),.35)', borderRadius: 4 }} />
                       </div>
                     </div>
                   );
                 });
               })()}
               <button onClick={function() { setActivePoll(null); setPollEnded(false); setPollQuestion(''); setPollOptions(['', '']); }}
-                style={{ marginTop: 8, background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 6, padding: '5px 12px', color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
+                style={{ marginTop: 8, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 12px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
                 + NEW POLL
               </button>
             </div>
@@ -545,27 +545,27 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
 
           {/* Poll creator */}
           {!activePoll && (
-            <div style={{ background: 'rgba(26,21,16,.8)', border: '1px solid #3D3020', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2 }}>CREATE POLL</div>
+            <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>CREATE POLL</div>
               <input
                 value={pollQuestion}
                 onChange={function(e) { setPollQuestion(e.target.value); }}
                 placeholder="Poll question..."
-                style={{ background: '#07050A', border: '1px solid #3D3020', borderRadius: 7, padding: '8px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13 }}
+                style={{ background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 7, padding: '8px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13 }}
               />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {pollOptions.map(function(opt, i) {
                   return (
                     <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                      <div style={{ width: 20, height: 20, borderRadius: 4, background: 'rgba(201,168,76,.1)', border: '1px solid rgba(201,168,76,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C', flexShrink: 0 }}>{i + 1}</div>
+                      <div style={{ width: 20, height: 20, borderRadius: 4, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold)', flexShrink: 0 }}>{i + 1}</div>
                       <input
                         value={opt}
                         onChange={function(e) { updateOption(i, e.target.value); }}
                         placeholder={'Option ' + (i + 1) + '...'}
-                        style={{ flex: 1, background: '#07050A', border: '1px solid #3D3020', borderRadius: 6, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12 }}
+                        style={{ flex: 1, background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12 }}
                       />
                       {pollOptions.length > 2 && (
-                        <button onClick={function() { removeOption(i); }} style={{ background: 'none', border: 'none', color: '#8A7A62', fontSize: 14, cursor: 'pointer', padding: '0 4px' }}>✕</button>
+                        <button onClick={function() { removeOption(i); }} style={{ background: 'none', border: 'none', color: 'var(--muted)', fontSize: 14, cursor: 'pointer', padding: '0 4px' }}>✕</button>
                       )}
                     </div>
                   );
@@ -573,12 +573,12 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
               </div>
               {/* Duration selector */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 1, flexShrink: 0 }}>DURATION</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 1, flexShrink: 0 }}>DURATION</div>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {[30, 60, 90, 120, 300].map(function(dur) {
                     return (
                       <button key={dur} onClick={function() { setPollDuration(dur); }}
-                        style={{ padding: '3px 7px', background: pollDuration === dur ? 'rgba(201,168,76,.2)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (pollDuration === dur ? 'rgba(201,168,76,.5)' : '#3D3020'), borderRadius: 5, color: pollDuration === dur ? '#C9A84C' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
+                        style={{ padding: '3px 7px', background: pollDuration === dur ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (pollDuration === dur ? 'rgba(var(--gold-rgb),.5)' : 'var(--dim)'), borderRadius: 5, color: pollDuration === dur ? 'var(--gold)' : 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
                         {dur < 60 ? dur + 's' : (dur / 60) + 'm'}
                       </button>
                     );
@@ -587,11 +587,11 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={addOption} disabled={pollOptions.length >= 4}
-                  style={{ flex: 1, padding: '7px', background: 'rgba(26,21,16,.8)', border: '1px dashed #3D3020', borderRadius: 7, color: '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: pollOptions.length >= 4 ? 'not-allowed' : 'pointer', opacity: pollOptions.length >= 4 ? 0.4 : 1 }}>
+                  style={{ flex: 1, padding: '7px', background: 'rgba(var(--surf-rgb),.8)', border: '1px dashed var(--dim)', borderRadius: 7, color: 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: pollOptions.length >= 4 ? 'not-allowed' : 'pointer', opacity: pollOptions.length >= 4 ? 0.4 : 1 }}>
                   + OPTION
                 </button>
                 <button onClick={launchPoll}
-                  style={{ flex: 2, padding: '7px', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 7, color: '#C9A84C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
+                  style={{ flex: 2, padding: '7px', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 7, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
                   📊 LAUNCH ({pollDuration < 60 ? pollDuration + 's' : (pollDuration / 60) + 'm'})
                 </button>
               </div>
@@ -601,24 +601,24 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
           {/* Past polls */}
           {pastPolls.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2 }}>PAST POLLS</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>PAST POLLS</div>
               {pastPolls.slice(0, 3).map(function(p, pi) {
                 var total = Object.values(p.votes).reduce(function(s, v) { return s + v; }, 0);
                 var maxVotes = Math.max.apply(null, Object.values(p.votes).concat([0]));
                 return (
-                  <div key={p.id || ('poll_' + pi)} style={{ background: 'rgba(26,21,16,.6)', border: '1px solid #3D3020', borderRadius: 9, padding: '9px 12px' }}>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: '#A89CC8', marginBottom: 6 }}>{p.question}</div>
+                  <div key={p.id || ('poll_' + pi)} style={{ background: 'rgba(var(--surf-rgb),.6)', border: '1px solid var(--dim)', borderRadius: 9, padding: '9px 12px' }}>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--muted)', marginBottom: 6 }}>{p.question}</div>
                     {p.options.map(function(opt, oi) {
                       var v = p.votes[oi] || 0;
                       var pct = total > 0 ? Math.floor((v / total) * 100) : 0;
                       var isW = v === maxVotes && v > 0;
                       return (
                         <div key={oi} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
-                          <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 10, color: isW ? '#C9A84C' : '#8A7A62', minWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{isW ? '🏆 ' : ''}{opt}</span>
-                          <div style={{ flex: 1, height: 4, borderRadius: 2, background: '#1A1510', overflow: 'hidden' }}>
-                            <div style={{ height: '100%', width: pct + '%', background: isW ? '#C9A84C' : '#3D3020', borderRadius: 2 }} />
+                          <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 10, color: isW ? 'var(--gold)' : 'var(--muted)', minWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{isW ? '🏆 ' : ''}{opt}</span>
+                          <div style={{ flex: 1, height: 4, borderRadius: 2, background: 'var(--surf)', overflow: 'hidden' }}>
+                            <div style={{ height: '100%', width: pct + '%', background: isW ? 'var(--gold)' : 'var(--dim)', borderRadius: 2 }} />
                           </div>
-                          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#8A7A62', minWidth: 26, textAlign: 'right' }}>{pct}%</span>
+                          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', minWidth: 26, textAlign: 'right' }}>{pct}%</span>
                         </div>
                       );
                     })}
@@ -633,26 +633,26 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
       {/* ── COMMANDS ── */}
       {section === 'cmds' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>
             BUILT-IN CHAT COMMANDS — type these in chat
           </div>
 
           {BUILT_IN_COMMANDS.map(function(c) {
             return (
-              <div key={c.cmd} style={{ background: 'rgba(26,21,16,.7)', border: '1px solid #3D3020', borderRadius: 10, padding: '10px 12px', display: 'flex', gap: 10, alignItems: 'center' }}>
+              <div key={c.cmd} style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px', display: 'flex', gap: 10, alignItems: 'center' }}>
                 <div style={{ width: 32, height: 32, borderRadius: 7, background: 'rgba(200,255,0,.06)', border: '1px solid rgba(200,255,0,.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0 }}>{c.icon}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ background: 'rgba(200,255,0,.08)', border: '1px solid rgba(200,255,0,.2)', borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#C9A84C', display: 'inline-block', marginBottom: 4 }}>{c.cmd}</div>
-                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: '#8A7A62', lineHeight: 1.35 }}>{c.desc}</div>
+                  <div style={{ background: 'rgba(200,255,0,.08)', border: '1px solid rgba(200,255,0,.2)', borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold)', display: 'inline-block', marginBottom: 4 }}>{c.cmd}</div>
+                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)', lineHeight: 1.35 }}>{c.desc}</div>
                 </div>
               </div>
             );
           })}
 
           <div style={{ background: 'rgba(128,0,32,.06)', border: '1px solid rgba(128,0,32,.2)', borderRadius: 10, padding: '10px 12px', marginTop: 4 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2, marginBottom: 5 }}>CUSTOM TRIGGERS</div>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: '#8A7A62', lineHeight: 1.5 }}>
-              Add your own keyword → response pairs in the <span style={{ color: '#C9A84C' }}>⚡ TRIGGERS</span> tab. Custom triggers are managed in SwanyBot and fire alongside these built-ins.
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 5 }}>CUSTOM TRIGGERS</div>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)', lineHeight: 1.5 }}>
+              Add your own keyword → response pairs in the <span style={{ color: 'var(--gold-ink)' }}>⚡ TRIGGERS</span> tab. Custom triggers are managed in SwanyBot and fire alongside these built-ins.
             </div>
           </div>
         </div>
@@ -661,7 +661,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
       {/* ── SCHEDULED ── */}
       {section === 'sched' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>
             SCHEDULED BOT MESSAGES — fire a message after a delay
           </div>
 
@@ -671,11 +671,11 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
               {scheduledMsgs.map(function(s) {
                 var minsLeft = Math.max(0, Math.ceil((s.fireAt - Date.now()) / 60000));
                 return (
-                  <div key={s.id} style={{ background: s.fired ? 'rgba(26,21,16,.4)' : 'rgba(201,168,76,.04)', border: '1px solid ' + (s.fired ? '#3D3020' : 'rgba(201,168,76,.2)'), borderRadius: 9, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div key={s.id} style={{ background: s.fired ? 'rgba(var(--surf-rgb),.4)' : 'rgba(var(--gold-rgb),.04)', border: '1px solid ' + (s.fired ? 'var(--dim)' : 'rgba(var(--gold-rgb),.2)'), borderRadius: 9, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ fontSize: 14, flexShrink: 0 }}>{s.fired ? '✅' : '⏰'}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: s.fired ? '#8A7A62' : '#F0E8D4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.msg}</div>
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: s.fired ? '#3D3020' : '#C9A84C', letterSpacing: 1 }}>{s.fired ? 'FIRED' : minsLeft + ' min remaining'}</div>
+                      <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: s.fired ? 'var(--muted)' : 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.msg}</div>
+                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: s.fired ? 'var(--dim)' : 'var(--gold)', letterSpacing: 1 }}>{s.fired ? 'FIRED' : minsLeft + ' min remaining'}</div>
                     </div>
                     {!s.fired && (
                       <button onClick={function() { cancelScheduled(s.id); }} style={{ background: 'rgba(255,26,60,.08)', border: '1px solid rgba(255,26,60,.2)', borderRadius: 5, padding: '3px 7px', color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>✕</button>
@@ -687,31 +687,31 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
           )}
 
           {scheduledMsgs.length === 0 && !showSchedForm && (
-            <div style={{ textAlign: 'center', padding: 20, fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#3D3020' }}>No scheduled messages — add one below</div>
+            <div style={{ textAlign: 'center', padding: 20, fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)' }}>No scheduled messages — add one below</div>
           )}
 
           <button onClick={function() { setShowSchedForm(function(v) { return !v; }); }}
-            style={{ padding: '9px', background: showSchedForm ? 'rgba(200,255,0,.1)' : 'rgba(26,21,16,.7)', border: '1px dashed rgba(200,255,0,.2)', borderRadius: 8, color: showSchedForm ? '#C9A84C' : '#8A7A62', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+            style={{ padding: '9px', background: showSchedForm ? 'rgba(200,255,0,.1)' : 'rgba(var(--surf-rgb),.7)', border: '1px dashed rgba(200,255,0,.2)', borderRadius: 8, color: showSchedForm ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
             {showSchedForm ? '✕ CANCEL' : '+ SCHEDULE MESSAGE'}
           </button>
 
           {showSchedForm && (
-            <div style={{ background: 'rgba(201,168,76,.04)', border: '1px solid rgba(201,168,76,.2)', borderRadius: 10, padding: '12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: '#C9A84C', letterSpacing: 2 }}>NEW SCHEDULED MESSAGE</div>
+            <div style={{ background: 'rgba(var(--gold-rgb),.04)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 2 }}>NEW SCHEDULED MESSAGE</div>
               <textarea
                 value={schedMsg}
                 onChange={function(e) { setSchedMsg(e.target.value); }}
                 placeholder="Message to send later..."
                 rows={2}
-                style={{ width: '100%', background: '#07050A', border: '1px solid #3D3020', borderRadius: 6, padding: '7px 10px', color: '#F0E8D4', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, resize: 'vertical', boxSizing: 'border-box' }}
+                style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, resize: 'vertical', boxSizing: 'border-box' }}
               />
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', flexShrink: 0 }}>DELAY</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', flexShrink: 0 }}>DELAY</div>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {[1, 2, 5, 10, 15, 30].map(function(m) {
                     return (
                       <button key={m} onClick={function() { setSchedDelay(m); }}
-                        style={{ padding: '3px 7px', background: schedDelay === m ? 'rgba(201,168,76,.2)' : 'rgba(26,21,16,.8)', border: '1px solid ' + (schedDelay === m ? 'rgba(201,168,76,.5)' : '#3D3020'), borderRadius: 5, color: schedDelay === m ? '#C9A84C' : '#8A7A62', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
+                        style={{ padding: '3px 7px', background: schedDelay === m ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (schedDelay === m ? 'rgba(var(--gold-rgb),.5)' : 'var(--dim)'), borderRadius: 5, color: schedDelay === m ? 'var(--gold)' : 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
                         {m}m
                       </button>
                     );
@@ -719,7 +719,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
                 </div>
               </div>
               <button onClick={scheduleMessage} disabled={!schedMsg.trim()}
-                style={{ padding: '8px', background: schedMsg.trim() ? 'rgba(201,168,76,.15)' : 'rgba(26,21,16,.8)', border: '1px solid rgba(201,168,76,.3)', borderRadius: 7, color: schedMsg.trim() ? '#C9A84C' : '#3D3020', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: schedMsg.trim() ? 'pointer' : 'not-allowed', letterSpacing: 1 }}>
+                style={{ padding: '8px', background: schedMsg.trim() ? 'rgba(var(--gold-rgb),.15)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 7, color: schedMsg.trim() ? 'var(--gold)' : 'var(--dim)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: schedMsg.trim() ? 'pointer' : 'not-allowed', letterSpacing: 1 }}>
                 ⏰ SCHEDULE IN {schedDelay}m
               </button>
             </div>
@@ -731,25 +731,25 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
       {section === 'log' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2 }}>EVENT LOG</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>EVENT LOG</div>
             {isLive && botLogs.length === 0 && (
-              <div style={{ background: 'rgba(200,255,0,.08)', border: '1px solid rgba(200,255,0,.2)', borderRadius: 999, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', letterSpacing: 1 }}>● SIM</div>
+              <div style={{ background: 'rgba(200,255,0,.08)', border: '1px solid rgba(200,255,0,.2)', borderRadius: 999, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold)', letterSpacing: 1 }}>● SIM</div>
             )}
           </div>
-          <div style={{ background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '8px', height: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <div style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '8px', height: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
             {botLogs.length === 0 && (
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#3D3020' }}>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)' }}>
                 Waiting for events...
               </div>
             )}
             {displayLogs.map(function(log, li) {
               return (
-                <div key={log.id || (log.ts + ':' + li)} style={{ display: 'flex', gap: 6, alignItems: 'flex-start', padding: '5px 7px', background: 'rgba(26,21,16,.5)', borderRadius: 6, borderLeft: '2px solid rgba(201,168,76,.25)' }}>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#3D3020', flexShrink: 0, marginTop: 2 }}>{formatTime(log.ts)}</span>
+                <div key={log.id || (log.ts + ':' + li)} style={{ display: 'flex', gap: 6, alignItems: 'flex-start', padding: '5px 7px', background: 'rgba(var(--surf-rgb),.5)', borderRadius: 6, borderLeft: '2px solid rgba(var(--gold-rgb),.25)' }}>
+                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--dim)', flexShrink: 0, marginTop: 2 }}>{formatTime(log.ts)}</span>
                   <span style={{ fontSize: 13, flexShrink: 0, lineHeight: 1.1 }}>{getLogIcon(log.event)}</span>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C9A84C', textTransform: 'uppercase', letterSpacing: 1 }}>{log.event || 'event'}</div>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: '#8A7A62', wordBreak: 'break-word' }}>{log.message || ''}</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', textTransform: 'uppercase', letterSpacing: 1 }}>{log.event || 'event'}</div>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)', wordBreak: 'break-word' }}>{log.message || ''}</div>
                   </div>
                 </div>
               );
@@ -758,8 +758,8 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
           </div>
 
           {/* Aura AI stat strip */}
-          <div style={{ background: 'rgba(14,12,9,.8)', border: '1px solid #3D3020', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#8A7A62', letterSpacing: 2, marginBottom: 8 }}>SWANYBOT AI STATUS</div>
+          <div style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>SWANYBOT AI STATUS</div>
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {[
                 ['MODEL',    'sonnet-4'],
@@ -770,9 +770,9 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
                 ['EVENTS',   String(botLogs.length)],
               ].map(function(item) {
                 return (
-                  <div key={item[0]} style={{ flex: '1 1 60px', background: 'rgba(26,21,16,.7)', border: '1px solid #3D3020', borderRadius: 7, padding: '5px 6px', textAlign: 'center' }}>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#8A7A62', letterSpacing: 1, marginBottom: 1 }}>{item[0]}</div>
-                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: '#C9A84C' }}>{item[1]}</div>
+                  <div key={item[0]} style={{ flex: '1 1 60px', background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 7, padding: '5px 6px', textAlign: 'center' }}>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--muted)', letterSpacing: 1, marginBottom: 1 }}>{item[0]}</div>
+                    <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: 'var(--gold-ink)' }}>{item[1]}</div>
                   </div>
                 );
               })}

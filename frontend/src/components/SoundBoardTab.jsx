@@ -1,24 +1,24 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { SOUNDS, playSound, playCustomSound } from '../utils/soundFx.js';
 
-var GOLD   = '#C9A84C';
+var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
 var AMBER  = '#D4854A';
 var RED    = '#FF1A3C';
-var TEXT   = '#F0E8D4';
-var MUTED  = '#8A7A62';
-var CARD   = '#241C12';
-var CARD2  = '#2E2318';
-var SURF   = '#1A1510';
-var BG     = '#0E0C09';
-var BORDER = 'rgba(201,168,76,.12)';
-var DIM    = '#3D3020';
+var TEXT   = 'var(--text)';
+var MUTED  = 'var(--muted)';
+var CARD   = 'var(--card)';
+var CARD2  = 'var(--card2)';
+var SURF   = 'var(--surf)';
+var BG     = 'var(--bg)';
+var BORDER = 'rgba(var(--gold-rgb),.12)';
+var DIM    = 'var(--dim)';
 
 var STYLE_TAG =
   '@keyframes sfxFlash {' +
-  '  0%   { transform: scale(1);    background: rgba(201,168,76,.2); }' +
-  '  30%  { transform: scale(1.08); background: rgba(201,168,76,.45); }' +
-  '  100% { transform: scale(1);    background: rgba(201,168,76,.1); }' +
+  '  0%   { transform: scale(1);    background: rgba(var(--gold-rgb),.2); }' +
+  '  30%  { transform: scale(1.08); background: rgba(var(--gold-rgb),.45); }' +
+  '  100% { transform: scale(1);    background: rgba(var(--gold-rgb),.1); }' +
   '}' +
   '@keyframes sfxPop {' +
   '  0%   { transform: translateY(0)  scale(1);    opacity: 1; }' +
@@ -112,7 +112,7 @@ export default function SoundBoardTab(props) {
           var active = filterCat === cat;
           return (
             <button key={cat} onClick={function() { setFilterCat(cat); }}
-              style={{ background: active ? 'rgba(201,168,76,.2)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (active ? GOLD : BORDER), borderRadius: 20, padding: '3px 10px', color: active ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', flexShrink: 0, letterSpacing: 1, textTransform: 'uppercase' }}>
+              style={{ background: active ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (active ? GOLD : BORDER), borderRadius: 20, padding: '3px 10px', color: active ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', flexShrink: 0, letterSpacing: 1, textTransform: 'uppercase' }}>
               {cat}
             </button>
           );
@@ -141,7 +141,7 @@ export default function SoundBoardTab(props) {
                   key={sfx.id}
                   onClick={function() { triggerFx(sfx); }}
                   style={{
-                    background: isActive ? 'rgba(201,168,76,.18)' : 'rgba(255,255,255,.04)',
+                    background: isActive ? 'rgba(var(--gold-rgb),.18)' : 'rgba(var(--ink-rgb),.04)',
                     border: '1px solid ' + (isActive ? GOLD : BORDER),
                     borderRadius: 12,
                     padding: '14px 8px',
@@ -180,7 +180,7 @@ export default function SoundBoardTab(props) {
               fontFamily: "'Barlow Condensed',sans-serif",
               fontWeight: 700,
               fontSize: 14,
-              color: GOLD,
+              color: 'var(--gold-ink)',
               animation: 'sfxPop .9s ease forwards',
               pointerEvents: 'none',
               textShadow: '0 1px 6px rgba(0,0,0,.8)',

@@ -4,9 +4,9 @@ import AvatarPortrait from './AvatarPortrait.jsx';
 // Live room preview card for Discover: who is on stage, how many are here,
 // and a single clear way in. Data comes from GET /api/rooms/live.
 
-var GOLD = '#C9A84C';
-var INK  = '#F0E8D4';
-var MUTED = '#8A7A62';
+var GOLD = 'var(--gold)';
+var INK  = 'var(--text)';
+var MUTED = 'var(--muted)';
 
 var ROLE_LABEL = { host: 'Host', cohost: 'Co-host', 'co-host': 'Co-host', moderator: 'Mod', guest: 'Guest' };
 
@@ -34,8 +34,8 @@ function Chip(props) {
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 6,
       padding: '6px 12px', borderRadius: 999,
-      background: props.accent ? 'rgba(201,168,76,.14)' : 'rgba(255,255,255,.04)',
-      border: '1px solid ' + (props.accent ? 'rgba(201,168,76,.45)' : 'rgba(255,255,255,.09)'),
+      background: props.accent ? 'rgba(var(--gold-rgb),.14)' : 'rgba(var(--ink-rgb),.04)',
+      border: '1px solid ' + (props.accent ? 'rgba(var(--gold-rgb),.45)' : 'rgba(var(--ink-rgb),.09)'),
       color: props.accent ? GOLD : INK,
       fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, fontWeight: 600,
       whiteSpace: 'nowrap'
@@ -58,15 +58,15 @@ export default function LiveRoomCard(props) {
     <div
       data-testid="live-room-card"
       style={{
-        background: 'linear-gradient(180deg, rgba(26,21,16,.98), rgba(14,12,9,.98))',
-        border: '1px solid rgba(201,168,76,.18)',
+        background: 'linear-gradient(180deg, rgba(var(--surf-rgb),.98), rgba(var(--bg-rgb),.98))',
+        border: '1px solid rgba(var(--gold-rgb),.18)',
         borderRadius: 22,
         padding: 18,
         marginBottom: 14,
         boxShadow: '0 8px 28px rgba(0,0,0,.45)'
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 11, letterSpacing: .5 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 11, letterSpacing: .5 }}>
         <span aria-hidden="true">{reason.icon}</span>
         <span>{reason.text}</span>
       </div>
@@ -92,7 +92,7 @@ export default function LiveRoomCard(props) {
       </div>
 
       {stage.length > 0 && (
-        <div style={{ marginTop: 14, padding: '12px 14px 14px', borderRadius: 18, background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.06)' }}>
+        <div style={{ marginTop: 14, padding: '12px 14px 14px', borderRadius: 18, background: 'rgba(var(--ink-rgb),.03)', border: '1px solid rgba(var(--ink-rgb),.06)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <span style={{ color: INK, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 18, fontWeight: 600 }}>Stage</span>
             {speaker && (
@@ -114,7 +114,7 @@ export default function LiveRoomCard(props) {
               );
             })}
             {extra > 0 && (
-              <div style={{ alignSelf: 'flex-start', width: 42, height: 42, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(201,168,76,.12)', color: GOLD, fontFamily: "'DM Mono',monospace", fontSize: 12 }}>
+              <div style={{ alignSelf: 'flex-start', width: 42, height: 42, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(var(--gold-rgb),.12)', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 12 }}>
                 +{extra}
               </div>
             )}
@@ -126,7 +126,7 @@ export default function LiveRoomCard(props) {
         onClick={enter}
         style={{
           marginTop: 16, width: '100%', padding: '15px 18px', borderRadius: 999, border: 'none',
-          background: 'linear-gradient(90deg, #C9A84C, #E2C46E)', color: '#0E0C09', cursor: 'pointer',
+          background: 'linear-gradient(90deg, var(--gold), #E2C46E)', color: 'var(--on-gold)', cursor: 'pointer',
           fontFamily: "'Barlow Condensed',sans-serif", fontSize: 20, fontWeight: 700, letterSpacing: .3,
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10
         }}

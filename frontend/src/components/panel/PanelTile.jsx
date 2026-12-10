@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import panelService from '../../services/panelService';
 
-var GOLD = '#C9A84C';
-var CREAM = '#F0E8D4';
-var BG = '#0E0C09';
+var GOLD = 'var(--gold)';
+var CREAM = 'var(--text)';
+var BG = 'var(--bg)';
 var LIVE_RED = '#FF1A3C';
 
 export default function PanelTile({
@@ -545,7 +545,7 @@ export default function PanelTile({
           style={{
             background: localHandRaised ? GOLD : 'rgba(0,0,0,0.7)',
             border: 'none', borderRadius: 20, width: 32, height: 32,
-            color: localHandRaised ? '#111' : CREAM, fontSize: 14, cursor: 'pointer',
+            color: localHandRaised ? 'var(--bg)' : CREAM, fontSize: 14, cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}
           title={localHandRaised ? 'Lower hand' : 'Raise hand'}
@@ -558,7 +558,7 @@ export default function PanelTile({
             style={{
               background: screenSharing ? GOLD : 'rgba(0,0,0,0.7)',
               border: 'none', borderRadius: 20, width: 32, height: 32,
-              color: screenSharing ? '#111' : CREAM, fontSize: 14, cursor: 'pointer',
+              color: screenSharing ? 'var(--bg)' : CREAM, fontSize: 14, cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
             title={screenSharing ? 'Stop screen share' : 'Share screen'}
@@ -588,7 +588,7 @@ export default function PanelTile({
             onClick={onSpotlight}
             style={{
               background: isSpotlighted ? GOLD : 'rgba(0,0,0,0.75)', border: 'none', borderRadius: 4,
-              padding: '3px 6px', fontSize: 10, color: isSpotlighted ? '#111' : CREAM, cursor: 'pointer',
+              padding: '3px 6px', fontSize: 10, color: isSpotlighted ? 'var(--bg)' : CREAM, cursor: 'pointer',
             }}
             title={isSpotlighted ? 'Remove spotlight' : 'Spotlight this guest'}
           >
@@ -600,7 +600,7 @@ export default function PanelTile({
             onClick={onExpand}
             style={{
               background: is_expanded ? GOLD : 'rgba(0,0,0,0.75)', border: 'none', borderRadius: 4,
-              padding: '3px 6px', fontSize: 10, color: is_expanded ? '#111' : CREAM, cursor: 'pointer',
+              padding: '3px 6px', fontSize: 10, color: is_expanded ? 'var(--bg)' : CREAM, cursor: 'pointer',
             }}
             title={is_expanded ? 'Collapse tile' : 'Expand tile'}
           >
@@ -626,7 +626,7 @@ export default function PanelTile({
               background: isSwapSource ? GOLD : 'rgba(0,0,0,0.75)',
               border: isSwapSource ? ('1px solid ' + GOLD) : 'none',
               borderRadius: 4, padding: '3px 6px', fontSize: 10,
-              color: isSwapSource ? '#111' : CREAM, cursor: 'pointer',
+              color: isSwapSource ? 'var(--bg)' : CREAM, cursor: 'pointer',
             }}
             title={isSwapSource ? 'Cancel swap' : 'Swap slot position'}
           >
@@ -637,10 +637,10 @@ export default function PanelTile({
           <button
             onClick={onPromote}
             style={{
-              background: role === 'cohost' ? 'rgba(201,168,76,.8)' : 'rgba(0,0,0,0.75)',
+              background: role === 'cohost' ? 'rgba(var(--gold-rgb),.8)' : 'rgba(0,0,0,0.75)',
               border: 'none', borderRadius: 4,
               padding: '3px 6px', fontSize: 10,
-              color: role === 'cohost' ? '#0E0C09' : GOLD, cursor: 'pointer',
+              color: role === 'cohost' ? 'var(--bg)' : GOLD, cursor: 'pointer',
               fontFamily: '"DM Sans", sans-serif', fontWeight: 700,
             }}
             title={role === 'cohost' ? 'Demote to guest' : 'Promote to co-host'}
@@ -651,7 +651,7 @@ export default function PanelTile({
         <button
           onClick={onKick}
           style={{
-            background: LIVE_RED + 'cc', border: 'none', borderRadius: 4,
+            background: 'color-mix(in srgb,' + LIVE_RED + ' 80%,transparent)', border: 'none', borderRadius: 4,
             padding: '3px 6px', fontSize: 10, color: CREAM, cursor: 'pointer',
             fontFamily: '"DM Sans", sans-serif',
           }}
@@ -665,6 +665,7 @@ export default function PanelTile({
 
   return (
     <div
+      className="sw-stage"
       ref={tileRef}
       onClick={handleTileClick}
       onMouseEnter={function() { setShowControls(true); }}
@@ -708,7 +709,7 @@ export default function PanelTile({
                 alt={display_name}
                 style={{
                   width: 72, height: 72, borderRadius: '50%', objectFit: 'cover',
-                  border: effectiveSpeaking ? ('3px solid ' + GOLD) : '3px solid #2a2a2a',
+                  border: effectiveSpeaking ? ('3px solid ' + GOLD) : '3px solid var(--card2)',
                   animation: effectiveSpeaking ? 'speakRing 1.2s ease-in-out infinite' : 'none',
                   transition: 'border-color 0.2s',
                 }}
@@ -716,10 +717,10 @@ export default function PanelTile({
             ) : (
               <div style={{
                 width: 72, height: 72, borderRadius: '50%',
-                background: 'linear-gradient(135deg,#2a2a2a,#1a1a1a)',
+                background: 'linear-gradient(135deg,var(--card2),var(--surf))',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: CREAM, fontSize: 28, fontFamily: '"DM Sans", sans-serif',
-                border: effectiveSpeaking ? ('3px solid ' + GOLD) : '3px solid #2a2a2a',
+                border: effectiveSpeaking ? ('3px solid ' + GOLD) : '3px solid var(--card2)',
                 animation: effectiveSpeaking ? 'speakRing 1.2s ease-in-out infinite' : 'none',
                 transition: 'border-color 0.2s',
               }}>
@@ -780,7 +781,7 @@ export default function PanelTile({
               {connectTimeout ? (
                 <button
                   onClick={function(e) { e.stopPropagation(); setConnectTimeout(false); setVideoSubscribeKey(function(k) { return k + 1; }); }}
-                  style={{ background: 'rgba(201,168,76,.2)', border: '1px solid rgba(201,168,76,.4)', borderRadius: 6, padding: '4px 10px', color: GOLD, fontSize: 10, fontFamily: '"DM Sans", sans-serif', cursor: 'pointer' }}
+                  style={{ background: 'rgba(var(--gold-rgb),.2)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, padding: '4px 10px', color: 'var(--gold-ink)', fontSize: 10, fontFamily: '"DM Sans", sans-serif', cursor: 'pointer' }}
                 >
                   Tap to retry
                 </button>
@@ -793,7 +794,7 @@ export default function PanelTile({
           )}
           {/* Remote cam-off overlay: show when producer is paused by the remote panelist */}
           {!isLocal && remoteCamOff && camActive && (
-            <div style={{ position: 'absolute', inset: 0, background: 'rgba(14,12,9,.85)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, zIndex: 4 }}>
+            <div style={{ position: 'absolute', inset: 0, background: 'rgba(var(--bg-rgb),.85)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, zIndex: 4 }}>
               {avatar_url ? (
                 <img src={avatar_url} alt={display_name} style={{ width: 48, height: 48, borderRadius: '50%', opacity: 0.6 }} />
               ) : (
@@ -812,7 +813,7 @@ export default function PanelTile({
         <div style={{
           position: 'absolute', top: 6, left: '50%', transform: 'translateX(-50%)',
           background: 'rgba(0,0,0,0.8)', border: '1px solid ' + GOLD,
-          borderRadius: 999, padding: '2px 8px', fontSize: 9, color: GOLD,
+          borderRadius: 999, padding: '2px 8px', fontSize: 9, color: 'var(--gold-ink)',
           fontFamily: '"DM Sans", sans-serif', whiteSpace: 'nowrap', zIndex: 6,
         }}>
           SCREEN
@@ -842,7 +843,7 @@ export default function PanelTile({
           </span>
         )}
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{display_name}</span>
-        {isLocal && <span style={{ color: GOLD, fontSize: 10, flexShrink: 0 }}>You</span>}
+        {isLocal && <span style={{ color: 'var(--gold-ink)', fontSize: 10, flexShrink: 0 }}>You</span>}
         {role && role !== 'viewer' && (
           <span style={{
             fontSize: 9, textTransform: 'uppercase', fontFamily: '"DM Sans", sans-serif',

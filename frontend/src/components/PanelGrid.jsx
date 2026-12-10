@@ -74,7 +74,7 @@ export default function PanelGrid({
         height: '100%',
         padding: 4,
         boxSizing: 'border-box',
-        background: '#080B12',
+        background: 'var(--bg)',
         alignContent: 'start',
       }}
     >
@@ -90,10 +90,10 @@ export default function PanelGrid({
               position: 'relative',
               borderRadius: 8,
               overflow: 'hidden',
-              background: g ? '#0E0C09' : 'rgba(255,255,255,0.02)',
+              background: g ? 'var(--bg)' : 'rgba(var(--ink-rgb),0.02)',
               border: g
-                ? '1px solid rgba(201,168,76,0.12)'
-                : '1px dashed rgba(255,255,255,0.06)',
+                ? '1px solid rgba(var(--gold-rgb),0.12)'
+                : '1px dashed rgba(var(--ink-rgb),0.06)',
               minHeight: 0,
               aspectRatio: '1 / 1',
             }}
@@ -130,7 +130,7 @@ export default function PanelGrid({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'rgba(255,255,255,0.08)',
+                  color: 'rgba(var(--ink-rgb),0.08)',
                   fontSize: 18,
                   userSelect: 'none',
                 }}

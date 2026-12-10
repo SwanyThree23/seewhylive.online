@@ -131,14 +131,14 @@ export default function CreatorProfileTab(props) {
         onClick: function() { setActiveSection(val); },
         style: {
           flex: 1,
-          background: active ? 'rgba(201,168,76,.12)' : 'transparent',
-          border: '1px solid ' + (active ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.07)'),
+          background: active ? 'rgba(var(--gold-rgb),.12)' : 'transparent',
+          border: '1px solid ' + (active ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.07)'),
           borderRadius: 6,
           padding: '7px 0',
           fontFamily: "'Barlow Condensed',sans-serif",
           fontWeight: 700,
           fontSize: 12,
-          color: active ? '#C9A84C' : '#8A7A62',
+          color: active ? 'var(--gold)' : 'var(--muted)',
           cursor: 'pointer',
           letterSpacing: 1,
         }
@@ -152,8 +152,8 @@ export default function CreatorProfileTab(props) {
       'div',
       {
         style: {
-          background: 'rgba(14,12,9,.95)',
-          border: '1px solid rgba(255,255,255,.07)',
+          background: 'rgba(var(--bg-rgb),.95)',
+          border: '1px solid rgba(var(--ink-rgb),.07)',
           borderRadius: 10,
           padding: '14px 14px',
           marginTop: 10,
@@ -174,7 +174,7 @@ export default function CreatorProfileTab(props) {
             style: {
               flex: 1,
               textAlign: 'center',
-              borderRight: '1px solid rgba(255,255,255,.07)',
+              borderRight: '1px solid rgba(var(--ink-rgb),.07)',
               paddingRight: 10,
             }
           },
@@ -184,7 +184,7 @@ export default function CreatorProfileTab(props) {
               style: {
                 fontFamily: "'Bebas Neue',sans-serif",
                 fontSize: 22,
-                color: '#C9A84C',
+                color: 'var(--gold-ink)',
               }
             },
             formatFollowersLarge(profile.followerCount)
@@ -195,7 +195,7 @@ export default function CreatorProfileTab(props) {
               style: {
                 fontFamily: "'DM Mono',monospace",
                 fontSize: 9,
-                color: '#8A7A62',
+                color: 'var(--muted)',
                 letterSpacing: 1,
               }
             },
@@ -208,7 +208,7 @@ export default function CreatorProfileTab(props) {
             style: {
               flex: 1,
               textAlign: 'center',
-              borderRight: '1px solid rgba(255,255,255,.07)',
+              borderRight: '1px solid rgba(var(--ink-rgb),.07)',
               padding: '0 10px',
             }
           },
@@ -218,7 +218,7 @@ export default function CreatorProfileTab(props) {
               style: {
                 fontFamily: "'Bebas Neue',sans-serif",
                 fontSize: 22,
-                color: '#C9A84C',
+                color: 'var(--gold-ink)',
               }
             },
             '' + profile.recentStreams.length
@@ -229,7 +229,7 @@ export default function CreatorProfileTab(props) {
               style: {
                 fontFamily: "'DM Mono',monospace",
                 fontSize: 9,
-                color: '#8A7A62',
+                color: 'var(--muted)',
                 letterSpacing: 1,
               }
             },
@@ -251,7 +251,7 @@ export default function CreatorProfileTab(props) {
               style: {
                 fontFamily: "'Bebas Neue',sans-serif",
                 fontSize: 16,
-                color: '#C9A84C',
+                color: 'var(--gold-ink)',
               }
             },
             formatJoinDate(profile.joinedDate)
@@ -262,7 +262,7 @@ export default function CreatorProfileTab(props) {
               style: {
                 fontFamily: "'DM Mono',monospace",
                 fontSize: 9,
-                color: '#8A7A62',
+                color: 'var(--muted)',
                 letterSpacing: 1,
               }
             },
@@ -276,7 +276,7 @@ export default function CreatorProfileTab(props) {
           style: {
             fontFamily: "'Barlow Condensed',sans-serif",
             fontSize: 14,
-            color: '#F0E8D4',
+            color: 'var(--text)',
             lineHeight: 1.5,
             userSelect: 'text',
             WebkitUserSelect: 'text',
@@ -301,8 +301,8 @@ export default function CreatorProfileTab(props) {
           {
             key: stream.id,
             style: {
-              background: 'rgba(14,12,9,.95)',
-              border: '1px solid rgba(255,255,255,.07)',
+              background: 'rgba(var(--bg-rgb),.95)',
+              border: '1px solid rgba(var(--ink-rgb),.07)',
               borderRadius: 8,
               padding: '10px 12px',
               marginBottom: 8,
@@ -321,7 +321,7 @@ export default function CreatorProfileTab(props) {
                   fontFamily: "'Barlow Condensed',sans-serif",
                   fontWeight: 700,
                   fontSize: 14,
-                  color: '#F0E8D4',
+                  color: 'var(--text)',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -336,7 +336,7 @@ export default function CreatorProfileTab(props) {
                 style: {
                   fontFamily: "'DM Mono',monospace",
                   fontSize: 9,
-                  color: '#8A7A62',
+                  color: 'var(--muted)',
                 }
               },
               stream.date
@@ -368,14 +368,14 @@ export default function CreatorProfileTab(props) {
       'div',
       { style: { marginTop: 10 } },
       profile.subscriberTiers.map(function(tier, idx) {
-        var accentColor = idx === 0 ? '#C9A84C' : idx === 1 ? '#C9A84C' : '#C0392B';
+        var accentColor = idx === 0 ? 'var(--gold)' : idx === 1 ? 'var(--gold)' : '#C0392B';
         return React.createElement(
           'div',
           {
             key: tier.name,
             style: {
-              background: 'rgba(14,12,9,.95)',
-              border: '1px solid ' + accentColor + '33',
+              background: 'rgba(var(--bg-rgb),.95)',
+              border: '1px solid ' + 'color-mix(in srgb,' + accentColor + ' 20%,transparent)',
               borderRadius: 10,
               padding: '14px 14px',
               marginBottom: 10,
@@ -402,7 +402,7 @@ export default function CreatorProfileTab(props) {
                 style: {
                   fontFamily: "'Bebas Neue',sans-serif",
                   fontSize: 18,
-                  color: '#C9A84C',
+                  color: 'var(--gold-ink)',
                 }
               },
               '$' + (Math.floor(tier.amountCents) / 100).toFixed(2) + '/mo'
@@ -422,7 +422,7 @@ export default function CreatorProfileTab(props) {
                     gap: 6,
                     fontFamily: "'Barlow Condensed',sans-serif",
                     fontSize: 13,
-                    color: '#F0E8D4',
+                    color: 'var(--text)',
                     marginBottom: 3,
                   }
                 },
@@ -453,8 +453,8 @@ export default function CreatorProfileTab(props) {
               },
               style: {
                 width: '100%',
-                background: accentColor + '22',
-                border: '1px solid ' + accentColor + '66',
+                background: 'color-mix(in srgb,' + accentColor + ' 13%,transparent)',
+                border: '1px solid ' + 'color-mix(in srgb,' + accentColor + ' 40%,transparent)',
                 borderRadius: 6,
                 padding: '9px 0',
                 fontFamily: "'Barlow Condensed',sans-serif",
@@ -475,8 +475,8 @@ export default function CreatorProfileTab(props) {
   if (!profile) {
     return React.createElement(
       'div',
-      { style: { background: '#0E0C09', minHeight: '100vh', padding: '12px 10px 50px', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
-      React.createElement('div', { style: { fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#8A7A62', textAlign: 'center' } }, 'Loading profile…')
+      { style: { background: 'var(--bg)', minHeight: '100vh', padding: '12px 10px 50px', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
+      React.createElement('div', { style: { fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', textAlign: 'center' } }, 'Loading profile…')
     );
   }
 
@@ -484,7 +484,7 @@ export default function CreatorProfileTab(props) {
     'div',
     {
       style: {
-        background: '#0E0C09',
+        background: 'var(--bg)',
         minHeight: '100vh',
         padding: '12px 10px 50px',
       }
@@ -493,8 +493,8 @@ export default function CreatorProfileTab(props) {
       'div',
       {
         style: {
-          background: 'rgba(14,12,9,.95)',
-          border: '1px solid rgba(255,255,255,.07)',
+          background: 'rgba(var(--bg-rgb),.95)',
+          border: '1px solid rgba(var(--ink-rgb),.07)',
           borderRadius: 10,
           padding: '16px 14px',
           marginBottom: 10,
@@ -513,7 +513,7 @@ export default function CreatorProfileTab(props) {
               style: {
                 fontFamily: "'Bebas Neue',sans-serif",
                 fontSize: 22,
-                color: '#F0E8D4',
+                color: 'var(--text)',
                 letterSpacing: 1,
                 marginBottom: 2,
               }
@@ -526,7 +526,7 @@ export default function CreatorProfileTab(props) {
               style: {
                 fontFamily: "'DM Mono',monospace",
                 fontSize: 11,
-                color: '#8A7A62',
+                color: 'var(--muted)',
                 marginBottom: 6,
               }
             },
@@ -539,13 +539,13 @@ export default function CreatorProfileTab(props) {
               'span',
               {
                 style: {
-                  background: 'rgba(201,168,76,.1)',
-                  border: '1px solid rgba(201,168,76,.3)',
+                  background: 'rgba(var(--gold-rgb),.1)',
+                  border: '1px solid rgba(var(--gold-rgb),.3)',
                   borderRadius: 4,
                   padding: '1px 6px',
                   fontFamily: "'DM Mono',monospace",
                   fontSize: 9,
-                  color: '#C9A84C',
+                  color: 'var(--gold-ink)',
                   letterSpacing: 1,
                   textTransform: 'uppercase',
                 }
@@ -558,7 +558,7 @@ export default function CreatorProfileTab(props) {
                 style: {
                   fontFamily: "'DM Mono',monospace",
                   fontSize: 10,
-                  color: '#8A7A62',
+                  color: 'var(--muted)',
                 }
               },
               formatFollowersLarge(profile.followerCount) + ' followers'
@@ -570,7 +570,7 @@ export default function CreatorProfileTab(props) {
               style: {
                 fontFamily: "'Barlow Condensed',sans-serif",
                 fontSize: 13,
-                color: '#8A7A62',
+                color: 'var(--muted)',
                 lineHeight: 1.4,
                 userSelect: 'text',
                 WebkitUserSelect: 'text',
@@ -589,14 +589,14 @@ export default function CreatorProfileTab(props) {
             onClick: handleFollow,
             style: {
               flex: 1,
-              background: following ? 'rgba(192,57,43,.15)' : 'rgba(201,168,76,.12)',
-              border: '1px solid ' + (following ? 'rgba(192,57,43,.4)' : 'rgba(201,168,76,.35)'),
+              background: following ? 'rgba(192,57,43,.15)' : 'rgba(var(--gold-rgb),.12)',
+              border: '1px solid ' + (following ? 'rgba(192,57,43,.4)' : 'rgba(var(--gold-rgb),.35)'),
               borderRadius: 6,
               padding: '8px 0',
               fontFamily: "'Barlow Condensed',sans-serif",
               fontWeight: 700,
               fontSize: 13,
-              color: following ? '#C0392B' : '#C9A84C',
+              color: following ? '#C0392B' : 'var(--gold)',
               cursor: 'pointer',
               letterSpacing: 1,
             }
@@ -609,14 +609,14 @@ export default function CreatorProfileTab(props) {
             onClick: handleShareProfile,
             style: {
               flex: 1,
-              background: copiedProfile ? 'rgba(201,168,76,.12)' : 'rgba(26,21,16,.8)',
-              border: '1px solid ' + (copiedProfile ? 'rgba(201,168,76,.4)' : 'rgba(255,255,255,.07)'),
+              background: copiedProfile ? 'rgba(var(--gold-rgb),.12)' : 'rgba(var(--surf-rgb),.8)',
+              border: '1px solid ' + (copiedProfile ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.07)'),
               borderRadius: 6,
               padding: '8px 0',
               fontFamily: "'Barlow Condensed',sans-serif",
               fontWeight: 700,
               fontSize: 13,
-              color: copiedProfile ? '#C9A84C' : '#8A7A62',
+              color: copiedProfile ? 'var(--gold)' : 'var(--muted)',
               cursor: 'pointer',
               letterSpacing: 1,
             }
@@ -663,7 +663,7 @@ export default function CreatorProfileTab(props) {
                   fontFamily: "'Barlow Condensed',sans-serif",
                   fontWeight: 700,
                   fontSize: 14,
-                  color: '#F0E8D4',
+                  color: 'var(--text)',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',

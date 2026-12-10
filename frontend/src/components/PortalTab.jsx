@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 
-var GOLD_H  = '#E8C46A';
+var GOLD_H  = 'var(--gold-hi)';
 var BURG    = '#800020';
 var BURG_H  = '#C01838';
-var TEAL_H  = '#C9A84C';
-var MUTED   = '#6B5F82';
-var TEXT    = '#EDE8F4';
-var BG1     = '#0E0C09';
-var FAINT   = '#1C1530';
-var BORDER  = 'rgba(255,255,255,.07)';
-var GLASS   = 'rgba(13,10,20,.75)';
+var TEAL_H  = 'var(--gold)';
+var MUTED   = 'var(--muted)';
+var TEXT    = 'var(--text)';
+var BG1     = 'var(--bg)';
+var FAINT   = 'var(--surf)';
+var BORDER  = 'rgba(var(--ink-rgb),.07)';
+var GLASS   = 'rgba(var(--bg-rgb),.75)';
 var fD      = "'Bebas Neue',sans-serif";
 var fU      = "'Barlow Condensed',sans-serif";
 var fM      = "'DM Mono',monospace";
@@ -170,7 +170,7 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderBottom: '1px solid ' + BORDER, background: GLASS, flexShrink: 0 }}>
           <button
             onClick={function() { setActive(null); }}
-            style={{ background: 'rgba(255,255,255,.06)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '6px 12px', color: TEXT, fontFamily: fU, fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
+            style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '6px 12px', color: TEXT, fontFamily: fU, fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
             ← BACK
           </button>
           <div style={{ flex: 1, fontFamily: fD, fontSize: 18, color: TEXT, letterSpacing: 2 }}>{active.avatar} {active.name}</div>
@@ -182,7 +182,7 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
         </div>
 
         {/* Simulated embed area */}
-        <div style={{ height: 200, background: 'radial-gradient(ellipse at center, ' + active.color + '22 0%, #07050A 70%)', border: '1px solid ' + active.color + '44', margin: '14px 14px 0 14px', borderRadius: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, position: 'relative', flexShrink: 0 }}>
+        <div style={{ height: 200, background: 'radial-gradient(ellipse at center, ' + 'color-mix(in srgb,' + active.color + ' 13%,transparent) 0%, var(--bg) 70%)', border: '1px solid ' + 'color-mix(in srgb,' + active.color + ' 27%,transparent)', margin: '14px 14px 0 14px', borderRadius: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, position: 'relative', flexShrink: 0 }}>
           <AvatarPortrait username={active.name} size={64} isLive={active.live} />
           <div style={{ fontFamily: fD, fontSize: 15, color: TEXT, letterSpacing: 2, textAlign: 'center', padding: '0 20px' }}>{active.latestEp}</div>
           {active.live && (
@@ -207,7 +207,7 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
             </div>
             <div>
               <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, letterSpacing: 1, marginBottom: 2 }}>SCHEDULE</div>
-              <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 12, color: TEAL_H }}>{active.schedule}</div>
+              <div style={{ fontFamily: fU, fontWeight: 700, fontSize: 12, color: 'var(--gold-ink)' }}>{active.schedule}</div>
             </div>
             <div>
               <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, letterSpacing: 1, marginBottom: 2 }}>SUBSCRIBERS</div>
@@ -220,12 +220,12 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
         <div style={{ display: 'flex', gap: 10, margin: '12px 14px 0 14px' }}>
           <button
             onClick={handleFollow}
-            style={{ flex: 1, background: 'linear-gradient(135deg,' + active.color + 'CC,' + active.color + '88)', border: '1px solid ' + active.color + '66', borderRadius: 9, padding: '11px 0', color: '#fff', fontFamily: fU, fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 1 }}>
+            style={{ flex: 1, background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + active.color + ' 80%,transparent),' + 'color-mix(in srgb,' + active.color + ' 53%,transparent))', border: '1px solid ' + 'color-mix(in srgb,' + active.color + ' 40%,transparent)', borderRadius: 9, padding: '11px 0', color: '#fff', fontFamily: fU, fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 1 }}>
             ❤️ FOLLOW
           </button>
           <button
             onClick={handleShare}
-            style={{ flex: 1, background: 'rgba(255,255,255,.05)', border: '1px solid ' + BORDER, borderRadius: 9, padding: '11px 0', color: TEXT, fontFamily: fU, fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 1 }}>
+            style={{ flex: 1, background: 'rgba(var(--ink-rgb),.05)', border: '1px solid ' + BORDER, borderRadius: 9, padding: '11px 0', color: TEXT, fontFamily: fU, fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 1 }}>
             📤 SHARE TO CHAT
           </button>
         </div>
@@ -291,12 +291,12 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
           </div>
           <button
             onClick={function() { setLayout('grid'); }}
-            style={{ background: layout === 'grid' ? 'rgba(232,196,106,.12)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (layout === 'grid' ? 'rgba(232,196,106,.4)' : BORDER), borderRadius: 7, padding: '6px 12px', color: layout === 'grid' ? GOLD_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+            style={{ background: layout === 'grid' ? 'rgba(232,196,106,.12)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (layout === 'grid' ? 'rgba(232,196,106,.4)' : BORDER), borderRadius: 7, padding: '6px 12px', color: layout === 'grid' ? GOLD_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
             ⊞ GRID
           </button>
           <button
             onClick={function() { setLayout('list'); }}
-            style={{ background: layout === 'list' ? 'rgba(232,196,106,.12)' : 'rgba(255,255,255,.04)', border: '1px solid ' + (layout === 'list' ? 'rgba(232,196,106,.4)' : BORDER), borderRadius: 7, padding: '6px 12px', color: layout === 'list' ? GOLD_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+            style={{ background: layout === 'list' ? 'rgba(232,196,106,.12)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (layout === 'list' ? 'rgba(232,196,106,.4)' : BORDER), borderRadius: 7, padding: '6px 12px', color: layout === 'list' ? GOLD_H : MUTED, fontFamily: fU, fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
             ≡ LIST
           </button>
         </div>
@@ -312,7 +312,7 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
                   key={ch.id}
                   onClick={function() { openChannel(ch); }}
                   style={{ background: FAINT, border: '1px solid ' + BORDER, borderRadius: 12, padding: '14px 12px', cursor: 'pointer', position: 'relative', overflow: 'hidden' }}>
-                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'linear-gradient(90deg,' + ch.color + ',' + ch.color + '44)' }} />
+                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: 'linear-gradient(90deg,' + ch.color + ',' + 'color-mix(in srgb,' + ch.color + ' 27%,transparent))' }} />
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
                     <AvatarPortrait username={ch.name} size={48} isLive={ch.live} />
                   </div>
