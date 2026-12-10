@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { X, Zap } from 'lucide-react';
 import { toast } from 'sonner';
+import { startStripeTip } from '@/lib/stripeTip';
 var G = '#FFB800';
 var CRIMSON = '#FF1564';
 var PINK = '#FF2040';
@@ -305,19 +306,15 @@ export default function TipWidget({
     mutationFn: async function () {
       if (!(currentUser && currentUser.id)) throw new Error('Not authenticated');
       var amt = rawAmount;
-      await base44.entities.Transaction.create({
-        room_id: roomId,
-        transaction_type: 'direct_support',
-        creator_payout: Math.floor(amt * 90) / 100,
-        platform_fee: amt - Math.floor(amt * 90) / 100,
-        sender_id: currentUser.id,
-        sender_name: currentUser.full_name || currentUser.email,
-        recipient_id: resolvedHostId,
-        status: 'completed',
-        message: message,
-        emoji: selectedEmoji,
-        payment_method: tipMethod,
-        payment_handle: tipHandle
+      // Card through Stripe Checkout; recorded once Stripe confirms (lib/stripeTip.js).
+      await startStripeTip({
+        creatorId: resolvedHostId,
+        roomId: roomId,
+        amountUsd: amt,
+        kind: 'tip',
+        label: 'Tip',
+        message: (selectedEmoji ? selectedEmoji + ' ' : '') + (message || ''),
+        sender: currentUser
       });
     },
     onSuccess: function () {
@@ -349,8 +346,8 @@ export default function TipWidget({
         sender_id: currentUser.id
       })]);
     },
-    onError: function () {
-      return toast.error('Could not send tip');
+    onError: function (err) {
+      return toast.error(err && err.message || 'Could not send tip');
     }
   });
   return <>

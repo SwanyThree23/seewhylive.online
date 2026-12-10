@@ -29,6 +29,7 @@
     "payment_method": {
       "type": "string",
       "enum": [
+        "card",
         "paypal",
         "cashapp",
         "venmo",
@@ -55,6 +56,10 @@
         "failed"
       ],
       "default": "pending"
+    },
+    "stripe_session_id": {
+      "type": "string",
+      "description": "Stripe Checkout Session that paid this (one record per session)"
     },
     "processed_at": {
       "type": "string",

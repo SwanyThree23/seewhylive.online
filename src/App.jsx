@@ -1,4 +1,5 @@
 import { Toaster } from "@/components/ui/toaster"
+import { Toaster as SonnerToaster } from "sonner"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import NavigationTracker from '@/lib/NavigationTracker'
@@ -138,6 +139,8 @@ function App() {
           <AuthenticatedApp />
         </Router>
         <Toaster />
+        {/* toast() from 'sonner' is used across the app; it needs this mounted to show. */}
+        <SonnerToaster theme="dark" richColors closeButton position="top-center" />
         </BackgroundProvider>
       </QueryClientProvider>
     </AuthProvider>

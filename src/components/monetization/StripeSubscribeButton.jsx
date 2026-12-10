@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
 import { CreditCard, Crown, Loader2, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { startStripeTip } from '@/lib/stripeTip';
 
 var TIERS = [
   { id: 'bronze', label: 'Bronze', price: 1.00, color: '#cd7f32', description: 'Support your creator' },
@@ -20,18 +20,18 @@ export default function StripeSubscribeButton({ creatorId, creatorName, currentU
     }
     setLoading(tier.id);
     try {
-      await base44.entities.ViewerSubscription.create({
-        viewer_id: currentUserId,
-        creator_id: creatorId,
+      // Monthly card subscription through Stripe; it turns active once Stripe confirms.
+      await startStripeTip({
+        creatorId: creatorId,
+        creatorName: creatorName,
+        amountUsd: tier.price,
+        kind: 'subscription',
         tier: tier.id,
-        price_usd: tier.price,
-        status: 'pending',
-        started_at: new Date().toISOString(),
+        label: tier.label + ' subscription',
+        sender: { id: currentUserId },
       });
-      setSuccess(tier.id);
-      toast.success(`${tier.label} subscription requested — payment confirmation pending.`);
-    } catch {
-      toast.error('Subscription failed. Please try again.');
+    } catch (err) {
+      toast.error((err && err.message) || 'Subscription failed. Please try again.');
     } finally {
       setLoading(null);
     }

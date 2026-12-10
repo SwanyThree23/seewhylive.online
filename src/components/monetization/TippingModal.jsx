@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { startStripeTip } from '@/lib/stripeTip';
 import { DollarSign, Heart, Star, Award } from 'lucide-react';
 
 var inputStyle = {
@@ -36,25 +37,17 @@ export default function TippingModal({ isOpen, onClose, recipient, roomId, commu
 
   var sendTipMutation = useMutation({
     mutationFn: async (tipData) => {
-      var tx = await base44.entities.Transaction.create(tipData);
-      var recipientId = recipient.user_id || recipient.id;
-      await Promise.allSettled([
-        base44.entities.Activity.create({
-          user_id: currentUser?.id,
-          type: 'tip_sent',
-          title: `Tipped $${tipData.amount} to ${recipient.full_name || recipient.host_name || 'creator'}`,
-          amount: tipData.amount,
-          recipient_id: recipientId,
-        }),
-        base44.entities.Activity.create({
-          user_id: recipientId,
-          type: 'tip_received',
-          title: `Received a $${tipData.amount} tip`,
-          amount: tipData.amount,
-          sender_id: currentUser?.id,
-        }),
-      ]);
-      return tx;
+      // Card through Stripe Checkout; recorded once Stripe confirms (lib/stripeTip.js).
+      return startStripeTip({
+        creatorId: tipData.recipient_id,
+        creatorName: recipient && (recipient.full_name || recipient.host_name || recipient.name),
+        roomId: roomId,
+        amountUsd: tipData.amount,
+        kind: 'tip',
+        label: 'Tip',
+        message: tipData.message,
+        sender: currentUser,
+      });
     },
     onSuccess: () => {
       toast.success('Tip sent successfully! 💸');
@@ -64,8 +57,8 @@ export default function TippingModal({ isOpen, onClose, recipient, roomId, commu
       setMessage('');
       setSelectedAmount(null);
     },
-    onError: () => {
-      toast.error('Failed to send tip');
+    onError: (err) => {
+      toast.error((err && err.message) || 'Failed to send tip');
     },
   });
 
@@ -78,6 +71,7 @@ export default function TippingModal({ isOpen, onClose, recipient, roomId, commu
     }
 
     sendTipMutation.mutate({
+      amount: tipAmount,
       type: 'tip',
       creator_payout: Math.floor(tipAmount * 90) / 100,
       platform_cut: tipAmount - Math.floor(tipAmount * 90) / 100,
@@ -86,7 +80,6 @@ export default function TippingModal({ isOpen, onClose, recipient, roomId, commu
       room_id: roomId,
       community_id: communityId,
       message: message,
-      status: 'completed',
     });
   };
 

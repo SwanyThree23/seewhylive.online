@@ -4,7 +4,9 @@ import { useMobileNavigation } from '@/hooks/useMobileNavigation';
 import { injectFocusRing } from '@/hooks/useMobileUtils';
 import { createPageUrl } from './utils';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { completeStripeTipFromUrl } from '@/lib/stripeTip';
 import {
   Home, Radio, Search as SearchIcon,
   LayoutDashboard, Layers, Shield, Server,
@@ -184,6 +186,21 @@ export default function Layout({ children, currentPageName }) {
   });
 
   usePresenceHeartbeat();
+
+  // Back from Stripe Checkout: record the card tip once Stripe has it as paid.
+  var tipQc = useQueryClient();
+  var tipDoneRef = useRef(false);
+  useEffect(function() {
+    if (tipDoneRef.current || !user) return;
+    if (!/[?&](tip_session|tip)=/.test(window.location.search)) return;
+    tipDoneRef.current = true;
+    completeStripeTipFromUrl(user).then(function(r) {
+      if (!r) return;
+      if (r.cancelled) { toast.info('Payment cancelled, nothing was charged.'); return; }
+      toast.success('Paid $' + (r.amountCents / 100).toFixed(2) + ' by card. $' + (r.creatorCents / 100).toFixed(2) + ' goes to the creator.');
+      tipQc.invalidateQueries({ queryKey: ['tip-alerts'] });
+    }, function(err) { toast.error(err.message || 'Could not confirm the payment'); });
+  }, [user]);
 
   var liveCount = (liveRooms && liveRooms.length) || 0;
   var isAdmin = user && user.role === 'admin';

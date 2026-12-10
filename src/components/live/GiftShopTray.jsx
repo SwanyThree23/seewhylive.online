@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Gift, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { startStripeTip } from '@/lib/stripeTip';
 var GOLD = '#FFB800';
 var BURGUNDY = '#FF1564';
 var CREAM = '#F5E6D3';
@@ -224,20 +225,12 @@ export default function GiftShopTray({
   });
   var sendMut = useMutation({
     mutationFn: async function (gift) {
-      await base44.entities.Transaction.create({
-        room_id: roomId,
-        sender_id: currentUser && currentUser.id,
-        sender_name: currentUser && currentUser.full_name || currentUser && currentUser.email,
-        type: 'virtual_good',
-        amount: gift.price,
-        creator_amount: Math.floor(gift.price * 0.90),
-        platform_fee: gift.price - Math.floor(gift.price * 0.90),
-        status: 'completed',
-        processed_at: new Date().toISOString()
-      });
-      await base44.entities.AnimatedGift.update(gift.id, {
-        times_sent: (gift.times_sent || 0) + 1
-      }).catch(function () {});
+      // Card through Stripe Checkout; the gift shows once Stripe confirms (lib/stripeTip.js).
+      var rooms = await base44.entities.Room.filter({ id: roomId });
+      var hostId = rooms && rooms[0] && rooms[0].host_id;
+      if (!hostId) throw new Error('Could not find this room\'s host');
+      return startStripeTip({ creatorId: hostId, roomId: roomId, amountUsd: gift.price, kind: 'gift',
+        label: (gift.emoji ? gift.emoji + ' ' : '') + (gift.name || 'Gift'), sender: currentUser });
     },
     onSuccess: function (_, gift) {
       qc.invalidateQueries({
@@ -257,8 +250,8 @@ export default function GiftShopTray({
         }).catch(function () {});
       }
     },
-    onError: function () {
-      return toast.error('Could not send gift');
+    onError: function (err) {
+      return toast.error(err && err.message || 'Could not send gift');
     }
   });
   var filtered = gifts.filter(function (g) {

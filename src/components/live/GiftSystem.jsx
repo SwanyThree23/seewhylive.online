@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { toast } from 'sonner';
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { startStripeTip } from "@/lib/stripeTip";
 var C = {
   bg: "#0D0D0D",
   card: "#1A1A1A",
@@ -334,26 +335,16 @@ export function GiftTray({
   }) : DEFAULT_GIFTS;
   var sendMutation = useMutation({
     mutationFn: function (gift) {
-      return Promise.all([base44.entities.Transaction.create({
-        sender_id: currentUser && currentUser.id,
-        sender_name: currentUser && currentUser.full_name || "Viewer",
-        recipient_id: hostId,
-        room_id: roomId,
-        amount: Math.floor(gift.price * 0.1),
-        platform_cut: Math.floor(gift.price * 0.01),
-        creator_payout: Math.floor(gift.price * 0.09),
-        transaction_type: "direct_support",
-        status: "completed"
-      }), base44.entities.TipAlert.create({
-        creator_id: hostId,
-        room_id: roomId,
-        sender_id: currentUser && currentUser.id,
-        sender_name: currentUser && currentUser.full_name || "Viewer",
-        amount_usd: Math.floor(gift.price * 0.1),
-        message: "Sent " + (gift.name || gift.id),
-        animation_type: gift.rarity === "legendary" ? "fireworks" : gift.rarity === "epic" ? "confetti" : "slide_in",
-        is_displayed: false
-      })]);
+      // Card through Stripe Checkout (gift coins are $0.10 each); shows once Stripe confirms (lib/stripeTip.js).
+      return startStripeTip({
+        creatorId: hostId,
+        roomId: roomId,
+        amountUsd: Math.round(gift.price * 10) / 100,
+        kind: "gift",
+        label: "Sent " + (gift.name || gift.id),
+        sender: currentUser,
+        alert: { animation_type: gift.rarity === "legendary" ? "fireworks" : gift.rarity === "epic" ? "confetti" : "slide_in" }
+      });
     },
     onSuccess: function (_, gift) {
       onSend && onSend({
@@ -380,8 +371,8 @@ export function GiftTray({
         })]);
       }
     },
-    onError: function () {
-      return toast.error('Action failed.');
+    onError: function (err) {
+      return toast.error(err && err.message || 'Action failed.');
     }
   });
   return <>

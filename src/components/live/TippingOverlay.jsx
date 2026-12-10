@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Gift } from 'lucide-react';
+import { startStripeTip } from '@/lib/stripeTip';
+import { toast } from 'sonner';
 var G = '#FFB800';
 var TIP_TIERS = [{
   amount: 5,
@@ -36,17 +38,8 @@ export default function TippingOverlay({
   var handleTip = async function (amount) {
     setProcessing(true);
     try {
-      await base44.entities.Transaction.create({
-        room_id: roomId,
-        recipient_id: creatorId,
-        amount,
-        creator_payout: Math.floor(amount * 90) / 100,
-        platform_fee: amount - Math.floor(amount * 90) / 100,
-        transaction_type: 'direct_support',
-        message: 'Support tip',
-        status: 'completed',
-        created_at: new Date().toISOString()
-      });
+      // Card through Stripe Checkout; recorded once Stripe confirms (lib/stripeTip.js).
+      await startStripeTip({ creatorId: creatorId, roomId: roomId, amountUsd: amount, kind: 'tip', label: 'Tip', sender: await base44.auth.me() });
 
       // Show celebration
       setSelectedAmount(amount);
@@ -54,7 +47,9 @@ export default function TippingOverlay({
         setIsOpen(false);
         setSelectedAmount(null);
       }, 2000);
-    } catch (error) {}
+    } catch (error) {
+      toast.error(error && error.message || 'Tip failed. Please try again.');
+    }
     setProcessing(false);
   };
   if (!isVisible) return null;

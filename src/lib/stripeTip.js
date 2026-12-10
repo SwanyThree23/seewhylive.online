@@ -1,0 +1,136 @@
+// Card tips, gifts and Super Chats through Stripe (90% creator / 10% platform).
+//
+// startStripeTip() sends the viewer to Stripe Checkout. When they come back
+// (?tip_session=cs_...), completeStripeTipFromUrl() asks the SeeWhy server
+// whether Stripe has the payment as paid, and only then records the
+// Transaction and the on-stream TipAlert, once per Checkout Session.
+import { base44 } from '@/api/base44Client';
+
+var PENDING_KEY = 'sw_tip_pending';
+
+function creatorAccount(creatorId) {
+  if (!creatorId) return Promise.resolve('');
+  return base44.entities.CreatorPayout.filter({ creator_id: creatorId }).then(function (rows) {
+    var row = rows && rows[0];
+    return row && row.stripe_connected && row.stripe_account_id ? row.stripe_account_id : '';
+  }, function () { return ''; });
+}
+
+function json(res) {
+  return res.json().catch(function () { return {}; }).then(function (j) {
+    if (!res.ok) throw new Error(j.error || 'Payment could not be started');
+    return j;
+  });
+}
+
+/*
+ * opts: { creatorId, creatorName, roomId, amountUsd, kind: 'tip'|'gift'|'superchat'|'virtual_good',
+ *         label, message, sender: { id, full_name }, alert: { animation_type, ... } }
+ * Resolves only if checkout could not open (it throws); otherwise the page leaves for Stripe.
+ */
+export function startStripeTip(opts) {
+  var cents = Math.round(Number(opts.amountUsd) * 100);
+  if (!Number.isFinite(cents) || cents < 100) return Promise.reject(new Error('Card payments start at $1'));
+  if (cents > 50000) return Promise.reject(new Error('Card payments are up to $500'));
+  if (!opts.sender || !opts.sender.id) return Promise.reject(new Error('Sign in to send a payment'));
+  return creatorAccount(opts.creatorId).then(function (acct) {
+    if (!acct) throw new Error('This creator has not connected Stripe yet, so card payments are not open.');
+    return fetch('/api/tips/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        creatorAccount: acct, amountCents: cents, kind: opts.kind || 'tip', label: opts.label || '',
+        tier: opts.tier || '', creatorId: opts.creatorId || '', creatorName: opts.creatorName || '', roomId: opts.roomId || '',
+        senderId: opts.sender.id, senderName: opts.sender.full_name || '', message: opts.message || '',
+        returnUrl: window.location.href,
+      }),
+    }).then(json);
+  }).then(function (r) {
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify({ id: r.id, alert: opts.alert || null, at: Date.now() })); } catch (e) {}
+    window.location.assign(r.url);
+    return new Promise(function () {});   // leaving the page
+  });
+}
+
+function stripParams() {
+  try {
+    var u = new URL(window.location.href);
+    u.searchParams.delete('tip_session');
+    u.searchParams.delete('tip');
+    window.history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+  } catch (e) {}
+}
+
+/* Call once on page load. Resolves to the recorded tip, or null. */
+export function completeStripeTipFromUrl(currentUser) {
+  var qs;
+  try { qs = new URLSearchParams(window.location.search); } catch (e) { return Promise.resolve(null); }
+  if (qs.get('tip') === 'cancel') { stripParams(); return Promise.resolve({ cancelled: true }); }
+  var id = qs.get('tip_session');
+  if (!id || !/^cs_(test|live)_[A-Za-z0-9]+$/.test(id)) return Promise.resolve(null);
+  var pending = null;
+  try { pending = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (e) {}
+  var alertOpts = {};
+  if (pending && pending.id === id && pending.alert) {
+    ['animation_type', 'alert_sound', 'alert_color'].forEach(function (k) { if (typeof pending.alert[k] === 'string') alertOpts[k] = pending.alert[k]; });
+  }
+
+  var check = function (tries) {
+    return fetch('/api/tips/checkout/' + encodeURIComponent(id)).then(json).then(function (s) {
+      if (s.paid) return s;
+      if (tries > 0) return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return check(tries - 1); });
+      throw new Error('Payment not confirmed yet. If you were charged it will show shortly.');
+    });
+  };
+  return check(6).then(function (s) {
+    stripParams();
+    try { localStorage.removeItem(PENDING_KEY); } catch (e) {}
+    if (!currentUser || currentUser.id !== s.senderId) return Object.assign({ recorded: false }, s);
+    if (s.kind === 'subscription') {
+      return base44.entities.ViewerSubscription.filter({ stripe_checkout_session_id: s.id }).then(function (rows) {
+        if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
+        return base44.entities.ViewerSubscription.create({
+          viewer_id: currentUser.id,
+          creator_id: s.creatorId,
+          tier: s.tier || 'bronze',
+          price_usd: s.amountCents / 100,
+          stripe_checkout_session_id: s.id,
+          stripe_subscription_id: s.subscriptionId || '',
+          status: 'active',
+          started_at: new Date().toISOString(),
+          expires_at: new Date(Date.now() + 31 * 86400000).toISOString(),
+        }).then(function () { return Object.assign({ recorded: true }, s); });
+      });
+    }
+    return base44.entities.Transaction.filter({ stripe_session_id: s.id }).then(function (rows) {
+      if (rows && rows.length) return Object.assign({ recorded: false, duplicate: true }, s);
+      var amount = s.amountCents / 100;
+      return Promise.all([
+        base44.entities.Transaction.create({
+          sender_id: currentUser.id,
+          sender_name: s.senderName || currentUser.full_name || 'Viewer',
+          recipient_id: s.creatorId,
+          room_id: s.roomId,
+          amount: amount,
+          creator_payout: s.creatorCents / 100,
+          platform_cut: s.platformCents / 100,
+          payment_method: 'card',
+          transaction_type: 'direct_support',
+          status: 'completed',
+          stripe_session_id: s.id,
+          processed_at: new Date().toISOString(),
+        }),
+        base44.entities.TipAlert.create(Object.assign({
+          creator_id: s.creatorId,
+          room_id: s.roomId,
+          sender_id: currentUser.id,
+          sender_name: s.senderName || currentUser.full_name || 'Viewer',
+          amount_usd: amount,
+          message: s.message ? (s.kind === 'tip' ? s.message : s.label + ': ' + s.message) : (s.kind === 'tip' ? '' : s.label),
+          animation_type: amount >= 50 ? 'fireworks' : amount >= 10 ? 'confetti' : 'slide_in',
+          is_displayed: false,
+        }, alertOpts)),
+      ]).then(function () { return Object.assign({ recorded: true }, s); });
+    });
+  }, function (err) { stripParams(); throw err; });
+}

@@ -33,25 +33,11 @@ export default function VirtualGoodsStore({ userId }) {
   });
 
   var purchaseMutation = useMutation({
-    mutationFn: async ({ good }) => {
-      await base44.entities.Transaction.create({
-        transaction_type: 'direct_support',
-        creator_payout: Math.floor(good.price * 90) / 100,
-        platform_cut: good.price - Math.floor(good.price * 90) / 100,
-        sender_id: userId,
-        virtual_good_id: good.id,
-        status: 'completed',
-      });
-
-      await base44.entities.UserInventory.create({
-        user_id: userId,
-        virtual_good_id: good.id,
-        acquired_date: new Date().toISOString(),
-      });
-
-      if (good.is_limited && good.stock) {
-        await base44.entities.VirtualGood.update(good.id, { stock: good.stock - 1 });
-      }
+    mutationFn: async (_args) => {
+      // Store items used to be handed out with a "completed" payment and no
+      // charge. They have no creator to pay 90% to, so they stay closed until
+      // a card checkout exists for them.
+      throw new Error('Store purchases are not open yet. Nothing was charged.');
     },
     onSuccess: (_, { good }) => {
       toast.success('Item purchased! ✨');
@@ -66,8 +52,8 @@ export default function VirtualGoodsStore({ userId }) {
         }).catch(() => {});
       }
     },
-    onError: () => {
-      toast.error('Purchase failed');
+    onError: (err) => {
+      toast.error((err && err.message) || 'Purchase failed');
     },
   });
 
