@@ -124,3 +124,12 @@ test('childReaper: every in-server FFmpeg spawn goes through the reaper', functi
       f + ' spawns without childReaper');
   });
 });
+
+test('childReaper: a command that cannot start neither crashes nor hangs callers', async function() {
+  var reaper = require(REAPER);
+  var c = reaper.spawn('no-such-ffmpeg-binary', ['-version'], { stdio: 'ignore' });
+  var exit = await new Promise(function(resolve) { c.on('exit', function(code, sig) { resolve([code, sig]); }); });
+  assert.equal(c.pid, undefined);
+  assert.ok(typeof exit[0] === 'number' && exit[0] !== 0, 'non-zero exit code: ' + exit[0]);
+  assert.equal(exit[1], null);
+});
