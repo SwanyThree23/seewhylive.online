@@ -1,7 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
-import { dropWithdrawn } from '@/lib/stripeTip';
+import { dropWithdrawn, fetchPaidSubscribers } from '@/lib/stripeTip';
 import { DollarSign, TrendingUp, CreditCard, Users, ArrowUpRight, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -40,7 +40,7 @@ export default function RevenueDashboard({ userId }) {
 
   var subQuery = useQuery({
     queryKey: ['activeSubscribers', userId],
-    queryFn: function() { return base44.entities.Subscription.filter({ creator_id: userId, status: 'active' }); },
+    queryFn: function() { return fetchPaidSubscribers(userId); },   // paying (Stripe) subscribers only
   });
   var subscriptions = subQuery.data || [];
 
@@ -55,12 +55,13 @@ export default function RevenueDashboard({ userId }) {
   }, {});
 
   var tierData = [
-    { name: 'Bronze', price: 1,  count: tierCounts.bronze  || 0, color: '#FF2040' },
-    { name: 'Silver', price: 5,  count: tierCounts.premium || 0, color: '#9ca3af' },
-    { name: 'Gold',   price: 15, count: tierCounts.elite   || 0, color: GOLD },
+    { name: 'Bronze', price: 1,  count: tierCounts.bronze || 0, color: '#FF2040' },
+    { name: 'Silver', price: 5,  count: tierCounts.silver || 0, color: '#9ca3af' },
+    { name: 'Gold',   price: 15, count: tierCounts.gold   || 0, color: GOLD },
   ];
 
-  var monthlyRecurring = tierData.reduce(function(sum, tier) { return sum + (tier.price * tier.count); }, 0);
+  // What subscribers actually pay each month (their Stripe price).
+  var monthlyRecurring = subscriptions.reduce(function(sum, sub) { return sum + (sub.price_usd || 0); }, 0);
 
   function statCardStyle(border) {
     return {

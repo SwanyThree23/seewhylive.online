@@ -1,6 +1,6 @@
 import React from 'react';
 import { base44 } from '@/api/base44Client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
@@ -19,7 +19,6 @@ var FEATURE_LABELS = [
 ];
 
 export default function TierSubscribeCard({ tier, currentSub, userId, creatorId, isHighlighted }) {
-  var qc = useQueryClient();
   // `tier` can be null (callers with no tier to offer render this card), so every
   // read of it is guarded — not just the early return further down, which runs
   // too late to protect these two lines.
@@ -49,14 +48,6 @@ export default function TierSubscribeCard({ tier, currentSub, userId, creatorId,
     onError: (err) => toast.error((err && err.message) || 'Could not start checkout'),
   });
 
-  var cancelMutation = useMutation({
-    mutationFn: () => base44.entities.Subscription.update(currentSub.id, { status: 'cancelled', auto_renew: false }),
-    onSuccess: () => {
-      toast.info('Subscription cancelled');
-      qc.invalidateQueries({ queryKey: ['userSubs'] });
-    },
-    onError: () => toast.error('Action failed.'),
-  });
 
   // Callers with no tier to offer (the Settings page renders this with a null
   // tier) get nothing instead of a crash on tier.id.
@@ -129,19 +120,11 @@ export default function TierSubscribeCard({ tier, currentSub, userId, creatorId,
               <button disabled style={{ width: '100%', padding: '10px 0', background: tier.color, border: 'none', borderRadius: 8, color: '#000', fontSize: 14, fontWeight: 700, cursor: 'not-allowed', fontFamily: 'Barlow Condensed, sans-serif' }}>
                 ✓ Current Plan
               </button>
-              {currentSub.paid ? (currentSub.manageUrl && (
+              {currentSub.manageUrl && (
                 <a href={currentSub.manageUrl} target="_blank" rel="noopener noreferrer" data-testid="tier-card-manage"
                   style={{ display: 'block', textAlign: 'center', padding: '6px 0', color: 'rgba(255,255,255,0.55)', fontSize: 12, fontFamily: 'Barlow Condensed, sans-serif' }}>
                   {currentSub.past_due ? 'Renewal failed: update card' : 'Manage or cancel'}
                 </a>
-              )) : (
-                <button
-                  style={{ width: '100%', padding: '6px 0', background: 'transparent', border: 'none', borderRadius: 8, color: 'rgba(255,255,255,0.4)', fontSize: 12, cursor: cancelMutation.isPending ? 'not-allowed' : 'pointer', opacity: cancelMutation.isPending ? 0.6 : 1, fontFamily: 'Barlow Condensed, sans-serif' }}
-                  onClick={() => cancelMutation.mutate()}
-                  disabled={cancelMutation.isPending}
-                >
-                  Cancel subscription
-                </button>
               )}
             </>
           ) : isOwnTier ? (
