@@ -214,6 +214,43 @@ async function handleStripeWebhook(rawBody, signature) {
     throw new Error('Webhook signature verification failed: ' + err.message);
   }
 
+  // Stripe delivers an event more than once now and then (and again after a
+  // timeout). Each event is handled once: a repeat would add a subscription
+  // and its earnings twice, or take FUEL away twice.
+  if (!claimEvent(db, event)) {
+    logger.info('[stripe] duplicate webhook ignored', { id: event.id, type: event.type });
+    return { received: true, duplicate: true };
+  }
+  try {
+    return await processEvent(event, stripe, db);
+  } catch (err) {
+    releaseEvent(db, event); // failed: let Stripe's retry run it again
+    throw err;
+  }
+}
+
+var WEBHOOK_EVENT_TTL_S = 30 * 24 * 3600; // Stripe retries for up to 3 days
+
+function claimEvent(db, event) {
+  if (!event || !event.id) return true;
+  try {
+    db.exec('CREATE TABLE IF NOT EXISTS stripe_webhook_events (id TEXT PRIMARY KEY, type TEXT, received_at INTEGER NOT NULL)');
+    var now = Math.floor(Date.now() / 1000);
+    db.prepare('DELETE FROM stripe_webhook_events WHERE received_at < ?').run(now - WEBHOOK_EVENT_TTL_S);
+    return db.prepare('INSERT OR IGNORE INTO stripe_webhook_events (id, type, received_at) VALUES (?, ?, ?)')
+      .run(event.id, event.type, now).changes === 1;
+  } catch (e) {
+    // The ledger itself failing must not drop payments: process anyway.
+    logger.error('[stripe] webhook event ledger failed', { err: e.message });
+    return true;
+  }
+}
+
+function releaseEvent(db, event) {
+  try { db.prepare('DELETE FROM stripe_webhook_events WHERE id = ?').run(event.id); } catch (e) { /* ignore */ }
+}
+
+async function processEvent(event, stripe, db) {
   if (event.type === 'payment_intent.succeeded') {
     var pi = event.data.object;
     var now = Math.floor(Date.now() / 1000);
@@ -282,10 +319,31 @@ async function handleStripeWebhook(rawBody, signature) {
       try {
         var txRow = db.prepare("SELECT user_id, amount FROM fuel_transactions WHERE type = 'purchase' AND ref_id = ?").get(String(piId));
         if (txRow) {
-          db.prepare('UPDATE fuel_balances SET balance = MAX(0, balance - ?), updated_at = ? WHERE user_id = ?')
-            .run(txRow.amount, Math.floor(Date.now() / 1000), txRow.user_id);
-          db.prepare('INSERT OR IGNORE INTO fuel_transactions (id, user_id, amount, type, ref_id, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-            .run(require('crypto').randomUUID(), txRow.user_id, -txRow.amount, 'refund', String(piId), Math.floor(Date.now() / 1000));
+          // Take back FUEL in proportion to what has been refunded so far.
+          // charge.amount_refunded is cumulative, and one 'refund' row per
+          // payment holds the running total, so a partial refund takes back
+          // part and a repeat or a later refund takes only the difference.
+          var _chAmt = Number(charge.amount) || 0;
+          var _chRef = Number(charge.amount_refunded);
+          var _share = _chAmt > 0 && Number.isFinite(_chRef) ? Math.min(1, Math.max(0, _chRef / _chAmt)) : (charge.refunded ? 1 : 0);
+          var _target = Math.round(txRow.amount * _share);
+          var _prev = db.prepare("SELECT amount FROM fuel_transactions WHERE type = 'refund' AND ref_id = ?").get(String(piId));
+          var _done = _prev ? -_prev.amount : 0;
+          var _delta = _target - _done;
+          if (_delta > 0) {
+            var _nowR = Math.floor(Date.now() / 1000);
+            db.transaction(function() {
+              db.prepare('UPDATE fuel_balances SET balance = MAX(0, balance - ?), updated_at = ? WHERE user_id = ?')
+                .run(_delta, _nowR, txRow.user_id);
+              if (_prev) {
+                db.prepare("UPDATE fuel_transactions SET amount = ?, created_at = ? WHERE type = 'refund' AND ref_id = ?")
+                  .run(-_target, _nowR, String(piId));
+              } else {
+                db.prepare('INSERT INTO fuel_transactions (id, user_id, amount, type, ref_id, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+                  .run(require('crypto').randomUUID(), txRow.user_id, -_target, 'refund', String(piId), _nowR);
+              }
+            })();
+          }
         }
       } catch (refundErr) {
         logger.error('[stripe] FUEL refund deduction failed', { piId: piId, err: refundErr.message });
