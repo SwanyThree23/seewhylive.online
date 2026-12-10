@@ -13,14 +13,17 @@ var fakeStripe = {
     create: async function (o) { var s = Object.assign({ id: 'cs_test_' + 'a'.repeat(20) + sessions.length, url: 'https://checkout.test/x', payment_status: 'unpaid', amount_total: o.line_items[0].price_data.unit_amount }, o); sessions.push(o); stored[s.id] = s; return s; },
     retrieve: async function (id) { if (!stored[id]) throw new Error('nope'); return stored[id]; },
   } },
+  subscriptions: { retrieve: async function (id) { subCalls++; if (!subs[id]) throw new Error('No such subscription'); return subs[id]; } },
 };
+var subs = {};
+var subCalls = 0;
 
 var base, server;
 test.before(function () {
   var app = express();
   app.use(express.json());
   tips.register(app, { getStripe: function () { return fakeStripe; }, logger: { warn: function () {} }, createMax: 1000,
-    env: { FRONTEND_ORIGIN: 'https://seewhylive.online', TIP_RETURN_ORIGINS: 'https://app.example.test' } });
+    env: { FRONTEND_ORIGIN: 'https://seewhylive.online', TIP_RETURN_ORIGINS: 'https://app.example.test', STRIPE_PORTAL_LOGIN_URL: 'https://billing.stripe.com/p/login/test_abc' } });
   return new Promise(function (r) { server = app.listen(0, function () { base = 'http://127.0.0.1:' + server.address().port + '/api'; r(); }); });
 });
 test.after(function () { server.close(); });
@@ -97,4 +100,53 @@ test('monthly subscriptions: 10% application fee on every invoice, paid out to t
   assert.strictEqual(got.paid, true);
   assert.strictEqual(got.subscriptionId, 'sub_123');
   assert.strictEqual(got.tier, 'silver');
+});
+
+function subStatus(ids) {
+  return fetch(base + '/tips/subscriptions/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: ids }) })
+    .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
+}
+
+test('subscription status: cancellations and failed renewals reach the app', async function () {
+  var fan = { type: 'base44_tip', kind: 'subscription' };
+  subs.sub_activeFan01 = { id: 'sub_activeFan01', status: 'active', cancel_at_period_end: true, current_period_end: 1800000000, metadata: fan, customer: 'cus_secret' };
+  subs.sub_cardFailed1 = { id: 'sub_cardFailed1', status: 'past_due', items: { data: [{ current_period_end: 1790000000 }] }, metadata: fan };
+  subs.sub_cancelled1 = { id: 'sub_cancelled1', status: 'canceled', ended_at: 1780000000, metadata: fan };
+  subs.sub_gaveUpOn01 = { id: 'sub_gaveUpOn01', status: 'unpaid', metadata: fan };
+  subs.sub_otherKind1 = { id: 'sub_otherKind1', status: 'active', metadata: { type: 'creator_plan' } };
+  var r = await subStatus(['sub_activeFan01', 'sub_cardFailed1', 'sub_cancelled1', 'sub_gaveUpOn01', 'sub_otherKind1', 'sub_missingOne1', 'bad id', 'sub_activeFan01']);
+  assert.strictEqual(r._status, 200);
+  var by = {};
+  r.subscriptions.forEach(function (x) { by[x.id] = x; });
+  assert.strictEqual(r.subscriptions.length, 6);   // bad id and the repeat dropped
+  assert.deepStrictEqual([by.sub_activeFan01.status, by.sub_activeFan01.active, by.sub_activeFan01.cancelAtPeriodEnd], ['active', true, true]);
+  assert.strictEqual(by.sub_activeFan01.currentPeriodEnd, new Date(1800000000 * 1000).toISOString());
+  assert.strictEqual(by.sub_activeFan01.manageUrl, 'https://billing.stripe.com/p/login/test_abc');
+  assert.strictEqual(by.sub_activeFan01.customer, undefined);
+  assert.deepStrictEqual([by.sub_cardFailed1.status, by.sub_cardFailed1.active, by.sub_cardFailed1.paymentFailed], ['past_due', true, true]);
+  assert.strictEqual(by.sub_cardFailed1.currentPeriodEnd, new Date(1790000000 * 1000).toISOString());
+  assert.deepStrictEqual([by.sub_cancelled1.status, by.sub_cancelled1.active], ['cancelled', false]);
+  assert.strictEqual(by.sub_cancelled1.endedAt, new Date(1780000000 * 1000).toISOString());
+  assert.deepStrictEqual([by.sub_gaveUpOn01.status, by.sub_gaveUpOn01.active, by.sub_gaveUpOn01.paymentFailed], ['expired', false, true]);
+  assert.deepStrictEqual(by.sub_otherKind1, { id: 'sub_otherKind1', status: 'unknown' });   // not a fan subscription
+  assert.deepStrictEqual(by.sub_missingOne1, { id: 'sub_missingOne1', status: 'unknown' });
+});
+
+test('subscription status: cached for a minute, batch size capped, ids required', async function () {
+  var before = subCalls;
+  await subStatus(['sub_activeFan01']);
+  assert.strictEqual(subCalls, before);   // served from the cache filled above
+  var many = [];
+  for (var i = 0; i < tips.MAX_SUB_BATCH + 1; i++) many.push('sub_manyMany' + String(i).padStart(3, '0'));
+  assert.strictEqual((await subStatus(many))._status, 400);
+  assert.strictEqual((await subStatus([]))._status, 400);
+  assert.strictEqual(tips.appStatus('incomplete'), 'pending');
+  assert.strictEqual(tips.appStatus('trialing'), 'active');
+});
+
+test('the creator tier id rides along to the app', async function () {
+  var r = await post(Object.assign({}, ok, { kind: 'subscription', tier: 'gold', tierId: 'tier_abc', amountCents: 1500 }));
+  stored[r.id].status = 'complete'; stored[r.id].payment_status = 'paid';
+  var got = await fetch(base + '/tips/checkout/' + r.id).then(function (x) { return x.json(); });
+  assert.strictEqual(got.tierId, 'tier_abc');
 });
