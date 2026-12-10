@@ -276,3 +276,17 @@ export function fetchPaymentStates(sessionIds) {
 export function paymentWithdrawn(state) {
   return state === 'refunded' || state === 'disputed' || state === 'unpaid';
 }
+
+/*
+ * Earnings rows without the card payments that were refunded or are under
+ * dispute. Only rows paid through Stripe Checkout (stripe_session_id) are
+ * checked, the newest first, up to MAX_ROWS of them.
+ */
+export function dropWithdrawn(rows) {
+  rows = rows || [];
+  var ids = rows.map(function (r) { return r && r.stripe_session_id; }).filter(Boolean);
+  if (!ids.length) return Promise.resolve(rows);
+  return fetchPaymentStates(ids).then(function (states) {
+    return rows.filter(function (r) { return !(r && r.stripe_session_id && paymentWithdrawn(states[r.stripe_session_id])); });
+  }, function () { return rows; });
+}
