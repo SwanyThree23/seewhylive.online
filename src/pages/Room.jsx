@@ -209,6 +209,7 @@ import PartyHypeMeter from '../components/watchparty/PartyHypeMeter';
 import { useHighlightDetector } from '../hooks/useHighlightDetector';
 import { useVoiceAgentRuntime } from '../hooks/useVoiceAgentRuntime';
 import RoomReactionOverlay from '../components/live/RoomReactionOverlay';
+import useRoomStage from '../hooks/useRoomStage';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() {
@@ -219,9 +220,10 @@ export default function RoomPage() {
   var roomId = urlParams.get('id');
   var queryClient = useQueryClient();
 
+  var roomStage = useRoomStage(roomId);
+  var stages = roomStage.stages;
   var currentParticipantState = useState(null); var currentParticipant = currentParticipantState[0]; var setCurrentParticipant = currentParticipantState[1];
   var participantsState = useState([]); var participants = participantsState[0]; var setParticipants = participantsState[1];
-  var stagesState = useState([]); var stages = stagesState[0]; var setStages = stagesState[1];
   var activeTabState = useState('chat'); var activeTab = activeTabState[0]; var setActiveTab = activeTabState[1];
   var pinnedIdState = useState(null); var pinnedId = pinnedIdState[0]; var setPinnedId = pinnedIdState[1];
   var showWhiteboardState = useState(false); var showWhiteboard = showWhiteboardState[0]; var setShowWhiteboard = showWhiteboardState[1];
@@ -263,7 +265,7 @@ export default function RoomPage() {
 
   var userQuery = useQuery({
     queryKey: ['currentUser'],
-    queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },
+    queryFn: function() { return base44.auth.me().catch(function() { return null; }); },
   });
   var user = userQuery.data || null;
 
@@ -314,7 +316,7 @@ export default function RoomPage() {
   var chatMessagesState = useState([]); var chatMessages = chatMessagesState[0]; var setChatMessages = chatMessagesState[1];
   var hypeLevelState = useState(0); var hypeLevel = hypeLevelState[0]; var setHypeLevel = hypeLevelState[1];
   // Derived from currentParticipant state — must be computed before hooks that use it
-  var isHost = (currentParticipant && currentParticipant.role) === 'host';
+  var isHost = (currentParticipant && currentParticipant.role) === 'host' || !!(roomStage.room && user && roomStage.room.host_id === user.id);
   var isSpeaker = ['host', 'co-host', 'speaker'].includes((currentParticipant && currentParticipant.role));
 
   // Stream start time — set once on mount
@@ -376,16 +378,8 @@ export default function RoomPage() {
   }, [localStream, (user && user.id)]);
   useEffect(function() { return function() { if (leaveRoomRef.current) leaveRoomRef.current(); }; }, []);
 
-  var roomQuery = useQuery({
-    queryKey: ['room', roomId],
-    queryFn: function() {
-      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } })
-        .then(function(r) { return r.ok ? r.json() : null; });
-    },
-    enabled: !!roomId,
-  });
-  var room = roomQuery.data || null;
-  var isLoading = roomQuery.isLoading;
+  var room = roomStage.room;
+  var isLoading = roomStage.isLoading;
 
   // VOD recording — room must be loaded first to pass title/host_id
   var vodResult = useVODRecording({ streamId: roomId || '', creatorId: (user && user.id) || '', title: (room && room.title) || 'Live Room', stream: localStream });
@@ -398,27 +392,7 @@ export default function RoomPage() {
   var zegoTokenResult = useZegoToken({ roomId, userId: (user && user.id), enabled: showSFUStage && !!(user && user.id) });
   var zegoToken = zegoTokenResult.token;
 
-  var fetchedStagesQuery = useQuery({
-    queryKey: ['stages', roomId],
-    queryFn: function() {
-      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
-        .then(function(r) { return r.ok ? r.json() : []; })
-        .then(function(d) { return Array.isArray(d) ? d : (d && d.participants ? d.participants : []); });
-    },
-    enabled: !!roomId,
-  });
-  var fetchedStages = fetchedStagesQuery.data || [];
 
-  var fetchedParticipantsQuery = useQuery({
-    queryKey: ['participants', roomId],
-    queryFn: function() {
-      return fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', { headers: { 'Authorization': 'Bearer ' + getToken() } })
-        .then(function(r) { return r.ok ? r.json() : []; })
-        .then(function(d) { return Array.isArray(d) ? d : (d && d.participants ? d.participants : []); });
-    },
-    enabled: !!roomId,
-  });
-  var fetchedParticipants = fetchedParticipantsQuery.data || [];
 
   var activePollQuery = useQuery({
     queryKey: ['active-poll', roomId],
@@ -429,24 +403,18 @@ export default function RoomPage() {
   var activePoll = activePollQuery.data || null;
 
   useEffect(function() {
-    setStages(fetchedStages);
-  }, [fetchedStages]);
-
-  useEffect(function() {
-    setParticipants(fetchedParticipants);
+    setParticipants(roomStage.participants);
     if (user) {
-      var myParticipant = fetchedParticipants.find(function(p) { return p.user_id === user.id; });
-      setCurrentParticipant(myParticipant);
+      var myParticipant = roomStage.participants.find(function(p) { return p.user_id === user.id; });
+      setCurrentParticipant(myParticipant || null);
     }
-  }, [fetchedParticipants, user]);
+  }, [roomStage.participants, user]);
 
-  // Increment viewer count on join, decrement on leave
+  // Put this user on the room roster, and close their row out on leave
   useEffect(function() {
     if (!room || !user) return;
-    fetch(API_BASE + '/streams/' + encodeURIComponent(room.id) + '/participants', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ user_id: user.id, display_name: user.full_name || user.email || '', role: isHost ? 'host' : 'viewer' }) }).catch(function() {});
-    return function() {
-      fetch(API_BASE + '/streams/' + encodeURIComponent(room.id) + '/participants/leave', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, keepalive: true }).catch(function() {});
-    };
+    roomStage.join(user, room).catch(function() {});
+    return function() { roomStage.leave(user).catch(function() {}); };
   }, [(room && room.id), (user && user.id)]);
 
   // Real-time subscriptions
@@ -461,48 +429,30 @@ export default function RoomPage() {
   }, [roomId, user]);
 
   var joinRoomMutation = useMutation({
-    mutationFn: async function() {
-      var existingParticipant = participants.find(function(p) { return p.user_id === (user && user.id); });
-      if (existingParticipant) return existingParticipant;
-      var r = await fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
-        body: JSON.stringify({ role: 'viewer' }),
+    mutationFn: function() {
+      return roomStage.join(user, room).then(function(p) {
+        return p || Promise.reject(new Error('Join failed'));
       });
-      return r.ok ? r.json() : Promise.reject(new Error('Join failed'));
     },
     onSuccess: function(participant) {
       setCurrentParticipant(participant);
-      toast.success('Joined room successfully!');
     },
-    onError: function() { toast.error('Action failed.'); },
+    onError: function() { toast.error('Could not join the room.'); },
   });
 
   var leaveRoomMutation = useMutation({
-    mutationFn: async function() {
-      await fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/participants/leave', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
-        body: JSON.stringify({}),
-      });
-    },
+    mutationFn: function() { return roomStage.leave(user); },
     onSuccess: function() {
       window.location.href = createPageUrl('Home');
     },
-    onError: function() { toast.error('Action failed.'); },
+    onError: function() { toast.error('Could not leave the room.'); },
   });
 
   var updateParticipantMutation = useMutation({
-    mutationFn: async function(args) {
-      var id = args.id; var updates = args.updates;
-      var r = await fetch(API_BASE + '/participants/' + encodeURIComponent(id), {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
-        body: JSON.stringify(updates),
-      });
-      return r.ok ? r.json() : Promise.reject(new Error('Update failed'));
+    mutationFn: function(args) {
+      return roomStage.updateParticipant(args.id, args.updates);
     },
-    onError: function() { toast.error('Action failed.'); },
+    onError: function() { toast.error('Could not update that guest.'); },
   });
 
   var startRecordingMutation = useMutation({
@@ -544,19 +494,18 @@ export default function RoomPage() {
   });
 
   var raiseHandMutation = useMutation({
-    mutationFn: async function() {
+    mutationFn: function() {
       if (!(currentParticipant && currentParticipant.id)) return Promise.reject(new Error('Not a participant'));
-      var r = await fetch(API_BASE + '/participants/' + encodeURIComponent(currentParticipant.id), {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
-        body: JSON.stringify({ hand_raised: !currentParticipant.hand_raised }),
+      var raising = !currentParticipant.hand_raised;
+      return roomStage.updateParticipant(currentParticipant.id, {
+        hand_raised: raising,
+        hand_raised_at: raising ? new Date().toISOString() : null,
       });
-      return r.ok ? r.json() : Promise.reject(new Error('Raise hand failed'));
     },
     onSuccess: function() {
       toast.success(currentParticipant.hand_raised ? 'Hand lowered' : 'Hand raised!');
     },
-    onError: function() { toast.error('Action failed.'); },
+    onError: function() { toast.error('Could not update your hand.'); },
   });
 
   useEffect(function() {
@@ -1186,8 +1135,16 @@ export default function RoomPage() {
       <AuraPanel roomId={roomId} isHost={isHost} streamTitle={(room && room.title) || ''} viewerCount={participants.length} isLive={(room && room.status) === 'live'} userTier="free" />
       {isHost && <GuestControls
         participants={participants}
-        onMuteGuest={function(id) { updateParticipantMutation.mutate({ id: id, updates: { is_audio_enabled: false } }); }}
-        onRemoveGuest={function(id) { updateParticipantMutation.mutate({ id: id, updates: { is_active: false } }); }}
+        onMuteGuest={function(id) {
+          var g = participants.find(function(p) { return p.id === id; });
+          var mutedNow = !!(g && g.is_audio_enabled === false);
+          updateParticipantMutation.mutate({ id: id, updates: { is_audio_enabled: mutedNow } });
+        }}
+        onSendToBackstage={function(id) {
+          updateParticipantMutation.mutate({ id: id, updates: { role: 'audience', stage_id: null, stage_order: null, hand_raised: false, hand_raised_at: null } });
+          toast.success('Guest moved to backstage');
+        }}
+        onRemoveGuest={function(id) { updateParticipantMutation.mutate({ id: id, updates: { left_at: new Date().toISOString(), status: 'offline', hand_raised: false, hand_raised_at: null } }); }}
       />}
       {isHost && roomId && <StreamAnalyticsDashboard roomId={roomId} isHost={isHost} isLive={(room && room.status) === 'live'} />}
       {isHost && roomId && <AggregatedChat roomId={roomId} currentUser={user} isHost={isHost} onMessagesChange={setChatMessages} />}
