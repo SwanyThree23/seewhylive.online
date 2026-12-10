@@ -4416,6 +4416,10 @@ export default function LiveRoomPage({
                     })()}
                     {/* Mute status */}
                     {(isOwn ? isMuted : g.remoteMuted) && <span style={{ fontSize: 12, color: RED }}>🔇</span>}
+                    {g.audioPro && (
+                      <span data-testid="audio-pro-badge" title="Audio Pro: stereo, high-bitrate mic with no processing"
+                        style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, fontWeight: 700, color: GOLD, border: '1px solid rgba(201,168,76,.5)', borderRadius: 4, padding: '1px 5px', letterSpacing: .5 }}>🎚 PRO</span>
+                    )}
                     {/* Own controls */}
                     {isOwn && (
                       <div style={{ display: 'flex', gap: 4 }}>
@@ -4561,7 +4565,7 @@ export default function LiveRoomPage({
                             isCamOff={isOwn ? isCamOff : false}
                             onMuteToggle={isOwn ? toggleMute : null}
                             onCamToggle={isOwn ? toggleCam : null}
-                            onCameraTrack={isOwn ? function(t) { cameraTrackRef.current = t; if (rtcManager && rtcManager.producers && rtcManager.producers['video']) { rtcManager.replaceTrack('video', t).catch(function() {}); } } : null}
+                            onCameraTrack={isOwn ? function(t) { cameraTrackRef.current = t; } : null}
                             handRaised={isHand}
                             giftTotal={guestGiftTotals[gid] || 0}
                             activeEffect={panelEffects[gid] || null}
@@ -5154,7 +5158,7 @@ export default function LiveRoomPage({
                                 isCamOff={isOwn ? isCamOff : false}
                                 onMuteToggle={isOwn ? toggleMute : null}
                                 onCamToggle={isOwn ? toggleCam : null}
-                                onCameraTrack={isOwn ? function(t) { cameraTrackRef.current = t; if (rtcManager && rtcManager.producers && rtcManager.producers['video']) { rtcManager.replaceTrack('video', t).catch(function() {}); } } : null}
+                                onCameraTrack={isOwn ? function(t) { cameraTrackRef.current = t; } : null}
                                 handRaised={isHand}
                                 giftTotal={guestGiftTotals[gid] || 0}
                                 activeEffect={panelEffects[gid] || null}

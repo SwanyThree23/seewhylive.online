@@ -1,3 +1,4 @@
+import { micProduceOptions } from './audioPro.js';
 // Lazy-loaded so bundlers without mediasoup-client installed (e.g. the Base44
 // preview build) don't fail static analysis. At runtime (VPS) the dynamic
 // import resolves against the real package.
@@ -266,12 +267,10 @@ class SeeWhyRTC {
         delete this.producers['audio'];
         if (this.socket && oldAudioId) this.socket.emit('producer-closed', { producerId: oldAudioId });
       }
-      var audioProducer = await this.sendTransport.produce({
-        track: audioTrack,
-        stopTracks: false,
-        codecOptions: { opusStereo: false, opusDtx: true, opusFec: true, opusMaxPlaybackRate: 48000, opusMaxAverageBitrate: 48000 },
-        appData: { type: 'microphone' }
-      });
+      // Audio Pro (audioPro.js): stereo, high bitrate, no DTX; speech otherwise.
+      var _mic = micProduceOptions(options && options.audioPro);
+      if (options && options.audioPro && options.audioPro.on && 'contentHint' in audioTrack) audioTrack.contentHint = 'music';
+      var audioProducer = await this.sendTransport.produce(Object.assign({ track: audioTrack, stopTracks: false }, _mic));
       this.producers['audio'] = audioProducer;
     }
     this._emit('streamPublished', { audioTrack: audioTrack || null, videoTrack: videoTrack || null });
