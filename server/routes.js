@@ -1112,11 +1112,23 @@ router.post('/payments/subscribe', requireAuth, subscribePayRateLimit, async fun
       return res.status(400).json({ error: 'This tier\'s price is not between $1 and $500' });
     }
 
+    // 90% of every invoice goes to the creator's connected Stripe account.
+    var _subSaRow = null;
+    try { _subSaRow = getRoutesDb().prepare('SELECT stripe_account_id FROM user_profiles WHERE user_id = ?').get(creatorId); } catch (_e) {}
+    var creatorAcct = (_subSaRow && /^acct_[A-Za-z0-9]{8,32}$/.test(_subSaRow.stripe_account_id || '')) ? _subSaRow.stripe_account_id : '';
+    if (!creatorAcct) return res.status(409).json({ error: 'This creator has not connected Stripe yet, so subscriptions are not open.' });
+    var terms = stripe.creatorSubscriptionTerms(creatorAcct, subscriberId, amountCents);
+
     var origin = process.env.FRONTEND_ORIGIN || 'https://seewhylive.online';
     var stripeClient = stripe.getStripe();
 
     var session = await stripeClient.checkout.sessions.create({
       mode: 'subscription',
+      subscription_data: {
+        application_fee_percent: terms.application_fee_percent,
+        transfer_data: terms.transfer_data,
+        metadata: Object.assign({ type: 'creator_subscription', subscriberId: subscriberId, creatorId: creatorId }, terms.metadata),
+      },
       line_items: [{
         price_data: {
           currency: 'usd',

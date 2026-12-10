@@ -441,6 +441,26 @@ function _affiliateCut(acct, buyerId, amountCents, creatorCents) {
   } catch (e) { logger.warn('[stripe] affiliate cut skipped: ' + e.message); return { cents: 0, meta: {} }; }
 }
 
+/* Fan subscription to a creator: a Connect destination subscription, so each
+   invoice pays 90% to the creator's account and 10% to the platform. A creator
+   affiliate's rate is added to the fee (out of the creator's share) and the
+   rate travels in the subscription metadata so every renewal pays it. */
+function creatorSubscriptionTerms(creatorStripeAccountId, subscriberId, amountCents) {
+  var creatorCents = Math.floor(amountCents * CREATOR_SPLIT);
+  var aff = _affiliateCut(creatorStripeAccountId, subscriberId, amountCents, creatorCents);
+  var affBps = aff.cents ? Math.floor(aff.cents * 10000 / amountCents) : 0;
+  var meta = {};
+  if (affBps) {
+    meta = Object.assign({}, aff.meta, { aff_bps: String(affBps) });
+    delete meta.aff_cents;
+  }
+  return {
+    application_fee_percent: Math.round((1 - CREATOR_SPLIT) * 10000 + affBps) / 100,
+    transfer_data: { destination: creatorStripeAccountId },
+    metadata: meta,
+  };
+}
+
 /* Other modules (plans, boosts, affiliates) get every verified event too. */
 var _eventHandlers = [];
 function registerEventHandler(fn) { _eventHandlers.push(fn); }
@@ -515,6 +535,6 @@ module.exports = {
   createPanelTipIntent: createPanelTipIntent,
   registerIdentityHandler: registerIdentityHandler,
   registerEventHandler: registerEventHandler,
-  registerAffiliateCut: registerAffiliateCut,
+  registerAffiliateCut: registerAffiliateCut, creatorSubscriptionTerms: creatorSubscriptionTerms,
   createAgeVerificationSession: createAgeVerificationSession,
 };

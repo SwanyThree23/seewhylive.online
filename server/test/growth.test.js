@@ -239,3 +239,31 @@ test('stage promote honours the plan cap', function () {
   var r = sq.promote({ io: { sockets: { adapter: { rooms: new Map() } } }, stageLimit: function () { return 1; } }, 'room', room, 'g2');
   assert.strictEqual(r.reason, 'plan_limit');
 });
+
+test('fan subscriptions: 10% fee plus the affiliate rate, carried to every renewal', function () {
+  var stripeMod = require('../stripe');
+  var s = setup();
+  s.aff.setProgram('creator1', { ratePct: 20 });
+  var a = s.aff.join('fan1', 'creator', 'creator1').affiliate;
+  s.aff.attribute('buyer1', a.code);
+  stripeMod.registerAffiliateCut(function (acct, buyer, amount, creatorCents) {
+    return acct === 'acct_creator1xx' ? s.aff.creatorCut('creator1', buyer, amount, creatorCents) : null;
+  });
+  var plain = stripeMod.creatorSubscriptionTerms('acct_creator1xx', 'stranger', 999);
+  assert.strictEqual(plain.application_fee_percent, 10);
+  assert.strictEqual(plain.transfer_data.destination, 'acct_creator1xx');
+  assert.deepStrictEqual(plain.metadata, {});
+  var t = stripeMod.creatorSubscriptionTerms('acct_creator1xx', 'buyer1', 1000);
+  assert.strictEqual(t.application_fee_percent, 30, '10% platform + the 20% affiliate rate (out of the creator share)');
+  assert.strictEqual(t.metadata.aff_bps, '2000');
+  assert.strictEqual(t.metadata.aff_id, a.id);
+  // a renewal invoice records the commission from the subscription metadata
+  var app = { use: function () {}, get: function () {}, post: function () {} };
+  var pass = function (q, r, n) { n(); }; pass.requireRole = function () { return pass; };
+  var onEvent = require('../routes/growth').register(app, { db: s.db, requireAuth: pass, billing: s.billing, marketing: s.mk,
+    affiliates: s.aff, stripeModule: stripeMod, logger: { warn: function () {}, info: function () {} } });
+  onEvent({ type: 'invoice.paid', data: { object: { id: 'in_77', subscription: 'sub_fan', amount_paid: 1000,
+    subscription_details: { metadata: Object.assign({ type: 'creator_subscription' }, t.metadata) } } } });
+  assert.strictEqual(s.aff.summary('fan1').totals.pendingCents, 200);
+  stripeMod.registerAffiliateCut(null);
+});

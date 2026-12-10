@@ -323,6 +323,15 @@ function register(app, d) {
     } else if (event.type === 'invoice.paid' && o.subscription && o.amount_paid > 0) {
       var planUser = billing.userForSubscription(o.subscription);
       if (planUser) aff.recordPlanPayment(planUser, o.id, o.amount_paid);
+      // Fan subscription renewals: the creator affiliate's rate rides in the
+      // subscription metadata (stripe.creatorSubscriptionTerms).
+      var sm = (o.subscription_details && o.subscription_details.metadata) ||
+        (o.parent && o.parent.subscription_details && o.parent.subscription_details.metadata) || {};
+      var bps = parseInt(sm.aff_bps, 10) || 0;
+      if (sm.aff_id && bps > 0) {
+        aff.recordCreatorSale({ id: o.id, amount_received: o.amount_paid,
+          metadata: Object.assign({}, sm, { type: 'subscription', aff_cents: String(Math.floor(o.amount_paid * bps / 10000)) }) });
+      }
     } else if (event.type === 'payment_intent.succeeded' && m.type === 'boost') {
       var b = mk.activateBoost(m.boostId, o.id);
       if (b) mk.convert(m.userId, 'boost', o.amount_received || o.amount || 0);
