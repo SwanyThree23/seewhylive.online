@@ -28,6 +28,11 @@ import {
   Monitor, Rss
 } from 'lucide-react';
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 var BG    = '#0E0C09';
 var GOLD  = '#C9A84C';
 var BURG  = '#800020';

@@ -126,7 +126,7 @@ export default function AnalyticsPage() {
   }, {});
   var categoryData = Object.entries(categoryGroups).sort(function(a, b) { return b[1] - a[1]; }).slice(0, 6).map(function([name, count]) { return ({ name, count }); });
 
-  var topRooms = [...rooms].sort(function(a, b) { return (b.viewer_count || 0); } - (a.viewer_count || 0)).slice(0, 8).map(function(r) { return ({ name: r.title.slice(0, 20), viewers: r.viewer_count || 0 }); });
+  var topRooms = [...rooms].sort(function(a, b) { return (b.viewer_count || 0) - (a.viewer_count || 0); }).slice(0, 8).map(function(r) { return ({ name: (r.title || 'Untitled').slice(0, 20), viewers: r.viewer_count || 0 }); });
 
   var userGrowth = allUsers.reduce(function(acc, u) {
     var month = new Date(u.created_date).toLocaleString('default', { month: 'short', year: '2-digit' });

@@ -18,6 +18,9 @@ import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
 var CREATOR_SPLIT = 0.90;
 var STRIPE_ACCOUNT_ID = 'acct_1Svbvv2N0KWn0OQu';
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || '') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
 
 function creatorCut(gross) { return Math.floor(gross * CREATOR_SPLIT); }
 function platformFee(gross) { return gross - creatorCut(gross); }

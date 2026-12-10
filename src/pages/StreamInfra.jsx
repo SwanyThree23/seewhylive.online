@@ -886,6 +886,11 @@ var TABS = [
   { id: 'fanout',  label: '⚡ FANOUT ENGINE',   sub: 'K8s · HPA · Vault Pro' },
 ];
 
+var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+function getToken() {
+  return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+}
+
 export default function StreamInfra() {
   var roomId = new URLSearchParams(window.location.search).get('room_id');
   var [activeTab, setActiveTab] = useState('stream');

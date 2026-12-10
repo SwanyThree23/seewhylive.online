@@ -11,6 +11,9 @@ import CoStreamHealthMonitor from './CoStreamHealthMonitor';
  */
 export default function CoStreamStudio({ roomId, user, hostViewers = 0 }) {
   var [destinations, setDestinations] = useState([]);
+  // Lifted from the health monitor so each preview tile can show its own
+  // DROPPED badge when that destination stops answering.
+  var [health, setHealth] = useState({});
 
   useEffect(function() {
     if (!roomId) return;
@@ -73,8 +76,9 @@ export default function CoStreamStudio({ roomId, user, hostViewers = 0 }) {
         currentUserId={user && user.id}
         onAdd={addDestination}
         onToggleLive={toggleLive}
+        health={health}
       />
-      <CoStreamHealthMonitor destinations={destinations} />
+      <CoStreamHealthMonitor destinations={destinations} onHealth={setHealth} />
     </div>
   );
 }

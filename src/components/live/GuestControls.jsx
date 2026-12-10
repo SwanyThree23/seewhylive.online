@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Users, Mic, MicOff, Volume2, Trash2, Shield } from 'lucide-react';
+import { Users, Mic, MicOff, Volume2, Trash2, Shield, ChevronDown } from 'lucide-react';
 export default function GuestControls({
   participants = [],
   onMuteGuest,
   onRemoveGuest,
+  onSendToBackstage,
   speakingIds = []
 }) {
   var [expanded, setExpanded] = useState(function () {
@@ -128,6 +129,15 @@ export default function GuestControls({
                     border: `1px solid ${openVolume === guest.id ? 'rgba(255,184,0,0.3)' : 'rgba(255,255,255,0.1)'}`
                   }} title="Adjust volume">
                           <Volume2 className="w-3 h-3" />
+                        </motion.button>
+
+                        {/* Backstage — off the live stage, still in the room */}
+                        <motion.button whileHover={{
+                    scale: 1.05
+                  }} onClick={function () {
+                    if (onSendToBackstage) onSendToBackstage(guest.id);
+                  }} className="w-6 h-6 rounded flex items-center justify-center bg-white/5 text-white/50 border border-white/10 hover:bg-white/10 transition-all" title="Send to backstage">
+                          <ChevronDown className="w-3 h-3" />
                         </motion.button>
 
                         {/* Remove */}

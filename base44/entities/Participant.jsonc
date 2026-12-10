@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Room ID"
     },
+    "host_id": {
+      "type": "string",
+      "description": "Denormalized room host \u2014 lets the host read and control every participant in their own room"
+    },
     "stage_id": {
       "type": "string",
       "description": "Stage ID if on stage"
@@ -110,11 +114,7 @@
           "data.user_id": "{{user.id}}"
         },
         {
-          "data.room_id": {
-            "$in": [
-              "{{user.rooms_as_host}}"
-            ]
-          }
+          "data.host_id": "{{user.id}}"
         },
         {
           "user_condition": {
@@ -129,11 +129,7 @@
           "data.user_id": "{{user.id}}"
         },
         {
-          "data.room_id": {
-            "$in": [
-              "{{user.rooms_as_host}}"
-            ]
-          }
+          "data.host_id": "{{user.id}}"
         },
         {
           "user_condition": {
@@ -148,11 +144,7 @@
           "data.user_id": "{{user.id}}"
         },
         {
-          "data.room_id": {
-            "$in": [
-              "{{user.rooms_as_host}}"
-            ]
-          }
+          "data.host_id": "{{user.id}}"
         },
         {
           "user_condition": {
