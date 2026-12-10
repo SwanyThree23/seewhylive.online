@@ -8,6 +8,7 @@ import { Gift, Sparkles, Heart, PartyPopper, Laugh, Crown } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { startStripeTip } from '@/lib/stripeTip';
+import SplitBar from '@/components/monetization/SplitBar';
 
 export default function AnimatedGiftShop({ recipientId, roomId, onClose }) {
   var [selectedGift, setSelectedGift] = useState(null);
@@ -183,6 +184,7 @@ export default function AnimatedGiftShop({ recipientId, roomId, onClose }) {
                 </Button>
               </div>
             </div>
+            {Number(selectedGift.price) > 0 && <SplitBar amount={Number(selectedGift.price)} style={{ marginTop: 12 }} />}
           </CardContent>
         </Card>
       )}

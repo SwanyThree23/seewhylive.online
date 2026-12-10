@@ -5,6 +5,7 @@ import { base44 } from '@/api/base44Client';
 import { X, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { startStripeTip } from '@/lib/stripeTip';
+import SplitBar from '@/components/monetization/SplitBar';
 var G = '#FFB800';
 var CRIMSON = '#FF1564';
 var PINK = '#FF2040';
@@ -281,8 +282,6 @@ export default function TipWidget({
   var sessionTips = useRef(0);
   var rawAmount = useCustom ? parseFloat(custom) : selected;
   var validAmount = rawAmount > 0 && !isNaN(rawAmount);
-  var creatorReceives = validAmount ? (Math.floor(rawAmount * 90) / 100).toFixed(2) : '0.00';
-  var platformFee = validAmount ? (rawAmount - Math.floor(rawAmount * 90) / 100).toFixed(2) : '0.00';
   var activeTier = TIERS.slice().reverse().find(function (t) {
     return t.amount <= rawAmount;
   }) || TIERS[0];
@@ -614,26 +613,7 @@ export default function TipWidget({
                           {activeTier.label} Tier Tip
                         </span>
                       </div>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] uppercase" style={{
-                    ...T,
-                    color: 'rgba(255,255,255,0.4)'
-                  }}>Creator (90%)</span>
-                        <span className="font-black text-sm" style={{
-                    color: G,
-                    ...T
-                  }}>${creatorReceives}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] uppercase" style={{
-                    ...T,
-                    color: 'rgba(255,255,255,0.25)'
-                  }}>Platform (10%)</span>
-                        <span className="font-black text-sm" style={{
-                    color: 'rgba(255,255,255,0.3)',
-                    ...T
-                  }}>${platformFee}</span>
-                      </div>
+                      <SplitBar amount={rawAmount} creatorName={recipient && (recipient.display_name || recipient.full_name)} trust="" />
                     </motion.div>}
                 </AnimatePresence>
 

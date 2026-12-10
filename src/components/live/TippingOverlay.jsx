@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Gift } from 'lucide-react';
 import { startStripeTip } from '@/lib/stripeTip';
 import { toast } from 'sonner';
+import SplitBar from '@/components/monetization/SplitBar';
 var G = '#FFB800';
 var TIP_TIERS = [{
   amount: 5,
@@ -128,9 +129,7 @@ export default function TippingOverlay({
             </div>
 
             {/* Info */}
-            <p className="text-[11px] text-white/30 mt-2 text-center">
-              💳 Secure payment · Creator receives 90%
-            </p>
+            <SplitBar amount={parseFloat(customAmount) > 0 ? parseFloat(customAmount) : undefined} style={{ marginTop: 8 }} />
           </motion.div>}
       </AnimatePresence>
     </div>;

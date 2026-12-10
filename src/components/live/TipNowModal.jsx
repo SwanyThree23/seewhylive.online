@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { startStripeTip } from "@/lib/stripeTip";
+import SplitBar from '@/components/monetization/SplitBar';
 var C = {
   bg: "#0D0D0D",
   card: "#1A1A1A",
@@ -30,7 +31,6 @@ export default function TipNowModal({
   var [success, setSuccess] = useState(false);
   var qc = useQueryClient();
   var finalAmount = amount || parseFloat(custom) || 0;
-  var creatorGets = (Math.floor(finalAmount * 90) / 100).toFixed(2);
   var sendMutation = useMutation({
     // Card through Stripe Checkout; the tip is recorded when Stripe confirms it (lib/stripeTip.js).
     mutationFn: function () {
@@ -219,20 +219,7 @@ export default function TipNowModal({
         }}>💳 PAID BY CARD · SECURE CHECKOUT BY STRIPE</div>
 
           {/* Split preview */}
-          {finalAmount > 0 && <div style={{
-          padding: "10px 12px",
-          background: "rgba(255,184,0,0.06)",
-          border: "1px solid " + C.gold + "33",
-          borderRadius: 8,
-          fontFamily: C.fMon,
-          fontSize: 10,
-          color: C.gray
-        }}>
-              Creator receives <span style={{
-            color: C.gold,
-            fontWeight: 700
-          }}>${creatorGets}</span> (90%) · Platform fee ${(finalAmount * 0.1).toFixed(2)}
-            </div>}
+          {finalAmount > 0 && <SplitBar amount={finalAmount} />}
 
           <button onClick={function () {
           return finalAmount > 0 && sendMutation.mutate();
