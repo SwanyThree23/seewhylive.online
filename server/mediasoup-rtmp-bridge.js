@@ -127,7 +127,7 @@ function _releasePorts(bridge) {
 
 async function _plainConsumer(router, producerId, ffmpegPort) {
   var transport = await router.createPlainTransport({
-    listenIp: { ip: '127.0.0.1', announcedIp: null },
+    listenInfo: { protocol: 'udp', ip: '127.0.0.1' },   // local only: FFmpeg runs on this host
     rtcpMux: false,
     comedia: false
   });

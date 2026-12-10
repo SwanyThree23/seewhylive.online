@@ -10,6 +10,16 @@ var os = require('os');
 var logger = require('./lib/logger');
 
 var ANNOUNCED_IP = process.env.MEDIASOUP_ANNOUNCED_IP || '2.24.194.112';
+var RTC_PORTS = { min: 40000, max: 49999 };   // the range the firewall opens
+
+// Where WebRTC transports listen: UDP first (preferred), TCP as fallback, both
+// announced on the public IP and kept in RTC_PORTS. (listenInfos replaces the
+// listenIps / enableUdp / enableTcp / preferUdp options mediasoup deprecated.)
+function webRtcListenInfos() {
+  return ['udp', 'tcp'].map(function(protocol) {
+    return { protocol: protocol, ip: '0.0.0.0', announcedAddress: ANNOUNCED_IP, portRange: RTC_PORTS };
+  });
+}
 
 // ─── Internal state maps ───────────────────────────────────────────────────
 var workers = [];               // mediasoup.Worker[]
@@ -94,8 +104,7 @@ async function spawnWorker() {
   var worker = await mediasoup.createWorker({
     logLevel: 'warn',
     logTags: ['info', 'ice', 'dtls', 'rtp', 'srtp', 'rtcp'],
-    rtcMinPort: 40000,
-    rtcMaxPort: 49999
+    // Ports now come from each transport's listenInfos (RTC_PORTS).
   });
 
   worker.on('died', function(error) {
@@ -202,12 +211,7 @@ async function createWebRtcTransport(routerId) {
   }
 
   var transport = await router.createWebRtcTransport({
-    listenIps: [
-      { ip: '0.0.0.0', announcedIp: ANNOUNCED_IP }
-    ],
-    enableUdp: true,
-    enableTcp: true,
-    preferUdp: true,
+    listenInfos: webRtcListenInfos(),
     initialAvailableOutgoingBitrate: 1000000
   });
 
@@ -515,8 +519,7 @@ async function pipeProducerTo(producerId, targetRouter) {
 
 async function createWebRtcTransportOn(router) {
   var transport = await router.createWebRtcTransport({
-    listenIps: [{ ip: '0.0.0.0', announcedIp: ANNOUNCED_IP }],
-    enableUdp: true, enableTcp: true, preferUdp: true,
+    listenInfos: webRtcListenInfos(),
     initialAvailableOutgoingBitrate: 1000000
   });
   transport.routerId = router.id;
