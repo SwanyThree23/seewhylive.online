@@ -31,6 +31,8 @@ stub('db', {
     return { rows: [] };
   }
 });
+// The real logger writes to /var/log/seewhy, which CI cannot create.
+stub('lib/logger', { info: function() {}, warn: function() {}, error: function() {}, debug: function() {} });
 var auth = function(req, res, next) { req.user = { id: 'u1', role: 'user' }; next(); };
 stub('middleware/auth', auth);
 
