@@ -132,3 +132,23 @@ test('mediasoup: a Chrome WHIP publish (with toffset) produces audio and video',
     (m.ext || []).forEach(function(e) { assert.notStrictEqual(e.uri, 'urn:ietf:params:rtp-hdrext:toffset'); });
   });
 });
+
+test('mediasoup: rotating an ingest key ends only that user\'s WHIP publishes', async function(t) {
+  var ms = require('../mediasoup');
+  await ms.createWorkers();
+  var whip = require('../lib/whip').create({
+    mediasoup: ms,
+    limits: { connectTimeoutMs: 60000 },
+    authorizePublish: function() { return { ok: true }; },
+    authorizeWatch: function() { return { ok: true }; },
+    pickPlaybackProducers: function() { return null; }
+  });
+  var room = 'test-rotate-' + Date.now();
+  t.after(function() { whip.closeAll('test'); ms.cleanupRoom(room); });
+  await whip._publish(room, OBS, { userId: 'host-1', label: 'Host · OBS' });
+  var other = await whip._publish(room, OBS, { userId: 'cohost-2', label: 'Cohost · OBS' });
+  assert.strictEqual(whip.feedsForRoom(room).length, 2);
+  assert.strictEqual(whip.closeUserPublishes('host-1', 'key-rotated'), 1);
+  assert.deepStrictEqual(whip.feedsForRoom(room).map(function(f) { return f.feedId; }), [other.session.feed.feedId]);
+  assert.strictEqual(whip.closeUserPublishes('host-1'), 0);
+});

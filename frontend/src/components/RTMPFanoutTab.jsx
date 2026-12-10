@@ -207,7 +207,9 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
         if (d && d.ok) {
           setIngestInfo(d);
           setKeyRevealed(false);
-          addToast('Stream key rotated — old key is now invalid', 'success');
+          addToast(d.encoder_disconnected
+            ? 'Stream key rotated. The encoder using the old key was disconnected: paste the new key to go live again.'
+            : 'Stream key rotated — old key is now invalid', 'success');
         } else {
           addToast('Rotate failed: ' + ((d && d.error) || 'unknown'), 'error');
         }
