@@ -25,9 +25,13 @@ function normOrigin(o) {
   } catch (e) { return null; }
 }
 
-function create(secret) {
+// purpose: 'embed' (default), 'overlay', 'chatin' … Each purpose has its own
+// derived key, so a token minted for one is never accepted for another.
+function create(secret, purpose) {
   if (!secret) throw new Error('audienceToken: secret required');
-  var key = crypto.createHmac('sha256', String(secret)).update('seewhy-embed-v1').digest();
+  purpose = purpose || 'embed';
+  if (!/^[a-z]{2,20}$/.test(purpose)) throw new Error('audienceToken: bad purpose');
+  var key = crypto.createHmac('sha256', String(secret)).update('seewhy-' + purpose + '-v1').digest();
   function mac(body) { return b64u(crypto.createHmac('sha256', key).update(body).digest()); }
 
   function sign(roomId, opts) {

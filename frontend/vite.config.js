@@ -12,7 +12,9 @@ export default defineConfig({
       // embed.html: the framed player (/embed/<roomId>, docs/EMBED.md).
       input: {
         main: resolve(__dirname, 'index.html'),
-        embed: resolve(__dirname, 'embed.html')
+        embed: resolve(__dirname, 'embed.html'),
+        // overlay.html: OBS browser sources (/overlay/<roomId>, docs/UNIFIED_CHAT.md).
+        overlay: resolve(__dirname, 'overlay.html')
       },
       output: {
         manualChunks: {
