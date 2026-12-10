@@ -3,7 +3,6 @@ import {
   Minimize2, Copy, Download, RefreshCw,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { useOpenRouter } from '../hooks/useOpenRouter';
 import { Link } from 'react-router-dom';

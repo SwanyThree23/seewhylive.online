@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import { base44 } from '@/api/base44Client';
 import StreamHealthMonitor from '../components/streaming/StreamHealthMonitor';
 import ViewerCount from '../components/live/ViewerCount';
 

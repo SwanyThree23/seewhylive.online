@@ -4,7 +4,6 @@ import { createPageUrl } from '../utils';
 import { MobileSelect } from '@/components/ui/MobileSelect';
 import { Play, Volume2, Save, Plus, Trash2, Zap, Bot, Link, Webhook, BarChart2, BookOpen, MessageSquare, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { useOpenRouter } from '../hooks/useOpenRouter';
 

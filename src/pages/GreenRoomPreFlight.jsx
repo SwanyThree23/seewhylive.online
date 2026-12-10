@@ -16,7 +16,6 @@ import StreamGoals from '../components/live/StreamGoals';
 import PreStreamCountdown from '../components/live/PreStreamCountdown';
 import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() {

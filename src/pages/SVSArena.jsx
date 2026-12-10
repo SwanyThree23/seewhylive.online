@@ -1,5 +1,4 @@
 import React, { useReducer, useEffect, useCallback } from 'react';
-import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Swords, MapPin, Plus } from 'lucide-react';
 import BattleScoreboard from '../components/live/BattleScoreboard';

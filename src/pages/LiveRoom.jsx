@@ -8,7 +8,6 @@ import {
   Users, LayoutGrid, Send, X, Settings, Volume2,
 } from 'lucide-react';
 import { useCameraDevices } from '../hooks/useCameraDevices';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalMedia } from '../hooks/useLocalMedia';
 import { useWebRTCPeers } from '../hooks/useWebRTCPeers';

@@ -6,7 +6,6 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import BroadcastAnalyticsDashboard from '../components/streaming/BroadcastAnalyticsDashboard';
 import AudienceInsights from '../components/dashboard/AudienceInsights';
 import SubscriptionManager from '../components/monetization/SubscriptionManager';

@@ -3,7 +3,6 @@ import { useLocalMedia } from '../hooks/useLocalMedia';
 import { useAutoSpeakGate } from '../hooks/useAutoSpeakGate';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import {

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, Users, Radio, Video, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';

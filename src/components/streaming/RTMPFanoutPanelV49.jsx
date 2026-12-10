@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Radio, Eye, EyeOff, Plus } from 'lucide-react';
+import { Radio, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 
 var PLATFORMS = [

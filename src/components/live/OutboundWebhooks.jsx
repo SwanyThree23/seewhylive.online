@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Webhook, Plus, Trash2, RefreshCw, ChevronDown, ChevronUp, Eye, EyeOff, Copy, CheckCircle } from 'lucide-react';
+import { Webhook, Plus, Trash2, ChevronDown, ChevronUp, Eye, EyeOff, Copy, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 var EVENTS = [

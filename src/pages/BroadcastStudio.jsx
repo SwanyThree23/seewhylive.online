@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
-import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -11,7 +10,7 @@ import {
   ChevronLeft, ChevronRight, Monitor, LayoutGrid, FlipHorizontal2,
   Hand,
 } from 'lucide-react';
-import { isSafeUrl, clampStr, LIMITS } from '@/lib/security';
+import { isSafeUrl } from '@/lib/security';
 
 import { useLocalMedia } from '../hooks/useLocalMedia';
 import { useVODRecording, formatDuration } from '../hooks/useVODRecording';

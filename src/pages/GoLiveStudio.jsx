@@ -1,5 +1,4 @@
 import React, { useReducer, useEffect, useRef, useState } from 'react';
-import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalMedia } from '../hooks/useLocalMedia';
 import PipCameraTile from '../components/live/PipCameraTile';

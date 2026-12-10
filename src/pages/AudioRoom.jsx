@@ -9,7 +9,6 @@ import {
 import { useCameraDevices } from '../hooks/useCameraDevices';
 import KeyboardShortcutsHelp from '../components/live/KeyboardShortcutsHelp';
 import NetworkQualityBanner from '../components/live/NetworkQualityBanner';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useLocalMedia } from '../hooks/useLocalMedia';

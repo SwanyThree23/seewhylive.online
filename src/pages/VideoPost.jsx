@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Upload, Video, Clock, Lock, Globe, Share2, X, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';

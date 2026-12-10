@@ -1,5 +1,4 @@
-import React, { useState, useCallback } from 'react';
-import { base44 } from '@/api/base44Client';
+import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, Plus, Radio, Bell, Users, Mail, Trophy, Filter, X, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';

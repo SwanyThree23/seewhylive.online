@@ -3,7 +3,6 @@ import { useWatchPartySync } from '@/hooks/useWatchPartySync';
 import { useMultiSpeakingSet } from '@/hooks/useMultiSpeakingSet';
 import { MobileSelect } from '@/components/ui/MobileSelect';
 import { useCameraDevices } from '../hooks/useCameraDevices';
-import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Users, Plus, Youtube, Video, LogOut, Maximize2, Minimize2, X as XIcon, Mic, MicOff, Settings } from 'lucide-react';

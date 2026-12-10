@@ -4,7 +4,6 @@ import { createPageUrl } from '../utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BellRing, Zap, Gift, Star, Heart, Users } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { base44 } from '@/api/base44Client';
 import AlertConfig from '@/components/live/AlertConfig';
 import SoundAlertsManager from '../components/monetization/SoundAlertsManager';
 import StreamGoals from '../components/live/StreamGoals';

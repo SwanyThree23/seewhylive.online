@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { motion, AnimatePresence } from 'framer-motion';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Swords, ArrowRight, Trophy, TrendingUp, Clock, Plus, Radio } from 'lucide-react';
 import PKBattleProgress from '@/components/pk/PKBattleProgress';

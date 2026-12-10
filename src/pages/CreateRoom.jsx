@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Switch } from "@/components/ui/switch";
 import { Plus, X, Upload, Radio } from 'lucide-react';

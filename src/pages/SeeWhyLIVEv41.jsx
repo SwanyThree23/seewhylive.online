@@ -5,7 +5,6 @@
  * Earth-tone palette only — no forbidden colors
  */
 import React, { useState, useEffect, useRef } from 'react';
-import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import CoStreamHub from '../components/live/CoStreamHub';
 import SwanyBotWidget from '../components/guide/ARIAWidget';

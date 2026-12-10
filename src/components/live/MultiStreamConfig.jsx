@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Radio, Plus, Trash2, Copy, Play, Square, CheckCircle2, AlertCircle, Users } from 'lucide-react';

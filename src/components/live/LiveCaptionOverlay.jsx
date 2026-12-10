@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useDeepgramTranscription } from '../../hooks/useDeepgramTranscription';
-import { pushCaptionLine, clearCaptionBuffer } from '../../hooks/useCaptionBuffer';
+import { pushCaptionLine } from '../../hooks/useCaptionBuffer';
 import { Type, X } from 'lucide-react';
 
 // LiveCaptionOverlay — floating real-time caption bar for host streams
