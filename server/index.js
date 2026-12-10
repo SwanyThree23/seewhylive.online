@@ -8392,12 +8392,22 @@ io.on('connection', function(socket) {
         }
         _validDests.push(_gd);
       }
-      try {
-        rtmp.startFanout(roomId, socket.data.guestId, _validDests);
-      } catch (err) {
-        logger.error('[go-live] startFanout failed: ' + err.message);
-        if (ack) ack({ error: 'Failed to start RTMP fanout' });
-        return;
+      // Same plan cap as /api/fanout-start (Infinity unless PLAN_ENFORCEMENT=on).
+      // Going live still works: only the extra destinations are dropped.
+      var _glCapped = require('./lib/destCap').capDestinations(_validDests,
+        billing.limit(room.hostUserId || socket.data.userId || socket.data.guestId, 'destinations'));
+      if (_glCapped.dropped) {
+        _validDests = _glCapped.kept;
+        socket.emit('fanout-limited', { kept: _validDests.length, dropped: _glCapped.dropped, message: _glCapped.message });
+      }
+      if (_validDests.length) {
+        try {
+          rtmp.startFanout(roomId, socket.data.guestId, _validDests);
+        } catch (err) {
+          logger.error('[go-live] startFanout failed: ' + err.message);
+          if (ack) ack({ error: 'Failed to start RTMP fanout' });
+          return;
+        }
       }
     }
 
