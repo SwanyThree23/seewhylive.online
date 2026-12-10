@@ -1,7 +1,7 @@
 'use strict';
 var express = require('express');
 var crypto = require('crypto');
-var spawn = require('child_process').spawn;
+var spawn = require('./lib/childReaper').spawn; // tracked: never outlives the server
 var db = require('./db');
 var requireAuth = require('./middleware/auth');
 var logger = require('./lib/logger');

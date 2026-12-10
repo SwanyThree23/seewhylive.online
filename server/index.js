@@ -75,6 +75,11 @@ try {
   logger.warn('[push] web-push not loaded: ' + wpErr.message);
 }
 
+// Before anything can start FFmpeg: kill children a crashed run left behind,
+// and make sure ours die with this process.
+var childReaper  = require('./lib/childReaper');
+childReaper.install(logger);
+
 var pgDb         = require('./db');
 var mediasoup    = require('./mediasoup');
 var rtmp         = require('./rtmp');
@@ -940,7 +945,7 @@ var _rosterTimers      = new Map();   // roomId → pending coalesced broadcast
 // ── Phase 3: Guest Destinations (co-streaming) + program feed ─────────────
 var HOST_ROLES = { host: 1, owner: 1, admin: 1, cohost: 1 };
 var guestFanout = require('./lib/guestFanout').create({
-  spawn: function(cmd, args) { return require('child_process').spawn(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'] }); },
+  spawn: function(cmd, args) { return childReaper.spawn(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'] }); },
   db: db,
   logger: logger,
   inputUrl: function(roomId) { return 'rtmp://127.0.0.1:1935/live/' + roomId; },
@@ -7710,7 +7715,7 @@ io.on('connection', function(socket) {
 
     var child;
     try {
-      child = require('child_process').spawn('ffmpeg', args, { stdio: 'ignore' });
+      child = childReaper.spawn('ffmpeg', args, { stdio: 'ignore' });
     } catch (spawnErr) {
       socket.emit('clip-render-error', { markerId: marker.id, error: 'FFmpeg spawn failed' });
       return;
