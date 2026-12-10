@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { getSocket, setRejoinPayload, onReconnectCallback } from './socket.js';
 import { SOUNDS, playSound } from './utils/soundFx.js';
-import { creatorCents, platformCents, getPlatformHandles } from './platformConfig.js';
+import { creatorCents, platformCents } from './platformConfig.js';
 import { usePushNotifications } from './usePushNotifications.js';
 import rtcManager from './webrtc.js';
 import { markJoined, startNetReporter } from './netStats.js';
@@ -68,7 +68,6 @@ var MerchTab            = React.lazy(function() { return import('./components/Me
 var ReplayTab           = React.lazy(function() { return import('./components/ReplayTab.jsx'); });
 var MCPTab              = React.lazy(function() { return import('./components/MCPTab.jsx'); });
 var GuardianTab         = React.lazy(function() { return import('./components/GuardianTab.jsx'); });
-var DirectPayTab        = React.lazy(function() { return import('./components/DirectPayTab.jsx'); });
 var SocialShareTab      = React.lazy(function() { return import('./components/SocialShareTab.jsx'); });
 var DiscoverTab         = React.lazy(function() { return import('./components/DiscoverTab.jsx'); });
 var CreatorProfileTab   = React.lazy(function() { return import('./components/CreatorProfileTab.jsx'); });
@@ -141,7 +140,6 @@ var TABS = [
   { id: 'replay',    label: '▶ REPLAY' },
   { id: 'mcp',       label: '🔌 MCP' },
   { id: 'guardian',  label: '🛡 GUARDIAN' },
-  { id: 'directpay', label: '💸 DIRECT PAY' },
   { id: 'share',     label: '📡 SHARE' },
   { id: 'battles',   label: '⚡ BATTLES' },
   { id: 'vod',       label: '🎬 VOD' },
@@ -440,6 +438,12 @@ export default function App() {
   var [fadesScores, setFadesScores] = useState({ team1: 0, team2: 0 });
   var [paidRoom,    setPaidRoom]    = useState({ enabled: false, priceCents: 0 });
   var [paidUnlocked, setPaidUnlocked] = useState(function() { return role === 'host'; });
+  var ppvBlockedRef = useRef(false);   // join-room was refused for paid entry
+  var rejoinRef     = useRef(null);    // re-sends join-room (after a Stripe unlock)
+  var onPpvUnlocked = function() {
+    setPaidUnlocked(true);
+    if (ppvBlockedRef.current && rejoinRef.current) { ppvBlockedRef.current = false; rejoinRef.current(); }
+  };
   var [activeBattleChallenge, setActiveBattleChallenge] = useState(null);
   var [ppvToken, setPpvToken] = useState(function() { return sessionStorage.getItem('sw_ppv_token') || null; });
   var [overlayConfig, setOverlayConfig] = useState({ banner: { text: '', position: 'bottom', color: '#C9A84C', visible: false }, countdown: { label: 'STARTING SOON', targetTs: 0, visible: false }, scoreBug: { label: 'DOMINO CLASSIC', team1: { name: 'EAST', score: 0 }, team2: { name: 'WEST', score: 0 }, visible: false }, lowerThirds: {} });
@@ -658,6 +662,13 @@ export default function App() {
       // (the server holds their seat for a short grace, lib/reconnectGrace.js).
       var _payload = Object.assign({}, joinPayload, { role: roleRef.current, username: usernameRef.current });
       socket.emit('join-room', _payload, function(ack) {
+        if (ack && ack.ppv) {
+          // Paid entry: the server holds the door until Stripe says paid.
+          ppvBlockedRef.current = true;
+          setPaidRoom({ enabled: true, priceCents: Math.floor(ack.amountCents || 0) });
+          setPaidUnlocked(false);
+          return;
+        }
         if (ack && ack.error) { addToast('Room join failed: ' + ack.error, 'error'); return; }
         // First join: page load → in room. Rejoin: emit → ack.
         if (!firstJoinDoneRef.current) {
@@ -674,6 +685,7 @@ export default function App() {
       setConnected(false);
       addToast('Connection lost — reconnecting...', 'error');
     };
+    rejoinRef.current = onConnect;
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     var stopNetReporter = startNetReporter(socket);
@@ -1535,7 +1547,7 @@ export default function App() {
       <div data-testid="stage-display" style={{ height: '100dvh', background: '#000', color: '#F0E8D4', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
         <ErrorBoundary>
           {paidRoom.enabled && !paidUnlocked ? (
-            <PaywallScreen priceCents={paidRoom.priceCents} onUnlock={function() { setPaidUnlocked(true); }} addToast={addToast} />
+            <PaywallScreen priceCents={paidRoom.priceCents} onUnlock={onPpvUnlocked} addToast={addToast} />
           ) : (
             <LiveRoomPage
               socket={socketRef.current}
@@ -1934,7 +1946,7 @@ export default function App() {
         {activeTab === 'room' && paidRoom.enabled && !paidUnlocked && (
           <PaywallScreen
             priceCents={paidRoom.priceCents}
-            onUnlock={function() { setPaidUnlocked(true); }}
+            onUnlock={onPpvUnlocked}
             addToast={addToast}
           />
         )}
@@ -2274,9 +2286,6 @@ export default function App() {
             socket={socketRef.current}
             roomId={APP_ID}
           />
-        )}
-        {activeTab === 'directpay' && (
-          <DirectPayTab addToast={addToast} username={username} />
         )}
         {activeTab === 'share' && (
           <SocialShareTab addToast={addToast} isLive={isLive} roomId={APP_ID} username={username} />
@@ -2628,113 +2637,118 @@ export default function App() {
 }
 
 // ─── Paywall screen shown to viewers before entering a paid room ────────────
-function PaywallScreen({ priceCents, onUnlock, addToast }) {
-  var BG   = '#0E0C09'; var SURF = '#1A1510'; var CARD = '#241C12';
-  var GOLD = '#C9A84C'; var TEAL = '#D4854A'; var MUTED = '#8A7A62'; var TEXT = '#F0E8D4';
-  var BORDER = 'rgba(201,168,76,.12)';
+// Paid entry: card only, through Stripe (90% creator / 10% platform). The
+// server refuses join-room until the PaymentIntent has succeeded, so there
+// is no honor-system "I've paid" button.
+function _ppvFetch(method, qs) {
+  var tok = localStorage.getItem('sw_token') || '';
+  return fetch('/api/rooms/' + encodeURIComponent(APP_ID) + (method === 'POST' ? '/ppv-intent' : '/ppv' + (qs || '')), {
+    method: method,
+    headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { 'Authorization': 'Bearer ' + tok } : {}),
+  }).then(function(r) { return r.json().catch(function() { return {}; }).then(function(j) { j._status = r.status; return j; }); });
+}
 
-  var creatorHandles = (function() {
-    try { return JSON.parse(localStorage.getItem('sw_directpay_handles') || '{}'); } catch(e) { return {}; }
-  })();
-  var platHandles = getPlatformHandles();
-
-  var DP_PLATFORMS = [
-    { id: 'paypal',  emoji: '💸', name: 'PayPal',  color: '#0070BA', buildUrl: function(h) { return 'https://paypal.me/' + h.replace(/^@/,''); } },
-    { id: 'cashapp', emoji: '💚', name: 'CashApp', color: '#00D54B', buildUrl: function(h) { return 'https://cash.app/$' + h.replace(/^\$/,''); } },
-    { id: 'venmo',   emoji: '💙', name: 'Venmo',   color: '#3D95CE', buildUrl: function(h) { return 'https://venmo.com/' + h.replace(/^@/,''); } },
-    { id: 'zelle',   emoji: '💜', name: 'Zelle',   color: '#6D1ED4', buildUrl: null },
-    { id: 'chime',   emoji: '🟢', name: 'Chime',   color: '#16BE45', buildUrl: null },
-  ];
-
-  var activeCreator = DP_PLATFORMS.filter(function(p) { return !!(creatorHandles[p.id] || '').trim(); });
-  var activePlat    = DP_PLATFORMS.filter(function(p) { return !!(platHandles[p.id] || '').trim(); });
-
-  var totalCents   = Math.floor(priceCents) || 0;
-  var cCents       = creatorCents(totalCents);
-  var pCents       = platformCents(totalCents);
-  var totalDollars = totalCents > 0 ? ('$' + (totalCents / 100).toFixed(2)) : null;
-  var cDollars     = cCents > 0     ? ('$' + (cCents / 100).toFixed(2))     : null;
-  var pDollars     = pCents > 0     ? ('$' + (pCents / 100).toFixed(2))     : null;
-
-  var openPay = function(p, h) {
-    h = (h || '').trim();
-    if (!h) return;
-    if (p.buildUrl) { window.open(p.buildUrl(h), '_blank', 'noopener'); }
-    else { navigator.clipboard.writeText(h).then(function() { if (addToast) addToast(p.name + ': ' + h + ' copied!', 'success'); }); }
-  }
-
-  var renderPayRow = function(p, h, accentColor) {
-    return (
-      <button key={p.id} onClick={function() { openPay(p, h); }}
-        style={{ background: 'rgba(255,255,255,.04)', border: '1.5px solid ' + accentColor + '55', borderRadius: 14, padding: '12px 18px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left', transition: 'background .2s' }}>
-        <span style={{ fontSize: 24, flexShrink: 0 }}>{p.emoji}</span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: TEXT }}>{p.name}</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: accentColor, letterSpacing: .5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h}</div>
-        </div>
-        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: accentColor, letterSpacing: 1, flexShrink: 0 }}>{p.buildUrl ? 'PAY →' : 'COPY'}</span>
+function PpvCardForm(props) {
+  var stripe   = useStripe();
+  var elements = useElements();
+  var [err,  setErr]  = useState('');
+  var [busy, setBusy] = useState(false);
+  var pay = function() {
+    if (!stripe || !elements || busy) return;
+    setBusy(true); setErr('');
+    stripe.confirmCardPayment(props.clientSecret, { payment_method: { card: elements.getElement(CardElement) } }).then(function(result) {
+      if (result.error) { setBusy(false); setErr(result.error.message); return; }
+      // Card accepted: wait for the server to record it (webhook, or a direct check).
+      var tries = 0;
+      var poll = function() {
+        _ppvFetch('GET', '?pi=' + encodeURIComponent(props.paymentIntentId)).then(function(j) {
+          if (j.unlocked) { props.onPaid(); return; }
+          if (++tries < 12) setTimeout(poll, 1500);
+          else { setBusy(false); setErr('Payment received but not confirmed yet. Wait a moment and tap again.'); }
+        }, function() { if (++tries < 12) setTimeout(poll, 1500); else setBusy(false); });
+      };
+      poll();
+    });
+  };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div data-testid="ppv-card" style={{ background: '#0E0C09', borderRadius: 10, padding: 14, border: '1px solid rgba(201,168,76,.25)' }}>
+        <CardElement options={{ style: { base: { color: '#F0E8D4', fontFamily: 'monospace', fontSize: '15px' } } }} />
+      </div>
+      {err ? <div style={{ color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 11 }}>{err}</div> : null}
+      <button data-testid="ppv-confirm" onClick={pay} disabled={busy || !stripe}
+        style={{ width: '100%', background: busy ? '#2E2318' : 'linear-gradient(135deg,#C9A84C,#A07830)', border: 'none', borderRadius: 14, padding: '16px', color: '#0E0C09', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 2, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? .7 : 1 }}>
+        {busy ? 'CONFIRMING…' : ('PAY ' + props.label + ' & ENTER')}
       </button>
-    );
-  }
+    </div>
+  );
+}
+
+function PaywallScreen({ priceCents, onUnlock, addToast }) {
+  var BG = '#0E0C09'; var GOLD = '#C9A84C'; var TEAL = '#D4854A'; var MUTED = '#8A7A62'; var TEXT = '#F0E8D4';
+  var [intent,   setIntent]   = useState(null);   // { clientSecret, paymentIntentId }
+  var [starting, setStarting] = useState(false);
+  var [problem,  setProblem]  = useState('');
+  var [needSignIn, setNeedSignIn] = useState(!localStorage.getItem('sw_token'));
+  var hasStripeKey = !!import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+
+  var totalCents = Math.floor(priceCents) || 0;
+  var fmt = function(c) { return '$' + (c / 100).toFixed(2); };
+  var label = totalCents > 0 ? fmt(totalCents) : '';
+
+  // Already paid (another device, or a refresh): go straight in.
+  useEffect(function() {
+    if (needSignIn) return;
+    _ppvFetch('GET').then(function(j) {
+      if (j._status === 401) { setNeedSignIn(true); return; }
+      if (j.unlocked) onUnlock();
+    }, function() {});
+  }, [priceCents]);
+
+  var start = function() {
+    if (starting) return;
+    setStarting(true); setProblem('');
+    _ppvFetch('POST').then(function(j) {
+      setStarting(false);
+      if (j.unlocked) { onUnlock(); return; }
+      if (j._status === 401) { setNeedSignIn(true); return; }
+      if (!j.clientSecret) { setProblem(j.error || 'Payment could not be started'); return; }
+      setIntent({ clientSecret: j.clientSecret, paymentIntentId: j.paymentIntentId });
+    }, function() { setStarting(false); setProblem('Network error, try again'); });
+  };
 
   return (
-    <div style={{ height: '100%', background: BG, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 20px', fontFamily: "'Barlow Condensed',sans-serif", overflowY: 'auto' }}>
+    <div data-testid="paywall-screen" style={{ height: '100%', background: BG, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 20px', fontFamily: "'Barlow Condensed',sans-serif", overflowY: 'auto' }}>
       <div style={{ width: '100%', maxWidth: 380 }}>
-        {/* Lock icon + title */}
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
+        <div style={{ textAlign: 'center', marginBottom: 22 }}>
           <div style={{ fontSize: 48, marginBottom: 10 }}>🔒</div>
           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: TEXT, letterSpacing: 2, marginBottom: 4 }}>PAID ACCESS</div>
-          {totalDollars && (
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: GOLD, letterSpacing: 1, lineHeight: 1, marginBottom: 6 }}>{totalDollars}</div>
-          )}
+          {label && <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: GOLD, letterSpacing: 1, lineHeight: 1, marginBottom: 6 }}>{label}</div>}
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: MUTED, letterSpacing: 1 }}>
-            90% creator &bull; 10% platform fee
+            {fmt(creatorCents(totalCents))} to the creator &bull; {fmt(platformCents(totalCents))} platform fee
           </div>
         </div>
 
-        {/* Creator section */}
-        {activeCreator.length > 0 && (
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: TEAL, letterSpacing: 1.5, marginBottom: 8 }}>
-              CREATOR — 90%{cDollars ? (' (' + cDollars + ')') : ''}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {activeCreator.map(function(p) { return renderPayRow(p, creatorHandles[p.id], p.color); })}
-            </div>
+        {needSignIn ? (
+          <div data-testid="ppv-signin" style={{ textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 12, color: TEAL, lineHeight: 1.6 }}>
+            Sign in to buy entry. Your pass is tied to your account, so it works on any device.
           </div>
+        ) : !hasStripeKey ? (
+          <div style={{ textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 12, color: MUTED }}>Card payments are not set up on this server yet.</div>
+        ) : intent ? (
+          <Elements stripe={stripePromise}>
+            <PpvCardForm clientSecret={intent.clientSecret} paymentIntentId={intent.paymentIntentId} label={label}
+              onPaid={function() { if (addToast) addToast('✅ Paid. Welcome in!', 'success'); onUnlock(); }} />
+          </Elements>
+        ) : (
+          <button data-testid="ppv-start" onClick={start} disabled={starting}
+            style={{ width: '100%', background: 'linear-gradient(135deg,#C9A84C,#A07830)', border: 'none', borderRadius: 14, padding: '16px', color: BG, fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 2, cursor: starting ? 'wait' : 'pointer' }}>
+            {starting ? 'STARTING…' : ('💳 PAY ' + label + ' BY CARD')}
+          </button>
         )}
-
-        {/* Platform fee section */}
-        {activePlat.length > 0 && (
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: GOLD, letterSpacing: 1.5, marginBottom: 8 }}>
-              SEEWHY FEE — 10%{pDollars ? (' (' + pDollars + ')') : ''}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {activePlat.map(function(p) { return renderPayRow(p, platHandles[p.id], GOLD); })}
-            </div>
-          </div>
-        )}
-
-        {activeCreator.length === 0 && activePlat.length === 0 && (
-          <div style={{ textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 11, color: MUTED, marginBottom: 20 }}>
-            Contact the host to get payment details
-          </div>
-        )}
-
-        {/* Divider */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-          <div style={{ flex: 1, height: 1, background: BORDER }} />
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: MUTED, letterSpacing: 1 }}>AFTER PAYING BOTH</span>
-          <div style={{ flex: 1, height: 1, background: BORDER }} />
-        </div>
-
-        {/* Enter button */}
-        <button onClick={onUnlock} style={{ width: '100%', background: 'rgba(201,168,76,.15)', border: '1.5px solid rgba(201,168,76,.4)', borderRadius: 14, padding: '16px', color: TEAL, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', letterSpacing: 2, marginBottom: 10 }}>
-          ✓ I'VE PAID — ENTER LIVE
-        </button>
-        <div style={{ textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 11, color: MUTED, letterSpacing: .5 }}>
-          By entering you confirm you've sent payment to the creator and platform
+        {problem ? <div data-testid="ppv-problem" style={{ marginTop: 10, textAlign: 'center', color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 11 }}>{problem}</div> : null}
+        <div style={{ marginTop: 14, textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED, letterSpacing: .5 }}>
+          Secure card payment by Stripe. Your entry unlocks as soon as it clears.
         </div>
       </div>
     </div>

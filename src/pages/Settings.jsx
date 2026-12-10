@@ -327,33 +327,11 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        {/* Direct Payment Links */}
-        <Section icon={DollarSign} title="Direct Payment Links" description="Fans can send money directly — no platform cut">
-          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 8, fontFamily: 'Barlow Condensed, sans-serif' }}>
-            Enter your handle or username for each app. Fans will see these on your profile and live streams.
+        {/* Payments: Stripe only (90% creator / 10% platform) */}
+        <Section icon={DollarSign} title="Payments" description="Every payment goes through Stripe: 90% to you, 10% platform">
+          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', margin: 0, fontFamily: 'Barlow Condensed, sans-serif' }}>
+            Cash App, PayPal, Venmo, Zelle and Chime links are no longer shown to fans. Connect Stripe to receive tips, Super Chats, gifts, subscriptions and paid entry by card.
           </p>
-          {[
-            { id: 'paypal',   label: 'PayPal',    placeholder: 'paypal.me/yourname' },
-            { id: 'cashapp',  label: 'Cash App',  placeholder: '$YourCashtag' },
-            { id: 'venmo',    label: 'Venmo',     placeholder: '@yourvenmo' },
-            { id: 'zelle',    label: 'Zelle',     placeholder: 'Phone or email' },
-            { id: 'chime',    label: 'Chime',     placeholder: 'yourchimetag' },
-            { id: 'applepay', label: 'Apple Pay', placeholder: 'Phone or email' },
-            { id: 'googlepay',label: 'Google Pay',placeholder: 'Phone or email' },
-          ].map(function(p) {
-            return (
-              <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <span style={{ fontFamily: 'Barlow Condensed, sans-serif', fontSize: 12, fontWeight: 900, color: 'rgba(255,255,255,0.6)', width: 72, flexShrink: 0 }}>{p.label}</span>
-                <input
-                  value={payLinks[p.id] || ''}
-                  onChange={function(e) { setPayLinks(function(prev) { var n = Object.assign({}, prev); n[p.id] = e.target.value; return n; }); }}
-                  placeholder={p.placeholder}
-                  style={{ flex: 1, padding: '7px 12px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,184,0,0.15)', borderRadius: 8, color: '#fff', fontSize: 12, outline: 'none', fontFamily: 'Barlow Condensed, sans-serif' }}
-                />
-              </div>
-            );
-          })}
-          <SaveButton onClick={savePayLinks} disabled={payLinksSaving} label={payLinksSaving ? 'Saving…' : 'Save Payment Links'} />
         </Section>
 
         {/* API Keys */}

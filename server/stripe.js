@@ -73,7 +73,7 @@ async function createPPVPaymentIntent(roomId, viewerId, priceUsd, creatorStripeA
   var stripe = getStripe();
   var db = getDb();
 
-  var amountCents = Math.floor(priceUsd * 100);
+  var amountCents = Math.round(priceUsd * 100);
   var creatorCents = Math.floor(amountCents * CREATOR_SPLIT);
   var platformCents = amountCents - creatorCents;
 
