@@ -24,7 +24,7 @@
     "helmet": "^7.1.0",
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.2",
-    "mediasoup": "^3.14.14",
+    "mediasoup": "^3.34.1",
     "multer": "^2.2.0",
     "node-wav": "^0.0.2",
     "openai": "^4.47.1",

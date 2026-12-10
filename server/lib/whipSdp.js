@@ -16,8 +16,9 @@ var SUPPORTED_EXT_URIS = {
   'urn:ietf:params:rtp-hdrext:ssrc-audio-level': 1,
   'http://www.webrtc.org/experiments/rtp-hdrext/abs-send-time': 1,
   'http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01': 1,
-  'urn:3gpp:video-orientation': 1,
-  'urn:ietf:params:rtp-hdrext:toffset': 1
+  'urn:3gpp:video-orientation': 1
+  // Not toffset: mediasoup 3.34 refuses it ("invalid RtpHeaderExtensionUri"),
+  // which failed every Chrome WHIP publish. Browsers and OBS work without it.
 };
 
 function SdpError(message) { this.message = message; this.name = 'SdpError'; }
