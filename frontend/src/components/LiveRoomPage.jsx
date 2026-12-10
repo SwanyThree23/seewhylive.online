@@ -6,7 +6,6 @@ import AdSlot from './growth/AdSlot.jsx';
 import rtcManager from '../webrtc.js';
 import MediaConfigPanel from './MediaConfigPanel.jsx';
 import { saveClip } from '../clipStore.js';
-import { getPlatformHandles } from '../platformConfig.js';
 import HostHUD from './HostHUD.jsx';
 import HostQuickActions from './HostQuickActions.jsx';
 import ChyronOverlay from './ChyronOverlay.jsx';
@@ -93,15 +92,6 @@ function playReactionTone(emoji) {
     setTimeout(function() { try { ctx.close(); } catch(e) {} }, 300);
   } catch(e) {}
 }
-
-// ─── Direct Pay platforms ───────────────────────────────────────────────────
-var DP_PLATFORMS = [
-  { id: 'paypal',  emoji: '💸', name: 'PayPal',  color: '#0070BA', buildUrl: function(h) { return 'https://paypal.me/' + h.replace(/^@/,''); } },
-  { id: 'cashapp', emoji: '💚', name: 'CashApp', color: '#00D54B', buildUrl: function(h) { return 'https://cash.app/$' + h.replace(/^\$/,''); } },
-  { id: 'venmo',   emoji: '💙', name: 'Venmo',   color: '#3D95CE', buildUrl: function(h) { return 'https://venmo.com/' + h.replace(/^@/,''); } },
-  { id: 'zelle',   emoji: '💜', name: 'Zelle',   color: '#6D1ED4', buildUrl: null },
-  { id: 'chime',   emoji: '🟢', name: 'Chime',   color: '#16BE45', buildUrl: null },
-];
 
 // ─── Social share platforms ─────────────────────────────────────────────────
 
@@ -605,7 +595,6 @@ export default function LiveRoomPage({
   var [judgeAssignName, setJudgeAssignName] = useState('');
   var [judgeScoreVal,  setJudgeScoreVal]  = useState('');
   var [judgeScoreLabel, setJudgeScoreLabel] = useState('');
-  var [showPaySheet,   setShowPaySheet]   = useState(false);
   var [audioOnly,      setAudioOnly]      = useState(false);
   var [privateMode,    setPrivateMode]    = useState(false);
   var [subscriberOnly, setSubscriberOnly] = useState(false);
@@ -614,6 +603,22 @@ export default function LiveRoomPage({
   var [showPrivateSet, setShowPrivateSet] = useState(false);
   var [paywallOn,      setPaywallOn]      = useState(false);
   var [reportTarget,   setReportTarget]   = useState(null);   // { messageId?, userId?, name, excerpt? }
+  // The server confirms (or refuses) paid entry: it needs Stripe connected.
+  useEffect(function() {
+    if (!socket || role !== 'host') return;
+    var onOk = function(d) {
+      if (!d) return;
+      setPaywallOn(!!d.enabled);
+      if (d.enabled && addToast) addToast('💰 Paid entry on — $' + ((d.amountCents || 0) / 100).toFixed(2) + ' by card via Stripe', 'success');
+    };
+    var onErr = function(d) {
+      setPaywallOn(false);
+      if (addToast) addToast((d && d.error) || 'Paid entry could not be turned on', 'error');
+    };
+    socket.on('room-paywall', onOk);
+    socket.on('room-paywall-error', onErr);
+    return function() { socket.off('room-paywall', onOk); socket.off('room-paywall-error', onErr); };
+  }, [socket, role]);
   var [paywallPrice,   setPaywallPrice]   = useState('');
   var [expandedCell,   setExpandedCell]   = useState(null);
   var [showRecorder,   setShowRecorder]   = useState(false);
@@ -2674,21 +2679,6 @@ export default function LiveRoomPage({
     }
   }
 
-  var openPayLink = function(platform, handle) {
-    if (!handle || !handle.trim()) {
-      if (addToast) addToast('Host hasn\'t set up ' + platform.name + ' yet', 'info');
-      return;
-    }
-    if (platform.buildUrl) {
-      window.open(platform.buildUrl(handle.trim()), '_blank', 'noopener');
-    } else {
-      navigator.clipboard.writeText(handle.trim()).then(function() {
-        if (addToast) addToast(platform.name + ': ' + handle + ' copied!', 'success');
-      }).catch(function() {
-        if (addToast) addToast(platform.name + ': ' + handle, 'info');
-      });
-    }
-  }
 
 
 
@@ -5648,7 +5638,6 @@ export default function LiveRoomPage({
         {/* ── Quick Action Tools ── */}
         <div style={{ padding: '6px 14px 10px', display: 'flex', gap: 10, overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
           {[
-            { emoji: '💸', label: 'Pay',      active: false, onTap: function() { setShowPaySheet(true); } },
             { emoji: '💬', label: 'SC',       active: false, onTap: function() { setShowSuperChatSheet(true); } },
             { emoji: '🚀', label: 'Voice SC', active: false, onTap: function() { setShowTTSSheet(true); } },
             { emoji: '🎞', label: 'GIF',      active: showGifInput, onTap: function() { setShowGifInput(function(v) { return !v; }); } },
@@ -7806,99 +7795,6 @@ export default function LiveRoomPage({
         </div>
       )}
 
-      {/* ════════════════ DIRECT PAY SHEET ════════════════ */}
-      {showPaySheet && (function() {
-        var handles = (function() {
-          try { return JSON.parse(localStorage.getItem('sw_directpay_handles') || '{}'); } catch(e) { return {}; }
-        })();
-        var platHandles = getPlatformHandles();
-        var hasAnyCreator = DP_PLATFORMS.some(function(p) { return !!(handles[p.id] || '').trim(); });
-        var hasAnyPlat    = DP_PLATFORMS.some(function(p) { return !!(platHandles[p.id] || '').trim(); });
-
-        var renderPayRow = function(p, handle, accentColor) {
-          var hasHandle = !!handle.trim();
-          return (
-            <button key={p.id} onClick={function() { openPayLink(p, handle); }}
-              style={{
-                background: hasHandle ? 'rgba(var(--ink-rgb),.05)' : 'rgba(var(--ink-rgb),.02)',
-                border: '1.5px solid ' + (hasHandle ? ('color-mix(in srgb,' + accentColor + ' 33%,transparent)') : 'rgba(var(--ink-rgb),.07)'),
-                borderRadius: 14, padding: '12px 16px', cursor: hasHandle ? 'pointer' : 'default',
-                display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left',
-                opacity: hasHandle ? 1 : .4, transition: 'background .2s',
-              }}>
-              <span style={{ fontSize: 24, flexShrink: 0 }}>{p.emoji}</span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: TEXT }}>{p.name}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: hasHandle ? accentColor : MUTED, letterSpacing: .5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {hasHandle ? handle : 'Not set up'}
-                </div>
-              </div>
-              {hasHandle && (
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: accentColor, letterSpacing: 1, flexShrink: 0 }}>
-                  {p.buildUrl ? 'OPEN →' : 'COPY'}
-                </span>
-              )}
-            </button>
-          );
-        }
-
-        return (
-          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.78)', display: 'flex', alignItems: 'flex-end', zIndex: 72, animation: 'fadeSlideIn .2s ease' }} onClick={function(e) { if (e.target === e.currentTarget) setShowPaySheet(false); }}>
-            <div style={{ width: '100%', background: SURF, borderRadius: '20px 20px 0 0', padding: '20px 18px 34px', border: '1px solid ' + BORDER, maxHeight: '85vh', overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                <div>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1 }}>Support {hostName}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: .5 }}>90% creator &bull; 10% platform fee</div>
-                </div>
-                <button onClick={function() { setShowPaySheet(false); }} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 22, cursor: 'pointer', padding: '0 4px', lineHeight: 1 }}>✕</button>
-              </div>
-
-              {/* ── Creator 90% ── */}
-              <div style={{ marginBottom: 4 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: TEAL, letterSpacing: 1.5, marginBottom: 8 }}>CREATOR — 90%</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {DP_PLATFORMS.map(function(p) { return renderPayRow(p, handles[p.id] || '', p.color); })}
-                </div>
-              </div>
-
-              {/* ── Platform 10% ── */}
-              <div style={{ marginTop: 16, marginBottom: 4 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 8 }}>SEEWHY PLATFORM FEE — 10%</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {DP_PLATFORMS.map(function(p) { return renderPayRow(p, platHandles[p.id] || '', GOLD); })}
-                </div>
-              </div>
-
-              {role === 'host' && (
-                <div style={{ marginTop: 16, padding: '12px 14px', background: CARD, borderRadius: 12, border: '1px solid ' + BORDER }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 10 }}>SET UP YOUR PAY LINKS</div>
-                  {DP_PLATFORMS.map(function(p) {
-                    var handle = handles[p.id] || '';
-                    return (
-                      <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                        <span style={{ fontSize: 16, flexShrink: 0 }}>{p.emoji}</span>
-                        <input
-                          value={handle}
-                          onChange={function(e) {
-                            var v = e.target.value;
-                            var next = Object.assign({}, handles);
-                            next[p.id] = v;
-                            localStorage.setItem('sw_directpay_handles', JSON.stringify(next));
-                            if (addToast) addToast(p.name + ' handle saved', 'success');
-                          }}
-                          placeholder={p.name + ' handle / phone / email'}
-                          style={{ flex: 1, background: BG, border: '1px solid ' + BORDER, borderRadius: 8, padding: '8px 12px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none' }}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        );
-      })()}
-
       {reportTarget && (
         <ReportSheet socket={socket} target={reportTarget} canFlag={role === 'host' || role === 'cohost'}
           onClose={function() { setReportTarget(null); }} addToast={addToast} />
@@ -8153,7 +8049,7 @@ export default function LiveRoomPage({
                   var cents = next ? Math.floor((parseFloat(paywallPrice) || 0) * 100) : 0;
                   setPaywallOn(next);
                   if (socket) socket.emit('room-paywall', { roomId: roomId, enabled: next, amountCents: cents });
-                  if (addToast) addToast(next ? ('💰 Paywall on — $' + (cents / 100).toFixed(2)) : 'Paywall removed', next ? 'success' : 'info');
+                  if (!next && addToast) addToast('Paywall removed', 'info');
                 }} style={{ background: paywallOn ? 'rgba(var(--gold-rgb),.6)' : 'rgba(var(--ink-rgb),.08)', border: '1px solid ' + (paywallOn ? 'rgba(var(--gold-rgb),.5)' : BORDER), borderRadius: 8, padding: '6px 14px', color: paywallOn ? BG : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                   {paywallOn ? 'ACTIVE' : 'OFF'}
                 </button>
@@ -8165,7 +8061,7 @@ export default function LiveRoomPage({
               )}
               {!paywallOn && (
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, marginTop: 6, letterSpacing: .5 }}>
-                  Make sure your DirectPay handles are set so viewers know where to send money
+                  Viewers pay by card through Stripe: 90% to you, 10% platform. Needs Stripe connected in Settings → Payouts (min $0.50).
                 </div>
               )}
             </div>

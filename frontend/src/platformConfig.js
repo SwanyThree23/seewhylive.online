@@ -10,14 +10,8 @@ export function platformCents(totalCents) {
   return totalCents - Math.floor(totalCents * CREATOR_SHARE);
 }
 
-export function getPlatformHandles() {
-  try { return JSON.parse(localStorage.getItem('sw_platform_handles') || '{}'); } catch(e) { return {}; }
-}
-
-export function setPlatformHandle(id, value) {
-  var h = getPlatformHandles();
-  h[id] = value;
-  localStorage.setItem('sw_platform_handles', JSON.stringify(h));
-}
+// Off-platform pay handles (Cash App, PayPal, Venmo, Zelle, Chime) are
+// retired: every payment goes through Stripe. Drop anything saved earlier.
+try { localStorage.removeItem('sw_platform_handles'); localStorage.removeItem('sw_directpay_handles'); } catch (e) {}
 
 export { CREATOR_SHARE, PLATFORM_SHARE };

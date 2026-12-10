@@ -1,50 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, Unlock, Crown, Timer, Zap, ExternalLink, CheckCircle } from 'lucide-react';
+import { Lock, Unlock, Crown, Timer, Zap, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { isSafeUrl } from '@/lib/security';
-var PAYMENT_PLATFORMS = [{
-  id: 'paypal',
-  name: 'PayPal',
-  emoji: '🅿️',
-  baseUrl: 'https://paypal.me/'
-}, {
-  id: 'cashapp',
-  name: 'Cash App',
-  emoji: '💚',
-  baseUrl: 'https://cash.app/$'
-}, {
-  id: 'venmo',
-  name: 'Venmo',
-  emoji: '💙',
-  baseUrl: 'https://venmo.com/'
-}, {
-  id: 'zelle',
-  name: 'Zelle',
-  emoji: '💜',
-  baseUrl: null
-}, {
-  id: 'chime',
-  name: 'Chime',
-  emoji: '🟢',
-  baseUrl: 'https://chime.com/'
-}, {
-  id: 'applepay',
-  name: 'Apple Pay',
-  emoji: '🍎',
-  baseUrl: null
-}, {
-  id: 'googlepay',
-  name: 'Google Pay',
-  emoji: '🔵',
-  baseUrl: null
-}, {
-  id: 'custom',
-  name: 'Pay Link',
-  emoji: '🔗',
-  baseUrl: ''
-}];
+// Off-platform pay links (Cash App, PayPal, Venmo, Zelle, Chime) are retired:
+// paid entry goes through Stripe only, at 90% creator / 10% platform.
+var PAYMENT_PLATFORMS = [];
 var PREVIEW_SECONDS = 120;
 var TIERS = [{
   label: 'Basic Access',
@@ -301,7 +263,7 @@ export default function PaywallGate({
             }}>
                     Send <strong style={{
                 color: '#FFB800'
-              }}>${selectedTier && selectedTier.price}</strong> using any app below, then confirm
+              }}>${selectedTier && selectedTier.price}</strong> by card through Stripe
                   </p>
                   {PAYMENT_PLATFORMS.filter(function (p) {
               return creatorPayLinks[p.id];
@@ -359,37 +321,7 @@ export default function PaywallGate({
               color: 'rgba(255,255,255,0.3)',
               textAlign: 'center',
               padding: '8px 0'
-            }}>Creator hasn't set up payment links yet</p>}
-                  <button onClick={function () {
-              setProcessing(true);
-              toast.success((selectedTier && selectedTier.label) + ' unlocked! Enjoy the stream 🎉');
-              onUnlock && onUnlock();
-              setProcessing(false);
-            }} style={{
-              width: '100%',
-              marginTop: 4,
-              padding: '12px 0',
-              borderRadius: 10,
-              background: '#00C853',
-              border: 'none',
-              cursor: 'pointer',
-              fontFamily: 'Barlow Condensed, sans-serif',
-              fontWeight: 900,
-              fontSize: 13,
-              color: '#000',
-              letterSpacing: '0.08em',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              textTransform: 'uppercase'
-            }}>
-                    <CheckCircle style={{
-                width: 15,
-                height: 15
-              }} />
-                    I've Completed Payment
-                  </button>
+            }}>Card checkout by Stripe opens here. Off-platform payments are not accepted.</p>}
                   <button onClick={function () {
               setPayStep(null);
             }} style={{
@@ -416,7 +348,7 @@ export default function PaywallGate({
               border: 'none'
             }}>
                     <Zap className="w-4 h-4" />
-                    {selectedTier ? 'Pay $' + selectedTier.price + ' Directly →' : 'Select a tier above'}
+                    {selectedTier ? 'Pay $' + selectedTier.price + ' by card →' : 'Select a tier above'}
                   </button>
 
                   <p className="text-[10px] text-white/20">

@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef, useCallback } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 
-var AI_SYSTEM = 'You are SWANY GUIDE, the expert onboarding assistant for SeeWhy LIVE v33 — a professional live streaming platform built for the Washington Classic Domino Tournament and Domino Entertainment community. You know every feature deeply.\n\nPLATFORM FEATURES:\n• ROOM: Go live, manage guests, live chat, WebRTC multi-guest. RTMP ingest: rtmp://2.24.194.112:1935/live\n• FADES: Online Corruption domino betting game with live score tracking\n• BRAND: Custom colors, logos, stream overlays branding\n• EMBED: PPV paywall, embed codes, token-gated streams\n• SWANYBOT: AI chat moderation, auto-greet, spam filter, gift hype\n• DATA: Real-time analytics, viewer count, gift revenue, engagement score\n• KEYS: AES-256-GCM encrypted RTMP stream key vault\n• FANOUT: Multi-platform RTMP relay (YouTube, TikTok, Twitch, Facebook)\n• PUSH: Browser-based stream push without OBS\n• CLIPS: Auto-captures highlight clips every 15s during live streams\n• WATCH: Watch parties, synchronized viewing, host/viewer sync\n• GREEN: Pre-stream guest staging and briefing room\n• FORGE: System health monitor for all server services\n• DEEP: Advanced analytics — gifter leaderboard, engagement metrics\n• SCHED: Stream scheduling with recurrence, public calendar\n• DC: Washington Classic Domino Tournament brackets and scoring\n• MONEY: Subscriptions (bronze $4.99/silver $9.99/gold $19.99), gifts, PPV. 90% creator / 10% platform split. ALL cents stored as integers.\n• AURA: AI co-host powered by Claude — hypes gifts, pitches PPV, crowd engagement\n• SWANAI: AI production director — real-time strategic advice on what to do NOW\n• AVATAR: Avatar Hub, deterministic octagonal AvatarPortrait per username\n• STUDIO: Music beat studio with live sync\n• DISCOVER: Creator discovery and search\n• RANKS: State rankings leaderboard for domino creators\n• SHOWCASE: Tournament showcase, rosters, results, MVP\n• UPLOAD: File upload (MP4/MOV/MP3/PNG, 50MB max)\n• OVERLAY: Live overlays — banners, countdown, score bug, lower thirds\n• PORTAL: Partner channel hub\n• COLLAB: Real-time creator collaboration board\n• N8N: Workflow automation — trigger on gifts/subs/viewers, post to Discord/Sheets\n• MERCH: In-stream merch drops with flash sales\n• REPLAY: VOD replay management\n• MCP: Model Context Protocol tool integrations\n• GUARDIAN: AI moderation — ban, mute, shadow ban, flagged word detection\n• DIRECT PAY: CashApp/Venmo/PayPal direct payment links\n• SHARE: Social sharing tools\n• BATTLES: PK Battle system — creator vs creator with live point scoring\n• VOD: VOD library with channel management\n• PROFILE: Public creator profile\n• SETTINGS: Profile, avatar, display name, bio, notifications\n• TIPS: This guide (💡 TIPS tab)\n\nREVENUE: 90% creator / 10% platform on ALL transactions. Never change this split.\nRTMP: rtmp://2.24.194.112:1935/live — HLS out: https://2.24.194.112/hls/<key>.m3u8\nPWA: Installable from header bar. Works offline.\n\nTone: Friendly, direct, Washington Classic / domino culture aware. 3-5 sentences max unless user asks for detail. Always tell them WHICH TAB to go to.';
+var AI_SYSTEM = 'You are SWANY GUIDE, the expert onboarding assistant for SeeWhy LIVE v33 — a professional live streaming platform built for the Washington Classic Domino Tournament and Domino Entertainment community. You know every feature deeply.\n\nPLATFORM FEATURES:\n• ROOM: Go live, manage guests, live chat, WebRTC multi-guest. RTMP ingest: rtmp://2.24.194.112:1935/live\n• FADES: Online Corruption domino betting game with live score tracking\n• BRAND: Custom colors, logos, stream overlays branding\n• EMBED: PPV paywall, embed codes, token-gated streams\n• SWANYBOT: AI chat moderation, auto-greet, spam filter, gift hype\n• DATA: Real-time analytics, viewer count, gift revenue, engagement score\n• KEYS: AES-256-GCM encrypted RTMP stream key vault\n• FANOUT: Multi-platform RTMP relay (YouTube, TikTok, Twitch, Facebook)\n• PUSH: Browser-based stream push without OBS\n• CLIPS: Auto-captures highlight clips every 15s during live streams\n• WATCH: Watch parties, synchronized viewing, host/viewer sync\n• GREEN: Pre-stream guest staging and briefing room\n• FORGE: System health monitor for all server services\n• DEEP: Advanced analytics — gifter leaderboard, engagement metrics\n• SCHED: Stream scheduling with recurrence, public calendar\n• DC: Washington Classic Domino Tournament brackets and scoring\n• MONEY: Subscriptions (bronze $4.99/silver $9.99/gold $19.99), gifts, PPV. 90% creator / 10% platform split. ALL cents stored as integers.\n• AURA: AI co-host powered by Claude — hypes gifts, pitches PPV, crowd engagement\n• SWANAI: AI production director — real-time strategic advice on what to do NOW\n• AVATAR: Avatar Hub, deterministic octagonal AvatarPortrait per username\n• STUDIO: Music beat studio with live sync\n• DISCOVER: Creator discovery and search\n• RANKS: State rankings leaderboard for domino creators\n• SHOWCASE: Tournament showcase, rosters, results, MVP\n• UPLOAD: File upload (MP4/MOV/MP3/PNG, 50MB max)\n• OVERLAY: Live overlays — banners, countdown, score bug, lower thirds\n• PORTAL: Partner channel hub\n• COLLAB: Real-time creator collaboration board\n• N8N: Workflow automation — trigger on gifts/subs/viewers, post to Discord/Sheets\n• MERCH: In-stream merch drops with flash sales\n• REPLAY: VOD replay management\n• MCP: Model Context Protocol tool integrations\n• GUARDIAN: AI moderation — ban, mute, shadow ban, flagged word detection\n• SHARE: Social sharing tools\n• BATTLES: PK Battle system — creator vs creator with live point scoring\n• VOD: VOD library with channel management\n• PROFILE: Public creator profile\n• SETTINGS: Profile, avatar, display name, bio, notifications\n• TIPS: This guide (💡 TIPS tab)\n\nREVENUE: 90% creator / 10% platform on ALL transactions. Never change this split.\nRTMP: rtmp://2.24.194.112:1935/live — HLS out: https://2.24.194.112/hls/<key>.m3u8\nPWA: Installable from header bar. Works offline.\n\nTone: Friendly, direct, Washington Classic / domino culture aware. 3-5 sentences max unless user asks for detail. Always tell them WHICH TAB to go to.';
 
 var AI_CHIPS = [
   { label: '🚀 Go live fast', prompt: 'What are the exact steps to go live for the very first time on SeeWhy LIVE?' },
@@ -183,16 +183,16 @@ var TIPS = [
     tab: '💰 MONEY',
   },
   {
-    id: 't13', cat: 'MONEY', icon: '💸', title: 'Direct Pay Links',
-    summary: 'Accept tips directly via PayPal, Cash App, Venmo, Zelle, and Chime — outside the platform.',
+    id: 't13', cat: 'MONEY', icon: '💳', title: 'Connect Stripe',
+    summary: 'Every payment on SeeWhy (tips, Super Chats, gifts, subs, paid entry, merch) is a card payment through Stripe.',
     steps: [
-      'Open DIRECT PAY tab and enter your handles for each platform',
-      'QR codes and direct links are auto-generated',
-      'Share a direct pay link to chat with one click',
-      'Works even when you\'re not streaming'
+      'Open SETTINGS → PAYOUTS and tap CONNECT STRIPE',
+      'Finish Stripe\'s identity and bank steps',
+      'Paid entry, Super Chats and gifts switch on once your account is connected',
+      '90% lands in your Stripe account, 10% is the platform fee'
     ],
-    pro: 'Zelle and Chime are instant bank transfers — no platform fees at all on those channels.',
-    tab: '💸 DIRECT PAY',
+    pro: 'Off-platform links (Cash App, PayPal, Venmo, Zelle, Chime) are not supported: Stripe keeps every payment on the same 90/10 split.',
+    tab: '⚙ SETTINGS',
   },
   {
     id: 't14', cat: 'MONEY', icon: '👕', title: 'Merch Store',
@@ -521,7 +521,7 @@ var CREATOR_CHECKLIST = [
   { id: 'c5', text: 'AURA AI co-host activated', tab: 'AURA' },
   { id: 'c6', text: 'Schedule at least one upcoming event', tab: 'SCHED' },
   { id: 'c7', text: 'Merch store has at least one item live', tab: 'MERCH' },
-  { id: 'c8', text: 'Direct Pay links configured (CashApp / Venmo)', tab: 'DIRECT PAY' },
+  { id: 'c8', text: 'Stripe connected for card payments', tab: 'SETTINGS' },
   { id: 'c9', text: 'At least one FANOUT destination set up', tab: 'FANOUT' },
   { id: 'c10', text: 'App installed as PWA on phone', tab: 'Header' },
 ];

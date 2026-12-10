@@ -37,7 +37,7 @@ var GLOBAL_CSS = `
 `;
 
 var BARS = [0.4, 0.7, 1.0, 0.7, 0.5, 0.9, 0.6, 0.8, 0.45, 0.75];
-var PAY_METHODS = ['Stripe', 'PayPal', 'CashApp', 'Venmo'];
+var PAY_METHODS = ['Stripe'];
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 function LiveBadge() {
