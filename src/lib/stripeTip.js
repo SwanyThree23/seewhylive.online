@@ -33,6 +33,7 @@ export function startStripeTip(opts) {
   if (!Number.isFinite(cents) || cents < 100) return Promise.reject(new Error('Card payments start at $1'));
   if (cents > 50000) return Promise.reject(new Error('Card payments are up to $500'));
   if (!opts.sender || !opts.sender.id) return Promise.reject(new Error('Sign in to send a payment'));
+  if (opts.creatorId && opts.creatorId === opts.sender.id) return Promise.reject(new Error("That's you. Fans see this button on your channel."));
   return creatorAccount(opts.creatorId).then(function (acct) {
     if (!acct) throw new Error('This creator has not connected Stripe yet, so card payments are not open.');
     return fetch('/api/tips/checkout', {

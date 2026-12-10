@@ -1,8 +1,11 @@
 import React from 'react';
 import { base44 } from '@/api/base44Client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CheckCircle, Star, Crown, Zap } from 'lucide-react';
+import { startStripeTip } from '@/lib/stripeTip';
+
+var STRIPE_TIER = { basic: 'bronze', premium: 'silver', elite: 'gold' };
 
 var tierConfig = {
   basic: {
@@ -23,55 +26,30 @@ var tierConfig = {
 };
 
 export default function SubscriptionCard({ tier, price, benefits, communityId, creatorId, isSubscribed }) {
-  var queryClient = useQueryClient();
   var config = tierConfig[tier] || tierConfig.basic;
   var Icon = config.icon;
 
   var { data: currentUser } = useQuery({ queryKey: ['currentUser'], queryFn: () => base44.auth.me() });
 
+  var isSelf = !!(currentUser && creatorId && currentUser.id === creatorId);
+  var canSubscribe = !!creatorId && !isSelf && Number(price) > 0;
+
+  // Monthly through Stripe: 90% to the creator. The subscription is recorded
+  // only once Stripe confirms the first payment (see src/lib/stripeTip.js).
   var subscribeMutation = useMutation({
     mutationFn: async () => {
-      var startDate = new Date();
-      var endDate = new Date();
-      endDate.setMonth(endDate.getMonth() + 1);
-
-      return await base44.entities.Subscription.create({
-        user_id: currentUser?.id || 'unknown',
-        community_id: communityId,
-        creator_id: creatorId,
-        tier,
-        price,
-        status: 'active',
-        start_date: startDate.toISOString(),
-        end_date: endDate.toISOString(),
-        auto_renew: true,
-        benefits,
+      if (!(currentUser && currentUser.id)) throw new Error('Sign in to subscribe');
+      return startStripeTip({
+        creatorId: creatorId,
+        amountUsd: Number(price),
+        kind: 'subscription',
+        tier: STRIPE_TIER[tier] || 'bronze',
+        label: (tier ? tier.charAt(0).toUpperCase() + tier.slice(1) : 'Member') + ' subscription',
+        sender: { id: currentUser.id, full_name: currentUser.full_name },
       });
     },
-    onSuccess: () => {
-      toast.success(`Subscribed to ${tier} tier! 🎉`);
-      queryClient.invalidateQueries(['subscriptions']);
-      if (currentUser?.id) {
-        Promise.allSettled([
-          base44.entities.Activity.create({
-            user_id: currentUser.id,
-            type: 'subscription',
-            title: `Subscribed to ${tier} tier`,
-            creator_id: creatorId,
-            amount: price,
-          }),
-          creatorId && base44.entities.Activity.create({
-            user_id: creatorId,
-            type: 'subscription',
-            title: `New ${tier} subscriber`,
-            amount: price,
-            sender_id: currentUser.id,
-          }),
-        ]);
-      }
-    },
-    onError: () => {
-      toast.error('Failed to subscribe');
+    onError: (err) => {
+      toast.error((err && err.message) || 'Failed to subscribe');
     },
   });
 
@@ -109,13 +87,17 @@ export default function SubscriptionCard({ tier, price, benefits, communityId, c
           <span style={{ display: 'block', textAlign: 'center', padding: '10px 0', fontSize: 10, fontWeight: 900, borderRadius: 99, background: 'rgba(255,255,255,0.1)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)' }}>
             Active Subscription
           </span>
+        ) : !canSubscribe ? (
+          <span data-testid="sub-card-preview" style={{ display: 'block', textAlign: 'center', padding: '10px 0', fontSize: 12, color: 'rgba(255,255,255,0.5)', borderRadius: 8, border: '1px dashed rgba(255,255,255,0.2)' }}>
+            {isSelf ? 'Preview: fans see a Subscribe button here' : 'Subscriptions are not open yet'}
+          </span>
         ) : (
           <button
             onClick={() => subscribeMutation.mutate()}
             disabled={subscribeMutation.isPending}
             style={{ width: '100%', padding: '10px 0', background: config.gradient, border: 'none', borderRadius: 8, color: '#fff', fontSize: 14, fontWeight: 700, cursor: subscribeMutation.isPending ? 'not-allowed' : 'pointer', opacity: subscribeMutation.isPending ? 0.7 : 1, fontFamily: 'Barlow Condensed, sans-serif' }}
           >
-            {subscribeMutation.isPending ? 'Processing...' : 'Subscribe Now'}
+            {subscribeMutation.isPending ? 'Opening checkout…' : 'Subscribe Now'}
           </button>
         )}
       </div>
