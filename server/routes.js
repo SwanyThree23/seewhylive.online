@@ -15,6 +15,7 @@ var requireAuth = require('./middleware/auth');
 var db = require('./db');
 var ingestAuth = require('./lib/ingestAuth');
 var destinationKeys = require('./lib/destinationKeys');
+var mtxKick = require('./lib/mtxKick');
 var { rateLimit } = require('express-rate-limit');
 
 // ─── Revenue split constants (immutable) ──────────────────────────────────────
@@ -1883,8 +1884,13 @@ router.post('/streams/:id/rotate-key', requireAuth, async function(req, res) {
     }
     var newKey = crypto.randomBytes(16).toString('hex');
     await db.query('UPDATE streams SET stream_key = $2 WHERE id = $1', [req.params.id, newKey]);
+    // A rotated key may be a leaked one: drop any encoder still publishing
+    // with the old key now, rather than whenever it next reconnects.
+    var kick = await mtxKick.kickPublisher(req.params.id.toLowerCase());
+    if (kick.kicked) logger.info('[streams/rotate-key] disconnected publisher', { streamId: req.params.id.toLowerCase() });
+    else if (kick.reason !== 'not-publishing' && kick.reason !== 'local-publisher') logger.warn('[streams/rotate-key] could not check publisher', { streamId: req.params.id.toLowerCase(), reason: kick.reason });
     var info = ingestAuth.ingestInfo(req.params.id.toLowerCase(), newKey, process.env.RTMP_PUBLIC_HOST || req.hostname, process.env.RTMP_PUBLIC_PORT);
-    return res.status(200).json(Object.assign({ ok: true, stream_id: req.params.id.toLowerCase() }, info));
+    return res.status(200).json(Object.assign({ ok: true, stream_id: req.params.id.toLowerCase(), encoder_disconnected: kick.kicked }, info));
   } catch (e) {
     logger.error('[streams/rotate-key] error', { err: e.message });
     return res.status(500).json({ ok: false, error: 'server error' });

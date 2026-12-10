@@ -3518,7 +3518,10 @@ app.post('/api/ingest-credentials/rotate', requireAuth, function(req, res) {
   if (!userId) return res.status(401).json({ ok: false, error: 'no user id' });
   var newKey = _genIngestKey();
   db.prepare('INSERT INTO ingest_credentials (user_id, stream_key, created_at, rotated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET stream_key = excluded.stream_key, rotated_at = excluded.rotated_at').run(userId, newKey, Date.now(), Date.now());
-  return res.json({ ok: true, key: newKey, rtmp_url: 'rtmp://ingest.seewhylive.online:1935/live' });
+  // The old key may have leaked: end WHIP publishes it authorised now.
+  var _closed = 0;
+  try { _closed = whip.closeUserPublishes(userId, 'key-rotated'); } catch (e) { logger.warn('[ingest-credentials/rotate] could not close WHIP sessions: ' + e.message); }
+  return res.json({ ok: true, key: newKey, rtmp_url: 'rtmp://ingest.seewhylive.online:1935/live', encoder_disconnected: _closed > 0 });
 });
 
 var _liveStreamsCache = { data: null, ts: 0 };

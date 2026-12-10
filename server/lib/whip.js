@@ -354,9 +354,18 @@ function create(opts) {
     return hit;
   }
 
+  // Every WHIP publish authorised by this user's ingest key (key rotation).
+  function closeUserPublishes(userId, reason) {
+    var n = 0;
+    sessions.forEach(function(s) {
+      if (s.type === 'whip' && s.feed && s.feed.userId === userId) { n++; closeSession(s, reason || 'key-rotated'); }
+    });
+    return n;
+  }
+
   function closeAll(reason) { sessions.forEach(function(s) { closeSession(s, reason || 'shutdown'); }); }
 
-  return { router: router, stats: stats, feedsForRoom: feedsForRoom, closeRoom: closeRoom, closeFeed: closeFeed, closeAll: closeAll, _sessions: sessions, _publish: publish, _play: play };
+  return { router: router, stats: stats, feedsForRoom: feedsForRoom, closeRoom: closeRoom, closeFeed: closeFeed, closeUserPublishes: closeUserPublishes, closeAll: closeAll, _sessions: sessions, _publish: publish, _play: play };
 }
 
 module.exports = { create: create };
