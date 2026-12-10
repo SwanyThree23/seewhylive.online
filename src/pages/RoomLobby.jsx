@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { createPageUrl } from '../utils';
 import {
-  Camera, Mic, Eye, Radio, Users, ChevronLeft, Video, ShieldCheck, Loader2, Mic2
+  Camera, Mic, Eye, Radio, Users, ChevronLeft, Video, ShieldCheck, Loader2, Mic2,
+  Link2, Check
 } from 'lucide-react';
 
 var GOLD = '#FFB800';
@@ -59,6 +60,7 @@ export default function RoomLobby() {
   var [granted, setGranted] = useState(null);   // 'cam+mic' | 'mic' | 'watch'
   var [busy, setBusy] = useState(null);
   var [error, setError] = useState('');
+  var [copied, setCopied] = useState(false);
   var previewRef = useRef(null);
   var streamRef = useRef(null);
 
@@ -127,9 +129,23 @@ export default function RoomLobby() {
     navigate(createPageUrl(page));
   }
 
+  // Invite someone on another device into the same room.
+  async function copyInvite() {
+    var url = window.location.origin + createPageUrl('RoomLobby') + '?id=' + encodeURIComponent(roomId);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(function() { setCopied(false); }, 1800);
+    } catch (e) {
+      setError('Could not copy the link — copy it from the address bar instead.');
+    }
+  }
+
   var title = room ? room.title : 'Live Room';
   var hostName = room && room.host_name ? room.host_name : '';
   var viewers = room ? (room.viewer_count || room.participant_count || 0) : 0;
+  var status = room ? (room.status || 'live') : null;
+  var isEnded = status === 'ended';
 
   return (
     <div className="min-h-screen w-full flex flex-col"
@@ -158,9 +174,23 @@ export default function RoomLobby() {
           {/* Room identity */}
           {roomId && (
             <div className="rounded-2xl px-4 py-3 mb-4" style={{ background: CARD, border: '1px solid rgba(255,255,255,0.08)' }}>
-              <p className="text-[13px] uppercase tracking-widest" style={{ ...T, color: 'rgba(255,184,0,0.65)' }}>
-                You're joining
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[13px] uppercase tracking-widest" style={{ ...T, color: 'rgba(255,184,0,0.65)' }}>
+                  You're joining
+                </p>
+                {status && (
+                  <span className="px-2 py-0.5 rounded-full text-[12px] font-black uppercase shrink-0"
+                    style={{
+                      ...T,
+                      letterSpacing: '0.08em',
+                      background: isEnded ? 'rgba(255,255,255,0.08)' : status === 'live' ? 'rgba(255,32,64,0.16)' : 'rgba(255,184,0,0.14)',
+                      border: `1px solid ${isEnded ? 'rgba(255,255,255,0.16)' : status === 'live' ? 'rgba(255,32,64,0.45)' : 'rgba(255,184,0,0.35)'}`,
+                      color: isEnded ? 'rgba(255,255,255,0.5)' : status === 'live' ? '#FF5C7A' : GOLD,
+                    }}>
+                    {isEnded ? 'Ended' : status === 'live' ? '● Live' : 'Scheduled'}
+                  </span>
+                )}
+              </div>
               <p className="text-[18px] font-black leading-tight mt-0.5" style={{ ...T, color: '#fff' }}>
                 {title}
               </p>
@@ -171,13 +201,22 @@ export default function RoomLobby() {
                   </span>
                 )}
                 <span className="flex items-center gap-1 text-[13px]">
-                  <Users style={{ width: 13, height: 13, color: GOLD }} />{viewers.toLocaleString()} in the room
+                  <Users style={{ width: 13, height: 13, color: GOLD }} />
+                  {viewers > 0
+                    ? viewers.toLocaleString() + ' in the room'
+                    : status === 'scheduled' ? 'Starts soon' : 'Be the first in'}
                 </span>
               </div>
+              <button onClick={copyInvite}
+                className="flex items-center justify-center gap-1.5 w-full mt-3 rounded-xl active:scale-[0.98] transition-all"
+                style={{ minHeight: 44, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: copied ? '#00FF88' : 'rgba(255,255,255,0.6)', ...T }}>
+                {copied ? <Check style={{ width: 14, height: 14 }} /> : <Link2 style={{ width: 14, height: 14 }} />}
+                <span className="text-[13px] font-bold uppercase tracking-wide">{copied ? 'Invite link copied' : 'Copy invite link'}</span>
+              </button>
             </div>
           )}
 
-          {step === 'perm' && (
+          {!isEnded && step === 'perm' && (
             <div className="rounded-2xl px-5 py-6" style={{ background: 'rgba(11,11,18,0.55)', border: `1px solid ${BD}` }}>
               <div className="flex justify-center mb-4">
                 <div className="flex items-center justify-center rounded-full"
@@ -229,7 +268,7 @@ export default function RoomLobby() {
             </div>
           )}
 
-          {step === 'choice' && (
+          {!isEnded && step === 'choice' && (
             <div className="rounded-2xl px-5 py-6" style={{ background: 'rgba(11,11,18,0.55)', border: `1px solid ${BD}` }}>
               {granted === 'cam+mic' && (
                 <div className="relative w-full rounded-xl overflow-hidden mb-4"
@@ -302,6 +341,32 @@ export default function RoomLobby() {
                 style={{ ...T, color: 'rgba(255,255,255,0.35)', minHeight: 44 }}>
                 Change permission
               </button>
+            </div>
+          )}
+
+          {isEnded && (
+            <div className="rounded-2xl px-5 py-6" style={{ background: 'rgba(11,11,18,0.55)', border: `1px solid ${BD}` }}>
+              <h1 className="text-[22px] font-black leading-tight" style={{ ...T, color: '#fff' }}>
+                This room has ended
+              </h1>
+              <p className="text-[14px] mt-1 mb-5" style={{ ...T, color: 'rgba(255,255,255,0.45)', lineHeight: 1.5 }}>
+                The host wrapped up this session. Jump into another live room, or start your own.
+              </p>
+              <div className="space-y-2.5">
+                <ActionButton
+                  icon={Eye}
+                  label="Find a Live Room"
+                  hint="See who's live on Discover"
+                  onClick={function() { go('Discover'); }}
+                  primary
+                />
+                <ActionButton
+                  icon={Radio}
+                  label="Create a Room"
+                  hint="Start your own live room"
+                  onClick={function() { go('GoLive'); }}
+                />
+              </div>
             </div>
           )}
         </div>
