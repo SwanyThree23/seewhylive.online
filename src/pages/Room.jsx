@@ -116,6 +116,7 @@ import BitratePresets from '../components/streaming/BitratePresets';
 import GuestRTMPPanel from '../components/streaming/GuestRTMPPanel';
 import IngestStatusPill from '@/components/live/IngestStatusPill';
 import GuestDestinationsDashboard from '../components/streaming/GuestDestinationsDashboard';
+import IsoRecordingsPanel from '../components/live/IsoRecordingsPanel';
 import LiveStage from '../components/live/LiveStage';
 import AIHostSuite from '../components/live/AIHostSuite';
 import { useZegoToken } from '../hooks/useZegoToken';
@@ -968,6 +969,7 @@ function RoomInner() {
                   isHost={isHost}
                   participants={participants}
                 />
+                {isHost && <IsoRecordingsPanel roomId={roomId} />}
               </TabsContent>
 
               <TabsContent value="analytics" className="h-full mt-4 overflow-auto">
