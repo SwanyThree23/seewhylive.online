@@ -2851,7 +2851,8 @@ export default function LiveRoomPage({
   var onStage = allParticipants.filter(function(g) {
     var gid = g.guestId || g.userId;
     if (g.backstage) return false;
-    return gid === userId || g.producerId || g.audioProducerId;
+    // g.reconnecting: their connection dropped; the server holds the seat.
+    return gid === userId || g.producerId || g.audioProducerId || g.reconnecting;
   });
   if (onStage.length === 0 && !iAmBackstage) {
     onStage = [allGuestMap[userId] || { guestId: userId, username: username, role: role }];

@@ -244,8 +244,14 @@ class SeeWhyRTC {
           { rid: 'r2', maxBitrate: topBitrate,                    scaleResolutionDownBy: 1 },
         ];
       }
+      // stopTracks: false — closing this producer (republish, reconnect,
+      // destroy) must not stop the camera/mic: the component that captured
+      // the stream owns it, stops it itself, and republishes it after a
+      // reconnect. With the default (true) every reconnect handed it ended
+      // tracks ("track ended") and the person stayed off air.
       var videoProducer = await this.sendTransport.produce({
         track: videoTrack,
+        stopTracks: false,
         encodings: _encodings,
         codecOptions: { videoGoogleStartBitrate: 1000 },
         appData: { source: isScreenTrack ? 'screen' : 'camera' }
@@ -264,7 +270,7 @@ class SeeWhyRTC {
       // Audio Pro (audioPro.js): stereo, high bitrate, no DTX; speech otherwise.
       var _mic = micProduceOptions(options && options.audioPro);
       if (options && options.audioPro && options.audioPro.on && 'contentHint' in audioTrack) audioTrack.contentHint = 'music';
-      var audioProducer = await this.sendTransport.produce(Object.assign({ track: audioTrack }, _mic));
+      var audioProducer = await this.sendTransport.produce(Object.assign({ track: audioTrack, stopTracks: false }, _mic));
       this.producers['audio'] = audioProducer;
     }
     this._emit('streamPublished', { audioTrack: audioTrack || null, videoTrack: videoTrack || null });

@@ -98,7 +98,10 @@ test('index.js: host-only controls, room is told, backstage not recorded, links 
   // Every place that frees the router stops recording first.
   var cleanups = src.split('mediasoup.cleanupRoom(roomId);').length - 1;
   var guarded = (src.match(/iso\.stop\(roomId\);\s*mediasoup\.cleanupRoom\(roomId\);/g) || []).length;
-  assert.ok(guarded >= 2 && guarded <= cleanups, guarded + ' of ' + cleanups);
+  assert.ok(guarded >= 1 && guarded <= cleanups, guarded + ' of ' + cleanups);
+  // The last-one-out paths (socket disconnect, WHIP publish end) share one guarded helper.
+  assert.match(src, /function _dropRoomIfEmpty[^]*?iso\.stop\(roomId\);\s*mediasoup\.cleanupRoom\(roomId\);/);
+  assert.ok((src.match(/_dropRoomIfEmpty\(roomId, room\)/g) || []).length >= 3);
   // Listing is host-only; downloads need a valid, unexpired HMAC.
   assert.match(src, /app\.get\('\/api\/recordings\/iso\/:roomId', requireAuth[^]*?_whipHostOf\(roomId\) !== userId\) return res\.status\(403\)/);
   var dl = src.slice(src.indexOf("app.get('/api/recordings/iso-file'"), src.indexOf("app.get('/api/whip/info/:roomId'"));

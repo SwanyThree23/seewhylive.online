@@ -653,7 +653,11 @@ export default function App() {
       // server-side socket session.
       rtcManager.destroy();
       var _joinEmitAt = Date.now();
-      socket.emit('join-room', joinPayload, function(ack) {
+      // Rejoin with the role and name we have NOW: a viewer the host brought on
+      // stage is a guest, and must come back as one after a dropped connection
+      // (the server holds their seat for a short grace, lib/reconnectGrace.js).
+      var _payload = Object.assign({}, joinPayload, { role: roleRef.current, username: usernameRef.current });
+      socket.emit('join-room', _payload, function(ack) {
         if (ack && ack.error) { addToast('Room join failed: ' + ack.error, 'error'); return; }
         // First join: page load → in room. Rejoin: emit → ack.
         if (!firstJoinDoneRef.current) {
@@ -1240,7 +1244,7 @@ export default function App() {
     });
 
     socket.on('host-disconnected', function() {
-      addToast('Host lost connection — watch party paused', 'error');
+      addToast('Host lost connection — waiting for them to reconnect…', 'error');
     });
 
     socket.on('server:restarting', function(data) {
