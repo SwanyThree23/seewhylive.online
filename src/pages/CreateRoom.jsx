@@ -4,6 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { Switch } from "@/components/ui/switch";
 import { Plus, X, Upload, Radio } from 'lucide-react';
 import { toast } from 'sonner';
+import AgeGuard from '@/components/AgeGuard';
 import { useNavigate } from 'react-router-dom';
 import StreamGoals from '../components/live/StreamGoals';
 import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
@@ -51,7 +52,16 @@ function Section({ title, children }) {
   );
 }
 
+// Hosting is 21+; watching and joining as audience stays 18+.
 export default function CreateRoomPage() {
+  return (
+    <AgeGuard minAge={21} feature="host a room">
+      <CreateRoomInner />
+    </AgeGuard>
+  );
+}
+
+function CreateRoomInner() {
   var navigate = useNavigate();
   var [formData, setFormData] = useState({
     title: '',

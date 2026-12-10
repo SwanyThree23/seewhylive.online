@@ -4,6 +4,7 @@ import { createPageUrl } from '../utils';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { motion } from 'framer-motion';
+import AgeGuard from '@/components/AgeGuard';
 import {
   Radio, Mic, Tv, Settings, Swords, Users, Video,
   Zap, BarChart2, Globe, Cpu, Sliders, ChevronRight,
@@ -181,7 +182,16 @@ var TOOLS = [
   },
 ];
 
+// Hosting is 21+; watching and joining as audience stays 18+.
 export default function StudioHub() {
+  return (
+    <AgeGuard minAge={21} feature="host a room">
+      <StudioHubInner />
+    </AgeGuard>
+  );
+}
+
+function StudioHubInner() {
   var userQuery = useQuery({
     queryKey: ['currentUser'],
     queryFn: function() { return fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }); },

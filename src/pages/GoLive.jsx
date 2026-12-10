@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '../utils';
+import AgeGuard from '@/components/AgeGuard';
 import {
   ChevronLeft, ChevronRight, Radio, Swords, Tv2, Mic2,
   Camera, CameraOff, Mic, MicOff, Copy, Check, Lock, Unlock,
@@ -615,7 +616,16 @@ function Countdown({ onDone }) {
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() { return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || ''; }
 
+// Hosting is 21+; watching and joining as audience stays 18+.
 export default function GoLive() {
+  return (
+    <AgeGuard minAge={21} feature="host a room">
+      <GoLiveInner />
+    </AgeGuard>
+  );
+}
+
+function GoLiveInner() {
   var navigate = useNavigate();
   var [entryPassed, setEntryPassed] = useState(false);
   var [step,        setStep]        = useState('pick');

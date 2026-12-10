@@ -12,14 +12,14 @@
     color-scheme: dark;
     /* SeeWhy LIVE v16 Broadcast Maximalism Design Tokens */
     /* ── SeeWhy LIVE brand scale (surface depth order: bg → surface → card → cardHi) ── */
-    --ab: #0D0D1E;   /* bg — deepest page background */
-    --bu: #141430;   /* surface — modals, raised panels */
-    --cd: #191934;   /* card */
-    --ch: #1E1E3A;   /* cardHi — elevated card / hover / focus */
-    --bd: #26265A;   /* border */
-    --tx: #F4F4FF;   /* text */
-    --mu: #7070A0;   /* muted */
-    --di: #38385A;   /* dim — disabled, placeholder */
+    --ab: #191C31;   /* bg — deepest page background */
+    --bu: #21253E;   /* surface — modals, raised panels */
+    --cd: #272B47;   /* card */
+    --ch: #2F3452;   /* cardHi — elevated card / hover / focus */
+    --bd: #3E4368;   /* border */
+    --tx: #F6F6FF;   /* text */
+    --mu: #A2A6CC;   /* muted */
+    --di: #646A96;   /* dim — disabled, placeholder */
     --ac: #FF1564;   /* accent — CTAs, live indicators, active states */
     --go: #FFB800;   /* gold — earnings, premium, Golden Wall */
     --cy: #00F5FF;   /* cyan — secondary actions, informational */
@@ -27,7 +27,7 @@
     --pu: #8B5CF6;   /* purple — AURA AI only */
     --bl: #FF2040;   /* red — danger, recording */
     --or: #FF8C00;   /* warn */
-    --gr: rgba(255,255,255,0.024); /* grid overlay */
+    --gr: rgba(255,255,255,0.03); /* grid overlay */
 
     --bg-card: var(--cd);
     --bg-card-hi: var(--ch);
@@ -36,24 +36,24 @@
     --border-subtle: var(--bd);
 
     /* Shadcn compat */
-    --background: 240 54% 7%;
-    --foreground: 240 100% 97%;
-    --card: 240 37% 11%;
-    --card-foreground: 240 100% 97%;
-    --popover: 240 36% 8%;
-    --popover-foreground: 240 100% 97%;
+    --background: 233 31% 15%;
+    --foreground: 240 100% 98%;
+    --card: 234 29% 22%;
+    --card-foreground: 240 100% 98%;
+    --popover: 234 29% 19%;
+    --popover-foreground: 240 100% 98%;
     --primary: 340 100% 54%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 30% 14%;
-    --secondary-foreground: 240 100% 97%;
-    --muted: 240 30% 14%;
-    --muted-foreground: 240 11% 55%;
-    --accent: 240 30% 14%;
-    --accent-foreground: 240 100% 97%;
+    --secondary: 234 26% 24%;
+    --secondary-foreground: 240 100% 98%;
+    --muted: 234 26% 24%;
+    --muted-foreground: 237 26% 72%;
+    --accent: 234 26% 24%;
+    --accent-foreground: 240 100% 98%;
     --destructive: 351 100% 56%;
     --destructive-foreground: 0 0% 100%;
-    --border: 240 20% 20%;
-    --input: 240 30% 14%;
+    --border: 233 26% 33%;
+    --input: 234 26% 26%;
     --ring: 340 100% 54%;
     --chart-1: 340 100% 54%;
     --chart-2: 180 100% 50%;
@@ -92,11 +92,11 @@
     background-color: var(--ab);
     /* Vibrant brand gradient — gold / accent / purple glow over deep navy */
     background-image:
-      radial-gradient(900px 620px at 10% -8%, rgba(255,184,0,0.26), transparent 62%),
-      radial-gradient(760px 560px at 92% 4%, rgba(255,21,100,0.22), transparent 60%),
-      radial-gradient(900px 720px at 50% 108%, rgba(139,92,246,0.30), transparent 66%),
-      radial-gradient(700px 520px at 0% 78%, rgba(0,245,255,0.14), transparent 62%),
-      linear-gradient(165deg, #0C0C1E 0%, #131328 48%, #1A0F28 100%);
+      radial-gradient(900px 620px at 10% -8%, rgba(255,184,0,0.13), transparent 62%),
+      radial-gradient(760px 560px at 92% 4%, rgba(255,21,100,0.11), transparent 60%),
+      radial-gradient(900px 720px at 50% 108%, rgba(139,92,246,0.15), transparent 66%),
+      radial-gradient(700px 520px at 0% 78%, rgba(0,245,255,0.07), transparent 62%),
+      linear-gradient(165deg, #1B1F36 0%, #232844 48%, #2A2342 100%);
     background-attachment: fixed;
     background-repeat: no-repeat;
     color: var(--tx);

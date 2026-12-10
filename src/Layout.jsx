@@ -258,7 +258,7 @@ export default function Layout({ children, currentPageName }) {
     return (
       <div className="px-3 pt-3 pb-2" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
         <p className="text-[11px] uppercase font-bold tracking-widest mb-2 px-1"
-          style={{ fontFamily: 'Barlow Condensed, sans-serif', color: labelColor || 'rgba(255,255,255,0.2)' }}>
+          style={{ fontFamily: 'Barlow Condensed, sans-serif', color: labelColor || 'rgba(255,255,255,0.42)' }}>
           {label}
         </p>
         <div className="space-y-1">
@@ -273,9 +273,9 @@ export default function Layout({ children, currentPageName }) {
                     borderLeft: active ? '2px solid #FFB800' : '2px solid transparent',
                     userSelect: 'none', WebkitUserSelect: 'none',
                   }}>
-                  <Icon className="w-4 h-4 shrink-0" style={{ color: active ? '#FFB800' : 'rgba(255,255,255,0.4)' }} />
+                  <Icon className="w-4 h-4 shrink-0" style={{ color: active ? '#FFB800' : 'rgba(255,255,255,0.55)' }} />
                   <span className="text-sm font-bold"
-                    style={{ fontFamily: 'Barlow Condensed, sans-serif', color: active ? '#FFB800' : 'rgba(255,255,255,0.6)', letterSpacing: '0.04em' }}>
+                    style={{ fontFamily: 'Barlow Condensed, sans-serif', color: active ? '#FFB800' : 'rgba(255,255,255,0.78)', letterSpacing: '0.04em' }}>
                     {item.name}
                   </span>
                   {active && <ChevronRight className="w-3.5 h-3.5 ml-auto" style={{ color: '#FFB800' }} />}
@@ -308,13 +308,13 @@ export default function Layout({ children, currentPageName }) {
       {!isFullscreen && <>
       {/* Brand accent line — sits below status bar on notch devices */}
       <div className="fixed top-0 left-0 right-0 z-[101] pt-safe"
-        style={{ background: 'rgba(7,7,15,0.97)' }}>
+        style={{ background: 'rgba(25,28,49,0.94)' }}>
         <div className="h-[2px]" style={{ background: 'linear-gradient(90deg, var(--ac), var(--go), var(--cy), var(--em), var(--pu), transparent)' }} />
       </div>
 
       {/* ── HEADER ── */}
       <header className="sticky z-50 w-full"
-        style={{ top: 0, paddingTop: 'calc(2px + env(safe-area-inset-top, 0px))', background: 'rgba(7,7,15,0.97)', borderBottom: '1px solid var(--bd)' }}>
+        style={{ top: 0, paddingTop: 'calc(2px + env(safe-area-inset-top, 0px))', background: 'rgba(25,28,49,0.94)', borderBottom: '1px solid var(--bd)', backdropFilter: 'blur(14px)' }}>
 
         <div className="flex h-14 items-center justify-between px-2 md:px-6 max-w-7xl mx-auto">
           {/* Logo / Back */}
@@ -408,7 +408,7 @@ export default function Layout({ children, currentPageName }) {
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 z-[90]"
-              style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)' }}
+              style={{ background: 'rgba(12,14,26,0.55)', backdropFilter: 'blur(6px)' }}
               onClick={function() { setShowMobileMenu(false); }}
             />
             {/* Drawer panel */}
@@ -416,7 +416,7 @@ export default function Layout({ children, currentPageName }) {
               initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
               className="fixed top-0 left-0 bottom-0 z-[91] flex flex-col overflow-y-auto w-full sm:w-[80vw] sm:max-w-[320px]"
-              style={{ background: 'rgba(7,7,15,0.99)', borderRight: '1px solid rgba(255,184,0,0.12)' }}>
+              style={{ background: 'rgba(28,31,53,0.99)', borderRight: '1px solid rgba(255,184,0,0.12)' }}>
 
               {/* Drawer header */}
               <div className="flex items-center justify-between px-4 pb-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
@@ -513,7 +513,8 @@ export default function Layout({ children, currentPageName }) {
       {!isFullscreen && (
         <div className="md:hidden fixed bottom-0 left-0 right-0 z-40"
           style={{
-            background: 'rgba(7,7,15,0.98)',
+            background: 'rgba(25,28,49,0.96)',
+            backdropFilter: 'blur(14px)',
             borderTop: '1px solid rgba(255,184,0,0.15)',
             paddingBottom: 'env(safe-area-inset-bottom, 16px)',
             paddingLeft: 'env(safe-area-inset-left, 0px)',
@@ -577,7 +578,7 @@ export default function Layout({ children, currentPageName }) {
 
       {/* Desktop footer */}
       <footer className="hidden md:block py-3 px-6 text-[10px]"
-        style={{ background: 'rgba(7,7,15,0.9)', borderTop: '1px solid rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.2)' }}>
+        style={{ background: 'rgba(25,28,49,0.9)', borderTop: '1px solid rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.32)' }}>
         <div className="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-2">
           <span style={{ fontFamily: 'Share Tech Mono, monospace' }}>© {new Date().getFullYear()} SeeWhy LIVE</span>
           <div className="flex items-center gap-4">

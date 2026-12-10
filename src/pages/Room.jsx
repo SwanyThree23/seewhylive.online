@@ -210,12 +210,22 @@ import { useHighlightDetector } from '../hooks/useHighlightDetector';
 import { useVoiceAgentRuntime } from '../hooks/useVoiceAgentRuntime';
 import RoomReactionOverlay from '../components/live/RoomReactionOverlay';
 import useRoomStage from '../hooks/useRoomStage';
+import AgeGuard from '@/components/AgeGuard';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() {
   return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
 }
+// Watching a live room is 18+.
 export default function RoomPage() {
+  return (
+    <AgeGuard minAge={18} feature="watch live rooms">
+      <RoomInner />
+    </AgeGuard>
+  );
+}
+
+function RoomInner() {
   var urlParams = new URLSearchParams(window.location.search);
   var roomId = urlParams.get('id');
   var queryClient = useQueryClient();
