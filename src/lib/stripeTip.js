@@ -44,7 +44,25 @@ function creatorDisplayName(creatorId, given) {
     .then(function (rows) { return (rows && rows[0] && rows[0].display_name) || ''; }, function () { return ''; });
 }
 
+// One checkout at a time: a second tap while Stripe is opening reuses the
+// first request instead of starting another session. The hold lapses after
+// 10 s, on failure, or when the page comes back from the browser's cache.
+var opening = null;
+var OPENING_MS = 10000;
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('pageshow', function (e) { if (e.persisted) opening = null; });
+}
+
 export function startStripeTip(opts) {
+  if (opening && Date.now() - opening.at < OPENING_MS) return opening.promise;
+  var p = openCheckout(opts);
+  var mine = { at: Date.now(), promise: p };
+  opening = mine;
+  p.catch(function () { if (opening === mine) opening = null; });
+  return p;
+}
+
+function openCheckout(opts) {
   var cents = Math.round(Number(opts.amountUsd) * 100);
   if (!Number.isFinite(cents) || cents < 100) return Promise.reject(new Error('Card payments start at $1'));
   if (cents > 50000) return Promise.reject(new Error('Card payments are up to $500'));
