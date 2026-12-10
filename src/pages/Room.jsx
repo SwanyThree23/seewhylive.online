@@ -230,6 +230,9 @@ export default function RoomPage() {
 function RoomInner() {
   var urlParams = new URLSearchParams(window.location.search);
   var roomId = urlParams.get('id');
+  // Chosen in the pre-join lobby: 'audience' watches without any device prompt,
+  // 'panel' goes on stage with camera + mic.
+  var watchOnly = urlParams.get('join') === 'audience';
   var queryClient = useQueryClient();
 
   var roomStage = useRoomStage(roomId);
@@ -286,7 +289,7 @@ function RoomInner() {
   var prefMicRoom = (function() { try { return localStorage.getItem('swl_pref_mic') || null; } catch(e) { return null; } })();
   var activeCamIdState = useState(prefCamRoom); var activeCamId = activeCamIdState[0]; var setActiveCamId = activeCamIdState[1];
   var activeMicIdState = useState(prefMicRoom); var activeMicId = activeMicIdState[0]; var setActiveMicId = activeMicIdState[1];
-  var localMediaResult = useLocalMedia({ audio: true, video: true, videoDeviceId: prefCamRoom, audioDeviceId: prefMicRoom });
+  var localMediaResult = useLocalMedia({ audio: !watchOnly, video: !watchOnly, videoDeviceId: prefCamRoom, audioDeviceId: prefMicRoom });
   var localStream = localMediaResult.localStream;
   var audioEnabled = localMediaResult.audioEnabled;
   var videoEnabled = localMediaResult.videoEnabled;

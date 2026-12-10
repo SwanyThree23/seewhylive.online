@@ -570,7 +570,7 @@ function TrendingCard({ room, rank }) {
 
 function ScheduledRow({ room }) {
   return (
-    <Link to={`${createPageUrl('Room')}?id=${room.id}`}>
+    <Link to={`${createPageUrl('RoomLobby')}?id=${room.id}`}>
       <motion.div
         whileHover={{ x: 4 }}
         className="flex items-center gap-4 p-4 rounded-xl border border-[#07070F] hover:border-[#FFB800]/30 bg-[#0B0B18] hover:bg-[#10101E] transition-all cursor-pointer"

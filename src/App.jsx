@@ -17,6 +17,7 @@ var Register     = lazy(function() { return import('@/pages/Register'); });
 var ForgotPassword = lazy(function() { return import('@/pages/ForgotPassword'); });
 var ResetPassword  = lazy(function() { return import('@/pages/ResetPassword'); });
 var UnifiedRoom   = lazy(function() { return import('@/pages/UnifiedRoom'); });
+var RoomLobby     = lazy(function() { return import('@/pages/RoomLobby'); });
 var MomentDetail  = lazy(function() { return import('@/pages/MomentDetail'); });
 var SwanyBotPro   = lazy(function() { return import('@/pages/SwanyBotPro'); });
 var MyDashboard   = lazy(function() { return import('@/pages/MyDashboard'); });
@@ -50,6 +51,7 @@ var NO_LAYOUT_PAGES = new Set([
   'Register', 'ForgotPassword', 'ResetPassword',
   'GreenRoomPreFlight', 'UnifiedRoom', 'SVSArena', 'GoLiveStudio',
   'OAuthConsent', 'Mfa', 'StudioDSP', 'EpisodeSeries', 'EpisodeCreatorStudio',
+  'RoomLobby',
 ]);
 
 // Auth pages handled as explicit public routes — excluded from the pagesConfig loop
@@ -115,6 +117,9 @@ function AuthenticatedApp() {
         <Route path="/moments/:id" element={<MomentDetail />} />
         <Route path="/newsletter"  element={<LayoutWrapper currentPageName="NewsletterHub"><Pages.NewsletterHub /></LayoutWrapper>} />
         <Route path="/unified-room" element={<UnifiedRoom />} />
+        {/* Pre-join lobby: camera permission, then join or create a panel/room */}
+        <Route path="/RoomLobby" element={<RoomLobby />} />
+        <Route path="/room-lobby" element={<RoomLobby />} />
         <Route path="/MyDashboard" element={<LayoutWrapper currentPageName="MyDashboard"><MyDashboard /></LayoutWrapper>} />
         <Route path="/SwanyBotPro" element={<LayoutWrapper currentPageName="SwanyBotPro"><SwanyBotPro /></LayoutWrapper>} />
         <Route path="/RecordingsLibrary" element={<LayoutWrapper currentPageName="RecordingsLibrary"><RecordingsLibrary /></LayoutWrapper>} />

@@ -10,7 +10,9 @@ export default function ShareRoomLinkButton({ roomId, roomTitle, compact = false
   var [copied, setCopied] = useState(false);
 
   function link() {
-    return window.location.origin + '/Room?id=' + roomId;
+    // Shared links land on the pre-join lobby so guests grant camera/mic
+    // and choose audience or panel before entering the room.
+    return window.location.origin + '/RoomLobby?id=' + roomId;
   }
 
   async function share() {

@@ -354,7 +354,7 @@ export default function CommunityPage() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {liveRooms.map(function(room) { return (
-                    <Link key={room.id} to={createPageUrl('Room') + '?id=' + room.id}>
+                    <Link key={room.id} to={createPageUrl('RoomLobby') + '?id=' + room.id}>
                       <div className="p-4 rounded-2xl transition-all"
                         style={{ background: 'rgba(7,7,15,0.9)', border: '1px solid rgba(255,32,64,0.3)' }}
                         onMouseEnter={function(e) { e.currentTarget.style.borderColor = 'rgba(255,32,64,0.6)'; }}

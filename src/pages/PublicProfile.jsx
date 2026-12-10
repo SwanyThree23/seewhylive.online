@@ -172,7 +172,7 @@ export default function PublicProfile() {
           {/* Action buttons */}
           <div className="sm:pt-10 flex gap-2 flex-wrap">
             {liveRoom && (
-              <Link to={createPageUrl('Room') + `?id=${liveRoom.id}`}>
+              <Link to={createPageUrl('RoomLobby') + `?id=${liveRoom.id}`}>
                 <button className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-black uppercase text-xs" style={{ background: 'rgba(192,57,43,0.15)', border: '1px solid rgba(192,57,43,0.4)', color: '#C0392B', ...T }}>
                   <Radio className="w-3.5 h-3.5" /> Watch Live
                 </button>
@@ -214,7 +214,7 @@ export default function PublicProfile() {
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {rooms.slice(0, 6).map(function(r) { return (
-                <Link key={r.id} to={createPageUrl('Room') + '?id=' + r.id}>
+                <Link key={r.id} to={createPageUrl('RoomLobby') + '?id=' + r.id}>
                   <div className="rounded-xl p-3 transition-all" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
                     onMouseEnter={function(e) { e.currentTarget.style.borderColor = 'rgba(212,175,55,0.2)'; }}
                     onMouseLeave={function(e) { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}>

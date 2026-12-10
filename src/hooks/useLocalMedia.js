@@ -72,8 +72,10 @@ export function useLocalMedia({
     }
   }, [audio, video, activeVideoId, activeAudioId, resolution, audioEnabled, videoEnabled]);
 
-  // Initial acquisition on mount
+  // Initial acquisition on mount.
+  // Watch-only (both audio and video off) must never prompt for a device.
   useEffect(() => {
+    if (audio === false && video === false) return;
     var cancelled = false;
     acquire().then(stream => {
       if (cancelled) stream?.getTracks().forEach(t => t.stop());

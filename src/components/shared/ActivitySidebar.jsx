@@ -70,7 +70,7 @@ export default function ActivitySidebar(props) {
                         whileHover={{ scale: 1.02 }}
                         className="p-3 bg-white rounded-lg border border-[rgba(212,175,55,0.2)] cursor-pointer"
                       >
-                        <Link to={createPageUrl('Room') + '?id=' + room.id}>
+                        <Link to={createPageUrl('RoomLobby') + '?id=' + room.id}>
                           <div className="flex items-center gap-2 mb-2">
                             <div className="w-2 h-2 rounded-full bg-[#C0392B] animate-pulse" />
                             <p className="font-semibold text-sm line-clamp-1">{room.title}</p>
