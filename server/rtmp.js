@@ -42,6 +42,8 @@ var BASE_BACKOFF  = 2000;  // ms
 // A run this long counts as healthy: the restart budget starts over, so a few
 // network blips spread across a long broadcast don't end it for good.
 var STABLE_RUN_MS = 60000;
+// A restarted FFmpeg that is still up after this long is reported as recovered.
+var RECOVERED_AFTER_MS = 10000;
 var HEALTH_INTERVAL = 30000; // ms
 var LOG_DIR = process.env.LOG_DIR || '/var/log/seewhy';
 var HLS_DIR = '/var/www/html/hls';
@@ -238,6 +240,12 @@ function healthCheck(roomId) {
 
     current.process = newProc;
     emitter.emit('fanout-restarted', { roomId: roomId, attempt: current.restartCount });
+    // Only say it's back once it has stayed up for a while.
+    setTimeout(function() {
+      if (fanouts.get(roomId) === current && current.process === newProc && newProc.exitCode === null && !newProc.killed) {
+        emitter.emit('fanout-recovered', { roomId: roomId });
+      }
+    }, RECOVERED_AFTER_MS);
     logger.info('[rtmp] fanout restarted for room', roomId, '(attempt', current.restartCount + ')');
   }, backoff);
 }
@@ -324,6 +332,7 @@ function stopAllFanouts() {
 // ─── Exports ──────────────────────────────────────────────────────────────
 module.exports = {
   STABLE_RUN_MS:  STABLE_RUN_MS,
+  RECOVERED_AFTER_MS: RECOVERED_AFTER_MS,
   startFanout:    startFanout,
   stopFanout:     stopFanout,
   resumeFanout:   resumeFanout,

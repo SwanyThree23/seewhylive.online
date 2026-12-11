@@ -159,3 +159,21 @@ test('resumeFanout does nothing after the broadcast ended or when nothing failed
   assert.equal(rtmp.getFanoutStatus(ROOM), null);
   assert.ok(procs.length > n);
 });
+
+test('"recovered" is reported only once a restart has stayed up', function(t) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  procs = [];
+  var got = [];
+  var onRec = function() { got.push('recovered'); };
+  rtmp.on('fanout-recovered', onRec);
+  t.after(function() { rtmp.off('fanout-recovered', onRec); rtmp.stopFanout(ROOM); });
+  rtmp.startFanout(ROOM, 'host', DESTS);
+  procs[0].die(1);
+  t.mock.timers.tick(2000);                         // restart #1 spawns
+  procs[1].die(1);                                   // ...and dies at once
+  t.mock.timers.tick(rtmp.RECOVERED_AFTER_MS);
+  assert.deepEqual(got, [], 'not for a restart that died');
+  t.mock.timers.tick(4000);                         // restart #2 spawns and stays up
+  t.mock.timers.tick(rtmp.RECOVERED_AFTER_MS);
+  assert.deepEqual(got, ['recovered']);
+});
