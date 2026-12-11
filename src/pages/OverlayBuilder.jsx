@@ -35,7 +35,7 @@ var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 var ELEMENT_TYPES = [
   { id: 'stream_info',    label: 'Stream Info',     icon: '📡', desc: 'Title + viewer count' },
-  { id: 'goal_bar',       label: 'Goal Bar',        icon: '🎯', desc: 'Streamer goal progress' },
+  // Goal Bar hidden until there is a /stream-goals API to pick goals from.
   { id: 'recent_events',  label: 'Recent Events',   icon: '📨', desc: 'Tips, subs, gift feed' },
   { id: 'chat_overlay',   label: 'Chat Overlay',    icon: '💬', desc: 'Scrolling chat' },
   { id: 'branding',       label: 'Branding',        icon: '🏷', desc: 'Logo + watermark' },
@@ -177,14 +177,7 @@ export default function OverlayBuilderPage() {
     queryFn: function() { return fetch(API_BASE + '/overlays', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : []; }); },
     enabled: !!(user && user.id),
   });
-  var { data: goals = [] } = useQuery({
-    queryKey: ['overlay-goals', (user && user.id)],
-    queryFn: function() {
-      return fetch(API_BASE + '/stream-goals', { headers: { 'Authorization': 'Bearer ' + getToken() } })
-        .then(function(r) { return r.ok ? r.json() : []; });
-    },
-    enabled: !!(user && user.id),
-  });
+  var goals = []; // no /stream-goals API yet
 
   useEffect(function() {
     if (selectedLayout) {

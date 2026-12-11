@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, Radio, Calendar, Scissors, Send, ArrowRight, DollarSign, Users, Bot, Zap, Mic2, Globe, Lock, Camera } from 'lucide-react';
+import { BarChart3, Radio, Calendar, Scissors, ArrowRight, DollarSign, Users, Bot, Zap, Mic2, Globe, Lock, Camera } from 'lucide-react';
 import AnalyticsOverview from '@/components/dashboard/AnalyticsOverview';
 import EarningsBreakdown from '@/components/dashboard/EarningsBreakdown';
 import AudienceInsights from '@/components/dashboard/AudienceInsights';
@@ -130,14 +130,6 @@ export default function CreatorDashboardPage() {
       gradient: 'linear-gradient(135deg, rgba(255,184,0,0.25), rgba(255,184,0,0.06))',
       border: 'rgba(255,184,0,0.45)',
       iconColor: '#8B5CF6',
-    },
-    {
-      icon: Send,
-      label: 'Newsletter',
-      href: createPageUrl('Newsletter'),
-      gradient: 'linear-gradient(135deg, rgba(0,245,255,0.2), rgba(0,245,255,0.05))',
-      border: 'rgba(0,245,255,0.4)',
-      iconColor: '#00F5FF',
     },
     {
       icon: Scissors,

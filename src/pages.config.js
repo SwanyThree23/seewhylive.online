@@ -34,7 +34,8 @@ var ModerationDashboard = lazy(() => import('./pages/ModerationDashboard'));
 var Monetization        = lazy(() => import('./pages/Monetization'));
 var MonetizationWidgets = lazy(() => import('./pages/MonetizationWidgets'));
 var MultiStreamManager  = lazy(() => import('./pages/MultiStreamManager'));
-var Newsletter          = lazy(() => import('./pages/Newsletter'));
+// Hidden until their server routes exist: these names show ComingSoon.
+var Newsletter          = lazy(() => import('./pages/ComingSoon'));
 var Notifications       = lazy(() => import('./pages/Notifications'));
 var OverlayEditor       = lazy(() => import('./pages/OverlayEditor'));
 var PayPerViewEvents    = lazy(() => import('./pages/PayPerViewEvents'));
@@ -105,7 +106,7 @@ var StreamRefDash            = lazy(() => import('./pages/StreamRefDash'));
 var StreamInfraRef           = lazy(() => import('./pages/StreamInfraRef'));
 var CreatorPublicProfile     = lazy(() => import('./pages/CreatorPublicProfile'));
 var MultiPlatformIntegration = lazy(() => import('./pages/MultiPlatformIntegration'));
-var NewsletterHub            = lazy(() => import('./pages/NewsletterHub'));
+var NewsletterHub            = lazy(() => import('./pages/ComingSoon')); // hidden: no /newsletters API yet
 var SocialExpo               = lazy(() => import('./pages/SocialExpo'));
 var SeeWhyLIVEv37            = lazy(() => import('./pages/SeeWhyLIVEv37'));
 var SeeWhyLIVEv36            = lazy(() => import('./pages/SeeWhyLIVEv36'));
@@ -127,7 +128,7 @@ var FallenLegendsPage        = lazy(() => import('./pages/FallenLegendsPage'));
 var ForgotPassword           = lazy(() => import('./pages/ForgotPassword'));
 var GreenRoomPreFlight       = lazy(() => import('./pages/GreenRoomPreFlight'));
 var GoLiveStudio             = lazy(() => import('./pages/GoLiveStudio'));
-var INSForgeStudio           = lazy(() => import('./pages/INSForgeStudio'));
+var INSForgeStudio           = lazy(() => import('./pages/ComingSoon')); // hidden: no /content-library API yet
 var PayoutCenter             = lazy(() => import('./pages/PayoutCenter'));
 var Register                 = lazy(() => import('./pages/Register'));
 var ResetPassword            = lazy(() => import('./pages/ResetPassword'));
