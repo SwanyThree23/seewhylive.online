@@ -54,3 +54,19 @@ export function newViewerId(cryptoObj) {
   else for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
   return Array.prototype.map.call(a, function(b) { return ('0' + b.toString(16)).slice(-2); }).join('');
 }
+
+// Waiting-screen countdown: "Starts in 2d 3h", "Starts in 1:02:03",
+// "Starts in 04:05", "Starting soon" once the time has come, "" for none.
+export function countdownText(startsAt, now) {
+  if (!startsAt) return '';
+  var s = Math.floor((startsAt - now) / 1000);
+  if (s <= 0) return 'Starting soon';
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  var d = Math.floor(s / 86400);
+  var h = Math.floor((s % 86400) / 3600);
+  var m = Math.floor((s % 3600) / 60);
+  var sec = s % 60;
+  if (d >= 1) return 'Starts in ' + d + 'd ' + h + 'h';
+  if (h >= 1) return 'Starts in ' + h + ':' + two(m) + ':' + two(sec);
+  return 'Starts in ' + two(m) + ':' + two(sec);
+}
