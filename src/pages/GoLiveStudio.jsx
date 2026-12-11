@@ -176,6 +176,8 @@ function IngressPill(props) {
     return function() { clearInterval(id); };
   }, [channelId]);
   var r = readiness(status, lastOnAt, now);
+  var onState = props.onState;
+  useEffect(function() { if (onState) onState(r.state); }, [r.state, onState]);
   return <ReadinessLight state={r.state} label={r.label} />;
 }
 
@@ -237,6 +239,11 @@ export default function GoLiveStudio() {
   var rtmpServer = (ingestCred && ingestCred.obs_server) || RTMP_URL;
   var channelId = (ingestCred && ingestCred.channel_id) || '';
   var watchUrl = ingestCred && ingestCred.watch_path ? INGEST_ORIGIN + ingestCred.watch_path : '';
+  // Setup folds away once OBS is on air, and opens again if it drops
+  // (docs/DESIGN_SPEC_LIVE.md: setup folds away).
+  var [encoderState, setEncoderState] = useState('off');
+  var [showSetup, setShowSetup] = useState(false);
+  var setupFolded = encoderState === 'on' && !showSetup;
 
   var prefCam = (function() { try { return localStorage.getItem('swl_pref_cam') || undefined; } catch(_) { return undefined; } })();
   var prefMic = (function() { try { return localStorage.getItem('swl_pref_mic') || undefined; } catch(_) { return undefined; } })();
@@ -640,12 +647,22 @@ export default function GoLiveStudio() {
             <>
               <div style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.2)', borderRadius: 12, padding: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: '#d4af37', letterSpacing: '0.12em', fontFamily: 'Barlow Condensed, sans-serif' }}>RTMP INGEST</div>
-                  <IngressPill channelId={channelId} />
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#d4af37', letterSpacing: '0.12em', fontFamily: 'Barlow Condensed, sans-serif' }}>OBS</div>
+                  <IngressPill channelId={channelId} onState={setEncoderState} />
                 </div>
+                {watchUrl && <CopyField label="VIEWER LINK" value={watchUrl} />}
+                {setupFolded ? (
+                  <button onClick={function() { setShowSetup(true); }} style={{ width: '100%', padding: '7px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)', background: 'transparent', color: 'rgba(255,255,255,0.5)', fontSize: 11, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em' }}>
+                    OBS is connected · Show setup details
+                  </button>
+                ) : (<>
                 <CopyField label="SERVER" value={rtmpServer} />
                 <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} />
-                {watchUrl && <CopyField label="VIEWER LINK" value={watchUrl} />}
+                {encoderState === 'on' && (
+                  <button onClick={function() { setShowSetup(false); }} style={{ width: '100%', marginTop: 4, padding: '5px', borderRadius: 8, border: 'none', background: 'transparent', color: 'rgba(255,255,255,0.4)', fontSize: 10, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em' }}>
+                    Hide setup details
+                  </button>
+                )}
                 <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
                   <button onClick={sendToOBS} style={{ flex: 1, padding: '7px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
                     <Download size={12} /> SEND TO OBS
@@ -655,6 +672,7 @@ export default function GoLiveStudio() {
                     {rotatingKey ? '' : 'ROTATE'}
                   </button>
                 </div>
+                </>)}
               </div>
 
               <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 12, padding: 14 }}>
