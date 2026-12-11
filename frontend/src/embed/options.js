@@ -18,7 +18,9 @@ export function parseOptions(loc) {
     // Autoplay with sound is usually refused, so muted is the default.
     muted: q.get('muted') !== '0',
     controls: q.get('controls') !== '0',
-    latency: q.get('latency') === 'low' ? 'low' : 'normal'
+    latency: q.get('latency') === 'low' ? 'low' : 'normal',
+    // The host's own preview in the studio: not counted as a viewer.
+    preview: q.get('preview') === '1'
   };
 }
 
@@ -69,4 +71,11 @@ export function countdownText(startsAt, now) {
   if (d >= 1) return 'Starts in ' + d + 'd ' + h + 'h';
   if (h >= 1) return 'Starts in ' + h + ':' + two(m) + ':' + two(sec);
   return 'Starts in ' + two(m) + ':' + two(sec);
+}
+
+// "Just you so far" / "2 people waiting" / "12 people waiting".
+export function lobbyText(count) {
+  if (!count || count < 1) return '';
+  if (count === 1) return 'Just you so far';
+  return count + ' people waiting';
 }

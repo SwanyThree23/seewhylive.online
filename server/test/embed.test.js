@@ -78,7 +78,7 @@ test('ingestAuth: remote RTMP reads of gated rooms need a token; loopback is alw
 test('player options parsing', async function() {
   var o = await import(path.join(__dirname, '..', '..', 'frontend', 'src', 'embed', 'options.js'));
   var a = o.parseOptions({ pathname: '/embed/' + ROOM, search: '?t=abc.DEF_-x&latency=low&muted=0' });
-  assert.deepStrictEqual(a, { roomId: ROOM, token: 'abc.DEF_-x', autoplay: true, muted: false, controls: true, latency: 'low' });
+  assert.deepStrictEqual(a, { roomId: ROOM, token: 'abc.DEF_-x', autoplay: true, muted: false, controls: true, latency: 'low', preview: false });
   var b = o.parseOptions({ pathname: '/embed/..%2F..', search: '?t=<script>&autoplay=0&controls=0' });
   assert.strictEqual(b.roomId, '');
   assert.strictEqual(b.token, 'script');

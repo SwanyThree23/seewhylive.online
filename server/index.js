@@ -4113,7 +4113,9 @@ app.get('/api/embed/info/:roomId', function(req, res) {
     origin: p && p.o ? p.o : null,
     expiresAt: p ? p.exp * 1000 : null,
     // Not live: the branded waiting screen (cover, title, countdown).
-    waiting: (live || hlsFresh) ? null : embedWaiting.waiting(roomId, _whipHostOf(roomId))
+    waiting: (live || hlsFresh) ? null : embedWaiting.waiting(roomId, _whipHostOf(roomId)),
+    // Early arrivals see each other (anonymous: numbers and devices only).
+    lobby: (live || hlsFresh) ? null : linkViewers.lobby(roomId, 8)
   });
 });
 // Waiting screen settings (lib/embedWaiting.js). The cover follows the same

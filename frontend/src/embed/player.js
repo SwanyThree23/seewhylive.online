@@ -17,7 +17,7 @@
 //   in:  { target: 'seewhy-embed', command, value?, id? }
 //        command = play | pause | mute | unmute | setVolume | getState
 
-import { parseOptions, sameOriginOk, deviceKind, viaSite, newViewerId, countdownText } from './options.js';
+import { parseOptions, sameOriginOk, deviceKind, viaSite, newViewerId, countdownText, lobbyText } from './options.js';
 
 var opts = parseOptions(window.location);
 var roomId = opts.roomId;
@@ -149,7 +149,27 @@ function showWaiting(w) {
   tickWait();
   if (w && w.startsAt) waitTimer = setInterval(tickWait, 1000);
 }
+var lobbyEl = document.getElementById('lobby');
+var TINTS = ['#FF2D78', '#d4af37', '#7FB2FF', '#B98CFF', '#4FD1C5', '#F6AD55'];
+function showLobby(l) {
+  var text = l ? lobbyText(l.count) : '';
+  lobbyEl.hidden = !text;
+  if (!text) return;
+  var dots = lobbyEl.querySelector('.dots');
+  dots.textContent = '';
+  (l.viewers || []).slice(0, 8).forEach(function(v) {
+    var d = document.createElement('span');
+    var c = TINTS[Math.abs(Number(v.n) || 0) % TINTS.length];
+    d.className = 'dot';
+    d.style.background = c + '40';
+    d.style.color = c;
+    d.textContent = String(Number(v.n) || '');
+    dots.appendChild(d);
+  });
+  lobbyEl.querySelector('.lt').textContent = text;
+}
 function hideWaiting() {
+  lobbyEl.hidden = true;
   clearInterval(waitTimer);
   waitInfo = null;
   coverEl.hidden = true;
@@ -205,6 +225,7 @@ function check() {
         var w = j.waiting || null;
         setState('offline', (w && w.title) || 'Not live yet', 'The stream starts here when the host goes live.');
         showWaiting(w);
+        showLobby(j.lobby);
         scheduleCheck(15000);
         return;
       }
@@ -334,14 +355,19 @@ var seenBody = {
   via: viaSite(document.referrer, window.location.origin, window.parent !== window)
 };
 var seenTimer = null;
+var saidHello = false;
 function sayStillHere() {
-  if (!roomId || state === 'needs-token' || document.hidden) return;
+  if (!roomId || opts.preview || state === 'needs-token' || document.hidden) return;
   var h = { 'Content-Type': 'application/json' };
   if (token) h['X-Embed-Token'] = token;
-  fetch('/api/embed/seen/' + encodeURIComponent(roomId), { method: 'POST', headers: h, body: JSON.stringify(seenBody), keepalive: true }).catch(function() {});
+  var first = !saidHello;
+  saidHello = true;
+  fetch('/api/embed/seen/' + encodeURIComponent(roomId), { method: 'POST', headers: h, body: JSON.stringify(seenBody), keepalive: true })
+    .then(function() { if (first && state === 'offline') scheduleCheck(300); }) // show ourselves in the lobby
+    .catch(function() {});
 }
 function sayLeft() {
-  if (!roomId || !navigator.sendBeacon) return;
+  if (!roomId || opts.preview || !navigator.sendBeacon) return;
   // sendBeacon cannot set headers: the token rides on the query string.
   var q = token ? '?t=' + encodeURIComponent(token) : '';
   try { navigator.sendBeacon('/api/embed/seen/' + encodeURIComponent(roomId) + q, new Blob([JSON.stringify({ viewer: viewerId, leave: true })], { type: 'application/json' })); } catch (e) {}

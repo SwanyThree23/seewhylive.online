@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { API_BASE as INGEST_API, ensureMediaToken, authHeaders } from '@/lib/ingestApi';
-import { viewerTint, viewerLines, viewerCountText } from '@/lib/watchLink';
+import { viewerTint, viewerLines, viewerCountText, sparkPath } from '@/lib/watchLink';
 
 // Who is watching through the viewer link, polled every 10 s while the
 // studio is open. Viewers are anonymous ("Viewer 3"): the link needs no
@@ -29,15 +29,32 @@ export function useLinkViewers(roomId) {
   return data;
 }
 
-export function ViewerCountBadge(props) {
-  if (!props.count) return null;
+// Viewers through the link over the last 10 minutes (30 s buckets).
+export function Sparkline(props) {
+  var h = props.history || [];
+  if (!h.some(Boolean)) return null;
+  var d = sparkPath(h, 48, 14);
+  var peak = Math.max.apply(null, h);
   return (
+    <svg width="48" height="14" viewBox="0 0 48 14" data-testid="link-viewer-spark" role="img"
+      aria-label={'Link viewers, last 10 minutes: peak ' + peak + ', now ' + h[h.length - 1]}
+      style={{ marginLeft: 6, verticalAlign: 'middle', overflow: 'visible' }}>
+      <title>{'Last 10 min · peak ' + peak}</title>
+      <path d={d} fill="none" stroke={PINK} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ViewerCountBadge(props) {
+  if (!props.count) return <Sparkline history={props.history} />;
+  return (<>
     <span data-testid="link-viewer-count" aria-live="polite"
       style={{ marginLeft: 8, display: 'inline-flex', alignItems: 'center', gap: 4, padding: '1px 7px', borderRadius: 10, background: 'rgba(255,45,120,0.14)', color: PINK, fontWeight: 700, letterSpacing: '0.06em' }}>
       <span style={{ width: 6, height: 6, borderRadius: 3, background: PINK }} />
       {viewerCountText(props.count).toUpperCase()}
     </span>
-  );
+    <Sparkline history={props.history} />
+  </>);
 }
 
 function Avatar(props) {

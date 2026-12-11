@@ -49,7 +49,9 @@ test('bad ids are refused and a room is capped', function() {
   assert.ok(v.seen(ROOM, A)); assert.ok(v.seen(ROOM, B));
   assert.strictEqual(v.seen(ROOM, 'cccccccccccccccccccccccc'), false);
   assert.ok(v.seen(ROOM, A), 'a known viewer still refreshes at the cap');
-  assert.deepStrictEqual(v.list('nobody'), { count: 0, viewers: [] });
+  var none = v.list('nobody');
+  assert.strictEqual(none.count, 0);
+  assert.deepStrictEqual(none.viewers, []);
 });
 
 test('routes: the heartbeat follows the watch gate; the list is host-only', function() {
