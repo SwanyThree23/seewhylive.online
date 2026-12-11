@@ -12,33 +12,53 @@ export var MESSAGES = {
 };
 
 var state = 'ok';
+var listeners = new Set();
 
-export function resetRelayStatus() { state = 'ok'; }
+// The readiness light for platform badges (docs/DESIGN_SPEC_LIVE.md).
+export var RELAY_LIGHT = {
+  ok: { color: '#6DBF7E', label: 'sending' },
+  recovering: { color: '#D4854A', label: 'reconnecting' },
+  stopped: { color: 'rgba(128,128,128,0.7)', label: 'stopped' },
+};
+
+function setState(next) {
+  if (next === state) return;
+  state = next;
+  listeners.forEach(function(cb) { try { cb(state); } catch (e) { /* ignore */ } });
+}
+
+// Re-render on state changes (e.g. to colour the platform badges).
+export function onRelayState(cb) {
+  listeners.add(cb);
+  return function() { listeners.delete(cb); };
+}
+
+export function resetRelayStatus() { setState('ok'); }
 export function relayState() { return state; }
 
 // Returns { text, type } to show, or null for "nothing to say".
 export function relayEvent(event) {
   if (event === 'fanout-restarted') {
     if (state === 'recovering') return null;
-    state = 'recovering';
+    setState('recovering');
     return { text: MESSAGES.recovering, type: 'info' };
   }
   if (event === 'fanout-recovered') {
     if (state !== 'recovering') return null;
-    state = 'ok';
+    setState('ok');
     return { text: MESSAGES.back, type: 'success' };
   }
   if (event === 'fanout-failed') {
     if (state === 'stopped') return null;
-    state = 'stopped';
+    setState('stopped');
     return { text: MESSAGES.stopped, type: 'error' };
   }
   if (event === 'fanout-started') {
     var was = state;
-    state = 'ok';
+    setState('ok');
     return was === 'stopped' ? { text: MESSAGES.back, type: 'success' } : null;
   }
-  if (event === 'fanout-stopped') { state = 'ok'; return null; }
+  if (event === 'fanout-stopped') { setState('ok'); return null; }
   return null;
 }
 

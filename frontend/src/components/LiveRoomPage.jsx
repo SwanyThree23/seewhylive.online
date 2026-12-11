@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { watchRelay } from '../relayStatus.js';
+import { watchRelay, onRelayState, relayState as currentRelayState, RELAY_LIGHT } from '../relayStatus.js';
 import ReportSheet from './ReportSheet.jsx';
 import OctCell from './OctCell.jsx';
 import ShopShelf from './growth/ShopShelf.jsx';
@@ -552,6 +552,9 @@ export default function LiveRoomPage({
   });
   var [liveKeysVisible, setLiveKeysVisible] = useState({});       // { youtube: false, ... }
   var [fanoutStatus,    setFanoutStatus]    = useState([]);        // [{ platform }] active fanout platforms
+  // Readiness light on the platform badges: ok (sending) / recovering / stopped.
+  var [relayLight,      setRelayLight]      = useState(currentRelayState);
+  useEffect(function() { return onRelayState(setRelayLight); }, []);
   var [activeStreamTitle, setActiveStreamTitle] = useState(initialStreamTitle || ''); // confirmed title from go-live-confirmed
   var [streamRecap,       setStreamRecap]       = useState(null); // post-broadcast stats from broadcast-ended (host only)
   var [wrapInfo,          setWrapInfo]          = useState(null); // viewer "that's a wrap" screen
@@ -1641,9 +1644,9 @@ export default function LiveRoomPage({
     });
     // Relay status messages (crew-only events): see relayStatus.js.
     var _unwatchRelay = watchRelay(socket, function(text, type) { if (addToastRef.current) addToastRef.current(text, type); });
-    socket.on('fanout-failed', function() {
-      setFanoutStatus([]);
-    });
+    // fanout-failed is crew-only: keep the badges, greyed by the readiness
+    // light, so the host sees which platforms went down. Ending clears them.
+
     socket.on('fanout-limited', function(d) {
       if (addToastRef.current && d && d.message) addToastRef.current(d.message, 'error');
     });
@@ -6500,7 +6503,8 @@ export default function LiveRoomPage({
                       var icons = { youtube: '▶️', twitch: '💜', tiktok: '🎵', facebook: '👍', kick: '🟢', rumble: '🔴', custom: '📡' };
                       var labels = { youtube: 'YouTube', twitch: 'Twitch', tiktok: 'TikTok', facebook: 'Facebook', kick: 'Kick', rumble: 'Rumble', custom: 'Custom' };
                       return (
-                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 999, padding: '2px 8px' }}>
+                        <div key={i} title={(labels[fs.platform] || fs.platform) + ' · ' + RELAY_LIGHT[relayLight].label} data-relay={relayLight} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 999, padding: '2px 8px' }}>
+                          <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: '50%', background: RELAY_LIGHT[relayLight].color, flexShrink: 0 }} />
                           <span style={{ fontSize: 10 }}>{icons[fs.platform] || '📡'}</span>
                           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>{labels[fs.platform] || fs.platform}</span>
                         </div>
@@ -6743,7 +6747,8 @@ export default function LiveRoomPage({
                     {fanoutStatus.map(function(fs, i) {
                       var icons = { youtube: '▶️', twitch: '💜', tiktok: '🎵', facebook: '👍', kick: '🟢', rumble: '🔴', custom: '📡' };
                       return (
-                        <div key={i} title={fs.platform} style={{ background: 'rgba(var(--gold-rgb),.18)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 999, padding: '2px 7px', fontSize: 10, display: 'flex', alignItems: 'center', gap: 3 }}>
+                        <div key={i} title={fs.platform + ' · ' + RELAY_LIGHT[relayLight].label} data-relay={relayLight} style={{ background: 'rgba(var(--gold-rgb),.18)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 999, padding: '2px 7px', fontSize: 10, display: 'flex', alignItems: 'center', gap: 3 }}>
+                          <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: '50%', background: RELAY_LIGHT[relayLight].color }} />
                           <span style={{ fontSize: 10 }}>{icons[fs.platform] || '📡'}</span>
                         </div>
                       );

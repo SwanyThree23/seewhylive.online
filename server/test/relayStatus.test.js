@@ -67,3 +67,20 @@ test('relay trouble goes to the host and co-hosts only, not viewers (index.js)',
   });
   assert.match(src, /function _emitToCrew\(roomId, event, payload\) \{[\s\S]{0,200}HOST_ROLES\[s\.data\.role\]/);
 });
+
+test('badges follow the relay state: sending, reconnecting, stopped, sending', async function() {
+  var r = await modP; r.resetRelayStatus();
+  var seen = [];
+  var off = r.onRelayState(function(st) { seen.push(st); });
+  r.relayEvent('fanout-restarted');
+  r.relayEvent('fanout-restarted'); // no change, no notification
+  r.relayEvent('fanout-failed');
+  r.relayEvent('fanout-started');
+  off();
+  r.relayEvent('fanout-failed');
+  assert.deepEqual(seen, ['recovering', 'stopped', 'ok']);
+  assert.equal(r.RELAY_LIGHT.ok.color, '#6DBF7E');
+  assert.equal(r.RELAY_LIGHT.recovering.color, '#D4854A');
+  ['ok', 'recovering', 'stopped'].forEach(function(k) { assert.doesNotMatch(r.RELAY_LIGHT[k].label, /fanout|relay|bridge/i); });
+  r.resetRelayStatus();
+});
