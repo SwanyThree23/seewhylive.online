@@ -10,7 +10,11 @@
     #wrap{position:relative;width:100%;height:100%}
     video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
     .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;box-sizing:border-box;background:rgba(14,12,9,.88)}
-    .ov[hidden],.btn[hidden],#badge[hidden]{display:none}
+    .ov[hidden],.btn[hidden],#badge[hidden],#cover[hidden],#ovC[hidden]{display:none}
+    #cover{position:absolute;inset:0;background:#0E0C09 center/cover no-repeat}
+    .ov.waiting{background:linear-gradient(to top,rgba(14,12,9,.96) 0%,rgba(14,12,9,.7) 45%,rgba(14,12,9,.35) 100%);justify-content:flex-end;padding-bottom:28px}
+    #ovC{font:800 clamp(22px,6vw,44px)/1 system-ui,sans-serif;letter-spacing:1px;color:#C9A84C;font-variant-numeric:tabular-nums}
+    .ov.waiting .t{font-size:clamp(18px,4.5vw,30px);letter-spacing:1px;text-transform:none;max-width:90%}
     .t{font-weight:800;letter-spacing:2px;font-size:18px;text-transform:uppercase}
     .s{font-size:13px;color:#8A7A62;max-width:340px;line-height:1.4}
     .btn{font:700 13px system-ui,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#0E0C09;background:#C9A84C;border:0;border-radius:6px;padding:9px 16px;cursor:pointer}
@@ -22,10 +26,12 @@
 <body>
   <div id="wrap">
     <video id="v" playsinline></video>
+    <div id="cover" hidden data-testid="embed-cover"></div>
     <div id="badge" hidden>LIVE</div>
     <a id="brand" href="/" target="_blank" rel="noopener">SEEWHY LIVE</a>
     <button id="unmute" class="btn" hidden data-testid="embed-unmute">&#x1F507; Tap to unmute</button>
     <div id="ov" class="ov" data-testid="embed-overlay">
+      <div id="ovC" hidden data-testid="embed-countdown"></div>
       <div id="ovT" class="t">Loading…</div>
       <div id="ovS" class="s"></div>
       <button id="ovB" class="btn" hidden>Try again</button>

@@ -66,3 +66,22 @@ export function viewerLines(v) {
 export function viewerCountText(n) {
   return n === 1 ? '1 watching' : n + ' watching';
 }
+
+// ── Waiting screen editor ──
+// ms -> "2026-12-12T18:30" in local time, for <input type="datetime-local">.
+export function toLocalInput(ms) {
+  if (!ms) return '';
+  var d = new Date(ms);
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + 'T' + two(d.getHours()) + ':' + two(d.getMinutes());
+}
+export function fromLocalInput(s) {
+  if (!s) return null;
+  var t = new Date(s).getTime();
+  return isFinite(t) ? t : null;
+}
+// Scale (w, h) down to fit (maxW, maxH), never up.
+export function fitWithin(w, h, maxW, maxH) {
+  var k = Math.min(1, maxW / w, maxH / h);
+  return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
+}

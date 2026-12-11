@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 import { API_BASE as INGEST_API, ensureMediaToken, authHeaders } from '@/lib/ingestApi';
+import WaitingScreenEditor from '@/components/live/WaitingScreenEditor';
 import { useLinkViewers, ViewerCountBadge, ViewerStack } from '@/components/live/LinkViewers';
 import { EXPIRY_OPTIONS, expiryHours, iframeSnippet, qrFileName, expiryNote } from '@/lib/watchLink';
 
@@ -96,6 +97,7 @@ export default function WatchLinkShare(props) {
   var [error, setError] = useState('');
   var [copied, setCopied] = useState('');
   var [showPhone, setShowPhone] = useState(false);
+  var [showWaiting, setShowWaiting] = useState(false);
   var canvasWrap = useRef(null);
   var watching = useLinkViewers(props.watchUrl ? roomId : null);
 
@@ -203,7 +205,11 @@ export default function WatchLinkShare(props) {
         <SmallButton onClick={function () { setShowPhone(true); }} disabled={!url} testId="watch-share-phone">
           📱 Share to phone
         </SmallButton>
+        <SmallButton onClick={function () { setShowWaiting(!showWaiting); }} disabled={!roomId} testId="watch-waiting-toggle">
+          {showWaiting ? '✕ Close waiting screen' : '🖼 Waiting screen'}
+        </SmallButton>
       </div>
+      {showWaiting && roomId && <WaitingScreenEditor roomId={roomId} />}
 
       <ViewerStack viewers={watching.viewers} count={watching.count} />
 

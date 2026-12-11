@@ -4111,9 +4111,57 @@ app.get('/api/embed/info/:roomId', function(req, res) {
     hls: '/hls/live/' + roomId + '/index.m3u8',
     whep: '/api/whep/' + roomId,
     origin: p && p.o ? p.o : null,
-    expiresAt: p ? p.exp * 1000 : null
+    expiresAt: p ? p.exp * 1000 : null,
+    // Not live: the branded waiting screen (cover, title, countdown).
+    waiting: (live || hlsFresh) ? null : embedWaiting.waiting(roomId, _whipHostOf(roomId))
   });
 });
+// Waiting screen settings (lib/embedWaiting.js). The cover follows the same
+// watch gate as the player; the settings are the host's.
+var embedWaiting = require('./lib/embedWaiting').create({ db: db });
+app.get('/api/embed/cover/:roomId', function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).end();
+  var tok = _embedTokenFrom(req);
+  var p = tok ? _embedTokenOk(roomId, tok) : null;
+  if ((tok && !p) || (_isRoomGated(roomId) && !p && !_userMayWatch(roomId, _jwtUserId(req)))) return res.status(403).end();
+  var c = embedWaiting.cover(roomId);
+  if (!c) return res.status(404).end();
+  res.set('Content-Type', c.mime);
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Cross-Origin-Resource-Policy', 'same-origin');
+  res.set('Cache-Control', _isRoomGated(roomId) ? 'private, max-age=300' : 'public, max-age=300');
+  res.send(c.buf);
+});
+function _waitingHost(req, res) {
+  var roomId = String(req.params.roomId || '');
+  var userId = req.user.userId || req.user.id;
+  if (!ROOM_ID_RE.test(roomId) || _whipHostOf(roomId) !== userId) { res.status(403).json({ error: 'forbidden' }); return null; }
+  res.set('Cache-Control', 'no-store');
+  return roomId;
+}
+app.get('/api/embed/waiting/:roomId', requireAuth, function(req, res) {
+  var roomId = _waitingHost(req, res); if (!roomId) return;
+  res.json(embedWaiting.settings(roomId));
+});
+app.put('/api/embed/waiting/:roomId', requireAuth, function(req, res) {
+  var roomId = _waitingHost(req, res); if (!roomId) return;
+  var out = embedWaiting.set(roomId, req.body || {});
+  if (out.error) return res.status(400).json(out);
+  res.json(embedWaiting.settings(roomId));
+});
+app.put('/api/embed/waiting/:roomId/cover', requireAuth, function(req, res) {
+  var roomId = _waitingHost(req, res); if (!roomId) return;
+  var out = embedWaiting.setCover(roomId, (req.body || {}).image);
+  if (out.error) return res.status(400).json(out);
+  res.json(embedWaiting.settings(roomId));
+});
+app.delete('/api/embed/waiting/:roomId/cover', requireAuth, function(req, res) {
+  var roomId = _waitingHost(req, res); if (!roomId) return;
+  embedWaiting.clearCover(roomId);
+  res.json(embedWaiting.settings(roomId));
+});
+
 // Who is watching through the link (lib/linkViewers.js). The player says
 // "still here" every 20 s; anonymous, in memory, rooms with a host only.
 var linkViewers = require('./lib/linkViewers').create();

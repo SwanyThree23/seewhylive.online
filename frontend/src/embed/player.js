@@ -17,7 +17,7 @@
 //   in:  { target: 'seewhy-embed', command, value?, id? }
 //        command = play | pause | mute | unmute | setVolume | getState
 
-import { parseOptions, sameOriginOk, deviceKind, viaSite, newViewerId } from './options.js';
+import { parseOptions, sameOriginOk, deviceKind, viaSite, newViewerId, countdownText } from './options.js';
 
 var opts = parseOptions(window.location);
 var roomId = opts.roomId;
@@ -30,6 +30,10 @@ var ovS = document.getElementById('ovS');
 var ovB = document.getElementById('ovB');
 var unmuteBtn = document.getElementById('unmute');
 var badge = document.getElementById('badge');
+var coverEl = document.getElementById('cover');
+var ovC = document.getElementById('ovC');
+var waitInfo = null;
+var waitTimer = null;
 
 video.controls = opts.controls;
 video.muted = opts.muted;
@@ -83,6 +87,7 @@ function setState(s, title, sub, button) {
   state = s;
   ov.setAttribute('data-state', s);
   ov.hidden = s === 'live';
+  if (s !== 'offline') hideWaiting();
   badge.hidden = s !== 'live';
   ovT.textContent = title || '';
   ovS.textContent = sub || '';
@@ -119,6 +124,37 @@ function playNow() {
       if (!video.muted) { video.muted = true; unmuteBtn.hidden = false; video.play().catch(function() {}); }
     });
   }
+}
+
+// ── Waiting screen (not live yet): cover art, title, countdown ──────────
+function tickWait() {
+  var t = waitInfo ? countdownText(waitInfo.startsAt, Date.now()) : '';
+  ovC.textContent = t;
+  ovC.hidden = !t;
+}
+function showWaiting(w) {
+  waitInfo = w || null;
+  var src = w && w.cover ? w.cover + (token ? '&t=' + encodeURIComponent(token) : '') : '';
+  if (src) {
+    if (coverEl.getAttribute('data-src') !== src) {
+      coverEl.style.backgroundImage = 'url("' + src + '")';
+      coverEl.setAttribute('data-src', src);
+    }
+    coverEl.hidden = false;
+  } else {
+    coverEl.hidden = true;
+  }
+  ov.classList.toggle('waiting', !!(w && (w.cover || w.startsAt || w.title)));
+  clearInterval(waitTimer);
+  tickWait();
+  if (w && w.startsAt) waitTimer = setInterval(tickWait, 1000);
+}
+function hideWaiting() {
+  clearInterval(waitTimer);
+  waitInfo = null;
+  coverEl.hidden = true;
+  ovC.hidden = true;
+  ov.classList.remove('waiting');
 }
 
 // ── Teardown / retry ─────────────────────────────────────────────────────
@@ -166,7 +202,9 @@ function check() {
       if (!announced) { announced = true; post('ready', snapshot()); }
       if (!j.live) {
         teardown();
-        setState('offline', 'Offline', 'The stream starts here when the host goes live.');
+        var w = j.waiting || null;
+        setState('offline', (w && w.title) || 'Not live yet', 'The stream starts here when the host goes live.');
+        showWaiting(w);
         scheduleCheck(15000);
         return;
       }
