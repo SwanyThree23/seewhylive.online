@@ -25,6 +25,26 @@ function create(opts) {
   var maxPerRoom = opts.maxPerRoom || 2000;
   var rooms = new Map(); // roomId -> Map(viewerId -> { since, seen, device, via, n })
   var counter = new Map(); // roomId -> next viewer number
+  // Sparkline: the most viewers seen in each 30 s bucket, last 10 minutes.
+  var BUCKET_MS = 30000;
+  var BUCKETS = 20;
+  var hist = new Map(); // roomId -> Map(bucketIndex -> max count)
+  function record(roomId, n) {
+    var b = Math.floor(now() / BUCKET_MS);
+    var h = hist.get(roomId);
+    if (!h) { h = new Map(); hist.set(roomId, h); }
+    if ((h.get(b) || 0) < n) h.set(b, n);
+    h.forEach(function(_v, k) { if (k <= b - BUCKETS) h.delete(k); });
+  }
+  // -> BUCKETS numbers, oldest first; 0 where nobody was watching.
+  function history(roomId) {
+    var b = Math.floor(now() / BUCKET_MS);
+    var h = hist.get(roomId);
+    var out = [];
+    for (var i = b - BUCKETS + 1; i <= b; i++) out.push(h ? (h.get(i) || 0) : 0);
+    if (h && !out.some(Boolean)) hist.delete(roomId);
+    return out;
+  }
 
   function prune(roomId) {
     var m = rooms.get(roomId);
@@ -52,6 +72,7 @@ function create(opts) {
     v.seen = now();
     v.device = DEVICES[meta.device] ? meta.device : 'desktop';
     v.via = siteOf(meta.via);
+    record(roomId, m.size);
     return true;
   }
 
@@ -64,19 +85,25 @@ function create(opts) {
   // What the host sees: newest first, no ids that could be replayed.
   function list(roomId, limit) {
     var m = prune(roomId);
-    if (!m) return { count: 0, viewers: [] };
+    if (!m) return { count: 0, viewers: [], history: history(roomId) };
     var t = now();
     var out = [];
     m.forEach(function(v) {
       out.push({ n: v.n, label: 'Viewer ' + v.n, device: v.device, via: v.via, watchingMs: t - v.since });
     });
     out.sort(function(a, b) { return b.n - a.n; });
-    return { count: out.length, viewers: out.slice(0, limit || 12) };
+    return { count: out.length, viewers: out.slice(0, limit || 12), history: history(roomId) };
+  }
+
+  // For other viewers on the waiting screen: numbers and devices only.
+  function lobby(roomId, limit) {
+    var l = list(roomId, limit || 8);
+    return { count: l.count, viewers: l.viewers.map(function(v) { return { n: v.n, device: v.device }; }) };
   }
 
   function count(roomId) { var m = prune(roomId); return m ? m.size : 0; }
 
-  return { seen: seen, left: left, list: list, count: count };
+  return { seen: seen, left: left, list: list, lobby: lobby, history: history, count: count };
 }
 
 module.exports = { create: create, siteOf: siteOf, VIEWER_RE: VIEWER_RE };

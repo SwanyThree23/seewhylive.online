@@ -13,6 +13,11 @@
     .ov[hidden],.btn[hidden],#badge[hidden],#cover[hidden],#ovC[hidden]{display:none}
     #cover{position:absolute;inset:0;background:#0E0C09 center/cover no-repeat}
     .ov.waiting{background:linear-gradient(to top,rgba(14,12,9,.96) 0%,rgba(14,12,9,.7) 45%,rgba(14,12,9,.35) 100%);justify-content:flex-end;padding-bottom:28px}
+    #lobby{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:#C8BBA0}
+    #lobby[hidden]{display:none}
+    #lobby .dots{display:flex}
+    #lobby .dot{width:22px;height:22px;border-radius:11px;border:2px solid #0E0C09;margin-left:-6px;font:800 10px/18px system-ui,sans-serif;text-align:center}
+    #lobby .dot:first-child{margin-left:0}
     #ovC{font:800 clamp(22px,6vw,44px)/1 system-ui,sans-serif;letter-spacing:1px;color:#C9A84C;font-variant-numeric:tabular-nums}
     .ov.waiting .t{font-size:clamp(18px,4.5vw,30px);letter-spacing:1px;text-transform:none;max-width:90%}
     .t{font-weight:800;letter-spacing:2px;font-size:18px;text-transform:uppercase}
@@ -34,6 +39,7 @@
       <div id="ovC" hidden data-testid="embed-countdown"></div>
       <div id="ovT" class="t">Loading…</div>
       <div id="ovS" class="s"></div>
+      <div id="lobby" hidden data-testid="embed-lobby"><span class="dots"></span><span class="lt"></span></div>
       <button id="ovB" class="btn" hidden>Try again</button>
     </div>
   </div>

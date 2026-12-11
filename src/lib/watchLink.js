@@ -85,3 +85,46 @@ export function fitWithin(w, h, maxW, maxH) {
   var k = Math.min(1, maxW / w, maxH / h);
   return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
 }
+
+// ── Share to… ──
+// X takes a web intent. Instagram and TikTok have no link-sharing intent on
+// the web: on phones the system share sheet reaches them; elsewhere we copy
+// a caption and open the site so the host can paste it.
+export function shareMessage(url, title) {
+  return 'I’m live on SeeWhy LIVE' + (title ? ': ' + title : '') + '. Watch here: ' + url;
+}
+export function shareTargets(url, title) {
+  var text = 'I’m live on SeeWhy LIVE' + (title ? ': ' + title : '');
+  return [
+    { id: 'x', label: 'X', href: 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url) },
+    { id: 'instagram', label: 'Instagram', site: 'https://www.instagram.com/', copy: shareMessage(url, title) },
+    { id: 'tiktok', label: 'TikTok', site: 'https://www.tiktok.com/messages', copy: shareMessage(url, title) },
+    { id: 'dm', label: 'Copy for DM', copy: shareMessage(url, title) },
+  ];
+}
+
+// ── Sparkline: numbers -> SVG path in a w×h box (0 at the bottom). ──
+export function sparkPath(values, w, h) {
+  var v = (values || []).map(function (x) { return Math.max(0, Number(x) || 0); });
+  if (v.length < 2) return '';
+  var max = Math.max(1, Math.max.apply(null, v));
+  var step = w / (v.length - 1);
+  return v.map(function (x, i) {
+    var px = Math.round(i * step * 10) / 10;
+    var py = Math.round((h - 1 - (x / max) * (h - 2)) * 10) / 10;
+    return (i ? 'L' : 'M') + px + ' ' + py;
+  }).join(' ');
+}
+
+// "Sam Rivera" -> "SR", "sam" -> "S", "" -> "?"
+export function initials(name) {
+  var parts = String(name || '').replace(/[’']s live stream$/i, '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
+
+// The host's own preview of the watch page: paused, and not counted.
+export function previewUrl(url) {
+  if (!url) return '';
+  return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'autoplay=0&preview=1';
+}
