@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { watchRelay } from '../relayStatus.js';
 
 var CUSTOM_DEST_TEMPLATE = { name: '', url: '', key: '' };
 
@@ -43,18 +44,13 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
 
   useEffect(function() {
     if (!socket) return;
-    var onFanoutFailed = function(data) {
-      setFanoutActive(false);
-      if (addToastRef.current) addToastRef.current('⚠️ Fanout failed' + (data && data.platform ? ': ' + data.platform : ''), 'error');
-    }
-    var onFanoutRestarted = function(data) {
-      if (addToastRef.current) addToastRef.current('♻️ Fanout restarted' + (data && data.platform ? ': ' + data.platform : ''), 'success');
-    }
-    socket.on('fanout-failed',    onFanoutFailed);
-    socket.on('fanout-restarted', onFanoutRestarted);
+    // Status messages come from relayStatus.js (shared with the room page).
+    var onFanoutFailed = function() { setFanoutActive(false); };
+    socket.on('fanout-failed', onFanoutFailed);
+    var unwatch = watchRelay(socket, function(text, type) { if (addToastRef.current) addToastRef.current(text, type); });
     return function() {
-      socket.off('fanout-failed',    onFanoutFailed);
-      socket.off('fanout-restarted', onFanoutRestarted);
+      socket.off('fanout-failed', onFanoutFailed);
+      unwatch();
     };
   }, [socket]);
 

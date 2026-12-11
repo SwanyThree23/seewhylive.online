@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { watchRelay } from '../relayStatus.js';
 import ReportSheet from './ReportSheet.jsx';
 import OctCell from './OctCell.jsx';
 import ShopShelf from './growth/ShopShelf.jsx';
@@ -1638,15 +1639,13 @@ export default function LiveRoomPage({
         setFanoutStatus(data.destinations);
       }
     });
+    // Relay status messages (crew-only events): see relayStatus.js.
+    var _unwatchRelay = watchRelay(socket, function(text, type) { if (addToastRef.current) addToastRef.current(text, type); });
     socket.on('fanout-failed', function() {
-      if (addToastRef.current) addToastRef.current('⚠️ Stream relay failed — retrying…', 'error');
       setFanoutStatus([]);
     });
     socket.on('fanout-limited', function(d) {
       if (addToastRef.current && d && d.message) addToastRef.current(d.message, 'error');
-    });
-    socket.on('fanout-restarted', function() {
-      if (addToastRef.current) addToastRef.current('🔄 Stream relay reconnected', 'success');
     });
     socket.on('fanout-stopped', function() {
       setFanoutStatus([]);
@@ -1756,6 +1755,7 @@ export default function LiveRoomPage({
       socket.off('fanout-started');
       socket.off('fanout-failed');
       socket.off('fanout-restarted');
+      _unwatchRelay();
       socket.off('fanout-limited');
       socket.off('fanout-stopped');
       socket.off('viewer-milestone');

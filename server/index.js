@@ -9791,19 +9791,28 @@ function _dropRoomIfEmpty(roomId, room) {
 }
 
 // ─── RTMP event forwarding ─────────────────────────────────────────────────
+// Relay trouble is for the crew (host, co-hosts), never viewers
+// (docs/DESIGN_SPEC_LIVE.md: crew-only alerts stay with the crew).
+function _emitToCrew(roomId, event, payload) {
+  io.sockets.sockets.forEach(function(s) {
+    if (s.data.roomId === roomId && HOST_ROLES[s.data.role]) s.emit(event, payload);
+  });
+}
+
 rtmp.on('fanout-failed', function(data) {
   var roomId = data.roomId;
-  if (rooms.has(roomId)) {
-    io.to(roomId).emit('fanout-failed', { roomId: roomId });
-  }
+  if (rooms.has(roomId)) _emitToCrew(roomId, 'fanout-failed', { roomId: roomId });
   logger.error('[rtmp] fanout-failed for room ' + roomId);
 });
 
 rtmp.on('fanout-restarted', function(data) {
   var roomId = data.roomId;
-  if (rooms.has(roomId)) {
-    io.to(roomId).emit('fanout-restarted', { roomId: roomId, attempt: data.attempt });
-  }
+  if (rooms.has(roomId)) _emitToCrew(roomId, 'fanout-restarted', { roomId: roomId, attempt: data.attempt });
+});
+
+rtmp.on('fanout-recovered', function(data) {
+  var roomId = data.roomId;
+  if (rooms.has(roomId)) _emitToCrew(roomId, 'fanout-recovered', { roomId: roomId });
 });
 
 rtmp.on('fanout-started', function(data) {
