@@ -27,3 +27,30 @@ export function parseOptions(loc) {
 export function sameOriginOk(boundOrigin, origin) {
   return !boundOrigin || boundOrigin === origin;
 }
+
+// Link-viewer heartbeat (server/lib/linkViewers.js): anonymous by design.
+export function deviceKind(ua, touchPoints) {
+  ua = String(ua || '');
+  if (/smart-?tv|googletv|appletv|crkey|roku|tizen|webos|bravia/i.test(ua)) return 'tv';
+  if (/ipad|tablet|kindle|silk|playbook/i.test(ua) || (/macintosh/i.test(ua) && touchPoints > 1)) return 'tablet';
+  if (/android/i.test(ua) && !/mobile/i.test(ua)) return 'tablet';
+  if (/mobi|iphone|ipod|android/i.test(ua)) return 'phone';
+  return 'desktop';
+}
+
+// The site the player is framed on, or null when the link was opened directly.
+export function viaSite(referrer, selfOrigin, framed) {
+  if (!framed || !referrer) return null;
+  try {
+    var o = new URL(referrer).origin;
+    return o === selfOrigin ? null : o;
+  } catch (e) { return null; }
+}
+
+// 16 random hex bytes' worth of id, per tab.
+export function newViewerId(cryptoObj) {
+  var a = new Uint8Array(12);
+  if (cryptoObj && cryptoObj.getRandomValues) cryptoObj.getRandomValues(a);
+  else for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+  return Array.prototype.map.call(a, function(b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+}

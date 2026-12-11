@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 import { API_BASE as INGEST_API, ensureMediaToken, authHeaders } from '@/lib/ingestApi';
+import { useLinkViewers, ViewerCountBadge, ViewerStack } from '@/components/live/LinkViewers';
 import { EXPIRY_OPTIONS, expiryHours, iframeSnippet, qrFileName, expiryNote } from '@/lib/watchLink';
 
 // The viewer-link row: pick how long the link lasts, then copy it, copy an
@@ -96,6 +97,7 @@ export default function WatchLinkShare(props) {
   var [copied, setCopied] = useState('');
   var [showPhone, setShowPhone] = useState(false);
   var canvasWrap = useRef(null);
+  var watching = useLinkViewers(props.watchUrl ? roomId : null);
 
   // A rotated or different channel link makes old expiring links moot.
   useEffect(function () { setMinted({}); setExpiry('never'); setError(''); }, [plainUrl]);
@@ -154,7 +156,7 @@ export default function WatchLinkShare(props) {
   return (
     <div style={{ marginBottom: 8 }} data-testid="watch-link-share">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4, gap: 6, flexWrap: 'wrap' }}>
-        <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: COND, letterSpacing: '0.1em' }}>VIEWER LINK{props.badge}</div>
+        <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', fontFamily: COND, letterSpacing: '0.1em' }}>VIEWER LINK<ViewerCountBadge count={watching.count} /></div>
         <div role="radiogroup" aria-label="Link expires after" style={{ display: 'flex', gap: 2, background: 'rgba(0,0,0,0.3)', borderRadius: 6, padding: 2 }}>
           {EXPIRY_OPTIONS.map(function (o) {
             var on = expiry === o.id;
@@ -203,7 +205,7 @@ export default function WatchLinkShare(props) {
         </SmallButton>
       </div>
 
-      {props.children}
+      <ViewerStack viewers={watching.viewers} count={watching.count} />
 
       {/* Print-size QR for the PNG download (dark on white scans best). */}
       <div ref={canvasWrap} style={{ display: 'none' }} aria-hidden="true">

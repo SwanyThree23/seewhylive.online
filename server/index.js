@@ -597,7 +597,10 @@ app.use(rateLimit({
   validate: { xForwardedForHeader: false },
   // /api/hls/authorize is nginx's auth_request subrequest: every viewer's
   // playlist and segment fetch arrives from 127.0.0.1.
+  // /api/embed/seen is a 20 s heartbeat per viewer: a crowd on one venue's
+  // wifi shares an IP (bounded in lib/linkViewers.js instead).
   skip: function(req) { return req.path === '/api/health' || req.path === '/api/hls/authorize' || req.path.startsWith('/socket.io') ||
+    /^\/api\/embed\/seen\/[A-Za-z0-9_-]+$/.test(req.path) ||
     /^\/api\/chat-bridge\/[A-Za-z0-9_-]+\/ingest$/.test(req.path); } // relays post per message; own limiter below
 
 }));
@@ -4110,6 +4113,30 @@ app.get('/api/embed/info/:roomId', function(req, res) {
     origin: p && p.o ? p.o : null,
     expiresAt: p ? p.exp * 1000 : null
   });
+});
+// Who is watching through the link (lib/linkViewers.js). The player says
+// "still here" every 20 s; anonymous, in memory, rooms with a host only.
+var linkViewers = require('./lib/linkViewers').create();
+app.locals.linkViewers = linkViewers;
+app.post('/api/embed/seen/:roomId', function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).json({ error: 'bad room id' });
+  if (!_whipHostOf(roomId)) return res.status(204).end();
+  var tok = _embedTokenFrom(req);
+  var p = tok ? _embedTokenOk(roomId, tok) : null;
+  if ((tok && !p) || (_isRoomGated(roomId) && !p)) return res.status(403).json({ error: 'forbidden' });
+  var b = req.body || {};
+  if (b.leave) linkViewers.left(roomId, b.viewer);
+  else if (!linkViewers.seen(roomId, b.viewer, { device: b.device, via: b.via })) return res.status(400).json({ error: 'bad viewer' });
+  res.status(204).end();
+});
+// Host: count + the most recent link viewers, for the share row.
+app.get('/api/embed/viewers/:roomId', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  var userId = req.user.userId || req.user.id;
+  if (!ROOM_ID_RE.test(roomId) || _whipHostOf(roomId) !== userId) return res.status(403).json({ error: 'forbidden' });
+  res.set('Cache-Control', 'no-store');
+  res.json(linkViewers.list(roomId, 12));
 });
 // nginx auth_request for /hls/ (nginx/nginx.conf). 204 = serve, 403 = refuse.
 // X-Original-URI is the viewer's request: /hls/live/<roomId>/..., the legacy
