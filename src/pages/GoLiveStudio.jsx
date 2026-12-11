@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalMedia } from '../hooks/useLocalMedia';
 import { readiness } from '@/lib/readiness';
 import ReadinessLight from '@/components/live/ReadinessLight';
+import WatchLinkShare from '@/components/live/WatchLinkShare';
 import { API_BASE as INGEST_API, API_ORIGIN as INGEST_ORIGIN, ensureMediaToken, fetchIngestCredentials, authHeaders as ingestAuthHeaders } from '@/lib/ingestApi';
 import PipCameraTile from '../components/live/PipCameraTile';
 import VoiceModulator from '../components/live/VoiceModulator';
@@ -239,6 +240,7 @@ export default function GoLiveStudio() {
   var rtmpServer = (ingestCred && ingestCred.obs_server) || RTMP_URL;
   var channelId = (ingestCred && ingestCred.channel_id) || '';
   var watchUrl = ingestCred && ingestCred.watch_path ? INGEST_ORIGIN + ingestCred.watch_path : '';
+  var channelName = ((user && (user.display_name || user.full_name || user.username)) || 'My') + '’s live stream';
   // Setup folds away once OBS is on air, and opens again if it drops
   // (docs/DESIGN_SPEC_LIVE.md: setup folds away).
   var [encoderState, setEncoderState] = useState('off');
@@ -553,7 +555,7 @@ export default function GoLiveStudio() {
                   <div style={{ marginBottom: 12 }}>
                     <CopyField label="RTMP SERVER URL" value={rtmpServer} />
                     <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} />
-                    {watchUrl && <CopyField label="VIEWER LINK" value={watchUrl} />}
+                    <WatchLinkShare watchUrl={watchUrl} roomId={channelId} roomName={channelName} />
                     <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
                       <button onClick={sendToOBS} style={{ flex: 1, padding: '8px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                         <Download size={13} /> SEND TO OBS
@@ -650,7 +652,7 @@ export default function GoLiveStudio() {
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#d4af37', letterSpacing: '0.12em', fontFamily: 'Barlow Condensed, sans-serif' }}>OBS</div>
                   <IngressPill channelId={channelId} onState={setEncoderState} />
                 </div>
-                {watchUrl && <CopyField label="VIEWER LINK" value={watchUrl} />}
+                <WatchLinkShare watchUrl={watchUrl} roomId={channelId} roomName={channelName} />
                 {setupFolded ? (
                   <button onClick={function() { setShowSetup(true); }} style={{ width: '100%', padding: '7px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)', background: 'transparent', color: 'rgba(255,255,255,0.5)', fontSize: 11, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em' }}>
                     OBS is connected · Show setup details
