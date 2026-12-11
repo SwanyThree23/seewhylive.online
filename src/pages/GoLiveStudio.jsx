@@ -1,6 +1,8 @@
 import React, { useReducer, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalMedia } from '../hooks/useLocalMedia';
+import { readiness } from '@/lib/readiness';
+import ReadinessLight from '@/components/live/ReadinessLight';
 import { API_BASE as INGEST_API, API_ORIGIN as INGEST_ORIGIN, ensureMediaToken, fetchIngestCredentials, authHeaders as ingestAuthHeaders } from '@/lib/ingestApi';
 import PipCameraTile from '../components/live/PipCameraTile';
 import VoiceModulator from '../components/live/VoiceModulator';
@@ -151,27 +153,30 @@ function StatBox({ label, value, unit, color, warn }) {
 }
 
 // Is an encoder publishing to the creator's channel? (MediaMTX ready/done hooks)
+// Shown as the readiness light: grey / amber / green (docs/DESIGN_SPEC_LIVE.md).
 function IngressPill(props) {
   var channelId = props.channelId;
-  var [connected, setConnected] = useState(false);
+  var [status, setStatus] = useState({ connected: false });
+  var [lastOnAt, setLastOnAt] = useState(0);
+  var [now, setNow] = useState(Date.now());
   useEffect(function() {
     if (!channelId) return;
     function poll() {
       fetch(INGEST_API + '/ingest-status?roomId=' + encodeURIComponent(channelId), { headers: ingestAuthHeaders() })
-        .then(function(r) { return r.json(); })
-        .then(function(d) { setConnected(!!(d && d.connected)); })
-        .catch(function() { setConnected(false); });
+        .then(function(r) { if (!r.ok) throw new Error('status ' + r.status); return r.json(); })
+        .then(function(d) {
+          setStatus(d || { connected: false });
+          if (d && d.connected) setLastOnAt(Date.now());
+        })
+        .catch(function() { setStatus(null); })
+        .finally(function() { setNow(Date.now()); });
     }
     poll();
     var id = setInterval(poll, 5000);
     return function() { clearInterval(id); };
   }, [channelId]);
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '3px 8px', borderRadius: 20, border: '1px solid ' + (connected ? 'rgba(109,191,126,0.4)' : 'rgba(255,255,255,0.15)'), background: connected ? 'rgba(109,191,126,0.1)' : 'rgba(255,255,255,0.05)' }}>
-      <div style={{ width: 7, height: 7, borderRadius: '50%', background: connected ? '#6DBF7E' : 'rgba(255,255,255,0.3)', boxShadow: connected ? '0 0 6px #6DBF7E' : 'none' }} />
-      <span style={{ fontSize: 10, fontWeight: 700, color: connected ? '#6DBF7E' : 'rgba(255,255,255,0.3)', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em' }}>{connected ? 'INGRESS ACTIVE' : 'NOT STREAMING'}</span>
-    </div>
-  );
+  var r = readiness(status, lastOnAt, now);
+  return <ReadinessLight state={r.state} label={r.label} />;
 }
 
 function CopyField(props) {
