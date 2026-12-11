@@ -38,3 +38,31 @@ export function expiryNote(expiresAt, locale) {
     return 'Expires ' + new Date(expiresAt).toISOString();
   }
 }
+
+// ── Link viewers (GET /api/embed/viewers/<room>, server/lib/linkViewers.js) ──
+var TINTS = ['#FF2D78', '#d4af37', '#7FB2FF', '#B98CFF', '#4FD1C5', '#F6AD55'];
+export function viewerTint(n) {
+  return TINTS[(Math.abs(Number(n) || 0)) % TINTS.length];
+}
+
+// 42_000 -> "under a minute", 754_000 -> "12 min", 4_000_000 -> "1 h 6 min"
+export function watchingFor(ms) {
+  var m = Math.floor((Number(ms) || 0) / 60000);
+  if (m < 1) return 'under a minute';
+  if (m < 60) return m + ' min';
+  var h = Math.floor(m / 60);
+  return h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+}
+
+var DEVICE_WORDS = { phone: 'on a phone', tablet: 'on a tablet', desktop: 'on a computer', tv: 'on a TV' };
+export function viewerLines(v) {
+  return [
+    'Watching ' + watchingFor(v.watchingMs),
+    DEVICE_WORDS[v.device] || DEVICE_WORDS.desktop,
+    v.via ? 'embedded on ' + v.via : 'opened the link directly',
+  ];
+}
+
+export function viewerCountText(n) {
+  return n === 1 ? '1 watching' : n + ' watching';
+}

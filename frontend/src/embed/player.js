@@ -17,7 +17,7 @@
 //   in:  { target: 'seewhy-embed', command, value?, id? }
 //        command = play | pause | mute | unmute | setVolume | getState
 
-import { parseOptions, sameOriginOk } from './options.js';
+import { parseOptions, sameOriginOk, deviceKind, viaSite, newViewerId } from './options.js';
 
 var opts = parseOptions(window.location);
 var roomId = opts.roomId;
@@ -279,6 +279,40 @@ function startHls() {
       setState('error', 'Can’t play here', 'This browser supports neither HLS nor WebRTC playback.');
     }
   });
+}
+
+// ── "Watching via the link" heartbeat (host's share row) ────────────────
+var viewerId = (function() {
+  try {
+    var k = 'swl_embed_viewer';
+    var v = sessionStorage.getItem(k);
+    if (!v) { v = newViewerId(window.crypto); sessionStorage.setItem(k, v); }
+    return v;
+  } catch (e) { return newViewerId(window.crypto); }
+})();
+var seenBody = {
+  viewer: viewerId,
+  device: deviceKind(navigator.userAgent, navigator.maxTouchPoints || 0),
+  via: viaSite(document.referrer, window.location.origin, window.parent !== window)
+};
+var seenTimer = null;
+function sayStillHere() {
+  if (!roomId || state === 'needs-token' || document.hidden) return;
+  var h = { 'Content-Type': 'application/json' };
+  if (token) h['X-Embed-Token'] = token;
+  fetch('/api/embed/seen/' + encodeURIComponent(roomId), { method: 'POST', headers: h, body: JSON.stringify(seenBody), keepalive: true }).catch(function() {});
+}
+function sayLeft() {
+  if (!roomId || !navigator.sendBeacon) return;
+  // sendBeacon cannot set headers: the token rides on the query string.
+  var q = token ? '?t=' + encodeURIComponent(token) : '';
+  try { navigator.sendBeacon('/api/embed/seen/' + encodeURIComponent(roomId) + q, new Blob([JSON.stringify({ viewer: viewerId, leave: true })], { type: 'application/json' })); } catch (e) {}
+}
+if (roomId) {
+  setTimeout(sayStillHere, 1500);
+  seenTimer = setInterval(sayStillHere, 20000);
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) sayStillHere(); });
+  window.addEventListener('pagehide', function() { clearInterval(seenTimer); sayLeft(); });
 }
 
 document.getElementById('brand').href = window.location.origin + '/';
