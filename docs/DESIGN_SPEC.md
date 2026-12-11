@@ -1,6 +1,7 @@
 # SeeWhy LIVE design spec (one screen)
 
-Read this before changing any screen. Change one thing per pass (type, layout,
+Read this before changing any screen. Live screens (go live, studio, viewer room)
+have their own page: [DESIGN_SPEC_LIVE.md](DESIGN_SPEC_LIVE.md). Change one thing per pass (type, layout,
 *or* colour), then check it at 390×844 and read the diff to be sure nothing
 else moved.
 
