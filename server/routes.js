@@ -1273,24 +1273,43 @@ router.get('/users/me/earnings', requireAuth, function(req, res) {
   try {
     var creatorId = req.user.id;
     var sdb = getRoutesDb();
+    // creator_earnings has no status column: "pending" is Stripe's word for
+    // money not yet available, and lives in /creator/dashboard (payouts).
     var row = sdb.prepare(
       'SELECT ' +
       '  COALESCE(SUM(CASE WHEN payment_type != ? THEN creator_cents ELSE 0 END), 0) AS earned,' +
-      '  COALESCE(SUM(CASE WHEN payment_type = ? THEN amount_cents ELSE 0 END), 0) AS paid_out,' +
-      '  COALESCE(SUM(CASE WHEN payment_type != ? AND status = ? THEN creator_cents ELSE 0 END), 0) AS pending ' +
+      '  COALESCE(SUM(CASE WHEN payment_type = ? THEN amount_cents ELSE 0 END), 0) AS paid_out ' +
       'FROM creator_earnings WHERE creator_id = ?'
-    ).get('payout', 'payout', 'payout', 'pending', creatorId);
+    ).get('payout', 'payout', creatorId);
     var earned = Math.floor((row && row.earned) || 0);
     var paidOut = Math.floor((row && row.paid_out) || 0);
-    var pending = Math.floor((row && row.pending) || 0);
     return res.json({
       availableCents: Math.max(0, earned - paidOut),
       totalEarnedCents: earned,
-      pendingCents: pending
+      pendingCents: 0
     });
   } catch (err) {
     return res.status(500).json({ error: 'Internal server error' });
   }
+});
+
+// The creator dashboard: earnings per stream / type / day, and Stripe payouts.
+router.get('/creator/dashboard', requireAuth, async function(req, res) {
+  var creatorId = req.user.id;
+  var cd = require('./lib/creatorDashboard');
+  var out;
+  try {
+    out = cd.earnings(getRoutesDb(), creatorId, { days: req.query.days });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+  var acct = null;
+  try { var r = getRoutesDb().prepare('SELECT stripe_account_id FROM user_profiles WHERE user_id = ?').get(creatorId); acct = r && r.stripe_account_id; } catch (e) {}
+  var client = null;
+  try { client = stripe && process.env.STRIPE_SECRET_KEY ? stripe.getStripe() : null; } catch (e) { client = null; }
+  out.payouts = await cd.payouts(client, acct);
+  res.set('Cache-Control', 'no-store');
+  res.json(out);
 });
 
 // ─── account soft-delete ────────────────────────────────────────────────────

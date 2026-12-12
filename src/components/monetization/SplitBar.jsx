@@ -10,11 +10,14 @@ function money(cents) {
   return '$' + (cents / 100).toFixed(2);
 }
 
-export default function SplitBar({ amount, creatorName, trust = 'Secure card checkout by Stripe', style }) {
-  const has = typeof amount === 'number' && amount > 0;
+// creatorCents/platformCents: show recorded amounts (e.g. a stream's totals)
+// instead of computing 90% of amount.
+export default function SplitBar({ amount, creatorName, trust = 'Secure card checkout by Stripe', style, creatorCents: recCreator, platformCents: recPlatform }) {
+  const recorded = typeof recCreator === 'number' && typeof recPlatform === 'number' && recCreator + recPlatform > 0;
+  const has = recorded || (typeof amount === 'number' && amount > 0);
   // Whole cents, the same rounding the server uses (server/routes/tips.js).
-  const cents = has ? Math.round(amount * 100) : 0;
-  const creatorCents = Math.floor(cents * 0.9);
+  const cents = recorded ? recCreator + recPlatform : has ? Math.round(amount * 100) : 0;
+  const creatorCents = recorded ? recCreator : Math.floor(cents * 0.9);
   const who = creatorName ? creatorName : 'the creator';
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, ...style }} aria-label={'90% to ' + who + ', 10% platform'}>
