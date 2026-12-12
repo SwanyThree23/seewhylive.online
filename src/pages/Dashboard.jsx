@@ -289,31 +289,47 @@ function OverviewTab({ user }) {
       </Card>
 
       {/* Billing history */}
-      {billingData && billingData.invoices && billingData.invoices.length > 0 && (
-        <Card>
-          <div className="px-4 py-3 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-            <p className="text-[10px] font-black uppercase" style={{ color: CREAM + '50', fontFamily: 'Barlow Condensed, sans-serif' }}>Billing History</p>
-          </div>
-          <div className="divide-y" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
-            {billingData.invoices.slice(0, 6).map(function(inv) {
-              var amt = '$' + (inv.amount_paid / 100).toFixed(2);
-              var date = new Date(inv.created * 1000).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-              var label = inv.description || 'Platform subscription';
-              return (
-                <div key={inv.id} className="flex items-center gap-3 px-4 py-2.5">
-                  <div className="w-2 h-2 rounded-full shrink-0" style={{ background: inv.status === 'paid' ? '#6DBF7E' : '#FF7043' }} />
-                  <p className="text-[11px] flex-1" style={{ color: CREAM + '70' }}>{label}</p>
-                  <span className="text-[11px] font-black" style={{ color: GOLD }}>{amt}</span>
-                  <span className="text-[11px]" style={{ color: CREAM + '30' }}>{date}</span>
-                  {inv.hosted_invoice_url && (
-                    <a href={inv.hosted_invoice_url} target="_blank" rel="noopener noreferrer" className="text-[10px]" style={{ color: GOLD + '80', textDecoration: 'none' }}>↗</a>
-                  )}
+      {billingData && billingData.invoices && billingData.invoices.length > 0 && (function() {
+        var invoices = billingData.invoices.slice(0, 6);
+        var spendValues = invoices.slice().reverse().map(function(inv) { return Math.floor(inv.amount_paid / 100); });
+        return (
+          <Card>
+            <div className="px-4 py-3 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+              <p className="text-[10px] font-black uppercase" style={{ color: CREAM + '50', fontFamily: 'Barlow Condensed, sans-serif' }}>Billing History</p>
+              {spendValues.length > 1 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="text-[9px] uppercase" style={{ color: CREAM + '30', fontFamily: 'Barlow Condensed, sans-serif' }}>Spend</span>
+                  <KpiSparkline values={spendValues} color={GOLD} />
                 </div>
-              );
-            })}
-          </div>
-        </Card>
-      )}
+              )}
+            </div>
+            <div className="divide-y" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
+              {invoices.map(function(inv) {
+                var amt = '$' + (inv.amount_paid / 100).toFixed(2);
+                var date = new Date(inv.created * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                var label = inv.description || 'Platform subscription';
+                return (
+                  <div key={inv.id} className="flex items-center gap-3 px-4 py-3">
+                    <div className="w-2 h-2 rounded-full shrink-0" style={{ background: inv.status === 'paid' ? '#6DBF7E' : '#FF7043' }} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p className="text-[11px] truncate" style={{ color: CREAM + '80', margin: 0 }}>{label}</p>
+                      <p className="text-[9px]" style={{ color: CREAM + '30', margin: '2px 0 0', fontFamily: 'Barlow Condensed, sans-serif' }}>{date}</p>
+                    </div>
+                    <span className="text-[13px] font-black shrink-0" style={{ color: GOLD, fontFamily: 'Orbitron, monospace' }}>{amt}</span>
+                    {inv.hosted_invoice_url && (
+                      <a href={inv.hosted_invoice_url} target="_blank" rel="noopener noreferrer"
+                        className="shrink-0 text-[9px] font-black uppercase px-2 py-1 rounded"
+                        style={{ background: 'rgba(201,168,76,0.08)', border: '1px solid rgba(201,168,76,0.2)', color: GOLD, textDecoration: 'none', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em' }}>
+                        Receipt ↗
+                      </a>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        );
+      })()}
 
       {(user && user.id) && <MilestoneAlerts creatorId={user.id} />}
 
