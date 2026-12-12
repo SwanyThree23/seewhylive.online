@@ -26,6 +26,7 @@ const agencyRoutes = require('./routes/agency');
 const sponsorKitRoutes = require('./routes/sponsorKit');
 const newsletterRoutes = require('./routes/newsletters');
 const rtmpDestinationsRoutes = require('./routes/rtmpDestinations');
+const contentLibraryRoutes = require('./routes/contentLibrary');
 
 /**
  * index.js - SeeWhy LIVE v33.0 main server entry point
@@ -781,6 +782,7 @@ app.use('/api/agency', agencyRoutes);
 app.use('/api/sponsor-kit', sponsorKitRoutes);
 app.use('/api/newsletters', newsletterRoutes);
 app.use('/api/rtmp/destinations', rtmpDestinationsRoutes);
+app.use('/api/content-library', contentLibraryRoutes);
 app.use('/api', loginRoutes);
 app.use('/', publicPreviewRoutes);
 
