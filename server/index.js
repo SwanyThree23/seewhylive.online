@@ -1122,6 +1122,7 @@ var bracketUpdates         = new Map();  // roomId → Array<{round,matchId,scor
 var modRulesState          = new Map();  // roomId → { links, slow, ... } active guardian rules
 var pendingPowerPlays      = new Map();  // playId → { data, socketId, approvalTimer }
 var powerPlayThrottle      = new Map();  // userId → lastTs ms (2s throttle)
+var captionLog = require('./lib/captionLog').create();
 var streamCaptionThrottle  = new Map();  // socketId → lastStreamCaptionTs ms (500ms throttle)
 var soundFxThrottle        = new Map();  // socketId → lastSoundFxTs ms (500ms throttle)
 var pkStartThrottle        = new Map();  // socketId → lastPkStartTs ms (2000ms throttle)
@@ -8199,7 +8200,20 @@ io.on('connection', function(socket) {
     var _scCNow = Date.now();
     if (_scCNow - (streamCaptionThrottle.get(socket.id) || 0) < 500) return;
     streamCaptionThrottle.set(socket.id, _scCNow);
-    socket.to(roomId).emit('stream-caption', { text: String(data.text).slice(0, 300), ts: _scCNow });
+    var _scLine = captionLog.add(roomId, { text: data.text, lang: data.lang });
+    if (!_scLine) return;
+    socket.to(roomId).emit('stream-caption', { text: _scLine.text, lang: _scLine.lang, ts: _scLine.ts });
+  });
+
+  // The room's captions so far (for late joiners and transcript downloads).
+  // Only for sockets in the room; captions are already sent to all of them.
+  socket.on('caption-history', function(_data, ack) {
+    if (typeof ack !== 'function') return;
+    var roomId = socket.data.roomId;
+    if (!roomId) return ack({ ok: false });
+    var room = rooms.get(roomId);
+    var h = captionLog.history(roomId);
+    ack({ ok: true, lines: h.lines, lang: h.lang, truncated: h.truncated, liveStartedAt: (room && room.liveStartedAt) || 0 });
   });
 
   // ── PK Battle v2 vote aggregation ──────────────────────────────────────
@@ -9269,6 +9283,7 @@ io.on('connection', function(socket) {
     if (iso.isActive(roomId)) { iso.stop(roomId); io.to(roomId).emit('iso-recording', { active: false }); }
     rooms.delete(roomId);
     roomState.drop(roomId);
+    captionLog.drop(roomId);
     swanybot.cleanupRoom && swanybot.cleanupRoom(roomId);
 
     // Remove stale HLS segments left on disk by nginx-rtmp
@@ -9865,6 +9880,7 @@ function _dropRoomIfEmpty(roomId, room) {
   rooms.delete(roomId);
   stageRooms.delete(roomId);
   viewerAlertSnapshot.delete(roomId);
+  captionLog.drop(roomId);
   chatBridge.stop(roomId);
   return true;
 }
