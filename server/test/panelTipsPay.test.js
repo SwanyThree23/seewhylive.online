@@ -15,6 +15,7 @@ const Database = require('better-sqlite3');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ptip-'));
 const dbPath = path.join(dir, 'seewhy.db');
 const prevDb = process.env.DB_PATH;
+if (!process.env.LOG_DIR) process.env.LOG_DIR = dir;
 process.env.DB_PATH = dbPath;
 const sq = new Database(dbPath);
 sq.exec('CREATE TABLE user_profiles (user_id TEXT PRIMARY KEY, stripe_account_id TEXT)');
