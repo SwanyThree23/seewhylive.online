@@ -2459,19 +2459,9 @@ export default function LiveRoomPage({
   var roomShareUrl = (typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online') +
     (roomId && roomId !== '6990f5f2-4823-453e-a1fc-dc9d00000000' ? ('/?room=' + encodeURIComponent(roomId)) : '/');
 
-  // Native share sheet where available, otherwise copy to clipboard.
+  // The share sheet: QR, X / Instagram / TikTok / DM, copy link, and the
+  // system share sheet on phones (see share/ShareSheet.jsx).
   var shareRoomLink = function() {
-    var title = (streamInfo && streamInfo.title) ? streamInfo.title : 'SeeWhy LIVE';
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      navigator.share({ title: title, text: 'Watch live on SeeWhy LIVE', url: roomShareUrl }).catch(function() {});
-      return;
-    }
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(roomShareUrl).then(function() {
-        if (addToast) addToast('Room link copied', 'success');
-      }).catch(function() { setShowShareSheet(true); });
-      return;
-    }
     setShowShareSheet(true);
   };
 
@@ -8636,7 +8626,10 @@ export default function LiveRoomPage({
       {showShareSheet && (
         <ShareSheet
           shareUrl={roomShareUrl}
-          title={'Join ' + ((streamInfo && streamInfo.title) || username + ' on SeeWhy LIVE')}
+          title={(streamInfo && streamInfo.title) || ''}
+          hostName={(function() { var h = guests.find(function(g) { return g.role === 'host'; }); return (h && h.username) || ''; })()}
+          isHost={role === 'host' || role === 'cohost'}
+          roomId={roomId}
           onClose={function() { setShowShareSheet(false); }}
         />
       )}
