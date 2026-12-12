@@ -272,6 +272,12 @@ async function processEvent(event, stripe, db) {
       try { pending.cb(); } catch (cbErr) {
         logger.error('[stripe] Gift/tip commit callback failed', { piId: pi.id, err: cbErr.message });
       }
+    } else {
+      // No live callback (server restarted, or it expired): the saved
+      // record, if any, is committed instead (lib/pendingPayments.js).
+      _unclaimedHooks.forEach(function(fn) {
+        try { fn(pi); } catch (hookErr) { logger.error('[stripe] unclaimed payment hook failed', { piId: pi.id, err: hookErr.message }); }
+      });
     }
   }
 
@@ -582,6 +588,9 @@ async function createAgeVerificationSession(userId, returnUrl) {
 var _creatorSubHooks = [];
 function onCreatorSubscription(fn) { if (typeof fn === 'function') _creatorSubHooks.push(fn); }
 
+var _unclaimedHooks = [];
+function onUnclaimedPayment(fn) { if (typeof fn === 'function') _unclaimedHooks.push(fn); }
+
 function registerPaymentCallback(paymentIntentId, cb) {
   _pendingGiftCallbacks.set(String(paymentIntentId), { cb: cb, expiresAt: Date.now() + _GIFT_CB_TTL_MS });
 }
@@ -632,6 +641,7 @@ module.exports = {
   createConnectAccount: createConnectAccount,
   createGiftCharge: createGiftCharge,
   registerPaymentCallback: registerPaymentCallback,
+  onUnclaimedPayment: onUnclaimedPayment,
   onCreatorSubscription: onCreatorSubscription,
   createPanelTipIntent: createPanelTipIntent,
   registerIdentityHandler: registerIdentityHandler,
