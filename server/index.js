@@ -3717,6 +3717,25 @@ app.get('/api/streams/live', requireAuth, async function(req, res) {
   res.json(_liveResult);
 });
 
+// GET /api/streams/my-live — the user's own currently live room (in-memory, then SQLite fallback)
+app.get('/api/streams/my-live', requireAuth, function(req, res) {
+  var userId = req.user && req.user.id;
+  if (!userId) return res.status(401).json({ error: 'Not authenticated' });
+  var found = null;
+  rooms.forEach(function(room, roomId) {
+    if (!found && room.hostUserId === userId) {
+      found = { id: roomId, viewers: room.viewers ? room.viewers.size : 0, hasHost: true };
+    }
+  });
+  if (found) return res.json(found);
+  // SQLite fallback — most recent room owned by the user
+  try {
+    var row = db.prepare('SELECT room_id FROM rooms WHERE host_id = ? ORDER BY created_at DESC LIMIT 1').get(userId);
+    if (row) return res.json({ id: row.room_id, viewers: 0, hasHost: false });
+  } catch (e) { logger.error('[streams/my-live] ' + e.message); }
+  return res.json(null);
+});
+
 // ─── Live Rooms — active rooms with viewer counts for DiscoverTab ─────────
 function liveRoomList() {
   var result = [];
