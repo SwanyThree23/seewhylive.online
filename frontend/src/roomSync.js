@@ -135,7 +135,42 @@ export function useRoomState(socket) {
     });
   }, [socket]);
 
-  return { keys: keys, ready: ready, pending: pending, patch: patch };
+  // patchMany([{ key, value }]) — a scene switch: optimistic for every key,
+  // all or nothing on the server, rolled back together if refused.
+  var patchMany = useCallback(function(changes) {
+    return new Promise(function(resolve) {
+      if (!socket) { resolve({ ok: false, error: 'offline' }); return; }
+      var before = {};
+      changes.forEach(function(c) { before[c.key] = keysRef.current[c.key] || { value: null, v: 0 }; });
+      setKeys(function(prev) {
+        var next = Object.assign({}, prev);
+        changes.forEach(function(c) { next[c.key] = Object.assign({}, before[c.key], { value: c.value }); });
+        return next;
+      });
+      socket.timeout(6000).emit('state:patch-many', { changes: changes }, function(err, res) {
+        if (!err && res && res.ok) {
+          setKeys(function(prev) {
+            var next = Object.assign({}, prev);
+            (res.entries || []).forEach(function(e) {
+              var cur = prev[e.key];
+              if (!cur || !(cur.v > e.entry.v)) next[e.key] = e.entry;
+            });
+            return next;
+          });
+          resolve({ ok: true });
+          return;
+        }
+        setKeys(function(prev) {
+          var next = Object.assign({}, prev);
+          Object.keys(before).forEach(function(k) { next[k] = before[k]; });
+          return next;
+        });
+        resolve({ ok: false, error: err ? 'timeout' : ((res && res.error) || 'failed') });
+      });
+    });
+  }, [socket]);
+
+  return { keys: keys, ready: ready, pending: pending, patch: patch, patchMany: patchMany };
 }
 
 // usePresence(socket, view) → { users, setActivity(act|null), myActivity }

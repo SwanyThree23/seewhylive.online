@@ -119,6 +119,28 @@ function create() {
       return { ok: true, v: b.v, entry: entry };
     },
 
+    // Several keys at once (a scene switch): all checked first, then all
+    // written, so a scene never half-applies. Last write wins (no baseV).
+    patchMany: function(roomId, changes, actor, now) {
+      if (!Array.isArray(changes) || !changes.length || changes.length > 8) return { ok: false, error: 'bad-request' };
+      var b = bucket(roomId, true);
+      if (!actor || !EDIT_ROLES[actor.role]) return { ok: false, error: 'forbidden' };
+      var seen = {};
+      var clean = [];
+      for (var i = 0; i < changes.length; i++) {
+        var c = changes[i] || {};
+        if (typeof c.key !== 'string' || !Object.prototype.hasOwnProperty.call(KEYS, c.key)) return { ok: false, error: 'unknown-key', key: c.key };
+        if (seen[c.key]) return { ok: false, error: 'duplicate-key', key: c.key };
+        seen[c.key] = 1;
+        var v = KEYS[c.key](c.value);
+        if (v === undefined) return { ok: false, error: 'invalid', key: c.key };
+        clean.push({ key: c.key, value: v });
+      }
+      var t = now || Date.now();
+      var entries = clean.map(function(c) { return { key: c.key, entry: write(b, c.key, c.value, actor.name || null, t) }; });
+      return { ok: true, v: b.v, entries: entries };
+    },
+
     // Write-through from legacy socket events (already permission-checked).
     touch: function(roomId, key, value, by, now) {
       if (!Object.prototype.hasOwnProperty.call(KEYS, key)) return null;

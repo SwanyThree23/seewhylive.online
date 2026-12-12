@@ -32,6 +32,8 @@ import CoStreamSheet from './CoStreamSheet.jsx';
 import { createProgramMixer } from '../programMixer.js';
 import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
 import CameraLookPanel from './CameraLookPanel.jsx';
+import ScenesBar, { SceneEditor } from './ScenesBar.jsx';
+import { loadScenes, saveScenes, sceneChanges, captureScene, MAX_SCENES } from '../scenes.js';
 import CaptionsPanel from './CaptionsPanel.jsx';
 import { loadLang as loadCaptionLang, saveLang as saveCaptionLang, mergeLines as mergeCaptionLines } from '../captions.js';
 import MusicBedPanel from './MusicBedPanel.jsx';
@@ -437,6 +439,20 @@ export default function LiveRoomPage({
   // Room-wide layout: a host device (studio or phone remote) sets it, every
   // screen follows. Local host changes are published back.
   var layoutFromRoomRef = useRef(false);
+  // Scenes (host + co-hosts): layout, lower third, ticker and break screen
+  // switched together through one batched room-state patch.
+  var [scenes,       setScenes]       = useState(function() { return loadScenes(initialStreamTitle, username); });
+  var [sceneEdit,    setSceneEdit]    = useState(undefined); // undefined = closed, null = new, scene = editing
+  var [sceneBusy,    setSceneBusy]    = useState(null);
+  var goScene = function(scene) {
+    if (!roomSync.patchMany) return;
+    setSceneBusy(scene.id);
+    roomSync.patchMany(sceneChanges(scene, roomSync.keys)).then(function(res) {
+      setSceneBusy(null);
+      if (!res.ok && addToastRef.current) addToastRef.current(res.error === 'rate' ? 'One moment: try that scene again' : "Couldn't switch scene", 'error');
+    });
+  };
+  var storeScenes = function(next) { setScenes(next); saveScenes(next); };
   var roomLayout = roomSync.keys.layout ? roomSync.keys.layout.value : null;
   useEffect(function() {
     if (!roomLayout || roomLayout === stageLayout) return;
@@ -5549,6 +5565,11 @@ export default function LiveRoomPage({
           )}
         </div>
 
+        {(role === 'host' || role === 'cohost') && roomSync.ready && (
+          <ScenesBar scenes={scenes} keys={roomSync.keys} layout={stageLayout} switching={sceneBusy}
+            onGo={goScene} onEdit={function(sc) { setSceneEdit(sc); }} />
+        )}
+
         {/* ── Hand-Raise Queue (host only) ── */}
         {(role === 'host' || role === 'cohost') && handQueue.length > 0 && (
           <div style={{ margin: '0 14px 10px', background: 'rgba(255,140,0,.06)', border: '1px solid rgba(255,140,0,.28)', borderRadius: 12, padding: '10px 12px' }}>
@@ -8708,6 +8729,19 @@ export default function LiveRoomPage({
           loading={ccHist.loading}
           truncated={ccHist.truncated}
           onClose={function() { setShowCaptions(false); }}
+        />
+      )}
+      {sceneEdit !== undefined && (
+        <SceneEditor
+          scene={sceneEdit}
+          current={captureScene(roomSync.keys, stageLayout, 'New scene')}
+          onClose={function() { setSceneEdit(undefined); }}
+          onDelete={function(id) { storeScenes(scenes.filter(function(x) { return x.id !== id; })); setSceneEdit(undefined); }}
+          onSave={function(sc) {
+            var exists = scenes.some(function(x) { return x.id === sc.id; });
+            storeScenes(exists ? scenes.map(function(x) { return x.id === sc.id ? sc : x; }) : scenes.concat([sc]).slice(0, MAX_SCENES));
+            setSceneEdit(undefined);
+          }}
         />
       )}
       {showLook && (
