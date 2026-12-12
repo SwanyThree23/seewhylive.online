@@ -13,7 +13,10 @@ function getToken() {
 
 export default function ResetPassword() {
   var [searchParams] = useSearchParams();
-  var resetToken = searchParams.get("token");
+  // Supabase's recovery email puts the token in the fragment (#access_token=…&type=recovery);
+  // older links used ?token=. The fragment never reaches a server log.
+  var hashParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : '');
+  var resetToken = hashParams.get("access_token") || searchParams.get("token");
 
   var [newPassword, setNewPassword] = useState("");
   var [confirmPassword, setConfirmPassword] = useState("");
@@ -29,7 +32,9 @@ export default function ResetPassword() {
     }
     setLoading(true);
     try {
-      await fetch(API_BASE + '/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resetToken, newPassword }) }).then(function(r) { return r.ok ? r.json() : {}; });
+      var r = await fetch(API_BASE + '/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resetToken, newPassword }) });
+      var body = await r.json().catch(function() { return {}; });
+      if (!r.ok) throw new Error(body.error || "Failed to reset password");
       window.location.href = "/login";
     } catch (err) {
       setError(err.message || "Failed to reset password");
