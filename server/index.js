@@ -22,6 +22,7 @@ const resolveTenant = require('./middleware/resolveTenant');
 const resolveTenantForSocket = resolveTenant.forSocket;
 const tenantSignupRoutes = require('./routes/tenantSignup');
 const tenantRoutes = require('./routes/tenants');
+const agencyRoutes = require('./routes/agency');
 
 /**
  * index.js - SeeWhy LIVE v33.0 main server entry point
@@ -773,6 +774,7 @@ app.get('/api/leaderboard', requireAuth, function(req, res) {
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/tenant-signup', tenantSignupRoutes);
 app.use('/api/tenant', tenantRoutes);
+app.use('/api/agency', agencyRoutes);
 app.use('/api', loginRoutes);
 app.use('/', publicPreviewRoutes);
 
