@@ -12,6 +12,7 @@ import { BackgroundProvider } from '@/lib/BackgroundManager';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { lazy } from 'react';
 import InjectStyles from '@/components/shared/InjectStyles';
+var PricingPage  = lazy(function() { return import('@/pages/Pricing'); });
 var Login        = lazy(function() { return import('@/pages/Login'); });
 var Register     = lazy(function() { return import('@/pages/Register'); });
 var ForgotPassword = lazy(function() { return import('@/pages/ForgotPassword'); });
@@ -51,7 +52,7 @@ var NO_LAYOUT_PAGES = new Set([
   'Register', 'ForgotPassword', 'ResetPassword',
   'GreenRoomPreFlight', 'UnifiedRoom', 'SVSArena', 'GoLiveStudio',
   'OAuthConsent', 'Mfa', 'StudioDSP', 'EpisodeSeries', 'EpisodeCreatorStudio',
-  'RoomLobby',
+  'RoomLobby', 'Pricing',
 ]);
 
 // Auth pages handled as explicit public routes — excluded from the pagesConfig loop
@@ -85,8 +86,9 @@ function AuthenticatedApp() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* Public stream viewer — no auth required, outsiders can watch */}
+      {/* Public pages — no auth required */}
       <Route path="/watch" element={<PublicStreamViewer />} />
+      <Route path="/pricing" element={<PricingPage />} />
 
       {/* All app routes gated by ProtectedRoute */}
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
