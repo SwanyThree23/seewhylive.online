@@ -4575,6 +4575,40 @@ app.get('/api/hls/authorize', function(req, res) {
   return res.status(403).end();
 });
 app.locals.isRoomGated = _isRoomGated;
+
+// The user hosting a room right now (or who last hosted it), for checkouts
+// started from inside a room.
+app.locals.liveRoomHost = function(roomId) {
+  var id = String(roomId || '');
+  var live = rooms.get(id);
+  if (live && live.hostUserId) return String(live.hostUserId);
+  try { return personalIngest.roomHost(id) || null; } catch (e) { return null; }
+};
+
+// A paid creator subscription (Stripe webhook): tell the creator's live room.
+var _SUB_TIER_LABEL = { fan: 'FAN', supporter: 'SUPPORTER', ride_or_die: 'RIDE OR DIE' };
+function _announceCreatorSubscription(ev) {
+  var targets = [];
+  if (ev.roomId && rooms.has(ev.roomId) && String(rooms.get(ev.roomId).hostUserId || '') === String(ev.creatorId)) targets.push(ev.roomId);
+  else rooms.forEach(function(r, id) { if (String(r.hostUserId || '') === String(ev.creatorId)) targets.push(id); });
+  if (!targets.length) return;
+  var name = 'A new subscriber';
+  try {
+    var pr = db.prepare('SELECT display_name, username FROM user_profiles WHERE user_id = ?').get(ev.subscriberId);
+    if (pr && (pr.display_name || pr.username)) name = String(pr.display_name || pr.username).slice(0, 40);
+  } catch (e) {}
+  var label = _SUB_TIER_LABEL[ev.tier] || 'FAN';
+  var cents = Math.floor(ev.amountCents) || 0;
+  var creatorCents = Math.floor(cents * CREATOR_SPLIT);
+  var ts = Math.floor(Date.now() / 1000);
+  targets.forEach(function(roomId) {
+    _overlayAlert(roomId, { kind: 'sub', username: name, amountCents: cents, detail: label, message: label + ' subscriber', ts: ts });
+    io.to(roomId).emit('new-subscription', { username: name, tier: ev.tier, price_cents: cents, creator_cents: creatorCents, platform_cents: cents - creatorCents, ts: ts });
+    autoAura(roomId, function(cb) { aura.triggerTip(roomId, name, cents, label + ' subscriber — welcome to the family!', cb); });
+  });
+  io.to('user:' + ev.creatorId).emit('notification', { type: 'subscription', message: '⭐ ' + name + ' subscribed at ' + label + '!', ts: ts * 1000 });
+}
+stripeModule.onCreatorSubscription(_announceCreatorSubscription);
 app.locals.embedTokenOk = _embedTokenOk;
 
 // The player page (frontend/embed.html → dist/embed.html). It may be framed by
@@ -7841,81 +7875,13 @@ io.on('connection', function(socket) {
     }
   });
 
-  socket.on('subscribe', function(data) {
-    if (!socket.data.userId || socket.data.userId.startsWith('anon')) return;
-    // Rate-limit: one subscription announcement per user per 60 s to prevent AURA-call spam
-    var _subNow = Date.now();
-    if (_subNow - (subscribeThrottle.get(socket.data.userId) || 0) < 60000) return;
-    subscribeThrottle.set(socket.data.userId, _subNow);
-    var roomId     = socket.data.roomId;
-    var fromUser   = socket.data.username || 'Guest';
-    var VALID_TIERS = ['bronze', 'silver', 'gold'];
-    var tier        = VALID_TIERS.includes(String(data.tier || '')) ? String(data.tier) : 'bronze';
-    var priceCents = Math.floor(data.price_cents || 0);
-    if (!Number.isFinite(priceCents) || priceCents < 0 || priceCents > 50000) return;
-    var creatorCents  = Math.floor(priceCents * CREATOR_SPLIT);
-    var platformCents = priceCents - creatorCents;
-    if (!roomId) return;
-    var _subTs = Math.floor(Date.now() / 1000);
-
-    var tierLabel = tier === 'gold' ? 'GOLD' : tier === 'silver' ? 'SILVER' : 'BRONZE';
-    function _broadcastSubscription() {
-      _overlayAlert(roomId, { kind: 'sub', username: fromUser, amountCents: priceCents, detail: tierLabel, message: tierLabel + ' subscriber', ts: _subTs });
-      io.to(roomId).emit('new-subscription', {
-        username:       fromUser,
-        tier:           tier,
-        price_cents:    priceCents,
-        creator_cents:  creatorCents,
-        platform_cents: platformCents,
-        ts:             _subTs
-      });
-      var _subRoom = rooms.get(roomId);
-      if (_subRoom && _subRoom.hostUserId) {
-        io.to('user:' + _subRoom.hostUserId).emit('notification', { type: 'subscription', message: '⭐ ' + fromUser + ' subscribed at ' + tier + ' tier!', ts: _subTs * 1000 });
-      }
-      autoAura(roomId, function(cb) {
-        aura.triggerTip(roomId, fromUser, priceCents, tierLabel + ' subscriber — welcome to the family!', cb);
-      });
-      // Loyalty: 100 points for subscribing
-      if (socket.data.userId && socket.data.tenantId) {
-        loyaltyService.awardPoints({ userId: socket.data.userId, tenantId: socket.data.tenantId, points: 100, source: 'subscribe', sourceId: null }).catch(function() {});
-      }
-    }
-
-    // Paid subscriptions must supply a paymentIntentId so the broadcast is
-    // deferred until Stripe confirms the charge. Without this check any
-    // authenticated socket could trigger host notifications and AURA for free.
-    // The callback retrieves the real PI amount from Stripe rather than trusting
-    // the client-supplied priceCents — prevents spoofed inflation of revenue stats.
-    if (priceCents > 0) {
-      var _subPiId = String(data.paymentIntentId || '');
-      if (!_subPiId || !/^pi_[A-Za-z0-9_]{10,100}$/.test(_subPiId)) return;
-      stripeModule.registerPaymentCallback(_subPiId, function() {
-        stripeModule.getStripe().paymentIntents.retrieve(_subPiId).then(function(pi) {
-          if (!pi || pi.status !== 'succeeded') return;
-          var _vCents = Math.floor(pi.amount);
-          var _vCreatorCents = Math.floor(_vCents * CREATOR_SPLIT);
-          var _vPlatformCents = _vCents - _vCreatorCents;
-          _overlayAlert(roomId, { kind: 'sub', username: fromUser, amountCents: _vCents, detail: tierLabel, message: tierLabel + ' subscriber', ts: _subTs });
-          io.to(roomId).emit('new-subscription', {
-            username: fromUser, tier: tier,
-            price_cents: _vCents, creator_cents: _vCreatorCents, platform_cents: _vPlatformCents,
-            ts: _subTs
-          });
-          var _subRoom2 = rooms.get(roomId);
-          if (_subRoom2 && _subRoom2.hostUserId) {
-            io.to('user:' + _subRoom2.hostUserId).emit('notification', { type: 'subscription', message: '⭐ ' + fromUser + ' subscribed at ' + tier + ' tier!', ts: _subTs * 1000 });
-          }
-          autoAura(roomId, function(cb) {
-            aura.triggerTip(roomId, fromUser, _vCents, tierLabel + ' subscriber — welcome to the family!', cb);
-          });
-        }).catch(function() {});
-      });
-      return;
-    }
-
-    // Free follow/subscription (priceCents === 0): broadcast immediately
-    _broadcastSubscription();
+  // Subscribing is a Stripe Checkout (POST /api/payments/subscribe with
+  // { roomId, tier }); the room hears about it from the webhook once the first
+  // invoice is paid (see _announceCreatorSubscription). This socket event used
+  // to announce a "subscriber" with no payment at all, and award loyalty
+  // points for it; it now only points old clients at the checkout.
+  socket.on('subscribe', function(data, ack) {
+    if (typeof ack === 'function') ack({ ok: false, error: 'checkout_required', checkout: '/api/payments/subscribe' });
   });
 
   // ── live polls (server-side vote tracking) ────────────────────────────

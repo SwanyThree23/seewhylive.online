@@ -201,7 +201,8 @@ test('alert hooks are wired at every native money/follow event', function() {
     var near = src.slice(i - 400, i + 400);
     assert.ok(/_overlayAlert\(roomId/.test(near), 'no overlay alert near ' + ev);
   });
-  assert.strictEqual((src.match(/_overlayAlert\(roomId, \{ kind: 'sub'/g) || []).length, 2);
+  // One: the paid-subscription webhook (_announceCreatorSubscription).
+  assert.strictEqual((src.match(/_overlayAlert\(roomId, \{ kind: 'sub'/g) || []).length, 1);
   var pt = fs.readFileSync(path.join(__dirname, '..', 'routes', 'panelTips.js'), 'utf8');
   assert.ok(/feed\.publish\(tipData\.streamId, 'alert'/.test(pt));
 });

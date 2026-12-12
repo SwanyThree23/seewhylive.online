@@ -393,6 +393,10 @@ async function processEvent(event, stripe, db) {
           var subRowId   = require('crypto').randomUUID();
           moderation.addSubscription(subRowId, subId, creatorId, subTier, subCents, session.subscription || null);
           logger.info('[stripe] creator subscription activated: subscriber=' + subId + ' creator=' + creatorId + ' tier=' + subTier);
+          _creatorSubHooks.forEach(function(fn) {
+            try { fn({ subscriberId: subId, creatorId: creatorId, tier: subTier, amountCents: subCents, roomId: session.metadata.roomId || '' }); }
+            catch (hookErr) { logger.warn('[stripe] subscription hook failed', { err: hookErr.message }); }
+          });
           try {
             var analytics = require('./analytics');
             analytics.recordEarning(creatorId, null, 'subscription', subCents, subTier + ' subscription from ' + subId);
@@ -574,6 +578,10 @@ async function createAgeVerificationSession(userId, returnUrl) {
   return { id: session.id, url: session.url };
 }
 
+// Called after a creator subscription checkout completes (webhook).
+var _creatorSubHooks = [];
+function onCreatorSubscription(fn) { if (typeof fn === 'function') _creatorSubHooks.push(fn); }
+
 function registerPaymentCallback(paymentIntentId, cb) {
   _pendingGiftCallbacks.set(String(paymentIntentId), { cb: cb, expiresAt: Date.now() + _GIFT_CB_TTL_MS });
 }
@@ -624,6 +632,7 @@ module.exports = {
   createConnectAccount: createConnectAccount,
   createGiftCharge: createGiftCharge,
   registerPaymentCallback: registerPaymentCallback,
+  onCreatorSubscription: onCreatorSubscription,
   createPanelTipIntent: createPanelTipIntent,
   registerIdentityHandler: registerIdentityHandler,
   registerEventHandler: registerEventHandler,

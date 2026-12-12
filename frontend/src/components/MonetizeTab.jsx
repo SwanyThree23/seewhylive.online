@@ -1,6 +1,7 @@
 'use strict';
 import React, { useState, useEffect, useRef } from 'react';
 import PayoutDashboard from './PayoutDashboard.jsx';
+import { startSubscribeCheckout } from '../subscribeCheckout.js';
 
 var BG    = 'var(--bg)';
 var SURF  = 'var(--surf)';
@@ -36,9 +37,9 @@ var SAAS_TIERS = [
 ];
 
 var SUB_TIERS = [
-  { id: 'fan',         label: 'FAN',         cents: 500,  color: MUTED,  icon: '🥉', perks: ['Fan badge', 'Exclusive emotes', 'Ad-free chat'] },
-  { id: 'supporter',   label: 'SUPPORTER',   cents: 1000, color: AMBER,  icon: '🥈', perks: ['All Fan', 'Priority Q&A', 'Exclusive streams'] },
-  { id: 'ride_or_die', label: 'RIDE OR DIE', cents: 2000, color: 'var(--gold-ink)',   icon: '👑', perks: ['All Supporter', 'Direct DMs', 'Monthly shoutout', 'RoD badge'] },
+  { id: 'fan',         label: 'FAN',         cents: 499,  color: MUTED,  icon: '🥉', perks: ['Fan badge', 'Exclusive emotes', 'Ad-free chat'] },
+  { id: 'supporter',   label: 'SUPPORTER',   cents: 999, color: AMBER,  icon: '🥈', perks: ['All Fan', 'Priority Q&A', 'Exclusive streams'] },
+  { id: 'ride_or_die', label: 'RIDE OR DIE', cents: 2499, color: 'var(--gold-ink)',   icon: '👑', perks: ['All Supporter', 'Direct DMs', 'Monthly shoutout', 'RoD badge'] },
 ];
 
 var LEADERBOARD_MOCK = [];
@@ -175,11 +176,14 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
     if (addToast) addToast('🎁 Tip sent!', 'success');
   }
 
+  // Stripe Checkout for this room's host; nothing is "subscribed" until it's paid.
   var sendSub = function(tier) {
-    if (!socket) return;
-    socket.emit('subscribe', { roomId: roomId, username: username, tier: tier.id, price_cents: tier.cents });
     setSubTier(tier.id);
-    if (addToast) addToast('⭐ Subscribed at ' + tier.label + '!', 'success');
+    startSubscribeCheckout({ roomId: roomId, tier: tier.id }).then(function(r) {
+      if (r.url) { window.location.href = r.url; return; }
+      setSubTier(null);
+      if (addToast) addToast(r.error, 'error');
+    });
   }
 
   var setGoal = function() {
@@ -401,7 +405,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
                       <button
                         onClick={function() { sendSub(tier); }}
                         style={{ background: active ? 'color-mix(in srgb,' + tier.color + ' 19%,transparent)' : CARD2, border: '1.5px solid ' + tier.color, borderRadius: 10, padding: '8px 16px', color: tier.color, fontFamily: fD, fontSize: 14, cursor: 'pointer', letterSpacing: 1 }}>
-                        {active ? '✓ SUBSCRIBED' : 'SUBSCRIBE'}
+                        {active ? 'OPENING…' : 'SUBSCRIBE'}
                       </button>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
