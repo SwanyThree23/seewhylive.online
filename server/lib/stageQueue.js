@@ -57,6 +57,7 @@ function promote(ctx, roomId, room, userId) {
   if (isOnStage(room, userId)) return { ok: true, already: true };
   if (onStageIds(room).size >= MAX_ON_STAGE) return { ok: false, reason: 'stage_full' };
   // ctx.stageLimit: the host's plan cap (Infinity unless PLAN_ENFORCEMENT=on).
+  if (ctx.stageNote) ctx.stageNote(room, onStageIds(room).size + 1); // shadow mode: who would hit the cap
   if (ctx.stageLimit && onStageIds(room).size >= ctx.stageLimit(room)) return { ok: false, reason: 'plan_limit' };
   var sockets = socketsOf(ctx.io, roomId, userId);
   if (sockets.length === 0) return { ok: false, reason: 'not_in_room' };

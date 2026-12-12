@@ -71,6 +71,12 @@ function create(opts) {
   });
   db.exec('CREATE TABLE IF NOT EXISTS billing_usage (user_id TEXT NOT NULL, period TEXT NOT NULL, key TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, period, key))');
 
+  // Shadow mode: every time someone goes past their plan's cap (whether or not
+  // caps are enforced) keep one row per person and cap, so an operator can see
+  // who a switch to PLAN_ENFORCEMENT=on would affect before flipping it.
+  db.exec('CREATE TABLE IF NOT EXISTS plan_shadow (user_id TEXT NOT NULL, key TEXT NOT NULL, plan TEXT, cap INTEGER, wanted INTEGER,' +
+    ' hits INTEGER NOT NULL DEFAULT 1, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (user_id, key))');
+
   function row(userId) { return db.prepare('SELECT * FROM platform_subscriptions WHERE user_id = ?').get(String(userId || '')); }
 
   /* Which plan does this account have right now? */
@@ -116,6 +122,42 @@ function create(opts) {
     return true;
   }
   function creditsLeft(userId, key) { return Math.max(0, (PLANS[planFor(userId).plan].limits[key] || 0) - used(userId, key)); }
+
+  /* Shadow mode. key: a limits key (stageGuests, destinations, …) or 'analyticsDays'. */
+  var SHADOW_KEYS = { stageGuests: 1, panels: 1, destinations: 1, vodHours: 1, teamSeats: 1, analyticsDays: 1 };
+  function capOf(plan, key) {
+    var p = PLANS[plan];
+    if (key === 'analyticsDays') return p.features.analytics === 'basic' ? 7 : Infinity;
+    var v = p.limits[key];
+    return typeof v === 'number' ? v : Infinity;
+  }
+  function note(userId, key, wanted) {
+    if (!userId || !SHADOW_KEYS[key]) return false;
+    wanted = Math.round(Number(wanted));
+    if (!isFinite(wanted)) return false;
+    var plan = planFor(userId).plan, cap = capOf(plan, key);
+    if (!(wanted > cap)) return false;
+    try {
+      db.prepare('INSERT INTO plan_shadow (user_id, key, plan, cap, wanted, hits, first_at, last_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)' +
+        ' ON CONFLICT(user_id, key) DO UPDATE SET plan = excluded.plan, cap = excluded.cap, wanted = MAX(wanted, excluded.wanted),' +
+        ' hits = hits + 1, last_at = excluded.last_at').run(String(userId), key, plan, cap, wanted, now(), now());
+    } catch (e) { return false; }
+    return true;
+  }
+  function shadowReport(sinceSec) {
+    var rows = db.prepare('SELECT * FROM plan_shadow WHERE last_at >= ? ORDER BY hits DESC, last_at DESC').all(sinceSec || 0);
+    var out = {};
+    Object.keys(SHADOW_KEYS).forEach(function (k) { out[k] = { people: 0, byPlan: {}, top: [] }; });
+    rows.forEach(function (r) {
+      // A person who has since upgraded past the cap is no longer affected.
+      var plan = planFor(r.user_id).plan;
+      if (!(r.wanted > capOf(plan, r.key))) return;
+      var k = out[r.key]; if (!k) return;
+      k.people++; k.byPlan[plan] = (k.byPlan[plan] || 0) + 1;
+      if (k.top.length < 25) k.top.push({ userId: r.user_id, plan: plan, cap: capOf(plan, r.key), wanted: r.wanted, hits: r.hits, lastAt: r.last_at });
+    });
+    return out;
+  }
 
   /* Stripe Checkout parameters for a plan. Uses env price ids when set, inline prices otherwise. */
   function checkoutParams(userId, plan, interval, o) {
@@ -213,6 +255,7 @@ function create(opts) {
   }
 
   return { planFor: planFor, entitlements: entitlements, can: can, limit: limit, useCredit: useCredit, creditsLeft: creditsLeft,
+    note: note, shadowReport: shadowReport,
     checkoutParams: checkoutParams, recordCheckout: recordCheckout, applySubscription: applySubscription, markPastDue: markPastDue,
     customerFor: customerFor, userForSubscription: userForSubscription, mrr: mrr, enforced: function () { return enforced; } };
 }

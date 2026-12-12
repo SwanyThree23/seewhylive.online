@@ -19,6 +19,13 @@ function historyDays(billing, userId) {
   return e.enforced && e.features && e.features.analytics === 'basic' ? BASIC_DAYS : MAX_DAYS;
 }
 
+// Shadow mode: a creator looked at broadcasts older than their plan's history.
+function noteHistory(billing, userId, rows) {
+  if (!billing || !billing.note || !rows || !rows.length) return;
+  var oldest = rows.reduce(function (m, r) { return Math.min(m, r.startedAt || Infinity); }, Infinity);
+  if (isFinite(oldest)) billing.note(userId, 'analyticsDays', Math.ceil((Date.now() - oldest) / 86400000));
+}
+
 // A workspace manager may read broadcasts of creators in that workspace only.
 function makeCanManage(given) {
   var pg = null, access = null;
@@ -46,7 +53,9 @@ module.exports = function (stats, getBilling, pg) {
     var allowed = historyDays(getBilling && getBilling(), req.user.userId);
     var days = Math.min(allowed, Math.max(1, parseInt(req.query.days, 10) || 30));
     var since = Date.now() - days * 86400000;
-    res.json({ days: days, historyDays: allowed, broadcasts: stats.list(req.user.userId, { since: since, limit: req.query.limit }) });
+    var rows = stats.list(req.user.userId, { since: since, limit: req.query.limit });
+    noteHistory(getBilling && getBilling(), req.user.userId, rows);
+    res.json({ days: days, historyDays: allowed, broadcasts: rows });
   });
 
   router.get('/:id', async function (req, res) {
@@ -59,6 +68,7 @@ module.exports = function (stats, getBilling, pg) {
       if (!ok) return res.status(404).json({ error: 'not found' });
     }
     var allowed = historyDays(getBilling && getBilling(), d.hostId);
+    if (String(d.hostId) === String(req.user.userId)) noteHistory(getBilling && getBilling(), d.hostId, [d]);
     if (d.startedAt < Date.now() - allowed * 86400000) return res.status(402).json({ error: 'upgrade to see older broadcasts', historyDays: allowed });
     delete d.hostId;
     res.json(d);

@@ -218,6 +218,14 @@ function register(app, d) {
     var roomId = String(req.query.roomId || '').slice(0, 64);
     res.json({ links: marketingLib.shareKit(origin(), roomId, req.query.handle || req.user.username || '', req.query.campaign || 'live') });
   });
+  // Shadow mode: who turning PLAN_ENFORCEMENT=on would affect, from what people actually did.
+  router.get('/admin/plan-preview', auth, admin, function (req, res) {
+    try {
+      var days = Math.min(90, Math.max(1, parseInt(req.query.days, 10) || 30));
+      res.set('Cache-Control', 'private, no-store');
+      res.json({ enforced: billing.enforced(), days: days, limits: billing.shadowReport(Math.floor(Date.now() / 1000) - days * 86400) });
+    } catch (e) { return fail(res, e, 'plan-preview'); }
+  });
   router.get('/admin/campaigns', auth, admin, function (req, res) {
     res.json({ rows: mk.campaignReport(parseInt(req.query.days, 10) || 30) });
   });

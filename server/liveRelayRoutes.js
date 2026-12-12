@@ -73,6 +73,7 @@ router.post('/:roomId', requireAuth, noStore, roomParam, addLimit, async functio
   var billing = req.app.locals.billing;
   var cap = billing ? billing.limit(me, 'destinations') : Infinity;
   var active = relays.list(req.roomId).filter(function (r) { return r.state !== 'stopped'; }).length;
+  if (billing && billing.note) billing.note(me, 'destinations', active + 1);
   if (active + 1 > cap) {
     return res.status(402).json({ ok: false, upgrade: true, error: 'Your plan streams to ' + cap + ' destination' + (cap === 1 ? '' : 's') + ' at once. Upgrade for more.' });
   }
