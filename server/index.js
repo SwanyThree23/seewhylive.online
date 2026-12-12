@@ -491,7 +491,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS community_posts (
 db.prepare('CREATE INDEX IF NOT EXISTS idx_community_posts_room ON community_posts(room_id, created_at)').run();
 
 // Ended rooms whose chat may be shown as a public "conversation continues" thread.
-// A room that was ever private stays private (was_private is sticky).
+// A room that was ever private, paid or subscriber-only stays private
+// (was_private is sticky; see _markRoomGated).
 db.exec(`CREATE TABLE IF NOT EXISTS room_threads (
   room_id     TEXT PRIMARY KEY,
   host_name   TEXT NOT NULL DEFAULT '',
@@ -4396,6 +4397,17 @@ var _embedTok = _embedSecret ? audienceToken.create(_embedSecret) : null;
 db.exec('CREATE TABLE IF NOT EXISTS embed_revocations (room_id TEXT PRIMARY KEY, not_before INTEGER NOT NULL)');
 var ROOM_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 var EMBED_HLS_DIR = process.env.HLS_DIR || '/var/www/html/hls';
+// A room that was ever private, paid or subscriber-only keeps its chat out of
+// public view after it ends: the public thread and /api/chat/history read
+// room_threads.was_private, so set it now, not only at end-broadcast (a room
+// can also end by the host dropping off).
+function _markRoomGated(roomId) {
+  if (rooms.has(roomId)) rooms.get(roomId).everPrivate = true;
+  try {
+    db.prepare('INSERT INTO room_threads (room_id, ended_at, was_private) VALUES (?, 0, 1) ' +
+      'ON CONFLICT(room_id) DO UPDATE SET was_private = 1').run(roomId);
+  } catch (e) { logger.error('[room-gated] ' + e.message); }
+}
 function _isRoomGated(roomId) {
   return roomPrivateMap.has(roomId) || subOnlyRooms.has(roomId) ||
     (roomPaywallMap.has(roomId) && (roomPaywallMap.get(roomId) || {}).amountCents > 0);
@@ -7866,7 +7878,7 @@ io.on('connection', function(socket) {
     if (!roomId) return;
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return;
     if (data.enabled) roomPrivateMap.set(roomId, true); else roomPrivateMap.delete(roomId);
-    if (data.enabled && rooms.has(roomId)) rooms.get(roomId).everPrivate = true;
+    if (data.enabled) _markRoomGated(roomId);
     // Locking: everyone in the room now stays admitted; a fresh invite key is
     // for new people. Only the host and co-hosts are told the key.
     var _inviteKey = null;
@@ -7902,6 +7914,7 @@ io.on('connection', function(socket) {
       if (!_hostStripeAccount(roomId)) { socket.emit('room-paywall-error', { error: 'Connect Stripe in Settings → Payouts before charging for entry' }); return; }
     }
     if (data.enabled) roomPaywallMap.set(roomId, { amountCents: amountCents }); else roomPaywallMap.delete(roomId);
+    if (data.enabled) _markRoomGated(roomId);
     io.to(roomId).emit('room-paywall', { enabled: Boolean(data.enabled), amountCents: amountCents, ts: Math.floor(Date.now() / 1000) });
   });
 
@@ -10022,7 +10035,7 @@ io.on('connection', function(socket) {
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return;
     var sId = socket.data.roomId;
     if (!sId) return;
-    if (data.enabled) { subOnlyRooms.add(sId); } else { subOnlyRooms.delete(sId); }
+    if (data.enabled) { subOnlyRooms.add(sId); _markRoomGated(sId); } else { subOnlyRooms.delete(sId); }
     io.to(sId).emit('subscriber-only-changed', { enabled: Boolean(data.enabled), ts: Math.floor(Date.now() / 1000) });
   });
 
