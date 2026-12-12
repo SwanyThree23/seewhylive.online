@@ -4,6 +4,8 @@ import { useLocalMedia } from '../hooks/useLocalMedia';
 import { readiness } from '@/lib/readiness';
 import ReadinessLight from '@/components/live/ReadinessLight';
 import WatchLinkShare from '@/components/live/WatchLinkShare';
+import { StageToast, notifyStage, KeyTestButton, SameKeyLink, StickyGoLiveBar, usePhone } from '@/components/live/KeyTools';
+import { rtmpTabUrl } from '@/lib/keyTest';
 import { API_BASE as INGEST_API, API_ORIGIN as INGEST_ORIGIN, ensureMediaToken, fetchIngestCredentials, authHeaders as ingestAuthHeaders } from '@/lib/ingestApi';
 import PipCameraTile from '../components/live/PipCameraTile';
 import VoiceModulator from '../components/live/VoiceModulator';
@@ -191,6 +193,7 @@ function CopyField(props) {
   function handleCopy() {
     if (!value || value === 'Loading…') return;
     try { navigator.clipboard.writeText(value); } catch (_) {}
+    if (props.stageNote) notifyStage(props.stageNote);
     setCopied(true);
     setTimeout(function() { setCopied(false); }, 2000);
   }
@@ -216,6 +219,7 @@ export default function GoLiveStudio() {
   var countdownRef = useRef(null);
   var [showCamSettings, setShowCamSettings] = useState(false);
   var [wizardStep, setWizardStep] = useState(1);
+  var isPhone = usePhone();
   var [rotatingKey, setRotatingKey] = useState(false);
   var queryClient = useQueryClient();
 
@@ -327,6 +331,13 @@ export default function GoLiveStudio() {
   var isLive = state.phase === 'live';
   var isCountdown = state.phase === 'countdown';
   var activeScene = SCENES.find(function(s) { return s.id === state.scene; }) || SCENES[0];
+  var doneChecks = Object.values(state.checklist).filter(Boolean).length;
+  var keyTools = (
+    <>
+      <SameKeyLink text="Same key as your live room's RTMP tab" linkText="Open RTMP tab" href={rtmpTabUrl(INGEST_ORIGIN)} />
+      <KeyTestButton apiBase={INGEST_API} streamKey={streamKey} onResult={function(r) { if (r && r.key_ok && r.server_up) dispatch({ type: 'CHECK_ITEM', payload: 'rtmp' }); }} getHeaders={function() { return ensureMediaToken().then(function() { return ingestAuthHeaders(); }); }} />
+    </>
+  );
 
   return (
     <div style={{ minHeight: '100vh', background: '#07050A', color: '#fff', fontFamily: 'Rajdhani, sans-serif' }}>
@@ -370,13 +381,14 @@ export default function GoLiveStudio() {
         </button>
       </div>
 
-      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '20px 16px', display: 'grid', gridTemplateColumns: '1fr 320px', gap: 20 }}>
+      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '20px 16px', display: 'grid', gridTemplateColumns: isPhone ? '1fr' : '1fr 320px', gap: 20, paddingBottom: isPhone ? 96 : 20 }}>
 
         {/* LEFT COLUMN */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
           {/* Stream Preview / Scene Indicator */}
           <div style={{ background: '#0d0d18', border: '1px solid rgba(212,175,55,0.15)', borderRadius: 14, overflow: 'hidden', aspectRatio: '16/9', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 8 }}>
+            <StageToast />
             <div style={{ fontSize: 48 }}>{activeScene.icon}</div>
             <div style={{ fontSize: 22, fontWeight: 900, color: '#d4af37', fontFamily: 'Barlow Condensed, sans-serif' }}>{activeScene.label}</div>
             {isLive && (
@@ -554,7 +566,8 @@ export default function GoLiveStudio() {
                   <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 12, fontFamily: 'Barlow Condensed, sans-serif' }}>Copy your stream key into OBS or click "Send to OBS" to auto-configure.</div>
                   <div style={{ marginBottom: 12 }}>
                     <CopyField label="RTMP SERVER URL" value={rtmpServer} />
-                    <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} />
+                    <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} stageNote="Stream key copied · paste it into OBS → Stream key" />
+                    {keyTools}
                     <WatchLinkShare watchUrl={watchUrl} roomId={channelId} roomName={channelName} hostName={user && (user.display_name || user.full_name || user.username)} hostEmoji={user && user.avatar_emoji} />
                     <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
                       <button onClick={sendToOBS} style={{ flex: 1, padding: '8px', borderRadius: 8, border: '1px solid rgba(212,175,55,0.3)', background: 'rgba(212,175,55,0.08)', color: '#d4af37', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
@@ -659,7 +672,8 @@ export default function GoLiveStudio() {
                   </button>
                 ) : (<>
                 <CopyField label="SERVER" value={rtmpServer} />
-                <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} />
+                <CopyField label="STREAM KEY" value={streamKey || 'Loading…'} secret={true} stageNote="Stream key copied · paste it into OBS → Stream key" />
+                {keyTools}
                 {encoderState === 'on' && (
                   <button onClick={function() { setShowSetup(false); }} style={{ width: '100%', marginTop: 4, padding: '5px', borderRadius: 8, border: 'none', background: 'transparent', color: 'rgba(255,255,255,0.4)', fontSize: 10, cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.08em' }}>
                     Hide setup details
@@ -789,6 +803,18 @@ export default function GoLiveStudio() {
       {activeRoomId && <PipCameraTile localStream={localStream} videoEnabled={videoEnabled} roomId={activeRoomId} tipTotal={0} />}
       <PreJoinSettingsModal open={showCamSettings} onClose={function() { setShowCamSettings(false); }} stream={localStream} devices={{ cameras: [] }} onCameraChange={handleCamChange} onResolutionChange={function(res) { reacquireMedia({ resolution: res }); }} />
       {state.phase === 'live' && <LiveCaptionOverlay stream={localStream} />}
+      {isPhone && (
+        <StickyGoLiveBar
+          phase={state.phase}
+          allChecked={allChecked}
+          done={doneChecks}
+          total={Object.keys(state.checklist).length}
+          wizardStep={wizardStep}
+          onGo={startGoLive}
+          onStep={function() { setWizardStep(function(n) { return Math.min(3, n + 1); }); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_) {} }}
+          onEnd={endStream}
+        />
+      )}
     </div>
   );
 }
