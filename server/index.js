@@ -4995,6 +4995,22 @@ function _hostStripeAccount(roomId) {
     return (r && /^acct_[A-Za-z0-9]{8,32}$/.test(r.stripe_account_id || '')) ? r.stripe_account_id : '';
   } catch (e) { return ''; }
 }
+// Can the room's host take card payments yet? A connected Stripe account
+// isn't enough: until onboarding is finished Stripe refuses charges to it.
+// Unknown (Stripe not answering) → let Stripe decide.
+function _hostStripeReady(roomId) {
+  var hostId = null;
+  try { var r = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId); hostId = r && r.host_id; } catch (e) {}
+  if (!hostId) return Promise.resolve(false);
+  return connectAccount.status(hostId).then(function(st) {
+    return st.connected && (st.unknown || st.chargesEnabled);
+  }, function() { return true; });
+}
+var _STRIPE_NOT_READY = "This creator's Stripe setup isn't finished yet, so payments are off in this room.";
+// Stripe refuses destination charges to an account that can't take them yet.
+function _payFailMessage(err, fallback) {
+  return /capabilit|charges_enabled|transfers|account.*(restricted|not.*enabled)/i.test(String(err && err.message)) ? _STRIPE_NOT_READY : fallback;
+}
 function _ppvUnlocked(roomId, viewerId) {
   try {
     return !!db.prepare("SELECT id FROM ppv_unlocks WHERE room_id = ? AND viewer_id = ? AND status = 'succeeded' LIMIT 1").get(roomId, viewerId);
@@ -7091,7 +7107,7 @@ io.on('connection', function(socket) {
         }, _commitGift);
       }).catch(function(err) {
         logger.error('[send-gift] createGiftCharge failed: ' + err.message);
-        io.to(socket.id).emit('gift-error', { message: 'Payment setup failed — gift not recorded' });
+        io.to(socket.id).emit('gift-error', { message: _payFailMessage(err, 'Payment setup failed — gift not recorded') });
       });
     } else {
       // Free gift (valueCents === 0): validate against catalog before committing
@@ -7237,7 +7253,7 @@ io.on('connection', function(socket) {
       })
       .catch(function(err) {
         logger.error('[merch-order] createGiftCharge failed: ' + err.message);
-        io.to(socket.id).emit('merch-order-error', { message: 'Payment setup failed — order not recorded' });
+        io.to(socket.id).emit('merch-order-error', { message: _payFailMessage(err, 'Payment setup failed — order not recorded') });
       });
   });
 
@@ -7989,9 +8005,17 @@ io.on('connection', function(socket) {
       if (amountCents < 50) { socket.emit('room-paywall-error', { error: 'Minimum entry price is $0.50' }); return; }
       if (!_hostStripeAccount(roomId)) { socket.emit('room-paywall-error', { error: 'Connect Stripe in Settings → Payouts before charging for entry' }); return; }
     }
-    if (data.enabled) roomPaywallMap.set(roomId, { amountCents: amountCents }); else roomPaywallMap.delete(roomId);
-    if (data.enabled) _markRoomGated(roomId);
-    io.to(roomId).emit('room-paywall', { enabled: Boolean(data.enabled), amountCents: amountCents, ts: Math.floor(Date.now() / 1000) });
+    function _apply() {
+      if (data.enabled) roomPaywallMap.set(roomId, { amountCents: amountCents }); else roomPaywallMap.delete(roomId);
+      if (data.enabled) _markRoomGated(roomId);
+      io.to(roomId).emit('room-paywall', { enabled: Boolean(data.enabled), amountCents: amountCents, ts: Math.floor(Date.now() / 1000) });
+    }
+    if (!data.enabled) return _apply();
+    // Nobody could pay to get in while Stripe can't charge the account.
+    _hostStripeReady(roomId).then(function(ok) {
+      if (!ok) return socket.emit('room-paywall-error', { error: 'Finish your Stripe setup (Settings → Payouts) before charging for entry' });
+      _apply();
+    });
   });
 
   // ── subscribe ──────────────────────────────────────────────────────────
@@ -8545,7 +8569,7 @@ io.on('connection', function(socket) {
       })
       .catch(function(err) {
         logger.error('[super-chat] createGiftCharge failed: ' + err.message);
-        io.to(socket.id).emit('super-chat-error', { message: 'Payment setup failed — super chat not recorded' });
+        io.to(socket.id).emit('super-chat-error', { message: _payFailMessage(err, 'Payment setup failed — super chat not recorded') });
       });
   });
 
@@ -8666,7 +8690,7 @@ io.on('connection', function(socket) {
       })
       .catch(function(err) {
         logger.error('[super-chat:tts] createGiftCharge failed: ' + err.message);
-        io.to(socket.id).emit('super-chat-tts-error', { message: 'Payment setup failed — super chat not recorded' });
+        io.to(socket.id).emit('super-chat-tts-error', { message: _payFailMessage(err, 'Payment setup failed — super chat not recorded') });
       });
   });
 
