@@ -72,7 +72,7 @@ function earnings(db, creatorId, opts) {
   if (mw) days = Math.round((mw.until - mw.since) / DAY);
 
   var t = db.prepare(
-    "SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents),0) AS gross, COALESCE(SUM(creator_cents),0) AS creator, COALESCE(SUM(platform_cents),0) AS platform " +
+    "SELECT COALESCE(SUM(CASE WHEN amount_cents > 0 THEN 1 ELSE 0 END), 0) AS n, COALESCE(SUM(amount_cents),0) AS gross, COALESCE(SUM(creator_cents),0) AS creator, COALESCE(SUM(platform_cents),0) AS platform " +
     "FROM creator_earnings WHERE creator_id = ? AND payment_type != 'payout' AND created_at >= ? AND created_at < ?").get(creatorId, since, until);
 
   var byType = {};
@@ -85,7 +85,7 @@ function earnings(db, creatorId, opts) {
   // Per stream: newest first. Money not tied to a stream (most subscriptions)
   // is its own row so the totals add up.
   var streams = db.prepare(
-    "SELECT stream_id, COUNT(*) AS n, SUM(amount_cents) AS gross, SUM(creator_cents) AS creator, SUM(platform_cents) AS platform, " +
+    "SELECT stream_id, COALESCE(SUM(CASE WHEN amount_cents > 0 THEN 1 ELSE 0 END), 0) AS n, SUM(amount_cents) AS gross, SUM(creator_cents) AS creator, SUM(platform_cents) AS platform, " +
     "MIN(created_at) AS first_at, MAX(created_at) AS last_at, " +
     "SUM(CASE WHEN payment_type='tip' THEN creator_cents ELSE 0 END) AS tips, " +
     "SUM(CASE WHEN payment_type='gift' THEN creator_cents ELSE 0 END) AS gifts, " +

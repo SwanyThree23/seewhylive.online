@@ -4693,6 +4693,8 @@ var pendingPayments = require('./lib/pendingPayments').create({ db: db });
 setInterval(function() { pendingPayments.prune(); }, 6 * 3600 * 1000).unref();
 function _payLater(piId, kind, record, commit) {
   pendingPayments.save(piId, kind, record);
+  // So a refund or chargeback on this PaymentIntent can find the earning.
+  if (record && record.earning && record.earning.sourceId) { try { analytics.linkPayment(piId, record.earning.sourceId); } catch (e) {} }
   stripeModule.registerPaymentCallback(piId, function() { if (pendingPayments.claimLive(piId)) commit(); });
 }
 var _PAY_TABLES = {
