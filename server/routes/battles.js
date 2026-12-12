@@ -222,4 +222,48 @@ router.get('/:id', requireAuth, validateId, async function(req, res) {
   }
 });
 
+var logRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  keyGenerator: function(req) { return (req.user && req.user.id) || req.ip; },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  message: { error: 'Too many log requests.' },
+});
+
+router.get('/:id/log', requireAuth, validateId, async function(req, res) {
+  try {
+    var limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
+    var result = await db.query(
+      'SELECT id, battle_id, user_id, user_name, content, created_at FROM pk_battle_log ' +
+      'WHERE battle_id = $1 AND tenant_id = $2 ORDER BY created_at DESC LIMIT $3',
+      [req.params.id, req.tenantId, limit]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    logger.error('[ROUTE ERROR]', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+router.post('/:id/log', requireAuth, validateId, logRateLimit, async function(req, res) {
+  try {
+    var battle = await battleService.getBattle(req.params.id, req.tenantId);
+    if (!battle) return res.status(404).json({ error: 'battle not found' });
+    var content = String(req.body.message || req.body.content || '').slice(0, 500).trim();
+    if (!content) return res.status(400).json({ error: 'message required' });
+    var userName = String(req.body.userName || req.body.user_name || req.user.id).slice(0, 80);
+    var result = await db.query(
+      'INSERT INTO pk_battle_log (battle_id, tenant_id, user_id, user_name, content) ' +
+      'VALUES ($1, $2, $3, $4, $5) RETURNING id, battle_id, user_id, user_name, content, created_at',
+      [req.params.id, req.tenantId, req.user.id, userName, content]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    logger.error('[ROUTE ERROR]', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 module.exports = router;

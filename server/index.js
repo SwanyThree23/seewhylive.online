@@ -2287,6 +2287,28 @@ app.get('/api/replay/moments', replayActivityRateLimit, function(req, res) {
   }
 });
 
+// GET /api/chat/my-recent — last N chat messages across the user's own rooms
+app.get('/api/chat/my-recent', requireAuth, function(req, res) {
+  try {
+    var userId = req.user && req.user.id;
+    if (!userId) return res.status(401).json({ error: 'Not authenticated' });
+    var limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 30, 1), 100);
+    var rows = db.prepare(
+      'SELECT ch.id, ch.user_id, ch.username, ch.message, ch.ts ' +
+      'FROM chat_history ch ' +
+      'JOIN rooms r ON r.room_id = ch.room_id ' +
+      'WHERE r.host_id = ? ' +
+      'ORDER BY ch.ts DESC LIMIT ?'
+    ).all(userId, limit);
+    return res.json(rows.map(function(r) {
+      return { id: r.id, user_id: r.user_id, user_name: r.username, content: r.message, ts: r.ts };
+    }));
+  } catch (err) {
+    logger.error('[chat/my-recent] ' + err.message);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // GET /api/chat/history?roomId=<id>&limit=<n> — recent chat messages for AI moderation
 app.get('/api/chat/history', requireAuth, function(req, res) {
   try {

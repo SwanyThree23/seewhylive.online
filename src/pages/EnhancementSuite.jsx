@@ -521,7 +521,12 @@ export default function EnhancementSuite() {
 
   var { data: recentMessages = [] } = useQuery({
     queryKey: ['enhancement-messages'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() {
+      return fetch(API_BASE + '/chat/my-recent?limit=30', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; })
+        .then(function(d) { return Array.isArray(d) ? d : []; });
+    },
+    staleTime: 60000,
   });
 
   var { data: shareActivities = [] } = useQuery({

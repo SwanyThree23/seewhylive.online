@@ -295,8 +295,14 @@ function LiveMatchView() {
   var scoreFl = (matchRec && matchRec.challenger_tips) || 3;
 
   var { data: playMsgs = [] } = useQuery({
-    queryKey: ['svs-play-log'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryKey: ['svs-play-log', (matchRec && matchRec.id)],
+    queryFn: function() {
+      if (!matchRec || !matchRec.id) return [];
+      return fetch(API_BASE + '/battles/' + encodeURIComponent(matchRec.id) + '/log?limit=50', {
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : []; });
+    },
+    enabled: !!(matchRec && matchRec.id),
     refetchInterval: 20000,
   });
 
