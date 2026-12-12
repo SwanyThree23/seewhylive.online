@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
+import EarningsPanel from '@/components/creator/EarningsPanel';
 import { BarChart3, Radio, Calendar, Scissors, Send, ArrowRight, DollarSign, Users, Bot, Zap, Mic2, Globe, Lock, Camera } from 'lucide-react';
 import AnalyticsOverview from '@/components/dashboard/AnalyticsOverview';
 import EarningsBreakdown from '@/components/dashboard/EarningsBreakdown';
@@ -111,8 +112,9 @@ export default function CreatorDashboardPage() {
 
   var oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
   var tipsThisWeek = recentTips
-    .filter(function(t) { return t.creator_id === (user && user.id) && new Date(t.created_date).getTime() > oneWeekAgo; })
-    .reduce(function(sum, t) { return sum + (t.amount_usd || 0); }, 0);
+    // creator_earnings rows: created_at (ms), creator_cents, payment_type.
+    .filter(function(t) { return t.payment_type === 'tip' && Number(t.created_at) > oneWeekAgo; })
+    .reduce(function(sum, t) { return sum + (Number(t.creator_cents) || 0) / 100; }, 0);
 
   var quickActions = [
     {
@@ -291,6 +293,9 @@ export default function CreatorDashboardPage() {
             })}
           </div>
         </motion.div>
+
+        {/* ── Earnings, payouts, split per stream ── */}
+        <EarningsPanel userId={user && user.id} />
 
         {/* ── Studio Launch Pad ── */}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
