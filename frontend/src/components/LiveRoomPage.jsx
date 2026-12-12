@@ -638,7 +638,6 @@ export default function LiveRoomPage({
   var [audioOnly,      setAudioOnly]      = useState(false);
   var [privateMode,    setPrivateMode]    = useState(false);
   var [subscriberOnly, setSubscriberOnly] = useState(false);
-  var [privatePwd,     setPrivatePwd]     = useState('');
 
   var [showPrivateSet, setShowPrivateSet] = useState(false);
   var [paywallOn,      setPaywallOn]      = useState(false);
@@ -8156,9 +8155,7 @@ export default function LiveRoomPage({
                 </button>
               )}
               {!privateMode && (
-                <input type="password" value={privatePwd} onChange={function(e) { setPrivatePwd(e.target.value); }}
-                  placeholder="Optional password"
-                  style={{ width: '100%', boxSizing: 'border-box', background: BG, border: '1px solid ' + BORDER, borderRadius: 8, padding: '9px 12px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, outline: 'none' }} />
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, marginTop: 8 }}>Locking keeps everyone here now. New viewers need your invite link.</div>
               )}
             </div>
 
