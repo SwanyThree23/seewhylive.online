@@ -53,3 +53,18 @@ test('index.js: join-room uses it; promotion records co-hosts; sockets check the
   assert.doesNotMatch(src, /_elevatedJwt/);
   assert.match(src, /var _pwStaged = role === 'guest' && \(\n\s+_operator \|\| _acctRole === 'guest' \|\|/, 'paywall: no free entry for host/owner accounts');
 });
+
+test('a token upgrade in join-room never sets the room role', () => {
+  // An anonymous socket in room A sent join-room with an "owner" token and a
+  // bad roomId: the upgrade set role = 'owner', the join failed, and the
+  // socket kept host controls over room A.
+  const src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  const start = src.indexOf('var _upgradeDecoded = jwt.verify(');
+  assert.ok(start > 0, 'upgrade block found');
+  const block = src.slice(start, src.indexOf('} catch (_upgradeErr)', start));
+  assert.doesNotMatch(block, /socket\.data\.role\s*=/);
+  // The only place a room is set is where its role is set.
+  const roomSets = src.match(/socket\.data\.roomId\s*=[^=]/g) || [];
+  assert.strictEqual(roomSets.length, 1);
+  assert.match(src, /socket\.data\.roomId\s*=\s*roomId;\s*\n\s*socket\.data\.guestId\s*=\s*guestId;\s*\n\s*socket\.data\.username\s*=\s*username;\s*\n\s*socket\.data\.role\s*=\s*role;/);
+});
