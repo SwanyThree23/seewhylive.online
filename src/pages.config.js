@@ -152,6 +152,7 @@ var Pricing                  = lazy(() => import('./pages/Pricing'));
 var WhiteLabelSettings       = lazy(() => import('./pages/WhiteLabelSettings'));
 var AgencyDashboard          = lazy(() => import('./pages/AgencyDashboard'));
 var AcceptInvite             = lazy(() => import('./pages/AcceptInvite'));
+var SponsorMediaKit          = lazy(() => import('./pages/SponsorMediaKit'));
 
 export const PAGES = {
     "AIHub": AIHub,
@@ -297,6 +298,7 @@ export const PAGES = {
     "WhiteLabelSettings": WhiteLabelSettings,
     "AgencyDashboard": AgencyDashboard,
     "AcceptInvite": AcceptInvite,
+    "SponsorMediaKit": SponsorMediaKit,
 }
 
 export const pagesConfig = {
