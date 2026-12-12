@@ -2830,7 +2830,7 @@ app.get('/api/state-rankings', function(req, res) {
 
 // POST /api/state-rankings/results  — admin only, record match result and update rankings
 app.post('/api/state-rankings/results', requireAuth, function(req, res) {
-  if (req.user.role !== 'admin' && req.user.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
+  if (!requireAuth.isSiteOperator(req)) return res.status(403).json({ error: 'forbidden' });
   var winner = String(req.body.winner || '').trim().toUpperCase();
   var loser  = String(req.body.loser  || '').trim().toUpperCase();
   var pts    = Math.max(0, Math.min(50, parseInt(req.body.points) || 10));
@@ -2911,7 +2911,7 @@ app.get('/api/promo-banner', function(req, res) {
 
 // PUT /api/promo-banner — admin/owner only: set the banner
 app.put('/api/promo-banner', requireAuth, function(req, res) {
-  if (req.user.role !== 'admin' && req.user.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
+  if (!requireAuth.isSiteOperator(req)) return res.status(403).json({ error: 'forbidden' });
   var now = Math.floor(Date.now() / 1000);
   var v = promoBanner.validate(req.body, now);
   if (v.error) return res.status(400).json({ error: v.error });
@@ -2930,7 +2930,7 @@ app.put('/api/promo-banner', requireAuth, function(req, res) {
 
 // DELETE /api/promo-banner — admin/owner only: take the banner down
 app.delete('/api/promo-banner', requireAuth, function(req, res) {
-  if (req.user.role !== 'admin' && req.user.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
+  if (!requireAuth.isSiteOperator(req)) return res.status(403).json({ error: 'forbidden' });
   try { db.prepare('UPDATE promo_banner SET active = 0 WHERE id = 1').run(); } catch (e) {}
   return res.json({ success: true });
 });
@@ -3908,7 +3908,7 @@ app.get('/api/rooms/:roomId/join-requests/:requestId', requireAuth, function(req
   try {
     var row = db.prepare('SELECT * FROM room_join_requests WHERE id = ? AND room_id = ?').get(requestId, roomId);
     if (!row) return res.status(404).json({ error: 'not found' });
-    if (row.user_id !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
+    if (row.user_id !== req.user.id && !requireAuth.isSiteOperator(req)) return res.status(403).json({ error: 'forbidden' });
     return res.json(row);
   } catch(e) { logger.error('[join-requests GET]', e); return res.status(500).json({ error: 'Server error' }); }
 });
