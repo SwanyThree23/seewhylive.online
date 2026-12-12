@@ -79,21 +79,33 @@ export default function AcceptInvite() {
       .catch(function() { setLoadState('invalid'); });
   }, [token]);
 
-  function handleSubmit() {
-    if (!username.trim() || username.trim().length < 3) { setErrorMsg('Username must be at least 3 characters.'); return; }
-    if (!password || password.length < 8) { setErrorMsg('Password must be at least 8 characters.'); return; }
-    if (password !== confirm) { setErrorMsg('Passwords do not match.'); return; }
+  // Signed in already? An invite for an email that has an account can only be
+  // accepted by that account, signed in (the server checks).
+  var session = localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+  var loginHref = '/login?returnTo=' + encodeURIComponent(window.location.pathname + window.location.search);
+  var [needSignIn, setNeedSignIn] = useState(false);
+
+  function handleSubmit(asSignedIn) {
+    if (asSignedIn !== true) {
+      if (!username.trim() || username.trim().length < 3) { setErrorMsg('Username must be at least 3 characters.'); return; }
+      if (!password || password.length < 8) { setErrorMsg('Password must be at least 8 characters.'); return; }
+      if (password !== confirm) { setErrorMsg('Passwords do not match.'); return; }
+    }
     setErrorMsg('');
+    setNeedSignIn(false);
     setSubmitState('submitting');
 
+    var headers = { 'Content-Type': 'application/json' };
+    if (session) headers.Authorization = 'Bearer ' + session;
     fetch(API_BASE + '/agency/invite/accept', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: token, username: username.trim(), password: password }),
+      headers: headers,
+      body: JSON.stringify(asSignedIn === true ? { token: token } : { token: token, username: username.trim(), password: password }),
     })
       .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
       .then(function(result) {
         if (!result.ok) {
+          if (result.data && result.data.signInRequired) setNeedSignIn(true);
           setErrorMsg(result.data.error || 'Something went wrong. Please try again.');
           setSubmitState('error');
           return;
@@ -183,6 +195,13 @@ export default function AcceptInvite() {
                 <span style={{ fontSize: 11, color: MUTED, ...T }}>{ROLE_DESC[invite.role] || ''}</span>
               </div>
 
+              {session && (
+                <button type="button" onClick={function() { handleSubmit(true); }} disabled={submitState === 'submitting'} data-testid="accept-signed-in"
+                  style={{ width: '100%', padding: '12px 0', borderRadius: 12, border: '1px solid ' + accentColor, background: 'transparent', color: accentColor, fontSize: 13, fontWeight: 900, letterSpacing: '0.06em', textTransform: 'uppercase', cursor: 'pointer', marginBottom: 18, ...T }}>
+                  Join with the account you're signed in to
+                </button>
+              )}
+
               <Field label="Email (pre-filled)">
                 <TextInput value={invite.email} disabled={true} />
               </Field>
@@ -216,12 +235,12 @@ export default function AcceptInvite() {
               {errorMsg ? (
                 <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(255,26,60,0.1)', border: '1px solid rgba(255,26,60,0.3)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 14 }}>⚠</span>
-                  <span style={{ fontSize: 12, color: '#ff6b7a', ...T }}>{errorMsg}</span>
+                  <span style={{ fontSize: 12, color: '#ff6b7a', ...T }}>{errorMsg}{needSignIn && <>{' '}<a href={loginHref} style={{ color: accentColor, fontWeight: 700 }} data-testid="accept-sign-in">Sign in</a></>}</span>
                 </div>
               ) : null}
 
               <button
-                onClick={handleSubmit}
+                onClick={function() { handleSubmit(false); }}
                 disabled={submitState === 'submitting'}
                 style={{
                   width: '100%',
@@ -243,7 +262,7 @@ export default function AcceptInvite() {
 
               <p style={{ margin: '14px 0 0', fontSize: 11, color: MUTED, textAlign: 'center', ...T }}>
                 Already have an account?{' '}
-                <a href="/login" style={{ color: accentColor }}>Log in instead</a>
+                <a href={loginHref} style={{ color: accentColor }}>Sign in, then come back to this link</a>
               </p>
             </>
           )}
