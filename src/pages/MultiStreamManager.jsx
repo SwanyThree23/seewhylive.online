@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import {
-  Plus, Eye, EyeOff, RefreshCw, Wifi, AlertTriangle,
+  Plus, RefreshCw, Wifi, AlertTriangle,
   Radio, Lock, KeyRound, Trash2, PlayCircle, StopCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -123,7 +123,6 @@ function StatusDot({ status }) {
 export default function MultiStreamManager() {
   var qc = useQueryClient();
   var roomId = new URLSearchParams(window.location.search).get('room_id');
-  var [showKeyFor, setShowKeyFor] = useState({});
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
 
   var [testingId, setTestingId] = useState(null);
@@ -213,7 +212,7 @@ export default function MultiStreamManager() {
 
   // MediaMTX fanout: mark all enabled destinations as 'connecting' then 'live'
   var goLiveFanout = async function() {
-    var enabled = destinations.filter(function(d) { return d.is_enabled && d.stream_key_encrypted; });
+    var enabled = destinations.filter(function(d) { return d.is_enabled && d.has_key && d.key_ok !== false; });
     if (enabled.length === 0) {
       toast.error('Add stream keys to at least one enabled destination first');
       return;
@@ -419,24 +418,15 @@ export default function MultiStreamManager() {
                             <StatusDot status={dest.status} />
                           </div>
 
-                          {/* Stream Key field */}
-                          <div className="flex gap-2">
-                            <div className="flex-1 relative">
-                              <KeyRound className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-white/20" />
-                              <Input
-                                type={showKeyFor[dest.id] ? 'text' : 'password'}
-                                value={dest.stream_key_encrypted || ''}
-                                onChange={function(e) { updateMutation.mutate({ id: dest.id, data: { stream_key_encrypted: e.target.value } }); }}
-                                placeholder="Stream key..."
-                                className="pl-8 h-7 text-xs bg-white/5 border-white/10 text-white font-mono"
-                              />
+                          {/* Stream key: masked; changed on the Destinations page (never saved per keystroke) */}
+                          <div className="flex gap-2 items-center">
+                            <div className="flex-1 flex items-center gap-2 h-7 px-2.5 rounded border border-white/10 bg-white/5 text-xs font-mono text-white/60">
+                              <KeyRound className="w-3 h-3 text-white/20" />
+                              {dest.has_key ? (dest.key_ok === false ? 'Key needs re-entering' : (dest.key_hint || '••••')) : 'No stream key yet'}
                             </div>
-                            <button
-                              onClick={function() { setShowKeyFor(function(prev) { return Object.assign({}, prev, { [dest.id]: !prev[dest.id] }); }); }}
-                              className="w-7 h-7 rounded border border-white/10 flex items-center justify-center text-white/40 hover:text-white"
-                            >
-                              {showKeyFor[dest.id] ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                            </button>
+                            <Link to={createPageUrl('StreamDestinations')} className="h-7 px-2 rounded border border-white/10 flex items-center text-[11px] text-white/60 hover:text-white">
+                              {dest.has_key ? 'Change key' : 'Add key'}
+                            </Link>
                           </div>
 
                           {/* Server URL (editable for custom) */}
