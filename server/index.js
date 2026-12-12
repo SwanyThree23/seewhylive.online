@@ -4989,7 +4989,10 @@ io.on('connection', function(socket) {
         var _upgradeDecoded = jwt.verify(data.token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
         if (_upgradeDecoded.tenantId && socket.data.tenantId && _upgradeDecoded.tenantId !== socket.data.tenantId) throw new Error('other workspace');
         socket.data.userId  = _upgradeDecoded.userId || _upgradeDecoded.sub || socket.data.userId;
-        socket.data.role    = _upgradeDecoded.role || 'viewer';
+        // socket.data.role is this socket's role in its CURRENT room. Leave it
+        // alone: the room role is worked out from decoded further down, and a
+        // join that fails after this point must not leave the account role
+        // ('owner', 'host', ...) standing as the role in a room joined earlier.
         socket.data.decoded = _upgradeDecoded;
         // Join the per-user room so user-targeted events reach this socket
         socket.join('user:' + socket.data.userId);
