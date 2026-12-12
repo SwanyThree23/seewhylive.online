@@ -37,7 +37,7 @@ import { bgById, styleFor as bgStyleFor } from '../backgrounds.js';
 import ScenesBar, { SceneEditor } from './ScenesBar.jsx';
 import { loadScenes, saveScenes, sceneChanges, captureScene, MAX_SCENES } from '../scenes.js';
 import CaptionsPanel from './CaptionsPanel.jsx';
-import { loadLang as loadCaptionLang, saveLang as saveCaptionLang, mergeLines as mergeCaptionLines } from '../captions.js';
+import { loadLang as loadCaptionLang, saveLang as saveCaptionLang, mergeLines as mergeCaptionLines, attachTranslation, loadTr as loadCaptionTr, saveTr as saveCaptionTr } from '../captions.js';
 import MusicBedPanel from './MusicBedPanel.jsx';
 import SoundPadPanel from './SoundPadPanel.jsx';
 import useMusicBed from './useMusicBed.js';
@@ -834,6 +834,9 @@ export default function LiveRoomPage({
   var [ccLog,      setCcLog]      = useState([]);
   var [ccShow,     setCcShow]     = useState(function() { try { return localStorage.getItem('sw_cc_show') !== '0'; } catch (e) { return true; } });
   var [showCaptions, setShowCaptions] = useState(false);
+  // My caption translation language ('' = off) and whether the server can.
+  var [ccTr,       setCcTr]       = useState(loadCaptionTr);
+  var [ccTrOk,     setCcTrOk]     = useState(null);
   var [ccHist,     setCcHist]     = useState({ loading: false, truncated: false, base: 0 });
   var ccRecogRef = useRef(null);
   var [stageInvitePending, setStageInvitePending] = useState(null); // { invitedBy, hostSocketId, guestId }
@@ -1562,12 +1565,18 @@ export default function LiveRoomPage({
 
     socket.on('stream-caption', function(data) {
       if (!data || !data.text) return;
-      var line = { id: Date.now() + Math.random(), text: String(data.text).slice(0, 300) };
+      var line = { id: Date.now() + Math.random(), text: String(data.text).slice(0, 300), src: String(data.text).slice(0, 300) };
       setCcLines(function(prev) { return prev.concat(line).slice(-3); });
       setCcLog(function(prev) { return mergeCaptionLines(prev, [{ ts: data.ts || Date.now(), text: line.text, lang: data.lang }]); });
       floatTimersRef.current.add(setTimeout(function() {
         setCcLines(function(prev) { return prev.filter(function(l) { return l.id !== line.id; }); });
       }, 6000));
+    });
+
+    socket.on('stream-caption-tr', function(data) {
+      if (!data || !data.tr) return;
+      setCcLog(function(prev) { return attachTranslation(prev, data); });
+      setCcLines(function(prev) { return prev.map(function(l) { return l.src === data.text ? Object.assign({}, l, { text: String(data.tr).slice(0, 400) }) : l; }); });
     });
 
     socket.on('poll-update', function(data) {
@@ -1799,6 +1808,7 @@ export default function LiveRoomPage({
       socket.off('user-banned');
       socket.off('user-unbanned');
       socket.off('stream-caption');
+      socket.off('stream-caption-tr');
       socket.off('stage-invite-pending');
       socket.off('stage-invite-accepted');
       socket.off('stage-invite-declined');
@@ -3175,6 +3185,16 @@ export default function LiveRoomPage({
 
   // Captions sheet: opening it pulls the room's caption history, so late
   // joiners can read and download everything said so far.
+  useEffect(function() {
+    if (!socket) return undefined;
+    var tell = function() {
+      socket.emit('caption-translate', { lang: ccTr || null }, function(res) { if (res) setCcTrOk(!!res.available); });
+    };
+    tell();
+    socket.on('connect', tell);
+    return function() { socket.off('connect', tell); };
+  }, [socket, ccTr]);
+
   var openCaptions = function() {
     setShowCaptions(true);
     if (!socket) return;
@@ -8694,6 +8714,9 @@ export default function LiveRoomPage({
           lang={ccLang}
           onLang={function(code) { setCcLang(code); saveCaptionLang(code); }}
           lines={ccLog}
+          trLang={ccTr}
+          trAvailable={ccTrOk}
+          onTrLang={function(code) { setCcTr(code); saveCaptionTr(code); }}
           base={ccHist.base || (role === 'host' ? liveStartRef.current : 0) || 0}
           showOnVideo={ccShow}
           onShowOnVideo={function() { setCcShow(function(v) { try { localStorage.setItem('sw_cc_show', v ? '0' : '1'); } catch (e) {} return !v; }); }}

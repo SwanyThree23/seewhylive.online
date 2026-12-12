@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Users, Radio, TrendingUp, Crown, Plus, AlertCircle, Eye, DollarSign, Clock, Check } from 'lucide-react';
+import { Users, Radio, Crown, Plus, Eye, DollarSign, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';

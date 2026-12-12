@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { createPageUrl } from '../utils';
 import { Copy, Users, Gift, TrendingUp, CheckCircle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 

@@ -122,3 +122,32 @@ export function loadLang() {
   return defaultLang(typeof navigator !== 'undefined' ? navigator.languages || [navigator.language] : []);
 }
 export function saveLang(code) { try { if (isLang(code)) localStorage.setItem(STORE, code); } catch (e) { /* private */ } }
+
+// Languages viewers can have captions translated into (server: DeepL).
+export var TR_LANGS = [
+  ['EN-US', 'English'], ['ES', 'Español'], ['PT-BR', 'Português'], ['FR', 'Français'], ['DE', 'Deutsch'],
+  ['IT', 'Italiano'], ['NL', 'Nederlands'], ['PL', 'Polski'], ['RU', 'Русский'], ['UK', 'Українська'],
+  ['TR', 'Türkçe'], ['JA', '日本語'], ['KO', '한국어'], ['ZH', '中文'], ['ID', 'Bahasa Indonesia'], ['SV', 'Svenska']
+];
+export function trLabel(code) { var h = TR_LANGS.filter(function (l) { return l[0] === code; })[0]; return h ? h[1] : ''; }
+export function isTrLang(code) { return TR_LANGS.some(function (l) { return l[0] === code; }); }
+
+// Attach a translation to the transcript line it belongs to.
+export function attachTranslation(lines, msg) {
+  if (!msg || !msg.tr) return lines;
+  var hit = false;
+  var out = (lines || []).map(function (l) {
+    if (!hit && l.text === msg.text && Math.abs(l.ts - msg.ts) < 5000) { hit = true; return Object.assign({}, l, { tr: msg.tr, trLang: msg.lang }); }
+    return l;
+  });
+  return hit ? out : lines;
+}
+
+// Lines as they should be downloaded: original, or translated where we have it.
+export function linesIn(lines, translated) {
+  return translated ? (lines || []).map(function (l) { return Object.assign({}, l, { text: l.tr || l.text }); }) : lines;
+}
+
+var TR_STORE = 'sw_caption_tr';
+export function loadTr() { try { var v = localStorage.getItem(TR_STORE); return isTrLang(v) ? v : ''; } catch (e) { return ''; } }
+export function saveTr(code) { try { if (code && isTrLang(code)) localStorage.setItem(TR_STORE, code); else localStorage.removeItem(TR_STORE); } catch (e) { /* private */ } }
