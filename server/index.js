@@ -92,6 +92,7 @@ var rtmp         = require('./rtmp');
 var bridge       = require('./mediasoup-rtmp-bridge');
 var vault        = require('./vault');
 var stripeModule = require('./stripe');
+var merchCart    = require('./lib/merchCart');
 var SwanyBot     = require('./swanybot');
 var moderation   = null;
 try { moderation = require('./moderation'); } catch (e) { logger.warn('[index] moderation module unavailable: ' + e.message); }
@@ -7038,14 +7039,25 @@ io.on('connection', function(socket) {
     merchOrderThrottle.set(socket.data.userId, _moThNow);
     var roomId     = socket.data.roomId;
     var buyerUser  = socket.data.username || 'Guest';
-    var itemName   = String(data.itemName || 'Merch').slice(0, 80);
-    var priceCents = Math.floor(data.priceCents || 0);
     var _moTgRaw = data.toGuestId || null;
     var toGuestId = (_moTgRaw && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(_moTgRaw))) ? String(_moTgRaw) : null;
+    if (!roomId) return;
 
-    // No server-side merch catalog exists; enforce Stripe's USD minimum (50 cents)
-    // to prevent PaymentIntent creation errors for sub-minimum amounts.
-    if (!roomId || priceCents < 50 || priceCents > 50000) return;
+    // Items, names and prices come from the host's catalog (lib/merchCart.js).
+    var _moHostId = app.locals.liveRoomHost(roomId);
+    if (_moHostId && String(_moHostId) === String(socket.data.userId)) {
+      io.to(socket.id).emit('merch-order-error', { message: 'This is your own shop: buyers see it from your room.' });
+      return;
+    }
+    var _moCart = merchCart.priceCart(db, _moHostId, data.items);
+    if (!_moCart.ok) { io.to(socket.id).emit('merch-order-error', { message: _moCart.error }); return; }
+    var itemName   = _moCart.name;
+    var priceCents = _moCart.totalCents;
+    // Stripe's USD minimum is 50 cents.
+    if (priceCents < 50 || priceCents > 50000) {
+      io.to(socket.id).emit('merch-order-error', { message: 'Orders must be between $0.50 and $500.' });
+      return;
+    }
 
     var _moSaRow = db.prepare('SELECT up.stripe_account_id FROM rooms r JOIN user_profiles up ON up.user_id = r.host_id WHERE r.room_id = ?').get(roomId);
     var _moCreatorStripeAccountId = (_moSaRow && /^acct_[A-Za-z0-9]{8,32}$/.test(_moSaRow.stripe_account_id || '')) ? _moSaRow.stripe_account_id : '';
@@ -7057,6 +7069,7 @@ io.on('connection', function(socket) {
     var ts            = Math.floor(Date.now() / 1000);
 
     function _commitMerchOrder() {
+      try { merchCart.takeStock(db, _moCart.lines); } catch (stErr) { logger.warn('[merch-order] stock update failed: ' + stErr.message); }
       try {
         db.prepare(
           'INSERT INTO gifts (id, room_id, from_user, emoji, name, value_cents, creator_cents, platform_cents, ts, to_guest_id)' +

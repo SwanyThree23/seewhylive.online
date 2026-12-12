@@ -2444,11 +2444,18 @@ var merchRateLimit = rateLimit({
 router.get('/merch/items', merchRateLimit, function(req, res) {
   try {
     var creator = String(req.query.creator || '').slice(0, 80);
-    if (!creator) return res.json({ items: [] });
     var mdb = _getMerchDb();
-    // creator param is a display name; look up the UUID from user_profiles
-    var profile = mdb.prepare('SELECT user_id FROM user_profiles WHERE username = ? OR display_name = ? LIMIT 1').get(creator, creator);
-    var creatorId = profile ? profile.user_id : creator;
+    var creatorId;
+    if (req.query.roomId && req.app.locals.liveRoomHost) {
+      // The shop of whoever hosts this room.
+      creatorId = req.app.locals.liveRoomHost(String(req.query.roomId).slice(0, 64));
+      if (!creatorId) return res.json({ items: [] });
+    } else {
+      if (!creator) return res.json({ items: [] });
+      // creator param is a display name; look up the UUID from user_profiles
+      var profile = mdb.prepare('SELECT user_id FROM user_profiles WHERE username = ? OR display_name = ? LIMIT 1').get(creator, creator);
+      creatorId = profile ? profile.user_id : creator;
+    }
     var rows = mdb.prepare('SELECT * FROM merch_items WHERE creator_id = ? AND active = 1 ORDER BY created_at ASC').all(creatorId);
     var items = rows.map(function(r) {
       return {

@@ -26,19 +26,11 @@ var fmtN = function(n) { n = n || 0; if (n >= 1000000) return (n/1000000).toFixe
 
 var CREATOR = 0.90;
 
-var MERCH_ITEMS = [
-  {id:'m1', name:'Washington Classic Hoodie', price:65, stock:12, emoji:'🧥', color:'#C01838', limited:true, sold:0, cat:'apparel'},
-  {id:'m2', name:'Domino OG Snapback', price:45, stock:24, emoji:'🧢', color:'var(--gold-hi)', limited:false, sold:0, cat:'apparel'},
-  {id:'m3', name:'SeeWhy LIVE Creator Mug', price:25, stock:50, emoji:'☕', color:'#800020', limited:false, sold:0, cat:'accessories'},
-  {id:'m4', name:'Techmunity Tee — Black', price:35, stock:6, emoji:'👕', color:'var(--gold-ink)', limited:true, sold:0, cat:'apparel'},
-  {id:'m5', name:'Washington Classic 2026 Tee', price:40, stock:20, emoji:'🏆', color:'#FFD700', limited:true, sold:0, cat:'apparel'},
-  {id:'m6', name:'Cali Bones Domino Set (Premium)', price:120, stock:5, emoji:'🎲', color:'var(--gold-hi)', limited:true, sold:0, cat:'collectibles'},
-  {id:'m7', name:"VibeN'Bones Phone Case", price:30, stock:35, emoji:'📱', color:'#B4E628', limited:false, sold:0, cat:'accessories'},
-  {id:'m8', name:'Signed Poster', price:80, stock:3, emoji:'🖼', color:'#D4854A', limited:true, sold:0, cat:'collectibles'},
-];
+// The shop is the room host's own catalog (GET /api/merch/items?roomId=);
+// there are no placeholder products.
 
 export default function MerchTab({ addToast, isLive, socket, roomId, username }) {
-  var [items, setItems] = useState(MERCH_ITEMS);
+  var [items, setItems] = useState([]);
   var [dropped, setDropped] = useState(null);
   var [cart, setCart] = useState([]);
   var [section, setSection] = useState('shop');
@@ -52,22 +44,18 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
   }, []);
 
   useEffect(function() {
-    if (!username) return;
-    fetch('/api/merch/items?creator=' + encodeURIComponent(username))
+    if (!roomId) return;
+    fetch('/api/merch/items?roomId=' + encodeURIComponent(roomId))
       .then(function(r) { return r.json(); })
-      .then(function(d) {
-        if (d && Array.isArray(d.items) && d.items.length > 0) {
-          setItems(d.items);
-        }
-      })
+      .then(function(d) { setItems(d && Array.isArray(d.items) ? d.items : []); })
       .catch(function() {});
-  }, [username]);
+  }, [roomId]);
 
   var cartTotal = cart.reduce(function(s, ci) { return s + ci.price * ci.qty; }, 0);
   var cartCreator = Math.floor(cartTotal * 90) / 100;
   var cartPlatform = Math.floor(cartTotal * 10) / 100;
   var totalSold = items.reduce(function(s, it) { return s + it.sold; }, 0);
-  var creatorEarned = Math.floor(totalSold * 45 * 90) / 100;
+  var creatorEarned = Math.floor(items.reduce(function(s, it) { return s + it.price * it.sold; }, 0) * 90) / 100;
 
   var addToCart = function(item) {
     if (item.stock <= 0) {
@@ -123,12 +111,10 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
   }
 
   var placeOrder = function() {
-    var totalCents = Math.floor(cartTotal * 100);
     var earned = cartCreator;
-    if (socket && roomId && totalCents > 0) {
-      var itemName = cart.length === 1 ? cart[0].name : cart.length + ' items';
-      socket.emit('merch-order', { roomId: roomId, itemName: itemName, priceCents: totalCents });
-    }
+    if (!socket || !roomId || cart.length === 0) return;
+    // The server prices the order from the creator's catalog.
+    socket.emit('merch-order', { roomId: roomId, items: cart.map(function(ci) { return { id: ci.id, qty: ci.qty }; }) });
     setCart([]);
     addToast('🛒 Opening payment — creator gets $' + earned.toFixed(2) + ' once it goes through', 'info');
   }
