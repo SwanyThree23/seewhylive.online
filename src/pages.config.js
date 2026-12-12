@@ -151,6 +151,7 @@ var EpisodeCreatorStudio     = lazy(() => import('./pages/EpisodeCreatorStudio')
 var Pricing                  = lazy(() => import('./pages/Pricing'));
 var WhiteLabelSettings       = lazy(() => import('./pages/WhiteLabelSettings'));
 var AgencyDashboard          = lazy(() => import('./pages/AgencyDashboard'));
+var AcceptInvite             = lazy(() => import('./pages/AcceptInvite'));
 
 export const PAGES = {
     "AIHub": AIHub,
@@ -295,6 +296,7 @@ export const PAGES = {
     "Pricing": Pricing,
     "WhiteLabelSettings": WhiteLabelSettings,
     "AgencyDashboard": AgencyDashboard,
+    "AcceptInvite": AcceptInvite,
 }
 
 export const pagesConfig = {
