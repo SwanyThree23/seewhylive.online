@@ -523,7 +523,11 @@ export default function LiveRoom() {
 
   var { data: activePoll } = useQuery({
     queryKey: ['active-poll', roomId],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/polls/' + encodeURIComponent(roomId) + '/active', {
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!roomId,
     refetchInterval: 5000,
   });
