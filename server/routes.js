@@ -2904,7 +2904,14 @@ router.post('/moderation/action', requireAuth, function(req, res) {
 // --- Stream Reactions ---
 router.get('/streams/reactions', requireAuth, function(req, res) {
   try {
-    return res.json([]);
+    var sdb = getRoutesDb();
+    var creatorId = req.query.creator_id ? String(req.query.creator_id).slice(0, 128) : req.user.id;
+    var exists = sdb.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='stream_reactions'").get();
+    if (!exists) return res.json([]);
+    var rows = sdb.prepare(
+      'SELECT emoji, COUNT(*) AS count FROM stream_reactions WHERE host_id = ? GROUP BY emoji ORDER BY count DESC LIMIT 50'
+    ).all(creatorId);
+    return res.json(rows);
   } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
 });
 

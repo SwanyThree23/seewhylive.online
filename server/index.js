@@ -341,6 +341,16 @@ db.exec(`CREATE TABLE IF NOT EXISTS user_blocks (
 )`);
 db.prepare('CREATE INDEX IF NOT EXISTS idx_user_blocks_blocker ON user_blocks(blocker_id)').run();
 
+db.exec(`CREATE TABLE IF NOT EXISTS stream_reactions (
+  id          TEXT PRIMARY KEY,
+  room_id     TEXT NOT NULL,
+  host_id     TEXT NOT NULL,
+  emoji       TEXT NOT NULL,
+  user_id     TEXT NOT NULL,
+  ts          INTEGER NOT NULL
+)`);
+try { db.exec('CREATE INDEX IF NOT EXISTS idx_sr_host ON stream_reactions(host_id, ts)'); } catch(_) {}
+
 // Micro Drama series & episodes tables
 db.exec(`CREATE TABLE IF NOT EXISTS ep_series (
   id          TEXT PRIMARY KEY,
@@ -8329,6 +8339,14 @@ io.on('connection', function(socket) {
     if (now - lastTs < 2000) return;
     viewerReactThrottle.set(socket.data.userId, now);
     io.to(roomId).emit('react-burst', { emoji: emoji, ts: now });
+    // persist reaction for analytics
+    try {
+      var hostRow = db.prepare('SELECT host_id FROM rooms WHERE id = ?').get(roomId);
+      if (hostRow && hostRow.host_id) {
+        db.prepare('INSERT INTO stream_reactions (id, room_id, host_id, emoji, user_id, ts) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(uuidv4(), roomId, hostRow.host_id, emoji, socket.data.userId, now);
+      }
+    } catch (_rErr) {}
   });
 
   // ── collab events ─────────────────────────────────────────────────────
