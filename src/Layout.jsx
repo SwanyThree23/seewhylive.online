@@ -139,6 +139,107 @@ var TAB_OWNERSHIP = {
   Me: /\/(Profile|Settings|CreatorDashboard|CreatorAnalytics|CreatorPublicProfile|Payouts|PayoutCenter|Notifications|Activity|CreatorSubscriptions|ViewerDashboard)/i,
 };
 
+function WorkspaceSwitcher({ user }) {
+  var [open, setOpen] = useState(false);
+  var ref = useRef(null);
+
+  var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
+  function getToken() { return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || ''; }
+
+  var { data: wsData } = useQuery({
+    queryKey: ['workspace-list'],
+    queryFn: function() {
+      var tok = getToken();
+      if (!tok) return { tenants: [] };
+      return fetch(API_BASE + '/tenant/list', { headers: { 'Authorization': 'Bearer ' + tok } })
+        .then(function(r) { return r.ok ? r.json() : { tenants: [] }; });
+    },
+    enabled: !!user,
+    staleTime: 60000,
+  });
+
+  var tenants = (wsData && wsData.tenants) || [];
+
+  // Current subdomain from location
+  var host = window.location.hostname;
+  var currentSub = host.split('.')[0];
+
+  useEffect(function() {
+    function onClickOutside(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    }
+    if (open) document.addEventListener('mousedown', onClickOutside);
+    return function() { document.removeEventListener('mousedown', onClickOutside); };
+  }, [open]);
+
+  if (!user || tenants.length < 2) return null;
+
+  return (
+    <div ref={ref} style={{ position: 'relative' }}>
+      <button
+        onClick={function() { setOpen(function(v) { return !v; }); }}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 6,
+          padding: '5px 10px', borderRadius: 99,
+          background: 'rgba(201,168,76,0.1)',
+          border: '1px solid rgba(201,168,76,0.3)',
+          color: '#FFB800', cursor: 'pointer',
+          fontSize: 11, fontWeight: 900,
+          fontFamily: 'Barlow Condensed, sans-serif',
+          letterSpacing: '0.08em', textTransform: 'uppercase',
+          userSelect: 'none', WebkitUserSelect: 'none',
+        }}
+        aria-label="Switch workspace"
+      >
+        <span>{currentSub}</span>
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+          <path d="M2 3.5l3 3 3-3" stroke="#FFB800" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div style={{
+          position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+          minWidth: 180, background: 'rgba(28,31,53,0.99)',
+          border: '1px solid rgba(201,168,76,0.2)',
+          borderRadius: 14, boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
+          overflow: 'hidden', zIndex: 200,
+        }}>
+          <p style={{ margin: 0, padding: '8px 14px 4px', fontSize: 9, fontWeight: 900, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.3)', fontFamily: 'Barlow Condensed, sans-serif' }}>Workspaces</p>
+          {tenants.map(function(t) {
+            var isCurrent = t.subdomain === currentSub;
+            return (
+              <div
+                key={t.id}
+                onClick={function() {
+                  if (!isCurrent) {
+                    window.location.href = 'https://' + t.subdomain + '.seewhylive.online';
+                  }
+                  setOpen(false);
+                }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 10,
+                  padding: '10px 14px', cursor: isCurrent ? 'default' : 'pointer',
+                  background: isCurrent ? 'rgba(201,168,76,0.08)' : 'transparent',
+                  borderLeft: isCurrent ? '2px solid #FFB800' : '2px solid transparent',
+                }}
+              >
+                <div style={{ width: 24, height: 24, borderRadius: 8, background: 'rgba(201,168,76,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 900, color: '#FFB800', fontFamily: 'Barlow Condensed, sans-serif', flexShrink: 0 }}>
+                  {(t.name || t.subdomain).charAt(0).toUpperCase()}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: isCurrent ? '#FFB800' : 'rgba(255,255,255,0.8)', fontFamily: 'Barlow Condensed, sans-serif', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name || t.subdomain}</p>
+                  <p style={{ margin: 0, fontSize: 10, color: 'rgba(255,255,255,0.3)', fontFamily: 'Barlow Condensed, sans-serif' }}>{t.plan_tier || 'starter'}</p>
+                </div>
+                {isCurrent && <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#6DBF7E', flexShrink: 0 }} />}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Layout({ children, currentPageName }) {
   var [showSearch, setShowSearch] = useState(false);
   var [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -377,6 +478,8 @@ export default function Layout({ children, currentPageName }) {
               style={{ width: 44, height: 44, minWidth: 44, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', userSelect: 'none', WebkitUserSelect: 'none' }}>
               <SearchIcon className="w-4.5 h-4.5 text-white/50" style={{ width: 18, height: 18 }} />
             </button>
+
+            <WorkspaceSwitcher user={user} />
 
             <div className="relative">
               <NotificationHub />
