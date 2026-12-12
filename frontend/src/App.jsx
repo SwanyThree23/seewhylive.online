@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import { currentSource } from './viewerSource.js';
 import { getSocket, setRejoinPayload, onReconnectCallback } from './socket.js';
 import { SOUNDS, playSound } from './utils/soundFx.js';
 import { creatorCents, platformCents } from './platformConfig.js';
@@ -677,7 +678,7 @@ export default function App() {
     var socket = getSocket(token);
     socketRef.current = socket;
 
-    var joinPayload = { roomId: APP_ID, userId: userId, username: usernameRef.current, role: roleRef.current, token: token };
+    var joinPayload = { roomId: APP_ID, userId: userId, username: usernameRef.current, role: roleRef.current, token: token, src: currentSource() };
     setRejoinPayload(joinPayload);
     onReconnectCallback(function() {
       setConnected(true);

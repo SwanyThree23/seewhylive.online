@@ -1146,6 +1146,23 @@ var modRulesState          = new Map();  // roomId → { links, slow, ... } acti
 var pendingPowerPlays      = new Map();  // playId → { data, socketId, approvalTimer }
 var powerPlayThrottle      = new Map();  // userId → lastTs ms (2s throttle)
 var captionLog = require('./lib/captionLog').create();
+// Per-broadcast analytics (lib/broadcastStats.js): one minute sample per live
+// room, with the host's video bitrate and score from mediasoup.
+var broadcastStats = require('./lib/broadcastStats').create({ db: db });
+app.use('/api/broadcast-stats', require('./broadcastStatsRoutes')(broadcastStats, function() { return app.locals.billing; }));
+var _bsHealth = new Map(); // roomId → last { kbps, score }
+setInterval(function() {
+  broadcastStats.tick(function(roomId) { return _bsHealth.get(roomId) || null; });
+  // Refresh health for the next tick: stats are async, the tick is not.
+  rooms.forEach(function(r, roomId) {
+    if (!broadcastStats.isLive(roomId) || !r.hostUserId) { _bsHealth.delete(roomId); return; }
+    var pids = mediasoup.getProducerIdsByGuest(r.hostUserId, roomId).filter(function(pid) { var i = mediasoup.getProducerInfo(pid); return i && i.kind === 'video'; });
+    Promise.all(pids.map(function(pid) { var p = mediasoup.getProducerObject(pid); return p ? p.getStats().catch(function() { return []; }) : []; }))
+      .then(function(lists) { _bsHealth.set(roomId, require('./lib/broadcastStats').healthFromStats(lists)); })
+      .catch(function() {});
+  });
+}, 60000).unref();
+
 var captionTranslate = require('./lib/captionTranslate').create({
   translate: function(text, lang) { return translation.translateTo(text, lang); },
   available: function() { return !!process.env.DEEPL_API_KEY; }
@@ -5125,6 +5142,7 @@ io.on('connection', function(socket) {
     if (_isParticipant) {
       room.guests.set(socket.id, { guestId: guestId, username: username, role: role });
       room.viewers.delete(socket.id); // remove if upgrading from viewer → participant
+      broadcastStats.leave(roomId, socket.id);
       addUserSocket(room, guestId, socket.id);
       if (role === 'host' || role === 'owner' || role === 'admin') {
         if (!room.hostSocketIds) room.hostSocketIds = new Set();
@@ -5149,6 +5167,13 @@ io.on('connection', function(socket) {
         } catch (aErr) {
           logger.warn('[join-room] analytics viewer session failed: ' + aErr.message);
         }
+        try {
+          broadcastStats.join(roomId, socket.id, {
+            userKey: guestId && !String(guestId).startsWith('anon') ? 'u:' + guestId : null,
+            src: data.src,
+            device: require('./lib/broadcastStats').deviceOf(socket.handshake && socket.handshake.headers && socket.handshake.headers['user-agent'])
+          });
+        } catch (bsErr) { logger.warn('[join-room] broadcast stats failed: ' + bsErr.message); }
       }
     }
 
@@ -6559,6 +6584,7 @@ io.on('connection', function(socket) {
     }
 
     // Analytics: increment per-minute message count
+    broadcastStats.chat(roomId, 'u:' + userId);
     var chatA = getAnalytics(roomId);
     var chatMinKey = Math.floor(Date.now() / 60000);
     chatA.msgCounts[chatMinKey] = (chatA.msgCounts[chatMinKey] || 0) + 1;
@@ -7729,6 +7755,7 @@ io.on('connection', function(socket) {
     if (!creator) return;
     var _cfTs = Math.floor(Date.now() / 1000);
     io.to(roomId).emit('creator-followed', { follower: follower, creator: creator, ts: _cfTs });
+    broadcastStats.follow(roomId, 'u:' + socket.data.userId);
     _overlayAlert(roomId, { kind: 'follow', username: follower, ts: _cfTs });
     var _cfRoom = rooms.get(roomId);
     if (_cfRoom && _cfRoom.hostUserId) {
@@ -8597,6 +8624,7 @@ io.on('connection', function(socket) {
     if (now - lastTs < 2000) return;
     viewerReactThrottle.set(socket.data.userId, now);
     io.to(roomId).emit('react-burst', { emoji: emoji, ts: now });
+    broadcastStats.reaction(roomId);
     // persist reaction for analytics
     try {
       var hostRow = db.prepare('SELECT host_id FROM rooms WHERE id = ?').get(roomId);
@@ -8871,6 +8899,9 @@ io.on('connection', function(socket) {
       } catch (aErr) {
         logger.warn('[go-live] analytics record failed: ' + aErr.message);
       }
+      try {
+        broadcastStats.start(roomId, { hostId: room.hostUserId || socket.data.userId, title: room.streamTitle, source: 'browser' });
+      } catch (bsErr) { logger.warn('[go-live] broadcast stats failed: ' + bsErr.message); }
     }
 
     if (ack) ack({ started: true });
@@ -9603,6 +9634,7 @@ io.on('connection', function(socket) {
     } catch (aErr) {
       logger.warn('[end-broadcast] analytics record failed: ' + aErr.message);
     }
+    try { broadcastStats.end(roomId); } catch (bsErr) { logger.warn('[end-broadcast] broadcast stats failed: ' + bsErr.message); }
 
     // Clean up room state
     if (iso.isActive(roomId)) { iso.stop(roomId); io.to(roomId).emit('iso-recording', { active: false }); }
@@ -10069,6 +10101,7 @@ io.on('connection', function(socket) {
       } catch (aErr) {
         logger.warn('[disconnect] analytics end session failed: ' + aErr.message);
       }
+      try { broadcastStats.leave(roomId, socket.id); } catch (bsErr) { logger.warn('[disconnect] broadcast stats failed: ' + bsErr.message); }
     }
 
     // Notify other devices of this user that one device left
@@ -10208,6 +10241,7 @@ function _dropRoomIfEmpty(roomId, room) {
   viewerAlertSnapshot.delete(roomId);
   captionLog.drop(roomId);
   captionTranslate.drop(roomId);
+  try { broadcastStats.drop(roomId); } catch (bsErr) { logger.warn('[room-drop] broadcast stats failed: ' + bsErr.message); }
   chatBridge.stop(roomId);
   return true;
 }
