@@ -9876,24 +9876,49 @@ function _emitToCrew(roomId, event, payload) {
   });
 }
 
+// The Control Room's crew-only alert feed (lib/relayAlerts.js, GET /api/relay-alerts).
+var relayAlertLog = require('./lib/relayAlerts').create();
+function _crewIds(roomId) {
+  var room = rooms.get(roomId);
+  if (!room) return [];
+  var ids = [room.hostUserId];
+  room.guests.forEach(function(g) { if (HOST_ROLES[g.role]) ids.push(g.userId || g.guestId); });
+  return ids.filter(Boolean);
+}
+function _platforms(data) { return Array.isArray(data.platforms) ? data.platforms : []; }
+
 rtmp.on('fanout-failed', function(data) {
   var roomId = data.roomId;
-  if (rooms.has(roomId)) _emitToCrew(roomId, 'fanout-failed', { roomId: roomId });
+  relayAlertLog.record(roomId, 'fanout-failed', { platforms: _platforms(data) }, _crewIds(roomId));
+  if (rooms.has(roomId)) _emitToCrew(roomId, 'fanout-failed', { roomId: roomId, platforms: _platforms(data) });
   logger.error('[rtmp] fanout-failed for room ' + roomId);
 });
 
 rtmp.on('fanout-restarted', function(data) {
   var roomId = data.roomId;
-  if (rooms.has(roomId)) _emitToCrew(roomId, 'fanout-restarted', { roomId: roomId, attempt: data.attempt });
+  relayAlertLog.record(roomId, 'fanout-restarted', { platforms: _platforms(data) }, _crewIds(roomId));
+  if (rooms.has(roomId)) _emitToCrew(roomId, 'fanout-restarted', { roomId: roomId, attempt: data.attempt, platforms: _platforms(data) });
 });
 
 rtmp.on('fanout-recovered', function(data) {
   var roomId = data.roomId;
-  if (rooms.has(roomId)) _emitToCrew(roomId, 'fanout-recovered', { roomId: roomId });
+  relayAlertLog.record(roomId, 'fanout-recovered', { platforms: _platforms(data) }, _crewIds(roomId));
+  if (rooms.has(roomId)) _emitToCrew(roomId, 'fanout-recovered', { roomId: roomId, platforms: _platforms(data) });
+});
+
+// GET /api/relay-alerts — the caller's crew-only feed: open trouble grouped
+// by platform, then one recovery line per incident. Only rooms the caller
+// hosts or co-hosts; platform names only, never keys or URLs.
+app.get('/api/relay-alerts', requireAuth, function(req, res) {
+  var userId = req.user.userId || req.user.id;
+  res.set('Cache-Control', 'no-store');
+  if (!userId) return res.status(401).json({ ok: false, error: 'no user id' });
+  return res.json(Object.assign({ ok: true }, relayAlertLog.feed(userId, 20)));
 });
 
 rtmp.on('fanout-started', function(data) {
   var roomId = data.roomId;
+  relayAlertLog.record(roomId, 'fanout-started', { platforms: require('./lib/relayAlerts').platformsOf(data.destinations) }, _crewIds(roomId));
   if (rooms.has(roomId)) {
     // Send platform names only — never forward keys or URLs to room members
     var safeDests = (data.destinations || []).map(function(d) {
@@ -9905,6 +9930,7 @@ rtmp.on('fanout-started', function(data) {
 
 rtmp.on('fanout-stopped', function(data) {
   var roomId = data.roomId;
+  relayAlertLog.record(roomId, 'fanout-stopped', {}, _crewIds(roomId));
   if (rooms.has(roomId)) {
     io.to(roomId).emit('fanout-stopped', { roomId: roomId });
   }
