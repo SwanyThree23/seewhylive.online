@@ -4686,6 +4686,47 @@ var chatBridgeLib = require('./lib/chatBridge');
 var overlayFeed = require('./lib/overlayFeed').create();
 app.set('overlayFeed', overlayFeed);
 // Native tips/gifts/subs/follows → the OBS alerts overlay (docs/UNIFIED_CHAT.md).
+// Paid live-room items waiting for Stripe (lib/pendingPayments.js). The live
+// callback commits with all the room effects; if it's gone (restart, expiry)
+// the webhook commits the saved record: the row, stock, earnings and alerts.
+var pendingPayments = require('./lib/pendingPayments').create({ db: db });
+setInterval(function() { pendingPayments.prune(); }, 6 * 3600 * 1000).unref();
+function _payLater(piId, kind, record, commit) {
+  pendingPayments.save(piId, kind, record);
+  stripeModule.registerPaymentCallback(piId, function() { if (pendingPayments.claimLive(piId)) commit(); });
+}
+var _PAY_TABLES = {
+  gifts: ['id', 'room_id', 'from_user', 'emoji', 'name', 'value_cents', 'creator_cents', 'platform_cents', 'ts', 'to_guest_id'],
+  super_chats: ['id', 'room_id', 'user_id', 'username', 'message', 'amount_cents', 'creator_cents', 'platform_cents', 'tier_color', 'ts'],
+};
+function _replayPayment(rec) {
+  var cols = _PAY_TABLES[rec.table];
+  if (cols && rec.row) {
+    try {
+      db.prepare('INSERT OR IGNORE INTO ' + rec.table + ' (' + cols.join(', ') + ') VALUES (' + cols.map(function() { return '?'; }).join(', ') + ')')
+        .run(cols.map(function(c) { return rec.row[c] === undefined ? null : rec.row[c]; }));
+    } catch (e) { logger.error('[payments] replay insert: ' + e.message); }
+  }
+  if (rec.stockLines) { try { merchCart.takeStock(db, rec.stockLines); } catch (e) { logger.warn('[payments] replay stock: ' + e.message); } }
+  if (rec.earning && rec.earning.hostId && rec.earning.type) {
+    try { analytics.recordEarning(rec.earning.hostId, rec.earning.roomId, rec.earning.type, rec.earning.cents, rec.earning.note); }
+    catch (e) { logger.warn('[payments] replay earning: ' + e.message); }
+  }
+  if (rec.alert && rec.row) { try { _overlayAlert(rec.row.room_id, rec.alert); } catch (e) {} }
+  if (rec.notify && rec.earning && rec.earning.hostId) {
+    io.to('user:' + rec.earning.hostId).emit('notification', { type: rec.kind, message: rec.notify, ts: Date.now() });
+  }
+  logger.info('[payments] recorded ' + rec.kind + ' from its saved record (no live callback)');
+}
+stripeModule.onUnclaimedPayment(function(pi) {
+  var rec = pendingPayments.claimSaved(pi.id);
+  if (rec) _replayPayment(rec);
+});
+function _roomHostId(roomId) {
+  var r = rooms.get(roomId);
+  if (r && r.hostUserId) return r.hostUserId;
+  try { var row = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId); return row ? row.host_id : null; } catch (e) { return null; }
+}
 function _overlayAlert(roomId, a) {
   try { var p = require('./lib/overlayFeed').nativeAlert(a); if (p) overlayFeed.publish(roomId, 'alert', p); } catch (e) {}
 }
@@ -7041,7 +7082,13 @@ io.on('connection', function(socket) {
           clientSecret:    piResult.clientSecret,
           paymentIntentId: piResult.paymentIntentId
         });
-        stripeModule.registerPaymentCallback(piResult.paymentIntentId, _commitGift);
+        _payLater(piResult.paymentIntentId, 'gift', {
+          table: 'gifts',
+          row: { id: giftId, room_id: roomId, from_user: fromUser, emoji: emoji, name: name, value_cents: valueCents, creator_cents: creatorCents, platform_cents: platformCents, ts: ts, to_guest_id: toGuestId },
+          earning: { hostId: _roomHostId(roomId), roomId: roomId, type: 'gift', cents: valueCents, note: name + ' from ' + fromUser },
+          alert: { id: giftId, kind: 'gift', username: fromUser, amountCents: valueCents, message: (emoji ? emoji + ' ' : '') + (name || 'Gift'), ts: ts },
+          notify: '🎁 ' + fromUser + ' sent ' + name + ' ($' + (valueCents / 100).toFixed(2) + ')',
+        }, _commitGift);
       }).catch(function(err) {
         logger.error('[send-gift] createGiftCharge failed: ' + err.message);
         io.to(socket.id).emit('gift-error', { message: 'Payment setup failed — gift not recorded' });
@@ -7180,7 +7227,13 @@ io.on('connection', function(socket) {
           clientSecret:    piResult.clientSecret,
           paymentIntentId: piResult.paymentIntentId,
         });
-        stripeModule.registerPaymentCallback(piResult.paymentIntentId, _commitMerchOrder);
+        _payLater(piResult.paymentIntentId, 'merch', {
+          table: 'gifts',
+          row: { id: orderId, room_id: roomId, from_user: buyerUser, emoji: '👕', name: itemName, value_cents: priceCents, creator_cents: creatorCents, platform_cents: platformCents, ts: ts, to_guest_id: toGuestId },
+          stockLines: _moCart.lines,
+          earning: { hostId: _roomHostId(roomId), roomId: roomId, type: 'merch', cents: priceCents, note: itemName + ' by ' + buyerUser },
+          notify: '👕 ' + buyerUser + ' bought ' + itemName + ' ($' + (priceCents / 100).toFixed(2) + ')',
+        }, _commitMerchOrder);
       })
       .catch(function(err) {
         logger.error('[merch-order] createGiftCharge failed: ' + err.message);
@@ -8482,7 +8535,13 @@ io.on('connection', function(socket) {
           clientSecret:    piResult.clientSecret,
           paymentIntentId: piResult.paymentIntentId,
         });
-        stripeModule.registerPaymentCallback(piResult.paymentIntentId, _commitSuperChat);
+        _payLater(piResult.paymentIntentId, 'super_chat', {
+          table: 'super_chats',
+          row: { id: scId, room_id: roomId, user_id: userId, username: username, message: message, amount_cents: amountCents, creator_cents: creatorCents, platform_cents: platformCents, tier_color: tierColor, ts: ts },
+          earning: { hostId: _roomHostId(roomId), roomId: roomId },
+          alert: { id: scId, kind: 'tip', username: username, amountCents: amountCents, message: message, detail: 'Super Chat', ts: ts },
+          notify: '💬 ' + username + ' sent a $' + (amountCents / 100).toFixed(2) + ' Super Chat',
+        }, _commitSuperChat);
       })
       .catch(function(err) {
         logger.error('[super-chat] createGiftCharge failed: ' + err.message);
@@ -8597,7 +8656,13 @@ io.on('connection', function(socket) {
           clientSecret:    piResult.clientSecret,
           paymentIntentId: piResult.paymentIntentId,
         });
-        stripeModule.registerPaymentCallback(piResult.paymentIntentId, _commitTtsSuperChat);
+        _payLater(piResult.paymentIntentId, 'super_chat', {
+          table: 'super_chats',
+          row: { id: ttsId, room_id: roomId, user_id: userId, username: username, message: message, amount_cents: amountCents, creator_cents: creatorCents, platform_cents: platformCents, tier_color: tierColor, ts: ts },
+          earning: { hostId: _roomHostId(roomId), roomId: roomId },
+          alert: { id: ttsId, kind: 'tip', username: username, amountCents: amountCents, message: message, detail: 'Voice Super Chat', ts: ts },
+          notify: '💬 ' + username + ' sent a $' + (amountCents / 100).toFixed(2) + ' voice Super Chat',
+        }, _commitTtsSuperChat);
       })
       .catch(function(err) {
         logger.error('[super-chat:tts] createGiftCharge failed: ' + err.message);
