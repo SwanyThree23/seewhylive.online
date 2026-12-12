@@ -274,6 +274,8 @@ vault.initDb();
 
 // Ensure clips output directory exists (needed by FFmpeg clip-render handler)
 try { require('fs').mkdirSync('/opt/seewhy/clips', { recursive: true }); } catch (_) {}
+// Who rendered each clip: GET /api/clips/download/:clipId serves it to them or the room's host.
+db.exec('CREATE TABLE IF NOT EXISTS clip_renders (clip_id TEXT PRIMARY KEY, room_id TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL)');
 
 // Add to_guest_id to gifts for existing DBs created before this column existed
 try { db.exec('ALTER TABLE gifts ADD COLUMN to_guest_id TEXT'); } catch(_) {}
@@ -2377,14 +2379,24 @@ app.get('/api/room-settings/:roomId', requireAuth, function(req, res) {
   }
 });
 
-// PUT /api/room-settings/:roomId — upsert room permission settings (host/owner/admin only)
+// Is the signed-in caller this room's host (rooms.host_id), or a site operator?
+// The account role in the token says nothing about whose room this is.
+function _callerHostsRoom(req, roomId) {
+  if (requireAuth.isSiteOperator(req)) return true;
+  var uid = req.user && (req.user.id || req.user.userId);
+  if (!uid || !roomId) return false;
+  try {
+    var r = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(String(roomId));
+    return !!(r && r.host_id === uid);
+  } catch (_) { return false; }
+}
+
+// PUT /api/room-settings/:roomId — upsert room permission settings (the room's host only)
 app.put('/api/room-settings/:roomId', requireAuth, function(req, res) {
   try {
-    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'forbidden' });
-    }
     var roomId = String(req.params.roomId || '').slice(0, 100);
     if (!roomId) return res.status(400).json({ error: 'roomId required' });
+    if (!_callerHostsRoom(req, roomId)) return res.status(403).json({ error: 'forbidden' });
     var ALLOWED_PERMS = ['everyone', 'followers', 'subscribers', 'off'];
     var chatPerm = ALLOWED_PERMS.includes(req.body.chat_permission) ? req.body.chat_permission : 'everyone';
     var raisePerm = ALLOWED_PERMS.includes(req.body.raise_hand_permission) ? req.body.raise_hand_permission : 'everyone';
@@ -3117,11 +3129,11 @@ app.get('/api/rooms/:roomId/thread', threadRateLimit, function(req, res) {
 
 // POST /api/community  — host/cohost/owner/admin only
 app.post('/api/community', requireAuth, communityRateLimit, function(req, res) {
-  if (req.user.role !== 'host' && req.user.role !== 'cohost' && req.user.role !== 'owner' && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Only hosts can post announcements' });
-  }
   var roomId = String(req.body.roomId || '').trim().slice(0, 64);
   var body   = String(req.body.body || '').trim().slice(0, 500);
+  if (roomId && !_callerHostsRoom(req, roomId)) {
+    return res.status(403).json({ error: "Only this room's host can post announcements" });
+  }
   var authorName = String(req.body.authorName || req.user.id).slice(0, 80);
   if (!roomId || !body) return res.status(400).json({ error: 'roomId and body required' });
   var id = uuidv4();
@@ -3429,7 +3441,11 @@ app.get('/api/clips/download/:clipId', requireAuth, function(req, res) {
   if (!clipId || !/^[0-9a-f-]{36}$/.test(clipId)) {
     return res.status(400).json({ error: 'invalid clipId' });
   }
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'cohost' && req.user.role !== 'admin') {
+  // The person who rendered it, the room's host, or a site operator.
+  var _clipRow = null;
+  try { _clipRow = db.prepare('SELECT room_id, user_id FROM clip_renders WHERE clip_id = ?').get(clipId); } catch (_) {}
+  var _clipUid = req.user && (req.user.id || req.user.userId);
+  if (!_clipRow ? !requireAuth.isSiteOperator(req) : (_clipRow.user_id !== _clipUid && !_callerHostsRoom(req, _clipRow.room_id))) {
     return res.status(403).json({ error: 'forbidden' });
   }
   var filePath = '/opt/seewhy/clips/' + clipId + '.mp4';
@@ -3932,7 +3948,7 @@ app.patch('/api/rooms/:roomId/join-requests/:requestId', requireAuth, function(r
   var roomId = String(req.params.roomId || '').trim().slice(0, 128);
   var requestId = String(req.params.requestId || '').trim().slice(0, 64);
   if (!roomId || !requestId) return res.status(400).json({ error: 'roomId and requestId required' });
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+  if (!_callerHostsRoom(req, roomId)) return res.status(403).json({ error: 'forbidden' });
   var VALID = new Set(['admitted', 'denied']);
   var status = String(req.body.status || '');
   if (!VALID.has(status)) return res.status(400).json({ error: 'status must be admitted or denied' });
@@ -8159,6 +8175,9 @@ io.on('connection', function(socket) {
     }
 
     clipRenderJobs.set(userId, child);
+    try {
+      db.prepare('INSERT OR IGNORE INTO clip_renders (clip_id, room_id, user_id, created_at) VALUES (?, ?, ?, ?)').run(clipId, roomId, String(userId), Math.floor(Date.now() / 1000));
+    } catch (_crErr) { logger.warn('[clip-render] could not record owner: ' + _crErr.message); }
     logger.info('[clip-render] started clipId=' + clipId + ' markerId=' + marker.id + ' room=' + roomId);
 
     child.on('close', function(code) {
