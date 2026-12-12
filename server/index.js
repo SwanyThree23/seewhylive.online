@@ -4927,6 +4927,9 @@ io.use(async function(socket, next) {
   }
   try {
     var decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    if (decoded.tenantId && socket.data.tenantId && decoded.tenantId !== socket.data.tenantId) {
+      return next(new Error('token not valid for this dashboard'));
+    }
     socket.data.role   = decoded.role || 'viewer';
     socket.data.userId = decoded.userId || decoded.sub || ('user-' + uuidv4());
     socket.data.decoded = decoded;
@@ -4968,6 +4971,7 @@ io.on('connection', function(socket) {
     if (data.token && String(socket.data.userId).startsWith('anon') && process.env.JWT_SECRET) {
       try {
         var _upgradeDecoded = jwt.verify(data.token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+        if (_upgradeDecoded.tenantId && socket.data.tenantId && _upgradeDecoded.tenantId !== socket.data.tenantId) throw new Error('other workspace');
         socket.data.userId  = _upgradeDecoded.userId || _upgradeDecoded.sub || socket.data.userId;
         socket.data.role    = _upgradeDecoded.role || 'viewer';
         socket.data.decoded = _upgradeDecoded;
@@ -4988,17 +4992,13 @@ io.on('connection', function(socket) {
     // Elevated JWT roles are always honoured as-is.
     // For standard authenticated users we trust their claimed session role;
     // 'host' claims are verified by the ownership transaction below.
-    var _jwtRole     = socket.data.role || 'viewer';
-    var _claimedRole = String(data.role || '').toLowerCase();
-    var _elevatedJwt = ['owner', 'admin', 'host', 'guest', 'cohost'];
-    var role;
-    if (_elevatedJwt.indexOf(_jwtRole) >= 0) {
-      role = _jwtRole;
-    } else if (_jwtRole !== 'viewer' && (_claimedRole === 'host' || _claimedRole === 'guest' || _claimedRole === 'viewer')) {
-      role = _claimedRole;
-    } else {
-      role = _jwtRole;
-    }
+    // Room role: lib/roomRole.js. Account roles only carry room powers for site operators.
+    var _acctRole    = (socket.data.decoded && socket.data.decoded.role) || 'viewer';
+    var _operator    = _acctRole === 'admin' || (_acctRole === 'owner' && requireAuth.isSiteOperator({ user: { role: 'owner' }, tenantId: socket.data.tenantId }));
+    var role = require('./lib/roomRole').decide({
+      accountRole: _acctRole, operator: _operator, signedIn: !!socket.data.decoded, claimed: data.role,
+      userId: socket.data.userId, room: typeof roomId === 'string' ? rooms.get(roomId) : null,
+    });
 
     if (!roomId || typeof roomId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(roomId)) {
       if (ack) ack({ error: 'roomId required' });
@@ -5014,7 +5014,7 @@ io.on('connection', function(socket) {
 
     // Stage queue: while the stage is locked, claiming 'guest' is not enough —
     // the host must have approved you. Until then you wait as a viewer.
-    if (role === 'guest' && _elevatedJwt.indexOf(_jwtRole) < 0 && stageQueue.mustWait(rooms.get(roomId), guestId)) {
+    if (role === 'guest' && !_operator && _acctRole !== 'guest' && stageQueue.mustWait(rooms.get(roomId), guestId)) {
       role = 'viewer';
     }
 
@@ -5105,7 +5105,7 @@ io.on('connection', function(socket) {
     // claiming guest pays like a viewer.
     var _pwRoom = rooms.get(roomId);
     var _pwStaged = role === 'guest' && (
-      _elevatedJwt.indexOf(_jwtRole) >= 0 ||
+      _operator || _acctRole === 'guest' ||
       (_pwRoom && (stageQueue.isOnStage(_pwRoom, guestId) ||
         (_pwRoom.stageApproved && _pwRoom.stageApproved.has(guestId)) ||
         (_pwRoom.reconnecting && _pwRoom.reconnecting.has(guestId)))));
@@ -6205,7 +6205,6 @@ io.on('connection', function(socket) {
 
     var room = rooms.get(roomId);
     if (!room) return;
-
     var _promoteChanged = false;
     room.guests.forEach(function(g, sid) {
       if (g.guestId === guestId) {
@@ -6219,6 +6218,9 @@ io.on('connection', function(socket) {
       }
     });
     if (!_promoteChanged) return;
+    // Remember in-room co-hosts so a reconnect keeps the role (lib/roomRole.js).
+    if (!room.cohostIds) room.cohostIds = new Set();
+    if (newRole === 'cohost') room.cohostIds.add(guestId); else room.cohostIds.delete(guestId);
     // Notify other devices of this user via their personal room
     io.to('user:' + guestId).emit('user-sync', { event: 'role_changed', guestId: guestId, role: newRole });
 

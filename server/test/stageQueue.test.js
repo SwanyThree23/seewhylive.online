@@ -149,7 +149,7 @@ test('index.js routes the stage handlers through the stage queue', function() {
   assert.match(handler('stage-invite-accept'), /stageQueue\.promote\(/);
   assert.match(handler('stage-invite'), /stageQueue\.addInvite\(/);
   assert.match(handler('stage-remove'), /stageQueue\.demote\(/);
-  assert.match(src, /role === 'guest' && _elevatedJwt\.indexOf\(_jwtRole\) < 0 && stageQueue\.mustWait\(/);
+  assert.match(src, /role === 'guest' && !_operator && _acctRole !== 'guest' && stageQueue\.mustWait\(/);
   assert.match(src, /ackPayload\.myRole\s+= role/);
   assert.match(src, /viewerAck\.myRole\s+= role/);
 });
