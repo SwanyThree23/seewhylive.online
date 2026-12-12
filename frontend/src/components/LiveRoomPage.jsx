@@ -33,6 +33,7 @@ import { createProgramMixer } from '../programMixer.js';
 import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
 import CameraLookPanel from './CameraLookPanel.jsx';
 import MusicBedPanel from './MusicBedPanel.jsx';
+import SoundPadPanel from './SoundPadPanel.jsx';
 import useMusicBed from './useMusicBed.js';
 import { timeLeft as musicTimeLeft } from '../musicBed.js';
 import { createLookPipeline, lookFilter, drawOverlays, isNeutral, loadLook, saveLook } from '../cameraLook.js';
@@ -7267,42 +7268,12 @@ export default function LiveRoomPage({
             </div>
           )}
           {(role === 'host' || role === 'cohost') && (
-            <div style={{ position: 'relative' }}>
-              <IconBtn
-                icon="🔊"
-                label="Sounds"
-                active={showSoundboard}
-                activeColor={TEAL}
-                onPress={function() { setShowSoundboard(function(v) { return !v; }); }}
-              />
-              {showSoundboard && (
-                <div style={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 6, background: SURF, border: '1px solid ' + BORDER, borderRadius: 10, padding: '10px 12px', zIndex: 20, width: 178, boxShadow: '0 4px 16px rgba(0,0,0,.7)', animation: 'fadeSlideIn .15s ease' }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5, marginBottom: 8, textAlign: 'center' }}>SOUNDBOARD</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {[
-                      { name: 'applause',  label: '👏 Applause'  },
-                      { name: 'drumroll',  label: '🥁 Drum Roll' },
-                      { name: 'airhorn',   label: '📯 Air Horn'  },
-                      { name: 'chaching',  label: '💰 Cha-Ching' },
-                      { name: 'fanfare',   label: '🎺 Fanfare'   },
-                      { name: 'boom',      label: '💥 Boom'      },
-                    ].map(function(s) {
-                      return (
-                        <button key={s.name}
-                          onClick={function() { if (socket) socket.emit('soundboard', { sound: s.name, roomId: roomId }); }}
-                          style={{ flex: '1 1 44%', background: DIM, border: '1px solid ' + BORDER, borderRadius: 7, padding: '6px 4px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 12, color: TEXT, cursor: 'pointer', textAlign: 'center', letterSpacing: .3 }}>
-                          {s.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button onClick={function() { setShowSoundboard(false); }}
-                    style={{ width: '100%', background: 'none', border: 'none', padding: '4px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, cursor: 'pointer', marginTop: 6 }}>
-                    close
-                  </button>
-                </div>
-              )}
-            </div>
+            <IconBtn
+              icon="🔊"
+              label="Sounds"
+              active={showSoundboard}
+              onPress={function() { setShowSoundboard(true); }}
+            />
           )}
           {(role === 'host' || role === 'cohost') && (
             <div style={{ position: 'relative' }}>
@@ -8695,6 +8666,7 @@ export default function LiveRoomPage({
       })()}
 
       {/* ════════════════ SHARE SHEET ════════════════ */}
+      {showSoundboard && <SoundPadPanel music={music} notify={function(msg, kind) { if (addToastRef.current) addToastRef.current(msg, kind); }} onClose={function() { setShowSoundboard(false); }} />}
       {showMusic && <MusicBedPanel music={music} onClose={function() { setShowMusic(false); }} />}
       {showLook && (
         <CameraLookPanel controls={cameraLook} onChange={setCameraLook} track={isCamOff ? null : cameraTrackRef.current} onClose={function() { setShowLook(false); }} />
