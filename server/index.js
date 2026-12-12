@@ -918,6 +918,9 @@ var overlays            = new Map();  // roomId → overlay config object | unde
 var subOnlyRooms        = new Set();  // roomIds where subscriber-only mode is active
 var roomAudioOnly       = new Map();  // roomId → true when audio-only mode is active
 var roomPrivateMap      = new Map();  // roomId → true when room is private
+// Private ("locked") rooms: new people need the room's invite key; anyone who
+// was already in the room keeps their way back in. lib/roomInvite.js.
+var roomInvite          = require('./lib/roomInvite').create();
 var liveSyncState       = new Map();  // roomId → { enabled, delayMs } when host has toggled livesync
 var roomPaywallMap      = new Map();  // roomId → { amountCents } when paywall is active
 var pkBattleState       = new Map();  // roomId → { challenger, defender, duration, startTs, challengerVotes, defenderVotes }
@@ -5239,6 +5242,15 @@ io.on('connection', function(socket) {
       }
     }
 
+    // Locked room: the host, co-hosts, site operators, invited co-stream guests,
+    // people already admitted, or holders of the invite key.
+    if (roomPrivateMap.has(roomId) && role !== 'host' && role !== 'cohost' && !_operator && _acctRole !== 'guest' &&
+        !roomInvite.mayEnter(roomId, guestId, data.invite)) {
+      if (ack) ack({ error: 'This room is invite-only. Ask the host for an invite link.', private: true });
+      return;
+    }
+    roomInvite.admit(roomId, guestId);
+
     socket.join(roomId);
     if (socket.data.roomId !== roomId || !socket.data.joinedRoomAt) socket.data.joinedRoomAt = Date.now();
     socket.data.roomId   = roomId;
@@ -7849,13 +7861,33 @@ io.on('connection', function(socket) {
     io.to(roomId).emit('room-audio-only', { enabled: _aoEnabled, ts: Math.floor(Date.now() / 1000) });
   });
 
-  socket.on('room-private', function(data) {
+  socket.on('room-private', function(data, ack) {
     var roomId = socket.data.roomId;
     if (!roomId) return;
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return;
     if (data.enabled) roomPrivateMap.set(roomId, true); else roomPrivateMap.delete(roomId);
     if (data.enabled && rooms.has(roomId)) rooms.get(roomId).everPrivate = true;
+    // Locking: everyone in the room now stays admitted; a fresh invite key is
+    // for new people. Only the host and co-hosts are told the key.
+    var _inviteKey = null;
+    if (data.enabled) {
+      var _lockRoom = rooms.get(roomId);
+      if (_lockRoom && _lockRoom.userSockets) _lockRoom.userSockets.forEach(function(_s, uid) { roomInvite.admit(roomId, uid); });
+      _inviteKey = roomInvite.lock(roomId);
+    } else {
+      roomInvite.unlock(roomId);
+    }
     io.to(roomId).emit('room-private', { enabled: Boolean(data.enabled), ts: Math.floor(Date.now() / 1000) });
+    if (_inviteKey) socket.emit('room-invite', { roomId: roomId, key: _inviteKey });
+    if (typeof ack === 'function') ack({ ok: true, inviteKey: _inviteKey });
+  });
+
+  // Host/co-host: the current invite key of their locked room.
+  socket.on('room-invite-get', function(data, ack) {
+    if (typeof ack !== 'function') return;
+    var roomId = socket.data.roomId;
+    if (!roomId || (socket.data.role !== 'host' && socket.data.role !== 'cohost')) return ack({ error: 'forbidden' });
+    ack({ ok: true, inviteKey: roomPrivateMap.has(roomId) ? roomInvite.key(roomId) : null });
   });
 
   socket.on('room-paywall', function(data) {
@@ -9679,6 +9711,7 @@ io.on('connection', function(socket) {
     subOnlyRooms.delete(roomId);
     roomAudioOnly.delete(roomId);
     roomPrivateMap.delete(roomId);
+    roomInvite.forget(roomId);
     roomPaywallMap.delete(roomId);
     pkBattleState.delete(roomId);
     screenShareState.delete(roomId);
