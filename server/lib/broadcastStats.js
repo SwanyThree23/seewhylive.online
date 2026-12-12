@@ -13,7 +13,7 @@
 //   chat(roomId, userKey) / reaction(roomId) / follow(roomId, userKey)
 //   tick(healthFor)                                   once a minute
 //   end(roomId)                                       end or room closed
-// Reads: list(hostId, opts), detail(id).
+// Reads: list(hostId, opts), detail(id), summary, liveFor, teamTotals(hostIds, since), liveHosts(hostIds).
 
 var crypto = require('crypto');
 
@@ -120,6 +120,7 @@ function create(opts) {
     var t = now();
     var b = {
       id: 'b_' + crypto.randomBytes(8).toString('hex'), roomId: roomId, hostId: String(info.hostId || ''), startedAt: t,
+      title: info.title ? String(info.title).slice(0, 140) : null,
       peak: 0, peakAt: null, unique: new Set(), watchSeconds: 0, visits: 0, visitRows: [], chat: 0, chatters: new Set(),
       reactions: 0, follows: new Set(), minute: 0, min: { joins: 0, leaves: 0, chat: 0, reactions: 0 }, kbpsSum: 0, kbpsN: 0, healthy: 0, scored: 0,
     };
@@ -275,6 +276,42 @@ function create(opts) {
     };
   }
 
+  // A workspace's creators at a glance: per-host totals over a window, in one query.
+  function teamTotals(hostIds, since) {
+    var ids = (hostIds || []).map(String).filter(Boolean).slice(0, 500);
+    var out = {};
+    ids.forEach(function (id) { out[id] = { broadcasts: 0, watchHours: 0, viewers: 0, avgPeak: 0, bestPeak: 0, lastLiveAt: null }; });
+    if (!ids.length) return out;
+    var rows = db.prepare('SELECT host_id, COUNT(*) AS n, SUM(watch_seconds) AS ws, SUM(unique_viewers) AS uv, SUM(peak_viewers) AS ps,' +
+      ' MAX(peak_viewers) AS bp, MAX(started_at) AS last FROM broadcasts WHERE started_at >= ? AND host_id IN (' +
+      ids.map(function () { return '?'; }).join(',') + ') GROUP BY host_id').all([since || 0].concat(ids));
+    rows.forEach(function (r) {
+      out[r.host_id] = {
+        broadcasts: r.n, watchHours: Math.round((r.ws || 0) / 360) / 10, viewers: r.uv || 0,
+        avgPeak: r.n ? Math.round((r.ps || 0) / r.n) : 0, bestPeak: r.bp || 0, lastLiveAt: r.last || null,
+      };
+    });
+    return out;
+  }
+
+  // Who among these hosts is live right now, with the counts a team wall shows.
+  function liveHosts(hostIds) {
+    var want = new Set((hostIds || []).map(String));
+    var out = {}, t = now();
+    live.forEach(function (b) {
+      if (!want.has(b.hostId)) return;
+      if (out[b.hostId] && out[b.hostId].startedAt > b.startedAt) return;
+      var r = present.get(b.roomId);
+      var samples = db.prepare('SELECT minute, viewers FROM broadcast_samples WHERE broadcast_id = ? ORDER BY minute DESC LIMIT 30').all(b.id).reverse();
+      out[b.hostId] = {
+        title: b.title || null, startedAt: b.startedAt, durationSec: Math.round((t - b.startedAt) / 1000),
+        watchingNow: r ? r.byUser.size : 0, peakViewers: b.peak, uniqueViewers: b.unique.size,
+        chatMessages: b.chat, samples: samples.map(function (x) { return x.viewers || 0; }),
+      };
+    });
+    return out;
+  }
+
   function countBy(rows, k, top) {
     var m = new Map();
     rows.forEach(function (r) { var v = r[k] || 'unknown'; m.set(v, (m.get(v) || 0) + 1); });
@@ -284,7 +321,7 @@ function create(opts) {
     return all.slice(0, top - 1).concat([{ name: 'other', visits: rest }]);
   }
 
-  return { join: join, leave: leave, start: start, chat: chat, reaction: reaction, follow: follow, tick: tick, end: end, drop: drop, isLive: isLive, list: list, detail: detail, summary: summary, liveFor: liveFor };
+  return { join: join, leave: leave, start: start, chat: chat, reaction: reaction, follow: follow, tick: tick, end: end, drop: drop, isLive: isLive, list: list, detail: detail, summary: summary, liveFor: liveFor, teamTotals: teamTotals, liveHosts: liveHosts };
 }
 
 // Health from mediasoup producer stats: summed bitrate across layers, worst score.
