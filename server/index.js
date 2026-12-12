@@ -25,6 +25,7 @@ const tenantRoutes = require('./routes/tenants');
 const agencyRoutes = require('./routes/agency');
 const sponsorKitRoutes = require('./routes/sponsorKit');
 const newsletterRoutes = require('./routes/newsletters');
+const rtmpDestinationsRoutes = require('./routes/rtmpDestinations');
 
 /**
  * index.js - SeeWhy LIVE v33.0 main server entry point
@@ -779,6 +780,7 @@ app.use('/api/tenant', tenantRoutes);
 app.use('/api/agency', agencyRoutes);
 app.use('/api/sponsor-kit', sponsorKitRoutes);
 app.use('/api/newsletters', newsletterRoutes);
+app.use('/api/rtmp/destinations', rtmpDestinationsRoutes);
 app.use('/api', loginRoutes);
 app.use('/', publicPreviewRoutes);
 
@@ -2561,6 +2563,24 @@ app.get('/api/profile/:userId', function(req, res) {
     });
   } catch (e) {
     logger.error('[profile/:userId GET] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// GET /api/stream-goals — returns the caller's active room goal (from in-memory map)
+app.get('/api/stream-goals', requireAuth, async function(req, res) {
+  try {
+    var userId = req.user && req.user.id;
+    if (!userId) return res.status(401).json({ error: 'Not authenticated' });
+    var liveRow = await db.query(
+      'SELECT room_id FROM streams WHERE creator_id = $1 AND is_live = true ORDER BY started_at DESC LIMIT 1',
+      [userId]
+    );
+    var roomId = liveRow.rows.length ? liveRow.rows[0].room_id : null;
+    var goal = (roomId && streamGoals.get(roomId)) || null;
+    return res.json(goal ? [Object.assign({ roomId: roomId }, goal)] : []);
+  } catch (e) {
+    logger.error('[stream-goals GET] ' + e.message);
     return res.status(500).json({ error: 'Server error' });
   }
 });
