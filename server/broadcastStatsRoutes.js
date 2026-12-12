@@ -3,7 +3,8 @@
 //   GET /mine?days=30&limit=50   list (newest first)
 //   GET /:id                     one broadcast: totals, per-minute samples,
 //                                still-watching curve, watch time, sources, devices
-// Only the broadcast's host (or an admin) can read it. On plans with basic
+// Only the broadcast's host, or the owner/admin of the workspace the host
+// belongs to (checked in the database), can read it. On plans with basic
 // analytics the history goes back BASIC_DAYS, when plan limits are switched on.
 var express = require('express');
 var requireAuth = require('./middleware/auth');
@@ -18,9 +19,21 @@ function historyDays(billing, userId) {
   return e.enforced && e.features && e.features.analytics === 'basic' ? BASIC_DAYS : MAX_DAYS;
 }
 
-function isAdmin(user) { return user && (user.role === 'admin' || user.role === 'owner'); }
+// A workspace manager may read broadcasts of creators in that workspace only.
+function makeCanManage(given) {
+  var pg = null, access = null;
+  return async function (req, hostId) {
+    var u = req.user || {};
+    if (u.role !== 'admin' && u.role !== 'owner') return false;
+    if (!pg) { pg = given || require('./db'); access = require('./lib/workspaceAccess').create({ db: pg }); }
+    if (!(await access.isManager(req.tenantId, u.userId))) return false;
+    var r = await pg.query('SELECT 1 FROM users WHERE id::text = $1 AND tenant_id::text = $2 AND deleted_at IS NULL', [String(hostId), String(req.tenantId)]);
+    return !!(r && r.rows && r.rows.length);
+  };
+}
 
-module.exports = function (stats, getBilling) {
+module.exports = function (stats, getBilling, pg) {
+  var canManage = makeCanManage(pg);
   var router = express.Router();
   router.use(requireAuth);
   router.use(function (req, res, next) {
@@ -36,10 +49,15 @@ module.exports = function (stats, getBilling) {
     res.json({ days: days, historyDays: allowed, broadcasts: stats.list(req.user.userId, { since: since, limit: req.query.limit }) });
   });
 
-  router.get('/:id', function (req, res) {
+  router.get('/:id', async function (req, res) {
     if (!ID_RE.test(req.params.id)) return res.status(404).json({ error: 'not found' });
     var d = stats.detail(req.params.id);
-    if (!d || (String(d.hostId) !== String(req.user.userId) && !isAdmin(req.user))) return res.status(404).json({ error: 'not found' });
+    if (!d) return res.status(404).json({ error: 'not found' });
+    if (String(d.hostId) !== String(req.user.userId)) {
+      var ok = false;
+      try { ok = await canManage(req, d.hostId); } catch (_) { ok = false; }
+      if (!ok) return res.status(404).json({ error: 'not found' });
+    }
     var allowed = historyDays(getBilling && getBilling(), d.hostId);
     if (d.startedAt < Date.now() - allowed * 86400000) return res.status(402).json({ error: 'upgrade to see older broadcasts', historyDays: allowed });
     delete d.hostId;

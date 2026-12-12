@@ -7,6 +7,8 @@ var { requireAuth } = require('../middleware/auth');
 var { getStripe } = require('../stripe');
 var logger = require('../lib/logger');
 var tenantBilling = require('../tenantBilling');
+// Changing the workspace or its billing needs its owner or an admin, checked in the database.
+var requireManager = require('../lib/workspaceAccess').create({ db: db }).requireManager;
 
 var ALLOWED_THEME_KEYS = new Set([
   'primary_color', 'secondary_color', 'background_color', 'text_color',
@@ -54,7 +56,7 @@ router.get('/me', requireAuth, async function(req, res) {
       theme_config: t.theme_config || {},
       feature_flags: t.feature_flags || tenantBilling.PLAN_FEATURES[t.plan_tier] || {},
       active: t.active,
-      owner_email: t.owner_email,
+      owner_email: (req.user.role === 'owner' || req.user.role === 'admin') ? t.owner_email : undefined,
       has_stripe: !!t.stripe_customer_id,
     });
   } catch (err) {
@@ -64,10 +66,7 @@ router.get('/me', requireAuth, async function(req, res) {
 });
 
 // PATCH /api/tenant/me — update name and theme_config
-router.patch('/me', requireAuth, async function(req, res) {
-  if (req.user.role !== 'owner' && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'owner or admin required' });
-  }
+router.patch('/me', requireAuth, requireManager, async function(req, res) {
   try {
     var tenantId = req.tenantId;
     if (!tenantId) return res.status(404).json({ error: 'tenant not found' });
@@ -112,10 +111,7 @@ router.patch('/me', requireAuth, async function(req, res) {
 });
 
 // POST /api/tenant/billing-portal — open Stripe customer portal
-router.post('/billing-portal', requireAuth, async function(req, res) {
-  if (req.user.role !== 'owner' && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'owner or admin required' });
-  }
+router.post('/billing-portal', requireAuth, requireManager, async function(req, res) {
   try {
     var url = await tenantBilling.createTenantBillingPortalSession(req.tenantId);
     res.json({ url: url });
@@ -137,10 +133,7 @@ router.get('/subdomain-check', async function(req, res) {
 });
 
 // GET /api/tenant/billing-history — list recent Stripe invoices for the tenant
-router.get('/billing-history', requireAuth, async function(req, res) {
-  if (req.user.role !== 'owner' && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'owner or admin required' });
-  }
+router.get('/billing-history', requireAuth, requireManager, async function(req, res) {
   try {
     var stripe = getStripe();
     var result = await db.query(
