@@ -14,7 +14,9 @@ var affiliatesLib = require('../lib/affiliates');
 function register(app, d) {
   var router = express.Router();
   var auth = d.requireAuth;
-  var admin = d.requireAuth.requireRole(['admin', 'owner']);
+  // Site-wide money and marketing controls: platform admins or the main workspace's owner,
+  // never the owner of a customer's workspace.
+  var admin = d.requireAuth.requireSiteOperator;
   var billing = d.billing, mk = d.marketing, aff = d.affiliates, log = d.logger || console;
   var origin = function () { return (process.env.FRONTEND_ORIGIN || d.origin || 'https://seewhylive.online').split(',')[0].trim(); };
   var stripeReady = function () { return !!process.env.STRIPE_SECRET_KEY && !!d.stripeModule; };

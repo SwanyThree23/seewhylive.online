@@ -30,3 +30,25 @@ test('site-wide write routes use it', () => {
     assert.match(body, /if \(!requireAuth\.isSiteOperator\(req\)\) return res\.status\(403\)/, route);
   }
 });
+
+test('requireSiteOperator middleware', () => {
+  const run = (user, tenantId) => {
+    let out = null;
+    const res = { status(c) { out = c; return this; }, json() { return this; } };
+    auth.requireSiteOperator({ user, tenantId }, res, () => { out = 'next'; });
+    return out;
+  };
+  assert.strictEqual(run({ id: 'a', role: 'admin' }, 'x'), 'next');
+  assert.strictEqual(run({ id: 'o', role: 'owner' }, MAIN), 'next');
+  assert.strictEqual(run({ id: 'o', role: 'owner' }, 'customer-workspace'), 403);
+  assert.strictEqual(run(null, MAIN), 401);
+});
+
+test('promos, ads, payouts and safety reports are behind it', () => {
+  const growth = fs.readFileSync(path.join(__dirname, '..', 'routes', 'growth.js'), 'utf8');
+  assert.match(growth, /var admin = d\.requireAuth\.requireSiteOperator;/);
+  assert.doesNotMatch(growth, /requireRole\(\[[^\]]*'owner'/);
+  const idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  assert.match(idx, /var _safetyAdmin = requireAuth\.requireSiteOperator;/);
+  assert.doesNotMatch(idx, /requireRole\(\[[^\]]*'owner'/);
+});

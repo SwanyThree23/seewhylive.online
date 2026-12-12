@@ -106,6 +106,13 @@ function isSiteOperator(req) {
 
 module.exports = requireAuth;
 module.exports.isSiteOperator = isSiteOperator;
+// Middleware form, for routes that run the whole site (promos, ads, payouts,
+// safety reports). Use after requireAuth.
+module.exports.requireSiteOperator = function requireSiteOperator(req, res, next) {
+  if (!req.user) return res.status(401).json({ error: 'unauthorized' });
+  if (!isSiteOperator(req)) return res.status(403).json({ error: 'site operators only' });
+  next();
+};
 module.exports.requireAuth      = requireAuth; // routes/*.js import it as { requireAuth }
 module.exports.requireRole      = requireRole;
 module.exports.requireOwnerOrSelf = requireOwnerOrSelf;
