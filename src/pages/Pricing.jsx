@@ -226,6 +226,8 @@ function WatchHoursCalculator() {
   );
 }
 
+var SHIMMER_CSS = '@keyframes sw-shimmer { 0%{background-position:200% center} 100%{background-position:-200% center} }';
+
 function PlanCard(props) {
   var plan = props.plan;
   var annual = props.annual;
@@ -235,9 +237,12 @@ function PlanCard(props) {
   var [subInput, setSubInput] = useState('');
   var [emailInput, setEmailInput] = useState('');
   var [step, setStep] = useState('cta');
+  var [priceHover, setPriceHover] = useState(false);
 
   var isCurrent = currentPlan && currentPlan === plan.id;
   var annualPrice = Math.floor(plan.price * 10);
+  var monthlyCost = plan.price * 12;
+  var annualSaving = monthlyCost - annualPrice;
   var displayPrice = annual ? annualPrice : plan.price;
   var suffix = annual ? '/yr' : '/mo';
 
@@ -288,9 +293,18 @@ function PlanCard(props) {
       position: 'relative',
       overflow: 'hidden',
     }}>
-      {/* Current plan ribbon */}
+      <style>{SHIMMER_CSS}</style>
+      {/* Current plan ribbon with shimmer */}
       {isCurrent ? (
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, background: GREEN, padding: '4px 0', textAlign: 'center', fontSize: 10, fontWeight: 900, color: BG, letterSpacing: '0.12em', textTransform: 'uppercase', ...T }}>
+        <div style={{
+          position: 'absolute', top: 0, left: 0, right: 0,
+          padding: '4px 0', textAlign: 'center',
+          fontSize: 10, fontWeight: 900, color: BG,
+          letterSpacing: '0.12em', textTransform: 'uppercase', ...T,
+          background: 'linear-gradient(90deg,' + GREEN + ' 0%,#a8e6b8 40%,' + GREEN + ' 60%,' + GREEN + ' 100%)',
+          backgroundSize: '200% auto',
+          animation: 'sw-shimmer 2.4s linear infinite',
+        }}>
           Your Current Plan
         </div>
       ) : plan.popular ? (
@@ -302,9 +316,31 @@ function PlanCard(props) {
       <div style={{ padding: (isCurrent || plan.popular) ? '32px 24px 20px' : '24px 24px 20px' }}>
         <p style={{ margin: 0, fontSize: 11, fontWeight: 900, letterSpacing: '0.14em', textTransform: 'uppercase', color: plan.color, ...T }}>{plan.name}</p>
         <p style={{ margin: '4px 0 0', fontSize: 12, color: MUTED, ...T }}>{plan.tagline}</p>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, margin: '14px 0 0' }}>
+        {/* Price with compare-cycles hover card */}
+        <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'baseline', gap: 4, margin: '14px 0 0', cursor: 'default' }}
+          onMouseEnter={function() { setPriceHover(true); }}
+          onMouseLeave={function() { setPriceHover(false); }}>
           <span style={{ fontSize: 42, fontWeight: 900, color: CREAM, lineHeight: 1, ...MONO }}>${displayPrice}</span>
           <span style={{ fontSize: 13, color: MUTED, ...T }}>{suffix}</span>
+          {priceHover && (
+            <div style={{
+              position: 'absolute', top: '100%', left: 0, zIndex: 50, marginTop: 8,
+              background: '#16192e', border: '1px solid ' + BORDER, borderRadius: 12,
+              padding: '12px 16px', minWidth: 200, boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+            }}>
+              <p style={{ margin: '0 0 8px', fontSize: 10, fontWeight: 900, letterSpacing: '0.12em', textTransform: 'uppercase', color: MUTED, ...T }}>Compare Cycles</p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                <span style={{ fontSize: 11, color: MUTED, ...T }}>Monthly</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: CREAM, ...MONO }}>${plan.price}/mo · ${monthlyCost}/yr</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                <span style={{ fontSize: 11, color: MUTED, ...T }}>Annual</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: GOLD, ...MONO }}>${annualPrice}/yr · save ${annualSaving}</span>
+              </div>
+              <div style={{ height: 1, background: BORDER, marginBottom: 8 }} />
+              <p style={{ margin: 0, fontSize: 10, color: GREEN, fontWeight: 700, ...T }}>Annual saves you ${annualSaving} per year — 2 months free.</p>
+            </div>
+          )}
         </div>
         {annual && (
           <p style={{ margin: '4px 0 0', fontSize: 10, color: MUTED, ...T }}>
