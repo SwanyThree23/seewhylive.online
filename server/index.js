@@ -730,6 +730,7 @@ app.use('/api/guests', guestRoutes);
 app.use('/api/guest-auth', require('./routes/guestAuth'));
 app.use('/api/rtmp', require('./rtmpFanoutRoutes'));
 app.use('/api/live-destinations', require('./liveRelayRoutes'));
+app.use('/api/ai-backgrounds', require('./aiBackgroundRoutes'));
 app.use('/api/invites', inviteRoutes);
 app.use('/api/rooms', panelRoomRoutes);
 app.use('/api/panel-tips', require('./routes/panelTips'));

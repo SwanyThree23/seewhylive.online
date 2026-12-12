@@ -200,9 +200,11 @@ var createProgramMixer = function(opts) {
       if (!bgCache || bgCache.id !== bg.id) {
         var off = document.createElement('canvas');
         off.width = W; off.height = H;
-        paintBackground(off.getContext('2d'), bg, W, H);
-        bgCache = { id: bg.id, canvas: off };
+        // An image background may still be loading: retry next frame.
+        bgCache = paintBackground(off.getContext('2d'), bg, W, H) ? { id: bg.id, canvas: off } : null;
       }
+    }
+    if (bgCache && bg && bgCache.id === bg.id) {
       ctx.drawImage(bgCache.canvas, 0, 0);
     } else {
       ctx.fillStyle = BG;

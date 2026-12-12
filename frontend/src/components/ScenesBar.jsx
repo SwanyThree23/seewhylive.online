@@ -94,6 +94,7 @@ export function SceneEditor(props) {
           onChange={function (e) { var v = e.target.value; set({ bg: v === 'keep' ? undefined : (v === 'none' ? null : v) }); }} style={field}>
           <option value="keep">Keep the current background</option>
           <option value="none">No background</option>
+          {s.bg && /^ai-/.test(s.bg) && <option value={s.bg}>AI background (this scene's)</option>}
           {PALETTES.map(function (p) {
             return (
               <optgroup key={p.id} label={p.name}>

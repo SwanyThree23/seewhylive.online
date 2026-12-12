@@ -51,7 +51,16 @@ export var BACKGROUNDS = (function () {
 
 var BY_ID = {};
 BACKGROUNDS.forEach(function (b) { BY_ID[b.id] = b; });
-export function bgById(id) { return (id && BY_ID[id]) || null; }
+export var AI_RE = /^ai-[a-f0-9]{16}$/;
+// AI backgrounds are images the server made for a host (aiBackgroundRoutes).
+export function aiBackground(id, prompt) {
+  return { id: id, name: prompt ? String(prompt).slice(0, 40) : 'AI background', style: 'image', url: '/api/ai-backgrounds/' + id + '.png', colors: ['#111111', '#1c1c1c', '#333333'], light: false, ai: true };
+}
+export function bgById(id) {
+  if (!id) return null;
+  if (BY_ID[id]) return BY_ID[id];
+  return AI_RE.test(id) ? aiBackground(id) : null;
+}
 export var ID_RE = /^[a-z]+-[a-z]+$/;
 
 export function inCategory(b, cat) {
@@ -78,6 +87,7 @@ function hexA(hex, a) {
 // pattern to a plain gradient clears the old size/position.
 export function styleFor(b) {
   if (!b) return { backgroundImage: 'none', backgroundSize: 'auto', backgroundColor: '' };
+  if (b.style === 'image') return { backgroundColor: '#111', backgroundImage: 'url("' + b.url + '")', backgroundSize: 'cover', backgroundPosition: 'center' };
   var c = b.colors;
   var base = 'linear-gradient(160deg,' + c[0] + ' 0%,' + c[1] + ' 100%)';
   if (b.style === 'soft') return { backgroundColor: c[0], backgroundImage: 'linear-gradient(135deg,' + c[0] + ' 0%,' + c[1] + ' 60%,' + hexA(c[2], 0.55) + ' 100%)', backgroundSize: 'cover' };
@@ -93,8 +103,26 @@ export function styleFor(b) {
 }
 
 // The same background on a canvas (program feed). W×H in pixels.
+var images = {};
+function imageFor(url) {
+  if (typeof Image === 'undefined') return null;
+  var im = images[url];
+  if (!im) { im = images[url] = new Image(); im.decoding = 'async'; im.src = url; }
+  return im.complete && im.naturalWidth ? im : null;
+}
+
+// Returns false when there's nothing to paint yet (an image still loading):
+// the caller fills a plain colour and tries again next frame.
 export function paint(ctx, b, W, H) {
   if (!b) return false;
+  if (b.style === 'image') {
+    var im = imageFor(b.url);
+    if (!im) return false;
+    var s = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+    var w = im.naturalWidth * s, h = im.naturalHeight * s;
+    ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+    return true;
+  }
   var c = b.colors;
   var g;
   var fillBase = function () {

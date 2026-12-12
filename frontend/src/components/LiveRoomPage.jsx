@@ -8719,6 +8719,7 @@ export default function LiveRoomPage({
       {showBgPicker && (
         <BackgroundsPanel
           current={stageBgId}
+          canMakeAi={role === 'host'}
           onPick={function(id) {
             roomSync.patch('stageBg', id).then(function(res) {
               if (!res.ok && addToastRef.current) addToastRef.current(res.error === 'rate' ? 'One moment: tap it again' : "Couldn't change the background", 'error');
