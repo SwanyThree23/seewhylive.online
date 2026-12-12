@@ -9,22 +9,77 @@ var DAY = 86400000;
 // rooms times are seconds in some rows, ms in others.
 function toMs(v) { var n = Number(v); if (!n || n < 0) return null; return n < 1e12 ? n * 1000 : n; }
 
-// -> { since, totals, byType, streams, daily }
+var MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
+var SPARK_BUCKETS = 12;
+
+// tzMin: the browser's getTimezoneOffset() (minutes, positive west of UTC),
+// so "December" and "Dec 11" mean the creator's own calendar.
+function clampTz(v) { var n = parseInt(v, 10); return isFinite(n) && Math.abs(n) <= 840 ? n : 0; }
+
+// Start/end (ms) of a calendar month in the creator's time zone.
+function monthWindow(month, tzMin) {
+  var m = MONTH_RE.exec(String(month || ''));
+  if (!m) return null;
+  var off = clampTz(tzMin) * 60000;
+  var y = +m[1], mo = +m[2];
+  return { since: Date.UTC(y, mo - 1, 1) + off, until: Date.UTC(y, mo, 1) + off };
+}
+
+function monthKey(ms, tzMin) {
+  var d = new Date(ms - clampTz(tzMin) * 60000);
+  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+}
+
+// Months the switcher offers: the current one back to the first month with
+// money, newest first, at most 24.
+function monthsAvailable(db, creatorId, now, tzMin) {
+  var first = db.prepare("SELECT MIN(created_at) AS t FROM creator_earnings WHERE creator_id = ? AND payment_type != 'payout'").get(creatorId);
+  var out = [];
+  var cur = monthKey(now, tzMin);
+  var stop = first && first.t ? monthKey(first.t, tzMin) : cur;
+  var y = +cur.slice(0, 4), mo = +cur.slice(5);
+  for (var i = 0; i < 24; i++) {
+    var k = y + '-' + String(mo).padStart(2, '0');
+    out.push(k);
+    if (k <= stop) break;
+    mo -= 1; if (mo === 0) { mo = 12; y -= 1; }
+  }
+  return out;
+}
+
+// Per-stream sparkline: creator cents in SPARK_BUCKETS equal slices of the
+// stream's own timeline (start → end, or first → last payment).
+function sparkFor(rows, from, to) {
+  var b = new Array(SPARK_BUCKETS).fill(0);
+  var span = Math.max(0, to - from);
+  rows.forEach(function(r) {
+    var i = span ? Math.floor(((r.at - from) / span) * SPARK_BUCKETS) : SPARK_BUCKETS - 1;
+    b[Math.min(SPARK_BUCKETS - 1, Math.max(0, i))] += r.c;
+  });
+  return b;
+}
+
+// opts: { now, days } (rolling window) or { now, month: 'YYYY-MM', tz }.
+// -> { days, month, since, until, totals, byType, streams, daily, months, previous }
 function earnings(db, creatorId, opts) {
   opts = opts || {};
   var now = opts.now || Date.now();
+  var tzMin = clampTz(opts.tz);
+  var mw = monthWindow(opts.month, tzMin);
   var days = Math.min(365, Math.max(1, parseInt(opts.days, 10) || 30));
-  var since = now - days * DAY;
+  var since = mw ? mw.since : now - days * DAY;
+  var until = mw ? mw.until : now + 1;
+  if (mw) days = Math.round((mw.until - mw.since) / DAY);
 
   var t = db.prepare(
     "SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents),0) AS gross, COALESCE(SUM(creator_cents),0) AS creator, COALESCE(SUM(platform_cents),0) AS platform " +
-    "FROM creator_earnings WHERE creator_id = ? AND payment_type != 'payout' AND created_at >= ?").get(creatorId, since);
+    "FROM creator_earnings WHERE creator_id = ? AND payment_type != 'payout' AND created_at >= ? AND created_at < ?").get(creatorId, since, until);
 
   var byType = {};
   TYPES.forEach(function(k) { byType[k] = 0; });
   db.prepare(
     "SELECT payment_type AS k, COALESCE(SUM(creator_cents),0) AS c FROM creator_earnings " +
-    "WHERE creator_id = ? AND payment_type != 'payout' AND created_at >= ? GROUP BY payment_type").all(creatorId, since)
+    "WHERE creator_id = ? AND payment_type != 'payout' AND created_at >= ? AND created_at < ? GROUP BY payment_type").all(creatorId, since, until)
     .forEach(function(r) { if (byType.hasOwnProperty(r.k)) byType[r.k] = r.c; });
 
   // Per stream: newest first. Money not tied to a stream (most subscriptions)
@@ -36,8 +91,8 @@ function earnings(db, creatorId, opts) {
     "SUM(CASE WHEN payment_type='gift' THEN creator_cents ELSE 0 END) AS gifts, " +
     "SUM(CASE WHEN payment_type='paywall' THEN creator_cents ELSE 0 END) AS paywall, " +
     "SUM(CASE WHEN payment_type='subscription' THEN creator_cents ELSE 0 END) AS subs " +
-    "FROM creator_earnings WHERE creator_id = ? AND payment_type != 'payout' AND created_at >= ? " +
-    "GROUP BY stream_id ORDER BY last_at DESC LIMIT 50").all(creatorId, since)
+    "FROM creator_earnings WHERE creator_id = ? AND payment_type != 'payout' AND created_at >= ? AND created_at < ? " +
+    "GROUP BY stream_id ORDER BY last_at DESC LIMIT 50").all(creatorId, since, until)
     .map(function(r) {
       return {
         streamId: r.stream_id || null, count: r.n, grossCents: r.gross, creatorCents: r.creator, platformCents: r.platform,
@@ -55,20 +110,46 @@ function earnings(db, creatorId, opts) {
     if (r) { s.startedAt = toMs(r.created_at); s.endedAt = toMs(r.ended_at); }
   });
 
-  // Daily creator cents, oldest first, one entry per day (zeros included).
-  var start = Math.floor(since / DAY) * DAY;
+  // Sparklines: every payment of the listed streams in the window, bucketed.
+  var perStream = {};
+  db.prepare(
+    "SELECT stream_id AS s, created_at AS at, creator_cents AS c FROM creator_earnings " +
+    "WHERE creator_id = ? AND payment_type != 'payout' AND created_at >= ? AND created_at < ? AND stream_id IS NOT NULL").all(creatorId, since, until)
+    .forEach(function(r) { (perStream[r.s] = perStream[r.s] || []).push(r); });
+  streams.forEach(function(s) {
+    if (!s.streamId) return;
+    var from = s.startedAt && s.startedAt <= s.firstAt ? s.startedAt : s.firstAt;
+    var to = s.endedAt && s.endedAt >= s.lastAt ? s.endedAt : s.lastAt;
+    s.spark = sparkFor(perStream[s.streamId] || [], from, to);
+  });
+
+  // Daily creator cents, oldest first, one entry per local day (zeros
+  // included). day = that date's UTC midnight, for display with timeZone UTC.
+  var off = tzMin * 60000;
   var byDay = {};
   db.prepare(
-    "SELECT CAST(created_at / 86400000 AS INTEGER) AS d, SUM(creator_cents) AS c FROM creator_earnings " +
-    "WHERE creator_id = ? AND payment_type != 'payout' AND created_at >= ? GROUP BY d").all(creatorId, since)
+    "SELECT CAST((created_at - ?) / 86400000 AS INTEGER) AS d, SUM(creator_cents) AS c FROM creator_earnings " +
+    "WHERE creator_id = ? AND payment_type != 'payout' AND created_at >= ? AND created_at < ? GROUP BY d").all(off, creatorId, since, until)
     .forEach(function(r) { byDay[r.d] = r.c; });
   var daily = [];
-  for (var d = start / DAY; d <= Math.floor(now / DAY); d++) daily.push({ day: d * DAY, creatorCents: byDay[d] || 0 });
+  var lastDay = Math.floor((Math.min(until - 1, now) - off) / DAY);
+  for (var d = Math.floor((since - off) / DAY); d <= lastDay; d++) daily.push({ day: d * DAY, creatorCents: byDay[d] || 0 });
+
+  // The month before, for "vs last month".
+  var previous = null;
+  if (mw) {
+    var prevKey = monthKey(mw.since - 1, tzMin);
+    var pw = monthWindow(prevKey, tzMin);
+    var pr = db.prepare("SELECT COALESCE(SUM(creator_cents),0) AS c FROM creator_earnings WHERE creator_id = ? AND payment_type != 'payout' AND created_at >= ? AND created_at < ?").get(creatorId, pw.since, pw.until);
+    previous = { month: prevKey, creatorCents: pr.c };
+  }
 
   return {
-    days: days, since: since,
+    days: days, month: mw ? String(opts.month) : null, since: since, until: Math.min(until, now),
     totals: { count: t.n, grossCents: t.gross, creatorCents: t.creator, platformCents: t.platform },
-    byType: byType, streams: streams, daily: daily
+    byType: byType, streams: streams, daily: daily,
+    months: monthsAvailable(db, creatorId, now, tzMin),
+    previous: previous
   };
 }
 
@@ -94,4 +175,4 @@ async function payouts(stripe, accountId, opts) {
   }
 }
 
-module.exports = { earnings: earnings, payouts: payouts, TYPES: TYPES };
+module.exports = { earnings: earnings, payouts: payouts, monthWindow: monthWindow, monthKey: monthKey, sparkFor: sparkFor, TYPES: TYPES, SPARK_BUCKETS: SPARK_BUCKETS };

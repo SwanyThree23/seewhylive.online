@@ -1299,7 +1299,7 @@ router.get('/creator/dashboard', requireAuth, async function(req, res) {
   var cd = require('./lib/creatorDashboard');
   var out;
   try {
-    out = cd.earnings(getRoutesDb(), creatorId, { days: req.query.days });
+    out = cd.earnings(getRoutesDb(), creatorId, { days: req.query.days, month: req.query.month, tz: req.query.tz });
   } catch (err) {
     return res.status(500).json({ error: 'Internal server error' });
   }
