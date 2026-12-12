@@ -148,6 +148,8 @@ var RecordingsLibrary        = lazy(() => import('./pages/RecordingsLibrary'));
 var OAuthConsent             = lazy(() => import('./pages/OAuthConsent'));
 var Mfa                      = lazy(() => import('./pages/Mfa'));
 var EpisodeCreatorStudio     = lazy(() => import('./pages/EpisodeCreatorStudio'));
+var Pricing                  = lazy(() => import('./pages/Pricing'));
+var WhiteLabelSettings       = lazy(() => import('./pages/WhiteLabelSettings'));
 
 export const PAGES = {
     "AIHub": AIHub,
@@ -289,6 +291,8 @@ export const PAGES = {
     "OAuthConsent": OAuthConsent,
     "Mfa": Mfa,
     "EpisodeCreatorStudio": EpisodeCreatorStudio,
+    "Pricing": Pricing,
+    "WhiteLabelSettings": WhiteLabelSettings,
 }
 
 export const pagesConfig = {
