@@ -1146,6 +1146,10 @@ var modRulesState          = new Map();  // roomId → { links, slow, ... } acti
 var pendingPowerPlays      = new Map();  // playId → { data, socketId, approvalTimer }
 var powerPlayThrottle      = new Map();  // userId → lastTs ms (2s throttle)
 var captionLog = require('./lib/captionLog').create();
+var captionTranslate = require('./lib/captionTranslate').create({
+  translate: function(text, lang) { return translation.translateTo(text, lang); },
+  available: function() { return !!process.env.DEEPL_API_KEY; }
+});
 var streamCaptionThrottle  = new Map();  // socketId → lastStreamCaptionTs ms (500ms throttle)
 var soundFxThrottle        = new Map();  // socketId → lastSoundFxTs ms (500ms throttle)
 var pkStartThrottle        = new Map();  // socketId → lastPkStartTs ms (2000ms throttle)
@@ -8495,6 +8499,27 @@ io.on('connection', function(socket) {
     var _scLine = captionLog.add(roomId, { text: data.text, lang: data.lang });
     if (!_scLine) return;
     socket.to(roomId).emit('stream-caption', { text: _scLine.text, lang: _scLine.lang, ts: _scLine.ts });
+    // Translations for viewers who asked: one call per language, not per viewer.
+    var _scWants = {};
+    var _scIds = io.sockets.adapter.rooms.get(roomId);
+    if (_scIds) _scIds.forEach(function(sid) {
+      var s2 = io.sockets.sockets.get(sid);
+      var l2 = s2 && s2.data && s2.data.ccTr;
+      if (l2) (_scWants[l2] = _scWants[l2] || []).push(sid);
+    });
+    if (Object.keys(_scWants).length) {
+      captionTranslate.forLine(roomId, _scLine, _scWants).then(function(out) {
+        out.forEach(function(o) { io.to(o.ids).emit('stream-caption-tr', { ts: _scLine.ts, text: _scLine.text, tr: o.tr, lang: o.lang }); });
+      }).catch(function() {});
+    }
+  });
+
+  // A viewer picks the language they want captions in (null = off).
+  socket.on('caption-translate', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var lang = data && data.lang ? require('./lib/captionTranslate').cleanTarget(data.lang) : null;
+    socket.data.ccTr = lang;
+    done({ ok: true, lang: lang, available: !!process.env.DEEPL_API_KEY });
   });
 
   // The room's captions so far (for late joiners and transcript downloads).
@@ -9584,6 +9609,7 @@ io.on('connection', function(socket) {
     rooms.delete(roomId);
     roomState.drop(roomId);
     captionLog.drop(roomId);
+    captionTranslate.drop(roomId);
     swanybot.cleanupRoom && swanybot.cleanupRoom(roomId);
 
     // Remove stale HLS segments left on disk by nginx-rtmp
@@ -10181,6 +10207,7 @@ function _dropRoomIfEmpty(roomId, room) {
   stageRooms.delete(roomId);
   viewerAlertSnapshot.delete(roomId);
   captionLog.drop(roomId);
+  captionTranslate.drop(roomId);
   chatBridge.stop(roomId);
   return true;
 }

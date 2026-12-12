@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { LANGS, langLabel, isRtl, cues, clockTime, toTxt, toVtt, fileName } from '../captions.js';
+import { LANGS, langLabel, isRtl, cues, clockTime, toTxt, toVtt, fileName, TR_LANGS, trLabel, linesIn } from '../captions.js';
 
 // Captions sheet. props: canCaption (host), ccEnabled, onToggleCc, lang,
 // onLang, lines, base (ms the stream went live), showOnVideo,
@@ -31,6 +31,9 @@ export default function CaptionsPanel(props) {
   var [copied, setCopied] = useState(false);
   var lines = props.lines || [];
   var cs = cues(lines, props.base);
+  var hasTr = lines.some(function (l) { return l.tr; });
+  var [dlTr, setDlTr] = useState(false);
+  var out = linesIn(lines, dlTr && hasTr);
   var lang = lines.length ? lines[lines.length - 1].lang : props.lang;
   var meta = { title: props.title || 'Live captions', lang: lang, when: new Date(props.base || (lines[0] && lines[0].ts) || Date.now()).toLocaleString() };
 
@@ -74,6 +77,19 @@ export default function CaptionsPanel(props) {
           <span style={{ fontWeight: 700, fontSize: 15 }}>Show captions on the video</span>
           <Switch on={props.showOnVideo} label="Show captions on the video" onClick={props.onShowOnVideo} testid="cc-show" />
         </div>
+        {props.onTrLang && (
+          <label style={Object.assign({}, row, { cursor: 'pointer' })}>
+            <span>
+              <span style={{ display: 'block', fontWeight: 700, fontSize: 15 }}>Translate captions to</span>
+              {props.trLang && props.trAvailable === false && <span style={{ display: 'block', fontSize: 12, color: '#B86E0A' }}>Translation isn't set up on this server yet.</span>}
+            </span>
+            <select value={props.trLang || ''} onChange={function (e) { props.onTrLang(e.target.value); }} aria-label="Translate captions to" data-testid="cc-tr"
+              style={{ maxWidth: 190, minHeight: 36, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb),.2)', background: 'var(--bg)', color: 'var(--text)', fontFamily: COND, fontSize: 14, padding: '0 8px' }}>
+              <option value="">Off (as spoken)</option>
+              {TR_LANGS.map(function (l) { return <option key={l[0]} value={l[0]}>{l[1]}</option>; })}
+            </select>
+          </label>
+        )}
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '12px 0 6px' }}>
           <div style={{ fontWeight: 800, fontSize: 14 }}>Transcript</div>
@@ -92,21 +108,33 @@ export default function CaptionsPanel(props) {
             return (
               <div key={i} style={{ display: 'flex', gap: 8, fontSize: 14, lineHeight: 1.45, padding: '2px 0' }}>
                 <span style={{ fontFamily: MONO, fontSize: 11, color: 'var(--muted)', minWidth: 44, paddingTop: 2, direction: 'ltr' }}>{clockTime(c.start)}</span>
-                <span>{c.text}</span>
+                <span>
+                  {lines[i] && lines[i].tr ? <><span>{lines[i].tr}</span><span dir="auto" style={{ display: 'block', fontSize: 12, color: 'var(--muted)' }}>{c.text}</span></> : c.text}
+                </span>
               </div>
             );
           })}
         </div>
 
+        {hasTr && (
+          <div role="radiogroup" aria-label="Download language" style={{ display: 'flex', gap: 6, marginTop: 10, fontSize: 13, alignItems: 'center' }}>
+            <span style={{ color: 'var(--muted)' }}>Download in</span>
+            {[[false, 'As spoken'], [true, trLabel(props.trLang) || 'Translation']].map(function (o) {
+              var on = dlTr === o[0];
+              return <button key={String(o[0])} type="button" role="radio" aria-checked={on} onClick={function () { setDlTr(o[0]); }}
+                style={{ minHeight: 30, padding: '0 10px', borderRadius: 999, border: '1px solid ' + (on ? AC : 'rgba(var(--ink-rgb),.15)'), background: on ? 'rgba(255,21,100,.1)' : 'transparent', color: 'var(--text)', fontFamily: COND, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>{o[1]}</button>;
+            })}
+          </div>
+        )}
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
           <button type="button" disabled={!lines.length} data-testid="cc-txt" style={btn}
-            onClick={function () { download(fileName(props.title, 'txt'), toTxt(lines, props.base, meta), 'text/plain'); }}>Download .txt</button>
+            onClick={function () { download(fileName(props.title, 'txt'), toTxt(out, props.base, meta), 'text/plain'); }}>Download .txt</button>
           <button type="button" disabled={!lines.length} data-testid="cc-vtt" style={btn}
-            onClick={function () { download(fileName(props.title, 'vtt'), toVtt(lines, props.base, meta), 'text/vtt'); }}>Download .vtt</button>
+            onClick={function () { download(fileName(props.title, 'vtt'), toVtt(out, props.base, meta), 'text/vtt'); }}>Download .vtt</button>
           <button type="button" disabled={!lines.length} style={btn}
             onClick={function () {
               if (!navigator.clipboard) return;
-              navigator.clipboard.writeText(toTxt(lines, props.base, meta)).then(function () { setCopied(true); setTimeout(function () { setCopied(false); }, 1500); }).catch(function () {});
+              navigator.clipboard.writeText(toTxt(out, props.base, meta)).then(function () { setCopied(true); setTimeout(function () { setCopied(false); }, 1500); }).catch(function () {});
             }}>{copied ? 'Copied' : 'Copy'}</button>
         </div>
       </div>
