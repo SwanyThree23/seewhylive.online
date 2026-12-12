@@ -6741,7 +6741,7 @@ io.on('connection', function(socket) {
       var _giftSaRow = db.prepare('SELECT up.stripe_account_id FROM rooms r JOIN user_profiles up ON up.user_id = r.host_id WHERE r.room_id = ?').get(roomId);
       creatorStripeAccountId = (_giftSaRow && /^acct_[A-Za-z0-9]{8,32}$/.test(_giftSaRow.stripe_account_id || '')) ? _giftSaRow.stripe_account_id : '';
     }
-    if (valueCents > 0 && !creatorStripeAccountId) return;
+    if (valueCents > 0 && !creatorStripeAccountId) { io.to(socket.id).emit('gift-error', { message: 'This creator hasn\'t set up payouts yet, so payments are off in this room.' }); return; }
 
     var creatorCents  = Math.floor(valueCents * CREATOR_SPLIT);
     var platformCents = valueCents - creatorCents;
@@ -7015,7 +7015,7 @@ io.on('connection', function(socket) {
 
     var _moSaRow = db.prepare('SELECT up.stripe_account_id FROM rooms r JOIN user_profiles up ON up.user_id = r.host_id WHERE r.room_id = ?').get(roomId);
     var _moCreatorStripeAccountId = (_moSaRow && /^acct_[A-Za-z0-9]{8,32}$/.test(_moSaRow.stripe_account_id || '')) ? _moSaRow.stripe_account_id : '';
-    if (!_moCreatorStripeAccountId) return;
+    if (!_moCreatorStripeAccountId) { io.to(socket.id).emit('merch-order-error', { message: 'This creator hasn\'t set up payouts yet, so payments are off in this room.' }); return; }
 
     var creatorCents  = Math.floor(priceCents * CREATOR_SPLIT);
     var platformCents = priceCents - creatorCents;
@@ -8333,7 +8333,7 @@ io.on('connection', function(socket) {
 
     var _scSaRow = db.prepare('SELECT up.stripe_account_id FROM rooms r JOIN user_profiles up ON up.user_id = r.host_id WHERE r.room_id = ?').get(roomId);
     var creatorStripeAccountId = (_scSaRow && /^acct_[A-Za-z0-9]{8,32}$/.test(_scSaRow.stripe_account_id || '')) ? _scSaRow.stripe_account_id : '';
-    if (!creatorStripeAccountId) return;
+    if (!creatorStripeAccountId) { io.to(socket.id).emit('super-chat-error', { message: 'This creator hasn\'t set up payouts yet, so payments are off in this room.' }); return; }
 
     var creatorCents  = Math.floor(amountCents * CREATOR_SPLIT);
     var platformCents = amountCents - creatorCents;
@@ -8451,7 +8451,7 @@ io.on('connection', function(socket) {
 
     var _ttsSaRow = db.prepare('SELECT up.stripe_account_id FROM rooms r JOIN user_profiles up ON up.user_id = r.host_id WHERE r.room_id = ?').get(roomId);
     var creatorStripeAccountId = (_ttsSaRow && /^acct_[A-Za-z0-9]{8,32}$/.test(_ttsSaRow.stripe_account_id || '')) ? _ttsSaRow.stripe_account_id : '';
-    if (!creatorStripeAccountId) return;
+    if (!creatorStripeAccountId) { io.to(socket.id).emit('super-chat-tts-error', { message: 'This creator hasn\'t set up payouts yet, so payments are off in this room.' }); return; }
 
     var rawVoice = data.voice || {};
     var voice = {
