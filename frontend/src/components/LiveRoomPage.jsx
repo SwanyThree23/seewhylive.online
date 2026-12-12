@@ -32,6 +32,8 @@ import CoStreamSheet from './CoStreamSheet.jsx';
 import { createProgramMixer } from '../programMixer.js';
 import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
 import CameraLookPanel from './CameraLookPanel.jsx';
+import CaptionsPanel from './CaptionsPanel.jsx';
+import { loadLang as loadCaptionLang, saveLang as saveCaptionLang, mergeLines as mergeCaptionLines } from '../captions.js';
 import MusicBedPanel from './MusicBedPanel.jsx';
 import useMusicBed from './useMusicBed.js';
 import { timeLeft as musicTimeLeft } from '../musicBed.js';
@@ -803,6 +805,13 @@ export default function LiveRoomPage({
 
   var [ccEnabled,  setCcEnabled]  = useState(false);
   var [ccLines,    setCcLines]    = useState([]);
+  // Captions sheet: spoken language (host), the room's transcript, and
+  // whether the captions show on the video for me.
+  var [ccLang,     setCcLang]     = useState(loadCaptionLang);
+  var [ccLog,      setCcLog]      = useState([]);
+  var [ccShow,     setCcShow]     = useState(function() { try { return localStorage.getItem('sw_cc_show') !== '0'; } catch (e) { return true; } });
+  var [showCaptions, setShowCaptions] = useState(false);
+  var [ccHist,     setCcHist]     = useState({ loading: false, truncated: false, base: 0 });
   var ccRecogRef = useRef(null);
   var [stageInvitePending, setStageInvitePending] = useState(null); // { invitedBy, hostSocketId, guestId }
   var [pinnedMsg,          setPinnedMsg]          = useState(null); // { id, username, message, ts } | null
@@ -1532,6 +1541,7 @@ export default function LiveRoomPage({
       if (!data || !data.text) return;
       var line = { id: Date.now() + Math.random(), text: String(data.text).slice(0, 300) };
       setCcLines(function(prev) { return prev.concat(line).slice(-3); });
+      setCcLog(function(prev) { return mergeCaptionLines(prev, [{ ts: data.ts || Date.now(), text: line.text, lang: data.lang }]); });
       floatTimersRef.current.add(setTimeout(function() {
         setCcLines(function(prev) { return prev.filter(function(l) { return l.id !== line.id; }); });
       }, 6000));
@@ -1853,7 +1863,7 @@ export default function LiveRoomPage({
     var recog = new SR();
     recog.continuous = true;
     recog.interimResults = false;
-    recog.lang = 'en-US';
+    recog.lang = ccLang;
     recog.onresult = function(e) {
       var text = '';
       for (var i = e.resultIndex; i < e.results.length; i++) {
@@ -1861,7 +1871,8 @@ export default function LiveRoomPage({
       }
       text = text.trim().slice(0, 300);
       if (!text) return;
-      socket.emit('stream-caption', { text: text });
+      socket.emit('stream-caption', { text: text, lang: ccLang });
+      setCcLog(function(prev) { return mergeCaptionLines(prev, [{ ts: Date.now(), text: text, lang: ccLang }]); });
       var line = { id: Date.now() + Math.random(), text: text };
       setCcLines(function(prev) { return prev.concat(line).slice(-3); });
       setTimeout(function() {
@@ -1882,7 +1893,7 @@ export default function LiveRoomPage({
       try { recog.stop(); } catch (ex) {}
       ccRecogRef.current = null;
     };
-  }, [ccEnabled, role, isLive, socket]);
+  }, [ccEnabled, role, isLive, socket, ccLang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── RTC reconnect: clear stale screen share state ──────────────────────────
   // When the transport reconnects, OctCell re-publishes the camera stream.
@@ -3139,6 +3150,19 @@ export default function LiveRoomPage({
     }
   }, [cameraLook, bgBlurOn, isCamOff]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(function() { return function() { if (lookPipeRef.current) { lookPipeRef.current.stop(); lookPipeRef.current = null; } }; }, []);
+
+  // Captions sheet: opening it pulls the room's caption history, so late
+  // joiners can read and download everything said so far.
+  var openCaptions = function() {
+    setShowCaptions(true);
+    if (!socket) return;
+    setCcHist(function(h) { return Object.assign({}, h, { loading: true }); });
+    socket.emit('caption-history', {}, function(res) {
+      if (!res || !res.ok) { setCcHist(function(h) { return Object.assign({}, h, { loading: false }); }); return; }
+      setCcLog(function(prev) { return mergeCaptionLines(prev, res.lines || []); });
+      setCcHist({ loading: false, truncated: !!res.truncated, base: res.liveStartedAt || 0 });
+    });
+  };
 
   // Noise suppression: HighPass + DynamicsCompressor chain over live mic track
   var playSoundboardEffect = function(name) {
@@ -5511,7 +5535,7 @@ export default function LiveRoomPage({
           <OverlayCountdown countdown={overlayConfig && overlayConfig.countdown} />
           <OverlayScoreBug scoreBug={overlayConfig && overlayConfig.scoreBug} />
           <ChyronOverlay socket={socket} roomId={roomId} role={role} isLive={isLive} />
-          {ccLines.length > 0 && (
+          {ccShow && ccLines.length > 0 && (
             <div style={{ position: 'absolute', bottom: 10, left: 0, right: 0, padding: '0 14px', zIndex: 50, pointerEvents: 'none' }}>
               {ccLines.map(function(l) {
                 return (
@@ -5711,7 +5735,7 @@ export default function LiveRoomPage({
             { emoji: '⚔',  label: 'VS',      active: false, onTap: function() { setShowQa(true); setShowVsCreate(true); setShowPollCreate(false); setShowJudges(false); setChatOpen(false); } },
             { emoji: '⚖',  label: 'Judges',  active: false, onTap: function() { setShowQa(true); setShowJudges(true); setShowPollCreate(false); setShowVsCreate(false); setChatOpen(false); } },
             { emoji: '⚙',  label: 'Camera',  active: false, onTap: function() { setShowMediaConf(true); } },
-            { emoji: '📝', label: 'CC',      active: ccEnabled, onTap: function() { setCcEnabled(function(v) { var n = !v; if (!n) setCcLines([]); return n; }); if (addToast) addToast(ccEnabled ? 'Closed captions OFF' : '📝 Closed captions ON — mic transcribing', ccEnabled ? 'info' : 'success'); } },
+            { emoji: '📝', label: 'CC',      active: ccEnabled, onTap: openCaptions },
           ].map(function(tool) {
             return (
               <div key={tool.label} onClick={tool.onTap} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0, cursor: 'pointer' }}>
@@ -8696,6 +8720,24 @@ export default function LiveRoomPage({
 
       {/* ════════════════ SHARE SHEET ════════════════ */}
       {showMusic && <MusicBedPanel music={music} onClose={function() { setShowMusic(false); }} />}
+      {showCaptions && (
+        <CaptionsPanel
+          canCaption={role === 'host'}
+          live={!!isLive}
+          ccEnabled={ccEnabled}
+          onToggleCc={function() { setCcEnabled(function(v) { var n = !v; if (!n) setCcLines([]); return n; }); }}
+          lang={ccLang}
+          onLang={function(code) { setCcLang(code); saveCaptionLang(code); }}
+          lines={ccLog}
+          base={ccHist.base || (role === 'host' ? liveStartRef.current : 0) || 0}
+          showOnVideo={ccShow}
+          onShowOnVideo={function() { setCcShow(function(v) { try { localStorage.setItem('sw_cc_show', v ? '0' : '1'); } catch (e) {} return !v; }); }}
+          title={activeStreamTitle || liveTitle || 'Live captions'}
+          loading={ccHist.loading}
+          truncated={ccHist.truncated}
+          onClose={function() { setShowCaptions(false); }}
+        />
+      )}
       {showLook && (
         <CameraLookPanel controls={cameraLook} onChange={setCameraLook} track={isCamOff ? null : cameraTrackRef.current} onClose={function() { setShowLook(false); }} />
       )}
