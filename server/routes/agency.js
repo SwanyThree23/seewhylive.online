@@ -193,6 +193,22 @@ router.get('/invite/validate', async function(req, res) {
 });
 
 // POST /api/agency/invite/accept — redeem token and create/join account
+//
+// An invite for an email that already has an account can only be accepted by
+// that account, signed in (Authorization: Bearer). Otherwise whoever holds the
+// link (the inviter gets it back from POST /invite) could take the account over.
+var PROTECTED_ROLES = ['owner', 'admin', 'superadmin'];
+
+function signedInUserId(req) {
+  var h = String(req.get('authorization') || '');
+  var m = /^Bearer\s+(.+)$/i.exec(h);
+  if (!m || !process.env.JWT_SECRET) return null;
+  try {
+    var d = require('jsonwebtoken').verify(m[1], process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    return String(d.userId || d.sub || d.id || '') || null;
+  } catch (e) { return null; }
+}
+
 router.post('/invite/accept', async function(req, res) {
   var body = req.body || {};
   var token    = typeof body.token === 'string' ? body.token.trim() : '';
@@ -200,8 +216,6 @@ router.post('/invite/accept', async function(req, res) {
   var username = typeof body.username === 'string' ? body.username.trim() : '';
 
   if (!token || token.length !== 64) return res.status(400).json({ error: 'invalid token' });
-  if (!username || username.length < 3) return res.status(400).json({ error: 'username required (min 3 chars)' });
-  if (!password || password.length < 8) return res.status(400).json({ error: 'password required (min 8 chars)' });
 
   try {
     var result = await db.query(
@@ -216,40 +230,53 @@ router.post('/invite/accept', async function(req, res) {
     if (invite.accepted_at) return res.status(410).json({ error: 'invite already used' });
     if (new Date(invite.expires_at) < new Date()) return res.status(410).json({ error: 'invite expired' });
 
-    var bcrypt = require('bcryptjs');
-    var jwt    = require('jsonwebtoken');
-    var hash   = await bcrypt.hash(password, 12);
-    var userId = require('crypto').randomUUID();
+    var jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) return res.status(500).json({ error: 'server misconfigured' });
 
-    // Upsert: if the email already has an account, update their tenant and role
-    var existing = await db.query('SELECT id FROM users WHERE email = $1', [invite.email]);
+    var existing = await db.query('SELECT id, role FROM users WHERE lower(email) = lower($1) AND deleted_at IS NULL', [invite.email]);
+    var userId, role = invite.role;
+
     if (existing.rows.length) {
-      userId = existing.rows[0].id;
-      await db.query(
-        'UPDATE users SET tenant_id = $1, role = $2, account_type = $3 WHERE id = $4',
-        [invite.tenant_id_fk, invite.role, invite.role, userId]
-      );
+      // Existing account: only that account, signed in, may accept.
+      userId = String(existing.rows[0].id);
+      if (signedInUserId(req) !== userId) {
+        return res.status(409).json({ error: 'This email already has a SeeWhy account. Sign in to it, then open the invite link again.', signInRequired: true });
+      }
+      if (!(await claim(invite.id))) return res.status(410).json({ error: 'invite already used' });
+      // Never lower an owner's or admin's role by accepting an invite.
+      if (PROTECTED_ROLES.indexOf(String(existing.rows[0].role)) !== -1) role = existing.rows[0].role;
+      await db.query('UPDATE users SET tenant_id = $1, role = $2, account_type = $3 WHERE id = $4', [invite.tenant_id_fk, role, role, userId]);
     } else {
+      if (!username || username.length < 3) return res.status(400).json({ error: 'username required (min 3 chars)' });
+      if (!password || password.length < 8) return res.status(400).json({ error: 'password required (min 8 chars)' });
+      if (!(await claim(invite.id))) return res.status(410).json({ error: 'invite already used' });
+      var hash = await require('bcrypt').hash(password, 12);
+      userId = require('crypto').randomUUID();
       var un = username.replace(/[^a-z0-9_]/gi, '').slice(0, 30) || 'user' + userId.slice(0, 6);
       await db.query(
         `INSERT INTO users (id, tenant_id, email, username, display_name, password_hash, role, account_type, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())`,
-        [userId, invite.tenant_id_fk, invite.email, un, un, hash, invite.role, invite.role]
+        [userId, invite.tenant_id_fk, invite.email, un, un, hash, role, role]
       );
     }
 
-    // Mark invite as accepted
-    await db.query('UPDATE team_invites SET accepted_at = NOW(), accepted_by = $1 WHERE id = $2', [userId, invite.id]);
-
-    var jwtSecret = process.env.JWT_SECRET;
-    if (!jwtSecret) return res.status(500).json({ error: 'server misconfigured' });
-    var authToken = jwt.sign({ id: userId, userId: userId, role: invite.role }, jwtSecret, { expiresIn: '30d' });
-
-    res.json({ ok: true, token: authToken, userId: userId, role: invite.role, subdomain: invite.subdomain });
+    await db.query('UPDATE team_invites SET accepted_by = $1 WHERE id = $2', [userId, invite.id]);
+    // Scope the session to the workspace that invited them, like routes/login.js
+    // does: middleware/auth only rejects a token used on another workspace when
+    // the token names one. 7 days, as at login.
+    var authToken = require('jsonwebtoken').sign({ id: userId, userId: userId, role: role, tenantId: invite.tenant_id_fk }, jwtSecret, { expiresIn: '7d' });
+    res.json({ ok: true, token: authToken, userId: userId, role: role, subdomain: invite.subdomain });
   } catch (err) {
     logger.error('POST /agency/invite/accept error', { err: err.message });
     res.status(500).json({ error: 'internal server error' });
   }
 });
+
+// Mark an invite used before acting on it, so one link cannot be redeemed twice
+// by two requests racing each other.
+async function claim(inviteId) {
+  var r = await db.query('UPDATE team_invites SET accepted_at = NOW() WHERE id = $1 AND accepted_at IS NULL', [inviteId]);
+  return r && r.rowCount === 1;
+}
 
 module.exports = router;
