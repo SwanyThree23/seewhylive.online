@@ -9,6 +9,7 @@ function load(env) {
   const created = [];
   const stub = (rel, exp) => { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports: exp }; };
   stub('../db', { query: async () => ({ rows: [] }) });
+  stub('../lib/logger', { info() {}, warn() {}, error() {}, debug() {} }); // the real one writes to /var/log
   stub('../stripe', { getStripe: () => ({ checkout: { sessions: { create: async (o) => { created.push(o); return { url: 'https://checkout.test/x', id: 'cs_1' }; } } } }) });
   const keys = ['STRIPE_PRICE_STARTER', 'STRIPE_PRICE_PRO', 'STRIPE_PRICE_ENTERPRISE', 'STRIPE_PRICE_STARTER_ANNUAL', 'STRIPE_PRICE_PRO_ANNUAL', 'STRIPE_PRICE_ENTERPRISE_ANNUAL'];
   keys.forEach((k) => { if (k in env) process.env[k] = env[k]; else delete process.env[k]; });
