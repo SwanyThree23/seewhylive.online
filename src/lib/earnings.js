@@ -39,3 +39,49 @@ export function dailyBars(daily) {
   var max = Math.max.apply(null, (daily || []).map(function (d) { return d.creatorCents; }).concat([0]));
   return (daily || []).map(function (d) { return { day: d.day, cents: d.creatorCents, h: max ? d.creatorCents / max : 0 }; });
 }
+
+// ── Month switcher ──
+// "2026-11" -> "November 2026"
+export function monthLabel(key, locale) {
+  var m = /^(\d{4})-(\d{2})$/.exec(String(key || ''));
+  if (!m) return '';
+  return new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
+// The neighbours of a month in the server's months list (newest first).
+export function monthStep(months, key) {
+  var i = (months || []).indexOf(key);
+  return { older: i >= 0 && i < months.length - 1 ? months[i + 1] : null, newer: i > 0 ? months[i - 1] : null };
+}
+
+// "+$12.00 vs October" / "-$3.50 vs October" / "Same as October".
+export function deltaText(cur, previous, locale) {
+  if (!previous) return '';
+  var name = monthLabel(previous.month, locale).split(' ')[0];
+  var diff = (Number(cur) || 0) - (Number(previous.creatorCents) || 0);
+  if (!diff) return 'Same as ' + name;
+  return (diff > 0 ? '+' : '-') + money(Math.abs(diff)) + ' vs ' + name;
+}
+
+// Query string for GET /api/creator/dashboard.
+export function dashboardQuery(period, tzMin) {
+  if (period && period.month) return 'month=' + encodeURIComponent(period.month) + '&tz=' + (Number(tzMin) || 0);
+  return 'days=' + ((period && period.days) || 30) + '&tz=' + (Number(tzMin) || 0);
+}
+
+// ── Per-stream sparkline: values -> SVG line + area paths in a w×h box ──
+export function sparkPaths(values, w, h) {
+  var v = (values || []).map(function (x) { return Number(x) || 0; });
+  if (v.length < 2) return null;
+  var max = Math.max.apply(null, v);
+  var pad = 2;
+  var pts = v.map(function (x, i) {
+    var px = (i / (v.length - 1)) * w;
+    var py = max ? h - pad - (x / max) * (h - pad * 2) : h - pad;
+    return [Math.round(px * 10) / 10, Math.round(py * 10) / 10];
+  });
+  var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ' ' + p[1]; }).join(' ');
+  var area = line + ' L' + w + ' ' + h + ' L0 ' + h + ' Z';
+  var peak = v.indexOf(max);
+  return { line: line, area: area, peak: max ? { x: pts[peak][0], y: pts[peak][1], cents: max, index: peak } : null };
+}
