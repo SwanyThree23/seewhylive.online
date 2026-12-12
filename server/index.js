@@ -5047,6 +5047,24 @@ io.on('connection', function(socket) {
     done(res);
   });
 
+  // Scene switch: several state keys in one go (one throttle slot, all or
+  // nothing), each announced like a single patch so legacy clients follow.
+  socket.on('state:patch-many', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || !data || !Array.isArray(data.changes)) return done({ ok: false, error: 'bad-request' });
+    var now = Date.now();
+    if (now - (statePatchThrottle.get(socket.id) || 0) < 150) return done({ ok: false, error: 'rate' });
+    statePatchThrottle.set(socket.id, now);
+    var res = roomState.patchMany(roomId, data.changes, { role: socket.data.role, name: socket.data.username || 'Host' }, now);
+    if (!res.ok) return done(res);
+    res.entries.forEach(function(e) {
+      applyLegacyState(roomId, e.key, e.entry.value, socket);
+      io.to(roomId).emit('state:changed', { key: e.key, entry: e.entry, v: res.v });
+    });
+    done(res);
+  });
+
   // ── Phase 2: presence roster ("X is editing…", which devices) ────────
   socket.on('presence:update', function(data) {
     var roomId = socket.data.roomId;
