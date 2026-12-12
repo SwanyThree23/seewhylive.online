@@ -925,32 +925,6 @@ router.post('/moderation/shadow-ban', requireAuth, moderationRateLimit, function
 
 // ─── STRIPE / PAYMENT routes ──────────────────────────────────────────────────
 
-router.get('/creator/onboard/status', requireAuth, function(req, res) {
-  try {
-    var creatorId = req.user.id;
-    var availableCents = 0;
-    try {
-      var sdb = getRoutesDb();
-      var balRow = sdb.prepare(
-        'SELECT ' +
-        '  COALESCE(SUM(CASE WHEN payment_type != ? THEN creator_cents ELSE 0 END), 0) - ' +
-        '  COALESCE(SUM(CASE WHEN payment_type = ? THEN amount_cents ELSE 0 END), 0) AS avail ' +
-        'FROM creator_earnings WHERE creator_id = ?'
-      ).get('payout', 'payout', creatorId);
-      if (balRow && typeof balRow.avail === 'number') {
-        availableCents = Math.max(0, Math.floor(balRow.avail));
-      }
-    } catch (_e) {}
-    return res.json({
-      connected: !!(process.env.STRIPE_SECRET_KEY),
-      accountId: null,
-      availableCents: availableCents
-    });
-  } catch (err) {
-    return res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
 router.get('/creator/streams/recent', requireAuth, function(req, res) {
   try {
     var creatorId = req.user.id;
@@ -969,29 +943,6 @@ router.get('/creator/streams/recent', requireAuth, function(req, res) {
       ' LIMIT ?'
     ).all(creatorId, limit);
     return res.json({ streams: rows || [] });
-  } catch (err) {
-    return res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-router.get('/creator/onboard/link', requireAuth, function(req, res) {
-  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  var email = req.query.email ? String(req.query.email).slice(0, 254) : '';
-  if (!email || !EMAIL_RE.test(email)) {
-    return res.status(400).json({ error: 'valid email query param is required' });
-  }
-  try {
-    if (stripe) {
-      stripe.createConnectAccount(email)
-        .then(function(result) {
-          res.json({ url: result.onboardingUrl });
-        })
-        .catch(function(err) {
-          res.json({ url: 'https://stripe.com/connect' });
-        });
-      return;
-    }
-    return res.json({ url: 'https://stripe.com/connect' });
   } catch (err) {
     return res.status(500).json({ error: 'Internal server error' });
   }
@@ -1051,28 +1002,6 @@ router.post('/payments/tip', requireAuth, tipRateLimit, function(req, res) {
     }
 
     return res.status(503).json({ success: false, error: 'Payment processing unavailable' });
-  } catch (err) {
-    return res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-router.post('/payments/payout', requireAuth, payoutRateLimit, function(req, res) {
-  try {
-    var creatorId = req.user.id;
-    var amountCents = req.body.amountCents || 0;
-
-    var flooredCents = Math.floor(amountCents);
-    if (!Number.isFinite(flooredCents) || flooredCents < 1000) {
-      return res.status(400).json({ success: false, error: 'Minimum payout is $10.00' });
-    }
-    if (flooredCents > 5000000) {
-      return res.status(400).json({ success: false, error: 'Payout amount exceeds maximum' });
-    }
-    return res.json({
-      success: true,
-      amountCents: flooredCents,
-      message: 'Payout of $' + (flooredCents / 100).toFixed(2) + ' initiated'
-    });
   } catch (err) {
     return res.status(500).json({ error: 'Internal server error' });
   }

@@ -102,7 +102,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
 
   var [stripeConnected, setStripeConnected] = useState(false);
   var [stripeChecking, setStripeChecking] = useState(true);
-  var [availableCents, setAvailableCents] = useState(0);
+  var [stripeStatus, setStripeStatus] = useState(null);
   var [payoutLoading, setPayoutLoading] = useState(false);
 
   var [notifyNewStream, setNotifyNewStream] = useState(true);
@@ -155,7 +155,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
         .then(function(r) { return r.json(); })
         .then(function(data) {
           if (data && data.connected) setStripeConnected(true);
-          if (data && typeof data.availableCents === 'number') setAvailableCents(data.availableCents);
+          if (data && typeof data.connected === 'boolean') setStripeStatus(data);
           setStripeChecking(false);
         })
         .catch(function() { setStripeChecking(false); });
@@ -213,30 +213,15 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
       });
   }
 
-  var requestPayout = function() {
-    if (availableCents < 1000) {
-      addToast('Minimum payout is $10.00', 'error');
-      return;
-    }
+  // Payouts are Stripe's: earnings go straight to the creator's Stripe
+  // account and Stripe pays them to the bank. This opens their dashboard
+  // (or back into onboarding while it isn't finished).
+  var openStripeDashboard = function() {
     setPayoutLoading(true);
-    fetch('/api/payments/payout', {
-      method: 'POST',
-      headers: _authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ amountCents: availableCents })
-    })
-    .then(function(r) {
-      if (!r.ok) return r.json().then(function(d) { throw new Error((d && d.error) || 'Payout failed. Try again.'); });
-      return r.json();
-    })
-    .then(function() {
-      addToast('Payout of $' + (Math.floor(availableCents) / 100).toFixed(2) + ' initiated!', 'success');
-      setAvailableCents(0);
-      setPayoutLoading(false);
-    })
-    .catch(function(err) {
-      addToast((err && err.message) ? err.message : 'Payout failed. Try again.', 'error');
-      setPayoutLoading(false);
-    });
+    fetch('/api/connect/dashboard', { headers: _authHeaders() })
+      .then(function(r) { return r.json().then(function(d) { if (!r.ok) throw new Error((d && d.error) || 'Could not open Stripe'); return d; }); })
+      .then(function(d) { if (d && d.url) window.open(d.url, '_blank', 'noopener'); setPayoutLoading(false); })
+      .catch(function(err) { addToast((err && err.message) || 'Could not open Stripe', 'error'); setPayoutLoading(false); });
   }
 
   var saveNotifications = function() {
@@ -439,27 +424,20 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
             </div>
 
             <div style={Object.assign({}, cardStyle, { display: 'flex', flexDirection: 'column', gap: 8 })}>
-              <div style={labelStyle}>AVAILABLE BALANCE</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: 'var(--gold-ink)', letterSpacing: 2 }}>
-                {'$' + (Math.floor(availableCents) / 100).toFixed(2)}
+              <div style={labelStyle}>PAYOUTS</div>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--text)' }}>
+                {stripeStatus && stripeStatus.chargesEnabled
+                  ? (stripeStatus.payoutsEnabled
+                      ? 'Ready. Viewers can pay you, and Stripe sends your earnings to your bank automatically.'
+                      : 'Viewers can pay you. Add your bank details in Stripe to get paid out.')
+                  : 'Finish your Stripe setup before viewers can pay you.'}
               </div>
               <button
-                onClick={requestPayout}
-                disabled={availableCents < 1000 || payoutLoading}
-                style={{
-                  background: availableCents < 1000 || payoutLoading ? 'rgba(var(--gold-rgb),.2)' : 'var(--gold)',
-                  border: '1px solid rgba(var(--gold-rgb),.5)',
-                  borderRadius: 8,
-                  padding: '8px 16px',
-                  color: availableCents < 1000 || payoutLoading ? 'var(--muted)' : 'var(--bg)',
-                  fontFamily: "'Bebas Neue',sans-serif",
-                  fontSize: 13,
-                  letterSpacing: 2,
-                  cursor: availableCents < 1000 || payoutLoading ? 'not-allowed' : 'pointer'
-                }}>
-                {payoutLoading ? 'PROCESSING...' : 'REQUEST PAYOUT'}
+                onClick={openStripeDashboard}
+                disabled={payoutLoading}
+                style={{ background: 'var(--gold)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 8, padding: '8px 16px', color: 'var(--bg)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 2, cursor: payoutLoading ? 'wait' : 'pointer' }}>
+                {payoutLoading ? 'OPENING...' : (stripeStatus && stripeStatus.detailsSubmitted ? 'OPEN STRIPE DASHBOARD' : 'FINISH STRIPE SETUP')}
               </button>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>$10.00 minimum</div>
             </div>
           </div>
         )}

@@ -3523,28 +3523,51 @@ app.get('/api/clips/download/:clipId', requireAuth, function(req, res) {
   res.sendFile(filePath);
 });
 
-// POST /api/connect/onboard
-app.post('/api/connect/onboard', requireAuth, stripeOnboardRateLimit, async function(req, res) {
+// Stripe Connect: the creator's payout account (lib/connectAccount.js). The
+// server creates it and saves it to their profile; every live-room payment to
+// the creator is a destination charge to that account.
+var connectAccount = require('./lib/connectAccount').create({
+  db: db, logger: logger, origin: process.env.FRONTEND_ORIGIN || 'https://seewhylive.online',
+  getStripe: function() { return stripeModule.getStripe(); },
+});
+function _connectFail(res, where, err) {
+  if (err && err.status) return res.status(err.status).json({ error: err.message });
+  logger.error('[' + where + '] ' + (err && err.message));
+  return res.status(502).json({ error: 'Stripe is not answering right now. Try again in a minute.' });
+}
+async function _connectOnboard(req, res) {
+  var uid = req.user && (req.user.id || req.user.userId);
   try {
-    var _emailRow = await pgDb.query(
-      'SELECT email FROM users WHERE id = $1 AND tenant_id = $2',
-      [req.user.id, req.tenantId]
-    );
-    if (!_emailRow.rows[0] || !_emailRow.rows[0].email) {
-      return res.status(400).json({ error: 'no verified email on file for this account' });
+    var email = '';
+    if (!connectAccount.accountOf(uid)) {
+      var _emailRow = await pgDb.query('SELECT email FROM users WHERE id = $1 AND tenant_id = $2', [uid, req.tenantId]);
+      email = (_emailRow.rows[0] && _emailRow.rows[0].email) || '';
     }
-    var _ceEmail = _emailRow.rows[0].email;
-    stripeModule.createConnectAccount(_ceEmail)
-      .then(function(result) {
-        res.json(result);
-      }).catch(function(err) {
-        logger.error('[connect/onboard] ' + err.message);
-        res.status(500).json({ error: 'Internal server error' });
-      });
-  } catch (err) {
-    logger.error('[connect/onboard] email lookup failed: ' + err.message);
-    res.status(500).json({ error: 'Internal server error' });
-  }
+    var out = await connectAccount.onboard(uid, email);
+    return res.json({ accountId: out.accountId, url: out.url, onboardingUrl: out.url });
+  } catch (err) { return _connectFail(res, 'connect/onboard', err); }
+}
+// POST /api/connect/onboard (Base44 app) and GET /api/creator/onboard/link (studio)
+app.post('/api/connect/onboard', requireAuth, stripeOnboardRateLimit, _connectOnboard);
+app.get('/api/creator/onboard/link', requireAuth, stripeOnboardRateLimit, _connectOnboard);
+// GET /api/creator/onboard/status — is this creator's own Stripe account ready?
+app.get('/api/creator/onboard/status', requireAuth, async function(req, res) {
+  try { return res.json(await connectAccount.status(req.user.id || req.user.userId)); }
+  catch (err) { return _connectFail(res, 'connect/status', err); }
+});
+// GET /api/connect/dashboard — a one-time link to their Stripe dashboard
+// (or back into onboarding if it isn't finished).
+app.get('/api/connect/dashboard', requireAuth, stripeOnboardRateLimit, async function(req, res) {
+  try { return res.json(await connectAccount.dashboardLink(req.user.id || req.user.userId)); }
+  catch (err) { return _connectFail(res, 'connect/dashboard', err); }
+});
+// POST /api/payments/payout — there is nothing to request: payments go
+// straight to the creator's Stripe account and Stripe pays out to their bank.
+app.post('/api/payments/payout', requireAuth, function(req, res) {
+  return res.status(409).json({
+    automatic: true,
+    error: 'Payouts are automatic: Stripe sends your earnings to your bank on your payout schedule. Open your Stripe dashboard to see them.',
+  });
 });
 
 // POST /api/turn/credentials

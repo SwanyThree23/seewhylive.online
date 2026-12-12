@@ -49,6 +49,7 @@ function reducer(state, action) {
     case 'SET_TAB': return { ...state, tab: action.payload };
     case 'REQUEST_PAYOUT': return { ...state, requestingPayout: true };
     case 'PAYOUT_SUCCESS': return { ...state, requestingPayout: false, payoutSuccess: true };
+    case 'PAYOUT_FAILED': return { ...state, requestingPayout: false };
     case 'SET_SETTING': return { ...state, settings: { ...state.settings, [action.key]: action.value } };
     default: return state;
   }
@@ -110,23 +111,14 @@ export default function PayoutCenter() {
   var pendingBalance = records.filter(function(r) { return r.status === 'pending'; }).reduce(function(s, r) { return s + creatorCut(r.gross || r.gross_amount || 0); }, 0);
   var totalGross = records.reduce(function(s, r) { return s + (r.gross || r.gross_amount || 0); }, 0);
 
+  // Payouts are automatic (Stripe sends earnings to the bank); this opens
+  // the creator's Stripe dashboard, or back into onboarding.
   function handleRequestPayout() {
     dispatch({ type: 'REQUEST_PAYOUT' });
-    var amountCents = Math.floor(pendingBalance * 100);
-    fetch(API_BASE + '/payments/payout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('auth_token') || '') },
-      body: JSON.stringify({ amountCents: amountCents }),
-    })
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        if (data && data.success) {
-          dispatch({ type: 'PAYOUT_SUCCESS' });
-        } else {
-          dispatch({ type: 'PAYOUT_SUCCESS' });
-        }
-      })
-      .catch(function() { dispatch({ type: 'PAYOUT_SUCCESS' }); });
+    fetch(API_BASE + '/connect/dashboard', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('auth_token') || '') } })
+      .then(function(r) { return r.json().then(function(d) { if (!r.ok || !d.url) throw new Error(d.error || 'Could not open Stripe'); return d; }); })
+      .then(function(d) { dispatch({ type: 'PAYOUT_SUCCESS' }); window.location.assign(d.url); })
+      .catch(function(e) { dispatch({ type: 'PAYOUT_FAILED' }); window.alert((e && e.message) || 'Could not open Stripe'); });
   }
 
   var TABS = ['overview', 'history', 'stripe', 'settings'];
@@ -173,18 +165,18 @@ export default function PayoutCenter() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {state.payoutSuccess ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#6DBF7E', fontFamily: 'Barlow Condensed, sans-serif', fontWeight: 900, fontSize: 15 }}>
-                    <CheckCircle size={20} /> Payout Requested!
+                    <CheckCircle size={20} /> Opening Stripe…
                   </div>
                 ) : (
                   <button
                     onClick={handleRequestPayout}
-                    disabled={state.requestingPayout || pendingBalance < 25}
+                    disabled={state.requestingPayout}
                     style={{ padding: '14px 28px', background: state.requestingPayout ? 'rgba(255,255,255,0.1)' : 'linear-gradient(135deg, #4A9B5E, #6DBF7E)', border: 'none', borderRadius: 10, color: state.requestingPayout ? 'rgba(255,255,255,0.4)' : '#000', fontWeight: 900, fontSize: 16, cursor: state.requestingPayout ? 'wait' : 'pointer', fontFamily: 'Barlow Condensed, sans-serif', letterSpacing: '0.05em' }}
                   >
-                    {state.requestingPayout ? '⏳ Processing...' : '💸 REQUEST PAYOUT'}
+                    {state.requestingPayout ? '⏳ Opening...' : '💸 OPEN STRIPE DASHBOARD'}
                   </button>
                 )}
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', textAlign: 'center' }}>Min withdrawal: $25</div>
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', textAlign: 'center' }}>Stripe pays out to your bank automatically</div>
               </div>
             </div>
 

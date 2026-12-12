@@ -194,19 +194,17 @@ export default function PayoutsPage() {
     onError: function() { return toast.error('Failed to disconnect Stripe account.'); },
   });
 
+  // Payouts are automatic (Stripe sends earnings to the bank); this opens
+  // the creator's Stripe dashboard, or back into onboarding.
   var payoutMutation = useMutation({
     mutationFn: async function() {
-      var amount = (payoutRecord && payoutRecord.pending_balance) || pendingTips;
-      if (amount <= 0) throw new Error('No balance to pay out');
-      await fetch(API_BASE + '/payments/payout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ amountCents: Math.floor(amount * 100) }) })
-        .then(function(r) { return r.ok ? r.json() : Promise.reject(new Error(r.status === 400 ? 'Minimum payout is $10.00' : 'Payout failed')); });
-      return amount;
+      var r = await fetch(API_BASE + '/connect/dashboard', { headers: { 'Authorization': 'Bearer ' + getToken() } });
+      var d = await r.json().catch(function() { return {}; });
+      if (!r.ok || !d.url) throw new Error(d.error || 'Could not open Stripe');
+      window.location.assign(d.url);
+      return d;
     },
-    onSuccess: function(amount) {
-      toast.success(`$${amount.toFixed(2)} payout initiated! Arrives in 2-5 business days.`);
-      qc.invalidateQueries({ queryKey: ['payout-record', (user && user.id)] });
-    },
-    onError: function(e) { return toast.error((e && e.message) === 'No balance to pay out' ? 'No balance to pay out.' : 'Payout request failed. Please try again.'); },
+    onError: function(e) { return toast.error((e && e.message) || 'Could not open Stripe'); },
   });
 
   /* ─── loading ──────────────────────────────────────────────────────── */
@@ -529,7 +527,7 @@ export default function PayoutsPage() {
                   ${balance.toFixed(2)}
                 </div>
                 <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 6 }}>
-                  Arrives in 2–5 business days
+                  Stripe pays this to your bank automatically
                   {(payoutRecord && payoutRecord.bank_last4) ? ` · bank ending in ${payoutRecord.bank_last4}` : ''}
                 </div>
               </div>
@@ -552,7 +550,7 @@ export default function PayoutsPage() {
                 }}
               >
                 <ArrowDownToLine size={15} />
-                {payoutMutation.isPending ? 'Processing…' : `Pay Out $${balance.toFixed(2)}`}
+                {payoutMutation.isPending ? 'Opening…' : 'Open Stripe dashboard'}
               </button>
             </div>
           )}
