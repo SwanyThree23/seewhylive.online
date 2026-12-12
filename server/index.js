@@ -4565,9 +4565,9 @@ app.get('/api/embed/viewers/:roomId', requireAuth, function(req, res) {
 app.get('/api/hls/authorize', function(req, res) {
   res.set('Cache-Control', 'no-store');
   var uri = String(req.get('x-original-uri') || '');
-  var m = /^\/hls\/(?:live\/)?([A-Za-z0-9_-]{1,64})(?:[\/.?]|$)/.exec(uri);
-  if (!m) return res.status(403).end();
-  var roomId = m[1];
+  // Canonical paths only: see lib/hlsPath.js.
+  var roomId = require('./lib/hlsPath').roomOf(uri);
+  if (!roomId) return res.status(403).end();
   if (!_isRoomGated(roomId)) return res.status(204).end();
   var tok = req.get('x-embed-token') || '';
   if (!tok) { var q = /[?&]t=([A-Za-z0-9._-]+)/.exec(uri); if (q) tok = q[1]; }
