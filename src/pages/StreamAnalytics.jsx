@@ -33,6 +33,7 @@ import ViewerCount from '../components/live/ViewerCount';
 import AIHighlightGenerator from '../components/content/AIHighlightGenerator';
 import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
 import StreamEventBus from '../components/live/StreamEventBus';
+import BroadcastReport from '../components/analytics/BroadcastReport';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() {
@@ -218,6 +219,9 @@ export default function StreamAnalytics() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 pt-5 space-y-5">
+
+        {/* Every broadcast, from /api/broadcast-stats */}
+        <BroadcastReport />
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
