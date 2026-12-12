@@ -79,6 +79,20 @@ router.post('/:id/accept', requireAuth, validateId, async function(req, res) {
   }
 });
 
+router.post('/:id/decline', requireAuth, validateId, async function(req, res) {
+  try {
+    var existing = await battleService.getBattle(req.params.id, req.tenantId);
+    if (!existing) return res.status(404).json({ error: 'battle not found' });
+    if (existing.defender_id !== req.user.id) return res.status(403).json({ error: 'forbidden' });
+    var battle = await battleService.declineBattle(req.params.id, req.user.id, req.tenantId);
+    if (!battle) return res.status(404).json({ error: 'battle not found or not pending' });
+    res.json(battle);
+  } catch (err) {
+    logger.error('[ROUTE ERROR]', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 router.post('/:id/start', requireAuth, validateId, async function(req, res) {
   try {
     var existing = await battleService.getBattle(req.params.id, req.tenantId);
@@ -260,6 +274,53 @@ router.post('/:id/log', requireAuth, validateId, logRateLimit, async function(re
       [req.params.id, req.tenantId, req.user.id, userName, content]
     );
     res.status(201).json(result.rows[0]);
+  } catch (err) {
+    logger.error('[ROUTE ERROR]', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Update battle scores/status — used by StateVsState score sync
+// creator_tips → challenger_points, challenger_tips → defender_points
+router.patch('/:id', requireAuth, validateId, async function(req, res) {
+  try {
+    var battle = await battleService.getBattle(req.params.id, req.tenantId);
+    if (!battle) return res.status(404).json({ error: 'battle not found' });
+    var isParticipant = req.user.id === battle.challenger_id || req.user.id === battle.defender_id;
+    var isAdmin = req.user.role === 'admin' || req.user.role === 'owner';
+    if (!isParticipant && !isAdmin) return res.status(403).json({ error: 'forbidden' });
+
+    var sets = [];
+    var vals = [];
+    var idx = 1;
+
+    if (req.body.creator_tips !== undefined) {
+      var cpts = Math.max(0, Math.floor(Number(req.body.creator_tips) || 0));
+      sets.push('challenger_points = $' + idx++);
+      vals.push(cpts);
+    }
+    if (req.body.challenger_tips !== undefined) {
+      var dpts = Math.max(0, Math.floor(Number(req.body.challenger_tips) || 0));
+      sets.push('defender_points = $' + idx++);
+      vals.push(dpts);
+    }
+    var VALID_STATUSES = new Set(['pending', 'accepted', 'active', 'live', 'ended', 'cancelled']);
+    if (req.body.status !== undefined) {
+      if (!VALID_STATUSES.has(req.body.status)) return res.status(400).json({ error: 'invalid status' });
+      sets.push('status = $' + idx++);
+      vals.push(req.body.status);
+    }
+    if (!sets.length) return res.status(400).json({ error: 'nothing to update' });
+
+    vals.push(req.params.id);
+    vals.push(req.tenantId);
+    var result = await db.query(
+      'UPDATE pk_battles SET ' + sets.join(', ') +
+      ' WHERE id = $' + idx++ + ' AND tenant_id = $' + idx + ' RETURNING *',
+      vals
+    );
+    if (!result.rows.length) return res.status(404).json({ error: 'battle not found' });
+    res.json(result.rows[0]);
   } catch (err) {
     logger.error('[ROUTE ERROR]', err);
     res.status(500).json({ error: 'Internal server error' });
