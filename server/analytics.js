@@ -31,15 +31,38 @@ db.exec(
   '  id TEXT PRIMARY KEY,' +
   '  creator_id TEXT NOT NULL,' +
   '  stream_id TEXT,' +
-  '  payment_type TEXT NOT NULL CHECK(payment_type IN (\'tip\',\'subscription\',\'paywall\',\'gift\',\'payout\')),' +
+  '  payment_type TEXT NOT NULL,' +
   '  amount_cents INTEGER NOT NULL,' +
   '  creator_cents INTEGER NOT NULL,' +
   '  platform_cents INTEGER NOT NULL,' +
   '  note TEXT,' +
-  '  created_at INTEGER NOT NULL' +
+  '  created_at INTEGER NOT NULL,' +
+  '  source_id TEXT' +
   ');'
 );
+// Older databases: the table only allowed tip/subscription/paywall/gift/payout,
+// so merch and Super Chat earnings failed to insert. Rebuild it once without
+// that limit, and add source_id (one earning per payment, so webhook retries
+// can't count it twice).
+(function migrateEarnings() {
+  var t = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'creator_earnings'").get();
+  var cols = db.prepare('PRAGMA table_info(creator_earnings)').all().map(function(c) { return c.name; });
+  if (t && /CHECK\s*\(\s*payment_type/i.test(t.sql)) {
+    db.transaction(function() {
+      db.exec('CREATE TABLE creator_earnings_new (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, stream_id TEXT, payment_type TEXT NOT NULL, ' +
+        'amount_cents INTEGER NOT NULL, creator_cents INTEGER NOT NULL, platform_cents INTEGER NOT NULL, note TEXT, created_at INTEGER NOT NULL, source_id TEXT)');
+      db.exec('INSERT INTO creator_earnings_new (id, creator_id, stream_id, payment_type, amount_cents, creator_cents, platform_cents, note, created_at' +
+        (cols.indexOf('source_id') >= 0 ? ', source_id' : '') + ') SELECT id, creator_id, stream_id, payment_type, amount_cents, creator_cents, platform_cents, note, created_at' +
+        (cols.indexOf('source_id') >= 0 ? ', source_id' : '') + ' FROM creator_earnings');
+      db.exec('DROP TABLE creator_earnings');
+      db.exec('ALTER TABLE creator_earnings_new RENAME TO creator_earnings');
+    })();
+  } else if (cols.indexOf('source_id') < 0) {
+    db.exec('ALTER TABLE creator_earnings ADD COLUMN source_id TEXT');
+  }
+})();
 db.exec('CREATE INDEX IF NOT EXISTS idx_ce_creator_id ON creator_earnings(creator_id);');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_ce_source ON creator_earnings(source_id) WHERE source_id IS NOT NULL;');
 
 db.exec(
   'CREATE TABLE IF NOT EXISTS viewer_sessions (' +
@@ -59,8 +82,8 @@ var stmtInsertStreamEvent = db.prepare(
 );
 
 var stmtInsertEarning = db.prepare(
-  'INSERT INTO creator_earnings (id, creator_id, stream_id, payment_type, amount_cents, creator_cents, platform_cents, note, created_at)' +
-  ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  'INSERT OR IGNORE INTO creator_earnings (id, creator_id, stream_id, payment_type, amount_cents, creator_cents, platform_cents, note, created_at, source_id)' +
+  ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
 );
 
 var stmtInsertSession = db.prepare(
@@ -79,7 +102,9 @@ function recordStreamEvent(streamId, hostId, eventType, viewerCount, earningsCen
   stmtInsertStreamEvent.run(id, streamId, hostId, eventType, viewerCount || 0, earningsCents || 0, now);
 }
 
-function recordEarning(creatorId, streamId, paymentType, amountCents, note) {
+// sourceId: the payment it came from (PaymentIntent, invoice, row id). With
+// one, the same payment is recorded once however often it is reported.
+function recordEarning(creatorId, streamId, paymentType, amountCents, note, sourceId) {
   if (!Number.isInteger(amountCents) || amountCents <= 0) {
     throw new Error('recordEarning: invalid amountCents ' + amountCents);
   }
@@ -87,7 +112,7 @@ function recordEarning(creatorId, streamId, paymentType, amountCents, note) {
   var now = Date.now();
   var creatorCents = Math.floor(amountCents * CREATOR_SPLIT);
   var platformCents = amountCents - creatorCents;
-  stmtInsertEarning.run(id, creatorId, streamId || null, paymentType, amountCents, creatorCents, platformCents, note || null, now);
+  return stmtInsertEarning.run(id, creatorId, streamId || null, paymentType, amountCents, creatorCents, platformCents, note || null, now, sourceId ? String(sourceId) : null).changes === 1;
 }
 
 function recordViewerSession(streamId, userId, joinedAt) {
@@ -118,8 +143,10 @@ function _getPeriodStart(period) {
 
 function getCreatorAnalytics(creatorId, period, tenantId) {
   var periodStart = _getPeriodStart(period);
-  var _tf = tenantId ? ' AND tenant_id = ?' : '';
-  var _ta = tenantId ? [tenantId] : [];
+  // creator_earnings has no tenant column (creator ids are unique across
+  // workspaces); filtering on one made every call fail.
+  var _tf = '';
+  var _ta = [];
 
   var totalsRow = db.prepare(
     'SELECT' +
@@ -141,7 +168,7 @@ function getCreatorAnalytics(creatorId, period, tenantId) {
     ' GROUP BY payment_type'
   ).all(creatorId, periodStart, ..._ta);
 
-  var byType = { tip: 0, subscription: 0, paywall: 0, gift: 0 };
+  var byType = { tip: 0, subscription: 0, paywall: 0, gift: 0, super_chat: 0, merch: 0 };
   for (var i = 0; i < typeRows.length; i++) {
     var t = typeRows[i];
     if (byType.hasOwnProperty(t.payment_type)) {

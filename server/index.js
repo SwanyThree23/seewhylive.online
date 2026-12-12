@@ -4709,7 +4709,7 @@ function _replayPayment(rec) {
   }
   if (rec.stockLines) { try { merchCart.takeStock(db, rec.stockLines); } catch (e) { logger.warn('[payments] replay stock: ' + e.message); } }
   if (rec.earning && rec.earning.hostId && rec.earning.type) {
-    try { analytics.recordEarning(rec.earning.hostId, rec.earning.roomId, rec.earning.type, rec.earning.cents, rec.earning.note); }
+    try { analytics.recordEarning(rec.earning.hostId, rec.earning.roomId, rec.earning.type, rec.earning.cents, rec.earning.note, rec.earning.sourceId); }
     catch (e) { logger.warn('[payments] replay earning: ' + e.message); }
   }
   if (rec.alert && rec.row) { try { _overlayAlert(rec.row.room_id, rec.alert); } catch (e) {} }
@@ -6980,7 +6980,7 @@ io.on('connection', function(socket) {
       try {
         var giftRoom = rooms.get(roomId);
         var hostId = giftRoom ? (giftRoom.hostUserId || giftRoom.hostSocketId) : roomId;
-        analytics.recordEarning(hostId, roomId, 'gift', valueCents, name + ' from ' + fromUser);
+        analytics.recordEarning(hostId, roomId, 'gift', valueCents, name + ' from ' + fromUser, giftId);
       } catch (aErr) {
         logger.warn('[send-gift] analytics record failed: ' + aErr.message);
       }
@@ -7101,7 +7101,7 @@ io.on('connection', function(socket) {
         _payLater(piResult.paymentIntentId, 'gift', {
           table: 'gifts',
           row: { id: giftId, room_id: roomId, from_user: fromUser, emoji: emoji, name: name, value_cents: valueCents, creator_cents: creatorCents, platform_cents: platformCents, ts: ts, to_guest_id: toGuestId },
-          earning: { hostId: _roomHostId(roomId), roomId: roomId, type: 'gift', cents: valueCents, note: name + ' from ' + fromUser },
+          earning: { hostId: _roomHostId(roomId), roomId: roomId, type: 'gift', cents: valueCents, note: name + ' from ' + fromUser, sourceId: giftId },
           alert: { id: giftId, kind: 'gift', username: fromUser, amountCents: valueCents, message: (emoji ? emoji + ' ' : '') + (name || 'Gift'), ts: ts },
           notify: '🎁 ' + fromUser + ' sent ' + name + ' ($' + (valueCents / 100).toFixed(2) + ')',
         }, _commitGift);
@@ -7200,7 +7200,7 @@ io.on('connection', function(socket) {
       try {
         var mRoom = rooms.get(roomId);
         var hostId = mRoom ? (mRoom.hostUserId || mRoom.hostSocketId) : roomId;
-        analytics.recordEarning(hostId, roomId, 'merch', priceCents, itemName + ' by ' + buyerUser);
+        analytics.recordEarning(hostId, roomId, 'merch', priceCents, itemName + ' by ' + buyerUser, orderId);
       } catch(ae) { logger.warn('[merch-order] analytics: ' + ae.message); }
 
       io.to(roomId).emit('merch-order-received', {
@@ -7247,7 +7247,7 @@ io.on('connection', function(socket) {
           table: 'gifts',
           row: { id: orderId, room_id: roomId, from_user: buyerUser, emoji: '👕', name: itemName, value_cents: priceCents, creator_cents: creatorCents, platform_cents: platformCents, ts: ts, to_guest_id: toGuestId },
           stockLines: _moCart.lines,
-          earning: { hostId: _roomHostId(roomId), roomId: roomId, type: 'merch', cents: priceCents, note: itemName + ' by ' + buyerUser },
+          earning: { hostId: _roomHostId(roomId), roomId: roomId, type: 'merch', cents: priceCents, note: itemName + ' by ' + buyerUser, sourceId: orderId },
           notify: '👕 ' + buyerUser + ' bought ' + itemName + ' ($' + (priceCents / 100).toFixed(2) + ')',
         }, _commitMerchOrder);
       })
@@ -8482,6 +8482,8 @@ io.on('connection', function(socket) {
       } catch(e) {
         logger.error('[super-chat] DB insert: ' + e.message);
       }
+      try { var _scHost = _roomHostId(roomId); if (_scHost) analytics.recordEarning(_scHost, roomId, 'super_chat', amountCents, 'Super Chat from ' + username, scId); }
+      catch (ae) { logger.warn('[super-chat] earnings: ' + ae.message); }
 
       // Analytics: track super-chat earnings
       var scAnalytics = getAnalytics(roomId);
@@ -8562,7 +8564,7 @@ io.on('connection', function(socket) {
         _payLater(piResult.paymentIntentId, 'super_chat', {
           table: 'super_chats',
           row: { id: scId, room_id: roomId, user_id: userId, username: username, message: message, amount_cents: amountCents, creator_cents: creatorCents, platform_cents: platformCents, tier_color: tierColor, ts: ts },
-          earning: { hostId: _roomHostId(roomId), roomId: roomId },
+          earning: { hostId: _roomHostId(roomId), roomId: roomId, type: 'super_chat', cents: amountCents, note: 'Super Chat from ' + username, sourceId: scId },
           alert: { id: scId, kind: 'tip', username: username, amountCents: amountCents, message: message, detail: 'Super Chat', ts: ts },
           notify: '💬 ' + username + ' sent a $' + (amountCents / 100).toFixed(2) + ' Super Chat',
         }, _commitSuperChat);
@@ -8615,6 +8617,8 @@ io.on('connection', function(socket) {
       } catch(e) {
         logger.error('[super-chat:tts] DB insert: ' + e.message);
       }
+      try { var _ttsHost = _roomHostId(roomId); if (_ttsHost) analytics.recordEarning(_ttsHost, roomId, 'super_chat', amountCents, 'Voice Super Chat from ' + username, ttsId); }
+      catch (ae) { logger.warn('[super-chat:tts] earnings: ' + ae.message); }
 
       var ttsAnalytics = getAnalytics(roomId);
       ttsAnalytics.sessionEarnings += amountCents;
@@ -8683,7 +8687,7 @@ io.on('connection', function(socket) {
         _payLater(piResult.paymentIntentId, 'super_chat', {
           table: 'super_chats',
           row: { id: ttsId, room_id: roomId, user_id: userId, username: username, message: message, amount_cents: amountCents, creator_cents: creatorCents, platform_cents: platformCents, tier_color: tierColor, ts: ts },
-          earning: { hostId: _roomHostId(roomId), roomId: roomId },
+          earning: { hostId: _roomHostId(roomId), roomId: roomId, type: 'super_chat', cents: amountCents, note: 'Voice Super Chat from ' + username, sourceId: ttsId },
           alert: { id: ttsId, kind: 'tip', username: username, amountCents: amountCents, message: message, detail: 'Voice Super Chat', ts: ts },
           notify: '💬 ' + username + ' sent a $' + (amountCents / 100).toFixed(2) + ' voice Super Chat',
         }, _commitTtsSuperChat);
