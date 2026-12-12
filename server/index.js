@@ -2395,6 +2395,14 @@ app.get('/api/chat/history', requireAuth, function(req, res) {
   try {
     var roomId = String(req.query.roomId || '').slice(0, 100);
     if (!roomId) return res.status(400).json({ error: 'roomId required' });
+    // Private, paid and subscriber-only rooms (and rooms that ended private):
+    // only people who may watch the room read its chat.
+    var _chUid = req.user && (req.user.userId || req.user.id);
+    var _chWasPrivate = false;
+    try { var _chThr = db.prepare('SELECT was_private FROM room_threads WHERE room_id = ?').get(roomId); _chWasPrivate = !!(_chThr && _chThr.was_private); } catch (e) {}
+    if ((_isRoomGated(roomId) || _chWasPrivate) && !_userMayWatch(roomId, _chUid) && !requireAuth.isSiteOperator(req)) {
+      return res.status(403).json({ error: 'This room\'s chat is only for people in it.' });
+    }
     var limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
     var rows = db.prepare(
       'SELECT id, user_id, username, message, ts FROM chat_history WHERE room_id = ? ORDER BY ts DESC LIMIT ?'
