@@ -2,6 +2,7 @@
 // be-right-back screen together. They go through room state (one batched
 // patch), so co-hosts' screens, viewers and the program feed (restreams,
 // recordings) all switch at once. Scenes are saved per browser.
+import { bgById } from './backgrounds.js';
 
 export var MAX_SCENES = 12;
 export var LAYOUTS = [
@@ -15,14 +16,18 @@ function str(v, max) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f\
 export function newId() { return 'sc_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
 // A scene: { id, name, layout, lowerThird: {text, subtitle}|null,
-//            ticker: string|null, brb: {msg}|null }
+//            ticker: string|null, brb: {msg}|null,
+//            bg?: background id | null }  (bg left out = keep the current one)
 export function sanitizeScene(s) {
   if (!s || typeof s !== 'object') return null;
   var layout = LAYOUTS.some(function (l) { return l.id === s.layout; }) ? s.layout : 'grid';
   var lt = s.lowerThird && str(s.lowerThird.text, 120) ? { text: str(s.lowerThird.text, 120), subtitle: str(s.lowerThird.subtitle, 120) } : null;
   var ticker = str(s.ticker, 200) || null;
   var brb = s.brb ? { msg: str(s.brb.msg, 100) } : null;
-  return { id: /^[\w-]{1,40}$/.test(String(s.id)) ? String(s.id) : newId(), name: str(s.name, 40) || 'Scene', layout: layout, lowerThird: lt, ticker: ticker, brb: brb };
+  var out = { id: /^[\w-]{1,40}$/.test(String(s.id)) ? String(s.id) : newId(), name: str(s.name, 40) || 'Scene', layout: layout, lowerThird: lt, ticker: ticker, brb: brb };
+  if (s.bg === null) out.bg = null;
+  else if (s.bg !== undefined && bgById(s.bg)) out.bg = s.bg;
+  return out;
 }
 
 export function starterScenes(title, hostName) {
@@ -42,7 +47,7 @@ export function captureScene(keys, layout, name) {
   var val = function (key) { return k[key] ? k[key].value : null; };
   var ch = val('chyron'), tk = val('ticker'), brb = val('brb');
   return sanitizeScene({
-    id: newId(), name: name, layout: layout,
+    id: newId(), name: name, layout: layout, bg: val('stageBg') || null,
     lowerThird: ch ? { text: ch.text, subtitle: ch.subtitle } : null,
     ticker: tk ? tk.text : null,
     brb: brb ? { msg: brb.msg } : null
@@ -60,7 +65,7 @@ export function sceneChanges(scene, keys) {
     { key: 'chyron', value: s.lowerThird ? { text: s.lowerThird.text, subtitle: s.lowerThird.subtitle, type: (cur && cur.type) || 'lower-third', color: (cur && cur.color) || '#C9A84C' } : null },
     { key: 'ticker', value: s.ticker ? { text: s.ticker } : null },
     { key: 'brb', value: s.brb ? { msg: s.brb.msg } : null }
-  ];
+  ].concat(s.bg !== undefined ? [{ key: 'stageBg', value: s.bg }] : []);
 }
 
 // Is this scene what's on air right now?
@@ -68,7 +73,8 @@ export function sceneMatches(scene, keys, layout) {
   var s = sanitizeScene(scene);
   var on = captureScene(keys, layout, '');
   var same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
-  return s.layout === on.layout && same(s.lowerThird, on.lowerThird) && s.ticker === on.ticker && same(s.brb, on.brb);
+  return s.layout === on.layout && same(s.lowerThird, on.lowerThird) && s.ticker === on.ticker && same(s.brb, on.brb) &&
+    (s.bg === undefined || s.bg === on.bg);
 }
 
 export function describe(scene) {
@@ -77,6 +83,7 @@ export function describe(scene) {
   if (s.brb) bits.push('BRB screen');
   if (s.lowerThird) bits.push('lower third');
   if (s.ticker) bits.push('ticker');
+  if (s.bg) bits.push((bgById(s.bg) || {}).name || 'background');
   return bits.join(' · ');
 }
 

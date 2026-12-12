@@ -32,6 +32,8 @@ import CoStreamSheet from './CoStreamSheet.jsx';
 import { createProgramMixer } from '../programMixer.js';
 import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
 import CameraLookPanel from './CameraLookPanel.jsx';
+import BackgroundsPanel from './BackgroundsPanel.jsx';
+import { bgById, styleFor as bgStyleFor } from '../backgrounds.js';
 import ScenesBar, { SceneEditor } from './ScenesBar.jsx';
 import { loadScenes, saveScenes, sceneChanges, captureScene, MAX_SCENES } from '../scenes.js';
 import CaptionsPanel from './CaptionsPanel.jsx';
@@ -486,6 +488,7 @@ export default function LiveRoomPage({
     var mixer = createProgramMixer({
       getRoot: function() { return document.querySelector('[data-testid="stage-section"]'); },
       getLayout: function() { return programCtxRef.current.layout; },
+      getBackground: function() { var k = programCtxRef.current.keys || {}; return bgById(k.stageBg ? k.stageBg.value : null); },
       getOverlays: function() {
         var k = programCtxRef.current.keys || {};
         return {
@@ -787,7 +790,10 @@ export default function LiveRoomPage({
   var [roomTimerActive,    setRoomTimerActive]    = useState(false); // room timer overlay visible
   var [showTimerPicker,    setShowTimerPicker]    = useState(false); // host timer preset picker popover
   var roomTimerRef         = useRef(null);
-  var [stageBg,            setStageBg]            = useState('');    // CSS gradient string or '' for default
+  // Stage background: room state, so everyone (and the program feed) sees it.
+  var stageBgId   = roomSync.keys.stageBg ? roomSync.keys.stageBg.value : null;
+  var stageBgSpec = bgById(stageBgId);
+  var stageBgStyle = function(fallback) { return stageBgSpec ? bgStyleFor(stageBgSpec) : { background: fallback }; };
   var [showBgPicker,       setShowBgPicker]       = useState(false); // stage bg picker popover
   var [wordFilter,         setWordFilter]         = useState(function() { try { var s = localStorage.getItem('sw_word_filter'); return s ? JSON.parse(s) : []; } catch(e) { return []; } });
   var [showWordFilter,     setShowWordFilter]     = useState(false); // word filter editor visible
@@ -2062,7 +2068,6 @@ export default function LiveRoomPage({
         if (prefs.density !== undefined)  setGridDensity(Number(prefs.density) || 0);
         if (prefs.aspect)                 setCellAspect(prefs.aspect);
         if (prefs.tint !== undefined)     setStageTint(prefs.tint || '');
-        if (prefs.bg !== undefined)       setStageBg(prefs.bg || '');
       }
     } catch(e) {}
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2070,9 +2075,9 @@ export default function LiveRoomPage({
   // ── Stage prefs: persist to localStorage whenever they change ───────────
   useEffect(function() {
     try {
-      localStorage.setItem('sw_stage_prefs', JSON.stringify({ layout: stageLayout, sort: stageSort, limitSec: stageLimitSec, density: gridDensity, aspect: cellAspect, tint: stageTint, bg: stageBg }));
+      localStorage.setItem('sw_stage_prefs', JSON.stringify({ layout: stageLayout, sort: stageSort, limitSec: stageLimitSec, density: gridDensity, aspect: cellAspect, tint: stageTint }));
     } catch(e) {}
-  }, [stageLayout, stageSort, stageLimitSec, gridDensity, cellAspect, stageTint, stageBg]);
+  }, [stageLayout, stageSort, stageLimitSec, gridDensity, cellAspect, stageTint]);
 
   // ── Word filter: persist whenever list changes ──────────────────────────
   useEffect(function() {
@@ -3803,8 +3808,8 @@ export default function LiveRoomPage({
 
         {/* ── Stage Section ── (full-screen board in stage display / theater mode) */}
         <div data-testid="stage-section" className={(isStageDisplay || theaterMode) ? 'sw-stage' : undefined} style={(isStageDisplay || theaterMode)
-          ? { position: 'fixed', top: 0, left: 0, bottom: 0, right: theaterMode && !isStageDisplay && theaterChatVisible ? 280 : 0, zIndex: 1990, background: stageBg || '#000', padding: 'calc(env(safe-area-inset-top, 0px) + ' + (isStageDisplay ? 56 : 64) + 'px) 16px 16px', overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', cursor: isStageDisplay && cursorIdle ? 'none' : 'auto' }
-          : { padding: '12px 14px 6px', position: 'relative', overflow: 'hidden', background: stageBg || 'transparent' }}>
+          ? { position: 'fixed', top: 0, left: 0, bottom: 0, right: theaterMode && !isStageDisplay && theaterChatVisible ? 280 : 0, zIndex: 1990, ...stageBgStyle('#000'), padding: 'calc(env(safe-area-inset-top, 0px) + ' + (isStageDisplay ? 56 : 64) + 'px) 16px 16px', overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', cursor: isStageDisplay && cursorIdle ? 'none' : 'auto' }
+          : { padding: '12px 14px 6px', position: 'relative', overflow: 'hidden', ...stageBgStyle('transparent') }}>
           {isStageDisplay && (
             <div data-testid="stage-display-badge" style={{ position: 'absolute', top: 'calc(env(safe-area-inset-top, 0px) + 12px)', left: 16, right: 16, zIndex: 5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, pointerEvents: 'none', opacity: cursorIdle ? 0.7 : 1, transition: 'opacity .4s' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
@@ -7272,45 +7277,12 @@ export default function LiveRoomPage({
             </div>
           )}
           {(role === 'host' || role === 'cohost') && (
-            <div style={{ position: 'relative' }}>
-              <IconBtn
-                icon="🎨"
-                label={stageBg ? 'BG ✓' : 'Stage BG'}
-                active={!!stageBg}
-                activeColor={TEAL}
-                onPress={function() { setShowBgPicker(function(v) { return !v; }); }}
-              />
-              {showBgPicker && (
-                <div style={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 6, background: SURF, border: '1px solid ' + BORDER, borderRadius: 10, padding: '10px 14px', zIndex: 20, width: 194, boxShadow: '0 4px 16px rgba(0,0,0,.7)', animation: 'fadeSlideIn .15s ease' }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5, marginBottom: 8, textAlign: 'center' }}>STAGE BACKGROUND</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-                    {[
-                      { label: 'Default', val: '' },
-                      { label: 'Deep Space', val: 'linear-gradient(135deg,#0a0015 0%,var(--bg) 50%,#0a0820 100%)' },
-                      { label: 'Sunset', val: 'linear-gradient(160deg,#1a0a00 0%,#3d1200 40%,#1a0020 100%)' },
-                      { label: 'Ocean', val: 'linear-gradient(160deg,#001428 0%,#002244 50%,#001020 100%)' },
-                      { label: 'Forest', val: 'linear-gradient(160deg,#041a08 0%,#0a2412 50%,#041008 100%)' },
-                      { label: 'Crimson', val: 'linear-gradient(160deg,#1a0008 0%,#2d0012 50%,#1a0005 100%)' },
-                      { label: 'Neon', val: 'linear-gradient(135deg,#07001a 0%,#0e0028 50%,#1a0a00 100%)' },
-                      { label: 'Gold', val: 'linear-gradient(160deg,#100c00 0%,#1e1600 50%,#0e0a00 100%)' },
-                    ].map(function(opt) {
-                      var isActive = stageBg === opt.val;
-                      return (
-                        <button key={opt.label}
-                          onClick={function() { setStageBg(opt.val); setShowBgPicker(false); }}
-                          style={{ flex: '1 1 40%', background: opt.val || DIM, border: '1.5px solid ' + (isActive ? GOLD : BORDER), borderRadius: 6, padding: '7px 4px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: isActive ? GOLD : TEXT, cursor: 'pointer', letterSpacing: .3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button onClick={function() { setShowBgPicker(false); }}
-                    style={{ width: '100%', background: 'none', border: 'none', padding: '4px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, cursor: 'pointer' }}>
-                    close
-                  </button>
-                </div>
-              )}
-            </div>
+            <IconBtn
+              icon="🖼"
+              label={stageBgSpec ? 'BG ✓' : 'Background'}
+              active={!!stageBgSpec}
+              onPress={function() { setShowBgPicker(true); }}
+            />
           )}
           {(role === 'host' || role === 'cohost') && (
             <IconBtn
@@ -8742,6 +8714,17 @@ export default function LiveRoomPage({
             storeScenes(exists ? scenes.map(function(x) { return x.id === sc.id ? sc : x; }) : scenes.concat([sc]).slice(0, MAX_SCENES));
             setSceneEdit(undefined);
           }}
+        />
+      )}
+      {showBgPicker && (
+        <BackgroundsPanel
+          current={stageBgId}
+          onPick={function(id) {
+            roomSync.patch('stageBg', id).then(function(res) {
+              if (!res.ok && addToastRef.current) addToastRef.current(res.error === 'rate' ? 'One moment: tap it again' : "Couldn't change the background", 'error');
+            });
+          }}
+          onClose={function() { setShowBgPicker(false); }}
         />
       )}
       {showLook && (

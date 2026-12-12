@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { LAYOUTS, sanitizeScene, sceneMatches, describe, MAX_SCENES } from '../scenes.js';
+import { BACKGROUNDS, PALETTES } from '../backgrounds.js';
 
 // Scene switcher strip (host and co-hosts) + the scene editor sheet.
 var COND = "'Barlow Condensed',sans-serif";
@@ -64,12 +65,12 @@ export function SceneEditor(props) {
       style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
       onClick={props.onClose}>
       <div onClick={function (e) { e.stopPropagation(); }}
-        style={{ width: '100%', maxWidth: 520, maxHeight: '88vh', overflowY: 'auto', background: 'var(--bg)', color: 'var(--text)', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: '16px 16px calc(16px + env(safe-area-inset-bottom))', fontFamily: COND }}>
+        style={{ width: '100%', maxWidth: 520, maxHeight: '88vh', boxSizing: 'border-box', overflowY: 'auto', background: 'var(--bg)', color: 'var(--text)', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: '16px 16px calc(16px + env(safe-area-inset-bottom))', fontFamily: COND }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <div style={{ fontWeight: 800, fontSize: 18 }}>{props.scene ? 'Edit scene' : 'New scene'}</div>
           <button type="button" onClick={props.onClose} aria-label="Close" style={{ background: 'none', border: 'none', fontSize: 18, color: 'var(--muted)', cursor: 'pointer' }}>✕</button>
         </div>
-        <div style={{ fontSize: 12, color: 'var(--muted)' }}>A scene switches the layout, lower third, ticker and break screen in one tap, for everyone watching.</div>
+        <div style={{ fontSize: 12, color: 'var(--muted)' }}>A scene switches the layout, background, lower third, ticker and break screen in one tap, for everyone watching.</div>
         {!props.scene && <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>Started from what's on screen now.</div>}
 
         <label style={label} htmlFor="scene-name">Name</label>
@@ -87,6 +88,20 @@ export function SceneEditor(props) {
             );
           })}
         </div>
+
+        <label style={label} htmlFor="scene-bg">Background</label>
+        <select id="scene-bg" data-testid="scene-bg" value={s.bg === undefined ? 'keep' : (s.bg || 'none')}
+          onChange={function (e) { var v = e.target.value; set({ bg: v === 'keep' ? undefined : (v === 'none' ? null : v) }); }} style={field}>
+          <option value="keep">Keep the current background</option>
+          <option value="none">No background</option>
+          {PALETTES.map(function (p) {
+            return (
+              <optgroup key={p.id} label={p.name}>
+                {BACKGROUNDS.filter(function (b) { return b.palette === p.id; }).map(function (b) { return <option key={b.id} value={b.id}>{b.name}</option>; })}
+              </optgroup>
+            );
+          })}
+        </select>
 
         <div style={row}><span style={{ fontWeight: 700, fontSize: 14 }}>Lower third</span>{toggle(!!s.lowerThird, function () { set({ lowerThird: s.lowerThird ? null : { text: '', subtitle: '' } }); }, 'Lower third')}</div>
         {s.lowerThird && (
