@@ -257,11 +257,19 @@ async function processEvent(event, stripe, db) {
     var piService = (pi.metadata && pi.metadata.service) || '';
     if (piService !== 'seewhy-panel-tip') {
       try {
-        db.prepare(`
+        var _ppvDone = db.prepare(`
           UPDATE ppv_unlocks
           SET status = 'succeeded', completed_at = ?
           WHERE payment_intent_id = ?
-        `).run(now, pi.id);
+        `).run(now, pi.id).changes;
+        // Paid entry is the creator's revenue too.
+        if (_ppvDone) {
+          var _ppv = db.prepare('SELECT u.room_id, u.amount_cents, r.host_id FROM ppv_unlocks u LEFT JOIN rooms r ON r.room_id = u.room_id WHERE u.payment_intent_id = ?').get(pi.id);
+          if (_ppv && _ppv.host_id && _ppv.amount_cents > 0) {
+            try { require('./analytics').recordEarning(_ppv.host_id, _ppv.room_id, 'paywall', _ppv.amount_cents, 'Paid entry', 'ppv:' + pi.id); }
+            catch (aErr) { logger.warn('[stripe] paid entry earnings', { piId: pi.id, err: aErr.message }); }
+          }
+        }
       } catch (dbErr) {
         logger.error('[stripe] Webhook DB update failed', { piId: pi.id, err: dbErr.message });
       }
@@ -405,7 +413,7 @@ async function processEvent(event, stripe, db) {
           });
           try {
             var analytics = require('./analytics');
-            analytics.recordEarning(creatorId, null, 'subscription', subCents, subTier + ' subscription from ' + subId);
+            analytics.recordEarning(creatorId, null, 'subscription', subCents, subTier + ' subscription from ' + subId, 'cs:' + session.id);
           } catch (earningsErr) {
             logger.warn('[stripe] subscription earnings recording failed', { err: earningsErr.message });
           }
@@ -420,6 +428,20 @@ async function processEvent(event, stripe, db) {
       } catch (err) {
         logger.error('[stripe] tenant provisioning failed', { sessionId: session.id, err: err.message });
       }
+    }
+  }
+
+  // Fan → creator subscription renewals (the first payment is recorded at
+  // checkout): each paid renewal invoice is the creator's revenue.
+  if (event.type === 'invoice.paid') {
+    var inv = event.data.object || {};
+    var invSub = typeof inv.subscription === 'string' ? inv.subscription :
+      (inv.parent && inv.parent.subscription_details && inv.parent.subscription_details.subscription) || '';
+    if (invSub && inv.billing_reason === 'subscription_cycle' && inv.amount_paid > 0) {
+      try {
+        var fs = db.prepare('SELECT creator_id, tier, subscriber_id FROM subscriptions WHERE stripe_subscription_id = ?').get(String(invSub));
+        if (fs) require('./analytics').recordEarning(fs.creator_id, null, 'subscription', inv.amount_paid, fs.tier + ' renewal from ' + fs.subscriber_id, 'inv:' + inv.id);
+      } catch (rnErr) { logger.warn('[stripe] renewal earnings', { invoice: inv.id, err: rnErr.message }); }
     }
   }
 

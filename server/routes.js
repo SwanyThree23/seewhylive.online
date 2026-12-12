@@ -719,7 +719,7 @@ router.get('/creator/analytics', requireAuth, function(req, res) {
       totalEarningsCents: 0,
       creatorCents: 0,
       platformCents: 0,
-      byType: { tip: 0, subscription: 0, paywall: 0, gift: 0 },
+      byType: { tip: 0, subscription: 0, paywall: 0, gift: 0, super_chat: 0, merch: 0 },
       recentEarnings: [],
       topSupporters: [],
       streamCount: 0,
