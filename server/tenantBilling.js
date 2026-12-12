@@ -11,6 +11,21 @@ var PLAN_PRICE_IDS = {
   enterprise: process.env.STRIPE_PRICE_ENTERPRISE,
 };
 
+// Annual billing needs its own yearly Stripe price per plan. Without one the
+// plan is sold monthly only: never show a yearly price we would not charge.
+var ANNUAL_PRICE_IDS = {
+  starter:    process.env.STRIPE_PRICE_STARTER_ANNUAL,
+  pro:        process.env.STRIPE_PRICE_PRO_ANNUAL,
+  enterprise: process.env.STRIPE_PRICE_ENTERPRISE_ANNUAL,
+};
+
+// What /pricing may offer: which plans can be bought, monthly and yearly.
+function billingOptions() {
+  var out = {};
+  VALID_PLANS.forEach(function(p) { out[p] = { monthly: !!PLAN_PRICE_IDS[p], annual: !!(PLAN_PRICE_IDS[p] && ANNUAL_PRICE_IDS[p]) }; });
+  return out;
+}
+
 var PLAN_FEATURES = {
   starter:    { panelDiscussion: true,  pkBattleArena: false, watchParties: false, maxGuests: 6 },
   pro:        { panelDiscussion: true,  pkBattleArena: true,  watchParties: true,  maxGuests: 20 },
@@ -34,8 +49,9 @@ async function isSubdomainAvailable(subdomain) {
   return { available: true };
 }
 
-async function createTenantCheckoutSession({ planTier, desiredSubdomain, email }) {
+async function createTenantCheckoutSession({ planTier, desiredSubdomain, email, annual }) {
   if (!isValidPlan(planTier)) throw new Error('invalid plan tier');
+  if (annual && !ANNUAL_PRICE_IDS[planTier]) throw new Error('annual billing not available');
   var check = await isSubdomainAvailable(desiredSubdomain);
   if (!check.available) throw new Error('subdomain not available: ' + check.reason);
 
@@ -45,12 +61,13 @@ async function createTenantCheckoutSession({ planTier, desiredSubdomain, email }
   var session = await stripe.checkout.sessions.create({
     mode: 'subscription',
     customer_email: email || undefined,
-    line_items: [{ price: PLAN_PRICE_IDS[planTier], quantity: 1 }],
+    line_items: [{ price: annual ? ANNUAL_PRICE_IDS[planTier] : PLAN_PRICE_IDS[planTier], quantity: 1 }],
     success_url: origin + '/onboard?session_id={CHECKOUT_SESSION_ID}',
     cancel_url: origin + '/pricing',
     metadata: {
       service: 'seewhy-tenant-signup',
       planTier: planTier,
+      interval: annual ? 'year' : 'month',
       desiredSubdomain: String(desiredSubdomain).toLowerCase().trim(),
     },
   });
@@ -124,6 +141,7 @@ async function createBillingPortalSession(tenantId) {
 
 module.exports = {
   PLAN_FEATURES,
+  billingOptions,
   isSubdomainAvailable,
   createTenantCheckoutSession,
   handleTenantCheckoutCompleted,
