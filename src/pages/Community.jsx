@@ -12,6 +12,7 @@ import ReferralProgram from '@/components/community/ReferralProgram';
 import CreatePollModal from '../components/community/CreatePollModal';
 import PollCard from '../components/community/PollCard';
 
+import { base44 } from '@/api/base44Client';
 import SwanAIRecommendations from '../components/live/SwanAIRecommendations';
 import MilestoneAlerts from '../components/creator/MilestoneAlerts';
 import StreamGoals from '../components/live/StreamGoals';
@@ -163,7 +164,7 @@ export default function CommunityPage() {
 
   var { data: polls = [] } = useQuery({
     queryKey: ['community-polls', (community && community.id)],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return base44.entities.Poll.filter({ community_id: community.id }); },
     enabled: !!(community && community.id),
     refetchInterval: 30000,
   });
