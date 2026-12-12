@@ -34,7 +34,20 @@ var PLAN_FEATURES = {
 
 var VALID_PLANS = Object.keys(PLAN_PRICE_IDS);
 var SUBDOMAIN_RE = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
-var RESERVED_SUBDOMAINS = ['app', 'api', 'www', 'admin', 'mail', 'ftp', 'staging', 'dev', 'test'];
+// Hosts the platform uses itself, and names that would make convincing
+// phishing pages on our own domain. A workspace can never take one of these.
+var RESERVED_SUBDOMAINS = [
+  'app', 'api', 'www', 'admin', 'mail', 'ftp', 'staging', 'dev', 'test',
+  // used by the platform
+  'ingest', 'studio', 'live', 'cdn', 'you', 'rtmp', 'rtmps', 'srt', 'whip', 'media', 'stream', 'streams',
+  'ws', 'wss', 'socket', 'turn', 'stun', 'relay', 'edge', 'origin', 'static', 'assets', 'img', 'images',
+  'files', 'uploads', 'status', 'docs', 'blog', 'dashboard', 'preview', 'beta', 'demo', 'sandbox',
+  // account and money pages
+  'auth', 'login', 'signin', 'signup', 'register', 'account', 'accounts', 'password', 'reset', 'verify',
+  'sso', 'oauth', 'id', 'secure', 'billing', 'pay', 'payment', 'payments', 'checkout', 'invoice',
+  'invoices', 'wallet', 'stripe', 'support', 'help', 'security', 'abuse', 'legal', 'privacy', 'trust',
+  'official', 'team', 'staff', 'root', 'system', 'internal', 'seewhy', 'seewhylive', 'noreply', 'smtp', 'imap', 'pop',
+];
 
 function isValidPlan(planTier) {
   return VALID_PLANS.indexOf(planTier) !== -1 && !!PLAN_PRICE_IDS[planTier];
@@ -147,3 +160,4 @@ module.exports = {
   handleTenantCheckoutCompleted,
   createBillingPortalSession,
 };
+module.exports.RESERVED_SUBDOMAINS = RESERVED_SUBDOMAINS;
