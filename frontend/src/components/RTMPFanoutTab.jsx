@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { watchRelay } from '../relayStatus.js';
 import { keyTestView, testIngestKey, studioUrl, TONE_COLOR } from '../keyTest.js';
+import LiveDestinations from './LiveDestinations.jsx';
 
 var CUSTOM_DEST_TEMPLATE = { name: '', url: '', key: '' };
 
@@ -402,6 +403,9 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
           })()}
         </div>
       )}
+
+      {/* Single destinations you can add or stop mid-stream */}
+      <LiveDestinations roomId={roomId} socket={socket} headers={function() { return _authHeaders(); }} addToast={addToast} />
 
       {/* Platform rows */}
       {PLATFORMS.map(function(p) {
