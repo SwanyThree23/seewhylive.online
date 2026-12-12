@@ -2585,6 +2585,57 @@ router.post('/subscriptions/tiers', requireAuth, async function(req, res) {
   }
 });
 
+// PATCH /api/subscriptions/tiers/:id — update a tier (host/owner/admin only)
+router.patch('/subscriptions/tiers/:id', requireAuth, async function(req, res) {
+  try {
+    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    var id = String(req.params.id || '').trim();
+    if (!id || !ROUTES_UUID_RE.test(id)) return res.status(400).json({ error: 'invalid id' });
+    var body = req.body || {};
+    var fields = [];
+    var vals = [];
+    function add(col, val) { vals.push(val); fields.push(col + '=$' + vals.length); }
+    if (body.name        !== undefined) add('name',        String(body.name).slice(0, 60).trim());
+    if (body.price       !== undefined) add('price',       Math.max(0, parseFloat(body.price) || 0));
+    if (body.description !== undefined) add('description', String(body.description).slice(0, 300));
+    if (body.is_featured !== undefined) add('is_featured', !!body.is_featured);
+    if (body.is_active   !== undefined) add('is_active',   !!body.is_active);
+    if (body.sort_order  !== undefined) add('sort_order',  parseInt(body.sort_order) || 0);
+    if (!fields.length) return res.status(400).json({ error: 'no changes' });
+    var pId = vals.length + 1; var pCreator = vals.length + 2; var pTenant = vals.length + 3;
+    vals.push(id); vals.push(req.user.id); vals.push(req.tenantId);
+    var result = await db.query(
+      'UPDATE subscription_tiers SET ' + fields.join(', ') + ' WHERE id=$' + pId + ' AND creator_id=$' + pCreator + ' AND tenant_id=$' + pTenant + ' RETURNING id, name, price, is_featured',
+      vals
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'not found' });
+    return res.json(result.rows[0]);
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// DELETE /api/subscriptions/tiers/:id — delete a tier (creator/owner/admin only)
+router.delete('/subscriptions/tiers/:id', requireAuth, async function(req, res) {
+  try {
+    if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+    var id = String(req.params.id || '').trim();
+    if (!id || !ROUTES_UUID_RE.test(id)) return res.status(400).json({ error: 'invalid id' });
+    var result = await db.query(
+      'DELETE FROM subscription_tiers WHERE id=$1 AND creator_id=$2 AND tenant_id=$3 RETURNING id',
+      [id, req.user.id, req.tenantId]
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'not found' });
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // GET /api/subscriptions — list subscriptions (?user_id=X, ?creator_id=Y)
 router.get('/subscriptions', requireAuth, async function(req, res) {
   try {
