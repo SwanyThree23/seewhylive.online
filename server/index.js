@@ -468,6 +468,10 @@ db.exec(`CREATE TABLE IF NOT EXISTS dm_requests (
   created_at   INTEGER NOT NULL,
   UNIQUE(from_user, to_user)
 )`);
+// Requests are addressed by username, which can change hands: the ids pin
+// them to the two accounts that were involved when the request was sent.
+try { db.exec('ALTER TABLE dm_requests ADD COLUMN from_id TEXT'); } catch(_) {}
+try { db.exec('ALTER TABLE dm_requests ADD COLUMN to_id TEXT'); } catch(_) {}
 try { db.exec('ALTER TABLE user_profiles ADD COLUMN dm_privacy TEXT DEFAULT \'everyone\''); } catch(_) {}
 try { db.exec('ALTER TABLE user_profiles ADD COLUMN notify_new_stream INTEGER NOT NULL DEFAULT 1'); } catch(_) {}
 try { db.exec('ALTER TABLE user_profiles ADD COLUMN notify_tip INTEGER NOT NULL DEFAULT 1'); } catch(_) {}
@@ -2132,13 +2136,42 @@ app.post('/api/dm/privacy', requireAuth, function(req, res) {
     if (!userId) return res.status(401).json({ error: 'Not authenticated' });
     var val = String(req.body.privacy || '');
     if (!_DM_VALID_PRIVACY.has(val)) return res.status(400).json({ error: 'privacy must be everyone, requests, or nobody' });
-    db.prepare('INSERT INTO user_profiles (user_id, dm_privacy) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET dm_privacy = excluded.dm_privacy').run(userId, val);
+    var _privNow = Math.floor(Date.now() / 1000);
+    db.prepare('INSERT INTO user_profiles (user_id, dm_privacy, created_at, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET dm_privacy = excluded.dm_privacy, updated_at = excluded.updated_at').run(userId, val, _privNow, _privNow);
     return res.json({ success: true });
   } catch (e) {
     logger.error('[dm/privacy POST] ' + e.message);
     return res.status(500).json({ error: 'Server error' });
   }
 });
+
+// A request is mine if it was sent to my account; older rows without ids
+// match on the username alone. Bind (userId, myUsername).
+var _DM_REQ_MINE = '(to_id = ? OR (to_id IS NULL AND to_user = ?))';
+
+// Usernames live on the Postgres users row (this workspace's); the local
+// profile column is only filled on some older installs. Never throws.
+async function _dmPgUser(where, value, tenantId) {
+  if (!value || !tenantId) return null;
+  try {
+    var r = await pgDb.query('SELECT id, username FROM users WHERE ' + where + ' AND tenant_id = $2 AND deleted_at IS NULL LIMIT 1', [value, tenantId]);
+    return r.rows[0] || null;
+  } catch (e) { return null; }
+}
+// The recipient's user id for a typed username, or null.
+async function _dmUserIdByName(username, tenantId) {
+  var local = db.prepare('SELECT user_id FROM user_profiles WHERE username = ?').get(username);
+  if (local) return local.user_id;
+  var row = await _dmPgUser('lower(username) = lower($1)', username, tenantId);
+  return row ? String(row.id) : null;
+}
+// My display name on a request.
+async function _dmMyName(userId, tenantId) {
+  var local = db.prepare('SELECT username FROM user_profiles WHERE user_id = ?').get(userId);
+  if (local && local.username) return local.username;
+  var row = await _dmPgUser('id = $1', userId, tenantId);
+  return (row && row.username) || userId;
+}
 
 // GET /api/dm/requests — list pending requests where I am the recipient
 app.get('/api/dm/requests', requireAuth, function(req, res) {
@@ -2148,8 +2181,8 @@ app.get('/api/dm/requests', requireAuth, function(req, res) {
     var profile = db.prepare('SELECT username FROM user_profiles WHERE user_id = ?').get(userId);
     var myUsername = (profile && profile.username) || userId;
     var rows = db.prepare(
-      'SELECT id, from_user, body, created_at FROM dm_requests WHERE to_user = ? AND status = ? ORDER BY created_at DESC LIMIT 50'
-    ).all(myUsername, 'pending');
+      'SELECT id, from_user, body, created_at FROM dm_requests WHERE ' + _DM_REQ_MINE + ' AND status = ? ORDER BY created_at DESC LIMIT 50'
+    ).all(userId, myUsername, 'pending');
     return res.json({ requests: rows });
   } catch (e) {
     logger.error('[dm/requests GET] ' + e.message);
@@ -2158,7 +2191,7 @@ app.get('/api/dm/requests', requireAuth, function(req, res) {
 });
 
 // POST /api/dm/requests — send a DM request to a user by username
-app.post('/api/dm/requests', requireAuth, dmRateLimit, function(req, res) {
+app.post('/api/dm/requests', requireAuth, dmRateLimit, async function(req, res) {
   try {
     var userId = req.user && req.user.id;
     if (!userId) return res.status(401).json({ error: 'Not authenticated' });
@@ -2167,13 +2200,11 @@ app.post('/api/dm/requests', requireAuth, dmRateLimit, function(req, res) {
     if (!toUser) return res.status(400).json({ error: 'toUser is required' });
     if (!body)   return res.status(400).json({ error: 'body is required' });
 
-    var myProfile = db.prepare('SELECT username, dm_privacy FROM user_profiles WHERE user_id = ?').get(userId);
-    var myUsername = (myProfile && myProfile.username) || userId;
-    if (myUsername === toUser) return res.status(400).json({ error: 'Cannot DM yourself' });
-
-    var toProfile = db.prepare('SELECT user_id, dm_privacy FROM user_profiles WHERE username = ?').get(toUser);
-    if (!toProfile) return res.status(404).json({ error: 'User not found' });
-    var toUserId = toProfile.user_id;
+    var myUsername = await _dmMyName(userId, req.tenantId);
+    var toUserId = await _dmUserIdByName(toUser, req.tenantId);
+    if (!toUserId) return res.status(404).json({ error: 'User not found' });
+    if (toUserId === userId) return res.status(400).json({ error: 'Cannot DM yourself' });
+    var toProfile = db.prepare('SELECT dm_privacy FROM user_profiles WHERE user_id = ?').get(toUserId) || {};
 
     var blocked = db.prepare('SELECT 1 FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)').get(userId, toUserId, toUserId, userId);
     if (blocked) return res.status(403).json({ error: 'Blocked' });
@@ -2194,8 +2225,8 @@ app.post('/api/dm/requests', requireAuth, dmRateLimit, function(req, res) {
       return res.json({ success: true, threadId: threadId });
     }
     db.prepare(
-      'INSERT OR IGNORE INTO dm_requests (id, from_user, to_user, body, status, created_at) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run(uuidv4(), myUsername, toUser, body, 'pending', now);
+      'INSERT OR IGNORE INTO dm_requests (id, from_user, to_user, body, status, created_at, from_id, to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(uuidv4(), myUsername, toUser, body, 'pending', now, userId, toUserId);
     return res.json({ success: true, requested: true });
   } catch (e) {
     logger.error('[dm/requests POST] ' + e.message);
@@ -2211,11 +2242,21 @@ app.post('/api/dm/requests/:id/accept', requireAuth, function(req, res) {
     var reqId = String(req.params.id || '');
     var myProfile = db.prepare('SELECT username FROM user_profiles WHERE user_id = ?').get(userId);
     var myUsername = (myProfile && myProfile.username) || userId;
-    var dmReq = db.prepare('SELECT * FROM dm_requests WHERE id = ? AND to_user = ? AND status = ?').get(reqId, myUsername, 'pending');
+    var dmReq = db.prepare('SELECT * FROM dm_requests WHERE id = ? AND ' + _DM_REQ_MINE + ' AND status = ?').get(reqId, userId, myUsername, 'pending');
     if (!dmReq) return res.status(404).json({ error: 'Request not found or already handled' });
 
-    var fromProfile = db.prepare('SELECT user_id FROM user_profiles WHERE username = ?').get(dmReq.from_user);
-    var fromUserId = fromProfile ? fromProfile.user_id : dmReq.from_user;
+    // The account that sent it, not whoever holds that username now.
+    var fromUserId = dmReq.from_id;
+    if (!fromUserId) {
+      var fromProfile = db.prepare('SELECT user_id FROM user_profiles WHERE username = ?').get(dmReq.from_user);
+      fromUserId = fromProfile ? fromProfile.user_id : null;
+    }
+    if (!fromUserId || fromUserId === userId) {
+      db.prepare('UPDATE dm_requests SET status = ? WHERE id = ?').run('declined', reqId);
+      return res.status(410).json({ error: 'That account is no longer available' });
+    }
+    var reqBlocked = db.prepare('SELECT 1 FROM user_blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)').get(userId, fromUserId, fromUserId, userId);
+    if (reqBlocked) return res.status(403).json({ error: 'Blocked' });
 
     var userA = fromUserId < userId ? fromUserId : userId;
     var userB = fromUserId < userId ? userId : fromUserId;
@@ -2240,7 +2281,7 @@ app.post('/api/dm/requests/:id/decline', requireAuth, function(req, res) {
     var reqId = String(req.params.id || '');
     var myProfile = db.prepare('SELECT username FROM user_profiles WHERE user_id = ?').get(userId);
     var myUsername = (myProfile && myProfile.username) || userId;
-    var dmReq = db.prepare('SELECT id FROM dm_requests WHERE id = ? AND to_user = ? AND status = ?').get(reqId, myUsername, 'pending');
+    var dmReq = db.prepare('SELECT id FROM dm_requests WHERE id = ? AND ' + _DM_REQ_MINE + ' AND status = ?').get(reqId, userId, myUsername, 'pending');
     if (!dmReq) return res.status(404).json({ error: 'Request not found or already handled' });
     db.prepare('UPDATE dm_requests SET status = ? WHERE id = ?').run('declined', reqId);
     return res.json({ success: true });
