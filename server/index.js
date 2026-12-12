@@ -1150,6 +1150,10 @@ var captionLog = require('./lib/captionLog').create();
 // room, with the host's video bitrate and score from mediasoup.
 var broadcastStats = require('./lib/broadcastStats').create({ db: db });
 app.locals.broadcastStats = broadcastStats; // routes/sponsorKit.js (media kit audience)
+var sponsorLinks = require('./lib/sponsorLinks').create({ db: db });
+var _sponsorLinkRoutes = require('./sponsorLinkRoutes')(sponsorLinks, broadcastStats);
+app.use('/api/sponsor-links', _sponsorLinkRoutes.manage);
+app.use('/api/sponsor-live', _sponsorLinkRoutes.view);
 app.use('/api/broadcast-stats', require('./broadcastStatsRoutes')(broadcastStats, function() { return app.locals.billing; }));
 var _bsHealth = new Map(); // roomId → last { kbps, score }
 setInterval(function() {
