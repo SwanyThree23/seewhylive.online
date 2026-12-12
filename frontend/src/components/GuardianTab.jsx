@@ -219,28 +219,12 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
     });
     setFlags(function(prev) { return prev.filter(function(x) { return x.id !== f.id; }); });
     if (addToast) addToast('User ' + f.user + ' banned', 'error');
+    // The server saves the ban to the host's list (join-room checks it).
     if (socket && roomId) {
-      socket.emit('ban-user', { roomId: roomId, userId: f.userId || f.user });
+      socket.emit('ban-user', { roomId: roomId, userId: f.userId || f.user }, function(r) {
+        if (addToast && r && r.error) addToast('Ban not saved: ' + r.error, 'error');
+      });
     }
-    fetch('/api/moderation/ban', {
-      method: 'POST',
-      headers: _authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({
-        creatorId: roomId,
-        bannedUserId: f.userId || f.user,
-        bannedUsername: f.user,
-        reason: f.reason || f.rule || 'Banned by creator'
-      })
-    }).then(function(r) {
-      if (!r.ok && addToast) addToast('Ban not saved to server — will not persist after reconnect', 'error');
-    }).catch(function() {
-      if (addToast) addToast('Ban not saved to server — will not persist after reconnect', 'error');
-    });
-  }
-
-  var banUser = function(user) {
-    addToast(user + ' banned', 'error');
-    setFlags(function(prev) { return prev.filter(function(f) { return f.user !== user; }); });
   }
 
   var shadowBanUser = function(userId, username) {
