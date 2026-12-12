@@ -86,15 +86,38 @@ function Card({ children, className, style }) {
   );
 }
 
-function StatTile({ label, value, sub, color, icon: Icon }) {
+function KpiSparkline(props) {
+  var values = props.values;
+  var color = props.color || GOLD;
+  if (!values || values.length < 2) return null;
+  var w = 80;
+  var h = 24;
+  var max = Math.max.apply(null, values);
+  var min = Math.min.apply(null, values);
+  var range = max - min || 1;
+  var pts = values.map(function(v, i) {
+    var x = (i / (values.length - 1)) * w;
+    var y = h - ((v - min) / range) * (h - 4) - 2;
+    return x + ',' + y;
+  });
+  return (
+    <svg width={w} height={h} style={{ overflow: 'visible', display: 'block', marginTop: 6 }}>
+      <polyline points={pts.join(' ')} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" strokeOpacity="0.7" />
+      <circle cx={pts[pts.length - 1].split(',')[0]} cy={pts[pts.length - 1].split(',')[1]} r="2.5" fill={color} />
+    </svg>
+  );
+}
+
+function StatTile({ label, value, sub, color, icon: Icon, sparkValues }) {
   if (color === undefined) color = GOLD;
   return (
     <Card>
       <div className="p-4 flex items-start justify-between gap-2">
-        <div>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <p className="text-[11px] uppercase tracking-widest mb-1" style={{ color: 'rgba(245,230,211,0.35)', fontFamily: 'Barlow Condensed, sans-serif' }}>{label}</p>
           <p className="text-2xl font-black leading-none" style={{ color: color, fontFamily: 'Orbitron, monospace' }}>{value}</p>
           {sub && <p className="text-[11px] mt-1" style={{ color: 'rgba(245,230,211,0.3)' }}>{sub}</p>}
+          {sparkValues && sparkValues.length > 1 && <KpiSparkline values={sparkValues} color={color} />}
         </div>
         {Icon && <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: color + '15', border: '1px solid ' + color + '25' }}>
           <Icon className="w-4 h-4" style={{ color: color }} />
@@ -180,6 +203,33 @@ function OverviewTab({ user }) {
     },
     enabled: !!(user && user.id),
   });
+  var { data: perfData = [] } = useQuery({
+    queryKey: ['db-perf-spark', (user && user.id)],
+    queryFn: function() {
+      return fetch(API_BASE + '/analytics/performance?days=14', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : []; });
+    },
+    enabled: !!(user && user.id),
+    staleTime: 120000,
+  });
+  var { data: billingData } = useQuery({
+    queryKey: ['db-billing-hist', (user && user.id)],
+    queryFn: function() {
+      return fetch(API_BASE + '/tenant/billing-history', { headers: { 'Authorization': 'Bearer ' + getToken() } })
+        .then(function(r) { return r.ok ? r.json() : { invoices: [] }; });
+    },
+    enabled: !!(user && user.id),
+    staleTime: 300000,
+  });
+
+  // Build sparkline value arrays from perf data (last 14 days ordered)
+  function sparkFor(metricType) {
+    var rows = perfData.filter(function(r) { return r.metric_type === metricType; });
+    rows.sort(function(a, b) { return a.timestamp - b.timestamp; });
+    return rows.map(function(r) { return r.value || 0; });
+  }
+  var watchHoursSparkValues = sparkFor('user_engagement');
+  var earningsSparkValues = sparkFor('earnings_cents').map(function(v) { return Math.floor(v / 100); });
 
   // Last 7 days chart
   var days = Array.from({ length: 7 }, function(_, i) {
@@ -196,9 +246,9 @@ function OverviewTab({ user }) {
     <div className="space-y-5">
       <QuickStartCard />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <StatTile label="Pending Balance" value={'$' + Math.floor((payout && payout.pending_balance) || 0)} icon={DollarSign} color={GOLD} />
+        <StatTile label="Pending Balance" value={'$' + Math.floor((payout && payout.pending_balance) || 0)} icon={DollarSign} color={GOLD} sparkValues={earningsSparkValues} />
         <StatTile label="Subscribers" value={((profile && profile.subscriber_count) || 0).toLocaleString()} icon={Users} color="#C9A84C" />
-        <StatTile label="Hours Streamed" value={Math.floor((profile && profile.total_hours_streamed) || 0) + 'h'} icon={Clock} color="#D4AF37" />
+        <StatTile label="Watch Hours" value={Math.floor((profile && profile.total_hours_streamed) || 0) + 'h'} icon={Clock} color="#D4AF37" sparkValues={watchHoursSparkValues} />
         <StatTile label="Live Rooms" value={liveRooms.length} icon={Radio} color="#C0392B" sub="right now" />
       </div>
 
@@ -237,6 +287,33 @@ function OverviewTab({ user }) {
             })}
         </div>
       </Card>
+
+      {/* Billing history */}
+      {billingData && billingData.invoices && billingData.invoices.length > 0 && (
+        <Card>
+          <div className="px-4 py-3 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <p className="text-[10px] font-black uppercase" style={{ color: CREAM + '50', fontFamily: 'Barlow Condensed, sans-serif' }}>Billing History</p>
+          </div>
+          <div className="divide-y" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
+            {billingData.invoices.slice(0, 6).map(function(inv) {
+              var amt = '$' + (inv.amount_paid / 100).toFixed(2);
+              var date = new Date(inv.created * 1000).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+              var label = inv.description || 'Platform subscription';
+              return (
+                <div key={inv.id} className="flex items-center gap-3 px-4 py-2.5">
+                  <div className="w-2 h-2 rounded-full shrink-0" style={{ background: inv.status === 'paid' ? '#6DBF7E' : '#FF7043' }} />
+                  <p className="text-[11px] flex-1" style={{ color: CREAM + '70' }}>{label}</p>
+                  <span className="text-[11px] font-black" style={{ color: GOLD }}>{amt}</span>
+                  <span className="text-[11px]" style={{ color: CREAM + '30' }}>{date}</span>
+                  {inv.hosted_invoice_url && (
+                    <a href={inv.hosted_invoice_url} target="_blank" rel="noopener noreferrer" className="text-[10px]" style={{ color: GOLD + '80', textDecoration: 'none' }}>↗</a>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       {(user && user.id) && <MilestoneAlerts creatorId={user.id} />}
 

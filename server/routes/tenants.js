@@ -136,4 +136,62 @@ router.get('/subdomain-check', async function(req, res) {
   }
 });
 
+// GET /api/tenant/billing-history — list recent Stripe invoices for the tenant
+router.get('/billing-history', requireAuth, async function(req, res) {
+  if (req.user.role !== 'owner' && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'owner or admin required' });
+  }
+  try {
+    var stripe = getStripe();
+    var result = await db.query(
+      'SELECT stripe_customer_id, plan_tier FROM tenants WHERE id = $1',
+      [req.tenantId]
+    );
+    if (!result.rows.length) return res.json({ invoices: [] });
+    var customerId = result.rows[0].stripe_customer_id;
+    if (!customerId) return res.json({ invoices: [] });
+    var list = await stripe.invoices.list({ customer: customerId, limit: 20 });
+    var invoices = list.data.map(function(inv) {
+      return {
+        id: inv.id,
+        amount_paid: inv.amount_paid,
+        currency: inv.currency,
+        status: inv.status,
+        period_start: inv.period_start,
+        period_end: inv.period_end,
+        hosted_invoice_url: inv.hosted_invoice_url,
+        created: inv.created,
+        description: inv.lines && inv.lines.data && inv.lines.data[0] && inv.lines.data[0].description,
+      };
+    });
+    res.json({ invoices: invoices });
+  } catch (err) {
+    logger.error('GET /tenant/billing-history error', { err: err.message });
+    res.status(500).json({ error: 'could not load billing history' });
+  }
+});
+
+// GET /api/tenant/list — tenants the signed-in user owns or belongs to
+router.get('/list', requireAuth, async function(req, res) {
+  try {
+    var userId = req.user.userId || req.user.id;
+    var rows = await db.query(
+      'SELECT t.id, t.name, t.subdomain, t.plan_tier, t.active FROM tenants t JOIN tenant_members tm ON tm.tenant_id = t.id WHERE tm.user_id = $1 AND t.active = true ORDER BY t.name',
+      [userId]
+    );
+    // Also include tenants where this user is owner
+    var owned = await db.query(
+      'SELECT id, name, subdomain, plan_tier, active FROM tenants WHERE owner_id = $1 AND active = true',
+      [userId]
+    );
+    var seen = new Set(rows.rows.map(function(r) { return r.id; }));
+    var all = rows.rows.slice();
+    owned.rows.forEach(function(r) { if (!seen.has(r.id)) all.push(r); });
+    res.json({ tenants: all });
+  } catch (err) {
+    // tenant_members may not exist — return empty gracefully
+    res.json({ tenants: [] });
+  }
+});
+
 module.exports = router;

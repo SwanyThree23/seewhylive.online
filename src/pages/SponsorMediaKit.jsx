@@ -203,8 +203,23 @@ export default function SponsorMediaKit() {
 
   return (
     <div style={{ minHeight: '100vh', background: BG, color: CREAM, ...T }}>
+      <style>{`
+        @media print {
+          body { background: #fff !important; color: #000 !important; }
+          .print-hide { display: none !important; }
+          .print-page { max-width: 100% !important; padding: 0 !important; }
+          [style*="background: rgba"] { background: transparent !important; }
+          [style*="background: #0E0C09"] { background: #fff !important; }
+          [style*="background: rgba(14"] { background: #f7f3ec !important; }
+          [style*="color: rgba(240"] { color: #111 !important; }
+          [style*="color: #F0E8D4"] { color: #111 !important; }
+          [style*="color: #C9A84C"] { color: #8b6914 !important; }
+          [style*="border"] { border-color: #ccc !important; }
+          a { color: #8b6914 !important; }
+        }
+      `}</style>
       {/* Nav bar */}
-      <div style={{ background: 'rgba(14,12,9,0.95)', borderBottom: '1px solid ' + BORDER, padding: '12px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 10 }}>
+      <div className="print-hide" style={{ background: 'rgba(14,12,9,0.95)', borderBottom: '1px solid ' + BORDER, padding: '12px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 10 }}>
         <Link to={createPageUrl('Dashboard')} style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'rgba(240,232,212,0.6)', textDecoration: 'none', fontSize: 13 }}>
           <ChevronLeft size={16} />
           Dashboard
