@@ -260,7 +260,7 @@ test('fan subscriptions: 10% fee plus the affiliate rate, carried to every renew
   assert.strictEqual(t.metadata.aff_id, a.id);
   // a renewal invoice records the commission from the subscription metadata
   var app = { use: function () {}, get: function () {}, post: function () {} };
-  var pass = function (q, r, n) { n(); }; pass.requireRole = function () { return pass; };
+  var pass = function (q, r, n) { n(); }; pass.requireRole = function () { return pass; }; pass.requireSiteOperator = pass;
   var onEvent = require('../routes/growth').register(app, { db: s.db, requireAuth: pass, billing: s.billing, marketing: s.mk,
     affiliates: s.aff, stripeModule: stripeMod, logger: { warn: function () {}, info: function () {} } });
   onEvent({ type: 'invoice.paid', data: { object: { id: 'in_77', subscription: 'sub_fan', amount_paid: 1000,

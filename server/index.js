@@ -4771,7 +4771,7 @@ app.get('/api/safety/categories', function(req, res) {
   res.json(Object.keys(safetyLib.CATEGORIES).map(function(k) { return { id: k, label: safetyLib.CATEGORIES[k].label, urgent: safetyLib.CATEGORIES[k].urgent }; }));
 });
 // Moderation queue (platform admins): urgent first.
-var _safetyAdmin = requireAuth.requireRole(['admin', 'owner']);
+var _safetyAdmin = requireAuth.requireSiteOperator; // site-wide reports: not customer workspace owners
 app.get('/api/safety/reports', requireAuth, _safetyAdmin, function(req, res) {
   res.json({ reports: safety.list(String(req.query.status || 'open'), parseInt(req.query.limit, 10) || 50) });
 });
