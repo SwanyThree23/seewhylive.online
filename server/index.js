@@ -729,6 +729,7 @@ app.use('/api/active-rooms', activeRoomsRoutes);
 app.use('/api/guests', guestRoutes);
 app.use('/api/guest-auth', require('./routes/guestAuth'));
 app.use('/api/rtmp', require('./rtmpFanoutRoutes'));
+app.use('/api/live-destinations', require('./liveRelayRoutes'));
 app.use('/api/invites', inviteRoutes);
 app.use('/api/rooms', panelRoomRoutes);
 app.use('/api/panel-tips', require('./routes/panelTips'));
@@ -9852,6 +9853,7 @@ function _dropRoomIfEmpty(roomId, room) {
   // Platform fan-outs read live/<roomId>: keep them while an outside encoder
   // (OBS over RTMP) still publishes there, as before rooms were dropped.
   if (!require('./lib/ingestStatus').read(roomId).connected) rtmp.stopFanout(roomId); // also forgets a failed fan-out
+  if (!require('./lib/ingestStatus').read(roomId).connected) app.locals.liveRelays.removeAll(roomId); // single live destinations too
   guestFanout.stopRoom(roomId, 'room closed');
   if (_bridgeRefreshTimers.has(roomId)) { clearTimeout(_bridgeRefreshTimers.get(roomId)); _bridgeRefreshTimers.delete(roomId); }
   bridge.stopBridge(roomId).catch(function(err) { logger.error('[room-drop] stopBridge error: ' + err.message); });
@@ -9886,6 +9888,20 @@ function _crewIds(roomId) {
   return ids.filter(Boolean);
 }
 function _platforms(data) { return Array.isArray(data.platforms) ? data.platforms : []; }
+
+// Single destinations added or stopped while live (lib/liveRelays.js,
+// /api/live-destinations). Their trouble joins the same crew-only feed, one
+// incident per destination, and the crew's live room hears about changes.
+var _relayEventNames = { started: 'fanout-started', restarted: 'fanout-restarted', recovered: 'fanout-recovered', failed: 'fanout-failed', stopped: 'fanout-stopped' };
+app.locals.liveRelays = require('./lib/liveRelays').create({
+  spawn: require('./lib/childReaper').spawn,
+  lookup: require('dns').promises.lookup,
+  maxPortrait: parseInt(process.env.MAX_PORTRAIT_RELAYS, 10) || 2,
+  onEvent: function(roomId, relayId, event, view) {
+    relayAlertLog.record(roomId + '#' + relayId, _relayEventNames[event], { platforms: [view.platform] }, _crewIds(roomId));
+    if (rooms.has(roomId)) _emitToCrew(roomId, 'live-destination', { roomId: roomId, event: event, relay: view });
+  }
+});
 
 rtmp.on('fanout-failed', function(data) {
   var roomId = data.roomId;
@@ -10106,6 +10122,7 @@ process.on('SIGTERM', function() {
   setTimeout(function() {
     // Kill any FFmpeg processes not tracked under a live room (orphan guard)
     try { rtmp.stopAllFanouts(); } catch (e) { /* ignore */ }
+    try { app.locals.liveRelays.stopAll(); } catch (e) { /* ignore */ }
 
     // Stop all FFmpeg processes per room
     rooms.forEach(function(room, roomId) {
