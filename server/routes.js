@@ -2773,7 +2773,70 @@ router.get('/merch/orders', requireAuth, function(req, res) {
 // --- Analytics Performance ---
 router.get('/analytics/performance', requireAuth, function(req, res) {
   try {
-    return res.json([]);
+    var sdb = getRoutesDb();
+    var userId = req.user.id;
+    var days = Math.min(parseInt(req.query.days) || 30, 90);
+    var nowMs = Date.now();
+    var sinceMs = nowMs - days * 24 * 60 * 60 * 1000;
+
+    // Check tables exist
+    var vsExists = sdb.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='viewer_sessions'").get();
+    var saExists = sdb.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='stream_analytics'").get();
+
+    var metrics = [];
+
+    if (vsExists) {
+      // Daily unique viewer counts (user_engagement) for host's streams
+      // viewer_sessions records viewers who joined streams belonging to this host
+      // We join via stream_analytics to identify the host's streams
+      var engRows;
+      if (saExists) {
+        engRows = sdb.prepare(
+          'SELECT date(datetime(vs.joined_at / 1000, \'unixepoch\')) AS day,' +
+          '       COUNT(DISTINCT vs.user_id) AS unique_viewers' +
+          ' FROM viewer_sessions vs' +
+          ' INNER JOIN (SELECT DISTINCT stream_id FROM stream_analytics WHERE host_id = ?) sa ON sa.stream_id = vs.stream_id' +
+          ' WHERE vs.joined_at >= ?' +
+          ' GROUP BY day ORDER BY day ASC'
+        ).all(userId, sinceMs);
+      } else {
+        engRows = [];
+      }
+
+      engRows.forEach(function(r) {
+        metrics.push({ metric_type: 'user_engagement', timestamp: r.day + 'T00:00:00Z', value: r.unique_viewers });
+      });
+    }
+
+    if (saExists) {
+      // Daily peak viewer counts (peak_viewers)
+      var peakRows = sdb.prepare(
+        'SELECT date(datetime(recorded_at / 1000, \'unixepoch\')) AS day,' +
+        '       MAX(viewer_count) AS peak' +
+        ' FROM stream_analytics' +
+        ' WHERE host_id = ? AND recorded_at >= ?' +
+        ' GROUP BY day ORDER BY day ASC'
+      ).all(userId, sinceMs);
+
+      peakRows.forEach(function(r) {
+        metrics.push({ metric_type: 'peak_viewers', timestamp: r.day + 'T00:00:00Z', value: r.peak });
+      });
+
+      // Daily earnings (earnings_cents)
+      var earningsRows = sdb.prepare(
+        'SELECT date(datetime(recorded_at / 1000, \'unixepoch\')) AS day,' +
+        '       SUM(earnings_cents) AS total_earnings' +
+        ' FROM stream_analytics' +
+        ' WHERE host_id = ? AND recorded_at >= ? AND earnings_cents > 0' +
+        ' GROUP BY day ORDER BY day ASC'
+      ).all(userId, sinceMs);
+
+      earningsRows.forEach(function(r) {
+        metrics.push({ metric_type: 'earnings_cents', timestamp: r.day + 'T00:00:00Z', value: r.total_earnings });
+      });
+    }
+
+    return res.json(metrics);
   } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
 });
 
@@ -2841,7 +2904,14 @@ router.post('/moderation/action', requireAuth, function(req, res) {
 // --- Stream Reactions ---
 router.get('/streams/reactions', requireAuth, function(req, res) {
   try {
-    return res.json([]);
+    var sdb = getRoutesDb();
+    var creatorId = req.query.creator_id ? String(req.query.creator_id).slice(0, 128) : req.user.id;
+    var exists = sdb.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='stream_reactions'").get();
+    if (!exists) return res.json([]);
+    var rows = sdb.prepare(
+      'SELECT emoji, COUNT(*) AS count FROM stream_reactions WHERE host_id = ? GROUP BY emoji ORDER BY count DESC LIMIT 50'
+    ).all(creatorId);
+    return res.json(rows);
   } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
 });
 
