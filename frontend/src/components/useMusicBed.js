@@ -113,7 +113,7 @@ export default function useMusicBed(opts) {
       teardown();
       st.current.tracks.forEach(function (t) { try { URL.revokeObjectURL(t.url); } catch (e) { /* gone */ } });
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   return {
     tracks: tracks, index: index, playing: playing, current: current, duration: duration,
