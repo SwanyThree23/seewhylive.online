@@ -91,7 +91,21 @@ function requireOwnerOrSelf(paramName) {
   };
 }
 
+/**
+ * isSiteOperator(req) — may this person change things that are shared by the
+ * whole site (not one workspace)? A platform admin, or the owner of the main
+ * SeeWhy workspace. Owners of other (self-serve) workspaces are customers.
+ */
+var MAIN_TENANT_ID = '00000000-0000-0000-0000-000000000001'; // middleware/resolveTenant DEFAULT_TENANT_ID
+function isSiteOperator(req) {
+  var u = req && req.user;
+  if (!u) return false;
+  if (u.role === 'admin') return true;
+  return u.role === 'owner' && String(req.tenantId || '') === MAIN_TENANT_ID;
+}
+
 module.exports = requireAuth;
+module.exports.isSiteOperator = isSiteOperator;
 module.exports.requireAuth      = requireAuth; // routes/*.js import it as { requireAuth }
 module.exports.requireRole      = requireRole;
 module.exports.requireOwnerOrSelf = requireOwnerOrSelf;

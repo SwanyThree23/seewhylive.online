@@ -33,12 +33,12 @@ test('publicView phases: open, closed, hidden, inactive', function() {
   assert.strictEqual(pb.publicView(null, NOW), null);
 });
 
-test('index.js: write routes are admin/owner only', function() {
+test('index.js: write routes are site operators only', function() {
   var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
   ['put', 'delete'].forEach(function(m) {
     var r = src.slice(src.indexOf("app." + m + "('/api/promo-banner'"));
     r = r.slice(0, r.indexOf('\n});'));
     assert.match(r, /requireAuth/);
-    assert.match(r, /req\.user\.role !== 'admin' && req\.user\.role !== 'owner'\) return res\.status\(403\)/);
+    assert.match(r, /if \(!requireAuth\.isSiteOperator\(req\)\) return res\.status\(403\)/);
   });
 });
