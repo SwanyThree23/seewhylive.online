@@ -48,7 +48,6 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
   var [blocked, setBlocked]     = useState(0);
   var [allowed, setAllowed]     = useState(0);
   var [bannedUsers, setBannedUsers] = useState([]);
-  var [shadowBanned, setShadowBanned] = useState({});
   var [subscriberOnly, setSubscriberOnly] = useState(false);
   var logRef = useRef(null);
   var lockdownFiredRef = useRef(false);
@@ -63,7 +62,8 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
     if (!socket) return;
     var onUserUnbanned = function(data) {
       if (!data || !data.username) return;
-      setBannedUsers(function(prev) { return prev.filter(function(u) { return u !== data.username; }); });
+      var _un = String(data.username).toLowerCase();
+      setBannedUsers(function(prev) { return prev.filter(function(u) { return String(u.username || '').toLowerCase() !== _un; }); });
       if (addToastRef.current) addToastRef.current('✅ ' + data.username + ' unbanned', 'success');
     }
     var onModRulesUpdated = function(data) {
@@ -97,6 +97,25 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
   useEffect(function() {
     try { localStorage.setItem('sw_guardian_banned', JSON.stringify(banned)); } catch(e) {}
   }, [banned]);
+
+  // The host's saved ban list (join-room refuses everyone on it).
+  useEffect(function() {
+    fetch('/api/moderation/bans', { headers: _authHeaders() })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(data) {
+        if (!data || !Array.isArray(data.bans)) return;
+        setBannedUsers(data.bans.map(function(b) {
+          var at = b.created_at || b.createdAt;
+          return {
+            userId: b.banned_user_id || b.userId,
+            username: b.banned_username || b.username || 'Someone',
+            reason: b.reason || 'Banned by creator',
+            ts: at ? new Date(at).toLocaleDateString() : ''
+          };
+        }));
+      })
+      .catch(function() {});
+  }, []);
 
   useEffect(function() {
     if (!roomId) return;
@@ -222,26 +241,22 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
     // The server saves the ban to the host's list (join-room checks it).
     if (socket && roomId) {
       socket.emit('ban-user', { roomId: roomId, userId: f.userId || f.user }, function(r) {
-        if (addToast && r && r.error) addToast('Ban not saved: ' + r.error, 'error');
+        if (r && r.error) {
+          if (addToast) addToast('Ban not saved: ' + r.error, 'error');
+          setBannedUsers(function(prev) { return prev.filter(function(x) { return x.username !== f.user; }); });
+        } else if (r && r.userId) {
+          // The server resolved the name to the account id it saved.
+          setBannedUsers(function(prev) { return prev.map(function(x) { return x.username === f.user ? Object.assign({}, x, { userId: r.userId }) : x; }); });
+        }
       });
     }
   }
 
-  var shadowBanUser = function(userId, username) {
-    setShadowBanned(function(prev) {
-      var next = Object.assign({}, prev);
-      next[userId] = true;
-      return next;
-    });
-    if (addToast) addToast(username + ' shadow banned', 'success');
-    fetch('/api/moderation/shadow-ban', {
-      method: 'POST',
-      headers: _authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ userId: userId, reason: 'Shadow banned by creator' })
-    }).then(function(r) {
-      if (!r.ok && addToast) addToast('Shadow ban not saved to server — will not persist after reconnect', 'error');
-    }).catch(function() {
-      if (addToast) addToast('Shadow ban not saved to server — will not persist after reconnect', 'error');
+  var unbanUser = function(u) {
+    if (!socket) return;
+    socket.emit('unban-user', { roomId: roomId, userId: u.userId, username: u.username }, function(r) {
+      if (r && r.error) { if (addToast) addToast('Unban failed: ' + r.error, 'error'); return; }
+      setBannedUsers(function(prev) { return prev.filter(function(x) { return x.userId !== u.userId; }); });
     });
   }
 
@@ -291,11 +306,6 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
   var toggleSubscriberOnly = function() {
     var next = !subscriberOnly;
     setSubscriberOnly(next);
-    fetch('/api/moderation/subscriber-only', {
-      method: 'POST',
-      headers: _authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ roomId: roomId, enabled: next })
-    }).catch(function() { if (addToast) addToast('Failed to update subscriber-only mode', 'error'); });
     if (socket && roomId) {
       socket.emit('subscriber-only-changed', { roomId: roomId, enabled: next });
     }
@@ -488,7 +498,6 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
             <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '16px', textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>No banned users</div>
           )}
           {bannedUsers.map(function(u) {
-            var isShadow = shadowBanned[u.userId];
             return (
               <div key={u.userId} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(255,26,60,.2)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
@@ -496,20 +505,16 @@ export default function GuardianTab({ addToast, isLive, chat, socket, roomId }) 
                   <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
                     <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)' }}>{u.username}</span>
-                    {isShadow && <span style={{ fontSize: 12 }}>&#x1F47B;</span>}
-                    {isShadow && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 3, padding: '1px 4px' }}>SHADOW</span>}
-                    {!isShadow && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#FF1A3C', background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 3, padding: '1px 4px' }}>BANNED</span>}
+                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#FF1A3C', background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 3, padding: '1px 4px' }}>BANNED</span>
                   </div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{u.reason + ' · ' + (u.ts || '')}</div>
                   </div>
                 </div>
-                {!isShadow && (
-                  <button
-                    onClick={function() { shadowBanUser(u.userId, u.username); }}
-                    style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 5, padding: '4px 9px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
-                    SHADOW BAN
-                  </button>
-                )}
+                <button
+                  onClick={function() { unbanUser(u); }}
+                  style={{ background: 'rgba(0,200,120,.1)', border: '1px solid rgba(0,200,120,.3)', borderRadius: 5, padding: '4px 9px', color: '#00C878', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
+                  UNBAN
+                </button>
               </div>
             );
           })}
