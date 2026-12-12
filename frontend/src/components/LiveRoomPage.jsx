@@ -7950,7 +7950,7 @@ export default function LiveRoomPage({
           });
           setScMsg('');
           setShowSuperChatSheet(false);
-          if (addToast) addToast('💬 Super Chat sent!', 'success');
+          if (addToast) addToast('💬 Opening payment for your Super Chat…', 'info');
         }
 
         return (

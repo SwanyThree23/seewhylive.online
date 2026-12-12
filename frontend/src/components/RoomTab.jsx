@@ -457,7 +457,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
     setShowScModal(false);
     setScMsg('');
     setScAmount(100);
-    addToast('💎 SuperChat sent!', 'success');
+    addToast('💎 Opening payment for your SuperChat…', 'info');
   }
 
   var translateMessage = function(msgId, text, targetLang) {

@@ -877,6 +877,10 @@ export default function App() {
       setGiftPayIntent({ clientSecret: data.clientSecret, paymentIntentId: data.paymentIntentId || null });
     });
 
+    socket.on('gift-error', function(data) {
+      addToast((data && data.message) || 'Gift failed', 'error');
+    });
+
     socket.on('super-chat-payment-intent', function(data) {
       if (!data || !data.clientSecret) return;
       setSuperChatPayIntent({ clientSecret: data.clientSecret, paymentIntentId: data.paymentIntentId || null });
@@ -1496,6 +1500,7 @@ export default function App() {
       socket.off('panel:reaction');
       socket.off('gift-payment-intent');
       socket.off('super-chat-payment-intent');
+      socket.off('gift-error');
       socket.off('super-chat-error');
       socket.off('super-chat-tts-payment-intent');
       socket.off('super-chat-tts-error');

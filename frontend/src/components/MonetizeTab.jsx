@@ -173,7 +173,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
     var cents = Math.floor(tipAmt * 100);
     socket.emit('super-chat', { roomId: roomId, userId: username, username: username, message: tipMsg || '🎁 Tip!', amountCents: cents });
     setTipAmt(null); setTipMsg('');
-    if (addToast) addToast('🎁 Tip sent!', 'success');
+    if (addToast) addToast('🎁 Opening payment for your tip…', 'info');
   }
 
   // Stripe Checkout for this room's host; nothing is "subscribed" until it's paid.

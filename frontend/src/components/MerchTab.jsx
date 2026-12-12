@@ -130,7 +130,7 @@ export default function MerchTab({ addToast, isLive, socket, roomId, username })
       socket.emit('merch-order', { roomId: roomId, itemName: itemName, priceCents: totalCents });
     }
     setCart([]);
-    addToast('✅ Order placed! Creator gets $' + earned.toFixed(2), 'success');
+    addToast('🛒 Opening payment — creator gets $' + earned.toFixed(2) + ' once it goes through', 'info');
   }
 
   var cats = ['all', 'apparel', 'accessories', 'collectibles'];
