@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
+import { inviteLink } from '../roomInvite.js';
 
 var CREATOR  = 0.90;
 var PLATFORM = 0.10;
@@ -234,11 +235,18 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
     if (addToast) addToast(next ? '🎙️ Audio-only mode ON — video feeds hidden' : '📹 Video restored', next ? 'info' : 'success');
   }
 
+  var [inviteKey, setInviteKey] = useState('');
+  // The current invite key when the room is already locked (e.g. after a reload).
+  useEffect(function() {
+    if (!socket || !privateRoom || inviteKey) return;
+    socket.emit('room-invite-get', {}, function(r) { if (r && r.inviteKey) setInviteKey(r.inviteKey); });
+  }, [socket, privateRoom]); // eslint-disable-line react-hooks/exhaustive-deps
   var togglePrivateRoom = function() {
     var next = !privateRoom;
     setPrivateRoom(next);
-    if (socket) socket.emit('room-private', { roomId: roomId, enabled: next });
-    if (addToast) addToast(next ? '🔒 Room locked — invite only' : '🔓 Room unlocked — public access', next ? 'info' : 'success');
+    if (!next) setInviteKey('');
+    if (socket) socket.emit('room-private', { roomId: roomId, enabled: next }, function(r) { if (r && r.inviteKey) setInviteKey(r.inviteKey); });
+    if (addToast) addToast(next ? '🔒 Room locked — new viewers need your invite link' : '🔓 Room unlocked — public access', next ? 'info' : 'success');
   }
 
   var togglePaywall = function() {
@@ -963,7 +971,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                 </div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', lineHeight: 1.5 }}>
                   {privateRoom
-                    ? 'Invite-only access. New viewers need a direct link or your approval to join.'
+                    ? 'Invite-only. New viewers need your invite link; everyone already here can stay.'
                     : 'Currently public — anyone can discover and join your stream. Lock for invite-only.'}
                 </div>
               </div>
@@ -978,13 +986,14 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', marginBottom: 6 }}>INVITE LINK</div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 6, padding: '7px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {'https://seewhylive.online/join/' + (roomId || 'live') + '?private=1'}
+                    {inviteLink(inviteKey) || 'Getting your invite link…'}
                   </div>
                   <button
                     onClick={function() {
-                      var link = 'https://seewhylive.online/join/' + (roomId || 'live') + '?private=1';
+                      var link = inviteLink(inviteKey);
+                      if (!link) return;
                       if (navigator.clipboard) { navigator.clipboard.writeText(link).catch(function() {}); }
-                      if (addToast) addToast('Invite link copied', 'success');
+                      if (addToast) addToast('Invite link copied — anyone with it can join', 'success');
                     }}
                     style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 6, padding: '6px 12px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
                     📋 COPY

@@ -44,6 +44,7 @@ import useMusicBed from './useMusicBed.js';
 import { timeLeft as musicTimeLeft } from '../musicBed.js';
 import { createLookPipeline, lookFilter, drawOverlays, isNeutral, loadLook, saveLook } from '../cameraLook.js';
 import { startSubscribeCheckout, checkoutResult, priceLabel } from '../subscribeCheckout.js';
+import { inviteLink } from '../roomInvite.js';
 
 var MAX_STAGE = 20;
 
@@ -849,6 +850,7 @@ export default function LiveRoomPage({
   var [showSubModal,       setShowSubModal]       = useState(false);
   var [subConfirmed,       setSubConfirmed]       = useState(null); // tier id after a paid checkout
   var [subStarting,        setSubStarting]        = useState(null); // tier id while checkout opens
+  var [roomInviteKey,      setRoomInviteKey]      = useState('');   // locked room's invite key (host/co-host)
   // Back from Stripe Checkout (?sub=success|cancel): say so once.
   useEffect(function() {
     var res = checkoutResult(typeof window !== 'undefined' ? window.location.search : '');
@@ -8137,12 +8139,22 @@ export default function LiveRoomPage({
                 <button onClick={function() {
                   var next = !privateMode;
                   setPrivateMode(next);
-                  if (socket) socket.emit('room-private', { enabled: next });
-                  if (addToast) addToast(next ? '🔒 Room locked' : '🔓 Room opened', next ? 'success' : 'info');
+                  if (!next) setRoomInviteKey('');
+                  if (socket) socket.emit('room-private', { enabled: next }, function(r) { if (r && r.inviteKey) setRoomInviteKey(r.inviteKey); });
+                  if (addToast) addToast(next ? '🔒 Room locked — share your invite link with new viewers' : '🔓 Room opened', next ? 'success' : 'info');
                 }} style={{ background: privateMode ? 'rgba(109,30,212,.7)' : 'rgba(var(--ink-rgb),.08)', border: '1px solid ' + (privateMode ? 'rgba(109,30,212,.5)' : BORDER), borderRadius: 8, padding: '6px 14px', color: privateMode ? '#fff' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                   {privateMode ? 'LOCKED' : 'OPEN'}
                 </button>
               </div>
+              {privateMode && roomInviteKey && (
+                <button onClick={function() {
+                  var link = inviteLink(roomInviteKey);
+                  if (navigator.clipboard) navigator.clipboard.writeText(link).catch(function() {});
+                  if (addToast) addToast('Invite link copied — anyone with it can join', 'success');
+                }} style={{ width: '100%', marginTop: 10, background: 'rgba(109,30,212,.12)', border: '1px solid rgba(109,30,212,.4)', borderRadius: 8, padding: '8px 12px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+                  📋 Copy invite link
+                </button>
+              )}
               {!privateMode && (
                 <input type="password" value={privatePwd} onChange={function(e) { setPrivatePwd(e.target.value); }}
                   placeholder="Optional password"

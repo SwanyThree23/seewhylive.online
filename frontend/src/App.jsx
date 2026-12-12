@@ -36,6 +36,7 @@ import AgeGate from './components/AgeGate.jsx';
 import LoveTap from './components/LoveTap.jsx';
 import StreamGoalBar from './components/StreamGoalBar.jsx';
 import WhatsNew, { shouldShowWhatsNew } from './components/WhatsNew.jsx';
+import { inviteFromUrl } from './roomInvite.js';
 /* Conditionally-shown overlays — lazy-split so they don't bloat the initial bundle */
 var GiftLeaderboardOverlay = React.lazy(function() { return import('./components/GiftLeaderboardOverlay.jsx'); });
 var DonationAlert          = React.lazy(function() { return import('./components/DonationAlert.jsx'); });
@@ -100,6 +101,8 @@ var ScheduledRoomsTab  = React.lazy(function() { return import('./components/Sch
 var AccessibilityTab   = React.lazy(function() { return import('./components/AccessibilityTab.jsx'); });
 
 var APP_ID = '6990f5f2-4823-453e-a1fc-dc9d00000000';
+// Invite key from a locked room's invite link (?invite=), sent with every join.
+var INVITE_KEY = inviteFromUrl();
 // Multi-device views (Phase 2): ?view=stage (TV / projector board),
 // ?view=control (phone remote), ?pair (TV pairing code entry).
 var VIEW_MODE = getViewMode();
@@ -678,7 +681,7 @@ export default function App() {
     var socket = getSocket(token);
     socketRef.current = socket;
 
-    var joinPayload = { roomId: APP_ID, userId: userId, username: usernameRef.current, role: roleRef.current, token: token, src: currentSource() };
+    var joinPayload = { roomId: APP_ID, userId: userId, username: usernameRef.current, role: roleRef.current, token: token, src: currentSource(), invite: INVITE_KEY };
     setRejoinPayload(joinPayload);
     onReconnectCallback(function() {
       setConnected(true);
@@ -712,6 +715,7 @@ export default function App() {
           setPaidUnlocked(false);
           return;
         }
+        if (ack && ack.private) { addToast('🔒 ' + ack.error, 'error'); return; }
         if (ack && ack.error) { addToast('Room join failed: ' + ack.error, 'error'); return; }
         // First join: page load → in room. Rejoin: emit → ack.
         if (!firstJoinDoneRef.current) {
