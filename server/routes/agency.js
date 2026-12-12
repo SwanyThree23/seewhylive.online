@@ -8,13 +8,13 @@ var logger = require('../lib/logger');
 var crypto = require('crypto');
 var notifications = require('../notifications');
 
-// All agency routes require owner or admin
-function requireOwner(req, res, next) {
-  if (req.user.role !== 'owner' && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'owner or admin required' });
-  }
-  next();
-}
+// All agency routes require the owner or an admin of THIS workspace (checked in the database).
+var access = require('../lib/workspaceAccess').create({ db: db });
+var requireOwner = access.requireManager;
+
+var TEAM_DAYS = 30;
+function statsOf(req) { return (req.app && req.app.locals && req.app.locals.broadcastStats) || null; }
+function teamSince() { return Date.now() - TEAM_DAYS * 86400000; }
 
 // GET /api/agency/creators — list all users in this tenant with their live status and revenue
 router.get('/creators', requireAuth, requireOwner, async function(req, res) {
@@ -46,8 +46,15 @@ router.get('/creators', requireAuth, requireOwner, async function(req, res) {
     ).catch(function() { return { rows: [] }; });
     var liveSet = new Set(liveResult.rows.map(function(r) { return r.host_id; }));
 
+    var stats = statsOf(req);
+    var ids = result.rows.map(function(u) { return String(u.id); });
+    var totals = stats ? stats.teamTotals(ids, teamSince()) : {};
+    var liveNow = stats ? stats.liveHosts(ids) : {};
+
     var now = Date.now();
     var creators = result.rows.map(function(u) {
+      var t = totals[String(u.id)] || {};
+      var l = liveNow[String(u.id)] || null;
       var joinedMs = u.created_at ? new Date(u.created_at).getTime() : now;
       var days = Math.floor((now - joinedMs) / 86400000);
       var joined_ago = days < 1 ? 'today' : days < 30 ? days + 'd ago' : Math.floor(days / 30) + 'mo ago';
@@ -58,10 +65,15 @@ router.get('/creators', requireAuth, requireOwner, async function(req, res) {
         avatar_emoji: u.avatar_emoji || null,
         role: u.role,
         joined_ago: joined_ago,
-        is_live: liveSet.has(u.id),
+        is_live: liveSet.has(u.id) || !!l,
+        watching_now: l ? l.watchingNow : 0,
         revenue_cents: u.revenue_cents,
         tip_count: u.tip_count,
-        total_viewers: 0,
+        total_viewers: t.viewers || 0,
+        watch_hours: t.watchHours || 0,
+        broadcasts: t.broadcasts || 0,
+        avg_peak: t.avgPeak || 0,
+        last_live_at: t.lastLiveAt || null,
       };
     });
 
@@ -94,15 +106,69 @@ router.get('/analytics', requireAuth, requireOwner, async function(req, res) {
       [tenantId]
     ).catch(function() { return { rows: [{ n: 0 }] }; });
 
+    var viewers = 0, watchHours = 0, broadcasts = 0, liveFromStats = 0;
+    var stats = statsOf(req);
+    if (stats) {
+      var members = await db.query(
+        'SELECT id FROM users WHERE tenant_id = $1 AND deleted_at IS NULL LIMIT 500', [tenantId]
+      ).catch(function() { return { rows: [] }; });
+      var ids = members.rows.map(function(r) { return String(r.id); });
+      var totals = stats.teamTotals(ids, teamSince());
+      Object.keys(totals).forEach(function(k) {
+        viewers += totals[k].viewers; watchHours += totals[k].watchHours; broadcasts += totals[k].broadcasts;
+      });
+      liveFromStats = Object.keys(stats.liveHosts(ids)).length;
+    }
+
     res.json({
       total_revenue_cents: revenueResult.rows[0].total_revenue_cents,
       creator_count: creatorCount.rows[0].n,
-      live_count: liveCount.rows[0].n,
-      total_viewers: 0,
-      total_watch_hours: 0,
+      live_count: Math.max(liveCount.rows[0].n, liveFromStats),
+      total_viewers: viewers,
+      total_watch_hours: Math.round(watchHours * 10) / 10,
+      total_broadcasts: broadcasts,
+      period_days: TEAM_DAYS,
     });
   } catch (err) {
     logger.error('GET /agency/analytics error', { err: err.message });
+    res.status(500).json({ error: 'internal server error' });
+  }
+});
+
+// GET /api/agency/live — every creator in this workspace who is live right now, for the team wall.
+router.get('/live', requireAuth, requireOwner, async function(req, res) {
+  try {
+    var stats = statsOf(req);
+    if (!stats) return res.json({ channels: [] });
+    var result = await db.query(
+      `SELECT id, username, display_name, avatar_emoji FROM users
+       WHERE tenant_id = $1 AND deleted_at IS NULL LIMIT 500`,
+      [req.tenantId]
+    );
+    var byId = {};
+    result.rows.forEach(function(u) { byId[String(u.id)] = u; });
+    var live = stats.liveHosts(Object.keys(byId));
+    var channels = Object.keys(live).map(function(id) {
+      var u = byId[id], l = live[id];
+      return {
+        id: id,
+        username: u.username,
+        display_name: u.display_name || u.username,
+        avatar_emoji: u.avatar_emoji || null,
+        title: l.title,
+        started_at: l.startedAt,
+        duration_sec: l.durationSec,
+        watching_now: l.watchingNow,
+        peak_viewers: l.peakViewers,
+        unique_viewers: l.uniqueViewers,
+        chat_messages: l.chatMessages,
+        samples: l.samples,
+      };
+    }).sort(function(a, b) { return b.watching_now - a.watching_now; });
+    res.set('Cache-Control', 'no-store');
+    res.json({ channels: channels });
+  } catch (err) {
+    logger.error('GET /agency/live error', { err: err.message });
     res.status(500).json({ error: 'internal server error' });
   }
 });

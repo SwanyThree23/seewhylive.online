@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Users, Radio, Crown, Plus, Eye, DollarSign, Clock } from 'lucide-react';
 import { toast } from 'sonner';
+import { sparkPath, watchingLabel, lastLiveLabel, accessMessage } from '@/lib/agencyBoard';
+import { duration, num } from '@/lib/broadcastReport';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() { return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || ''; }
@@ -49,7 +51,7 @@ function CreatorRow({ creator, onInvite }) {
           {isLive ? <span style={{ fontSize: 9, fontWeight: 900, letterSpacing: '0.12em', color: RED, background: 'rgba(255,26,60,0.12)', padding: '2px 6px', borderRadius: 4, ...T }}>LIVE</span> : null}
         </div>
         <p style={{ margin: '1px 0 0', fontSize: 10, color: MUTED, ...T }}>
-          {creator.role} · joined {creator.joined_ago || 'recently'}
+          {creator.role} · {isLive ? watchingLabel(creator.watching_now) : lastLiveLabel(creator.last_live_at)}
         </p>
       </div>
       <div style={{ display: 'flex', gap: 16, flexShrink: 0 }}>
@@ -58,10 +60,50 @@ function CreatorRow({ creator, onInvite }) {
           <p style={{ margin: 0, fontSize: 9, color: MUTED, ...T }}>viewers</p>
         </div>
         <div style={{ textAlign: 'right' }}>
+          <p style={{ margin: 0, fontSize: 11, fontWeight: 900, color: CREAM, ...MONO }}>{(creator.watch_hours || 0).toLocaleString()}</p>
+          <p style={{ margin: 0, fontSize: 9, color: MUTED, ...T }}>watch hrs</p>
+        </div>
+        <div style={{ textAlign: 'right' }}>
           <p style={{ margin: 0, fontSize: 11, fontWeight: 900, color: GREEN, ...MONO }}>${Math.floor((creator.revenue_cents || 0) / 100).toLocaleString()}</p>
           <p style={{ margin: 0, fontSize: 9, color: MUTED, ...T }}>earned</p>
         </div>
       </div>
+    </div>
+  );
+}
+
+function Spark({ samples }) {
+  var d = sparkPath(samples, 120, 28);
+  if (!d) return <div style={{ height: 28 }} />;
+  return (
+    <svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden="true" style={{ display: 'block' }}>
+      <path d={d} fill="none" stroke={GOLD} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function LiveCard({ ch }) {
+  var last = ch.samples && ch.samples.length ? ch.samples[ch.samples.length - 1] : null;
+  return (
+    <div data-testid="live-card" style={{ position: 'relative', padding: 14, borderRadius: 14, border: '1px solid rgba(255,26,60,0.28)', background: 'rgba(255,26,60,0.04)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+        <StatusDot live />
+        <span style={{ fontSize: 9, fontWeight: 900, letterSpacing: '0.12em', color: RED, ...T }}>LIVE</span>
+        <span style={{ fontSize: 13, fontWeight: 900, color: CREAM, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...T }}>{ch.display_name}</span>
+        <span style={{ marginLeft: 'auto', fontSize: 10, color: MUTED, flexShrink: 0, ...MONO }}>{duration(ch.duration_sec)}</span>
+      </div>
+      {ch.title ? <p style={{ margin: 0, fontSize: 11, color: MUTED, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...T }}>{ch.title}</p> : null}
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+        <span style={{ fontSize: 26, fontWeight: 900, color: CREAM, lineHeight: 1, ...MONO }}>{num(ch.watching_now)}</span>
+        <span style={{ fontSize: 10, color: MUTED, ...T }}>watching now</span>
+      </div>
+      <Spark samples={ch.samples} />
+      <div style={{ display: 'flex', gap: 14, fontSize: 10, color: MUTED, ...T }}>
+        <span>Peak <strong style={{ color: CREAM, ...MONO }}>{num(ch.peak_viewers)}</strong></span>
+        <span>Unique <strong style={{ color: CREAM, ...MONO }}>{num(ch.unique_viewers)}</strong></span>
+        <span>Chat <strong style={{ color: CREAM, ...MONO }}>{num(ch.chat_messages)}</strong></span>
+      </div>
+      {ch.samples && ch.samples.length > 1 ? <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{'Viewers over the last ' + ch.samples.length + ' minutes, now ' + num(last)}</span> : null}
     </div>
   );
 }
@@ -119,21 +161,31 @@ export default function AgencyDashboard() {
     },
   });
 
+  var [denied, setDenied] = useState(0);
+  function agencyGet(path, empty) {
+    return fetch(API_BASE + path, { headers: { 'Authorization': 'Bearer ' + getToken() } })
+      .then(function(r) {
+        if (r.status === 401 || r.status === 403 || r.status === 503) { setDenied(r.status); return empty; }
+        if (r.ok) setDenied(0);
+        return r.ok ? r.json() : empty;
+      });
+  }
+
   var creatorsQ = useQuery({
     queryKey: ['agency-creators'],
-    queryFn: function() {
-      return fetch(API_BASE + '/agency/creators', { headers: { 'Authorization': 'Bearer ' + getToken() } })
-        .then(function(r) { return r.ok ? r.json() : []; });
-    },
+    queryFn: function() { return agencyGet('/agency/creators', []); },
     refetchInterval: 30000,
+  });
+
+  var liveQ = useQuery({
+    queryKey: ['agency-live'],
+    queryFn: function() { return agencyGet('/agency/live', { channels: [] }); },
+    refetchInterval: 15000,
   });
 
   var analyticsQ = useQuery({
     queryKey: ['agency-analytics'],
-    queryFn: function() {
-      return fetch(API_BASE + '/agency/analytics', { headers: { 'Authorization': 'Bearer ' + getToken() } })
-        .then(function(r) { return r.ok ? r.json() : {}; });
-    },
+    queryFn: function() { return agencyGet('/agency/analytics', {}); },
   });
 
   var inviteMutation = useMutation({
@@ -163,7 +215,9 @@ export default function AgencyDashboard() {
   var isEnterprise = plan === 'enterprise';
   var creators = creatorsQ.data || [];
   var analytics = analyticsQ.data || {};
-  var liveNow = creators.filter(function(c) { return c.is_live; }).length;
+  var channels = (liveQ.data && liveQ.data.channels) || [];
+  var liveNow = Math.max(channels.length, creators.filter(function(c) { return c.is_live; }).length);
+  var deniedMsg = accessMessage(denied);
 
   return (
     <div style={{ maxWidth: 900, margin: '0 auto', padding: '24px 16px 80px' }}>
@@ -196,14 +250,30 @@ export default function AgencyDashboard() {
         </div>
       ) : null}
 
+      {deniedMsg ? (
+        <div role="alert" data-testid="agency-denied" style={{ padding: '14px 18px', borderRadius: 12, background: 'rgba(255,26,60,0.06)', border: '1px solid rgba(255,26,60,0.3)', marginBottom: 24, fontSize: 12, color: CREAM, ...T }}>
+          {deniedMsg}
+        </div>
+      ) : null}
+
       {/* KPI row */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 28 }}>
         <StatCard icon={<Users size={14} />} label="Creators" value={creators.length} sub={liveNow + ' live right now'} />
         <StatCard icon={<Radio size={14} />} label="Live Streams" value={liveNow} color={liveNow > 0 ? RED : MUTED} sub="active broadcasts" />
-        <StatCard icon={<Eye size={14} />} label="Total Viewers" value={(analytics.total_viewers || 0).toLocaleString()} sub="across all streams" />
+        <StatCard icon={<Eye size={14} />} label="Viewers" value={(analytics.total_viewers || 0).toLocaleString()} sub="last 30 days, all creators" />
         <StatCard icon={<DollarSign size={14} />} label="Agency Revenue" value={'$' + Math.floor((analytics.total_revenue_cents || 0) / 100).toLocaleString()} sub="all creators this month" color={GREEN} />
-        <StatCard icon={<Clock size={14} />} label="Watch Hours" value={(analytics.total_watch_hours || 0).toLocaleString()} sub="this month" />
+        <StatCard icon={<Clock size={14} />} label="Watch Hours" value={(analytics.total_watch_hours || 0).toLocaleString()} sub="last 30 days" />
       </div>
+
+      {/* Live wall */}
+      {channels.length ? (
+        <div style={{ marginBottom: 28 }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 900, letterSpacing: '0.12em', textTransform: 'uppercase', color: CREAM, ...T }}>Live now</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
+            {channels.map(function(ch) { return <LiveCard key={ch.id} ch={ch} />; })}
+          </div>
+        </div>
+      ) : null}
 
       {/* Creator list */}
       <div>
