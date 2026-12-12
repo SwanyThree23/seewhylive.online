@@ -1,0 +1,114 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const url = require('url');
+const Database = require('better-sqlite3');
+const sl = require('../lib/sponsorLinks');
+const bs = require('../lib/broadcastStats');
+
+test('links: made once, stored hashed, expire, revoke, capped', () => {
+  let t = 1_000_000;
+  const db = new Database(':memory:');
+  const L = sl.create({ db, now: () => t });
+  const a = L.make('h1', { label: '  Acme <b>Audio</b>  ', days: 99 });
+  assert.match(a.token, /^sl_[A-Za-z0-9_-]{32}$/);
+  assert.strictEqual(a.label, 'Acme bAudio/b');
+  assert.strictEqual(a.expiresAt, t + 30 * 86400000, 'days clamped to 30');
+  const row = db.prepare('SELECT * FROM sponsor_links').get();
+  assert.ok(!JSON.stringify(row).includes(a.token), 'token never stored');
+  assert.strictEqual(L.list('h1')[0].token, undefined, 'list never returns tokens');
+  assert.deepStrictEqual(L.resolve(a.token), { hostId: 'h1', label: 'Acme bAudio/b', expiresAt: a.expiresAt });
+  assert.strictEqual(L.list('h1')[0].views, 1);
+  assert.strictEqual(L.resolve('sl_' + 'x'.repeat(32)), null);
+  assert.strictEqual(L.resolve('nope'), null);
+  assert.strictEqual(L.revoke('someone-else', a.id), false, 'only the owner can revoke');
+  assert.strictEqual(L.revoke('h1', a.id), true);
+  assert.strictEqual(L.resolve(a.token), null, 'revoked');
+  const b = L.make('h1', { days: 1 });
+  t += 86400000 + 1;
+  assert.strictEqual(L.resolve(b.token), null, 'expired');
+  assert.strictEqual(L.list('h1').find((x) => x.id === b.id).active, false);
+  for (let i = 0; i < sl.MAX_ACTIVE; i++) assert.ok(L.make('h2', {}).token);
+  assert.match(L.make('h2', {}).error, /active links/);
+});
+
+test('liveFor: live counts now, else the last broadcast', () => {
+  let t = 5_000_000;
+  const s = bs.create({ db: new Database(':memory:'), now: () => t });
+  assert.deepStrictEqual(s.liveFor('h'), { live: false, last: null });
+  s.start('r', { hostId: 'h' });
+  s.join('r', 'a', { userKey: 'u:a' }); s.join('r', 'b', { userKey: 'u:b' }); s.chat('r', 'u:a'); s.reaction('r'); s.follow('r', 'u:b');
+  t += 120_000; s.tick(() => null);
+  s.leave('r', 'b');
+  t += 60_000;
+  const now = s.liveFor('h');
+  assert.strictEqual(now.live, true);
+  assert.strictEqual(now.watchingNow, 1);
+  assert.strictEqual(now.peakViewers, 2);
+  assert.strictEqual(now.watchSeconds, 120 + 180, 'closed visit + open visit counted up to now');
+  assert.strictEqual(now.durationSec, 180);
+  assert.deepStrictEqual([now.chatMessages, now.reactions, now.follows], [1, 1, 1]);
+  assert.deepStrictEqual(now.samples, [{ minute: 0, viewers: 2 }]);
+  assert.strictEqual(JSON.stringify(now).includes('u:a'), false, 'no viewer identity');
+  s.end('r');
+  const after = s.liveFor('h');
+  assert.strictEqual(after.live, false);
+  assert.strictEqual(after.last.peakViewers, 2);
+  assert.strictEqual(s.liveFor('other').last, null);
+});
+
+test('API: manage needs sign-in and ownership; the public view needs the token header', async () => {
+  process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
+  const jwt = require('jsonwebtoken');
+  const express = require('express');
+  const db = new Database(':memory:');
+  const L = sl.create({ db });
+  const S = bs.create({ db });
+  const r = require('../sponsorLinkRoutes')(L, S);
+  const app = express(); app.use(express.json()); app.use('/m', r.manage); app.use('/v', r.view);
+  const server = await new Promise((ok) => { const sv = app.listen(0, '127.0.0.1', () => ok(sv)); });
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const auth = (u) => ({ authorization: 'Bearer ' + jwt.sign({ userId: u }, process.env.JWT_SECRET, { algorithm: 'HS256' }), 'content-type': 'application/json' });
+  try {
+    assert.strictEqual((await fetch(base + '/m', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } })).status, 401);
+    const made = await (await fetch(base + '/m', { method: 'POST', headers: auth('h1'), body: JSON.stringify({ label: 'Acme', days: 7 }) })).json();
+    assert.match(made.token, /^sl_/);
+    const list = await (await fetch(base + '/m', { headers: auth('h1') })).json();
+    assert.strictEqual(list.links.length, 1);
+    assert.strictEqual(list.links[0].token, undefined);
+    assert.strictEqual((await (await fetch(base + '/m', { headers: auth('h2') })).json()).links.length, 0, 'other creators see nothing');
+    assert.strictEqual((await fetch(base + '/v')).status, 404, 'no token');
+    const v = await fetch(base + '/v', { headers: { 'x-sponsor-token': made.token } });
+    assert.strictEqual(v.status, 200);
+    assert.strictEqual(v.headers.get('cache-control'), 'no-store');
+    assert.match(v.headers.get('x-robots-tag'), /noindex/);
+    const body = await v.json();
+    assert.strictEqual(body.label, 'Acme');
+    assert.strictEqual(body.live, false);
+    assert.strictEqual(JSON.stringify(body).includes('h1'), false, 'host id not exposed');
+    assert.strictEqual((await fetch(base + '/m/' + made.id, { method: 'DELETE', headers: auth('h2') })).status, 404);
+    assert.strictEqual((await fetch(base + '/m/' + made.id, { method: 'DELETE', headers: auth('h1') })).status, 200);
+    assert.strictEqual((await fetch(base + '/v', { headers: { 'x-sponsor-token': made.token } })).status, 404, 'revoked link stops working');
+  } finally { server.close(); }
+});
+
+test('frontend helpers and wiring', async () => {
+  const m = await import(url.pathToFileURL(path.join(__dirname, '..', '..', 'src', 'lib', 'mediaKit.js')).href);
+  const tok = 'sl_' + 'A'.repeat(32);
+  assert.strictEqual(m.tokenFromHash('#' + tok), tok);
+  assert.strictEqual(m.tokenFromHash('#sl_short'), null);
+  assert.strictEqual(m.liveLinkUrl('https://seewhylive.online/', tok), 'https://seewhylive.online/live-stats#' + tok);
+  assert.strictEqual(m.linkStatus({ revoked: true, expiresAt: 9e15 }), 'Turned off');
+  assert.strictEqual(m.linkStatus({ revoked: false, expiresAt: 1000 }, 2000), 'Expired');
+  assert.strictEqual(m.linkStatus({ revoked: false, expiresAt: 86400000 + 5 }, 10), 'Active · 1 day left');
+  const idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  assert.match(idx, /app\.use\('\/api\/sponsor-links', _sponsorLinkRoutes\.manage\)/);
+  assert.match(idx, /app\.use\('\/api\/sponsor-live', _sponsorLinkRoutes\.view\)/);
+  const appJsx = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8');
+  assert.match(appJsx, /<Route path="\/live-stats" element=\{<SponsorLivePage \/>\} \/>/);
+  const page = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'pages', 'SponsorLive.jsx'), 'utf8');
+  assert.match(page, /'X-Sponsor-Token': token/);
+  assert.ok(!/revenue|Cents/i.test(page.replace(/No revenue|no revenue/g, '')), 'no revenue on the sponsor page');
+});

@@ -223,6 +223,29 @@ function create(opts) {
     return out;
   }
 
+  // What a sponsor's live link shows: the host's live broadcast right now
+  // (open visits counted up to now), else their latest one. Counts only.
+  function liveFor(hostId) {
+    hostId = String(hostId);
+    var b = null;
+    live.forEach(function (x) { if (x.hostId === hostId && (!b || x.startedAt > b.startedAt)) b = x; });
+    if (b) {
+      var t = now(), r = present.get(b.roomId), open = 0, watching = 0;
+      if (r) { watching = r.byUser.size; r.byUser.forEach(function (u) { open += Math.max(0, Math.round((t - Math.max(u.since, b.startedAt)) / 1000)); }); }
+      var samples = db.prepare('SELECT minute, viewers FROM broadcast_samples WHERE broadcast_id = ? ORDER BY minute DESC LIMIT 120').all(b.id).reverse();
+      return {
+        live: true, startedAt: b.startedAt, durationSec: Math.round((t - b.startedAt) / 1000), watchingNow: watching,
+        peakViewers: b.peak, uniqueViewers: b.unique.size, watchSeconds: b.watchSeconds + open,
+        chatMessages: b.chat, reactions: b.reactions, follows: b.follows.size, samples: samples,
+      };
+    }
+    var row = db.prepare('SELECT * FROM broadcasts WHERE host_id = ? AND ended_at IS NOT NULL ORDER BY started_at DESC LIMIT 1').get(hostId);
+    if (!row) return { live: false, last: null };
+    var d = shape(row);
+    return { live: false, last: { startedAt: d.startedAt, endedAt: d.endedAt, durationSec: d.durationSec, peakViewers: d.peakViewers, uniqueViewers: d.uniqueViewers,
+      watchSeconds: d.watchSeconds, chatMessages: d.chatMessages, reactions: d.reactions, follows: d.follows } };
+  }
+
   // A creator's audience over a window, for the sponsor media kit.
   function summary(hostId, since) {
     var rows = db.prepare('SELECT * FROM broadcasts WHERE host_id = ? AND started_at >= ?').all(String(hostId), since || 0);
@@ -261,7 +284,7 @@ function create(opts) {
     return all.slice(0, top - 1).concat([{ name: 'other', visits: rest }]);
   }
 
-  return { join: join, leave: leave, start: start, chat: chat, reaction: reaction, follow: follow, tick: tick, end: end, drop: drop, isLive: isLive, list: list, detail: detail, summary: summary };
+  return { join: join, leave: leave, start: start, chat: chat, reaction: reaction, follow: follow, tick: tick, end: end, drop: drop, isLive: isLive, list: list, detail: detail, summary: summary, liveFor: liveFor };
 }
 
 // Health from mediasoup producer stats: summed bitrate across layers, worst score.

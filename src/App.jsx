@@ -13,6 +13,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import { lazy } from 'react';
 import InjectStyles from '@/components/shared/InjectStyles';
 var PricingPage    = lazy(function() { return import('@/pages/Pricing'); });
+var SponsorLivePage = lazy(function() { return import('@/pages/SponsorLive'); });
 var AcceptInvitePage = lazy(function() { return import('@/pages/AcceptInvite'); });
 var Login        = lazy(function() { return import('@/pages/Login'); });
 var Register     = lazy(function() { return import('@/pages/Register'); });
@@ -90,6 +91,7 @@ function AuthenticatedApp() {
       {/* Public pages — no auth required */}
       <Route path="/watch" element={<PublicStreamViewer />} />
       <Route path="/pricing" element={<PricingPage />} />
+      <Route path="/live-stats" element={<SponsorLivePage />} />
       <Route path="/accept-invite" element={<AcceptInvitePage />} />
 
       {/* All app routes gated by ProtectedRoute */}

@@ -30,3 +30,18 @@ export function audienceShares(a) {
 export function shareLine(rows) {
   return rows.map(function (r) { return r.name + ' ' + r.pct + '%'; }).join('  ·  ');
 }
+
+// Sponsor live links: /live-stats#sl_<32 chars>. The token lives in the fragment.
+export function tokenFromHash(hash) {
+  var m = /^#?(sl_[A-Za-z0-9_-]{32})$/.exec(String(hash || ''));
+  return m ? m[1] : null;
+}
+
+export function liveLinkUrl(origin, token) { return String(origin || '').replace(/\/+$/, '') + '/live-stats#' + token; }
+
+export function linkStatus(l, now) {
+  if (l.revoked) return 'Turned off';
+  if (l.expiresAt <= (now || Date.now())) return 'Expired';
+  var days = Math.ceil((l.expiresAt - (now || Date.now())) / 86400000);
+  return 'Active · ' + days + (days === 1 ? ' day left' : ' days left');
+}

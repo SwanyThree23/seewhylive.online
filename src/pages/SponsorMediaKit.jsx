@@ -6,6 +6,7 @@ import { createPageUrl } from '../utils';
 import { toast } from 'sonner';
 import jsPDF from 'jspdf';
 import { audienceTiles, audienceShares, shareLine } from '../lib/mediaKit';
+import SponsorLinks from '../components/sponsor/SponsorLinks';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() {
@@ -372,6 +373,8 @@ export default function SponsorMediaKit() {
             }
           </div>
         </div>
+
+        <SponsorLinks />
 
         {/* Sponsorship tiers */}
         <div className="mk-heading" style={{ marginBottom: 12, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(240,232,212,0.4)' }}>Sponsorship Opportunities</div>
