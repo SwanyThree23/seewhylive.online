@@ -42,6 +42,7 @@ var Profile             = lazy(() => import('./pages/Profile'));
 var Room                = lazy(() => import('./pages/Room'));
 var Search              = lazy(() => import('./pages/Search'));
 var Settings            = lazy(() => import('./pages/Settings'));
+var StreamDestinations  = lazy(() => import('./pages/StreamDestinations'));
 var StreamAnalytics     = lazy(() => import('./pages/StreamAnalytics'));
 var StreamScheduler     = lazy(() => import('./pages/StreamScheduler'));
 var ViewerDashboard     = lazy(() => import('./pages/ViewerDashboard'));
@@ -182,6 +183,7 @@ export const PAGES = {
     "Room": Room,
     "Search": Search,
     "Settings": Settings,
+    "StreamDestinations": StreamDestinations,
     "StreamAnalytics": StreamAnalytics,
     "StreamScheduler": StreamScheduler,
     "ViewerDashboard": ViewerDashboard,

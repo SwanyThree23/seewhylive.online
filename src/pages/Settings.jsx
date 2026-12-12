@@ -211,6 +211,7 @@ export default function SettingsPage() {
   });
 
   var CREATOR_LINKS = [
+    { label: 'Where you stream',  href: 'StreamDestinations' },
     { label: 'Creator Dashboard', href: 'CreatorDashboard' },
     { label: 'Viewer Dashboard',  href: 'ViewerDashboard' },
     { label: 'Stream Scheduler',  href: 'StreamScheduler' },

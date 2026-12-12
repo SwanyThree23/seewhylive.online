@@ -28,6 +28,27 @@ function decryptKey(stored) {
   return Buffer.concat([decipher.update(Buffer.from(parts[2], 'hex')), decipher.final()]).toString('utf8');
 }
 
+// What the settings page may show of a stored key: whether one is set and,
+// for keys long enough that 4 characters give nothing useful away, the
+// last 4. Never the key itself.
+function keyHint(stored) {
+  if (!stored) return { has_key: false, key_hint: null, key_ok: true };
+  try {
+    var k = decryptKey(stored);
+    return { has_key: true, key_hint: k.length >= 12 ? '••••' + k.slice(-4) : '••••', key_ok: true };
+  } catch (e) {
+    // Encrypted under an old ENCRYPTION_KEY: unusable, needs re-entering.
+    return { has_key: true, key_hint: null, key_ok: false };
+  }
+}
+
+// A stream key as pasted: trimmed, 4-500 printable characters, no spaces.
+function cleanStreamKey(v) {
+  var k = String(v == null ? '' : v).trim();
+  if (k.length < 4 || k.length > 500 || /[\s\u0000-\u001f\u007f]/.test(k)) return null;
+  return k;
+}
+
 var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The caller's own saved destination, decrypted: { url, key, enabled, label }
@@ -45,4 +66,4 @@ async function resolve(db, userId, destId) {
   return { url: row.rtmp_url, key: key, enabled: row.is_enabled !== false, label: row.label || row.platform || 'custom' };
 }
 
-module.exports = { encryptKey: encryptKey, decryptKey: decryptKey, resolve: resolve };
+module.exports = { keyHint: keyHint, cleanStreamKey: cleanStreamKey, encryptKey: encryptKey, decryptKey: decryptKey, resolve: resolve };
