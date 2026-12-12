@@ -1149,6 +1149,7 @@ var captionLog = require('./lib/captionLog').create();
 // Per-broadcast analytics (lib/broadcastStats.js): one minute sample per live
 // room, with the host's video bitrate and score from mediasoup.
 var broadcastStats = require('./lib/broadcastStats').create({ db: db });
+app.locals.broadcastStats = broadcastStats; // routes/sponsorKit.js (media kit audience)
 app.use('/api/broadcast-stats', require('./broadcastStatsRoutes')(broadcastStats, function() { return app.locals.billing; }));
 var _bsHealth = new Map(); // roomId → last { kbps, score }
 setInterval(function() {

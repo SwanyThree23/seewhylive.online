@@ -223,6 +223,35 @@ function create(opts) {
     return out;
   }
 
+  // A creator's audience over a window, for the sponsor media kit.
+  function summary(hostId, since) {
+    var rows = db.prepare('SELECT * FROM broadcasts WHERE host_id = ? AND started_at >= ?').all(String(hostId), since || 0);
+    var t = { broadcasts: rows.length, streamedSec: 0, watchSeconds: 0, visits: 0, viewers: 0, bestPeak: 0, peakSum: 0, chatMessages: 0, follows: 0, healthSum: 0, healthN: 0 };
+    rows.forEach(function (r) {
+      var b = shape(r);
+      t.streamedSec += b.durationSec; t.watchSeconds += b.watchSeconds || 0; t.visits += b.visits || 0; t.viewers += b.uniqueViewers || 0;
+      t.bestPeak = Math.max(t.bestPeak, b.peakViewers || 0); t.peakSum += b.peakViewers || 0;
+      t.chatMessages += b.chatMessages || 0; t.follows += b.follows || 0;
+      if (b.healthPct !== null && b.healthPct !== undefined) { t.healthSum += b.healthPct; t.healthN++; }
+    });
+    var visits = rows.length ? db.prepare('SELECT v.src, v.device FROM broadcast_visits v JOIN broadcasts b ON b.id = v.broadcast_id WHERE b.host_id = ? AND b.started_at >= ?').all(String(hostId), since || 0) : [];
+    return {
+      broadcasts: t.broadcasts,
+      hoursStreamed: Math.round(t.streamedSec / 360) / 10,
+      watchHours: Math.round(t.watchSeconds / 360) / 10,
+      viewers: t.viewers,                 // unique viewers per broadcast, added up
+      avgPeak: t.broadcasts ? Math.round(t.peakSum / t.broadcasts) : 0,
+      bestPeak: t.bestPeak,
+      avgWatchSec: t.visits ? Math.round(t.watchSeconds / t.visits) : 0,
+      chatPer100: t.viewers ? Math.round(1000 * t.chatMessages / t.viewers) / 10 : 0,
+      chatMessages: t.chatMessages,
+      follows: t.follows,
+      healthPct: t.healthN ? Math.round(t.healthSum / t.healthN) : null,
+      sources: countBy(visits, 'src', 6),
+      devices: countBy(visits, 'device', 5),
+    };
+  }
+
   function countBy(rows, k, top) {
     var m = new Map();
     rows.forEach(function (r) { var v = r[k] || 'unknown'; m.set(v, (m.get(v) || 0) + 1); });
@@ -232,7 +261,7 @@ function create(opts) {
     return all.slice(0, top - 1).concat([{ name: 'other', visits: rest }]);
   }
 
-  return { join: join, leave: leave, start: start, chat: chat, reaction: reaction, follow: follow, tick: tick, end: end, drop: drop, isLive: isLive, list: list, detail: detail };
+  return { join: join, leave: leave, start: start, chat: chat, reaction: reaction, follow: follow, tick: tick, end: end, drop: drop, isLive: isLive, list: list, detail: detail, summary: summary };
 }
 
 // Health from mediasoup producer stats: summed bitrate across layers, worst score.

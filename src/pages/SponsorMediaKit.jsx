@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { toast } from 'sonner';
 import jsPDF from 'jspdf';
+import { audienceTiles, audienceShares, shareLine } from '../lib/mediaKit';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() {
@@ -34,7 +35,7 @@ function StatCard(props) {
   var sub = props.sub;
   var accent = props.accent || GOLD;
   return (
-    <div style={{ background: CARD, border: '1px solid ' + BORDER, borderRadius: 12, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div className="mk-card" style={{ background: CARD, border: '1px solid ' + BORDER, borderRadius: 12, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: accent, fontSize: 13, ...T, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
         {icon}
         <span>{label}</span>
@@ -56,8 +57,8 @@ function EngagementBar(props) {
         <span style={{ opacity: 0.7 }}>{label}</span>
         <span style={{ color: GOLD }}>{value.toLocaleString()}</span>
       </div>
-      <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 4, height: 6, overflow: 'hidden' }}>
-        <div style={{ width: pct + '%', height: '100%', background: 'linear-gradient(90deg, ' + GOLD + ', #e8c86d)', borderRadius: 4, transition: 'width 0.6s ease' }} />
+      <div className="mk-track" style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 4, height: 6, overflow: 'hidden' }}>
+        <div className="mk-bar" style={{ width: pct + '%', height: '100%', background: 'linear-gradient(90deg, ' + GOLD + ', #e8c86d)', borderRadius: 4, transition: 'width 0.6s ease' }} />
       </div>
     </div>
   );
@@ -80,6 +81,10 @@ export default function SponsorMediaKit() {
   var stats = (kit && kit.stats) || {};
   var topStreams = (kit && kit.topStreams) || [];
   var byType = (stats && stats.revenueByType) || {};
+  var audience = (kit && kit.audience) || null;
+  var audienceDays = (kit && kit.audienceDays) || 30;
+  var tiles = audienceTiles(audience);
+  var split = audienceShares(audience);
 
   var maxPeak = 0;
   for (var i = 0; i < topStreams.length; i++) {
@@ -91,6 +96,10 @@ export default function SponsorMediaKit() {
     var doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
     var W = doc.internal.pageSize.getWidth();
     var y = 40;
+    var H = doc.internal.pageSize.getHeight();
+    // Whole page dark first: the kit's light text is unreadable on white.
+    doc.setFillColor(14, 12, 9);
+    doc.rect(0, 0, W, H, 'F');
 
     // Header
     doc.setFillColor(14, 12, 9);
@@ -110,6 +119,7 @@ export default function SponsorMediaKit() {
     y = 110;
     // Stats grid
     doc.setFillColor(30, 28, 25);
+    doc.setFillColor(30, 28, 25); // text drawing changes the fill colour
     doc.roundedRect(40, y, (W - 80) / 2 - 8, 70, 6, 6, 'F');
     doc.roundedRect(40 + (W - 80) / 2 + 8, y, (W - 80) / 2 - 8, 70, 6, 6, 'F');
 
@@ -124,6 +134,7 @@ export default function SponsorMediaKit() {
     doc.text(String(stats.avgPeakViewers || 0), 56 + (W - 80) / 2 + 8, y + 50);
 
     y += 90;
+    doc.setFillColor(30, 28, 25); // text drawing changes the fill colour
     doc.roundedRect(40, y, (W - 80) / 2 - 8, 70, 6, 6, 'F');
     doc.roundedRect(40 + (W - 80) / 2 + 8, y, (W - 80) / 2 - 8, 70, 6, 6, 'F');
 
@@ -133,11 +144,35 @@ export default function SponsorMediaKit() {
     doc.text(String(stats.allTimePeakViewers || 0), 56, y + 50);
 
     doc.setFontSize(10); doc.setTextColor(201, 168, 76); doc.setFont('helvetica', 'bold');
-    doc.text('ENGAGEMENT RATE', 56 + (W - 80) / 2 + 8, y + 20);
+    doc.text('AVG / PEAK VIEWERS', 56 + (W - 80) / 2 + 8, y + 20);
     doc.setFontSize(24); doc.setTextColor(240, 232, 212);
     doc.text((stats.engagementRate || 0) + '%', 56 + (W - 80) / 2 + 8, y + 50);
 
     y += 100;
+    // Last 30 days (per-broadcast stats)
+    if (tiles.length) {
+      doc.setFontSize(13); doc.setTextColor(201, 168, 76); doc.setFont('helvetica', 'bold');
+      doc.text('LAST ' + audienceDays + ' DAYS', 40, y);
+      y += 12;
+      var cw = (W - 80 - 3 * 8) / 4;
+      for (var ai = 0; ai < tiles.length; ai++) {
+        var col = ai % 4, row = Math.floor(ai / 4);
+        var bx = 40 + col * (cw + 8), by = y + row * 62;
+        doc.setFillColor(30, 28, 25);
+        doc.roundedRect(bx, by, cw, 54, 5, 5, 'F');
+        doc.setFontSize(7.5); doc.setTextColor(201, 168, 76); doc.setFont('helvetica', 'bold');
+        doc.text(tiles[ai].label.toUpperCase(), bx + 10, by + 15);
+        doc.setFontSize(17); doc.setTextColor(240, 232, 212);
+        doc.text(tiles[ai].value, bx + 10, by + 36);
+        doc.setFontSize(7); doc.setTextColor(150, 140, 120); doc.setFont('helvetica', 'normal');
+        doc.text(doc.splitTextToSize(tiles[ai].sub, cw - 16)[0], bx + 10, by + 48);
+      }
+      y += Math.ceil(tiles.length / 4) * 62 + 8;
+      doc.setFontSize(9); doc.setFont('helvetica', 'normal');
+      if (split.sources.length) { doc.setTextColor(201, 168, 76); doc.text('Viewers come from', 40, y); doc.setTextColor(240, 232, 212); doc.text(doc.splitTextToSize(shareLine(split.sources), W - 160)[0], 140, y); y += 14; }
+      if (split.devices.length) { doc.setTextColor(201, 168, 76); doc.text('Devices', 40, y); doc.setTextColor(240, 232, 212); doc.text(shareLine(split.devices), 140, y); y += 14; }
+      y += 16;
+    }
     // Top streams
     doc.setFontSize(13); doc.setTextColor(201, 168, 76); doc.setFont('helvetica', 'bold');
     doc.text('TOP STREAMS', 40, y);
@@ -202,20 +237,23 @@ export default function SponsorMediaKit() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: BG, color: CREAM, ...T }}>
+    <div className="mk-root" style={{ minHeight: '100vh', background: BG, color: CREAM, ...T }}>
       <style>{`
         @media print {
-          body { background: #fff !important; color: #000 !important; }
+          @page { size: A4; margin: 14mm; }
+          body { background: #fff !important; }
           .print-hide { display: none !important; }
-          .print-page { max-width: 100% !important; padding: 0 !important; }
-          [style*="background: rgba"] { background: transparent !important; }
-          [style*="background: #0E0C09"] { background: #fff !important; }
-          [style*="background: rgba(14"] { background: #f7f3ec !important; }
-          [style*="color: rgba(240"] { color: #111 !important; }
-          [style*="color: #F0E8D4"] { color: #111 !important; }
-          [style*="color: #C9A84C"] { color: #8b6914 !important; }
-          [style*="border"] { border-color: #ccc !important; }
-          a { color: #8b6914 !important; }
+          .mk-root { min-height: 0 !important; }
+          .mk-root, .mk-root * { background: transparent !important; color: #1a1712 !important; border-color: #d8d0c0 !important; box-shadow: none !important; }
+          .mk-root svg { color: #8b6914 !important; }
+          .mk-page { max-width: 100% !important; padding: 0 !important; }
+          .mk-card, .mk-page div[style*="border-radius: 12px"] { break-inside: avoid; }
+          .mk-heading { break-after: avoid; }
+          .mk-track { background: #e8e2d6 !important; }
+          .mk-bar { background: #8b6914 !important; }
+          .mk-track, .mk-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .mk-avatar { background: #8b6914 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .mk-root a { color: #8b6914 !important; }
         }
       `}</style>
       {/* Nav bar */}
@@ -236,10 +274,10 @@ export default function SponsorMediaKit() {
         </div>
       </div>
 
-      <div style={{ maxWidth: 900, margin: '0 auto', padding: '40px 24px 80px' }}>
+      <div className="mk-page" style={{ maxWidth: 900, margin: '0 auto', padding: '40px 24px 80px' }}>
         {/* Creator header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 24, marginBottom: 48 }}>
-          <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'linear-gradient(135deg, ' + GOLD + ', #8b6914)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, fontWeight: 700, color: '#000', flexShrink: 0, overflow: 'hidden' }}>
+          <div className="mk-avatar" style={{ width: 80, height: 80, borderRadius: '50%', background: 'linear-gradient(135deg, ' + GOLD + ', #8b6914)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, fontWeight: 700, color: '#000', flexShrink: 0, overflow: 'hidden' }}>
             {creator.avatarUrl
               ? <img src={creator.avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               : (creator.displayName || '?').charAt(0).toUpperCase()
@@ -256,17 +294,48 @@ export default function SponsorMediaKit() {
         </div>
 
         {/* Key stats */}
-        <div style={{ marginBottom: 12, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(240,232,212,0.4)' }}>Audience Overview</div>
+        <div className="mk-heading" style={{ marginBottom: 12, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(240,232,212,0.4)' }}>Audience Overview</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 36 }}>
           <StatCard icon={<TrendingUp size={14} />} label="Total Streams" value={(stats.totalStreams || 0).toLocaleString()} />
           <StatCard icon={<Eye size={14} />} label="Avg Peak Viewers" value={(stats.avgPeakViewers || 0).toLocaleString()} sub="per stream" />
           <StatCard icon={<Users size={14} />} label="All-Time Peak" value={(stats.allTimePeakViewers || 0).toLocaleString()} sub="concurrent viewers" />
-          <StatCard icon={<Star size={14} />} label="Engagement Rate" value={(stats.engagementRate || 0) + '%'} sub="avg / peak ratio" accent="#4ade80" />
+          <StatCard icon={<Star size={14} />} label="Avg ÷ Peak Viewers" value={(stats.engagementRate || 0) + '%'} sub="how many of the peak stay on average" />
         </div>
 
+        {/* Last 30 days, from per-broadcast stats */}
+        <div className="mk-heading" style={{ marginBottom: 12, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(240,232,212,0.4)' }}>Last {audienceDays} days</div>
+        {tiles.length ? (
+          <div className="mk-section" style={{ marginBottom: 36 }} data-testid="mk-audience">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 16 }}>
+              {tiles.map(function(t) { return <StatCard key={t.key} label={t.label} value={t.value} sub={t.sub} />; })}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+              {[['Where viewers come from', split.sources], ['Devices', split.devices]].map(function(g) {
+                return (
+                  <div key={g[0]} style={{ background: CARD, border: '1px solid ' + BORDER, borderRadius: 12, padding: '20px 24px' }}>
+                    <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'rgba(240,232,212,0.5)', marginBottom: 14 }}>{g[0]}</div>
+                    {g[1].length ? g[1].map(function(r) {
+                      return (
+                        <div key={r.name} style={{ marginBottom: 10 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: CREAM, marginBottom: 4 }}><span>{r.name}</span><span>{r.pct}%</span></div>
+                          <div className="mk-track" style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 4, height: 6 }}><div className="mk-bar" style={{ width: Math.max(2, r.pct) + '%', height: '100%', background: GOLD, borderRadius: 4 }} /></div>
+                        </div>
+                      );
+                    }) : <div style={{ color: 'rgba(240,232,212,0.4)', fontSize: 13 }}>Not enough visits yet.</div>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div style={{ background: CARD, border: '1px dashed ' + BORDER, borderRadius: 12, padding: '18px 24px', marginBottom: 36, fontSize: 13, color: 'rgba(240,232,212,0.6)' }}>
+            Go live to add watch hours, viewers reached, chat and where your audience comes from. Your next broadcast shows up here.
+          </div>
+        )}
+
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 36 }}>
-          {/* Revenue summary */}
-          <div style={{ background: CARD, border: '1px solid ' + BORDER, borderRadius: 12, padding: '24px' }}>
+          {/* Revenue summary: for the creator only, never printed for sponsors (the PDF leaves it out too) */}
+          <div className="print-hide" style={{ background: CARD, border: '1px solid ' + BORDER, borderRadius: 12, padding: '24px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
               <DollarSign size={16} color={GOLD} />
               <span style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'rgba(240,232,212,0.5)' }}>Revenue Breakdown (30d)</span>
@@ -305,7 +374,7 @@ export default function SponsorMediaKit() {
         </div>
 
         {/* Sponsorship tiers */}
-        <div style={{ marginBottom: 12, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(240,232,212,0.4)' }}>Sponsorship Opportunities</div>
+        <div className="mk-heading" style={{ marginBottom: 12, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(240,232,212,0.4)' }}>Sponsorship Opportunities</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 48 }}>
           {[
             { tier: 'Bronze', price: '$250/mo', perks: ['Logo on stream overlay', 'Shoutout each stream', 'Social mention'] },
@@ -334,7 +403,7 @@ export default function SponsorMediaKit() {
         <div style={{ background: 'linear-gradient(135deg, rgba(201,168,76,0.12), rgba(201,168,76,0.04))', border: '1px solid rgba(201,168,76,0.3)', borderRadius: 16, padding: '32px', textAlign: 'center' }}>
           <div style={{ fontSize: 24, fontWeight: 700, color: GOLD, marginBottom: 8 }}>Ready to Partner?</div>
           <div style={{ fontSize: 15, color: 'rgba(240,232,212,0.6)', marginBottom: 20 }}>Reach a highly engaged live audience. Contact us to discuss custom sponsorship packages.</div>
-          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+          <div className="print-hide" style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button onClick={handleDownload} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 28px', background: GOLD, border: 'none', borderRadius: 10, color: '#000', fontSize: 15, fontWeight: 700, cursor: 'pointer', ...T }}>
               <Download size={16} />
               Download Full Kit (PDF)

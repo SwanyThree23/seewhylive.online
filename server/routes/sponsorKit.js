@@ -5,6 +5,7 @@ var router = express.Router();
 var db = require('../db');
 var { requireAuth } = require('../middleware/auth');
 
+var AUDIENCE_DAYS = 30;
 var analytics = null;
 try { analytics = require('../analytics'); } catch (e) {}
 
@@ -38,7 +39,8 @@ router.get('/me', requireAuth, async function(req, res) {
 
     var analyticsData = null;
     if (analytics) {
-      try { analyticsData = analytics.getCreatorAnalytics(userId, '30d', tenantId); } catch (e) {}
+      // getCreatorAnalytics takes 'today' | 'week' | 'month'; '30d' threw and every kit showed zeros.
+      try { analyticsData = analytics.getCreatorAnalytics(userId, 'month', tenantId); } catch (e) {}
     }
 
     var engagementRate = 0;
@@ -46,7 +48,16 @@ router.get('/me', requireAuth, async function(req, res) {
       engagementRate = Math.min(100, Math.floor((analyticsData.avgViewersPerStream / pgStats.avg_peak) * 100));
     }
 
+    // Last 30 days of broadcasts, from lib/broadcastStats (null until the first one).
+    var audience = null;
+    var bs = req.app && req.app.locals && req.app.locals.broadcastStats;
+    if (bs && bs.summary) {
+      try { audience = bs.summary(userId, Date.now() - AUDIENCE_DAYS * 86400000); if (!audience.broadcasts) audience = null; } catch (e) { audience = null; }
+    }
+
     res.json({
+      audienceDays: AUDIENCE_DAYS,
+      audience: audience,
       creator: {
         id: user.id,
         displayName: user.display_name || 'Creator',
