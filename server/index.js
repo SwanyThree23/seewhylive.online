@@ -3800,6 +3800,123 @@ app.get('/api/streams/my-live', requireAuth, function(req, res) {
   return res.json(null);
 });
 
+// ─── Stream Likes ─────────────────────────────────────────────────────────
+db.exec(`CREATE TABLE IF NOT EXISTS stream_likes (
+  id TEXT PRIMARY KEY,
+  room_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  UNIQUE(room_id, user_id)
+)`);
+
+// GET /api/streams/:roomId/likes — list users who liked a stream
+app.get('/api/streams/:roomId/likes', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '').trim().slice(0, 128);
+  if (!roomId) return res.status(400).json({ error: 'roomId required' });
+  try {
+    var rows = db.prepare('SELECT user_id, created_at FROM stream_likes WHERE room_id = ? ORDER BY created_at ASC').all(roomId);
+    return res.json(rows);
+  } catch(e) { logger.error('[stream-likes GET]', e); return res.status(500).json({ error: 'Server error' }); }
+});
+
+// POST /api/streams/:roomId/likes — like a stream
+app.post('/api/streams/:roomId/likes', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '').trim().slice(0, 128);
+  if (!roomId) return res.status(400).json({ error: 'roomId required' });
+  var id = require('crypto').randomUUID();
+  try {
+    db.prepare('INSERT OR IGNORE INTO stream_likes (id, room_id, user_id, created_at) VALUES (?,?,?,?)').run(id, roomId, req.user.id, Date.now());
+    return res.status(201).json({ ok: true });
+  } catch(e) { logger.error('[stream-likes POST]', e); return res.status(500).json({ error: 'Server error' }); }
+});
+
+// DELETE /api/streams/:roomId/likes — unlike a stream
+app.delete('/api/streams/:roomId/likes', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '').trim().slice(0, 128);
+  if (!roomId) return res.status(400).json({ error: 'roomId required' });
+  try {
+    db.prepare('DELETE FROM stream_likes WHERE room_id = ? AND user_id = ?').run(roomId, req.user.id);
+    return res.json({ ok: true });
+  } catch(e) { logger.error('[stream-likes DELETE]', e); return res.status(500).json({ error: 'Server error' }); }
+});
+
+// ─── Room Join Requests (Greenroom waitlist) ───────────────────────────────
+db.exec(`CREATE TABLE IF NOT EXISTS room_join_requests (
+  id TEXT PRIMARY KEY,
+  room_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  user_name TEXT,
+  message TEXT,
+  status TEXT DEFAULT 'pending',
+  deny_reason TEXT,
+  position INTEGER,
+  created_at INTEGER NOT NULL
+)`);
+db.exec('CREATE INDEX IF NOT EXISTS idx_rjr_room ON room_join_requests(room_id, status)');
+
+// POST /api/rooms/:roomId/join-requests — viewer requests to join
+app.post('/api/rooms/:roomId/join-requests', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '').trim().slice(0, 128);
+  if (!roomId) return res.status(400).json({ error: 'roomId required' });
+  var message = String(req.body.message || '').trim().slice(0, 300);
+  var userName = String(req.body.user_name || req.body.userName || req.user.id).slice(0, 80);
+  var id = require('crypto').randomUUID();
+  try {
+    var pending = db.prepare('SELECT COUNT(*) as cnt FROM room_join_requests WHERE room_id = ? AND user_id = ? AND status = ?').get(roomId, req.user.id, 'pending');
+    if (pending && pending.cnt > 0) {
+      var existing = db.prepare('SELECT * FROM room_join_requests WHERE room_id = ? AND user_id = ? AND status = ?').get(roomId, req.user.id, 'pending');
+      return res.json(existing);
+    }
+    var posRow = db.prepare('SELECT COUNT(*)+1 as pos FROM room_join_requests WHERE room_id = ? AND status = ?').get(roomId, 'pending');
+    var pos = posRow ? posRow.pos : 1;
+    db.prepare('INSERT INTO room_join_requests (id, room_id, user_id, user_name, message, status, position, created_at) VALUES (?,?,?,?,?,?,?,?)').run(id, roomId, req.user.id, userName, message, 'pending', pos, Date.now());
+    return res.status(201).json({ id: id, room_id: roomId, user_id: req.user.id, user_name: userName, message: message, status: 'pending', position: pos });
+  } catch(e) { logger.error('[join-requests POST]', e); return res.status(500).json({ error: 'Server error' }); }
+});
+
+// GET /api/rooms/:roomId/join-requests/:requestId — viewer polls their request status
+app.get('/api/rooms/:roomId/join-requests/:requestId', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '').trim().slice(0, 128);
+  var requestId = String(req.params.requestId || '').trim().slice(0, 64);
+  if (!roomId || !requestId) return res.status(400).json({ error: 'roomId and requestId required' });
+  try {
+    var row = db.prepare('SELECT * FROM room_join_requests WHERE id = ? AND room_id = ?').get(requestId, roomId);
+    if (!row) return res.status(404).json({ error: 'not found' });
+    if (row.user_id !== req.user.id && req.user.role !== 'admin' && req.user.role !== 'owner') return res.status(403).json({ error: 'forbidden' });
+    return res.json(row);
+  } catch(e) { logger.error('[join-requests GET]', e); return res.status(500).json({ error: 'Server error' }); }
+});
+
+// DELETE /api/rooms/:roomId/join-requests/:requestId — viewer cancels their request
+app.delete('/api/rooms/:roomId/join-requests/:requestId', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '').trim().slice(0, 128);
+  var requestId = String(req.params.requestId || '').trim().slice(0, 64);
+  if (!roomId || !requestId) return res.status(400).json({ error: 'roomId and requestId required' });
+  try {
+    var row = db.prepare('SELECT user_id FROM room_join_requests WHERE id = ? AND room_id = ?').get(requestId, roomId);
+    if (!row) return res.status(404).json({ error: 'not found' });
+    if (row.user_id !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+    db.prepare('DELETE FROM room_join_requests WHERE id = ?').run(requestId);
+    return res.json({ ok: true });
+  } catch(e) { logger.error('[join-requests DELETE]', e); return res.status(500).json({ error: 'Server error' }); }
+});
+
+// PATCH /api/rooms/:roomId/join-requests/:requestId — host admits or denies
+app.patch('/api/rooms/:roomId/join-requests/:requestId', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '').trim().slice(0, 128);
+  var requestId = String(req.params.requestId || '').trim().slice(0, 64);
+  if (!roomId || !requestId) return res.status(400).json({ error: 'roomId and requestId required' });
+  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+  var VALID = new Set(['admitted', 'denied']);
+  var status = String(req.body.status || '');
+  if (!VALID.has(status)) return res.status(400).json({ error: 'status must be admitted or denied' });
+  var denyReason = String(req.body.deny_reason || '').slice(0, 200);
+  try {
+    db.prepare('UPDATE room_join_requests SET status = ?, deny_reason = ? WHERE id = ? AND room_id = ?').run(status, denyReason || null, requestId, roomId);
+    return res.json({ ok: true });
+  } catch(e) { logger.error('[join-requests PATCH]', e); return res.status(500).json({ error: 'Server error' }); }
+});
+
 // ─── Live Rooms — active rooms with viewer counts for DiscoverTab ─────────
 function liveRoomList() {
   var result = [];
