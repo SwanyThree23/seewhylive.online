@@ -2108,6 +2108,7 @@ router.post('/fanout-start', requireAuth, fanoutStartRateLimit, async function(r
     // Plan cap on multistream destinations (Infinity unless PLAN_ENFORCEMENT=on).
     var _billing = req.app && req.app.locals && req.app.locals.billing;
     var _destCap = _billing ? _billing.limit(req.user.id, 'destinations') : Infinity;
+    if (_billing && _billing.note) _billing.note(req.user.id, 'destinations', destinations.length);
     if (destinations.length > _destCap) {
       return res.status(402).json({ ok: false, error: 'Your plan streams to ' + _destCap + ' destination' + (_destCap === 1 ? '' : 's') + ' at once. Upgrade for more.', upgrade: true });
     }

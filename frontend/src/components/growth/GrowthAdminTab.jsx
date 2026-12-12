@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { api, money, ui } from './api.js';
 
-var SECTIONS = [['revenue', 'Revenue'], ['promos', 'Promo codes'], ['ads', 'Ads'], ['campaigns', 'Campaigns'], ['payouts', 'Affiliate payouts']];
+var SECTIONS = [['revenue', 'Revenue'], ['promos', 'Promo codes'], ['ads', 'Ads'], ['campaigns', 'Campaigns'], ['payouts', 'Affiliate payouts'], ['limits', 'Plan limits preview']];
+// What each cap means, for the preview table.
+var LIMIT_LABEL = { stageGuests: 'Guests on stage', destinations: 'Multistream destinations', analyticsDays: 'Analytics history (days)' };
 function day(ts) { return ts ? new Date(ts * 1000).toLocaleDateString() : '—'; }
 function toTs(v) { return v ? Math.floor(new Date(v).getTime() / 1000) : undefined; }
 
@@ -13,6 +15,7 @@ export default function GrowthAdminTab(props) {
   var [ads, setAds] = useState([]);
   var [camps, setCamps] = useState([]);
   var [pay, setPay] = useState([]);
+  var [preview, setPreview] = useState(null);
   var [pf, setPf] = useState({ code: '', kind: 'percent', value: 20, appliesTo: 'all', maxRedemptions: '', expiresAt: '' });
   var [af, setAf] = useState({ placement: 'discover', advertiser: '', title: '', body: '', linkUrl: '', imageUrl: '', cta: 'Learn more', startsAt: '', endsAt: '', weight: 1 });
 
@@ -23,6 +26,7 @@ export default function GrowthAdminTab(props) {
     api('/admin/ads').then(function (r) { setAds(r.ads); }).catch(function () {});
     api('/admin/campaigns?days=30').then(function (r) { setCamps(r.rows); }).catch(function () {});
     api('/admin/affiliates/payable').then(function (r) { setPay(r.payable); }).catch(function () {});
+    api('/admin/plan-preview?days=30').then(setPreview).catch(function () {});
   }
   useEffect(load, []);
 
@@ -114,6 +118,24 @@ export default function GrowthAdminTab(props) {
             {camps.map(function (c, i) { return row([c.source, c.campaign, c.visitors, c.plans, c.boosts, money(c.revenueCents)], i); })}
           </tbody></table>
           {!camps.length && <p style={ui.note}>No tagged visits yet. Creators' share-kit links and ?utm_source= links show up here.</p>}
+        </div>
+      )}
+
+      {sec === 'limits' && preview && (
+        <div style={Object.assign({}, ui.card, { overflowX: 'auto' })} data-testid="plan-preview">
+          <h2 style={ui.h2}>Who turning plan limits on would affect</h2>
+          <p style={ui.note}>
+            Plan limits are <b>{preview.enforced ? 'on' : 'off'}</b>. {preview.enforced ? 'These people were stopped at their plan\'s cap' : 'Nobody is stopped today; these people went past their plan\'s cap'} in the last {preview.days} days. People who have since upgraded are left out.
+          </p>
+          <table style={ui.table}>{head(['Limit', 'People', 'By plan', 'Most wanted'])}<tbody>
+            {Object.keys(LIMIT_LABEL).map(function (k) {
+              var l = preview.limits[k] || { people: 0, byPlan: {}, top: [] };
+              var most = l.top.reduce(function (m, t) { return !m || t.wanted > m.wanted ? t : m; }, null);
+              return row([LIMIT_LABEL[k], <b>{l.people}</b>, Object.keys(l.byPlan).map(function (p) { return p + ' ' + l.byPlan[p]; }).join(' · ') || '—', most ? most.wanted + ' on ' + most.plan + ' (cap ' + most.cap + ')' : '—'], k);
+            })}
+          </tbody></table>
+          {Object.keys(LIMIT_LABEL).every(function (k) { return !(preview.limits[k] && preview.limits[k].people); }) && <p style={ui.note}>No one has gone past a cap yet. Leave this running for a couple of weeks before deciding.</p>}
+          <p style={ui.note}>Panels, replay hours and team seats are not measured yet.</p>
         </div>
       )}
 

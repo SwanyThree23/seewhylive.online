@@ -1117,7 +1117,7 @@ function applyLegacyState(roomId, key, value, socket) {
   // 'layout' has no legacy event: clients read it from state:changed.
 }
 // Close every producer a user has in a room (used when they leave the stage).
-var _stageCtx = { io: io, canBroadcast: function(u) { return !_broadcastBlock(u); }, stageLimit: function(room) { return room && room.hostUserId ? billing.limit(room.hostUserId, 'stageGuests') : Infinity; }, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest };
+var _stageCtx = { io: io, canBroadcast: function(u) { return !_broadcastBlock(u); }, stageLimit: function(room) { return room && room.hostUserId ? billing.limit(room.hostUserId, 'stageGuests') : Infinity; }, stageNote: function(room, n) { if (room && room.hostUserId) billing.note(room.hostUserId, 'stageGuests', n); }, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest };
 function _stageCloseProducers(userId, roomId) {
   var ids = mediasoup.getProducerIdsByGuest(userId, roomId) || [];
   ids.forEach(function(pid) { producerOwners.delete(pid); mediasoup.closeProducer(pid); });
@@ -8857,6 +8857,7 @@ io.on('connection', function(socket) {
       }
       // Same plan cap as /api/fanout-start (Infinity unless PLAN_ENFORCEMENT=on).
       // Going live still works: only the extra destinations are dropped.
+      billing.note(room.hostUserId || socket.data.userId || socket.data.guestId, 'destinations', _validDests.length);
       var _glCapped = require('./lib/destCap').capDestinations(_validDests,
         billing.limit(room.hostUserId || socket.data.userId || socket.data.guestId, 'destinations'));
       if (_glCapped.dropped) {
