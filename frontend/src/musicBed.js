@@ -93,11 +93,21 @@ export function createMusicMixer(inputTrack, audioEl, opts) {
   var Ctx = window.AudioContext || window.webkitAudioContext;
   var ctx = new Ctx();
   var dest = ctx.createMediaStreamDestination();
+  // Limiter on the way out: voice + music + a sound must never clip.
+  var out = ctx.createDynamicsCompressor();
+  out.threshold.value = -3; out.knee.value = 0; out.ratio.value = 20;
+  out.attack.value = 0.002; out.release.value = 0.1;
+  out.connect(dest);
   var musicSrc = ctx.createMediaElementSource(audioEl);
   var musicGain = ctx.createGain();
   var monitorGain = ctx.createGain();
-  musicSrc.connect(musicGain); musicGain.connect(dest);
+  musicSrc.connect(musicGain); musicGain.connect(out);
   musicSrc.connect(monitorGain); monitorGain.connect(ctx.destination);
+  // Sound effects bus (the Sounds pad): out to the room and your headphones.
+  var sfxGain = ctx.createGain();
+  sfxGain.connect(out); sfxGain.connect(monitorGain);
+  sfxGain.gain.value = gainFor(opts && opts.sfxVolume != null ? opts.sfxVolume : 70);
+  var playingSfx = [];
   musicGain.gain.value = gainFor(opts && opts.volume != null ? opts.volume : 35);
   monitorGain.gain.value = opts && opts.monitor === false ? 0 : gainFor(opts && opts.monitorVolume != null ? opts.monitorVolume : 50);
   var voiceSrc = null;
@@ -107,10 +117,29 @@ export function createMusicMixer(inputTrack, audioEl, opts) {
     setInput: function (t) {
       if (voiceSrc) { try { voiceSrc.disconnect(); } catch (e) { /* gone */ } voiceSrc = null; }
       api.input = t || null;
-      if (t) { voiceSrc = ctx.createMediaStreamSource(new MediaStream([t])); voiceSrc.connect(dest); }
+      if (t) { voiceSrc = ctx.createMediaStreamSource(new MediaStream([t])); voiceSrc.connect(out); }
     },
     setVolume: function (v) { musicGain.gain.setTargetAtTime(gainFor(v), ctx.currentTime, 0.05); },
     setMonitor: function (v) { monitorGain.gain.setTargetAtTime(gainFor(v), ctx.currentTime, 0.05); },
+    // draw(ctx, out) renders a built-in sound into the effects bus.
+    playSynth: function (draw) { draw(ctx, sfxGain); },
+    decode: function (arrayBuffer) {
+      return new Promise(function (res, rej) {
+        var p = ctx.decodeAudioData(arrayBuffer, res, rej);
+        if (p && p.then) p.then(res, rej);
+      });
+    },
+    playBuffer: function (buffer) {
+      var src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(sfxGain);
+      playingSfx.push(src);
+      src.onended = function () { playingSfx = playingSfx.filter(function (x) { return x !== src; }); };
+      src.start();
+      return src;
+    },
+    stopSounds: function () { playingSfx.forEach(function (x) { try { x.stop(); } catch (e) { /* ended */ } }); playingSfx = []; },
+    setSfxVolume: function (v) { sfxGain.gain.setTargetAtTime(gainFor(v), ctx.currentTime, 0.05); },
     resume: function () { return ctx.state === 'suspended' ? ctx.resume() : Promise.resolve(); },
     close: function () {
       try { if (voiceSrc) voiceSrc.disconnect(); musicSrc.disconnect(); } catch (e) { /* closing */ }

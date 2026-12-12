@@ -157,6 +157,9 @@ export default function useMusicBed(opts) {
     next: function () { var n = nextIndex(tracks.length, index, repeat === 'one' ? 'all' : repeat) ; if (n != null) load(n, true); else if (tracks.length) load(0, false); },
     prev: function () { var p = prevIndex(tracks.length, index, current); if (p != null) load(p, playing); },
     seek: function (sec) { var el = elRef.current; if (el && isFinite(sec)) { el.currentTime = sec; setCurrent(sec); } },
+    // The shared mixer (the Sounds pad plays through it too). null + a toast
+    // when there's no mic to mix with.
+    ensure: function () { return ensureMixer(); },
     stop: function () { teardown(); setPlaying(false); setCurrent(0); },
     setVolume: function (v) { setVolumeS(v); var m = o.current.mixRef.current; if (m) m.setVolume(v); },
     setMonitorVolume: function (v) { setMonitorS(v); var m = o.current.mixRef.current; if (m) m.setMonitor(v); },
