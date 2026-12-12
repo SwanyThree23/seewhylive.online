@@ -1,13 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { QRCodeCanvas } from 'qrcode.react';
+import { viewerShareTargets, isPhoneUA, roomQrFileName, targetAction } from '../../viewerShare.js';
+
+// Viewer-room share sheet: QR, the same X / Instagram / TikTok / DM targets as
+// the host's Go Live share row, and a copy-link row.
+// props: shareUrl, title, hostName, isHost, roomId, onClose
+var COND = '"Barlow Condensed", sans-serif';
 
 var ShareSheet = function (props) {
   var shareUrl = props.shareUrl;
-  var title = props.title || 'Check this out on SeeWhy LIVE';
+  var title = props.title || '';
   var onClose = props.onClose;
-
-  var copiedState = useState(false);
-  var copied = copiedState[0];
-  var setCopied = copiedState[1];
+  var [done, setDone] = useState('');
+  var qrWrap = useRef(null);
 
   // Push to history on mount — Android back button dismisses the sheet
   var pushedRef = useRef(false);
@@ -16,79 +21,103 @@ var ShareSheet = function (props) {
     pushedRef.current = true;
     var onPop = function() {
       if (pushedRef.current) { pushedRef.current = false; onClose(); }
-    }
+    };
+    var onKey = function(e) { if (e.key === 'Escape') handleClose(); };
     window.addEventListener('popstate', onPop);
+    window.addEventListener('keydown', onKey);
     return function() {
       window.removeEventListener('popstate', onPop);
+      window.removeEventListener('keydown', onKey);
       if (pushedRef.current) { pushedRef.current = false; }
     };
-  }, [onClose]);
+  }, [onClose]); // eslint-disable-line react-hooks/exhaustive-deps
 
   var handleClose = function() {
     if (pushedRef.current) { window.history.back(); }
     else { onClose(); }
+  };
+
+  function flash(id) {
+    setDone(id);
+    setTimeout(function () { setDone(function (d) { return d === id ? '' : d; }); }, 2000);
   }
 
-  var handleNativeShare = function () {
-    if (navigator.share) {
-      navigator.share({ title: title, url: shareUrl }).catch(function () {});
-    }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return Promise.reject(new Error('no clipboard'));
+  }
+
+  function shareTo(t) {
+    var act = targetAction(t, { canNativeShare: !!navigator.share, isPhone: isPhoneUA(navigator.userAgent) });
+    if (act === 'open') { window.open(t.href, '_blank', 'noopener,noreferrer,width=620,height=520'); return; }
+    if (act === 'native') { navigator.share({ title: title, text: t.copy, url: shareUrl }).catch(function () {}); return; }
+    copyText(t.copy).then(function () {
+      flash('share-' + t.id);
+      if (act === 'copy-open') window.open(t.site, '_blank', 'noopener,noreferrer');
+    }, function () {});
+  }
+
+  function saveQr() {
+    var c = qrWrap.current && qrWrap.current.querySelector('canvas');
+    if (!c) return;
+    var a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = roomQrFileName(props.roomId);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    flash('qr');
+  }
+
+  var pill = function (on) {
+    return { minHeight: 36, padding: '0 14px', borderRadius: 18, border: '1px solid ' + (on ? 'rgba(109,191,126,0.5)' : 'rgba(var(--ink-rgb),.16)'), background: on ? 'rgba(109,191,126,0.12)' : 'rgba(var(--ink-rgb),.05)', color: on ? '#3F9A55' : 'var(--text)', fontFamily: COND, fontSize: 14, fontWeight: 700, letterSpacing: '0.03em', cursor: 'pointer' };
   };
-
-  var handleCopy = function () {
-    navigator.clipboard.writeText(shareUrl).then(function () {
-      setCopied(true);
-      setTimeout(function () { setCopied(false); }, 2000);
-    });
-  };
-
-  var encodedUrl = encodeURIComponent(shareUrl);
-  var encodedTitle = encodeURIComponent(title);
-
-  var platforms = [
-    { name: 'Instagram', color: '#E1306C', url: 'instagram://share?text=' + encodedTitle + '%20' + encodedUrl, fallback: 'https://www.instagram.com/' },
-    { name: 'Facebook', color: '#1877F2', url: 'https://www.facebook.com/sharer/sharer.php?u=' + encodedUrl },
-    { name: 'TikTok', color: '#000000', url: 'https://www.tiktok.com/upload?share_url=' + encodedUrl, fallback: 'https://www.tiktok.com/' },
-    { name: 'Snapchat', color: '#FFFC00', url: 'https://www.snapchat.com/scan?attachmentUrl=' + encodedUrl },
-    { name: 'X / Twitter', color: '#000000', url: 'https://twitter.com/intent/tweet?text=' + encodedTitle + '&url=' + encodedUrl },
-    { name: 'WhatsApp', color: '#25D366', url: 'https://wa.me/?text=' + encodedTitle + '%20' + encodedUrl },
-  ];
-
-  var overlayStyle = { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 1000, overscrollBehavior: 'contain' };
-  var sheetStyle = { backgroundColor: 'var(--bg)', borderTopLeftRadius: '16px', borderTopRightRadius: '16px', width: '100%', maxWidth: '480px', padding: '20px 20px calc(20px + env(safe-area-inset-bottom, 16px))', fontFamily: '"Barlow Condensed", sans-serif' };
-  var headerStyle = { color: 'var(--text)', fontFamily: '"Bebas Neue", sans-serif', fontSize: '20px', marginBottom: '16px', textAlign: 'center' };
-  var gridStyle = { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '16px' };
-  var buttonStyle = function (color) {
-    return { minHeight: '64px', borderRadius: '12px', border: 'none', backgroundColor: color, color: color === '#FFFC00' ? 'var(--bg)' : '#FFFFFF', fontFamily: '"Barlow Condensed", sans-serif', fontSize: '13px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', userSelect: 'none', WebkitUserSelect: 'none' };
-  };
-  var copyRowStyle = { display: 'flex', gap: '8px', minHeight: '44px' };
-  var inputStyle = { flex: 1, minHeight: '44px', padding: '0 12px', borderRadius: '8px', border: '1px solid #800020', backgroundColor: '#1a1210', color: 'var(--text)', fontFamily: '"DM Mono", monospace', fontSize: '13px' };
-  var copyButtonStyle = { minHeight: '44px', minWidth: '80px', padding: '0 16px', borderRadius: '8px', border: 'none', backgroundColor: 'var(--gold)', color: 'var(--on-gold)', fontFamily: '"Barlow Condensed", sans-serif', fontWeight: 'bold', userSelect: 'none', WebkitUserSelect: 'none' };
-  var closeButtonStyle = { minHeight: '44px', width: '100%', marginTop: '12px', borderRadius: '8px', border: '1px solid #800020', backgroundColor: 'transparent', color: 'var(--text)', fontFamily: '"Barlow Condensed", sans-serif', userSelect: 'none', WebkitUserSelect: 'none' };
 
   return (
-    <div style={overlayStyle} onClick={handleClose}>
-      <div style={sheetStyle} onClick={function (e) { e.stopPropagation(); }}>
-        <div style={headerStyle}>Share to</div>
-        {navigator.share ? (
-          <button style={Object.assign({}, buttonStyle('#800020'), { width: '100%', marginBottom: '12px' })} onClick={handleNativeShare}>
-            Share via device...
-          </button>
-        ) : null}
-        <div style={gridStyle}>
-          {platforms.map(function (p) {
+    <div data-testid="viewer-share-sheet" role="dialog" aria-modal="true" aria-label="Share this room"
+      style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 1000, overscrollBehavior: 'contain' }}
+      onClick={handleClose}>
+      <div onClick={function (e) { e.stopPropagation(); }}
+        style={{ backgroundColor: 'var(--bg)', color: 'var(--text)', borderTopLeftRadius: 16, borderTopRightRadius: 16, width: '100%', maxWidth: 480, padding: '18px 20px calc(18px + env(safe-area-inset-bottom, 16px))', fontFamily: COND }}>
+        <div style={{ fontFamily: '"Bebas Neue", sans-serif', fontSize: 22, letterSpacing: 1, textAlign: 'center' }}>Share this room</div>
+        {title && <div style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>}
+
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center', margin: '14px 0' }}>
+          <div ref={qrWrap} data-testid="viewer-share-qr" style={{ background: '#fff', padding: 8, borderRadius: 10, lineHeight: 0, flexShrink: 0 }}>
+            <QRCodeCanvas value={shareUrl} size={132} level="M" marginSize={0} />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+            <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.3 }}>Point a phone camera at the code to open this room.</div>
+            <button type="button" onClick={saveQr} data-testid="viewer-share-save-qr" style={pill(done === 'qr')}>{done === 'qr' ? '✓ Saved' : '⬇ Save QR'}</button>
+          </div>
+        </div>
+
+        <div style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: '0.12em', marginBottom: 6 }}>SHARE TO</div>
+        <div data-testid="viewer-share-to" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+          {navigator.share && isPhoneUA(navigator.userAgent) && (
+            <button type="button" onClick={function () { navigator.share({ title: title, url: shareUrl }).catch(function () {}); }} style={pill(false)}>More…</button>
+          )}
+          {viewerShareTargets(shareUrl, title, props.hostName, props.isHost).map(function (t) {
+            var on = done === 'share-' + t.id;
             return (
-              <a key={p.name} href={p.fallback || p.url} target="_blank" rel="noopener noreferrer" style={Object.assign({}, buttonStyle(p.color), { textDecoration: 'none' })}>
-                {p.name}
-              </a>
+              <button key={t.id} type="button" data-testid={'viewer-share-' + t.id} onClick={function () { shareTo(t); }}
+                title={t.site ? 'Copies a caption with the link, then opens ' + t.label : undefined}
+                style={pill(on)}>
+                {on ? '✓ Caption copied' : t.label}
+              </button>
             );
           })}
         </div>
-        <div style={copyRowStyle}>
-          <input style={inputStyle} value={shareUrl} readOnly={true} />
-          <button style={copyButtonStyle} onClick={handleCopy}>{copied ? 'Copied!' : 'Copy'}</button>
+
+        <div style={{ display: 'flex', gap: 8, minHeight: 44 }}>
+          <input aria-label="Room link" value={shareUrl} readOnly onFocus={function (e) { e.target.select(); }}
+            style={{ flex: 1, minWidth: 0, minHeight: 44, padding: '0 12px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb),.16)', backgroundColor: 'rgba(var(--ink-rgb),.04)', color: 'var(--text)', fontFamily: '"DM Mono", monospace', fontSize: 12 }} />
+          <button type="button" data-testid="viewer-share-copy" onClick={function () { copyText(shareUrl).then(function () { flash('link'); }, function () {}); }}
+            style={{ minHeight: 44, minWidth: 84, padding: '0 16px', borderRadius: 8, border: 'none', backgroundColor: 'var(--gold)', color: 'var(--on-gold)', fontFamily: COND, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+            {done === 'link' ? '✓ Copied' : 'Copy link'}
+          </button>
         </div>
-        <button style={closeButtonStyle} onClick={handleClose}>Close</button>
+        <button type="button" onClick={handleClose} style={{ minHeight: 44, width: '100%', marginTop: 12, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb),.16)', backgroundColor: 'transparent', color: 'var(--text)', fontFamily: COND, fontSize: 14, cursor: 'pointer' }}>Close</button>
       </div>
     </div>
   );
