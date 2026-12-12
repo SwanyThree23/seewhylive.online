@@ -2965,7 +2965,9 @@ function initStreamCommentsTable(sdb) {
   try { sdb.prepare('CREATE INDEX IF NOT EXISTS idx_sc_stream ON stream_comments(stream_id, created_at DESC)').run(); } catch(_) {}
 }
 
-router.post('/streams/:id/comments', requireAuth, commentRateLimit, function(req, res) {
+// The comment's name is the poster's own account username, never one the
+// client sends (anyone could post as the host or another viewer).
+router.post('/streams/:id/comments', requireAuth, commentRateLimit, async function(req, res) {
   try {
     var streamId = String(req.params.id || '').trim().slice(0, 128);
     var body = typeof req.body.body === 'string' ? req.body.body.trim().slice(0, 500) : '';
@@ -2974,7 +2976,11 @@ router.post('/streams/:id/comments', requireAuth, commentRateLimit, function(req
     initStreamCommentsTable(sdb);
     var id = require('crypto').randomUUID ? require('crypto').randomUUID() : require('uuid').v4();
     var now = Date.now();
-    var username = typeof req.body.username === 'string' ? req.body.username.trim().slice(0, 64) || 'viewer' : 'viewer';
+    var username = 'viewer';
+    try {
+      var _cu = await db.query('SELECT username FROM users WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL', [req.user.id, req.tenantId]);
+      if (_cu.rows[0] && _cu.rows[0].username) username = String(_cu.rows[0].username).slice(0, 64);
+    } catch (_) {}
     sdb.prepare('INSERT INTO stream_comments (id, stream_id, user_id, username, body, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(id, streamId, req.user.id, username, body, now);
     return res.status(201).json({ id: id, stream_id: streamId, user_id: req.user.id, username: username, body: body, created_at: now });
   } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
