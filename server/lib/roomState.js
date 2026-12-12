@@ -57,6 +57,12 @@ var KEYS = {
     return id && /^[\w-]{1,64}$/.test(id) ? id : undefined;
   },
   stageLocked: function(v) { return typeof v === 'boolean' ? v : undefined; },
+  // Stage background from the frontend's generated library (an id like
+  // 'ocean-glow'); null = none.
+  stageBg: function(v) {
+    if (v === null) return null;
+    return typeof v === 'string' && /^[a-z]{2,16}-[a-z]{2,16}$/.test(v) ? v : undefined;
+  },
   // Guest Destinations: may panelists push the show to their own channels?
   // null (unset) = allowed; false = host switched it off.
   coStream: function(v) { return typeof v === 'boolean' ? v : undefined; }

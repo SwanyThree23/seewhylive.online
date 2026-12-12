@@ -1,3 +1,4 @@
+import { paint as paintBackground } from './backgrounds.js';
 // Program feed mixer (Phase 3 · Guest Destinations).
 //
 // The host's browser composites the whole stage (every visible video tile,
@@ -164,7 +165,8 @@ var drawOverlays = function(ctx, ov, frame) {
 
 // opts: { getRoot() → Element, getOverlays() → { chyron, ticker, brb },
 //         getLayout() → 'grid'|'featured'|'split', getMicTrack() → MediaStreamTrack|null,
-//         getGain(guestId) → 0..1 (per-guest level in the mix; tiles carry data-guest-id) }
+//         getGain(guestId) → 0..1 (per-guest level in the mix; tiles carry data-guest-id),
+//         getBackground() → a backgrounds.js spec or null }
 var createProgramMixer = function(opts) {
   var canvas = document.createElement('canvas');
   canvas.width = W;
@@ -178,6 +180,7 @@ var createProgramMixer = function(opts) {
   var frame = 0;
   var stream = null;
   var lastTiles = 0;
+  var bgCache = null;
 
   var draw = function() {
     frame += 1;
@@ -191,8 +194,20 @@ var createProgramMixer = function(opts) {
     });
     vids = vids.slice(0, 9);
     lastTiles = vids.length;
-    ctx.fillStyle = BG;
-    ctx.fillRect(0, 0, W, H);
+    var bg = opts.getBackground ? opts.getBackground() : null;
+    if (bg) {
+      // Painted once per background, then copied each frame.
+      if (!bgCache || bgCache.id !== bg.id) {
+        var off = document.createElement('canvas');
+        off.width = W; off.height = H;
+        paintBackground(off.getContext('2d'), bg, W, H);
+        bgCache = { id: bg.id, canvas: off };
+      }
+      ctx.drawImage(bgCache.canvas, 0, 0);
+    } else {
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, W, H);
+    }
     var rects = tileRects(vids.length, opts.getLayout ? opts.getLayout() : 'grid');
     vids.forEach(function(v, i) {
       var r = rects[i];
