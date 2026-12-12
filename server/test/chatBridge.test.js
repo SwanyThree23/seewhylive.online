@@ -204,5 +204,5 @@ test('alert hooks are wired at every native money/follow event', function() {
   // One: the paid-subscription webhook (_announceCreatorSubscription).
   assert.strictEqual((src.match(/_overlayAlert\(roomId, \{ kind: 'sub'/g) || []).length, 1);
   var pt = fs.readFileSync(path.join(__dirname, '..', 'routes', 'panelTips.js'), 'utf8');
-  assert.ok(/feed\.publish\(tipData\.streamId, 'alert'/.test(pt));
+  assert.ok(/feed\.publish\(t\.streamId, 'alert'/.test(pt));
 });
