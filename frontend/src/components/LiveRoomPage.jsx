@@ -32,6 +32,9 @@ import CoStreamSheet from './CoStreamSheet.jsx';
 import { createProgramMixer } from '../programMixer.js';
 import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
 import CameraLookPanel from './CameraLookPanel.jsx';
+import MusicBedPanel from './MusicBedPanel.jsx';
+import useMusicBed from './useMusicBed.js';
+import { timeLeft as musicTimeLeft } from '../musicBed.js';
 import { createLookPipeline, lookFilter, drawOverlays, isNeutral, loadLook, saveLook } from '../cameraLook.js';
 
 var MAX_STAGE = 20;
@@ -835,6 +838,28 @@ export default function LiveRoomPage({
   var speakingTimeRef    = useRef({});   // { [guestId]: totalSeconds } — cumulative speaking time
   var speakingStartRef   = useRef({});   // { [guestId]: epochMs | null } — current speaking start
   var micTrackRef            = useRef(null); // saved mic track for restoration after screen audio
+  // Background music is always the last audio stage. While it plays, the
+  // producer sends the music mix, so other features read your voice with
+  // voiceTrack() and hand theirs over with sendAudio(): the mix takes it as
+  // its input instead of being replaced.
+  var musicMixRef            = useRef(null);
+  var voiceTrack = function() {
+    if (musicMixRef.current) return musicMixRef.current.input;
+    var ap = rtcManager.producers && rtcManager.producers['audio'];
+    return ap && ap.track ? ap.track : null;
+  };
+  var sendAudio = function(track) {
+    if (musicMixRef.current) { musicMixRef.current.setInput(track); return Promise.resolve(); }
+    return rtcManager.replaceTrack('audio', track);
+  };
+  var [showMusic,          setShowMusic]          = useState(false);
+  var music = useMusicBed({
+    mixRef: musicMixRef,
+    getVoiceTrack: function() { return voiceTrack(); },
+    getSentTrack: function() { var ap = rtcManager.producers && rtcManager.producers['audio']; return ap ? ap.track : null; },
+    swapOut: function(t) { return rtcManager.replaceTrack('audio', t); },
+    notify: function(msg, kind) { if (addToastRef.current) addToastRef.current(msg, kind); }
+  });
   var autoFocusTimerRef      = useRef(null);
   var prevQualityRef         = useRef({});   // { [producerId]: quality } — last known quality for change-detection
   var qualityToastCoolRef    = useRef({});   // { [producerId]: true } — cooldown: suppress repeat toasts < 30 s
@@ -2519,7 +2544,7 @@ export default function LiveRoomPage({
     }
     // Restore microphone if screen audio was captured and replaced the mic track
     if (micTrackRef.current && rtcManager) {
-      rtcManager.replaceTrack('audio', micTrackRef.current).catch(function() {});
+      sendAudio(micTrackRef.current).catch(function() {});
       micTrackRef.current = null;
     }
     if (socket) socket.emit('screen-share-stop', { roomId: roomId });
@@ -2557,8 +2582,8 @@ export default function LiveRoomPage({
       var screenAudioTrack = displayStream.getAudioTracks()[0];
       var ap = rtcManager.producers && rtcManager.producers['audio'];
       if (screenAudioTrack && ap && ap.track) {
-        micTrackRef.current = ap.track;
-        rtcManager.replaceTrack('audio', screenAudioTrack).catch(function() {});
+        micTrackRef.current = voiceTrack();
+        sendAudio(screenAudioTrack).catch(function() {});
       }
       if (socket) socket.emit('screen-share-start', { roomId: roomId, userId: userId, username: username });
       if (addToast) addToast('Screen share active — viewers now see your screen', 'success');
@@ -2984,7 +3009,7 @@ export default function LiveRoomPage({
       if (!track) return;
       resetVoiceFx(false);
       if (rtcManager && rtcManager.producers && rtcManager.producers['audio']) {
-        rtcManager.replaceTrack('audio', track).catch(function() {});
+        sendAudio(track).catch(function() {});
       }
       if (addToast) addToast('Mic: ' + (nextMic.label || 'Mic ' + (nextIdx + 1)), 'info');
     }).catch(function(e) {
@@ -3012,7 +3037,7 @@ export default function LiveRoomPage({
       if (!track) return;
       resetVoiceFx(false);
       if (rtcManager && rtcManager.producers && rtcManager.producers['audio']) {
-        rtcManager.replaceTrack('audio', track).catch(function() {});
+        sendAudio(track).catch(function() {});
       }
       if (addToast) addToast('Mic: ' + (mic.label || 'Mic ' + (idx + 1)), 'info');
     }).catch(function(e) {
@@ -3162,7 +3187,7 @@ export default function LiveRoomPage({
     if (!fx) return;
     voiceFxRef.current = null;
     if (restore && rtcManager.producers && rtcManager.producers['audio']) {
-      try { rtcManager.replaceTrack('audio', fx.inputTrack); } catch (e) {}
+      try { sendAudio(fx.inputTrack); } catch (e) {}
     }
     fx.close();
     setVoicePreset('none');
@@ -3176,13 +3201,13 @@ export default function LiveRoomPage({
       var prod = rtcManager.producers && rtcManager.producers['audio'];
       if (!prod || !prod.track) { if (addToastRef.current) addToastRef.current('Mic not active', 'error'); return; }
       try {
-        fx = createVoiceFx(prod.track);
+        fx = createVoiceFx(voiceTrack());
       } catch (e) {
         if (addToastRef.current) addToastRef.current('Voice changer unavailable in this browser', 'error');
         return;
       }
       voiceFxRef.current = fx;
-      rtcManager.replaceTrack('audio', fx.track);
+      sendAudio(fx.track);
     }
     setVoicePreset(id);
     fx.setPreset(id).then(function(ok) {
@@ -3205,14 +3230,14 @@ export default function LiveRoomPage({
       var rawT = nsRawTrackRef.current;
       nsRawTrackRef.current = null;
       if (rawT && rtcManager.producers && rtcManager.producers['audio']) {
-        try { rtcManager.replaceTrack('audio', rawT); } catch(e) {}
+        try { sendAudio(rawT); } catch(e) {}
       }
       if (addToastRef.current) addToastRef.current('Noise suppression off', 'info');
       return;
     }
     var prod = rtcManager.producers && rtcManager.producers['audio'];
     if (!prod || !prod.track) { if (addToastRef.current) addToastRef.current('Mic not active', 'error'); return; }
-    var liveTrack = prod.track;
+    var liveTrack = voiceTrack();
     try {
       var nsCtx = new (window.AudioContext || window.webkitAudioContext)();
       var src = nsCtx.createMediaStreamSource(new MediaStream([liveTrack]));
@@ -3233,7 +3258,7 @@ export default function LiveRoomPage({
       nsDestRef.current = dest;
       nsRawTrackRef.current = liveTrack;
       var processedTrack = dest.stream.getAudioTracks()[0];
-      rtcManager.replaceTrack('audio', processedTrack);
+      sendAudio(processedTrack);
       setNoiseSuppOn(true);
       if (addToastRef.current) addToastRef.current('Noise suppression on', 'success');
     } catch(e) {
@@ -7033,7 +7058,15 @@ export default function LiveRoomPage({
           )}
           {role !== 'viewer' && (
             <IconBtn
-              icon="🎨"
+              icon="🎵"
+              label={music.playing ? musicTimeLeft(music.current, music.duration) : 'Music'}
+              active={music.playing}
+              onPress={function() { setShowMusic(true); }}
+            />
+          )}
+          {role !== 'viewer' && (
+            <IconBtn
+              icon="✨"
               label={isNeutral(cameraLook) ? 'Look' : 'Look ✓'}
               active={!isNeutral(cameraLook)}
               onPress={function() { setShowLook(true); }}
@@ -8662,6 +8695,7 @@ export default function LiveRoomPage({
       })()}
 
       {/* ════════════════ SHARE SHEET ════════════════ */}
+      {showMusic && <MusicBedPanel music={music} onClose={function() { setShowMusic(false); }} />}
       {showLook && (
         <CameraLookPanel controls={cameraLook} onChange={setCameraLook} track={isCamOff ? null : cameraTrackRef.current} onClose={function() { setShowLook(false); }} />
       )}

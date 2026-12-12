@@ -64,12 +64,12 @@ test('presetFor finds the preset, or says custom', async () => {
 test('live room wiring: Look button, blur keeps the look, swap without restart', () => {
   const src = fs.readFileSync(path.join(SRC, 'components', 'LiveRoomPage.jsx'), 'utf8');
   assert.match(src, /import CameraLookPanel from '\.\/CameraLookPanel\.jsx'/);
-  assert.match(src, /icon="🎨"/);
+  assert.match(src, /icon="✨"/);
   assert.match(src, /createLookPipeline\(/);
   assert.match(src, /rtcManager\.replaceTrack\('video', lookPipeRef\.current\.track\)/);
   // the blur canvas applies the look so the two stack
   assert.match(src, /var _lf = lookFilter\(cameraLookRef\.current\)/);
   assert.match(src, /drawOverlays\(ctx, canvas\.width, canvas\.height, cameraLookRef\.current/);
   // viewers never get the button
-  assert.match(src, /role !== 'viewer' && \(\s*<IconBtn\s*icon="🎨"/);
+  assert.match(src, /role !== 'viewer' && \(\s*<IconBtn\s*icon="✨"/);
 });
