@@ -58,10 +58,10 @@ var KEYS = {
   },
   stageLocked: function(v) { return typeof v === 'boolean' ? v : undefined; },
   // Stage background from the frontend's generated library (an id like
-  // 'ocean-glow'); null = none.
+  // 'ocean-glow') or an AI background ('ai-' + 16 hex); null = none.
   stageBg: function(v) {
     if (v === null) return null;
-    return typeof v === 'string' && /^[a-z]{2,16}-[a-z]{2,16}$/.test(v) ? v : undefined;
+    return typeof v === 'string' && (/^[a-z]{2,16}-[a-z]{2,16}$/.test(v) || /^ai-[a-f0-9]{16}$/.test(v)) ? v : undefined;
   },
   // Guest Destinations: may panelists push the show to their own channels?
   // null (unset) = allowed; false = host switched it off.
