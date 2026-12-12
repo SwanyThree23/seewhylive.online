@@ -31,6 +31,8 @@ import PresenceBar from './PresenceBar.jsx';
 import CoStreamSheet from './CoStreamSheet.jsx';
 import { createProgramMixer } from '../programMixer.js';
 import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
+import CameraLookPanel from './CameraLookPanel.jsx';
+import { createLookPipeline, lookFilter, drawOverlays, isNeutral, loadLook, saveLook } from '../cameraLook.js';
 
 var MAX_STAGE = 20;
 
@@ -728,6 +730,12 @@ export default function LiveRoomPage({
   var [bgBlurOn,           setBgBlurOn]           = useState(false); // canvas background blur active
   var [bgBlurLevel,        setBgBlurLevel]        = useState(8);     // blur radius in px (2–20)
   var [showBlurSlider,     setShowBlurSlider]     = useState(false); // blur config popover visible
+  // Camera look (cameraLook.js): your own filters, applied to what you send.
+  var [cameraLook,         setCameraLook]         = useState(loadLook);
+  var [showLook,           setShowLook]           = useState(false);
+  var cameraLookRef = useRef(cameraLook);
+  cameraLookRef.current = cameraLook;
+  var lookPipeRef = useRef(null);
   var [showDevicePicker,   setShowDevicePicker]   = useState(false); // camera/mic picker sheet
   var [layoutPresets,      setLayoutPresets]      = useState(function() { try { var s = localStorage.getItem('sw_layout_presets'); return s ? JSON.parse(s) : []; } catch(e) { return []; } });
   var [showPresetsPanel,   setShowPresetsPanel]   = useState(false); // layout presets sheet
@@ -3042,7 +3050,8 @@ export default function LiveRoomPage({
       setBgBlurOn(false);
       setShowBlurSlider(false);
       var rawTrack = cameraTrackRef.current;
-      if (rawTrack && !isCamOff && rtcManager.sendTransport) {
+      // With a camera look on, the look effect swaps its own track in instead.
+      if (rawTrack && !isCamOff && rtcManager.sendTransport && isNeutral(cameraLookRef.current)) {
         var rawStream = new MediaStream([rawTrack]);
         rtcManager.publishStream(rawStream, { maxBitrate: (medConf && medConf.maxBitrate) || 900000 }).catch(function() {});
       }
@@ -3065,8 +3074,10 @@ export default function LiveRoomPage({
       var ctx = canvas.getContext('2d');
       var blurDraw = function() {
         if (!bgBlurVideoRef.current) return;
-        ctx.filter = 'blur(' + bgBlurLevelRef.current + 'px)';
+        var _lf = lookFilter(cameraLookRef.current);
+        ctx.filter = (_lf === 'none' ? '' : _lf + ' ') + 'blur(' + bgBlurLevelRef.current + 'px)';
         ctx.drawImage(bgBlurVideoRef.current, 0, 0, canvas.width, canvas.height);
+        drawOverlays(ctx, canvas.width, canvas.height, cameraLookRef.current, 0);
         bgBlurRafRef.current = requestAnimationFrame(blurDraw);
       };
       blurDraw();
@@ -3083,6 +3094,26 @@ export default function LiveRoomPage({
       if (addToastRef.current) addToastRef.current('Blur unavailable', 'error');
     }
   };
+
+  // Camera look: while blur is on, the blur canvas applies the look too.
+  // Otherwise a look pipeline replaces the sent camera track in place
+  // (replaceTrack: no new producer, viewers see no gap). Neutral = raw camera.
+  useEffect(function() {
+    saveLook(cameraLook);
+    var pipe = lookPipeRef.current;
+    var wantPipe = !bgBlurOn && !isCamOff && !isNeutral(cameraLook) && !!cameraTrackRef.current;
+    if (wantPipe && !pipe) {
+      try {
+        lookPipeRef.current = createLookPipeline(function() { return cameraTrackRef.current; }, function() { return cameraLookRef.current; });
+        rtcManager.replaceTrack('video', lookPipeRef.current.track).catch(function() {});
+      } catch (e) { lookPipeRef.current = null; }
+    } else if (!wantPipe && pipe) {
+      lookPipeRef.current = null;
+      if (!bgBlurOn && cameraTrackRef.current) rtcManager.replaceTrack('video', cameraTrackRef.current).catch(function() {});
+      pipe.stop();
+    }
+  }, [cameraLook, bgBlurOn, isCamOff]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(function() { return function() { if (lookPipeRef.current) { lookPipeRef.current.stop(); lookPipeRef.current = null; } }; }, []);
 
   // Noise suppression: HighPass + DynamicsCompressor chain over live mic track
   var playSoundboardEffect = function(name) {
@@ -7002,6 +7033,14 @@ export default function LiveRoomPage({
           )}
           {role !== 'viewer' && (
             <IconBtn
+              icon="🎨"
+              label={isNeutral(cameraLook) ? 'Look' : 'Look ✓'}
+              active={!isNeutral(cameraLook)}
+              onPress={function() { setShowLook(true); }}
+            />
+          )}
+          {role !== 'viewer' && (
+            <IconBtn
               icon="🎚"
               label={noiseSuppOn ? 'NS ✓' : 'NS'}
               active={noiseSuppOn}
@@ -8623,6 +8662,9 @@ export default function LiveRoomPage({
       })()}
 
       {/* ════════════════ SHARE SHEET ════════════════ */}
+      {showLook && (
+        <CameraLookPanel controls={cameraLook} onChange={setCameraLook} track={isCamOff ? null : cameraTrackRef.current} onClose={function() { setShowLook(false); }} />
+      )}
       {showShareSheet && (
         <ShareSheet
           shareUrl={roomShareUrl}
