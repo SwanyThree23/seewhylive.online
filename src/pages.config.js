@@ -130,6 +130,7 @@ var GreenRoomPreFlight       = lazy(() => import('./pages/GreenRoomPreFlight'));
 var GoLiveStudio             = lazy(() => import('./pages/GoLiveStudio'));
 var INSForgeStudio           = lazy(() => import('./pages/INSForgeStudio'));
 var PayoutCenter             = lazy(() => import('./pages/PayoutCenter'));
+var Referrals                = lazy(() => import('./pages/Referrals'));
 var Register                 = lazy(() => import('./pages/Register'));
 var ResetPassword            = lazy(() => import('./pages/ResetPassword'));
 var SVSArena                 = lazy(() => import('./pages/SVSArena'));
@@ -283,6 +284,7 @@ export const PAGES = {
     "GoLiveStudio": GoLiveStudio,
     "INSForgeStudio": INSForgeStudio,
     "PayoutCenter": PayoutCenter,
+    "Referrals": Referrals,
     "Register": Register,
     "ResetPassword": ResetPassword,
     "SVSArena": SVSArena,
