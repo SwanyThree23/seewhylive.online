@@ -638,7 +638,7 @@ function registerPaymentCallback(paymentIntentId, cb) {
   _pendingGiftCallbacks.set(String(paymentIntentId), { cb: cb, expiresAt: Date.now() + _GIFT_CB_TTL_MS });
 }
 
-async function createPanelTipIntent(streamId, senderId, senderName, amountCents, creatorStripeAccountId) {
+async function createPanelTipIntent(streamId, senderId, senderName, amountCents, creatorStripeAccountId, extraMeta) {
   var stripe = getStripe();
   var amt = Math.floor(amountCents);
   var creatorCents = Math.floor(amt * CREATOR_SPLIT);
@@ -656,6 +656,10 @@ async function createPanelTipIntent(streamId, senderId, senderName, amountCents,
         service: 'seewhy-panel-tip',
       },
     };
+    // tenantId, creatorId, message: so the webhook can record the tip after a restart.
+    if (extraMeta) {
+      Object.keys(extraMeta).forEach(function(k) { if (extraMeta[k]) piOptions.metadata[k] = String(extraMeta[k]).slice(0, 480); });
+    }
     if (creatorStripeAccountId) {
       var _aff = _affiliateCut(creatorStripeAccountId, senderId, amt, creatorCents);
       piOptions.application_fee_amount = platformCents + _aff.cents;
