@@ -8,11 +8,16 @@ var jwt = require('jsonwebtoken');
 var router = express.Router();
 var db = require('../db');
 
-var supabaseAuth = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_KEY,
-  { realtime: { transport: ws } }
-);
+// A fresh Supabase client per request. supabase-js keeps the session of the
+// last sign-in inside the client, so one client shared by the whole server
+// would let the next request act as whoever signed in before it.
+function authClient() {
+  return createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_KEY,
+    { realtime: { transport: ws }, auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
+  );
+}
 
 var loginRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -74,7 +79,7 @@ router.post('/login', loginRateLimit, async function(req, res) {
       return res.status(400).json({ error: 'Email and password required' });
     }
 
-    var authResult = await supabaseAuth.auth.signInWithPassword({ email: email, password: password });
+    var authResult = await authClient().auth.signInWithPassword({ email: email, password: password });
     if (authResult.error) {
       return res.status(401).json({ error: authResult.error.message });
     }
@@ -90,8 +95,10 @@ router.post('/login', loginRateLimit, async function(req, res) {
     if (finalProfile && finalProfile.deleted_at) {
       return res.status(403).json({ error: 'This account has been deleted' });
     }
-    if (!finalProfile) {
-      finalProfile = await claimOwnershipIfEligible(req.tenantId, user.id, email);
+    // Claiming a new workspace by its owner email needs that email confirmed,
+    // whatever the Supabase "Confirm email" setting is.
+    if (!finalProfile && (user.email_confirmed_at || user.confirmed_at) && user.email) {
+      finalProfile = await claimOwnershipIfEligible(req.tenantId, user.id, user.email);
     }
     if (!finalProfile) {
       return res.status(403).json({ error: 'This account is not registered on this dashboard' });
@@ -120,7 +127,7 @@ router.post('/register', loginRateLimit, async function(req, res) {
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password required' });
     }
-    var signUpResult = await supabaseAuth.auth.signUp({ email: email, password: password });
+    var signUpResult = await authClient().auth.signUp({ email: email, password: password });
     if (signUpResult.error) {
       return res.status(400).json({ error: signUpResult.error.message });
     }
@@ -135,7 +142,8 @@ router.post('/forgot-password', loginRateLimit, async function(req, res) {
   try {
     var email = String(req.body.email || '').slice(0, 254).trim();
     if (!email) return res.status(400).json({ error: 'Email required' });
-    await supabaseAuth.auth.resetPasswordForEmail(email);
+    var origin = process.env.FRONTEND_ORIGIN || 'https://seewhylive.online';
+    await authClient().auth.resetPasswordForEmail(email, { redirectTo: origin + '/reset-password' });
     return res.json({ ok: true });
   } catch (err) {
     logger.error('[forgot-password]', err.message);
@@ -147,12 +155,26 @@ router.post('/reset-password', loginRateLimit, async function(req, res) {
   try {
     var resetToken  = String(req.body.resetToken  || '');
     var newPassword = String(req.body.newPassword || '').slice(0, 1000);
+    if (!/^[A-Za-z0-9._-]{20,4096}$/.test(resetToken)) resetToken = '';
     if (!resetToken || !newPassword) {
       return res.status(400).json({ error: 'Reset token and new password required' });
     }
-    var result = await supabaseAuth.auth.updateUser({ password: newPassword });
-    if (result.error) {
-      return res.status(400).json({ error: result.error.message });
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    }
+    // The reset token is the recovery session's access token from the email
+    // link. Supabase checks it and changes only that account's password.
+    var r = await fetch(String(process.env.SUPABASE_URL).replace(/\/+$/, '') + '/auth/v1/user', {
+      method: 'PUT',
+      headers: {
+        'content-type': 'application/json',
+        apikey: process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_KEY || '',
+        authorization: 'Bearer ' + resetToken,
+      },
+      body: JSON.stringify({ password: newPassword }),
+    });
+    if (!r.ok) {
+      return res.status(400).json({ error: 'This reset link is invalid or has expired. Request a new one.' });
     }
     return res.json({ ok: true });
   } catch (err) {
@@ -166,7 +188,7 @@ router.post('/verify-otp', loginRateLimit, async function(req, res) {
     var email = String(req.body.email || '').slice(0, 254).trim().toLowerCase();
     var token = String(req.body.token || '').trim();
     if (!email || !token) return res.status(400).json({ error: 'email and token are required' });
-    var result = await supabaseAuth.auth.verifyOtp({ email: email, token: token, type: 'email' });
+    var result = await authClient().auth.verifyOtp({ email: email, token: token, type: 'email' });
     if (result.error) return res.status(400).json({ error: result.error.message });
     var session = result.data && result.data.session;
     var accessToken = session && session.access_token;
@@ -182,7 +204,7 @@ router.post('/resend-otp', loginRateLimit, async function(req, res) {
   try {
     var email = String(req.body.email || '').slice(0, 254).trim().toLowerCase();
     if (!email) return res.status(400).json({ error: 'email is required' });
-    var result = await supabaseAuth.auth.resend({ type: 'signup', email: email });
+    var result = await authClient().auth.resend({ type: 'signup', email: email });
     if (result.error) return res.status(400).json({ error: result.error.message });
     return res.json({ ok: true });
   } catch (err) {
