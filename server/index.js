@@ -1841,6 +1841,15 @@ app.post('/api/fuel/daily-bonus', requireAuth, fuelRateLimit, function(req, res)
 // Valid FUEL packages: { amountCents -> fuelGrant }
 var FUEL_PACKAGES = { 499: 500, 999: 1100, 1999: 2500, 4999: 7000 };
 
+// A PaymentIntent buys FUEL only if it was created as a FUEL purchase for this
+// user. Without this, any succeeded payment of a package amount (a $4.99
+// pay-per-view, gift or tip, or someone else's payment) could be claimed again
+// as FUEL. Create FUEL intents with metadata { type: 'fuel', userId }.
+function _fuelIntentIsMine(pi, userId) {
+  var m = (pi && pi.metadata) || {};
+  return m.type === 'fuel' && String(m.userId || '') === String(userId);
+}
+
 // POST /api/fuel/purchase  — credit FUEL after verifying Stripe payment succeeded server-side
 app.post('/api/fuel/purchase', requireAuth, fuelRateLimit, async function(req, res) {
   try {
@@ -1863,6 +1872,7 @@ app.post('/api/fuel/purchase', requireAuth, fuelRateLimit, async function(req, r
       return res.status(400).json({ error: 'Could not verify payment' });
     }
     if (pi.status !== 'succeeded') return res.status(400).json({ error: 'Payment not completed' });
+    if (!_fuelIntentIsMine(pi, userId)) return res.status(400).json({ error: 'That payment is not a FUEL purchase on this account' });
     if (pi.amount !== amountCents) return res.status(400).json({ error: 'Amount mismatch' });
     var now = Math.floor(Date.now() / 1000);
     var txId = uuidv4();
@@ -1902,6 +1912,7 @@ app.post('/api/fuel/confirm', requireAuth, fuelRateLimit, async function(req, re
       return res.status(400).json({ error: 'Could not verify payment' });
     }
     if (pi.status !== 'succeeded') return res.status(400).json({ error: 'Payment not completed' });
+    if (!_fuelIntentIsMine(pi, userId)) return res.status(400).json({ error: 'That payment is not a FUEL purchase on this account' });
     var amountFuel = FUEL_PACKAGES[pi.amount];
     if (!amountFuel) return res.status(400).json({ error: 'Unknown package amount' });
     var now = Math.floor(Date.now() / 1000);
