@@ -1076,11 +1076,25 @@ router.post('/payments/payout', requireAuth, payoutRateLimit, function(req, res)
 
 // Creator subscription checkout — viewer subscribes to a creator's tier.
 // Active subscription is only granted after Stripe confirms via webhook (checkout.session.completed).
+// A same-site path to return to after checkout, or '/'.
+function _subReturnPath(p) {
+  var v = String(p || '');
+  if (v.length > 200 || !/^\/[A-Za-z0-9\-._~\/?=&%]*$/.test(v) || v.indexOf('//') === 0) return '/';
+  return v;
+}
+
 router.post('/payments/subscribe', requireAuth, subscribePayRateLimit, async function(req, res) {
   try {
     var stripe = require('./stripe');
     var subscriberId = req.user.id;
     var creatorId = String(req.body.creatorId || '');
+    // From inside a live room: subscribe to whoever hosts it.
+    var subRoomId = '';
+    if (!creatorId && req.body.roomId && req.app.locals.liveRoomHost) {
+      subRoomId = String(req.body.roomId).slice(0, 64);
+      creatorId = String(req.app.locals.liveRoomHost(subRoomId) || '');
+      if (!creatorId) return res.status(404).json({ error: 'This room has no host to subscribe to right now.' });
+    }
     if (!ROUTES_UUID_RE.test(creatorId)) return res.status(400).json({ error: 'invalid creatorId' });
     if (creatorId === subscriberId) return res.status(400).json({ error: 'You cannot subscribe to yourself' });
 
@@ -1123,6 +1137,9 @@ router.post('/payments/subscribe', requireAuth, subscribePayRateLimit, async fun
 
     var origin = process.env.FRONTEND_ORIGIN || 'https://seewhylive.online';
     var stripeClient = stripe.getStripe();
+    // Come back to the page the checkout started from (same site only).
+    var back = _subReturnPath(req.body.returnPath);
+    var sep = back.indexOf('?') >= 0 ? '&' : '?';
 
     var session = await stripeClient.checkout.sessions.create({
       mode: 'subscription',
@@ -1147,9 +1164,10 @@ router.post('/payments/subscribe', requireAuth, subscribePayRateLimit, async fun
         tier: tier,
         tierId: tierId || '',
         amountCents: String(amountCents),
+        roomId: subRoomId,
       },
-      success_url: origin + '/?sub=success&tier=' + encodeURIComponent(tier),
-      cancel_url:  origin + '/?sub=cancel',
+      success_url: origin + back + sep + 'sub=success&tier=' + encodeURIComponent(tier),
+      cancel_url:  origin + back + sep + 'sub=cancel',
     });
 
     return res.json({ url: session.url });

@@ -860,8 +860,8 @@ export default function App() {
     socket.on('new-subscription', function(data) {
       if (!data) return;
       var name = data.username || data.from_user || 'Someone';
-      var tier = data.tier || 'bronze';
-      var tierLabel = tier === 'gold' ? '👑 GOLD' : tier === 'silver' ? '🥈 SILVER' : '🥉 BRONZE';
+      var tier = data.tier || 'fan';
+      var tierLabel = tier === 'ride_or_die' ? '👑 RIDE OR DIE' : tier === 'supporter' ? '🥈 SUPPORTER' : '🥉 FAN';
       addToast('⭐ ' + name + ' subscribed at ' + tierLabel + '!', 'success');
       var floatId = Date.now() + Math.random();
       setGiftFloats(function(prev) { return prev.concat([{ floatId: floatId, emoji: '⭐', name: tierLabel + ' Sub', from_user: name, value_cents: data.price_cents || 0 }]); });

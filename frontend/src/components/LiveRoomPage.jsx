@@ -43,6 +43,7 @@ import SoundPadPanel from './SoundPadPanel.jsx';
 import useMusicBed from './useMusicBed.js';
 import { timeLeft as musicTimeLeft } from '../musicBed.js';
 import { createLookPipeline, lookFilter, drawOverlays, isNeutral, loadLook, saveLook } from '../cameraLook.js';
+import { startSubscribeCheckout, checkoutResult, priceLabel } from '../subscribeCheckout.js';
 
 var MAX_STAGE = 20;
 
@@ -846,7 +847,15 @@ export default function LiveRoomPage({
   var [viewerMilestone,    setViewerMilestone]    = useState(null); // { count } | null
   var [answeringQ,         setAnsweringQ]         = useState(null); // { id, username, text } | null
   var [showSubModal,       setShowSubModal]       = useState(false);
-  var [subConfirmed,       setSubConfirmed]       = useState(null); // tier id after subscribing
+  var [subConfirmed,       setSubConfirmed]       = useState(null); // tier id after a paid checkout
+  var [subStarting,        setSubStarting]        = useState(null); // tier id while checkout opens
+  // Back from Stripe Checkout (?sub=success|cancel): say so once.
+  useEffect(function() {
+    var res = checkoutResult(typeof window !== 'undefined' ? window.location.search : '');
+    if (!res) return;
+    if (res.ok) { setSubConfirmed(res.tier); if (addToast) addToast('⭐ You\'re subscribed — thank you!', 'success'); }
+    else if (addToast) addToast('Checkout cancelled — you were not charged.', 'info');
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   var [shoutout,           setShoutout]           = useState(null); // { username, by } | null
   var [slowModeSec,        setSlowModeSec]        = useState(0);   // room slow mode (seconds)
   var [slowWaitSec,        setSlowWaitSec]        = useState(0);   // viewer countdown until next message
@@ -6464,17 +6473,19 @@ export default function LiveRoomPage({
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 2, marginBottom: 4 }}>⭐ Subscribe</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginBottom: 20, letterSpacing: 1 }}>Support this creator every month</div>
             {[
-              { id: 'bronze', label: 'BRONZE', cents: 500,  icon: '🥉', color: MUTED,  perks: 'Fan badge · Ad-free chat · Exclusive emotes' },
-              { id: 'silver', label: 'SILVER', cents: 1000, icon: '🥈', color: gold,   perks: 'Priority Q&A · Exclusive streams · All Bronze' },
-              { id: 'gold',   label: 'GOLD',   cents: 2000, icon: '👑', color: gold,   perks: 'Direct DMs · Monthly shoutout · All Silver' },
+              { id: 'fan',         label: 'FAN',         cents: 499,  icon: '🥉', color: MUTED, perks: 'Subscriber-only streams · Fan badge in chat' },
+              { id: 'supporter',   label: 'SUPPORTER',   cents: 999,  icon: '🥈', color: gold,  perks: 'Supporter badge · Exclusive clips · All Fan perks' },
+              { id: 'ride_or_die', label: 'RIDE OR DIE', cents: 2499, icon: '👑', color: gold,  perks: 'DM access · Monthly shoutout · All Supporter perks' },
             ].map(function(tier) {
               return (
-                <button key={tier.id} onClick={function() {
-                  if (socket) socket.emit('subscribe', { tier: tier.id, price_cents: tier.cents });
-                  setSubConfirmed(tier.id);
-                  setShowSubModal(false);
-                  if (addToast) addToast(tier.icon + ' Thanks for subscribing at ' + tier.label + '!', 'success');
-                  playTone([440, 554, 659, 880], 2.0); // A4 C#5 E5 A5 — warm rising chord
+                <button key={tier.id} disabled={!!subStarting} onClick={function() {
+                  // Stripe Checkout; the room is told once the payment goes through.
+                  setSubStarting(tier.id);
+                  startSubscribeCheckout({ roomId: roomId, tier: tier.id }).then(function(r) {
+                    if (r.url) { window.location.href = r.url; return; }
+                    setSubStarting(null);
+                    if (addToast) addToast(r.error, 'error');
+                  });
                 }} style={{
                   width: '100%', display: 'flex', alignItems: 'center', gap: 14,
                   background: 'rgba(var(--ink-rgb),.04)', border: '1.5px solid rgba(var(--ink-rgb),.1)',
@@ -6485,11 +6496,11 @@ export default function LiveRoomPage({
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 3 }}>
                       <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: tier.color, letterSpacing: 2 }}>{tier.label}</span>
-                      <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 1 }}>${(Math.floor(tier.cents) / 100).toFixed(0)}<span style={{ fontSize: 11, color: MUTED, letterSpacing: 0 }}>/mo</span></span>
+                      <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 1 }}>{priceLabel(tier.cents)}<span style={{ fontSize: 11, color: MUTED, letterSpacing: 0 }}>/mo</span></span>
                     </div>
                     <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: .3 }}>{tier.perks}</div>
                   </div>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: tier.color, letterSpacing: 1, flexShrink: 0 }}>JOIN →</span>
+                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: tier.color, letterSpacing: 1, flexShrink: 0 }}>{subStarting === tier.id ? 'OPENING…' : 'JOIN →'}</span>
                 </button>
               );
             })}
