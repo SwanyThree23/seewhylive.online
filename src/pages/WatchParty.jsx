@@ -501,7 +501,11 @@ export default function WatchPartyPage() {
 
   var { data: activePoll } = useQuery({
     queryKey: ['active-poll', partyId],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/polls/' + encodeURIComponent(partyId) + '/active', {
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!partyId,
     refetchInterval: 5000,
   });

@@ -2984,6 +2984,70 @@ app.get('/api/polls/:roomId/active', requireAuth, function(req, res) {
   return res.json(null);
 });
 
+// ─── Poll Templates ────────────────────────────────────────────────────────
+db.exec(`CREATE TABLE IF NOT EXISTS poll_templates (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  question TEXT NOT NULL,
+  options TEXT NOT NULL,
+  timeout_seconds INTEGER DEFAULT 60,
+  allow_re_vote INTEGER DEFAULT 0,
+  category TEXT DEFAULT 'custom',
+  created_at INTEGER NOT NULL
+)`);
+
+// GET /api/polls/templates — list templates for the authenticated user
+app.get('/api/polls/templates', requireAuth, function(req, res) {
+  try {
+    var rows = db.prepare(
+      'SELECT id, name, question, options, timeout_seconds, allow_re_vote, category, created_at ' +
+      'FROM poll_templates WHERE user_id = ? ORDER BY created_at DESC LIMIT 100'
+    ).all(req.user.id);
+    rows = rows.map(function(r) {
+      try { r.options = JSON.parse(r.options); } catch(e) { r.options = []; }
+      r.allow_re_vote = !!r.allow_re_vote;
+      return r;
+    });
+    return res.json(rows);
+  } catch(e) { logger.error('[poll-templates]', e); return res.status(500).json({ error: 'Server error' }); }
+});
+
+// POST /api/polls/templates — create a template
+app.post('/api/polls/templates', requireAuth, function(req, res) {
+  try {
+    var name = String(req.body.name || '').trim().slice(0, 120);
+    var question = String(req.body.question || '').trim().slice(0, 300);
+    var options = req.body.options;
+    if (!name || !question) return res.status(400).json({ error: 'name and question required' });
+    if (!Array.isArray(options) || options.length < 2 || options.length > 8)
+      return res.status(400).json({ error: 'options must be array of 2-8 items' });
+    var cleanOpts = options.map(function(o) { return String(o || '').trim().slice(0, 120); }).filter(Boolean);
+    if (cleanOpts.length < 2) return res.status(400).json({ error: 'at least 2 non-empty options required' });
+    var timeoutSeconds = Math.min(Math.max(parseInt(req.body.timeout_seconds, 10) || 60, 10), 3600);
+    var allowReVote = req.body.allow_re_vote ? 1 : 0;
+    var category = String(req.body.category || 'custom').slice(0, 40);
+    var id = require('crypto').randomUUID();
+    db.prepare(
+      'INSERT INTO poll_templates (id, user_id, name, question, options, timeout_seconds, allow_re_vote, category, created_at) VALUES (?,?,?,?,?,?,?,?,?)'
+    ).run(id, req.user.id, name, question, JSON.stringify(cleanOpts), timeoutSeconds, allowReVote, category, Date.now());
+    return res.status(201).json({ id: id, name: name, question: question, options: cleanOpts, timeout_seconds: timeoutSeconds, allow_re_vote: !!allowReVote, category: category });
+  } catch(e) { logger.error('[poll-templates]', e); return res.status(500).json({ error: 'Server error' }); }
+});
+
+// DELETE /api/polls/templates/:id — delete own template
+app.delete('/api/polls/templates/:id', requireAuth, function(req, res) {
+  try {
+    var tmplId = String(req.params.id || '').trim().slice(0, 64);
+    if (!tmplId) return res.status(400).json({ error: 'id required' });
+    var row = db.prepare('SELECT id, user_id FROM poll_templates WHERE id = ?').get(tmplId);
+    if (!row) return res.status(404).json({ error: 'not found' });
+    if (row.user_id !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+    db.prepare('DELETE FROM poll_templates WHERE id = ?').run(tmplId);
+    return res.json({ ok: true });
+  } catch(e) { logger.error('[poll-templates]', e); return res.status(500).json({ error: 'Server error' }); }
+});
+
 // ─── Community Posts ───────────────────────────────────────────────────────
 
 var wrapScreen = require('./lib/wrapScreen');
