@@ -85,6 +85,28 @@ var FEATURE_LABELS = [
   { key: 'priority_support',    label: 'Priority support' },
 ];
 
+// Cancelling stops renewal at Stripe; the fan keeps access until the paid
+// period ends. → the updated subscription, or null if they backed out.
+async function cancelSubscription(sub) {
+  if (!sub || sub.cancel_at_period_end) return sub;
+  var until = sub.end_date ? ' You keep it until ' + new Date(sub.end_date).toLocaleDateString() + '.' : '';
+  if (!window.confirm('Cancel your ' + (sub.tier_name || '') + ' subscription? It will not renew.' + until)) return null;
+  var r = await fetch(API_BASE + '/subscriptions/' + encodeURIComponent(sub.id), {
+    method: 'DELETE',
+    headers: { 'Authorization': 'Bearer ' + getToken() },
+  });
+  var d = await r.json().catch(function() { return {}; });
+  if (!r.ok) throw new Error(d.error || 'Cancel failed');
+  return d.subscription || null;
+}
+
+function renewalText(sub) {
+  if (!sub.end_date) return sub.status === 'active' ? 'Active' : 'Ended';
+  var when = new Date(sub.end_date).toLocaleDateString();
+  if (sub.status !== 'active') return 'Ended ' + when;
+  return (sub.cancel_at_period_end ? 'Ends ' : 'Renews ') + when;
+}
+
 function TierCard({ tier, isCurrentTier, onSubscribe, onCancel, loading, isDefault }) {
   var perks = isDefault
     ? tier.perks
@@ -362,15 +384,15 @@ function SubscriberView({ user, creatorId, creatorName }) {
 
   async function handleCancel(sub) {
     try {
-      var r = await fetch(API_BASE + '/subscriptions/' + encodeURIComponent(sub.id), {
-        method: 'DELETE',
-        headers: { 'Authorization': 'Bearer ' + getToken() },
-      });
-      if (!r.ok) throw new Error('Cancel failed');
-      toast.info('Subscription cancelled');
+      var updated = await cancelSubscription(sub);
+      if (!updated) return;
+      toast.info(updated.cancel_at_period_end && updated.end_date
+        ? 'Cancelled. It won’t renew; you keep it until ' + new Date(updated.end_date).toLocaleDateString() + '.'
+        : 'Subscription cancelled');
       qc.invalidateQueries({ queryKey: ['userSubs'] });
-    } catch {
-      toast.error('Failed to cancel');
+      qc.invalidateQueries({ queryKey: ['myAllSubs'] });
+    } catch (e) {
+      toast.error((e && e.message) || 'Failed to cancel');
     }
   }
 
@@ -404,7 +426,7 @@ function SubscriberView({ user, creatorId, creatorName }) {
               You're a {currentSub.tier_name} member!
             </div>
             <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', fontFamily: FONT }}>
-              Renews {new Date(currentSub.end_date).toLocaleDateString()}
+              {renewalText(currentSub)}
             </div>
           </div>
         </motion.div>
@@ -480,9 +502,7 @@ function MySubscriptionsView({ user }) {
             {sub.tier_name}
           </div>
           <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', fontFamily: FONT }}>
-            {sub.status === 'active'
-              ? `Renews ${new Date(sub.end_date).toLocaleDateString()}`
-              : `Ended ${new Date(sub.end_date).toLocaleDateString()}`}
+            {renewalText(sub)}
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
@@ -498,6 +518,19 @@ function MySubscriptionsView({ user }) {
             }}>
               Active
             </div>
+          )}
+          {sub.status === 'active' && !sub.cancel_at_period_end && (
+            <button
+              onClick={function() {
+                cancelSubscription(sub).then(function(u) {
+                  if (!u) return;
+                  toast.info('Cancelled. It won’t renew.');
+                  qc.invalidateQueries({ queryKey: ['myAllSubs'] });
+                }).catch(function(e) { toast.error((e && e.message) || 'Failed to cancel'); });
+              }}
+              style={{ marginTop: 4, background: 'none', border: 'none', padding: 0, fontSize: 11, fontFamily: FONT, color: 'rgba(255,255,255,0.35)', cursor: 'pointer', textDecoration: 'underline' }}>
+              Cancel
+            </button>
           )}
         </div>
       </div>

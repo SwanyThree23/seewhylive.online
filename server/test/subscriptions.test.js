@@ -1,8 +1,16 @@
 'use strict';
 var test = require('node:test');
 var assert = require('node:assert');
+var fs = require('fs');
+var os = require('os');
+var path = require('path');
+// Fan subscriptions are the SQLite table the Stripe checkout webhook fills.
+var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'subs-'));
+process.env.DB_PATH = path.join(dir, 'seewhy.db');
 var h = require('./helpers');
 var router = require('../routes');
+require('../moderation');
+var Database = require('better-sqlite3');
 
 var api;
 test.before(async function() { api = await h.startApi(router); });
@@ -19,29 +27,42 @@ test('BYPASS: POST /subscriptions cannot create an active subscription without p
   assert.ok(!h.queries.some(function(q) { return /INSERT INTO creator_subscriptions/i.test(q.sql); }), 'no subscription row written');
 });
 
+function seed() {
+  var db = new Database(process.env.DB_PATH);
+  db.prepare('DELETE FROM subscriptions').run();
+  var ins = db.prepare("INSERT INTO subscriptions (id, subscriber_id, creator_id, tier, amount_cents, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'active', 1, 1)");
+  ins.run('aaaaaaaa-0000-4000-8000-000000000001', ME, CREATOR, 'fan', 499);
+  ins.run('aaaaaaaa-0000-4000-8000-000000000002', OTHER, CREATOR, 'supporter', 999);
+  ins.run('aaaaaaaa-0000-4000-8000-000000000003', OTHER, ME, 'fan', 499);
+  db.close();
+}
+
 test('BYPASS: cannot list another user\'s subscriptions', async function() {
+  seed();
   var res = await h.call(api.base, 'GET', '/subscriptions?user_id=' + OTHER, { user: ME });
   assert.strictEqual(res.status, 403);
-  assert.strictEqual(h.queries.length, 0);
 });
 
 test('BYPASS: asking about another creator only returns my own subscription to them', async function() {
+  seed();
   var res = await h.call(api.base, 'GET', '/subscriptions?creator_id=' + CREATOR, { user: ME });
   assert.strictEqual(res.status, 200);
-  var q = h.queries[0];
-  assert.match(q.sql, /s\.creator_id=\$2/);
-  assert.match(q.sql, /s\.user_id=\$3/);
-  assert.deepStrictEqual(q.params.slice(1), [CREATOR, ME]);
+  var rows = await res.json();
+  assert.deepStrictEqual(rows.map(function(r) { return r.user_id; }), [ME]);
 });
 
 test('a creator can list their own subscribers', async function() {
+  seed();
   var res = await h.call(api.base, 'GET', '/subscriptions?creator_id=' + ME, { user: ME });
   assert.strictEqual(res.status, 200);
-  assert.deepStrictEqual(h.queries[0].params.slice(1), [ME]);
-  assert.doesNotMatch(h.queries[0].sql, /s\.user_id=\$/);
+  var rows = await res.json();
+  assert.deepStrictEqual(rows.map(function(r) { return r.user_id; }), [OTHER]);
 });
 
 test('a user can list their own subscriptions', async function() {
+  seed();
   var res = await h.call(api.base, 'GET', '/subscriptions?user_id=' + ME, { user: ME });
   assert.strictEqual(res.status, 200);
+  var rows = await res.json();
+  assert.deepStrictEqual(rows.map(function(r) { return r.creator_id; }), [CREATOR]);
 });

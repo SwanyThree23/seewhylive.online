@@ -2596,28 +2596,27 @@ router.delete('/subscriptions/tiers/:id', requireAuth, async function(req, res) 
 });
 
 // GET /api/subscriptions — list subscriptions (?user_id=X, ?creator_id=Y)
-router.get('/subscriptions', requireAuth, async function(req, res) {
+// Fan → creator subscriptions live in the `subscriptions` table that the
+// Stripe checkout webhook fills (lib/fanSubscriptions.js). The old Postgres
+// creator_subscriptions table was never written, so these used to list nothing.
+var _fanSubs = null;
+function fanSubs() {
+  if (!_fanSubs) {
+    require('./moderation'); // creates the table and its columns
+    _fanSubs = require('./lib/fanSubscriptions').create({ db: getRoutesDb(), getStripe: function() { return stripe.getStripe(); } });
+  }
+  return _fanSubs;
+}
+router.get('/subscriptions', requireAuth, function(req, res) {
   try {
-    var conditions = ['s.tenant_id=$1'];
-    var vals = [req.tenantId];
-    var idx = 2;
-    var isAdmin = req.user.role === 'admin' || req.user.role === 'owner';
-    var qCreator = req.query.creator_id ? String(req.query.creator_id).trim() : '';
-    var qUser    = req.query.user_id ? String(req.query.user_id).trim() : '';
-    // Privacy: you may list your own subscriptions, or your own subscribers.
-    // Asking about another user's subscriptions is refused; asking about another
-    // creator only answers "am I subscribed to them".
-    if (qUser && qUser !== req.user.id && !isAdmin) return res.status(403).json({ error: 'forbidden' });
-    if (qCreator && qCreator !== req.user.id && !isAdmin) qUser = req.user.id;
-    if (qCreator) { conditions.push('s.creator_id=$' + idx++); vals.push(qCreator); }
-    if (qUser)    { conditions.push('s.user_id=$' + idx++);    vals.push(qUser); }
-    if (!qCreator && !qUser) { conditions.push('(s.creator_id=$' + idx++ + ' OR s.user_id=$' + idx++ + ')'); vals.push(req.user.id); vals.push(req.user.id); }
-    var rows = await db.query(
-      'SELECT s.id, s.user_id, s.creator_id, s.tier_id, s.tier_name, s.price, s.status, s.start_date, s.end_date, u.display_name AS user_name FROM creator_subscriptions s LEFT JOIN users u ON u.id=s.user_id WHERE ' + conditions.join(' AND ') + ' ORDER BY s.created_at DESC LIMIT 200',
-      vals
-    );
-    return res.json(rows.rows);
+    return res.json(fanSubs().list({
+      me: req.user.id,
+      isAdmin: req.user.role === 'admin' || req.user.role === 'owner',
+      creatorId: req.query.creator_id ? String(req.query.creator_id).trim() : '',
+      userId: req.query.user_id ? String(req.query.user_id).trim() : '',
+    }));
   } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
     return res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -2631,19 +2630,17 @@ router.post('/subscriptions', requireAuth, function(req, res) {
 });
 
 
-// DELETE /api/subscriptions/:id — cancel subscription
+// DELETE /api/subscriptions/:id — the subscriber cancels. It stops renewing
+// at Stripe and stays active until the paid period ends.
 router.delete('/subscriptions/:id', requireAuth, async function(req, res) {
+  var id = String(req.params.id || '').trim();
+  if (!id || !ROUTES_UUID_RE.test(id)) return res.status(400).json({ error: 'invalid id' });
   try {
-    var id = String(req.params.id || '').trim();
-    if (!id || !ROUTES_UUID_RE.test(id)) return res.status(400).json({ error: 'invalid id' });
-    var result = await db.query(
-      "UPDATE creator_subscriptions SET status='cancelled' WHERE id=$1 AND user_id=$2 AND tenant_id=$3 RETURNING id",
-      [id, req.user.id, req.tenantId]
-    );
-    if (result.rowCount === 0) return res.status(404).json({ error: 'not found' });
-    return res.json({ ok: true });
+    var sub = await fanSubs().cancel(req.user.id, id);
+    return res.json({ ok: true, subscription: sub });
   } catch (err) {
-    return res.status(500).json({ error: 'Internal server error' });
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    return res.status(502).json({ error: 'Stripe is not answering right now, so nothing was changed. Try again in a minute.' });
   }
 });
 

@@ -55,6 +55,9 @@ db.exec(
   ');'
 );
 
+// A fan who cancels keeps their subscription until the paid period ends.
+try { db.exec('ALTER TABLE subscriptions ADD COLUMN cancel_at_period_end INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* already there */ }
+
 db.exec(
   'CREATE TABLE IF NOT EXISTS shadow_bans (' +
   '  user_id TEXT NOT NULL,' +
@@ -246,7 +249,8 @@ function getSubscribers(creatorId) {
 // it ends when cancelled, unpaid, expired or paused. 'incomplete' (checkout
 // not finished) changes nothing.
 var stmtSetSubscriptionStatus = db.prepare(
-  'UPDATE subscriptions SET status = ?, current_period_end = COALESCE(?, current_period_end), updated_at = ? WHERE stripe_subscription_id = ?'
+  'UPDATE subscriptions SET status = ?, current_period_end = COALESCE(?, current_period_end), ' +
+  'cancel_at_period_end = COALESCE(?, cancel_at_period_end), updated_at = ? WHERE stripe_subscription_id = ?'
 );
 
 function subscriptionStatusFor(stripeStatus, deleted) {
@@ -265,7 +269,8 @@ function syncStripeSubscription(sub, deleted) {
   if (!status) return 0;
   var item = sub.items && sub.items.data && sub.items.data[0];
   var periodEnd = sub.current_period_end || (item && item.current_period_end) || null;
-  return stmtSetSubscriptionStatus.run(status, periodEnd ? periodEnd * 1000 : null, Date.now(), String(sub.id)).changes;
+  var cape = typeof sub.cancel_at_period_end === 'boolean' ? (sub.cancel_at_period_end ? 1 : 0) : null;
+  return stmtSetSubscriptionStatus.run(status, periodEnd ? periodEnd * 1000 : null, cape, Date.now(), String(sub.id)).changes;
 }
 
 module.exports = {
