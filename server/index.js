@@ -2973,6 +2973,17 @@ require('./routes/tips').register(app, { getStripe: stripeModule.getStripe, logg
 // YouTube search for the stream video picker (the API key stays server-side).
 app.use('/api/youtube', require('./routes/youtubeSearch').create({ logger: logger }));
 
+// GET /api/polls/:roomId/active — current active poll for a room (in-memory, falls back to null)
+app.get('/api/polls/:roomId/active', requireAuth, function(req, res) {
+  var roomId = String(req.params.roomId || '').trim().slice(0, 128);
+  if (!roomId) return res.status(400).json({ error: 'roomId required' });
+  var poll = polls.get(roomId);
+  if (poll && poll.active) return res.json(serializePoll(poll));
+  var vsPoll = pollRooms.get(roomId);
+  if (vsPoll) return res.json(serializeVs(vsPoll));
+  return res.json(null);
+});
+
 // ─── Community Posts ───────────────────────────────────────────────────────
 
 var wrapScreen = require('./lib/wrapScreen');

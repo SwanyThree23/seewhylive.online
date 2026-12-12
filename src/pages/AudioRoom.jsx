@@ -364,7 +364,11 @@ export default function AudioRoom() {
 
   var activePollQuery = useQuery({
     queryKey: ['active-poll', roomId],
-    queryFn: function() { return Promise.resolve(null); },
+    queryFn: function() {
+      return fetch(API_BASE + '/polls/' + encodeURIComponent(roomId) + '/active', {
+        headers: { 'Authorization': 'Bearer ' + getToken() },
+      }).then(function(r) { return r.ok ? r.json() : null; });
+    },
     enabled: !!roomId,
     refetchInterval: 5000,
   });
