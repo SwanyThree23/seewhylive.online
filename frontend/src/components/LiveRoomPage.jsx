@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import GiftBurst from './GiftBurst';
+import { emitGift } from '../giftFx';
 import { watchRelay, onRelayState, relayState as currentRelayState, RELAY_LIGHT } from '../relayStatus.js';
 import ReportSheet from './ReportSheet.jsx';
 import OctCell from './OctCell.jsx';
@@ -1044,6 +1046,7 @@ export default function LiveRoomPage({
     socket.on('gift-received', function(gift) {
       if (!gift) return;
       setGiftCount(function(c) { return c + 1; });
+      emitGift(gift); // the stage moment (GiftBurst)
       playTone([880, 1109], 1.0); // A5 C#6 — crisp bell
       if (gift.toGuestId) {
         var cents = Math.floor(gift.valueCents || 0);
@@ -1054,7 +1057,7 @@ export default function LiveRoomPage({
         });
       }
       setActivityLog(function(prev) {
-        var from = gift.fromUsername || 'someone';
+        var from = gift.fromUser || gift.fromUsername || 'someone';
         var val  = gift.valueCents ? ('$' + (Math.floor(gift.valueCents) / 100).toFixed(2)) : '';
         return [{ id: Date.now() + '_gift', type: 'gift', msg: '🎁 ' + from + ' sent a gift' + (val ? ' ' + val : ''), ts: Date.now() }].concat(prev).slice(0, 100);
       });
@@ -3722,6 +3725,7 @@ export default function LiveRoomPage({
               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 'clamp(10px, 1vw, 14px)', color: 'rgba(var(--ink-rgb),.75)', whiteSpace: 'nowrap' }}>👁 {viewerCount || 0} · {typeof window !== 'undefined' ? window.location.host : ''}</span>
             </div>
           )}
+          <GiftBurst />
           {/* Stage tint overlay */}
           {stageTint && (
             <div style={{ position: 'absolute', inset: 0, background: stageTint, opacity: 0.08, pointerEvents: 'none', zIndex: 1 }} />
