@@ -92,6 +92,7 @@ function requireOwnerOrSelf(paramName) {
 }
 
 module.exports = requireAuth;
+module.exports.requireAuth      = requireAuth; // routes/*.js import it as { requireAuth }
 module.exports.requireRole      = requireRole;
 module.exports.requireOwnerOrSelf = requireOwnerOrSelf;
 module.exports.ROLE_RANK        = ROLE_RANK;

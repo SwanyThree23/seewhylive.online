@@ -10,11 +10,15 @@ var db = new Database(DB_PATH);
 
 db.pragma('journal_mode = WAL');
 
+// Same schema as index.js (the authoritative one). routes/agency.js loads this
+// module before index.js creates the table, so on a fresh database this
+// CREATE runs first and must not lay down the old single-device shape.
 db.exec(
   'CREATE TABLE IF NOT EXISTS push_subscriptions (' +
-  '  user_id TEXT PRIMARY KEY,' +
-  '  subscription_json TEXT NOT NULL,' +
-  '  updated_at INTEGER NOT NULL' +
+  '  id INTEGER PRIMARY KEY AUTOINCREMENT,' +
+  '  endpoint TEXT UNIQUE NOT NULL,' +
+  '  username TEXT, p256dh TEXT, auth TEXT, user_id TEXT, device_name TEXT, device_id TEXT,' +
+  "  created_at INTEGER DEFAULT (strftime('%s','now'))" +
   ');'
 );
 
