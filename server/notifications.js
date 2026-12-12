@@ -238,12 +238,37 @@ function subscribeToNotifications(userId, pushSubscription) {
   }
 }
 
+function sendTeamInviteEmail(toEmail, opts) {
+  var safeTenant  = _esc(opts.tenantName || 'SeeWhy LIVE');
+  var safeInviter = _esc(opts.inviterName || 'Your team owner');
+  var safeRole    = _esc(opts.role || 'host');
+  var safeUrl     = _safeUrl(opts.inviteUrl);
+  var subject     = 'You\'ve been invited to join ' + safeTenant;
+  var html =
+    '<div style="font-family:sans-serif;max-width:600px;margin:0 auto;background:#0D0D1E;color:#F0E8D4;padding:32px;border-radius:12px;">' +
+    '<div style="text-align:center;margin-bottom:28px;">' +
+    '<div style="display:inline-block;width:48px;height:48px;border-radius:12px;background:#C9A84C;line-height:48px;font-size:24px;">🎙</div>' +
+    '</div>' +
+    '<h1 style="color:#C9A84C;margin:0 0 12px;font-size:22px;">' + safeTenant + ' wants you on their team</h1>' +
+    '<p style="color:#c0bdb6;line-height:1.6;">' + safeInviter + ' has invited you to join <strong style="color:#F0E8D4;">' + safeTenant + '</strong> as a <strong style="color:#C9A84C;">' + safeRole + '</strong>.</p>' +
+    '<p style="color:#c0bdb6;line-height:1.6;">Click the button below to accept — the link expires in 7 days.</p>' +
+    '<div style="text-align:center;margin:28px 0;">' +
+    '<a href="' + safeUrl + '" style="background:#C9A84C;color:#080B18;padding:14px 32px;text-decoration:none;border-radius:8px;display:inline-block;font-weight:900;letter-spacing:0.06em;font-size:14px;">Accept Invitation</a>' +
+    '</div>' +
+    '<p style="color:#666;font-size:12px;">Or paste this link into your browser:<br><span style="color:#C9A84C;word-break:break-all;">' + safeUrl + '</span></p>' +
+    '<hr style="border:none;border-top:1px solid #222;margin:24px 0;" />' +
+    '<p style="color:#555;font-size:11px;">Powered by SeeWhy LIVE · You received this because someone invited you to their team.</p>' +
+    '</div>';
+  return _sendEmail(toEmail, subject, html);
+}
+
 module.exports = {
   sendWelcomeEmail: sendWelcomeEmail,
   sendStreamStartEmail: sendStreamStartEmail,
   sendPayoutEmail: sendPayoutEmail,
   sendSubscriptionEmail: sendSubscriptionEmail,
   sendWeeklyDigest: sendWeeklyDigest,
+  sendTeamInviteEmail: sendTeamInviteEmail,
   setVAPIDKeys: setVAPIDKeys,
   sendPushNotification: sendPushNotification,
   subscribeToNotifications: subscribeToNotifications

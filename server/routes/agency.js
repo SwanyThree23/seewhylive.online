@@ -6,6 +6,7 @@ var db = require('../db');
 var { requireAuth } = require('../middleware/auth');
 var logger = require('../lib/logger');
 var crypto = require('crypto');
+var notifications = require('../notifications');
 
 // All agency routes require owner or admin
 function requireOwner(req, res, next) {
@@ -131,14 +132,122 @@ router.post('/invite', requireAuth, requireOwner, async function(req, res) {
       [inviteId, tenantId, email, role, token, req.user.id, expiresAt]
     );
 
-    // In production this would trigger an email (n8n webhook or nodemailer).
-    // For now we return the invite link so the owner can share it manually.
     var origin = process.env.FRONTEND_ORIGIN || 'https://seewhylive.online';
     var inviteUrl = origin + '/accept-invite?token=' + token;
+
+    // Fetch tenant name and inviter display name for the email
+    var tenantRow = await db.query('SELECT name FROM tenants WHERE id = $1', [tenantId])
+      .catch(function() { return { rows: [] }; });
+    var inviterRow = await db.query('SELECT display_name, username FROM users WHERE id = $1', [req.user.id])
+      .catch(function() { return { rows: [] }; });
+    var tenantName = (tenantRow.rows[0] && tenantRow.rows[0].name) || 'SeeWhy LIVE';
+    var inviterName = (inviterRow.rows[0] && (inviterRow.rows[0].display_name || inviterRow.rows[0].username)) || 'Your team owner';
+
+    // Fire-and-forget — email failure must not block the API response
+    notifications.sendTeamInviteEmail(email, {
+      tenantName: tenantName,
+      inviterName: inviterName,
+      role: role,
+      inviteUrl: inviteUrl,
+    }).catch(function(e) { logger.warn('invite email failed', { err: e.message }); });
 
     res.json({ ok: true, invite_url: inviteUrl, email: email, role: role });
   } catch (err) {
     logger.error('POST /agency/invite error', { err: err.message });
+    res.status(500).json({ error: 'internal server error' });
+  }
+});
+
+// GET /api/agency/invite/validate?token= — preview invite before accepting (unauthenticated)
+router.get('/invite/validate', async function(req, res) {
+  var token = String(req.query.token || '');
+  if (!token || token.length !== 64) return res.status(400).json({ error: 'invalid token' });
+  try {
+    var result = await db.query(
+      `SELECT ti.id, ti.email, ti.role, ti.expires_at, ti.accepted_at,
+              t.name AS tenant_name, t.subdomain, t.theme_config,
+              u.display_name AS inviter_name
+       FROM team_invites ti
+       JOIN tenants t ON t.id = ti.tenant_id
+       LEFT JOIN users u ON u.id = ti.invited_by
+       WHERE ti.token = $1`,
+      [token]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: 'invite not found or expired' });
+    var row = result.rows[0];
+    if (row.accepted_at) return res.status(410).json({ error: 'invite already used' });
+    if (new Date(row.expires_at) < new Date()) return res.status(410).json({ error: 'invite expired' });
+    res.json({
+      valid: true,
+      email: row.email,
+      role: row.role,
+      tenant_name: row.tenant_name,
+      subdomain: row.subdomain,
+      theme_config: row.theme_config || {},
+      inviter_name: row.inviter_name || 'Team owner',
+    });
+  } catch (err) {
+    logger.error('GET /agency/invite/validate error', { err: err.message });
+    res.status(500).json({ error: 'internal server error' });
+  }
+});
+
+// POST /api/agency/invite/accept — redeem token and create/join account
+router.post('/invite/accept', async function(req, res) {
+  var body = req.body || {};
+  var token    = typeof body.token === 'string' ? body.token.trim() : '';
+  var password = typeof body.password === 'string' ? body.password : '';
+  var username = typeof body.username === 'string' ? body.username.trim() : '';
+
+  if (!token || token.length !== 64) return res.status(400).json({ error: 'invalid token' });
+  if (!username || username.length < 3) return res.status(400).json({ error: 'username required (min 3 chars)' });
+  if (!password || password.length < 8) return res.status(400).json({ error: 'password required (min 8 chars)' });
+
+  try {
+    var result = await db.query(
+      `SELECT ti.*, t.id AS tenant_id_fk, t.subdomain
+       FROM team_invites ti
+       JOIN tenants t ON t.id = ti.tenant_id
+       WHERE ti.token = $1`,
+      [token]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: 'invite not found' });
+    var invite = result.rows[0];
+    if (invite.accepted_at) return res.status(410).json({ error: 'invite already used' });
+    if (new Date(invite.expires_at) < new Date()) return res.status(410).json({ error: 'invite expired' });
+
+    var bcrypt = require('bcryptjs');
+    var jwt    = require('jsonwebtoken');
+    var hash   = await bcrypt.hash(password, 12);
+    var userId = require('crypto').randomUUID();
+
+    // Upsert: if the email already has an account, update their tenant and role
+    var existing = await db.query('SELECT id FROM users WHERE email = $1', [invite.email]);
+    if (existing.rows.length) {
+      userId = existing.rows[0].id;
+      await db.query(
+        'UPDATE users SET tenant_id = $1, role = $2, account_type = $3 WHERE id = $4',
+        [invite.tenant_id_fk, invite.role, invite.role, userId]
+      );
+    } else {
+      var un = username.replace(/[^a-z0-9_]/gi, '').slice(0, 30) || 'user' + userId.slice(0, 6);
+      await db.query(
+        `INSERT INTO users (id, tenant_id, email, username, display_name, password_hash, role, account_type, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())`,
+        [userId, invite.tenant_id_fk, invite.email, un, un, hash, invite.role, invite.role]
+      );
+    }
+
+    // Mark invite as accepted
+    await db.query('UPDATE team_invites SET accepted_at = NOW(), accepted_by = $1 WHERE id = $2', [userId, invite.id]);
+
+    var jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) return res.status(500).json({ error: 'server misconfigured' });
+    var authToken = jwt.sign({ id: userId, userId: userId, role: invite.role }, jwtSecret, { expiresIn: '30d' });
+
+    res.json({ ok: true, token: authToken, userId: userId, role: invite.role, subdomain: invite.subdomain });
+  } catch (err) {
+    logger.error('POST /agency/invite/accept error', { err: err.message });
     res.status(500).json({ error: 'internal server error' });
   }
 });
