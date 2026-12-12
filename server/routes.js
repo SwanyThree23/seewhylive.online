@@ -2915,6 +2915,57 @@ router.get('/streams/reactions', requireAuth, function(req, res) {
   } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
 });
 
+// --- Stream Comments ---
+var commentRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  keyGenerator: function(req) { return req.user ? req.user.id : req.ip; },
+  standardHeaders: true, legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  message: { error: 'Too many comments — please slow down.' },
+});
+
+function initStreamCommentsTable(sdb) {
+  sdb.prepare(
+    'CREATE TABLE IF NOT EXISTS stream_comments (' +
+    '  id TEXT PRIMARY KEY,' +
+    '  stream_id TEXT NOT NULL,' +
+    '  user_id TEXT NOT NULL,' +
+    '  username TEXT NOT NULL DEFAULT \'viewer\',' +
+    '  body TEXT NOT NULL,' +
+    '  created_at INTEGER NOT NULL' +
+    ')'
+  ).run();
+  try { sdb.prepare('CREATE INDEX IF NOT EXISTS idx_sc_stream ON stream_comments(stream_id, created_at DESC)').run(); } catch(_) {}
+}
+
+router.post('/streams/:id/comments', requireAuth, commentRateLimit, function(req, res) {
+  try {
+    var streamId = String(req.params.id || '').trim().slice(0, 128);
+    var body = typeof req.body.body === 'string' ? req.body.body.trim().slice(0, 500) : '';
+    if (!streamId || !body) return res.status(400).json({ error: 'stream id and body required' });
+    var sdb = getRoutesDb();
+    initStreamCommentsTable(sdb);
+    var id = require('crypto').randomUUID ? require('crypto').randomUUID() : require('uuid').v4();
+    var now = Date.now();
+    var username = typeof req.body.username === 'string' ? req.body.username.trim().slice(0, 64) || 'viewer' : 'viewer';
+    sdb.prepare('INSERT INTO stream_comments (id, stream_id, user_id, username, body, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(id, streamId, req.user.id, username, body, now);
+    return res.status(201).json({ id: id, stream_id: streamId, user_id: req.user.id, username: username, body: body, created_at: now });
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
+router.get('/streams/:id/comments', function(req, res) {
+  try {
+    var streamId = String(req.params.id || '').trim().slice(0, 128);
+    if (!streamId) return res.status(400).json({ error: 'stream id required' });
+    var sdb = getRoutesDb();
+    initStreamCommentsTable(sdb);
+    var limit = Math.min(parseInt(req.query.limit) || 50, 200);
+    var rows = sdb.prepare('SELECT id, stream_id, user_id, username, body, created_at FROM stream_comments WHERE stream_id = ? ORDER BY created_at DESC LIMIT ?').all(streamId, limit);
+    return res.json(rows.reverse());
+  } catch (err) { return res.status(500).json({ error: 'Internal server error' }); }
+});
+
 // --- Poll Templates (SQLite) ---
 function initPollTemplatesTable(sdb) {
   sdb.prepare('CREATE TABLE IF NOT EXISTS poll_templates (id TEXT PRIMARY KEY, creator_id TEXT NOT NULL, name TEXT NOT NULL, question TEXT NOT NULL, options TEXT DEFAULT \'[]\', timeout_seconds INTEGER DEFAULT 60, allow_re_vote INTEGER DEFAULT 0, category TEXT DEFAULT \'custom\', created_at INTEGER DEFAULT 0)').run();

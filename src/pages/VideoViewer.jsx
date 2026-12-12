@@ -68,9 +68,10 @@ export default function VideoViewer() {
     if (!roomId) { setLoading(false); return; }
     var cancelled = false;
     fetch(API_BASE + '/users/me', { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }).then(function(u) { if (!cancelled) setMe(u); });
-    fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }).finally(function() {
+    fetch(API_BASE + '/streams/' + encodeURIComponent(roomId), { headers: { 'Authorization': 'Bearer ' + getToken() } }).then(function(r) { return r.ok ? r.json() : null; }).then(function(s) { if (!cancelled) setRoom(s); }).finally(function() {
       if (!cancelled) setLoading(false);
     });
+    fetch(API_BASE + '/streams/' + encodeURIComponent(roomId) + '/comments').then(function(r) { return r.ok ? r.json() : []; }).then(function(list) { if (!cancelled) setComments(Array.isArray(list) ? list : []); }).catch(function() {});
     return function() { cancelled = true; };
   }, [roomId]);
 
