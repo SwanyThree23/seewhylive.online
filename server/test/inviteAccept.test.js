@@ -53,6 +53,9 @@ test('existing account: the link holder cannot sign in as it', async () => {
     const ok = await post({ token: TOKEN }, 'victim');
     assert.strictEqual(ok.status, 200);
     assert.strictEqual(jwt.verify(ok.body.token, process.env.JWT_SECRET).userId, 'victim');
+    const claims = jwt.verify(ok.body.token, process.env.JWT_SECRET);
+    assert.strictEqual(claims.tenantId, 't1', 'session is scoped to the inviting workspace');
+    assert.ok(claims.exp - claims.iat <= 7 * 86400, 'no longer than a login session');
     assert.strictEqual(state.users[0].tenant_id, 't1');
     assert.strictEqual(state.users[0].role, 'admin', 'an admin is never lowered by an invite');
     assert.strictEqual((await post({ token: TOKEN }, 'victim')).status, 410, 'one use only');

@@ -261,7 +261,10 @@ router.post('/invite/accept', async function(req, res) {
     }
 
     await db.query('UPDATE team_invites SET accepted_by = $1 WHERE id = $2', [userId, invite.id]);
-    var authToken = require('jsonwebtoken').sign({ id: userId, userId: userId, role: role }, jwtSecret, { expiresIn: '30d' });
+    // Scope the session to the workspace that invited them, like routes/login.js
+    // does: middleware/auth only rejects a token used on another workspace when
+    // the token names one. 7 days, as at login.
+    var authToken = require('jsonwebtoken').sign({ id: userId, userId: userId, role: role, tenantId: invite.tenant_id_fk }, jwtSecret, { expiresIn: '7d' });
     res.json({ ok: true, token: authToken, userId: userId, role: role, subdomain: invite.subdomain });
   } catch (err) {
     logger.error('POST /agency/invite/accept error', { err: err.message });
