@@ -9938,12 +9938,13 @@ io.on('connection', function(socket) {
   });
 
   // ── ban-user ───────────────────────────────────────────────────────────
-  socket.on('ban-user', function(data) {
+  socket.on('ban-user', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    data = data || {};
     var sId = socket.data.roomId;
-    if (!sId) return;
-    if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return;
+    if (!sId || (socket.data.role !== 'host' && socket.data.role !== 'cohost')) return done({ error: 'forbidden' });
     var _banTarget = String(data.userId || data.targetUser || '');
-    if (!_banTarget) return;
+    if (!_banTarget) return done({ error: 'Who should be banned?' });
     var _banUuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     var bannedId = _banTarget;
     // GuardianTab sends usernames; resolve username → userId via room sockets
@@ -9952,7 +9953,7 @@ io.on('connection', function(socket) {
         if (_banUuidRe.test(bannedId)) return;
         if (s.data.roomId === sId && s.data.username === _banTarget && _banUuidRe.test(s.data.userId)) bannedId = s.data.userId;
       });
-      if (!_banUuidRe.test(bannedId)) return;
+      if (!_banUuidRe.test(bannedId)) return done({ error: 'That person is not signed in here, so the ban cannot be saved' });
     }
     var _bannedUsername = _banUuidRe.test(_banTarget) ? '' : _banTarget;
     if (!_bannedUsername) {
@@ -9962,10 +9963,11 @@ io.on('connection', function(socket) {
     }
     // Prevent banning the room's host
     var _banRoom = rooms.get(sId);
-    if (_banRoom && _banRoom.hostUserId === bannedId) return;
+    if (_banRoom && _banRoom.hostUserId === bannedId) return done({ error: 'The host cannot be banned' });
     // Persist ban so join-room's isUserBanned() gate blocks reconnects.
+    var _banSaved = false;
     if (moderation && _banRoom && _banRoom.hostUserId) {
-      try { moderation.banUser(_banRoom.hostUserId, bannedId, _bannedUsername, null); } catch (e) {}
+      try { moderation.banUser(_banRoom.hostUserId, bannedId, _bannedUsername, null); _banSaved = true; } catch (e) { logger.error('[ban-user] ' + e.message); }
     }
     io.to(sId).emit('user-banned', { userId: bannedId, username: _bannedUsername, ts: Math.floor(Date.now() / 1000) });
     // Disconnect every socket in this room whose userId matches the ban target
@@ -9986,16 +9988,39 @@ io.on('connection', function(socket) {
         });
       }
     }
+    done({ ok: true, userId: bannedId, saved: _banSaved });
   });
 
   // ── unban-user ─────────────────────────────────────────────────────────
-  socket.on('unban-user', function(data) {
-    if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return;
+  // Lifts the host's saved ban (creator_bans), not only the in-room notice:
+  // join-room refuses anyone still on the host's list.
+  socket.on('unban-user', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    data = data || {};
+    if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return done({ error: 'forbidden' });
     var sId = socket.data.roomId;
-    if (!sId) return;
+    if (!sId) return done({ error: 'forbidden' });
     var _unbanUsername = String(data.username || '').slice(0, 100);
-    if (!_unbanUsername) return;
+    var _unbanId = String(data.userId || '').slice(0, 64);
+    if (!_unbanUsername && !_unbanId) return done({ error: 'Who should be unbanned?' });
+    var _ubRoom = rooms.get(sId);
+    var _ubHost = _ubRoom && _ubRoom.hostUserId;
+    var _lifted = 0;
+    if (moderation && _ubHost) {
+      try {
+        var _want = _unbanUsername.toLowerCase();
+        moderation.getBannedUsers(_ubHost).forEach(function(b) {
+          if ((_unbanId && b.banned_user_id === _unbanId) ||
+              (_want && String(b.banned_username || '').toLowerCase() === _want)) {
+            moderation.unbanUser(_ubHost, b.banned_user_id);
+            if (!_unbanUsername) _unbanUsername = b.banned_username || '';
+            _lifted++;
+          }
+        });
+      } catch (e) { logger.error('[unban-user] ' + e.message); }
+    }
     io.to(sId).emit('user-unbanned', { username: _unbanUsername, ts: Math.floor(Date.now() / 1000) });
+    done({ ok: true, lifted: _lifted });
   });
 
   // ── mod-rules ──────────────────────────────────────────────────────────

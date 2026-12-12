@@ -857,12 +857,16 @@ router.post('/moderation/subscriber-only', requireAuth, moderationRateLimit, fun
   }
 });
 
+// Every signed-in creator keeps their own ban list (creator_id is the caller),
+// which join-room checks for the rooms they host. Most creators have the
+// 'standard' account role: only viewer-only and co-stream guest accounts are refused.
 router.post('/moderation/ban', requireAuth, moderationRateLimit, function(req, res) {
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+  if (!req.user || req.user.role === 'viewer' || req.user.role === 'guest') return res.status(403).json({ error: 'forbidden' });
   try {
     var creatorId = req.user.id;
     var bannedUserId = String(req.body.bannedUserId || '');
     if (!ROUTES_UUID_RE.test(bannedUserId)) return res.status(400).json({ error: 'invalid bannedUserId' });
+    if (bannedUserId === String(creatorId)) return res.status(400).json({ error: 'You cannot ban yourself' });
     var bannedUsername = String(req.body.bannedUsername || '').slice(0, 80);
     var reason = String(req.body.reason || '').slice(0, 200);
     if (moderation) {
@@ -876,7 +880,7 @@ router.post('/moderation/ban', requireAuth, moderationRateLimit, function(req, r
 });
 
 router.delete('/moderation/ban/:userId', requireAuth, moderationRateLimit, function(req, res) {
-  if (req.user.role !== 'host' && req.user.role !== 'owner' && req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+  if (!req.user || req.user.role === 'viewer' || req.user.role === 'guest') return res.status(403).json({ error: 'forbidden' });
   if (!ROUTES_UUID_RE.test(req.params.userId)) return res.status(400).json({ error: 'invalid userId' });
   try {
     var creatorId = req.user.id;
