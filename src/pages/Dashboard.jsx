@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -692,7 +693,7 @@ function CommunityTab({ user }) {
 
   var { data: polls = [] } = useQuery({
     queryKey: ['db-polls', selectedCommunity],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return base44.entities.Poll.filter({ community_id: selectedCommunity }); },
     enabled: !!selectedCommunity,
     refetchInterval: 5000,
   });

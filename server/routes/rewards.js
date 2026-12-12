@@ -128,6 +128,76 @@ router.get('/my-tier', requireAuth, async function(req, res) {
   }
 });
 
+var redeemRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  keyGenerator: function(req) { return req.user ? req.user.id : req.ip; },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  message: { error: 'Too many redemption attempts — please slow down.' },
+});
+
+// POST /rewards/redeem — spend points on a reward
+router.post('/redeem', requireAuth, redeemRateLimit, async function(req, res) {
+  var body = req.body || {};
+  var rewardId   = typeof body.reward_id === 'string' ? body.reward_id.trim().slice(0, 64) : '';
+  var pointsCost = parseInt(body.points_cost, 10);
+
+  if (!rewardId) return res.status(400).json({ error: 'reward_id required' });
+  if (isNaN(pointsCost) || pointsCost < 1) return res.status(400).json({ error: 'points_cost must be a positive integer' });
+
+  var userId   = req.user.id;
+  var tenantId = req.tenantId || null;
+
+  try {
+    // Check current points balance
+    var balanceResult = await pgDb.query(
+      'SELECT total_points FROM user_loyalty WHERE user_id = $1',
+      [userId]
+    );
+    var currentPoints = balanceResult.rows.length ? (balanceResult.rows[0].total_points || 0) : 0;
+    if (currentPoints < pointsCost) {
+      return res.status(422).json({ error: 'insufficient points', current: currentPoints, required: pointsCost });
+    }
+
+    // Deduct points via a negative loyalty_point_events entry
+    if (tenantId) {
+      await pgDb.query(
+        'INSERT INTO loyalty_point_events (user_id, tenant_id, points, source, source_id) VALUES ($1, $2, $3, $4, $5)',
+        [userId, tenantId, -pointsCost, 'redeem', rewardId]
+      );
+    } else {
+      await pgDb.query(
+        'INSERT INTO loyalty_point_events (user_id, points, source, source_id) VALUES ($1, $2, $3, $4)',
+        [userId, -pointsCost, 'redeem', rewardId]
+      );
+    }
+
+    // Update user_loyalty total
+    await pgDb.query(
+      'UPDATE user_loyalty SET total_points = GREATEST(0, total_points - $1), updated_at = NOW() WHERE user_id = $2',
+      [pointsCost, userId]
+    );
+
+    // Record redemption
+    var redemptionResult = await pgDb.query(
+      'INSERT INTO reward_redemptions (user_id, tenant_id, reward_id, points_cost, status, created_at) VALUES ($1, $2, $3, $4, $5, NOW()) RETURNING id',
+      [userId, tenantId, rewardId, pointsCost, 'pending']
+    );
+
+    res.json({
+      ok: true,
+      redemption_id: redemptionResult.rows[0].id,
+      points_spent: pointsCost,
+      new_balance: Math.max(0, currentPoints - pointsCost),
+    });
+  } catch (err) {
+    logger.error('[POST /rewards/redeem]', { err: err.message });
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 router.post('/my-tier', requireAuth, async function(req, res) {
   try {
     var tierId = req.body && req.body.tierId;

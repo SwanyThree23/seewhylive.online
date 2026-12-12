@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
 
@@ -525,7 +526,7 @@ export default function EnhancementSuite() {
 
   var { data: shareActivities = [] } = useQuery({
     queryKey: ['share-activities'],
-    queryFn: function() { return Promise.resolve([]); },
+    queryFn: function() { return base44.entities.Activity.list('-created_date', 50); },
   });
 
   var displayVods = clips.map(function(c) { return ({

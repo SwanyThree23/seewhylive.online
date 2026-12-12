@@ -153,6 +153,12 @@ var WhiteLabelSettings       = lazy(() => import('./pages/WhiteLabelSettings'));
 var AgencyDashboard          = lazy(() => import('./pages/AgencyDashboard'));
 var AcceptInvite             = lazy(() => import('./pages/AcceptInvite'));
 var SponsorMediaKit          = lazy(() => import('./pages/SponsorMediaKit'));
+var LinkInBio                = lazy(() => import('./pages/LinkInBio'));
+var MomentDetail             = lazy(() => import('./pages/MomentDetail'));
+var MyDashboard              = lazy(() => import('./pages/MyDashboard'));
+var PublicStreamViewer       = lazy(() => import('./pages/PublicStreamViewer'));
+var RoomLobby                = lazy(() => import('./pages/RoomLobby'));
+var SwanyBotPro              = lazy(() => import('./pages/SwanyBotPro'));
 
 export const PAGES = {
     "AIHub": AIHub,
@@ -299,6 +305,12 @@ export const PAGES = {
     "AgencyDashboard": AgencyDashboard,
     "AcceptInvite": AcceptInvite,
     "SponsorMediaKit": SponsorMediaKit,
+    "LinkInBio": LinkInBio,
+    "MomentDetail": MomentDetail,
+    "MyDashboard": MyDashboard,
+    "PublicStreamViewer": PublicStreamViewer,
+    "RoomLobby": RoomLobby,
+    "SwanyBotPro": SwanyBotPro,
 }
 
 export const pagesConfig = {
