@@ -6,6 +6,7 @@
  * plus writes HLS and DASH manifests for in-app playback.
  */
 
+var relayAlerts = require('./lib/relayAlerts');
 var spawn = require('./lib/childReaper').spawn; // tracked: never outlives the server
 var redactKeys = require('./lib/redactKeys');
 var EventEmitter = require('events');
@@ -207,7 +208,7 @@ function healthCheck(roomId) {
     clearInterval(entry.healthTimer);
     fanouts.delete(roomId);
     failed.set(roomId, { hostGuestId: entry.hostGuestId, destinations: entry.destinations, at: Date.now() });
-    emitter.emit('fanout-failed', { roomId: roomId });
+    emitter.emit('fanout-failed', { roomId: roomId, platforms: relayAlerts.platformsOf(entry.destinations) });
     logger.error('[rtmp] fanout permanently failed for room', roomId);
     return;
   }
@@ -239,11 +240,11 @@ function healthCheck(roomId) {
     });
 
     current.process = newProc;
-    emitter.emit('fanout-restarted', { roomId: roomId, attempt: current.restartCount });
+    emitter.emit('fanout-restarted', { roomId: roomId, attempt: current.restartCount, platforms: relayAlerts.platformsOf(current.destinations) });
     // Only say it's back once it has stayed up for a while.
     setTimeout(function() {
       if (fanouts.get(roomId) === current && current.process === newProc && newProc.exitCode === null && !newProc.killed) {
-        emitter.emit('fanout-recovered', { roomId: roomId });
+        emitter.emit('fanout-recovered', { roomId: roomId, platforms: relayAlerts.platformsOf(current.destinations) });
       }
     }, RECOVERED_AFTER_MS);
     logger.info('[rtmp] fanout restarted for room', roomId, '(attempt', current.restartCount + ')');

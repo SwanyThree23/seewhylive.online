@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { watchRelay } from '../relayStatus.js';
+import { keyTestView, testIngestKey, studioUrl, TONE_COLOR } from '../keyTest.js';
 
 var CUSTOM_DEST_TEMPLATE = { name: '', url: '', key: '' };
 
@@ -39,6 +40,8 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
   var [rotatingKey,   setRotatingKey]   = useState(false);
   var [fanoutStatus,  setFanoutStatus]  = useState(null);
   var [uptimeSec,     setUptimeSec]     = useState(0);
+  var [keyTesting,    setKeyTesting]    = useState(false);
+  var [keyResult,     setKeyResult]     = useState(null);
   var addToastRef      = useRef(addToast);
   addToastRef.current  = addToast;
 
@@ -358,13 +361,45 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
               </button>
               {keyRevealed && (
                 <button
-                  onClick={function() { if (navigator.clipboard) { navigator.clipboard.writeText(ingestInfo.obs_stream_key || ingestInfo.stream_key).catch(function() {}); } addToast('Stream key copied', 'success'); }}
+                  onClick={function() { if (navigator.clipboard) { navigator.clipboard.writeText(ingestInfo.obs_stream_key || ingestInfo.stream_key).catch(function() {}); } addToast('Stream key copied · paste it into OBS → Stream key', 'success'); }}
                   style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 10px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', flexShrink: 0 }}>
                   📋
                 </button>
               )}
             </div>
           </div>
+          {(function() {
+            var view = keyTestView(keyResult, keyTesting);
+            var currentKey = ingestInfo.obs_stream_key || ingestInfo.stream_key;
+            return (
+              <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    data-testid="fanout-key-test"
+                    disabled={keyTesting || !currentKey}
+                    onClick={function() {
+                      setKeyTesting(true);
+                      testIngestKey('/api', _authHeaders(), currentKey)
+                        .then(function(r) { setKeyResult(r); })
+                        .finally(function() { setKeyTesting(false); });
+                    }}
+                    style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 10px', color: 'var(--text, #fff)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: keyTesting ? 'not-allowed' : 'pointer' }}>
+                    {keyTesting ? 'Testing…' : 'Test my key'}
+                  </button>
+                  {view.tone !== 'idle' && view.tone !== 'testing' && (
+                    <span data-tone={view.tone} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: TONE_COLOR[view.tone] }}>
+                      {view.tone === 'ok' && <span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: '50%', background: '#6DBF7E', color: '#07050A', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 9 }}>✓</span>}
+                      {view.text}
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)' }}>
+                  {ingestInfo.personal ? '🔗 Same key as your Go Live studio · ' : '🔑 This room has its own key. Your Go Live studio uses your personal key · '}
+                  <a href={studioUrl(window.location.hostname)} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold)', fontWeight: 700, textDecoration: 'none' }}>Open studio ↗</a>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 

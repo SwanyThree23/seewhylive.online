@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import GiftBurst from './GiftBurst';
+import { usePhone, useSheet, SheetGrip, SheetTabs, SupportPane } from './RoomSheet';
 import { emitGift } from '../giftFx';
 import { watchRelay, onRelayState, relayState as currentRelayState, RELAY_LIGHT } from '../relayStatus.js';
 import ReportSheet from './ReportSheet.jsx';
@@ -408,6 +409,10 @@ export default function LiveRoomPage({
   var [micLevel,      setMicLevel]      = useState(0);
   var [isCamOff,      setIsCamOff]      = useState(false);
   var [chatOpen,      setChatOpen]      = useState(false);
+  // Phone width: the chat panel is a sheet with snap heights and a Support tab.
+  var isPhone = usePhone();
+  var sheet = useSheet(function() { setChatOpen(false); });
+  var [sheetTab, setSheetTab] = useState('chat');
   var [chatInput,     setChatInput]     = useState('');
   var [handRaised,    setHandRaised]    = useState(false);
   var [netByUser,     setNetByUser]     = useState({});   // host view: { [userId]: { rttMs, joinMs, joinedAt } }
@@ -2454,19 +2459,9 @@ export default function LiveRoomPage({
   var roomShareUrl = (typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online') +
     (roomId && roomId !== '6990f5f2-4823-453e-a1fc-dc9d00000000' ? ('/?room=' + encodeURIComponent(roomId)) : '/');
 
-  // Native share sheet where available, otherwise copy to clipboard.
+  // The share sheet: QR, X / Instagram / TikTok / DM, copy link, and the
+  // system share sheet on phones (see share/ShareSheet.jsx).
   var shareRoomLink = function() {
-    var title = (streamInfo && streamInfo.title) ? streamInfo.title : 'SeeWhy LIVE';
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      navigator.share({ title: title, text: 'Watch live on SeeWhy LIVE', url: roomShareUrl }).catch(function() {});
-      return;
-    }
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(roomShareUrl).then(function() {
-        if (addToast) addToast('Room link copied', 'success');
-      }).catch(function() { setShowShareSheet(true); });
-      return;
-    }
     setShowShareSheet(true);
   };
 
@@ -5916,12 +5911,25 @@ export default function LiveRoomPage({
 
       {/* ════════════════ CHAT PANEL ════════════════ */}
       {chatOpen && (
-        <div style={{
+        <div data-sheet={isPhone ? 'phone' : undefined} data-testid="chat-panel" style={{
           position: 'absolute', bottom: 62, left: 0, right: 0,
-          height: '52%', background: 'rgba(var(--bg-rgb),.97)',
+          height: isPhone ? Math.round(sheet.frac * 1000) / 10 + '%' : '52%', background: 'rgba(var(--bg-rgb),.97)',
           borderTop: '1px solid ' + BORDER, display: 'flex', flexDirection: 'column',
           animation: 'slideUp .2s ease', zIndex: 48,
+          borderRadius: isPhone ? '16px 16px 0 0' : undefined,
+          transition: isPhone && !sheet.dragging ? 'height .22s ease' : undefined,
+          paddingBottom: isPhone ? 'env(safe-area-inset-bottom, 0px)' : undefined,
         }}>
+          {isPhone && <SheetGrip gripProps={sheet.gripProps} />}
+          {isPhone && role !== 'host' && role !== 'cohost' && <SheetTabs tab={sheetTab} onTab={setSheetTab} />}
+          {isPhone && role !== 'host' && role !== 'cohost' && sheetTab === 'support' && (
+            <SupportPane creatorName={hostName} items={[
+              { id: 'superchat', icon: '💬', label: 'Super Chat', hint: 'Pin a message with a tip', onTap: function() { setChatOpen(false); setShowSuperChatSheet(true); } },
+              { id: 'voice', icon: '🚀', label: 'Voice SuperChat', hint: 'Your message, read out on stream', onTap: function() { setChatOpen(false); setShowTTSSheet(true); } },
+              { id: 'subscribe', icon: '⭐', label: subConfirmed ? 'Subscribed' : 'Subscribe', hint: subConfirmed ? 'Thanks for being a member' : 'Monthly perks and a fan badge', onTap: function() { setChatOpen(false); setShowSubModal(true); } },
+            ]} />
+          )}
+          <div style={{ display: isPhone && sheetTab === 'support' && role !== 'host' && role !== 'cohost' ? 'none' : 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
           {/* Chat header */}
           <div style={{ padding: '10px 14px', borderBottom: '1px solid ' + BORDER, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -6316,6 +6324,7 @@ export default function LiveRoomPage({
             }}>
               {slowWaitSec > 0 ? (slowWaitSec + 's') : 'Send'}
             </button>
+          </div>
           </div>
         </div>
       )}
@@ -8617,7 +8626,10 @@ export default function LiveRoomPage({
       {showShareSheet && (
         <ShareSheet
           shareUrl={roomShareUrl}
-          title={'Join ' + ((streamInfo && streamInfo.title) || username + ' on SeeWhy LIVE')}
+          title={(streamInfo && streamInfo.title) || ''}
+          hostName={(function() { var h = guests.find(function(g) { return g.role === 'host'; }); return (h && h.username) || ''; })()}
+          isHost={role === 'host' || role === 'cohost'}
+          roomId={roomId}
           onClose={function() { setShowShareSheet(false); }}
         />
       )}

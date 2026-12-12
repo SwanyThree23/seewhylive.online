@@ -1882,6 +1882,45 @@ router.post('/rtmp/authorize', async function(req, res) {
   }
 });
 
+// POST /api/ingest-credentials/test — "Test my key". Body { stream_key }:
+// what the creator pastes into OBS ("<room>?key=<secret>"). Answers whether
+// the ingest server would accept it (the creator's personal key on a room
+// they host, or a room's own key) and whether the RTMP port answers.
+// The key is never echoed back or logged.
+var keyCheck = require('./lib/keyCheck');
+var keyTestAllowed = keyCheck.createLimiter(3000);
+router.post('/ingest-credentials/test', requireAuth, async function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  var userId = req.user && (req.user.userId || req.user.id);
+  var pi = req.app.locals.personalIngest;
+  if (!userId || !pi) return res.status(401).json({ ok: false, error: 'not signed in' });
+  if (!keyTestAllowed(String(userId))) return res.status(429).json({ ok: false, error: 'Give it a few seconds before testing again.' });
+  var creds = pi.credentials(userId);
+  var input = (req.body && typeof req.body.stream_key === 'string' && req.body.stream_key.trim())
+    ? req.body.stream_key
+    : pi.info(creds).obs_stream_key;
+  var verdict = await keyCheck.verifyKey(input, userId, {
+    creds: creds,
+    hostOf: pi.roomHost,
+    streamRow: async function(id) {
+      if (!ROUTES_UUID_RE.test(id)) return null;
+      var r = await db.query('SELECT creator_id, stream_key FROM streams WHERE id = $1 AND tenant_id = $2', [id, req.tenantId]);
+      return r.rows[0] || null;
+    }
+  });
+  var probe = await keyCheck.probeTcp(process.env.RTMP_PROBE_HOST || '127.0.0.1', process.env.RTMP_PORT || 1935, 1500);
+  return res.json({
+    ok: true,
+    key_ok: verdict.key_ok,
+    kind: verdict.kind,
+    reason: verdict.reason,
+    message: keyCheck.MESSAGES[verdict.reason],
+    server_up: probe.reachable,
+    server_ms: probe.ms,
+    tested_at: Date.now()
+  });
+});
+
 router.get('/streams/:id/ingest', requireAuth, async function(req, res) {
   if (!ROUTES_UUID_RE.test(req.params.id)) return res.status(400).json({ ok: false, error: 'invalid stream id' });
   try {

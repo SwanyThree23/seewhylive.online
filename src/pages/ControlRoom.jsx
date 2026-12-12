@@ -160,6 +160,7 @@ import CameraDeviceSelector from '../components/live/CameraDeviceSelector';
 import SwanyBotEnhanced from '../components/guide/SwanyBotEnhanced';
 import LiveStageGrid from '../components/live/LiveStageGrid';
 import RTMPIngestPanel from '../components/live/RTMPIngestPanel';
+import RelayAlertFeed from '../components/live/RelayAlertFeed';
 import WebSourceOverlay from '../components/live/WebSourceOverlay';
 import AdvancedEncoderSettings from '../components/streaming/AdvancedEncoderSettings';
 import GuestInviteGeneratorV49 from '../components/streaming/GuestInviteGeneratorV49';
@@ -651,6 +652,13 @@ export default function ControlRoomPage() {
             onStreamHealth={function() {}}
             onSpeakingChange={setRemoteSpeakingIds}
           />
+        </div>
+      )}
+
+      {/* Crew-only platform alerts: restarts grouped by platform, one recovery line */}
+      {(user && user.id) && (
+        <div className="px-4 md:px-8 pt-4">
+          <RelayAlertFeed userId={user.id} />
         </div>
       )}
 
