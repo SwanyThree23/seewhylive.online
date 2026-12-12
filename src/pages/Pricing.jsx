@@ -472,6 +472,19 @@ export default function Pricing() {
 
   var currentPlan = tenantData && tenantData.plan_tier;
 
+  // Only offer yearly billing for plans that have a yearly Stripe price, so the
+  // price shown is the price charged.
+  var { data: billingData } = useQuery({
+    queryKey: ['pricing-billing-options'],
+    queryFn: function() {
+      return fetch(API_BASE + '/tenant-signup/plans').then(function(r) { return r.ok ? r.json() : null; });
+    },
+    staleTime: 300000,
+  });
+  var billingPlans = (billingData && billingData.plans) || {};
+  var annualOffered = Object.keys(billingPlans).some(function(k) { return billingPlans[k].annual; });
+  var showAnnual = annual && annualOffered;
+
   return (
     <div style={{ minHeight: '100vh', background: BG, padding: '0 0 80px' }}>
       {/* Payment confirming banner */}
@@ -498,7 +511,7 @@ export default function Pricing() {
         </p>
 
         {/* Annual toggle */}
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '6px 14px', borderRadius: 99, border: '1px solid ' + BORDER, background: 'rgba(255,255,255,0.03)' }}>
+        {annualOffered && <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '6px 14px', borderRadius: 99, border: '1px solid ' + BORDER, background: 'rgba(255,255,255,0.03)' }}>
           <span style={{ fontSize: 11, color: annual ? MUTED : CREAM, fontWeight: annual ? 400 : 700, ...T }}>Monthly</span>
           <button
             onClick={function() { setAnnual(function(a) { return !a; }); }}
@@ -516,13 +529,13 @@ export default function Pricing() {
           <span style={{ fontSize: 11, color: annual ? CREAM : MUTED, fontWeight: annual ? 700 : 400, ...T }}>
             Annual <span style={{ display: 'inline-block', background: annual ? GREEN : 'rgba(109,191,126,0.18)', color: annual ? BG : GREEN, padding: '1px 7px', borderRadius: 99, fontWeight: 900, fontSize: 10, marginLeft: 4 }}>2 months free</span>
           </span>
-        </div>
+        </div>}
       </div>
 
       {/* Plan cards */}
       <div style={{ maxWidth: 1100, margin: '48px auto 0', padding: '0 24px', display: 'flex', gap: 20, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start' }}>
         {PLANS.map(function(plan) {
-          return <PlanCard key={plan.id} plan={plan} annual={annual} currentPlan={currentPlan} />;
+          return <PlanCard key={plan.id} plan={plan} annual={showAnnual && !!(billingPlans[plan.id] && billingPlans[plan.id].annual)} currentPlan={currentPlan} />;
         })}
       </div>
 
