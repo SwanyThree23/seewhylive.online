@@ -326,6 +326,22 @@ async function processEvent(event, stripe, db) {
     }
   }
 
+  // The creator's earnings follow the money too: a refund takes back the
+  // refunded share, a lost dispute takes back the rest.
+  if (event.type === 'charge.refunded' || (event.type === 'charge.dispute.closed' && event.data.object.status === 'lost')) {
+    var _rv = event.data.object;
+    var _rvPi = typeof _rv.payment_intent === 'string' ? _rv.payment_intent : (_rv.payment_intent && _rv.payment_intent.id);
+    var _rvInv = typeof _rv.invoice === 'string' ? _rv.invoice : (_rv.invoice && _rv.invoice.id);
+    try {
+      var _rvCents = event.type === 'charge.refunded'
+        ? require('./analytics').reverseEarning([_rvPi, _rvInv].filter(Boolean), _rv.amount_refunded, _rv.amount, 'refund')
+        : require('./analytics').reverseEarning([_rvPi].filter(Boolean), null, null, 'chargeback');
+      if (_rvCents) logger.info('[stripe] earnings reversed', { piId: _rvPi, cents: _rvCents, type: event.type });
+    } catch (rvErr) {
+      logger.error('[stripe] earnings reversal failed', { piId: _rvPi, err: rvErr.message });
+    }
+  }
+
   if (event.type === 'charge.refunded') {
     var charge = event.data.object;
     var piId = charge.payment_intent;
@@ -414,6 +430,7 @@ async function processEvent(event, stripe, db) {
           try {
             var analytics = require('./analytics');
             analytics.recordEarning(creatorId, null, 'subscription', subCents, subTier + ' subscription from ' + subId, 'cs:' + session.id);
+            if (typeof session.invoice === 'string') analytics.linkPayment(session.invoice, 'cs:' + session.id);
           } catch (earningsErr) {
             logger.warn('[stripe] subscription earnings recording failed', { err: earningsErr.message });
           }
@@ -435,6 +452,10 @@ async function processEvent(event, stripe, db) {
   // checkout): each paid renewal invoice is the creator's revenue.
   if (event.type === 'invoice.paid') {
     var inv = event.data.object || {};
+    // A subscription payment's PaymentIntent points at its invoice, so a
+    // refund or dispute on it can find the earning (lib analytics.linkPayment).
+    var _invPi = typeof inv.payment_intent === 'string' ? inv.payment_intent : (inv.payment_intent && inv.payment_intent.id);
+    if (_invPi && inv.id) { try { require('./analytics').linkPayment(_invPi, inv.id); } catch (lkErr) {} }
     var invSub = typeof inv.subscription === 'string' ? inv.subscription :
       (inv.parent && inv.parent.subscription_details && inv.parent.subscription_details.subscription) || '';
     if (invSub && inv.billing_reason === 'subscription_cycle' && inv.amount_paid > 0) {

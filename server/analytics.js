@@ -63,6 +63,12 @@ db.exec(
 })();
 db.exec('CREATE INDEX IF NOT EXISTS idx_ce_creator_id ON creator_earnings(creator_id);');
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_ce_source ON creator_earnings(source_id) WHERE source_id IS NOT NULL;');
+// Which Stripe object paid for which earning: a PaymentIntent or invoice id
+// (payment_ref) points at an earning's source_id, or at another payment_ref
+// (a subscription's PaymentIntent -> its invoice -> its checkout). Refunds
+// and chargebacks arrive with only the Stripe ids, so this is how they find
+// the earning to take back.
+db.exec('CREATE TABLE IF NOT EXISTS earning_payments (payment_ref TEXT PRIMARY KEY, source_id TEXT NOT NULL, created_at INTEGER NOT NULL)');
 
 db.exec(
   'CREATE TABLE IF NOT EXISTS viewer_sessions (' +
@@ -113,6 +119,48 @@ function recordEarning(creatorId, streamId, paymentType, amountCents, note, sour
   var creatorCents = Math.floor(amountCents * CREATOR_SPLIT);
   var platformCents = amountCents - creatorCents;
   return stmtInsertEarning.run(id, creatorId, streamId || null, paymentType, amountCents, creatorCents, platformCents, note || null, now, sourceId ? String(sourceId) : null).changes === 1;
+}
+
+var stmtLink = db.prepare('INSERT OR IGNORE INTO earning_payments (payment_ref, source_id, created_at) VALUES (?, ?, ?)');
+function linkPayment(paymentRef, sourceId) {
+  if (!paymentRef || !sourceId || String(paymentRef) === String(sourceId)) return false;
+  return stmtLink.run(String(paymentRef), String(sourceId), Date.now()).changes === 1;
+}
+
+// The original (positive) earning a Stripe id paid for, following links.
+function _earningFor(ref, depth) {
+  if (!ref || depth > 3) return null;
+  ref = String(ref);
+  var row = db.prepare(
+    "SELECT * FROM creator_earnings WHERE source_id IN (?, ?, ?) AND amount_cents > 0 LIMIT 1"
+  ).get(ref, 'ppv:' + ref, 'inv:' + ref);
+  if (row) return row;
+  var link = db.prepare('SELECT source_id FROM earning_payments WHERE payment_ref = ?').get(ref);
+  return link ? _earningFor(link.source_id, depth + 1) : null;
+}
+
+// Take money back off a creator's earnings when Stripe refunds or loses a
+// dispute on the payment. refundedCents of chargeCents were returned (the
+// whole charge for a lost dispute); the reversal grows to match as partial
+// refunds add up, and replays of the same webhook change nothing. Returns the
+// cents reversed by this call.
+function reverseEarning(refs, refundedCents, chargeCents, kind) {
+  var orig = null;
+  for (var i = 0; i < refs.length && !orig; i++) orig = _earningFor(refs[i], 0);
+  if (!orig) return 0;
+  var target = orig.amount_cents;
+  if (Number.isInteger(chargeCents) && chargeCents > 0 && Number.isInteger(refundedCents) && refundedCents < chargeCents) {
+    target = Math.round(orig.amount_cents * Math.max(0, refundedCents) / chargeCents);
+  }
+  var prefix = 'rev:' + orig.id + ':';
+  var done = db.prepare("SELECT COALESCE(-SUM(amount_cents), 0) AS c FROM creator_earnings WHERE substr(source_id, 1, ?) = ?").get(prefix.length, prefix).c;
+  var delta = Math.min(target, orig.amount_cents) - done;
+  if (delta <= 0) return 0;
+  var creatorBack = Math.round(orig.creator_cents * delta / orig.amount_cents);
+  var label = kind === 'chargeback' ? 'Chargeback' : 'Refund';
+  var ok = stmtInsertEarning.run(uuidv4(), orig.creator_id, orig.stream_id, orig.payment_type, -delta, -creatorBack, -(delta - creatorBack),
+    label + ': ' + (orig.note || orig.payment_type), Date.now(), prefix + (done + delta)).changes === 1;
+  return ok ? delta : 0;
 }
 
 function recordViewerSession(streamId, userId, joinedAt) {
@@ -315,6 +363,8 @@ function getTopCreators(limit) {
 module.exports = {
   recordStreamEvent: recordStreamEvent,
   recordEarning: recordEarning,
+  linkPayment: linkPayment,
+  reverseEarning: reverseEarning,
   recordViewerSession: recordViewerSession,
   endViewerSession: endViewerSession,
   getCreatorAnalytics: getCreatorAnalytics,
