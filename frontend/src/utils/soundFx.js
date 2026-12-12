@@ -21,7 +21,18 @@ export var SOUNDS = [
 export function playSound(sfx) {
   try {
     var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    renderSound(ctx, ctx.destination, sfx, 1);
+    setTimeout(function() { try { ctx.close(); } catch(e) {} }, (sfx.dur + 0.5) * 1000);
+  } catch(e) {
+    // Audio not available — silently fail
+  }
+}
 
+// Draw a built-in sound into any audio graph (the music mixer uses this so
+// the sound goes out with your mic). level scales the whole sound.
+export function renderSound(ctx, out, sfx, level) {
+  var lv = typeof level === 'number' ? level : 1;
+  {
     if (sfx.noise) {
       var bufLen = Math.floor(ctx.sampleRate * sfx.dur);
       var buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
@@ -33,10 +44,10 @@ export function playSound(sfx) {
       filt.type = sfx.bright ? 'highpass' : 'lowpass';
       filt.frequency.value = sfx.bright ? 2000 : 200;
       src.connect(filt);
-      filt.connect(ctx.destination);
+      var ng = ctx.createGain(); ng.gain.value = lv;
+      filt.connect(ng); ng.connect(out);
       src.start();
       src.stop(ctx.currentTime + sfx.dur);
-      setTimeout(function() { try { ctx.close(); } catch(e) {} }, (sfx.dur + 0.2) * 1000);
       return;
     }
 
@@ -70,18 +81,15 @@ export function playSound(sfx) {
         osc.frequency.setValueAtTime(f, now);
       }
 
-      gain.gain.setValueAtTime(sfx.chord ? 0.25 : 0.4, startT);
+      gain.gain.setValueAtTime(Math.max(0.0011, (sfx.chord ? 0.25 : 0.4) * lv), startT);
       gain.gain.exponentialRampToValueAtTime(0.001, endT);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(out);
       osc.start(startT);
       osc.stop(endT + 0.05);
     });
 
-    setTimeout(function() { try { ctx.close(); } catch(e) {} }, (sfx.dur + 0.5) * 1000);
-  } catch(e) {
-    // Audio not available — silently fail
   }
 }
 
