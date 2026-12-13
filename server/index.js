@@ -803,6 +803,15 @@ app.use('/api/sponsor-kit', sponsorKitRoutes);
 app.use('/api/newsletters', newsletterRoutes);
 app.use('/api/rtmp/destinations', rtmpDestinationsRoutes);
 app.use('/api/content-library', contentLibraryRoutes);
+var _workspaceService = require('./lib/workspaces').create({
+  store: require('./lib/workspaceStore').create({ db: pgDb }),
+  logger: logger,
+  appUrl: process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim(),
+});
+app.locals.workspaces = _workspaceService;
+var _workspaceRoutes = require('./routes/workspaces').create({ service: _workspaceService });
+app.use('/api/workspaces', _workspaceRoutes.list);
+app.use('/api/w', _workspaceRoutes.one);
 app.use('/api', loginRoutes);
 app.use('/', publicPreviewRoutes);
 

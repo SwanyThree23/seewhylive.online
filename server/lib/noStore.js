@@ -6,6 +6,7 @@
 //   /api/keys/...                     — Vault Pro key save/delete/meta
 //   /api/rtmp/...                     — multistream destinations
 //   /api/streams/:id/ingest|rotate-key — a stream's ingest URL + key
-var NO_STORE_RE = /^\/api\/(ingest-credentials(\/|$)|keys\/|rtmp\/|streams\/[^/]+\/(ingest|rotate-key)$)/;
+//   /api/workspaces, /api/w/...       — team data and one-time invite links
+var NO_STORE_RE = /^\/api\/(ingest-credentials(\/|$)|keys\/|rtmp\/|streams\/[^/]+\/(ingest|rotate-key)$|workspaces(\/|$)|w\/)/;
 
 module.exports = { NO_STORE_RE: NO_STORE_RE };

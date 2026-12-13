@@ -1,0 +1,127 @@
+'use strict';
+// Workspace and team API.
+//   /api/workspaces            your workspaces; create one; accept an invite
+//   /api/w/:workspaceSlug/...  one workspace, checked with requirePermission
+// Workspace and user ids always come from the URL slug and the session, never
+// from the request body.
+
+var express = require('express');
+var { rateLimit } = require('express-rate-limit');
+var { requireAuth } = require('../middleware/auth');
+var workspaces = require('../lib/workspaces');
+
+function create(opts) {
+  var ws = opts.service;
+  var auth = opts.requireAuth || requireAuth;
+  var limit = opts.rateLimit !== false;
+  var perUser = function (max, windowMs) {
+    if (!limit) return function (_req, _res, next) { next(); };
+    return rateLimit({
+      windowMs: windowMs, max: max, standardHeaders: true, legacyHeaders: false,
+      keyGenerator: function (req) { return 'u:' + ((req.user && req.user.id) || req.ip); },
+      message: { error: 'too_many_requests' },
+    });
+  };
+  var createLimit = perUser(10, 3600e3);
+  var inviteLimit = perUser(30, 3600e3);
+  var acceptLimit = perUser(20, 900e3);
+
+  function run(fn) {
+    return function (req, res) {
+      Promise.resolve().then(function () { return fn(req, res); })
+        .catch(function (e) { ws.sendError(res, e, req.method + ' ' + req.baseUrl + req.route.path); });
+    };
+  }
+
+  function signedIn(req, res, next) {
+    if (!req.user || !req.user.id || req.user.id === 'anon') return res.status(401).json({ error: 'unauthorized' });
+    next();
+  }
+
+  function summary(w, role) {
+    return { id: w.id, slug: w.slug, name: w.name, avatar_url: w.avatar_url || null, brand_colors: w.brand_colors || {}, plan: w.plan, is_personal: !!w.is_personal, role: role || w.role };
+  }
+
+  // ── /api/workspaces ──
+  var list = express.Router();
+  list.use(auth, signedIn);
+
+  list.get('/', run(async function (req, res) {
+    var rows = await ws.listMine(req.tenantId, req.user.id);
+    res.json({ workspaces: rows.map(function (w) { return summary(w); }) });
+  }));
+
+  list.post('/', createLimit, run(async function (req, res) {
+    var w = await ws.createWorkspace(req.tenantId, req.user.id, req.body || {}, req.ip);
+    res.status(201).json({ workspace: summary(w, 'owner') });
+  }));
+
+  list.post('/invites/accept', acceptLimit, run(async function (req, res) {
+    var out = await ws.acceptInvite(req.user.id, (req.body || {}).token, req.ip);
+    res.json(out);
+  }));
+
+  // ── /api/w/:workspaceSlug ──
+  var one = express.Router();
+  one.use(auth, signedIn);
+  var need = ws.requirePermission;
+
+  one.get('/:workspaceSlug/me', need('workspace.view'), function (req, res) {
+    res.json({ workspace: summary(req.workspace, req.wsRole), role: req.wsRole, permissions: workspaces.permissionsFor(req.wsRole) });
+  });
+
+  one.patch('/:workspaceSlug', need('settings.manage'), run(async function (req, res) {
+    var w = await ws.updateSettings(req.workspace, req.user.id, req.body || {}, req.ip);
+    res.json({ workspace: summary(w, req.wsRole) });
+  }));
+
+  one.delete('/:workspaceSlug', need('workspace.delete'), run(async function (req, res) {
+    await ws.deleteWorkspace(req.workspace, req.user.id, req.ip);
+    res.status(204).end();
+  }));
+
+  one.get('/:workspaceSlug/members', need('team.view'), run(async function (req, res) {
+    res.json({ members: await ws.listMembers(req.workspace, req.wsRole) });
+  }));
+
+  one.patch('/:workspaceSlug/members/:userId', need('members.manage'), run(async function (req, res) {
+    var m = await ws.changeRole(req.workspace, req.user.id, req.wsRole, req.params.userId, String((req.body || {}).role || ''), req.ip);
+    res.json({ member: { user_id: m.user_id, role: m.role } });
+  }));
+
+  // Anyone may remove themselves (leave); removing others is checked inside.
+  one.delete('/:workspaceSlug/members/:userId', need('workspace.view'), run(async function (req, res) {
+    await ws.removeMember(req.workspace, req.user.id, req.wsRole, req.params.userId, req.ip);
+    res.status(204).end();
+  }));
+
+  one.post('/:workspaceSlug/transfer', need('ownership.transfer'), run(async function (req, res) {
+    await ws.transferOwnership(req.workspace, req.user.id, String((req.body || {}).user_id || ''), req.ip);
+    res.status(204).end();
+  }));
+
+  one.get('/:workspaceSlug/invites', need('members.invite'), run(async function (req, res) {
+    res.json({ invites: await ws.listInvites(req.workspace) });
+  }));
+
+  one.post('/:workspaceSlug/invites', need('members.invite'), inviteLimit, run(async function (req, res) {
+    res.status(201).json(await ws.createInvite(req.workspace, req.user.id, req.wsRole, req.body || {}, req.ip));
+  }));
+
+  one.post('/:workspaceSlug/invites/:inviteId/resend', need('members.invite'), inviteLimit, run(async function (req, res) {
+    res.json(await ws.resendInvite(req.workspace, req.user.id, req.wsRole, req.params.inviteId, req.ip));
+  }));
+
+  one.delete('/:workspaceSlug/invites/:inviteId', need('members.invite'), run(async function (req, res) {
+    await ws.revokeInvite(req.workspace, req.user.id, req.wsRole, req.params.inviteId, req.ip);
+    res.status(204).end();
+  }));
+
+  one.get('/:workspaceSlug/activity', need('overview.view'), run(async function (req, res) {
+    res.json({ entries: await ws.listAudit(req.workspace, req.wsRole, req.query) });
+  }));
+
+  return { list: list, one: one };
+}
+
+module.exports = { create: create };
