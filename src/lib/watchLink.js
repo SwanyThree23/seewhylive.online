@@ -97,6 +97,7 @@ export function shareTargets(url, title) {
   var text = 'I’m live on SeeWhy LIVE' + (title ? ': ' + title : '');
   return [
     { id: 'x', label: 'X', href: 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url) },
+    { id: 'whatsapp', label: 'WhatsApp', href: 'https://wa.me/?text=' + encodeURIComponent(shareMessage(url, title)) },
     { id: 'instagram', label: 'Instagram', site: 'https://www.instagram.com/', copy: shareMessage(url, title) },
     { id: 'tiktok', label: 'TikTok', site: 'https://www.tiktok.com/messages', copy: shareMessage(url, title) },
     { id: 'dm', label: 'Copy for DM', copy: shareMessage(url, title) },
