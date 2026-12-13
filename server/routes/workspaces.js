@@ -140,6 +140,46 @@ function create(opts) {
     res.json({ broadcasts: data.broadcasts(req.workspace.id, req.query) });
   }));
 
+  // ── Live Control ──
+  // Destination labels and state only: stream keys never leave lib/liveRelays.js.
+  var getRelays = opts.getRelays || function () { return null; };
+  var ROOM_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  one.get('/:workspaceSlug/live', need('live.view'), run(async function (req, res) {
+    var data = getData();
+    if (!data) return res.status(503).json({ error: 'workspace_unavailable' });
+    var relays = getRelays();
+    var rooms = data.live(req.workspace.id).map(function (l) {
+      return Object.assign({}, l, { destinations: relays ? relays.list(l.roomId) : [] });
+    });
+    res.json({ rooms: rooms, canControl: workspaces.can(req.wsRole, 'broadcast.control') });
+  }));
+
+  // The room must be this workspace's, whatever the caller's role elsewhere.
+  function ownRoom(req, res, next) {
+    var data = getData();
+    var roomId = String(req.params.roomId || '').toLowerCase();
+    if (!ROOM_RE.test(roomId) || !data || data.roomWorkspace(roomId) !== req.workspace.id) return res.status(404).json({ error: 'room_not_found' });
+    if (!getRelays()) return res.status(503).json({ error: 'workspace_unavailable' });
+    req.roomId = roomId;
+    next();
+  }
+
+  one.delete('/:workspaceSlug/live/:roomId/destinations/:destId', need('broadcast.control'), ownRoom, run(async function (req, res) {
+    var relays = getRelays();
+    var before = relays.list(req.roomId).find(function (r) { return r.id === req.params.destId; });
+    if (!before || !relays.remove(req.roomId, String(req.params.destId))) return res.status(404).json({ error: 'destination_not_found' });
+    ws.audit(req.workspace.id, req.user.id, 'destination.stopped', { resource: 'destination', resourceId: before.id, old: { label: before.label, platform: before.platform, roomId: req.roomId }, ip: req.ip });
+    res.status(204).end();
+  }));
+
+  one.post('/:workspaceSlug/live/:roomId/destinations/:destId/retry', need('broadcast.control'), ownRoom, run(async function (req, res) {
+    var r = getRelays().retry(req.roomId, String(req.params.destId));
+    if (!r) return res.status(409).json({ error: 'destination_running' });
+    ws.audit(req.workspace.id, req.user.id, 'destination.retried', { resource: 'destination', resourceId: r.id, new: { label: r.label, platform: r.platform, roomId: req.roomId }, ip: req.ip });
+    res.json({ destination: r });
+  }));
+
   return { list: list, one: one };
 }
 

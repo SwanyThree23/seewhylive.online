@@ -123,3 +123,21 @@ test('overview and broadcasts are per workspace; earnings only when allowed', ()
   assert.deepStrictEqual(page.map((r) => r.id), ['b2', 'b1']);
   assert.deepStrictEqual(d.broadcasts('ws-a', { before: page[1].startedAt }).map((r) => r.id), ['b3', 'b5']);
 });
+
+test('live() adds duration and per-minute samples; roomWorkspace maps rooms', () => {
+  const db = new Database(':memory:'); schema(db);
+  db.exec('CREATE TABLE broadcast_samples (broadcast_id TEXT NOT NULL, minute INTEGER NOT NULL, viewers INTEGER, PRIMARY KEY (broadcast_id, minute))');
+  const t = Date.now();
+  const d = WD.create({ db, service: fakeService([]), now: () => t, broadcastStats: { isLive: () => true, liveHosts: (ids) => ({ [ids[0]]: { watchingNow: 3 } }) } });
+  d.remember(A, { id: 'ws-a', slug: 'aaa' });
+  db.prepare('INSERT INTO rooms (room_id, host_id, created_at) VALUES (?, ?, 0)').run('r1', A);
+  db.prepare("INSERT INTO broadcasts (id, room_id, host_id, title, started_at) VALUES ('b1', 'r1', ?, 'On air', ?)").run(A, t - 120000);
+  [[1, 2], [0, 5]].forEach(([m, v]) => db.prepare('INSERT INTO broadcast_samples VALUES (?, ?, ?)').run('b1', m, v));
+  const l = d.live('ws-a');
+  assert.strictEqual(l.length, 1);
+  assert.strictEqual(l[0].durationSec, 120);
+  assert.deepStrictEqual(l[0].samples, [{ minute: 0, viewers: 5 }, { minute: 1, viewers: 2 }]);
+  assert.strictEqual(d.roomWorkspace('r1'), 'ws-a');
+  assert.strictEqual(d.roomWorkspace('nope'), null);
+  assert.deepStrictEqual(d.live('ws-b'), []);
+});

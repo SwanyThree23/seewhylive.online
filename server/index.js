@@ -809,7 +809,7 @@ var _workspaceService = require('./lib/workspaces').create({
   appUrl: process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim(),
 });
 app.locals.workspaces = _workspaceService;
-var _workspaceRoutes = require('./routes/workspaces').create({ service: _workspaceService, getData: function() { return app.locals.workspaceData || null; } });
+var _workspaceRoutes = require('./routes/workspaces').create({ service: _workspaceService, getData: function() { return app.locals.workspaceData || null; }, getRelays: function() { return app.locals.liveRelays || null; } });
 app.use('/api/workspaces', _workspaceRoutes.list);
 app.use('/api/w', _workspaceRoutes.one);
 app.use('/api', loginRoutes);
