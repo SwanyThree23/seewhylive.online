@@ -153,6 +153,7 @@ test('create: slug rules, duplicates, and the owner can see it', async () => {
     assert.strictEqual((await call(U.out, 'POST', '/api/workspaces', { name: 'Mine', slug: 'studio' })).body.error, 'slug_taken');
     const me = await call(U.owner, 'GET', '/api/w/studio/me');
     assert.strictEqual(me.body.role, 'owner');
+    assert.strictEqual(me.body.user_id, U.owner);
     assert.ok(me.body.permissions.includes('ownership.transfer'));
   });
 });

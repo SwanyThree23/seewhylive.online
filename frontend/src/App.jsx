@@ -376,6 +376,8 @@ export default function App() {
     } catch (e) {}
     return 'room';
   });
+  // The team dashboard is its own page (src/dashboard/Dashboard.jsx).
+  useEffect(function() { if (activeTab === 'team-dash') window.location.assign('/dashboard'); }, [activeTab]);
   var [isLive, setIsLive] = useState(false);
   // "What's new" carousel: once per release, not over a shared ?vod / ?room deep link
   var [showWhatsNew, setShowWhatsNew] = useState(function() {

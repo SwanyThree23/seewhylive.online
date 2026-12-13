@@ -6,12 +6,16 @@ import { captureCampaign } from './components/growth/track.js'
 import PanelStandalonePage from './pages/PanelStandalonePage.jsx'
 import PanelEgressView from './pages/PanelEgressView.jsx'
 
+var Dashboard = React.lazy(function () { return import('./dashboard/Dashboard.jsx'); });
+
 var path = window.location.pathname;
 var panelEgressMatch = path.match(/^\/panel\/([^/]+)\/egress-view\/?$/);
 var panelSlugMatch = !panelEgressMatch && path.match(/^\/panel\/([^/]+)\/?$/);
 
 var rootEl;
-if (panelEgressMatch) {
+if (path === '/dashboard' || path.indexOf('/dashboard/') === 0) {
+  rootEl = React.createElement(React.Suspense, { fallback: null }, React.createElement(Dashboard));
+} else if (panelEgressMatch) {
   document.documentElement.setAttribute('data-theme', 'stage');
   rootEl = React.createElement(PanelEgressView, { slug: panelEgressMatch[1] });
 } else if (panelSlugMatch) {
