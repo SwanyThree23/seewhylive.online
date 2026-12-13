@@ -74,7 +74,7 @@ function create(opts) {
     },
 
     getUser: function (userId) {
-      return one('SELECT id::text AS id, username, display_name, email, avatar_url FROM users WHERE id::text = $1 AND deleted_at IS NULL', [String(userId)]);
+      return one('SELECT id::text AS id, username, display_name, email, avatar_url, tenant_id::text AS tenant_id FROM users WHERE id::text = $1 AND deleted_at IS NULL', [String(userId)]);
     },
 
     createWorkspace: function (w) {

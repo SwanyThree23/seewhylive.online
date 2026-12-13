@@ -347,3 +347,29 @@ test('audit writes never fail the action and are retried', async () => {
   });
   assert.strictEqual(await svc.audit('w', 'u', 'Bad Action!'), false, 'malformed action names are dropped');
 });
+
+test('overview and broadcasts: members only, earnings for editors and up', async () => {
+  const store = memStore();
+  Object.entries(U).forEach(([k, id]) => store.users.set(id, { id, username: 'user_' + k, display_name: 'User ' + k, email: k + '@example.com' }));
+  const svc = W.create({ store });
+  const seen = [];
+  const data = {
+    remember: (uid, w) => seen.push([uid, w.slug]),
+    overview: (id, o) => ({ id, withEarnings: !!o.withEarnings }),
+    broadcasts: (id, q) => [{ id, limit: q.limit }],
+  };
+  const app = express(); app.use(express.json());
+  app.use((req, _res, next) => { req.tenantId = T; next(); });
+  const r = require('../routes/workspaces').create({ service: svc, rateLimit: false, getData: () => data });
+  app.use('/api/workspaces', r.list); app.use('/api/w', r.one);
+  await listen(app, async (call) => {
+    const ws = await team(call, store);
+    await call(U.owner, 'GET', '/api/workspaces');
+    assert.deepStrictEqual(seen.find((x) => x[0] === U.owner), [U.owner, 'user-owner'], 'personal workspace cached on listing');
+    const v = await call(U.viewer, 'GET', '/api/w/studio/overview');
+    assert.deepStrictEqual(v.body, { id: ws.id, withEarnings: false });
+    assert.strictEqual((await call(U.editor, 'GET', '/api/w/studio/overview')).body.withEarnings, true);
+    assert.strictEqual((await call(U.out, 'GET', '/api/w/studio/overview')).status, 404);
+    assert.deepStrictEqual((await call(U.viewer, 'GET', '/api/w/studio/broadcasts?limit=5')).body, { broadcasts: [{ id: ws.id, limit: '5' }] });
+  });
+});

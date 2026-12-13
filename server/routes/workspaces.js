@@ -12,6 +12,8 @@ var workspaces = require('../lib/workspaces');
 
 function create(opts) {
   var ws = opts.service;
+  // lib/workspaceData.js (SQLite stats); looked up per request, as it is made after the routes.
+  var getData = opts.getData || function () { return opts.data || null; };
   var auth = opts.requireAuth || requireAuth;
   var limit = opts.rateLimit !== false;
   var perUser = function (max, windowMs) {
@@ -48,6 +50,11 @@ function create(opts) {
 
   list.get('/', run(async function (req, res) {
     var rows = await ws.listMine(req.tenantId, req.user.id);
+    var data = getData();
+    if (data) {
+      var personal = rows.find(function (w) { return w.is_personal && w.role === 'owner'; });
+      if (personal) data.remember(req.user.id, personal);
+    }
     res.json({ workspaces: rows.map(function (w) { return summary(w); }) });
   }));
 
@@ -119,6 +126,18 @@ function create(opts) {
 
   one.get('/:workspaceSlug/activity', need('overview.view'), run(async function (req, res) {
     res.json({ entries: await ws.listAudit(req.workspace, req.wsRole, req.query) });
+  }));
+
+  one.get('/:workspaceSlug/overview', need('overview.view'), run(async function (req, res) {
+    var data = getData();
+    if (!data) return res.status(503).json({ error: 'workspace_unavailable' });
+    res.json(data.overview(req.workspace.id, { withEarnings: workspaces.can(req.wsRole, 'monetization.view') }));
+  }));
+
+  one.get('/:workspaceSlug/broadcasts', need('analytics.view'), run(async function (req, res) {
+    var data = getData();
+    if (!data) return res.status(503).json({ error: 'workspace_unavailable' });
+    res.json({ broadcasts: data.broadcasts(req.workspace.id, req.query) });
   }));
 
   return { list: list, one: one };

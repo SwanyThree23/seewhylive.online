@@ -201,6 +201,8 @@ function create(opts) {
     if (existing) return existing;
     var user = await store.getUser(userId);
     if (!user) throw WsError(404, 'user_not_found');
+    // A personal workspace lives in the creator's own tenant.
+    tenantId = user.tenant_id || tenantId;
     var slug = await uniqueSlug(tenantId, slugify(user.username));
     try {
       return await store.createWorkspace({ tenantId: tenantId, slug: slug, name: cleanName(user.display_name || user.username) || slug, ownerId: userId, isPersonal: true });

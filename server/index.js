@@ -809,7 +809,7 @@ var _workspaceService = require('./lib/workspaces').create({
   appUrl: process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim(),
 });
 app.locals.workspaces = _workspaceService;
-var _workspaceRoutes = require('./routes/workspaces').create({ service: _workspaceService });
+var _workspaceRoutes = require('./routes/workspaces').create({ service: _workspaceService, getData: function() { return app.locals.workspaceData || null; } });
 app.use('/api/workspaces', _workspaceRoutes.list);
 app.use('/api/w', _workspaceRoutes.one);
 app.use('/api', loginRoutes);
@@ -1172,6 +1172,10 @@ var captionLog = require('./lib/captionLog').create();
 // room, with the host's video bitrate and score from mediasoup.
 var broadcastStats = require('./lib/broadcastStats').create({ db: db });
 app.locals.broadcastStats = broadcastStats; // routes/sponsorKit.js (media kit audience)
+// Stamps workspace_id on rooms, broadcasts and earnings (lib/workspaceData.js).
+var workspaceData = require('./lib/workspaceData').create({ db: db, service: _workspaceService, broadcastStats: broadcastStats, logger: logger, isPgUp: pgDb.isPgUp });
+app.locals.workspaceData = workspaceData;
+if (process.env.NODE_ENV !== 'test') workspaceData.start();
 var sponsorLinks = require('./lib/sponsorLinks').create({ db: db });
 var _sponsorLinkRoutes = require('./sponsorLinkRoutes')(sponsorLinks, broadcastStats);
 app.use('/api/sponsor-links', _sponsorLinkRoutes.manage);
@@ -3057,6 +3061,7 @@ app.locals.claimRoomHost = function(roomId, userId) {
   return db.transaction(function() {
     var row = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId);
     if (row) return row.host_id === userId;
+    if (app.locals.workspaceData) app.locals.workspaceData.warm(userId);
     db.prepare('INSERT OR IGNORE INTO rooms (room_id, host_id, created_at) VALUES (?, ?, ?)').run(roomId, userId, Math.floor(Date.now() / 1000));
     return true;
   })();
@@ -5288,6 +5293,7 @@ io.on('connection', function(socket) {
         var _hostJoinTx = db.transaction(function() {
           var _existing = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId);
           if (_existing && _existing.host_id !== guestId) return { forbidden: true };
+          if (!_existing && app.locals.workspaceData) app.locals.workspaceData.warm(guestId);
           db.prepare('INSERT OR IGNORE INTO rooms (room_id, host_id, created_at) VALUES (?, ?, ?)')
             .run(roomId, guestId, Math.floor(Date.now() / 1000));
           return { forbidden: false };
