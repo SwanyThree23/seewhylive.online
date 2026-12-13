@@ -3,6 +3,8 @@
 // Each check returns { name, status: 'pass'|'warn'|'fail', detail, fix? }.
 
 var MIN_MEDIAMTX = '1.8.0';
+// mediasoup, Supabase and the rest of server/ need Node 22 (CI runs 22).
+var MIN_NODE = '22.0.0';
 var DEFAULT_ANNOUNCED_IP = '2.24.194.112'; // mediasoup.js fallback
 
 function result(name, status, detail, fix) {
@@ -121,6 +123,13 @@ function checkLoopbackProbe(codecs) {
   return result('Loopback publish → read', 'fail', 'read back ' + list.join(', '), 'Expected video:h264 + audio:aac.');
 }
 
+function checkNode(version) {
+  return versionAtLeast(version, MIN_NODE)
+    ? result('Node.js', 'pass', String(version))
+    : result('Node.js', 'fail', String(version || 'unknown') + ' (needs ' + MIN_NODE + '+)',
+      'Install Node 22: curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y nodejs, then cd server && npm rebuild and pm2 restart seewhy-server --update-env.');
+}
+
 function redactUrl(url) {
   return String(url || '').replace(/\/[^/]*$/, '/<key>');
 }
@@ -134,6 +143,8 @@ function summarize(results) {
 
 module.exports = {
   MIN_MEDIAMTX: MIN_MEDIAMTX,
+  MIN_NODE: MIN_NODE,
+  checkNode: checkNode,
   parseVersion: parseVersion,
   versionAtLeast: versionAtLeast,
   checkEnv: checkEnv,

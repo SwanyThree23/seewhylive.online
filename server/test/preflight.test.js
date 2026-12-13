@@ -67,3 +67,12 @@ test('npm scripts point at the real entrypoint', function() {
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'index.js')));
   assert.strictEqual(pkg.scripts.preflight, 'node scripts/preflight.js');
 });
+
+test('Node version check: 22+ passes, 20 fails with the fix', () => {
+  const pf = require('../lib/preflight');
+  assert.strictEqual(pf.checkNode('v22.11.0').status, 'pass');
+  assert.strictEqual(pf.checkNode('v24.1.0').status, 'pass');
+  const old = pf.checkNode('v20.20.2');
+  assert.strictEqual(old.status, 'fail');
+  assert.match(old.fix, /setup_22\.x/);
+});
