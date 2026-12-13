@@ -13,6 +13,38 @@ db.pragma('journal_mode = WAL');
 // Same schema as index.js (the authoritative one). routes/agency.js loads this
 // module before index.js creates the table, so on a fresh database this
 // CREATE runs first and must not lay down the old single-device shape.
+// Databases from before the multi-device schema have the old table
+// (user_id, subscription_json, updated_at): every statement naming endpoint
+// failed and the server could not start. Move it aside once and carry each
+// saved subscription into the new shape.
+(function migrateLegacyPushTable() {
+  var cols = db.prepare('PRAGMA table_info(push_subscriptions)').all().map(function(c) { return c.name; });
+  if (!cols.length || cols.indexOf('endpoint') >= 0) return;
+  db.transaction(function() {
+    db.exec('DROP TABLE IF EXISTS push_subscriptions_legacy');
+    db.exec('ALTER TABLE push_subscriptions RENAME TO push_subscriptions_legacy');
+    db.exec(
+      'CREATE TABLE push_subscriptions (' +
+      '  id INTEGER PRIMARY KEY AUTOINCREMENT,' +
+      '  endpoint TEXT UNIQUE NOT NULL,' +
+      '  username TEXT, p256dh TEXT, auth TEXT, user_id TEXT, device_name TEXT, device_id TEXT,' +
+      "  created_at INTEGER DEFAULT (strftime('%s','now'))" +
+      ');'
+    );
+    if (cols.indexOf('subscription_json') >= 0) {
+      var ins = db.prepare('INSERT OR IGNORE INTO push_subscriptions (endpoint, user_id, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)');
+      db.prepare('SELECT * FROM push_subscriptions_legacy').all().forEach(function(r) {
+        var sub = null;
+        try { sub = JSON.parse(r.subscription_json); } catch (e) { return; }
+        var ep = sub && typeof sub.endpoint === 'string' ? sub.endpoint : '';
+        if (!/^https:\/\//.test(ep)) return;
+        var keys = sub.keys || {};
+        ins.run(ep, r.user_id || null, keys.p256dh || null, keys.auth || null, r.updated_at ? Math.floor(r.updated_at > 1e12 ? r.updated_at / 1000 : r.updated_at) : Math.floor(Date.now() / 1000));
+      });
+    }
+  })();
+})();
+
 db.exec(
   'CREATE TABLE IF NOT EXISTS push_subscriptions (' +
   '  id INTEGER PRIMARY KEY AUTOINCREMENT,' +
