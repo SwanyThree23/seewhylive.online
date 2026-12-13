@@ -36,6 +36,14 @@ test('cohost only when this room’s host made you one', () => {
   assert.strictEqual(signed('standard', 'cohost', { room: null }), 'standard');
 });
 
+test('cohost through the room’s workspace (editor or above, checked by join-room)', () => {
+  assert.strictEqual(signed('standard', 'cohost', { room: room([]), teamCohost: true }), 'cohost');
+  assert.strictEqual(signed('standard', 'cohost', { room: null, teamCohost: true }), 'cohost', 'room not in memory yet');
+  assert.strictEqual(signed('standard', 'host', { teamCohost: true }), 'host', 'only changes cohost claims');
+  assert.strictEqual(signed('standard', 'cohost', { room: room([]), teamCohost: false }), 'standard');
+  assert.strictEqual(decide({ accountRole: 'viewer', signedIn: false, claimed: 'cohost', teamCohost: true }), 'viewer', 'never for anonymous');
+});
+
 test('site operators and co-stream guests', () => {
   assert.strictEqual(decide({ accountRole: 'admin', operator: true, signedIn: true }), 'admin');
   assert.strictEqual(decide({ accountRole: 'owner', operator: true, signedIn: true }), 'owner');

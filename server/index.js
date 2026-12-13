@@ -4775,6 +4775,30 @@ function _bearer(req) {
   if (/^Bearer\s+/i.test(h)) return h.replace(/^Bearer\s+/i, '').trim();
   return req.query && req.query.t ? String(req.query.t) : '';
 }
+// May this socket's user join roomId as co-host through their workspace role?
+// Resolves { userId, roomId, workspaceId } or null. Fails closed after 3s.
+function _teamCohost(socket, data) {
+  var svc = app.locals.workspaces;
+  var roomId = data && data.roomId;
+  if (!svc || typeof roomId !== 'string' || !ROOM_ID_RE.test(roomId)) return Promise.resolve(null);
+  var uid = null;
+  if (socket.data.decoded) uid = socket.data.userId;
+  else if (data.token && process.env.JWT_SECRET) {
+    try {
+      var d = jwt.verify(data.token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+      if (!(d.tenantId && socket.data.tenantId && d.tenantId !== socket.data.tenantId)) uid = d.userId || d.sub || null;
+    } catch (_) { uid = null; }
+  }
+  if (!uid || String(uid).startsWith('anon')) return Promise.resolve(null);
+  var row = db.prepare('SELECT host_id, workspace_id FROM rooms WHERE room_id = ?').get(roomId);
+  if (!row || !row.workspace_id || row.host_id === uid) return Promise.resolve(null);
+  var timer;
+  var timeout = new Promise(function(r) { timer = setTimeout(function() { r(false); }, 3000); });
+  return Promise.race([svc.hasPermission(uid, row.workspace_id, 'broadcast.control'), timeout]).then(function(ok) {
+    clearTimeout(timer);
+    return ok ? { userId: String(uid), roomId: roomId, workspaceId: row.workspace_id } : null;
+  }, function() { clearTimeout(timer); return null; });
+}
 function _isRoomHostReq(req, roomId) {
   var userId = req.user && (req.user.userId || req.user.id);
   return ROOM_ID_RE.test(roomId) && !!userId && _whipHostOf(roomId) === userId;
@@ -5195,6 +5219,15 @@ io.on('connection', function(socket) {
 
   // ── join-room ──────────────────────────────────────────────────────────
   socket.on('join-room', function(data, ack) {
+    // A workspace editor or above may join that workspace's rooms as co-host
+    // (lib/workspaces.js). Only co-host claims wait for the check.
+    if (data && String(data.role || '').toLowerCase() === 'cohost' && app.locals.workspaces) {
+      _teamCohost(socket, data).then(function(team) { _joinRoom(data, ack, team); });
+      return;
+    }
+    _joinRoom(data, ack, null);
+  });
+  function _joinRoom(data, ack, teamCohost) {
     if (!data) { if (ack) ack({ error: 'data required' }); return; }
     var roomId   = data.roomId;
     // If the socket connected anonymously (no token at handshake) but join-room
@@ -5233,6 +5266,7 @@ io.on('connection', function(socket) {
     var role = require('./lib/roomRole').decide({
       accountRole: _acctRole, operator: _operator, signedIn: !!socket.data.decoded, claimed: data.role,
       userId: socket.data.userId, room: typeof roomId === 'string' ? rooms.get(roomId) : null,
+      teamCohost: !!(teamCohost && teamCohost.userId === socket.data.userId && teamCohost.roomId === roomId),
     });
 
     if (!roomId || typeof roomId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(roomId)) {
@@ -5376,6 +5410,12 @@ io.on('connection', function(socket) {
     socket.data.guestId  = guestId;
     socket.data.username = username;
     socket.data.role     = role;
+    if (role === 'cohost' && teamCohost && teamCohost.userId === guestId) {
+      var _tcRoom = rooms.get(roomId);
+      if (!(_tcRoom && _tcRoom.cohostIds && _tcRoom.cohostIds.has(guestId)) && app.locals.workspaces) {
+        app.locals.workspaces.audit(teamCohost.workspaceId, guestId, 'live.cohost_joined', { resource: 'room', resourceId: roomId, ip: _clientIp(socket) });
+      }
+    }
 
     var room = getRoom(roomId);
     // Back within the reconnect grace: the held seat is theirs again (the
@@ -5550,7 +5590,7 @@ io.on('connection', function(socket) {
           if (ack) ack(fallbackAck);
         });
     }
-  });
+  }
 
   // ── ping-presence ──────────────────────────────────────────────────────
   // ── net-ping / net-report: latency + join time for the host's queue ─────
