@@ -1698,6 +1698,12 @@ var _isShuttingDown = false;
 
 app.use('/api/tts', ttsRouter);
 
+// The commit this process runs, so a deploy can check it actually landed.
+var _RUNNING_COMMIT = (function() {
+  try { return require('child_process').execFileSync('git', ['rev-parse', 'HEAD'], { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'], timeout: 3000 }).toString().trim().slice(0, 40); }
+  catch (e) { return ''; }
+})();
+
 // GET /api/health
 app.get('/api/health', function(req, res) {
   var dbOk = true;
@@ -1726,6 +1732,7 @@ app.get('/api/health', function(req, res) {
   res.json({
     status: (dbOk && pgUp ? 'ok' : 'degraded'),
     shuttingDown: _isShuttingDown,
+    commit: _RUNNING_COMMIT || null,
     uptime: process.uptime(),
     uptimeSec: uptimeSec,
     rooms: rooms.size,

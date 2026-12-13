@@ -42,12 +42,34 @@ jobs:
             -H "x-deploy-token: ${{ secrets.DEPLOY_TOKEN }}" \
             -H "Content-Type: application/json" \
             --max-time 30 \
-            || echo "000")
+            || true)
           echo "Webhook status: $HTTP"
           cat /tmp/deploy_resp.txt || true
           if [ "$HTTP" = "200" ]; then
             echo "✅ VPS reload queued — https://seewhylive.online"
           else
-            echo "⚠️  VPS webhook returned HTTP $HTTP (server may need manual restart)"
+            echo "::warning::VPS deploy webhook returned HTTP ${HTTP:-none}. The server may be down; the next step checks."
           fi
-          # Never fail CI on webhook issues
+          # The webhook only queues the deploy; the next step checks the result.
+
+      # Green only when production answers on this commit. A deploy that
+      # never lands (server down, crash loop, failed install) turns this red
+      # instead of passing silently.
+      - name: Check production is up on this commit
+        run: |
+          want="${GITHUB_SHA}"
+          for i in $(seq 1 40); do
+            body=$(curl -s --max-time 10 https://api.seewhylive.online/api/health || true)
+            commit=$(printf '%s' "$body" | jq -r '.commit // empty' 2>/dev/null || true)
+            status=$(printf '%s' "$body" | jq -r '.status // empty' 2>/dev/null || true)
+            # A later merge may already have been deployed over this one.
+            head=$(git ls-remote origin refs/heads/main 2>/dev/null | cut -f1 || true)
+            if [ -n "$commit" ] && { [ "$commit" = "$want" ] || [ "$commit" = "$head" ]; }; then
+              echo "✅ production is up on ${want:0:8} (status: $status)"
+              exit 0
+            fi
+            echo "waiting: production reports '${commit:-no answer}' (want ${want:0:8})"
+            sleep 15
+          done
+          echo "::error::Production did not come up on ${want:0:8} within 10 minutes. Check 'pm2 status' and the error log on the server."
+          exit 1
