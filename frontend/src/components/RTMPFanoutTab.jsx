@@ -6,7 +6,7 @@ import LiveDestinations from './LiveDestinations.jsx';
 var CUSTOM_DEST_TEMPLATE = { name: '', url: '', key: '' };
 
 var PLATFORMS = [
-  { id: 'seewhy',   name: 'SeeWhy LIVE', color: 'var(--gold-ink)', icon: '📡', rtmp: 'rtmp://seewhylive.online:1935/live',                          locked: true  },
+  { id: 'seewhy',   name: 'SeeWhy LIVE', color: 'var(--gold-ink)', icon: '📡', rtmp: 'rtmp://ingest.seewhylive.online/live',                          locked: true  },
   { id: 'youtube',  name: 'YouTube',     color: '#FF0000', icon: '▶',  rtmp: 'rtmp://a.rtmp.youtube.com/live2',                        locked: false },
   { id: 'twitch',   name: 'Twitch',      color: '#9146FF', icon: '⬡',  rtmp: 'rtmp://live.twitch.tv/app',                              locked: false },
   { id: 'facebook', name: 'Facebook',    color: '#1877F2', icon: 'f',  rtmp: 'rtmps://live-api-s.facebook.com:443/rtmp',              locked: false },
@@ -236,7 +236,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
   }
 
   var copyRtmpUrl = function() {
-    navigator.clipboard.writeText('rtmp://seewhylive.online:1935/live');
+    navigator.clipboard.writeText((ingestInfo && (ingestInfo.obs_server || ingestInfo.ingest_url)) || 'rtmp://ingest.seewhylive.online/live');
     setCopiedRtmp(true);
     addToast('RTMP URL copied to clipboard', 'success');
     setTimeout(function() { setCopiedRtmp(false); }, 1500);

@@ -1619,7 +1619,7 @@ function RoomsPanel() {
               Streaming to: {Object.entries(destinations).filter(function(e) { return e[1]; }).map(function(e) { return e[0]; }).join(', ')}
             </p>
             <p style={{ color: C.textM, fontSize: 10, marginTop: 4, fontFamily: 'monospace' }}>
-              RTMP: rtmp://2.24.194.112:1935/live/{selectedRoom}
+              RTMP: rtmp://ingest.seewhylive.online/live · stream key from the Push tab
             </p>
           </div>
         )}
@@ -1694,8 +1694,7 @@ function RoomsPanel() {
           <p style={{ color: C.textM, fontSize: 12, marginBottom: 12 }}>Click Refresh to check MediaMTX status</p>
         )}
         <div style={{ padding: '8px 12px', background: C.bg2, borderRadius: 8 }}>
-          <p style={{ color: C.textM, fontSize: 10, fontFamily: 'monospace' }}>API: https://seewhylive.online:9997</p>
-          <p style={{ color: C.textM, fontSize: 10, marginTop: 4, fontFamily: 'monospace' }}>RTMP: rtmp://2.24.194.112:1935/live/</p>
+          <p style={{ color: C.textM, fontSize: 10, fontFamily: 'monospace' }}>RTMP: rtmp://ingest.seewhylive.online/live</p>
         </div>
       </Card>
     </div>
