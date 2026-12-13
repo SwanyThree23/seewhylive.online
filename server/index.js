@@ -2569,6 +2569,38 @@ app.post('/api/dm/threads/:threadId/messages', requireAuth, dmRateLimit, functio
   }
 });
 
+// ── Send a room to people (share sheet) ──────────────────────────────────
+// Only to people you already have a DM conversation with; see lib/roomShare.js.
+var roomShare = require('./lib/roomShare').create({ db: db, uuid: uuidv4, emit: function(uid, ev, data) { io.to('user:' + uid).emit(ev, data); } });
+app.get('/api/share/people', requireAuth, function(req, res) {
+  try {
+    res.set('Cache-Control', 'no-store');
+    return res.json({ people: roomShare.people(req.user.id, req.query.limit) });
+  } catch (e) {
+    logger.error('[share/people] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+app.post('/api/share/room', requireAuth, dmRateLimit, function(req, res) {
+  try {
+    var b = req.body || {};
+    var roomId = String(b.roomId || '');
+    if (!ROOM_ID_RE.test(roomId)) return res.status(400).json({ error: 'invalid room' });
+    // A private room's link goes out only from its host.
+    var live = rooms.get(roomId);
+    var hostId = (live && live.hostUserId) || ((db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId) || {}).host_id);
+    if (roomPrivateMap.has(roomId) && hostId !== req.user.id) return res.status(403).json({ error: 'Only the host can share a private room' });
+    var origin = (process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim()).replace(/\/+$/, '');
+    var url = origin + (roomId === '6990f5f2-4823-453e-a1fc-dc9d00000000' ? '/' : '/?room=' + encodeURIComponent(roomId));
+    var r = roomShare.send(req.user.id, b.to, { title: b.title, url: url });
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    return res.json(r);
+  } catch (e) {
+    logger.error('[share/room] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // ── User profile self-service ─────────────────────────────────────────────
 
 // GET /api/users/me  — fetch current user's profile + notification prefs
