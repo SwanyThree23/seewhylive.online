@@ -4799,6 +4799,35 @@ function _teamCohost(socket, data) {
     return ok ? { userId: String(uid), roomId: roomId, workspaceId: row.workspace_id } : null;
   }, function() { clearTimeout(timer); return null; });
 }
+// Is this socket's signed-in user a moderator or above in the workspace that
+// owns the room it is in? Resolves { workspaceId } or null; fails closed after 3s.
+function _teamModerator(socket, roomId) {
+  var svc = app.locals.workspaces;
+  var uid = socket.data.userId;
+  if (!svc || !uid || String(uid).startsWith('anon') || typeof roomId !== 'string' || !ROOM_ID_RE.test(roomId)) return Promise.resolve(null);
+  var row = db.prepare('SELECT host_id, workspace_id FROM rooms WHERE room_id = ?').get(roomId);
+  if (!row || !row.workspace_id || row.host_id === uid) return Promise.resolve(null);
+  var timer;
+  var timeout = new Promise(function(r) { timer = setTimeout(function() { r(false); }, 3000); });
+  return Promise.race([svc.hasPermission(uid, row.workspace_id, 'chat.moderate'), timeout]).then(function(ok) {
+    clearTimeout(timer);
+    return ok ? { workspaceId: row.workspace_id } : null;
+  }, function() { clearTimeout(timer); return null; });
+}
+// May this socket moderate chat in the room it is in? Hosts, co-hosts, and
+// workspace moderators (marked on join, for that room only).
+function _canModChat(socket) {
+  var r = socket.data.role;
+  if (r === 'host' || r === 'cohost' || r === 'owner' || r === 'admin') return true;
+  return !!(socket.data.teamMod && socket.data.roomId && socket.data.teamMod.roomId === socket.data.roomId);
+}
+// Record a workspace moderator's action in that workspace's activity log.
+function _auditTeamMod(socket, action, extra) {
+  var t = socket.data.teamMod;
+  var r = socket.data.role;
+  if (!t || r === 'host' || r === 'cohost' || !app.locals.workspaces || t.roomId !== socket.data.roomId) return;
+  app.locals.workspaces.audit(t.workspaceId, socket.data.userId, action, Object.assign({ resource: 'room', resourceId: t.roomId, ip: _clientIp(socket) }, extra || {}));
+}
 function _isRoomHostReq(req, roomId) {
   var userId = req.user && (req.user.userId || req.user.id);
   return ROOM_ID_RE.test(roomId) && !!userId && _whipHostOf(roomId) === userId;
@@ -5415,6 +5444,17 @@ io.on('connection', function(socket) {
       if (!(_tcRoom && _tcRoom.cohostIds && _tcRoom.cohostIds.has(guestId)) && app.locals.workspaces) {
         app.locals.workspaces.audit(teamCohost.workspaceId, guestId, 'live.cohost_joined', { resource: 'room', resourceId: roomId, ip: _clientIp(socket) });
       }
+    }
+    socket.data.teamMod = null;
+    if (role === 'viewer' && app.locals.workspaces) {
+      _teamModerator(socket, roomId).then(function(t) {
+        if (!t || socket.data.roomId !== roomId || socket.data.role !== 'viewer' || !socket.connected) return;
+        var first = !(socket.data.teamModSeen && socket.data.teamModSeen === roomId);
+        socket.data.teamMod = { roomId: roomId, workspaceId: t.workspaceId };
+        socket.data.teamModSeen = roomId;
+        socket.emit('team-moderator', { roomId: roomId });
+        if (first) app.locals.workspaces.audit(t.workspaceId, guestId, 'live.moderator_joined', { resource: 'room', resourceId: roomId, ip: _clientIp(socket) });
+      });
     }
 
     var room = getRoom(roomId);
@@ -6186,7 +6226,7 @@ io.on('connection', function(socket) {
 
   // ── pin-chat-message / unpin-chat-message ──────────────────────────────
   socket.on('pin-chat-message', function(data) {
-    if (socket.data.role !== 'host' && socket.data.role !== 'cohost' && socket.data.role !== 'owner' && socket.data.role !== 'admin') return;
+    if (!_canModChat(socket)) return;
     var roomId = socket.data.roomId;
     if (!roomId || !data || !data.message) return;
     var _pcNow = Date.now();
@@ -6204,7 +6244,7 @@ io.on('connection', function(socket) {
   });
 
   socket.on('unpin-chat-message', function() {
-    if (socket.data.role !== 'host' && socket.data.role !== 'cohost' && socket.data.role !== 'owner' && socket.data.role !== 'admin') return;
+    if (!_canModChat(socket)) return;
     var roomId = socket.data.roomId;
     if (!roomId) return;
     pinnedMessages.delete(roomId);
@@ -6213,8 +6253,7 @@ io.on('connection', function(socket) {
   });
 
   socket.on('chat-delete', function(data) {
-    var r = socket.data.role;
-    if (r !== 'host' && r !== 'cohost' && r !== 'owner' && r !== 'admin') return;
+    if (!_canModChat(socket)) return;
     var roomId = socket.data.roomId;
     if (!roomId || !data || !data.id) return;
     var _cdId = String(data.id);
@@ -6227,11 +6266,12 @@ io.on('connection', function(socket) {
     }
     io.to(roomId).emit('chat-deleted', { id: _cdId });
     overlayFeed.remove(roomId, _cdId);
+    _auditTeamMod(socket, 'chat.message_deleted');
   });
 
   // ── set-slow-mode ──────────────────────────────────────────────────────
   socket.on('set-slow-mode', function(data) {
-    if (socket.data.role !== 'host' && socket.data.role !== 'cohost' && socket.data.role !== 'owner' && socket.data.role !== 'admin') return;
+    if (!_canModChat(socket)) return;
     var roomId = socket.data.roomId;
     if (!roomId) return;
     var VALID = [0, 3, 5, 10, 30, 60];
@@ -8216,7 +8256,7 @@ io.on('connection', function(socket) {
 
   socket.on('qa-dismiss', function(data) {
     var roomId = socket.data.roomId;
-    if (!roomId || !data.id || (socket.data.role !== 'host' && socket.data.role !== 'cohost' && socket.data.role !== 'owner' && socket.data.role !== 'admin')) return;
+    if (!roomId || !data.id || !_canModChat(socket)) return;
     var _qdId = String(data.id);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(_qdId)) return;
     var queue = qaQueues.get(roomId);
@@ -10124,7 +10164,7 @@ io.on('connection', function(socket) {
     var done = typeof ack === 'function' ? ack : function() {};
     data = data || {};
     var sId = socket.data.roomId;
-    if (!sId || (socket.data.role !== 'host' && socket.data.role !== 'cohost')) return done({ error: 'forbidden' });
+    if (!sId || !_canModChat(socket)) return done({ error: 'forbidden' });
     var _banTarget = String(data.userId || data.targetUser || '');
     if (!_banTarget) return done({ error: 'Who should be banned?' });
     var _banUuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -10146,6 +10186,9 @@ io.on('connection', function(socket) {
     // Prevent banning the room's host
     var _banRoom = rooms.get(sId);
     if (_banRoom && _banRoom.hostUserId === bannedId) return done({ error: 'The host cannot be banned' });
+    if (bannedId === socket.data.userId) return done({ error: 'You cannot ban yourself' });
+    // A workspace moderator cannot ban the people running the show.
+    if (socket.data.role !== 'host' && socket.data.role !== 'cohost' && _banRoom && _banRoom.cohostIds && _banRoom.cohostIds.has(bannedId)) return done({ error: 'Co-hosts cannot be banned by a moderator' });
     // Persist ban so join-room's isUserBanned() gate blocks reconnects.
     var _banSaved = false;
     if (moderation && _banRoom && _banRoom.hostUserId) {
@@ -10170,6 +10213,7 @@ io.on('connection', function(socket) {
         });
       }
     }
+    _auditTeamMod(socket, 'chat.user_banned', { new: { username: _bannedUsername || null } });
     done({ ok: true, userId: bannedId, saved: _banSaved });
   });
 
@@ -10179,7 +10223,7 @@ io.on('connection', function(socket) {
   socket.on('unban-user', function(data, ack) {
     var done = typeof ack === 'function' ? ack : function() {};
     data = data || {};
-    if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return done({ error: 'forbidden' });
+    if (!_canModChat(socket)) return done({ error: 'forbidden' });
     var sId = socket.data.roomId;
     if (!sId) return done({ error: 'forbidden' });
     var _unbanUsername = String(data.username || '').slice(0, 100);
@@ -10202,6 +10246,7 @@ io.on('connection', function(socket) {
       } catch (e) { logger.error('[unban-user] ' + e.message); }
     }
     io.to(sId).emit('user-unbanned', { username: _unbanUsername, ts: Math.floor(Date.now() / 1000) });
+    if (_lifted) _auditTeamMod(socket, 'chat.user_unbanned', { new: { username: _unbanUsername } });
     done({ ok: true, lifted: _lifted });
   });
 
