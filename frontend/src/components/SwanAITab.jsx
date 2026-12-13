@@ -23,7 +23,7 @@ var ANIM = [
 ].join('\n');
 
 // ─── System prompt ─────────────────────────────────────────────────────────────
-var SYSTEM_PROMPT = 'You are SwanAI Director for SeeWhy LIVE v33. Calm, strategic, decisive. Washington Classic Domino Tournament context. 90% creator payout platform. RTMP: rtmp://2.24.194.112:1935/live. Be concise — 2-4 sentences unless building a rundown or plan.';
+var SYSTEM_PROMPT = 'You are SwanAI Director for SeeWhy LIVE v33. Calm, strategic, decisive. Washington Classic Domino Tournament context. 90% creator payout platform. RTMP: rtmp://ingest.seewhylive.online/live, stream key from the PUSH tab. Be concise — 2-4 sentences unless building a rundown or plan.';
 
 function _authHeaders(extra) {
   var tok = localStorage.getItem('sw_token') || '';

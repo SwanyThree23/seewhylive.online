@@ -161,8 +161,8 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
           {/* RTMP ingest info card */}
           <div style={{ background: 'rgba(255,26,60,.06)', border: '1px solid rgba(255,26,60,.15)', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#FF6B81', letterSpacing: 2, marginBottom: 4 }}>RTMP INGEST ENDPOINT</div>
-            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)', letterSpacing: 0.5 }}>rtmp://2.24.194.112:1935/live/&lt;stream-key&gt;</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 3 }}>OBS → Settings → Stream → Custom RTMP → paste above</div>
+            <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)', letterSpacing: 0.5 }}>rtmp://ingest.seewhylive.online/live</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 3 }}>OBS → Settings → Stream → Custom → paste above as Server. Stream key: copy it from the PUSH tab.</div>
           </div>
 
           {activeIn.length === 0 && staleIn.length === 0 && (

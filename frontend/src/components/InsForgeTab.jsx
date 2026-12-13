@@ -295,7 +295,7 @@ export default function InsForgeTab({ addToast, isLive }) {
 
           <div style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: 6 }}>RTMP INGEST</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', wordBreak: 'break-all' }}>rtmp://{VPS_IP}:1935/live</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', wordBreak: 'break-all' }}>rtmp://ingest.seewhylive.online/live</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 4 }}>seewhylive.online · Port 443 nginx TLS</div>
           </div>
         </div>
