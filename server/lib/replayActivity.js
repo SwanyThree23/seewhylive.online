@@ -71,7 +71,21 @@ function moments(rows, from) {
   });
 }
 
+// How many people came to the broadcasts in a replay's window: the biggest
+// broadcast's unique viewers and peak. Counts only; null when none match.
+function attendance(rows) {
+  var list = (rows || []).filter(function(r) { return r && (r.unique_viewers > 0 || r.peak_viewers > 0); });
+  if (!list.length) return null;
+  var wereThere = 0, peak = 0;
+  list.forEach(function(r) {
+    wereThere = Math.max(wereThere, r.unique_viewers || 0);
+    peak = Math.max(peak, r.peak_viewers || 0);
+  });
+  return { wereThere: Math.max(wereThere, peak), peak: peak };
+}
+
 module.exports = {
+  attendance: attendance,
   MAX_WINDOW_SECS: MAX_WINDOW_SECS, MAX_MOMENTS: MAX_MOMENTS,
   parseWindow: parseWindow, bucketize: bucketize, moments: moments
 };

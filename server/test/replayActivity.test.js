@@ -63,3 +63,12 @@ test('index.js moments route blocks private rooms and selects no user ids', func
   assert.match(route, /roomPrivateMap\.has\(roomId\)/);
   assert.match(route, /SELECT id, ts, label, marked_by FROM clip_markers/);
 });
+
+test('attendance: the biggest broadcast in the window, counts only', () => {
+  const ra = require('../lib/replayActivity');
+  assert.strictEqual(ra.attendance([]), null);
+  assert.strictEqual(ra.attendance([{ unique_viewers: 0, peak_viewers: 0 }]), null);
+  assert.deepStrictEqual(ra.attendance([{ unique_viewers: 269, peak_viewers: 80 }, { unique_viewers: 12, peak_viewers: 9 }]), { wereThere: 269, peak: 80 });
+  // never fewer "were there" than were watching at once
+  assert.deepStrictEqual(ra.attendance([{ unique_viewers: 3, peak_viewers: 5 }]), { wereThere: 5, peak: 5 });
+});
