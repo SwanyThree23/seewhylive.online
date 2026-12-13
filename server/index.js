@@ -2395,6 +2395,27 @@ app.get('/api/replay/moments', replayActivityRateLimit, function(req, res) {
   }
 });
 
+// GET /api/replay/attendance?roomId=&from=&to= — how many people were at the
+// broadcast a public replay came from ("N were there"). Counts only.
+app.get('/api/replay/attendance', replayActivityRateLimit, function(req, res) {
+  var roomId = String(req.query.roomId || '');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId)) return res.status(400).json({ error: 'invalid room' });
+  if (roomPrivateMap.has(roomId)) return res.status(404).json({ error: 'Not found' });
+  var win = replayActivity.parseWindow(req.query);
+  if (!win) return res.status(400).json({ error: 'from and to (unix seconds) required' });
+  try {
+    // A broadcast that overlaps the window, give or take an hour for upload lag.
+    var slack = 3600;
+    var rows = db.prepare('SELECT unique_viewers, peak_viewers FROM broadcasts WHERE room_id = ? AND started_at <= ? AND COALESCE(ended_at, started_at) >= ? ORDER BY started_at DESC LIMIT 10')
+      .all(roomId, (win.to + slack) * 1000, (win.from - slack) * 1000);
+    res.set('Cache-Control', 'public, max-age=120');
+    return res.json({ attendance: replayActivity.attendance(rows) });
+  } catch (e) {
+    logger.error('[replay/attendance] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/chat/my-recent — last N chat messages across the user's own rooms
 app.get('/api/chat/my-recent', requireAuth, function(req, res) {
   try {

@@ -4,6 +4,8 @@ import SignalBars from './SignalBars';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import PullToRefresh from './PullToRefresh.jsx';
 import LiveRoomCard from './LiveRoomCard.jsx';
+import JustEndedCard from './JustEndedCard.jsx';
+import { pickJustEnded, windowOf } from './justEnded.js';
 import AdSlot from './growth/AdSlot.jsx';
 import { api as growthApi } from './growth/api.js';
 import PromoBanner from './PromoBanner.jsx';
@@ -144,6 +146,22 @@ export default function DiscoverTab(props) {
 
   useEffect(function() {
     return function() { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, []);
+
+  // The newest public replay from the last few days, with how many were there.
+  var [justEnded, setJustEnded] = React.useState(null);
+  useEffect(function() {
+    var cancelled = false;
+    fetch('/api/vod/public?limit=10').then(function(r) { return r.ok ? r.json() : null; }).then(function(d) {
+      var vod = pickJustEnded(d && d.vods);
+      if (!vod || cancelled) return;
+      var w = windowOf(vod);
+      setJustEnded({ vod: vod, attendance: null });
+      return fetch('/api/replay/attendance?roomId=' + encodeURIComponent(vod.stream_id) + '&from=' + w.from + '&to=' + w.to)
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(a) { if (!cancelled && a && a.attendance) setJustEnded({ vod: vod, attendance: a.attendance }); });
+    }).catch(function() {});
+    return function() { cancelled = true; };
   }, []);
 
   useEffect(function() {
@@ -1360,11 +1378,16 @@ export default function DiscoverTab(props) {
   };
 
   var renderLiveRoomCards = function() {
-    if (!cardRooms.length) return null;
+    // A replay of a room that is live again right now would be confusing.
+    var replay = justEnded && !cardRooms.some(function(r) { return r.roomId === justEnded.vod.stream_id; })
+      ? React.createElement(JustEndedCard, { key: 'just-ended', vod: justEnded.vod, attendance: justEnded.attendance, addToast: addToast })
+      : null;
+    if (!cardRooms.length) return replay;
     return React.createElement('div', { style: { marginBottom: 6 } },
       cardRooms.map(function(room, i) {
         return React.createElement(LiveRoomCard, { key: room.roomId, room: room, index: i, onEnter: enterCard });
       }),
+      replay,
       React.createElement('div', { style: { margin: '8px 0' } }, React.createElement(AdSlot, { placement: 'discover' }))
     );
   };
