@@ -120,6 +120,7 @@ function testPattern(url, seconds) {
 
 (async function main() {
   section('Environment (server/.env)');
+  add(pf.checkNode(process.version));
   pf.checkEnv(process.env).forEach(add);
 
   section('FFmpeg');

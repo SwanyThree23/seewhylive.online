@@ -1733,6 +1733,7 @@ app.get('/api/health', function(req, res) {
     status: (dbOk && pgUp ? 'ok' : 'degraded'),
     shuttingDown: _isShuttingDown,
     commit: _RUNNING_COMMIT || null,
+    node: process.version,
     uptime: process.uptime(),
     uptimeSec: uptimeSec,
     rooms: rooms.size,
@@ -10634,6 +10635,12 @@ app.post('/api/webhooks/deploy', function(req, res) {
 
 // ─── Server startup ────────────────────────────────────────────────────────
 var PORT = parseInt(process.env.PORT || '3001', 10);
+
+// Too old a Node runs, but mediasoup and Supabase are unsupported on it.
+(function() {
+  var _nodeCheck = require('./lib/preflight').checkNode(process.version);
+  if (_nodeCheck.status !== 'pass') logger.error('[startup] Node.js ' + _nodeCheck.detail + '. ' + _nodeCheck.fix);
+})();
 
 // Validate required environment variables before binding the port.
 var REQUIRED_ENVS = ['JWT_SECRET', 'SUPABASE_URL', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'VAULT_SECRET'];
