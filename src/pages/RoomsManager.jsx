@@ -27,7 +27,8 @@ var MONO = { fontFamily: 'Space Mono, monospace' };
 var OCT = 'polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)';
 
 var VDO_ROOM = 'sw_thrrj4';
-var MEDIAMTX_API = 'https://seewhylive.online:9997';
+// MediaMTX's API only listens on the server; the server relays a safe summary.
+var INGEST_STATUS_URL = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || '') + '/api/admin/ingest/paths';
 
 var DESTINATIONS = [
   { key: 'youtube',  label: 'YouTube',  color: '#ff0000', icon: '▶' },
@@ -123,9 +124,10 @@ export default function RoomsManager() {
   useEffect(function() {
     async function fetchMtx() {
       try {
-        var res = await fetch(`${MEDIAMTX_API}/v3/paths/list`, { signal: AbortSignal.timeout(5000) });
-        if (res.ok) { var d = await res.json(); setMtxStatus(d); }
-      } catch { /* MediaMTX may not be reachable from browser — normal */ }
+        var tok = localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
+        var res = await fetch(INGEST_STATUS_URL, { headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(5000) });
+        if (res.ok) { var d = await res.json(); setMtxStatus(d); } else { setMtxStatus(null); }
+      } catch { setMtxStatus(null); }
     }
     fetchMtx();
     var id = setInterval(fetchMtx, 15000);
@@ -378,7 +380,7 @@ export default function RoomsManager() {
                     <div style={{ width: 8, height: 8, borderRadius: '50%', background: TEXTM }} />
                     <span style={{ ...MONO, fontSize: 11, color: TEXTM }}>MediaMTX API not reachable from browser (expected — server-side only)</span>
                   </div>
-                  <div style={{ ...MONO, fontSize: 10, color: TEXTM }}>API endpoint: {MEDIAMTX_API}/v3/paths/list</div>
+                  <div style={{ ...MONO, fontSize: 10, color: TEXTM }}>Source: server ingest status (admins only)</div>
                 </div>
               )}
             </div>

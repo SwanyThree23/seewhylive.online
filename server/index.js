@@ -3498,6 +3498,17 @@ var VPS_ACTION_MAP = {
   dbbackup:    { cmd: 'cp',        args: [process.env.DB_PATH || '/opt/seewhy/data/seewhy.db', (process.env.DB_PATH || '/opt/seewhy/data/seewhy.db') + '.bak'] },
   sslcheck:    { cmd: 'certbot',   args: ['certificates'] },
 };
+// GET /api/admin/ingest/paths — what MediaMTX is serving (admin only). Its
+// API listens on loopback only, so the Rooms Manager asks here.
+app.get('/api/admin/ingest/paths', requireAuth, function(req, res) {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  res.set('Cache-Control', 'no-store');
+  require('./lib/mtxPaths').listPaths().then(function(r) {
+    if (!r.ok) return res.status(502).json({ error: 'ingest_unreachable', reason: r.reason });
+    return res.json({ paths: r.paths, ready: r.paths.filter(function(p) { return p.ready; }).length });
+  });
+});
+
 app.post('/api/admin/vps-action', requireAuth, function(req, res) {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   var actionId = String(req.body && req.body.actionId || '');
