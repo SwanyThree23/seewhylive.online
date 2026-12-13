@@ -410,6 +410,17 @@ export default function LiveRoomPage({
   setChat, initialStreamTitle, viewMode,
 }) {
   var chat = initialChat || [];
+  // A workspace moderator watching as a viewer can moderate chat here; the
+  // server says so with 'team-moderator' after it checks their role.
+  var [teamMod, setTeamMod] = useState(false);
+  useEffect(function() {
+    if (!socket) return;
+    setTeamMod(false);
+    function onTeamMod(d) { if (!d || !roomId || d.roomId === roomId) { setTeamMod(true); if (addToast) addToast('You can moderate chat here as a team moderator', 'info'); } }
+    socket.on('team-moderator', onTeamMod);
+    return function() { socket.off('team-moderator', onTeamMod); };
+  }, [socket, role, roomId]);
+  var canModChat = role === 'host' || role === 'cohost' || teamMod;
   // Multi-device (Phase 2): ?view=stage renders this page as a TV board.
   var isStageDisplay = viewMode === 'stage';
   var roomSync = useRoomState(socket);
@@ -6089,7 +6100,7 @@ export default function LiveRoomPage({
               })()}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              {(role === 'host' || role === 'cohost') && (
+              {canModChat && (
                 <button onClick={function() {
                   var steps = [0, 3, 5, 10, 30, 60];
                   var next = steps[(steps.indexOf(slowModeSec) + 1) % steps.length];
@@ -6336,7 +6347,7 @@ export default function LiveRoomPage({
                       <button data-testid="chat-report" onClick={function() { setReportTarget({ messageId: m.id, name: m.username, excerpt: m.message }); }}
                         title="Report" style={{ background: 'none', border: 'none', color: MUTED, fontSize: 10, cursor: 'pointer', padding: '0 2px', lineHeight: 1, opacity: .6 }}>⚑</button>
                     )}
-                    {(role === 'host' || role === 'cohost') && (
+                    {canModChat && (
                       <span style={{ marginLeft: 'auto', display: 'flex', gap: 2 }}>
                         <button onClick={function() {
                           if (socket) socket.emit('pin-chat-message', { id: m.id || '', username: m.username || 'Guest', message: m.message || '', ts: m.ts || 0 });
@@ -6355,6 +6366,14 @@ export default function LiveRoomPage({
                           <button onClick={function() {
                             if (socket) socket.emit('chat-delete', { id: m.id });
                           }} title="Delete message" style={{ background: 'none', border: 'none', color: 'color-mix(in srgb,' + RED + ' 60%,transparent)', fontSize: 11, cursor: 'pointer', padding: '0 2px', lineHeight: 1, opacity: .7 }}>🗑</button>
+                        )}
+                        {teamMod && role !== 'host' && role !== 'cohost' && m.username && m.username !== username && !m.isSystem && !m.isBot && m.role !== 'external' && m.role !== 'host' && m.role !== 'cohost' && (
+                          <button onClick={function() {
+                            if (!socket || !window.confirm('Ban ' + m.username + ' from this creator\u2019s rooms?')) return;
+                            socket.emit('ban-user', { roomId: roomId, targetUser: m.username }, function(r) {
+                              if (addToastRef.current) addToastRef.current(r && r.ok ? m.username + ' was banned' : ((r && r.error) || 'Could not ban'), r && r.ok ? 'success' : 'error');
+                            });
+                          }} title={'Ban ' + m.username} aria-label={'Ban ' + m.username} style={{ background: 'none', border: 'none', color: 'color-mix(in srgb,' + RED + ' 60%,transparent)', fontSize: 11, cursor: 'pointer', padding: '0 2px', lineHeight: 1, opacity: .7 }}>⛔</button>
                         )}
                       </span>
                     )}
@@ -7888,7 +7907,7 @@ export default function LiveRoomPage({
                         {(answeringQ && answeringQ.id === item.id) ? '🎤' : 'ANS'}
                       </button>
                     )}
-                    {(role === 'host' || role === 'cohost') && (
+                    {canModChat && (
                       <button onClick={function() { if (socket) socket.emit('qa-dismiss', { roomId: roomId, id: item.id }); setQaQueue(function(q) { return q.filter(function(x) { return x.id !== item.id; }); }); }}
                         style={{ background: 'none', border: 'none', color: MUTED, fontSize: 10, cursor: 'pointer', padding: '2px 4px' }}>✕</button>
                     )}

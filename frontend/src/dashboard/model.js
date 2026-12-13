@@ -191,6 +191,10 @@ export function activityText(e) {
     case 'invite.revoked': return who + ' revoked an invite' + (o.email ? ' for ' + o.email : '');
     case 'ownership.transferred': return who + ' handed over ownership';
     case 'live.cohost_joined': return who + ' joined the live room as co-host';
+    case 'live.moderator_joined': return who + ' joined the live room as moderator';
+    case 'chat.message_deleted': return who + ' deleted a chat message';
+    case 'chat.user_banned': return who + ' banned ' + (n.username || 'someone') + ' from chat';
+    case 'chat.user_unbanned': return who + ' lifted the ban on ' + (n.username || 'someone');
     case 'destination.stopped': return who + ' stopped streaming to ' + (o.label || 'a destination');
     case 'destination.retried': return who + ' restarted ' + (n.label || 'a destination');
     default: return who + ' · ' + String((e && e.action) || '').replace(/[._]/g, ' ');

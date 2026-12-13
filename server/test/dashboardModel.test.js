@@ -118,7 +118,7 @@ test('activity text and durations', async () => {
   // every action the server records has a sentence
   const fs = require('fs');
   const src = ['../lib/workspaces.js', '../routes/workspaces.js', '../index.js'].map((f) => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
-  const actions = new Set(src.split('\n').filter((l) => /\baudit\(/.test(l)).flatMap((l) => [...l.matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1])));
+  const actions = new Set(src.split('\n').filter((l) => /\b(audit|_auditTeamMod)\(/.test(l)).flatMap((l) => [...l.matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1])));
   assert.ok(actions.size >= 14, 'found ' + actions.size);
   for (const a of actions) assert.ok(!activityText({ action: a }).includes(' · '), a + ' has a sentence');
   assert.strictEqual(fmtDuration(65), '1:05');
