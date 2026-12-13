@@ -17,6 +17,7 @@ export var ROLE_BLURB = {
 /* Sections in the left rail. `needs` is the permission that shows it. */
 export var SECTIONS = [
   { id: 'overview', label: 'Overview', icon: '◎', needs: 'overview.view' },
+  { id: 'live', label: 'Live Control', icon: '●', needs: 'live.view' },
   { id: 'team', label: 'Team', icon: '👥', needs: 'team.view' },
   { id: 'settings', label: 'Settings', icon: '⚙', needs: 'workspace.view' },
 ];
@@ -124,3 +125,74 @@ export function liveLabel(live) {
 }
 
 export var LAST_KEY = 'seewhy.dash.last';
+
+/* ── Live Control cards on a 12-column grid. `span` is columns on desktop;
+   phones stack them. Which are hidden is saved per workspace in this browser. */
+export var CARDS = [
+  { id: 'status', title: 'On air', span: 8 },
+  { id: 'actions', title: 'Quick actions', span: 4 },
+  { id: 'viewers', title: 'Viewers', span: 8 },
+  { id: 'destinations', title: 'Destinations', span: 4 },
+  { id: 'activity', title: 'Team activity', span: 12 },
+];
+
+export function layoutKey(slug) { return 'seewhy.dash.layout.' + slug; }
+
+export function readLayout(raw) {
+  try {
+    var v = JSON.parse(raw || '{}');
+    var known = CARDS.map(function (c) { return c.id; });
+    var hidden = Array.isArray(v.hidden) ? v.hidden.filter(function (id) { return known.indexOf(id) !== -1; }) : [];
+    return { hidden: hidden };
+  } catch (e) { return { hidden: [] }; }
+}
+
+export function toggleCard(layout, id) {
+  var hidden = (layout.hidden || []).slice();
+  var i = hidden.indexOf(id);
+  if (i === -1) hidden.push(id); else hidden.splice(i, 1);
+  return { hidden: hidden };
+}
+
+export function visibleCards(layout) {
+  var hidden = (layout && layout.hidden) || [];
+  return CARDS.filter(function (c) { return hidden.indexOf(c.id) === -1; });
+}
+
+export function fmtDuration(sec) {
+  var s = Math.max(0, Math.floor(sec || 0));
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  var mm = (h && m < 10 ? '0' : '') + m, ss = (r < 10 ? '0' : '') + r;
+  return (h ? h + ':' : '') + mm + ':' + ss;
+}
+
+export var DEST_STATE = {
+  starting: { label: 'Connecting', tone: 'wait' },
+  live: { label: 'Sending', tone: 'good' },
+  reconnecting: { label: 'Reconnecting', tone: 'warn' },
+  stopped: { label: 'Stopped', tone: 'off' },
+};
+
+/* One line per activity entry, e.g. "Sam changed Alex from Viewer to Editor". */
+export function activityText(e) {
+  var who = (e && (e.display_name || e.username)) || 'Someone';
+  var o = (e && e.old_value) || {}, n = (e && e.new_value) || {};
+  var role = function (r) { return ROLE_LABEL[r] || r || ''; };
+  switch (e && e.action) {
+    case 'workspace.created': return who + ' created the workspace';
+    case 'workspace.settings_updated': return who + ' updated ' + Object.keys(n).map(function (k) { return k === 'brand_colors' ? 'the brand color' : k === 'avatar_url' ? 'the picture' : 'the ' + k; }).join(', ');
+    case 'workspace.deleted': return who + ' deleted the workspace';
+    case 'member.joined': return who + ' joined as ' + role(n.role);
+    case 'member.left': return who + ' left the team';
+    case 'member.removed': return who + ' removed a ' + role(o.role).toLowerCase() + ' from the team';
+    case 'member.role_changed': return who + ' changed a member from ' + role(o.role) + ' to ' + role(n.role);
+    case 'invite.created': return who + ' invited ' + (n.email || 'someone') + ' as ' + role(n.role);
+    case 'invite.resent': return who + ' sent a new invite link';
+    case 'invite.revoked': return who + ' revoked an invite' + (o.email ? ' for ' + o.email : '');
+    case 'ownership.transferred': return who + ' handed over ownership';
+    case 'live.cohost_joined': return who + ' joined the live room as co-host';
+    case 'destination.stopped': return who + ' stopped streaming to ' + (o.label || 'a destination');
+    case 'destination.retried': return who + ' restarted ' + (n.label || 'a destination');
+    default: return who + ' · ' + String((e && e.action) || '').replace(/[._]/g, ' ');
+  }
+}

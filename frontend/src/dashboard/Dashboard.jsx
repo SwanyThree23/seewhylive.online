@@ -6,6 +6,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { api, ui, copy } from '../components/growth/api.js';
 import { useTheme, setTheme } from '../design/appearance.js';
 import Login from '../components/Login.jsx';
+import LiveControl, { ActivityFeed } from './LiveControl.jsx';
 import {
   parsePath, pathFor, navFor, can, assignableRoles, canRemove, invitableRoles, inviteTokenFrom,
   errorText, liveLabel, ROLE_LABEL, ROLE_BLURB, LAST_KEY,
@@ -257,6 +258,7 @@ function Workspace(props) {
           </header>
           <main style={{ padding: 20, maxWidth: 1080, width: '100%', boxSizing: 'border-box' }}>
             {section === 'overview' && <Overview overview={overview} me={me} slug={slug} />}
+            {section === 'live' && <LiveControl me={me} slug={slug} say={say} />}
             {section === 'team' && <Team me={me} slug={slug} say={say} />}
             {section === 'settings' && <Settings me={me} slug={slug} say={say} reload={load} />}
           </main>
@@ -300,6 +302,10 @@ function Overview(props) {
             })}</tbody>
           </table>
         )}
+      </div>
+      <div style={ui.card}>
+        <h2 style={ui.h2}>Team activity</h2>
+        <ActivityFeed slug={props.slug} limit={15} />
       </div>
     </div>
   );

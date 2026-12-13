@@ -374,3 +374,50 @@ test('overview and broadcasts: members only, earnings for editors and up', async
     assert.deepStrictEqual((await call(U.viewer, 'GET', '/api/w/studio/broadcasts?limit=5')).body, { broadcasts: [{ id: ws.id, limit: '5' }] });
   });
 });
+
+test('live control: members see destinations, editors stop and retry, only in their own rooms', async () => {
+  const store = memStore();
+  Object.entries(U).forEach(([k, id]) => store.users.set(id, { id, username: 'user_' + k, display_name: 'User ' + k, email: k + '@example.com' }));
+  const svc = W.create({ store });
+  const ROOM = '6990f5f2-4823-453e-a1fc-dc9d00000001';
+  const OTHER = '6990f5f2-4823-453e-a1fc-dc9d00000002';
+  let wsId = null;
+  const relays = {
+    rooms: { [ROOM]: [{ id: 'd1', label: 'YouTube', platform: 'youtube', state: 'live' }, { id: 'd2', label: 'Twitch', platform: 'twitch', state: 'stopped' }], [OTHER]: [{ id: 'x1', label: 'Theirs', state: 'live' }] },
+    list(room) { return (this.rooms[room] || []).map((r) => Object.assign({}, r)); },
+    remove(room, id) { const l = this.rooms[room] || []; const i = l.findIndex((r) => r.id === id); if (i < 0) return false; l.splice(i, 1); return true; },
+    retry(room, id) { const r = (this.rooms[room] || []).find((x) => x.id === id); if (!r || r.state !== 'stopped') return null; r.state = 'starting'; return Object.assign({}, r); },
+  };
+  const data = {
+    remember() {}, overview: () => ({}), broadcasts: () => [],
+    live: (id) => (id === wsId ? [{ roomId: ROOM, title: 'Show', watchingNow: 4, samples: [] }] : []),
+    roomWorkspace: (room) => (room === ROOM ? wsId : room === OTHER ? 'someone-else' : null),
+  };
+  const app = express(); app.use(express.json());
+  app.use((req, _res, next) => { req.tenantId = T; next(); });
+  const r = require('../routes/workspaces').create({ service: svc, rateLimit: false, getData: () => data, getRelays: () => relays });
+  app.use('/api/workspaces', r.list); app.use('/api/w', r.one);
+  await listen(app, async (call) => {
+    wsId = (await team(call, store)).id;
+    const v = await call(U.viewer, 'GET', '/api/w/studio/live');
+    assert.strictEqual(v.status, 200);
+    assert.strictEqual(v.body.canControl, false);
+    assert.deepStrictEqual(v.body.rooms[0].destinations.map((d) => d.id), ['d1', 'd2']);
+    assert.ok(!JSON.stringify(v.body).match(/key/i), 'no keys');
+    assert.strictEqual((await call(U.editor, 'GET', '/api/w/studio/live')).body.canControl, true);
+    const base = '/api/w/studio/live/' + ROOM + '/destinations/';
+    assert.strictEqual((await call(U.mod, 'DELETE', base + 'd1')).status, 403, 'moderators cannot stop destinations');
+    assert.strictEqual((await call(U.editor, 'DELETE', '/api/w/studio/live/' + OTHER + '/destinations/x1')).status, 404, 'another workspace’s room');
+    assert.strictEqual(relays.rooms[OTHER].length, 1);
+    assert.strictEqual((await call(U.editor, 'DELETE', '/api/w/studio/live/not-a-room/destinations/d1')).status, 404);
+    assert.strictEqual((await call(U.editor, 'DELETE', base + 'nope')).status, 404);
+    assert.strictEqual((await call(U.editor, 'POST', base + 'd2/retry')).status, 200);
+    assert.strictEqual((await call(U.editor, 'POST', base + 'd2/retry')).body.error, 'destination_running');
+    assert.strictEqual((await call(U.editor, 'DELETE', base + 'd1')).status, 204);
+    assert.deepStrictEqual(relays.rooms[ROOM].map((d) => d.id), ['d2']);
+    await new Promise((res) => setImmediate(res));
+    const acts = store.audit.map((a) => a.action);
+    assert.ok(acts.includes('destination.stopped') && acts.includes('destination.retried'));
+    assert.strictEqual(store.audit.find((a) => a.action === 'destination.stopped').user_id, U.editor);
+  });
+});

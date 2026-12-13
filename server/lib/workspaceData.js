@@ -185,7 +185,25 @@ function create(opts) {
       ' FROM broadcasts WHERE ' + where + ' ORDER BY started_at DESC LIMIT ?').all(params);
   }
 
-  return { sync: sync, warm: warm, remember: remember, start: start, stop: stop, overview: overview, broadcasts: broadcasts, _pendingUsers: pendingUsers };
+  // The workspace a room belongs to, or null.
+  var roomWs = db.prepare('SELECT workspace_id FROM rooms WHERE room_id = ?');
+  function roomWorkspace(roomId) {
+    var r = roomWs.get(String(roomId || ''));
+    return r ? r.workspace_id : null;
+  }
+
+  // Live Control: what's live now, with the per-minute viewer counts.
+  var samplesOf = null;   // prepared on first use: broadcast_samples may not exist yet
+  function live(workspaceId) {
+    var hasSamples = hasTable(db, 'broadcast_samples');
+    if (hasSamples && !samplesOf) samplesOf = db.prepare('SELECT minute, viewers FROM broadcast_samples WHERE broadcast_id = ? ORDER BY minute DESC LIMIT 120');
+    return liveIn(workspaceId).map(function (l) {
+      var samples = hasSamples ? samplesOf.all(l.broadcastId).reverse().map(function (x) { return { minute: x.minute, viewers: x.viewers || 0 }; }) : [];
+      return Object.assign({}, l, { durationSec: Math.max(0, Math.round((now() - l.startedAt) / 1000)), samples: samples });
+    });
+  }
+
+  return { sync: sync, warm: warm, remember: remember, start: start, stop: stop, overview: overview, broadcasts: broadcasts, live: live, roomWorkspace: roomWorkspace, _pendingUsers: pendingUsers };
 }
 
 module.exports = { create: create, migrate: migrate };

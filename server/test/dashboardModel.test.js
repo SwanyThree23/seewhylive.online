@@ -30,7 +30,7 @@ test('nav shows only sections the role can open', async () => {
   const { navFor, SECTIONS } = await load();
   for (const role of W.ROLES) {
     const ids = navFor(W.permissionsFor(role)).map((s) => s.id);
-    assert.deepStrictEqual(ids, ['overview', 'team', 'settings'], role);
+    assert.deepStrictEqual(ids, ['overview', 'live', 'team', 'settings'], role);
   }
   assert.deepStrictEqual(navFor([]), []);
   SECTIONS.forEach((s) => assert.ok(W.ACTIONS.includes(s.needs), s.id + ' needs a real server action'));
@@ -92,4 +92,36 @@ test('every server error code has friendly text', async () => {
     if (['user_not_found', 'invalid_token', 'nothing_to_change', 'already_owner', 'owner_changed', 'not_a_member'].includes(c)) continue;
     assert.notStrictEqual(errorText({ message: c }), 'Something went wrong. Try again.', c);
   }
+});
+
+test('live control layout: saved per workspace, unknown cards ignored, bad data safe', async () => {
+  const { readLayout, toggleCard, visibleCards, layoutKey, CARDS } = await load();
+  assert.strictEqual(layoutKey('my-show'), 'seewhy.dash.layout.my-show');
+  assert.deepStrictEqual(readLayout(null), { hidden: [] });
+  assert.deepStrictEqual(readLayout('not json'), { hidden: [] });
+  assert.deepStrictEqual(readLayout('{"hidden":["viewers","bogus"]}'), { hidden: ['viewers'] });
+  let l = toggleCard({ hidden: [] }, 'viewers');
+  assert.deepStrictEqual(visibleCards(l).map((c) => c.id), ['status', 'actions', 'destinations', 'activity']);
+  l = toggleCard(l, 'viewers');
+  assert.strictEqual(visibleCards(l).length, CARDS.length);
+  const row = CARDS.slice(0, 4).reduce((n, c) => n + c.span, 0);
+  assert.strictEqual(row, 24, 'the first four cards fill two rows of 12');
+});
+
+test('activity text and durations', async () => {
+  const { activityText, fmtDuration } = await load();
+  assert.strictEqual(activityText({ action: 'member.role_changed', display_name: 'Sam', old_value: { role: 'viewer' }, new_value: { role: 'editor' } }), 'Sam changed a member from Viewer to Editor');
+  assert.strictEqual(activityText({ action: 'invite.created', username: 'sam', new_value: { role: 'moderator' } }), 'sam invited someone as Moderator', 'email hidden for non-admins');
+  assert.strictEqual(activityText({ action: 'destination.stopped', display_name: 'Ed', old_value: { label: 'YouTube' } }), 'Ed stopped streaming to YouTube');
+  assert.strictEqual(activityText({ action: 'workspace.settings_updated', display_name: 'A', new_value: { name: 'x', brand_colors: {} } }), 'A updated the name, the brand color');
+  assert.strictEqual(activityText({ action: 'odd.thing' }), 'Someone · odd thing');
+  // every action the server records has a sentence
+  const fs = require('fs');
+  const src = ['../lib/workspaces.js', '../routes/workspaces.js', '../index.js'].map((f) => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
+  const actions = new Set(src.split('\n').filter((l) => /\baudit\(/.test(l)).flatMap((l) => [...l.matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1])));
+  assert.ok(actions.size >= 14, 'found ' + actions.size);
+  for (const a of actions) assert.ok(!activityText({ action: a }).includes(' · '), a + ' has a sentence');
+  assert.strictEqual(fmtDuration(65), '1:05');
+  assert.strictEqual(fmtDuration(3605), '1:00:05');
+  assert.strictEqual(fmtDuration(-3), '0:00');
 });
