@@ -74,7 +74,7 @@ function create(opts) {
   var need = ws.requirePermission;
 
   one.get('/:workspaceSlug/me', need('workspace.view'), function (req, res) {
-    res.json({ workspace: summary(req.workspace, req.wsRole), role: req.wsRole, permissions: workspaces.permissionsFor(req.wsRole) });
+    res.json({ workspace: summary(req.workspace, req.wsRole), user_id: String(req.user.id), role: req.wsRole, permissions: workspaces.permissionsFor(req.wsRole) });
   });
 
   one.patch('/:workspaceSlug', need('settings.manage'), run(async function (req, res) {

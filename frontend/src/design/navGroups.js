@@ -63,6 +63,7 @@ export var NAV_GROUPS = [
   ] },
   { id: 'account', icon: '👤', label: 'Account', blurb: 'Profile, safety and settings', tabs: [
     { id: 'profile', icon: '👤', label: 'Profile' },
+    { id: 'team-dash', icon: '👥', label: 'Team dashboard' },
     { id: 'settings', icon: '⚙', label: 'Settings' },
     { id: 'billing', icon: '💳', label: 'Plans & billing' },
     { id: 'keys', icon: '🔑', label: 'Stream keys' },
