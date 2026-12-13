@@ -13,6 +13,37 @@ var ShareSheet = function (props) {
   var onClose = props.onClose;
   var [done, setDone] = useState('');
   var qrWrap = useRef(null);
+  // "Send to" people I already talk with in DMs (server: /api/share/*).
+  var [people, setPeople] = useState(null);
+  var [picked, setPicked] = useState([]);
+  var [sending, setSending] = useState(false);
+  var [sendMsg, setSendMsg] = useState('');
+  var token = (function () { try { return localStorage.getItem('sw_token') || ''; } catch (e) { return ''; } })();
+  useEffect(function () {
+    if (!token || !props.roomId) return;
+    var gone = false;
+    fetch('/api/share/people', { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (!gone && d && Array.isArray(d.people)) setPeople(d.people); })
+      .catch(function () {});
+    return function () { gone = true; };
+  }, [token, props.roomId]);
+  function togglePick(id) {
+    setSendMsg('');
+    setPicked(function (p) { return p.indexOf(id) >= 0 ? p.filter(function (x) { return x !== id; }) : p.length >= 10 ? p : p.concat([id]); });
+  }
+  function sendToPicked() {
+    if (!picked.length || sending) return;
+    setSending(true); setSendMsg('');
+    fetch('/api/share/room', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ roomId: props.roomId, to: picked, title: title }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { setSendMsg((x.j && x.j.error) || 'Could not send'); return; }
+        setSendMsg(x.j.sent ? 'Sent to ' + x.j.sent + (x.j.sent === 1 ? ' person' : ' people') : 'Nobody could be sent this');
+        if (x.j.sent) setPicked([]);
+      }, function () { setSendMsg('Could not send. Check your connection.'); })
+      .then(function () { setSending(false); });
+  }
 
   // Push to history on mount — Android back button dismisses the sheet
   var pushedRef = useRef(false);
@@ -81,6 +112,35 @@ var ShareSheet = function (props) {
         style={{ backgroundColor: 'var(--bg)', color: 'var(--text)', borderTopLeftRadius: 16, borderTopRightRadius: 16, width: '100%', maxWidth: 480, padding: '18px 20px calc(18px + env(safe-area-inset-bottom, 16px))', fontFamily: COND }}>
         <div style={{ fontFamily: '"Bebas Neue", sans-serif', fontSize: 22, letterSpacing: 1, textAlign: 'center' }}>Share this room</div>
         {title && <div style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>}
+
+        {people && people.length > 0 && (
+          <div data-testid="share-people" style={{ margin: '14px 0 4px' }}>
+            <div style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: '0.12em', marginBottom: 8 }}>SEND TO</div>
+            <div role="group" aria-label="People you message" style={{ display: 'flex', gap: 12, overflowX: 'auto', padding: '4px 4px 4px', scrollbarWidth: 'none' }}>
+              {people.map(function (p) {
+                var on = picked.indexOf(p.id) >= 0;
+                var initial = (p.name || '?').trim().charAt(0).toUpperCase();
+                return (
+                  <button key={p.id} type="button" aria-pressed={on} onClick={function () { togglePick(p.id); }}
+                    style={{ flex: '0 0 auto', width: 72, background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text)', fontFamily: COND }}>
+                    <span style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 56, height: 56, margin: '0 auto', borderRadius: 56, fontSize: p.avatar ? 26 : 22, fontWeight: 700,
+                      background: 'rgba(var(--gold-rgb),.14)', boxShadow: on ? '0 0 0 3px var(--gold)' : '0 0 0 1px rgba(var(--ink-rgb),.14)' }}>
+                      {p.avatar || initial}
+                      {on && <span aria-hidden="true" style={{ position: 'absolute', right: -2, bottom: -2, width: 20, height: 20, borderRadius: 20, background: 'var(--gold)', color: 'var(--on-gold)', fontSize: 12, lineHeight: '20px', textAlign: 'center' }}>✓</span>}
+                    </span>
+                    <span style={{ display: 'block', marginTop: 6, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <button type="button" data-testid="share-send" onClick={sendToPicked} disabled={!picked.length || sending}
+              style={{ width: '100%', minHeight: 44, marginTop: 8, borderRadius: 22, border: 'none', fontFamily: COND, fontSize: 15, fontWeight: 700, cursor: picked.length ? 'pointer' : 'default',
+                background: picked.length ? 'var(--gold)' : 'rgba(var(--ink-rgb),.08)', color: picked.length ? 'var(--on-gold)' : 'var(--muted)' }}>
+              {sending ? 'Sending…' : picked.length ? 'Send to ' + picked.length + (picked.length === 1 ? ' person' : ' people') : 'Pick people to send it to'}
+            </button>
+            {sendMsg && <div role="status" style={{ fontSize: 13, color: 'var(--muted)', textAlign: 'center', marginTop: 6 }}>{sendMsg}</div>}
+          </div>
+        )}
 
         <div style={{ display: 'flex', gap: 14, alignItems: 'center', margin: '14px 0' }}>
           <div ref={qrWrap} data-testid="viewer-share-qr" style={{ background: '#fff', padding: 8, borderRadius: 10, lineHeight: 0, flexShrink: 0 }}>
