@@ -36,10 +36,12 @@ test('tap behaviour: intent, phone share sheet, or copy (+ open site)', async fu
   var phone = { canNativeShare: true, isPhone: true };
   var desk = { canNativeShare: false, isPhone: false };
   assert.strictEqual(m.targetAction(t[0], phone), 'open');
-  assert.strictEqual(m.targetAction(t[1], phone), 'native');
-  assert.strictEqual(m.targetAction(t[1], desk), 'copy-open');
-  assert.strictEqual(m.targetAction(t[1], { canNativeShare: true, isPhone: false }), 'copy-open');
-  assert.strictEqual(m.targetAction(t[3], phone), 'copy');
+  assert.strictEqual(m.targetAction(t[1], phone), 'open', 'WhatsApp is a wa.me link');
+  assert.strictEqual(t[1].href, 'https://wa.me/?text=' + encodeURIComponent(m.viewerShareMessage(U, '', '')));
+  assert.strictEqual(m.targetAction(t[2], phone), 'native');
+  assert.strictEqual(m.targetAction(t[2], desk), 'copy-open');
+  assert.strictEqual(m.targetAction(t[2], { canNativeShare: true, isPhone: false }), 'copy-open');
+  assert.strictEqual(m.targetAction(t[4], phone), 'copy');
   assert.strictEqual(m.isPhoneUA('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)'), true);
   assert.strictEqual(m.isPhoneUA('Mozilla/5.0 (Windows NT 10.0)'), false);
   assert.strictEqual(m.roomQrFileName('a1b2-c3/../x'), 'seewhy-room-a1b2-c3x-qr.png');

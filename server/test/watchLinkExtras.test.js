@@ -61,10 +61,11 @@ test('share targets, sparkline path, initials, preview URL', async function() {
   var w = await esm('src/lib/watchLink.js');
   var link = 'https://seewhylive.online/embed/' + ROOM + '?t=a.b';
   var t = w.shareTargets(link, 'Friday jam');
-  assert.deepStrictEqual(t.map(function(x) { return x.id; }), ['x', 'instagram', 'tiktok', 'dm']);
+  assert.deepStrictEqual(t.map(function(x) { return x.id; }), ['x', 'whatsapp', 'instagram', 'tiktok', 'dm']);
   assert.strictEqual(t[0].href, 'https://x.com/intent/post?text=' + encodeURIComponent('I’m live on SeeWhy LIVE: Friday jam') + '&url=' + encodeURIComponent(link));
-  t.slice(1).forEach(function(x) { assert.strictEqual(x.copy, 'I’m live on SeeWhy LIVE: Friday jam. Watch here: ' + link); });
-  assert.strictEqual(t[3].site, undefined, 'copy-to-DM only copies');
+  assert.strictEqual(t[1].href, 'https://wa.me/?text=' + encodeURIComponent('I’m live on SeeWhy LIVE: Friday jam. Watch here: ' + link));
+  t.slice(2).forEach(function(x) { assert.strictEqual(x.copy, 'I’m live on SeeWhy LIVE: Friday jam. Watch here: ' + link); });
+  assert.strictEqual(t[4].site, undefined, 'copy-to-DM only copies');
   assert.strictEqual(w.sparkPath([1], 48, 14), '');
   assert.strictEqual(w.sparkPath([0, 2, 1], 48, 14), 'M0 13 L24 1 L48 7');
   assert.strictEqual(w.sparkPath([0, 0], 48, 14), 'M0 13 L48 13');
