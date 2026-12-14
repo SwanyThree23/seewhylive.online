@@ -2558,6 +2558,7 @@ export default function LiveRoomPage({
 
   // The share sheet: QR, X / Instagram / TikTok / DM, copy link, and the
   // system share sheet on phones (see share/ShareSheet.jsx).
+  var _nudgeState = useState(false); var nudgeBusy = _nudgeState[0]; var setNudgeBusy = _nudgeState[1];
   var shareRoomLink = function() {
     setShowShareSheet(true);
   };
@@ -4140,6 +4141,27 @@ export default function LiveRoomPage({
                   title="Go live on your own channels"
                   style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 4, background: myCoStreams ? 'rgba(255,26,60,.15)' : 'rgba(var(--gold-rgb),.12)', border: '1px solid ' + (myCoStreams ? 'rgba(255,26,60,.5)' : 'rgba(var(--gold-rgb),.4)'), borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: myCoStreams ? RED : GOLD, fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>
                   📡{myCoStreams ? ' ' + myCoStreams : ''}
+                </button>
+              )}
+              {role === 'host' && isLive && (
+                <button
+                  data-testid="nudge-fans"
+                  disabled={nudgeBusy}
+                  onClick={function() {
+                    if (!socket || nudgeBusy) return;
+                    setNudgeBusy(true);
+                    socket.emit('nudge-fans', {}, function(res) {
+                      setNudgeBusy(false);
+                      if (!addToast) return;
+                      if (!res || res.error) { addToast((res && res.error) || 'Could not reach your followers', 'info'); return; }
+                      if (!res.followers) { addToast('No followers yet. Share your room link to grow your audience.', 'info'); return; }
+                      addToast('📣 Told ' + res.followers + (res.followers === 1 ? ' follower' : ' followers') + ' you\'re live' + (res.online ? ' (' + res.online + ' in the app now)' : ''), 'success');
+                    });
+                  }}
+                  aria-label="Tell my fans I'm live"
+                  title="Remind your followers you're live (once every 10 minutes)"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, cursor: nudgeBusy ? 'wait' : 'pointer', opacity: nudgeBusy ? .6 : 1, flexShrink: 0 }}>
+                  📣<span className="sw-hide-sm"> FANS</span>
                 </button>
               )}
               {role === 'host' && isLive && (

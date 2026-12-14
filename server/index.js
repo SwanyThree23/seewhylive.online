@@ -87,6 +87,8 @@ var childReaper  = require('./lib/childReaper');
 childReaper.install(logger);
 
 var pgDb         = require('./db');
+var fanNudge     = require('./lib/fanNudge');
+var fanNudgeLimiter = fanNudge.createLimiter();
 var mediasoup    = require('./mediasoup');
 var rtmp         = require('./rtmp');
 var bridge       = require('./mediasoup-rtmp-bridge');
@@ -9364,65 +9366,38 @@ io.on('connection', function(socket) {
       } catch(_rsvpErr) { logger.warn('[go-live] rsvp notify: ' + _rsvpErr.message); }
     }
 
-    // Send push notifications to followers only (once per go-live, not on replay)
+    // Tell followers (in-app + web push), once per go-live, not on replay.
+    // This counts toward the host's "Tell my fans" cooldown (lib/fanNudge.js).
     if (wasAlreadyLive) return;
-    var _pushCreatorId = socket.data.userId;
-    var _pushStreamTitle = room.streamTitle || 'SeeWhy LIVE';
-    (async function() {
-      try {
-        // Get followers from PostgreSQL
-        var _followerRes = await pgDb.query(
-          'SELECT follower_id FROM follows WHERE following_id = $1 LIMIT 10000',
-          [_pushCreatorId]
-        );
-        var _followerIds = (_followerRes.rows || []).map(function(r) { return r.follower_id; });
-        if (_followerIds.length === 0) return;
-        // Get push subscriptions for those followers from SQLite (chunks of 999)
-        var _pushSubs = [];
-        var _CHUNK = 999;
-        for (var _fi = 0; _fi < _followerIds.length; _fi += _CHUNK) {
-          var _slice = _followerIds.slice(_fi, _fi + _CHUNK);
-          var _ph = _slice.map(function() { return '?'; }).join(',');
-          var _rows = db.prepare('SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id IN (' + _ph + ')').all(_slice);
-          _pushSubs = _pushSubs.concat(_rows);
-        }
-        if (_pushSubs.length === 0) return;
-        var _pushPayload = JSON.stringify({
-          title: _pushStreamTitle + ' is LIVE!',
-          body:  'Tap to join the stream now',
-          url:   '/?room=' + encodeURIComponent(roomId),
-        });
-        var _notifyPromises = _pushSubs.map(function(s) {
-          if (!s.endpoint) return Promise.resolve(null);
-          if (webpush) {
-            var sub = { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } };
-            return webpush.sendNotification(sub, _pushPayload).then(
-              function() { return null; },
-              function(err) { return (err.statusCode === 410 || err.statusCode === 404) ? s.endpoint : null; }
-            );
-          }
-          logger.info('[push] would notify: ' + s.endpoint.slice(-20));
-          return Promise.resolve(null);
-        });
-        Promise.allSettled(_notifyPromises).then(function(results) {
-          var expired = results
-            .filter(function(r) { return r.status === 'fulfilled' && r.value; })
-            .map(function(r) { return r.value; });
-          if (expired.length === 0) return;
-          try {
-            for (var _ei = 0; _ei < expired.length; _ei += _CHUNK) {
-              var _ch = expired.slice(_ei, _ei + _CHUNK);
-              var _chPh = _ch.map(function() { return '?'; }).join(',');
-              db.prepare('DELETE FROM push_subscriptions WHERE endpoint IN (' + _chPh + ')').run(_ch);
-            }
-          } catch (e) {
-            logger.warn('[push] batch delete failed: ' + e.message);
-          }
-        });
-      } catch (pushErr) {
-        logger.warn('[push] send error: ' + pushErr.message);
-      }
-    })();
+    var _nudgeHostId = room.hostUserId || socket.data.userId;
+    if (!_nudgeHostId || String(_nudgeHostId).startsWith('anon')) return;
+    fanNudgeLimiter.mark(String(_nudgeHostId));
+    fanNudge.sendToFollowers({ pg: pgDb, db: db, io: io, webpush: webpush, logger: logger }, _nudgeHostId,
+      fanNudge.buildNudge({ kind: 'start', title: room.streamTitle, hostName: socket.data.username, roomId: roomId })
+    ).catch(function(err) { logger.warn('[go-live] follower notify: ' + err.message); });
+  });
+
+  // "📣 Tell my fans": the live host pings their followers again (lib/fanNudge.js).
+  socket.on('nudge-fans', function(_data, ack) {
+    var reply = typeof ack === 'function' ? ack : function() {};
+    var nRoomId = socket.data.roomId;
+    var nRoom = nRoomId && rooms.get(nRoomId);
+    if (!nRoom || nRoom.hostSocketId !== socket.id) return reply({ error: 'Only the host can do this' });
+    if (!nRoom.isLive) return reply({ error: 'Go live first' });
+    var nHostId = nRoom.hostUserId || socket.data.userId;
+    if (!nHostId || String(nHostId).startsWith('anon')) return reply({ error: 'Sign in to reach your followers' });
+    var nKey = String(nHostId);
+    var nWait = fanNudgeLimiter.waitMs(nKey);
+    if (nWait > 0) return reply({ error: 'Your fans were just told. You can ping them again ' + fanNudge.waitText(nWait) + '.', waitMs: nWait });
+    fanNudgeLimiter.mark(nKey);
+    fanNudge.sendToFollowers({ pg: pgDb, db: db, io: io, webpush: webpush, logger: logger }, nHostId,
+      fanNudge.buildNudge({ kind: 'reminder', title: nRoom.streamTitle, hostName: socket.data.username, roomId: nRoomId })
+    ).then(function(r) {
+      reply({ ok: true, followers: r.followers, online: r.online, pushed: r.pushed });
+    }).catch(function(err) {
+      logger.warn('[nudge-fans] ' + err.message);
+      reply({ error: 'Could not reach your followers right now' });
+    });
   });
 
   // ── Audio Stage handlers ───────────────────────────────────────────────
