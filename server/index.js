@@ -2380,6 +2380,64 @@ app.get('/api/replay/activity', replayActivityRateLimit, function(req, res) {
   }
 });
 
+// Clip insights (lib/clipInsights.js): viewers' moment feed records views,
+// likes, shares and replay opens; creators see how each clipped moment did.
+var clipInsights = require('./lib/clipInsights').create(db);
+var _clipSalt = crypto.createHash('sha256').update('clip-views|' + (process.env.JWT_SECRET || '')).digest('hex');
+var clipEventRateLimit = rateLimit({ windowMs: 60 * 1000, max: 120, message: { error: 'Too many requests' } });
+function _clipViewer(req) {
+  return require('./lib/clipInsights').viewerKey({ userId: _jwtUserId(req), anonId: req.body && req.body.anonId, ip: req.ip, salt: _clipSalt });
+}
+function _publicMarker(id) {
+  var m = clipInsights.marker(id);
+  if (!m || roomPrivateMap.has(m.room_id)) return null;
+  return m;
+}
+app.post('/api/moments/:id/event', clipEventRateLimit, function(req, res) {
+  var kind = String((req.body && req.body.kind) || '');
+  if (require('./lib/clipInsights').KINDS.indexOf(kind) === -1) return res.status(400).json({ error: 'invalid kind' });
+  try {
+    var m = _publicMarker(req.params.id);
+    if (!m) return res.status(404).json({ error: 'Not found' });
+    return res.json({ ok: true, counted: clipInsights.record(m.id, kind, _clipViewer(req)) });
+  } catch (e) {
+    logger.error('[moments/event] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+app.post('/api/moments/:id/like', clipEventRateLimit, function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid || String(uid).startsWith('anon')) return res.status(401).json({ error: 'Sign in to like moments' });
+  try {
+    var m = _publicMarker(req.params.id);
+    if (!m) return res.status(404).json({ error: 'Not found' });
+    return res.json(clipInsights.setLike(m.id, _clipViewer(req), !(req.body && req.body.on === false)));
+  } catch (e) {
+    logger.error('[moments/like] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+app.get('/api/moments/likes', replayActivityRateLimit, function(req, res) {
+  var ids = String(req.query.ids || '').split(',').filter(Boolean).slice(0, 50);
+  try {
+    var uid = _jwtUserId(req);
+    var visible = ids.filter(function(id) { return !!_publicMarker(id); });
+    return res.json({ likes: clipInsights.likesFor(visible, uid ? _clipViewer(req) : null) });
+  } catch (e) {
+    logger.error('[moments/likes] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+app.get('/api/creator/clip-insights', requireAuth, function(req, res) {
+  try {
+    res.set('Cache-Control', 'private, no-store');
+    return res.json(clipInsights.insights(req.user.id, { days: req.query.days }));
+  } catch (e) {
+    logger.error('[creator/clip-insights] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/replay/moments?roomId=&from=&to= — public clip moments inside a replay
 // window (offset into the video, label, who clipped it by display name).
 app.get('/api/replay/moments', replayActivityRateLimit, function(req, res) {
