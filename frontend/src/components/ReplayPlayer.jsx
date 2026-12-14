@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { buildDescription } from '../replayDescription.js';
 
 // Replay player: the recording plus an activity timeline (where chat and
 // gifts spiked), jump-to chapters, playback speed, bookmarks and sharing.
@@ -52,6 +53,10 @@ export default function ReplayPlayer(props) {
   var [activity, setActivity] = useState(null);
   var [bookmarks, setBookmarks] = useState(function() { return loadBookmarks(vod.id); });
   var [copied, setCopied] = useState(false);
+  var [descOpen, setDescOpen] = useState(false);
+  var [moments, setMoments] = useState(null);
+  var [desc, setDesc] = useState('');
+  var [descCopied, setDescCopied] = useState(false);
 
   useEffect(function() {
     setBookmarks(loadBookmarks(vod.id));
@@ -99,6 +104,42 @@ export default function ReplayPlayer(props) {
   var nativeShare = function() {
     if (navigator.share) navigator.share({ title: vod.title || 'Replay', text: shareText, url: shareUrl }).catch(function() {});
     else copyLink();
+  };
+
+  // Description builder: chapters from peaks, clip moments and bookmarks.
+  var openDescription = function() {
+    if (descOpen) { setDescOpen(false); return; }
+    buildDesc();
+  };
+  var buildDesc = function() {
+    var from = toUnix(vod.created_at);
+    var len = vod.duration_seconds || Math.floor(dur) || 0;
+    var make = function(ms) {
+      setDesc(buildDescription({
+        title: vod.title, host: vod.host_name || vod.display_name || '', duration: len, url: shareUrl,
+        peaks: activity ? activity.peaks : [], moments: ms || [], bookmarks: bookmarks,
+      }));
+      setDescOpen(true);
+    };
+    if (moments || !vod.stream_id || !from || len < 10) { make(moments); return; }
+    fetch('/api/replay/moments?roomId=' + encodeURIComponent(vod.stream_id) + '&from=' + from + '&to=' + (from + len))
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(d) { var ms = (d && Array.isArray(d.moments)) ? d.moments : []; setMoments(ms); make(ms); }, function() { setMoments([]); make([]); });
+  };
+  var copyDesc = function() {
+    var done = function() { setDescCopied(true); setTimeout(function() { setDescCopied(false); }, 2000); };
+    var fallback = function() {
+      var el = document.getElementById('replay-desc-text');
+      if (!el) return;
+      el.focus(); el.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      if (ok) done();
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(desc).then(done, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
   };
 
   var buckets = activity ? activity.buckets : [];
@@ -212,7 +253,7 @@ export default function ReplayPlayer(props) {
         ) : null}
 
         {/* share row */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginTop: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 10, marginTop: 14 }}>
           <a href={'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText) + '&url=' + encodeURIComponent(shareUrl)}
             target="_blank" rel="noopener noreferrer" aria-label="Share on X"
             style={{ textAlign: 'center', padding: '12px 0', borderRadius: 16, background: 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.1)', color: INK, textDecoration: 'none', fontFamily: FONT, fontSize: 16, fontWeight: 700 }}>𝕏</a>
@@ -220,7 +261,23 @@ export default function ReplayPlayer(props) {
             style={{ padding: '12px 0', borderRadius: 16, background: copied ? 'rgba(34,197,94,.15)' : 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.1)', color: copied ? '#22c55e' : INK, cursor: 'pointer', fontFamily: FONT, fontSize: 15, fontWeight: 700 }}>{copied ? 'Copied' : '🔗 Link'}</button>
           <button onClick={nativeShare} aria-label="Share"
             style={{ padding: '12px 0', borderRadius: 16, background: 'rgba(var(--ink-rgb),.05)', border: '1px solid rgba(var(--ink-rgb),.1)', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 15, fontWeight: 700 }}>⤴ Share</button>
+          <button onClick={openDescription} aria-expanded={descOpen} aria-controls="replay-desc" data-testid="replay-desc-btn"
+            style={{ padding: '12px 0', borderRadius: 16, background: descOpen ? 'rgba(var(--gold-rgb),.14)' : 'rgba(var(--ink-rgb),.05)', border: '1px solid ' + (descOpen ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.1)'), color: descOpen ? 'var(--gold-ink)' : INK, cursor: 'pointer', fontFamily: FONT, fontSize: 15, fontWeight: 700 }}>📝 Description</button>
         </div>
+        {descOpen && (
+          <div id="replay-desc" style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <label htmlFor="replay-desc-text" style={{ fontFamily: FONT, fontSize: 14, fontWeight: 700, color: INK }}>Post description with chapters</label>
+            <div style={{ fontSize: 13, color: MUTED, lineHeight: 1.4 }}>Made from this replay’s chat spikes, gift rushes, clip moments and your bookmarks. Edit it, then paste it where you post the video.</div>
+            <textarea id="replay-desc-text" data-testid="replay-desc-text" value={desc} onChange={function(e) { setDesc(e.target.value); }} rows={10}
+              style={{ width: '100%', boxSizing: 'border-box', borderRadius: 12, border: '1px solid rgba(var(--ink-rgb),.15)', background: 'rgba(var(--ink-rgb),.04)', color: INK, fontFamily: MONO, fontSize: 13, lineHeight: 1.5, padding: 10, resize: 'vertical' }} />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button onClick={copyDesc} data-testid="replay-desc-copy"
+                style={{ minHeight: 44, padding: '0 18px', borderRadius: 12, border: 'none', background: GOLD, color: 'var(--on-gold)', cursor: 'pointer', fontFamily: FONT, fontSize: 15, fontWeight: 700 }}>{descCopied ? '✓ Copied' : 'Copy description'}</button>
+              <button onClick={buildDesc}
+                style={{ minHeight: 44, padding: '0 14px', borderRadius: 12, border: '1px solid rgba(var(--ink-rgb),.15)', background: 'transparent', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 14 }}>Rebuild</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
