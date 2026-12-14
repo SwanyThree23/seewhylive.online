@@ -406,7 +406,7 @@ export default function LiveRoomPage({
   socket, guests, chat: initialChat, isLive, setIsLive,
   userId, username, role, roomId, branding,
   addToast, overlayConfig, viewerCount, mediaConfig,
-  streamInfo, streamGoal, setStreamGoal, sessionEarningsCents, onLeave,
+  streamInfo, streamGoal, setStreamGoal, sessionEarningsCents, onLeave, onMinimize,
   setChat, initialStreamTitle, viewMode,
 }) {
   var chat = initialChat || [];
@@ -7005,10 +7005,16 @@ export default function LiveRoomPage({
         paddingBottom: 'max(6px,env(safe-area-inset-bottom))',
         zIndex: 40, flexShrink: 0,
       }}>
-        {/* Leave */}
-        <button onClick={function() { if (onLeave) onLeave(); }} style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: RED, background: 'none', border: 'none', cursor: 'pointer', padding: '6px 8px', letterSpacing: .3 }}>
-          Leave room
-        </button>
+        {/* Leave, or minimize to the mini audio player (phones, while live) */}
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          {onMinimize && (
+            <button onClick={onMinimize} aria-label="Minimize: keep listening while you browse" title="Keep listening while you browse" data-testid="room-minimize"
+              style={{ width: 40, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 12, border: '1px solid ' + BORDER, background: 'var(--card)', color: 'var(--text)', fontSize: 18, cursor: 'pointer', marginRight: 2 }}>⌄</button>
+          )}
+          <button onClick={function() { if (onLeave) onLeave(); }} style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: RED, background: 'none', border: 'none', cursor: 'pointer', padding: '6px 8px', letterSpacing: .3 }}>
+            Leave room
+          </button>
+        </div>
         {/* Right-side icon buttons */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
           <IconBtn

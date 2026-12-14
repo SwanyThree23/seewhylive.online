@@ -37,6 +37,8 @@ import LoveTap from './components/LoveTap.jsx';
 import StreamGoalBar from './components/StreamGoalBar.jsx';
 import WhatsNew, { shouldShowWhatsNew } from './components/WhatsNew.jsx';
 import { inviteFromUrl } from './roomInvite.js';
+import MiniAudioPlayer, { miniAudioEnabled } from './components/MiniAudioPlayer.jsx';
+import { swipeDirection, neighborTab } from './design/gestures.js';
 /* Conditionally-shown overlays — lazy-split so they don't bloat the initial bundle */
 var GiftLeaderboardOverlay = React.lazy(function() { return import('./components/GiftLeaderboardOverlay.jsx'); });
 var DonationAlert          = React.lazy(function() { return import('./components/DonationAlert.jsx'); });
@@ -510,6 +512,60 @@ export default function App() {
   var [canGoBack, setCanGoBack] = useState(false);
   var [nextEventCountdown, setNextEventCountdown] = useState(null);
   var [tabResetKey, setTabResetKey] = useState(0);
+
+  // Phones: mini audio player, swipe between tools, collapsible tool menu.
+  var [isPhone, setIsPhone] = useState(function() { return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 767px)').matches; });
+  useEffect(function() {
+    if (!window.matchMedia) return undefined;
+    var mq = window.matchMedia('(max-width: 767px)');
+    var on = function() { setIsPhone(mq.matches); };
+    if (mq.addEventListener) mq.addEventListener('change', on); else mq.addListener(on);
+    return function() { if (mq.removeEventListener) mq.removeEventListener('change', on); else mq.removeListener(on); };
+  }, []);
+  var [miniAudio, setMiniAudio] = useState(false);
+  var [subnavOpen, setSubnavOpen] = useState(false);
+  var prevTabRef = useRef(activeTab);
+  var leftRoomRef = useRef(false);
+  useEffect(function() {
+    var prev = prevTabRef.current;
+    prevTabRef.current = activeTab;
+    swipeDirRef.current = 0;
+    setSubnavOpen(false);
+    if (activeTab === 'room') { setMiniAudio(false); leftRoomRef.current = false; return; }
+    // Browsing away from the live room while it's on air: keep listening in
+    // the mini player. Not after "Leave room": that means stop.
+    var left = leftRoomRef.current;
+    leftRoomRef.current = false;
+    if (prev === 'room' && !left && isLive && role !== 'host' && role !== 'cohost' && miniAudioEnabled()) setMiniAudio(true);
+  }, [activeTab]);
+  useEffect(function() { if (!isLive) setMiniAudio(false); }, [isLive]);
+  var swipeRef = useRef(null);
+  var onTabTouchStart = function(e) {
+    if (!isPhone || activeTab === 'room' || !e.touches || e.touches.length !== 1) { swipeRef.current = null; return; }
+    // Leave alone anything that scrolls sideways, form fields and sliders.
+    var el = e.target;
+    while (el && el !== e.currentTarget) {
+      if (el.matches && el.matches('input,textarea,select,[contenteditable="true"],[data-no-swipe],canvas,video,[role="slider"]')) { swipeRef.current = null; return; }
+      if (el.scrollWidth > el.clientWidth + 4) {
+        var ox = window.getComputedStyle(el).overflowX;
+        if (ox === 'auto' || ox === 'scroll') { swipeRef.current = null; return; }
+      }
+      el = el.parentElement;
+    }
+    var t = e.touches[0];
+    swipeRef.current = { x: t.clientX, y: t.clientY, t: Date.now() };
+  };
+  var onTabTouchEnd = function(e) {
+    var st = swipeRef.current;
+    swipeRef.current = null;
+    if (!st || !e.changedTouches || !e.changedTouches.length) return;
+    var t = e.changedTouches[0];
+    var dir = swipeDirection({ dx: t.clientX - st.x, dy: t.clientY - st.y, ms: Date.now() - st.t, startX: st.x, width: window.innerWidth });
+    if (!dir) return;
+    var next = neighborTab(visibleTabs(groupOf(activeTab), role), activeTab, dir);
+    if (next) { swipeDirRef.current = dir; setActiveTab(next); }
+  };
+  var swipeDirRef = useRef(0);
   var [giftFloats, setGiftFloats] = useState([]);
   var [panelReactions, setPanelReactions] = useState([]); // [{ id, guestId, emoji, ts }]
   var [gifts, setGifts] = useState([]);
@@ -1089,7 +1145,8 @@ export default function App() {
       }
       if (ackData.isLive) {
         setIsLive(true);
-        if (!liveStartRef.current) liveStartRef.current = ackData.liveStartedAt || Date.now();
+        // The server sends unix seconds; the timer counts in ms.
+        if (!liveStartRef.current) liveStartRef.current = ackData.liveStartedAt ? (ackData.liveStartedAt < 1e12 ? ackData.liveStartedAt * 1000 : ackData.liveStartedAt) : Date.now();
         if (ackData.streamTitle) setInitialStreamTitle(ackData.streamTitle);
       }
       if (ackData.streamGoal) {
@@ -1829,20 +1886,20 @@ export default function App() {
       <BrandChyron isLive={isLive} streamTitle={streamInfo.title} />
       {/* Header HUD */}
       <header style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(var(--bg-rgb),.95)', borderBottom: '1px solid rgba(var(--ink-rgb),.07)', display: 'flex', alignItems: 'center', padding: '6px 16px', gap: 12, height: 44, paddingTop: 'max(6px, env(safe-area-inset-top, 6px))' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, overflow: 'hidden' }}>
           {canGoBack && (
             <button
-              onClick={function() { window.history.back(); }}
+              onClick={function() { window.history.back(); }} aria-label="Back"
               style={{ background: 'none', border: 'none', color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', padding: '4px 8px 4px 0', letterSpacing: 1, userSelect: 'none', WebkitUserSelect: 'none', flexShrink: 0 }}>
-              ← BACK
+              ←<span className="sw-hide-sm"> BACK</span>
             </button>
           )}
           <span className="sw-brand" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--text)', letterSpacing: 2, whiteSpace: 'nowrap' }}>SeeWhy LIVE</span>
           <span className="sw-hide-sm" style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)' }}>v33.0</span>
-          {isLive && <span style={{ background: 'rgba(255,26,60,.2)', border: '1px solid rgba(255,26,60,.5)', borderRadius: 4, padding: '2px 8px', color: '#FF1A3C', fontFamily: "'DM Mono',monospace", fontSize: 11, fontWeight: 700 }}>● LIVE</span>}
+          {isLive && <span className="sw-hide-sm" style={{ background: 'rgba(255,26,60,.2)', border: '1px solid rgba(255,26,60,.5)', borderRadius: 4, padding: '2px 8px', color: '#FF1A3C', fontFamily: "'DM Mono',monospace", fontSize: 11, fontWeight: 700 }}>● LIVE</span>}
           {!connected && <span style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 4, padding: '2px 8px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 11 }}>OFFLINE</span>}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, flexDirection: 'column', gap: 1 }}>
+        <div className="sw-hide-sm" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, minWidth: 0, flexDirection: 'column', gap: 1 }}>
           {isLive && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--gold-ink)' }}>{formatUptime(uptime)}</span>}
           {isLive && !editingTitle && streamInfo.title ? (
             <span
@@ -1877,7 +1934,7 @@ export default function App() {
           ) : null}
           {isLive && streamInfo.category ? <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 1 }}>{streamInfo.category.toUpperCase()}</span> : null}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0, justifyContent: 'flex-end' }}>
           {isLive && viewerCount > 0 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,26,60,.1)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 999, padding: '3px 8px' }}>
               <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 5px #FF1A3C' }} />
@@ -1891,7 +1948,7 @@ export default function App() {
             <span className="sw-hide-sm" style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', whiteSpace: 'nowrap' }}>👁 {viewerCount}</span>
           )}
           {myLoyalty && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 999, padding: '3px 7px' }}>
+            <div className="sw-hide-sm" style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 999, padding: '3px 7px' }}>
               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--gold-ink)' }}>
                 ⭐ Lvl {myLoyalty.level} · {myLoyalty.total_points}pts
               </span>
@@ -1917,7 +1974,7 @@ export default function App() {
               style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: 'var(--text)', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 6, padding: '2px 7px', outline: 'none', width: 90 }}
             />
           ) : (
-            <button
+            <button className="sw-hide-sm"
               onClick={function() { setNameEditVal(username); setEditingName(true); }}
               title="Edit display name"
               style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '3px 8px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -2000,7 +2057,40 @@ export default function App() {
                 );
               })}
             </div>
-            <div className="sw-scroll-x" style={{ display: 'flex', gap: 4, padding: '0 12px 8px', overflowX: 'auto' }}>
+            {(function() {
+              // Ultra-narrow phones: the tools fold into one button that opens a list.
+              var tabs = visibleTabs(curGroup, role);
+              var cur = tabs.filter(function(t) { return t.id === activeTab; })[0] || tabs[0];
+              var idx = tabs.indexOf(cur);
+              return (
+                <div className="sw-subnav-acc" style={{ padding: '0 12px 8px' }}>
+                  <button type="button" data-testid="subnav-toggle" aria-expanded={subnavOpen} aria-controls="sw-subnav-list" onClick={function() { setSubnavOpen(!subnavOpen); }}
+                    style={{ width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px', borderRadius: 12, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 14, fontWeight: 700,
+                      background: 'var(--card)', color: 'var(--text)', border: '1px solid rgba(var(--ink-rgb),.1)', boxShadow: 'var(--shadow)' }}>
+                    <span aria-hidden="true">{cur.icon}</span>
+                    <span style={{ flex: 1, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cur.label}</span>
+                    <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)' }}>{(idx + 1) + ' of ' + tabs.length}</span>
+                    <span aria-hidden="true" style={{ transition: 'transform .2s', transform: subnavOpen ? 'rotate(180deg)' : 'none', color: 'var(--muted)' }}>▾</span>
+                  </button>
+                  {subnavOpen && (
+                    <div id="sw-subnav-list" role="list" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 6, animation: 'tabSlideIn .16s ease-out' }}>
+                      {tabs.map(function(tab) {
+                        var on = tab.id === activeTab;
+                        return (
+                          <button key={tab.id} role="listitem" type="button" aria-current={on ? 'page' : undefined} data-testid={'acc-tab-' + tab.id}
+                            onClick={function() { setActiveTab(tab.id); setSubnavOpen(false); if (tab.id === 'aura') setAuraUnread(0); }}
+                            style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px', borderRadius: 10, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 13, textAlign: 'left',
+                              background: on ? 'rgba(var(--gold-rgb),.16)' : 'var(--card)', color: on ? 'var(--gold-ink)' : 'var(--text)', fontWeight: on ? 700 : 500, border: '1px solid ' + (on ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.08)') }}>
+                            <span aria-hidden="true">{tab.icon}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tab.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+            <div className="sw-scroll-x sw-subnav-pills" style={{ display: 'flex', gap: 4, padding: '0 12px 8px', overflowX: 'auto' }}>
               {visibleTabs(curGroup, role).map(function(tab) {
                 var on = activeTab === tab.id;
                 return (
@@ -2049,10 +2139,10 @@ export default function App() {
       )}
 
       {/* Tab Content */}
-      <main style={{ padding: activeTab === 'room' ? '0' : '16px', flex: 1, paddingBottom: activeTab === 'room' ? 0 : 70, display: 'flex', flexDirection: 'column', overflow: activeTab === 'room' ? 'hidden' : 'visible', overscrollBehavior: 'contain' }}>
+      <main onTouchStart={onTabTouchStart} onTouchEnd={onTabTouchEnd} style={{ padding: activeTab === 'room' ? '0' : '16px', flex: 1, paddingBottom: activeTab === 'room' ? 0 : 70, display: 'flex', flexDirection: 'column', overflow: activeTab === 'room' ? 'hidden' : 'visible', overscrollBehavior: 'contain' }}>
       <ErrorBoundary>
       <Suspense fallback={<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', letterSpacing: 2 }}>LOADING...</div>}>
-      <div key={activeTab + '-' + tabResetKey} style={{ display: 'flex', flexDirection: 'column', flex: 1, animation: activeTab !== 'room' ? 'tabSlideIn .18s ease-out' : 'none' }}>
+      <div key={activeTab + '-' + tabResetKey} style={{ display: 'flex', flexDirection: 'column', flex: 1, animation: activeTab === 'room' ? 'none' : swipeDirRef.current > 0 ? 'swSwipeFromRight .22s ease-out' : swipeDirRef.current < 0 ? 'swSwipeFromLeft .22s ease-out' : 'tabSlideIn .18s ease-out' }}>
         {activeTab === 'room' && paidRoom.enabled && !paidUnlocked && (
           <PaywallScreen
             priceCents={paidRoom.priceCents}
@@ -2082,7 +2172,8 @@ export default function App() {
             streamGoal={streamGoal}
             setStreamGoal={setStreamGoal}
             sessionEarningsCents={sessionEarningsCents}
-            onLeave={function() { setActiveTab('discover'); addToast('Left the room', 'info'); }}
+            onLeave={function() { leftRoomRef.current = true; setActiveTab('discover'); addToast('Left the room', 'info'); }}
+            onMinimize={isPhone && isLive && role !== 'host' && role !== 'cohost' && miniAudioEnabled() ? function() { setActiveTab('discover'); } : null}
           />
           </PullToRefresh>
         )}
@@ -2648,9 +2739,13 @@ export default function App() {
           />
         </Suspense>
       )}
-      {activeTab !== 'room' && (
+      {activeTab !== 'room' && (<>
+        {miniAudio && isPhone && (
+          <MiniAudioPlayer roomId={APP_ID} title={streamInfo.title || initialStreamTitle || 'Live room'}
+            onOpen={function() { setActiveTab('room'); }} onDismiss={function() { setMiniAudio(false); }} />
+        )}
         <MobileNavBar role={role} activeTab={activeTab} setActiveTab={function(tab) { setActiveTab(tab); if (tab === 'dms') setDmUnread(0); }} isLive={isLive} onGoLive={handleGoLive} auraUnread={auraUnread} dmUnread={dmUnread} onAuraClick={function() { setAuraUnread(0); }} onResetTab={function() { setTabResetKey(function(k) { return k + 1; }); }} />
-      )}
+      </>)}
       <WelcomeAudio socket={socketRef.current} />
       <HelpAssistant inRoom={activeTab === 'room'} />
 

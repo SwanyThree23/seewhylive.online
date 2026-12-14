@@ -95,7 +95,7 @@ export default function HelpAssistant({ inRoom }) {
         aria-label="Help"
         onClick={function() { setOpen(true); }}
         style={{
-          position: 'fixed', right: 12, bottom: inRoom ? 216 : 92, zIndex: 900,
+          position: 'fixed', right: 12, bottom: inRoom ? 216 : 'calc(92px + var(--sw-mini-lift, 0px))', zIndex: 900, transition: 'bottom .2s ease',
           width: 40, height: 40, borderRadius: '50%', cursor: 'pointer',
           background: 'rgba(var(--bg-rgb),.92)', border: '1px solid rgba(var(--gold-rgb),.5)',
           color: 'var(--gold-ink)', fontFamily: FONT, fontSize: 20, fontWeight: 700

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import { useTheme } from '../design/appearance.js';
+import { miniAudioEnabled, setMiniAudioEnabled } from './MiniAudioPlayer.jsx';
 import { usePushNotifications } from '../usePushNotifications.js';
 
 function _authHeaders(extra) {
@@ -82,7 +83,23 @@ function AppearancePanel() {
           );
         })}
       </div>
+      <MiniAudioSetting />
     </div>
+  );
+}
+
+function MiniAudioSetting() {
+  var [on, setOn] = useState(miniAudioEnabled);
+  return (
+    <label style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8, padding: 12, borderRadius: 14, background: 'var(--card)', border: '1px solid rgba(var(--ink-rgb),.1)', cursor: 'pointer' }}>
+      <span style={{ flex: 1 }}>
+        <span style={{ display: 'block', fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>Keep listening when I leave a live room</span>
+        <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>On phones, a mini player keeps the room's audio going while you browse. Flick it down to close it.</span>
+      </span>
+      <input type="checkbox" role="switch" aria-checked={on} checked={on} data-testid="mini-audio-pref"
+        onChange={function (e) { setOn(e.target.checked); setMiniAudioEnabled(e.target.checked); }}
+        style={{ width: 22, height: 22, accentColor: 'var(--gold)', flexShrink: 0 }} />
+    </label>
   );
 }
 

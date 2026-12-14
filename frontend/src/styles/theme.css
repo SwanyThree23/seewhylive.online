@@ -57,6 +57,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
 
 /* ── Phones and small tablets ── */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Nothing may widen the page past the screen: a wide row would make phones zoom out and push fixed bars off screen. */
+html { overflow-x: hidden; }
+@supports (overflow-x: clip) { html, body { overflow-x: clip; } }
 img, video, canvas { max-width: 100%; }
 button, a, [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 @media (max-width: 640px) {
@@ -66,6 +69,14 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
   /* 16px inputs stop iOS Safari from zooming the page on focus */
   input, select, textarea { font-size: 16px !important; }
 }
+.sw-subnav-acc { display: none; }
+@media (max-width: 360px) {
+  .sw-subnav-pills { display: none !important; }
+  .sw-subnav-acc { display: block; }
+}
+@keyframes swSwipeFromRight { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes swSwipeFromLeft { from { transform: translateX(-28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sw-subnav-acc *, main > * { animation-duration: .01ms !important; } }
 .sw-scroll-x { scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .sw-scroll-x::-webkit-scrollbar { display: none; }
 @media (min-width: 900px) { .sw-mobile-only { display: none !important; } }

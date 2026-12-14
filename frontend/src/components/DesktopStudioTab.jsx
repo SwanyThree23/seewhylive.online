@@ -100,7 +100,7 @@ function DesktopStudioTab() {
       setIsLive(true);
       setStatus('live');
       if (!uptimeRef.current) {
-        var _start = ackData.liveStartedAt || Date.now();
+        var _start = ackData.liveStartedAt ? (ackData.liveStartedAt < 1e12 ? ackData.liveStartedAt * 1000 : ackData.liveStartedAt) : Date.now();
         uptimeRef.current = setInterval(function() {
           setUptime(Math.floor((Date.now() - _start) / 1000));
         }, 1000);
