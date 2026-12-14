@@ -120,6 +120,8 @@ var ERRORS = {
   assignee_not_member: 'You can only assign people on this team.',
   item_not_found: 'That item was removed. Refresh to see the latest plan.',
   plan_full: 'The plan holds 500 items. Remove published ones to make room.',
+  invalid_goals: 'Goals must be positive numbers.',
+  invalid_month: 'Pick a month.',
 };
 
 export function errorText(err) {
@@ -206,6 +208,7 @@ export function activityText(e) {
     case 'chat.user_banned': return who + ' banned ' + (n.username || 'someone') + ' from chat';
     case 'chat.user_unbanned': return who + ' lifted the ban on ' + (n.username || 'someone');
     case 'destination.stopped': return who + ' stopped streaming to ' + (o.label || 'a destination');
+    case 'workspace.goals_updated': return who + ' updated the monthly goals';
     case 'content.item_created': return who + ' added “' + (n.title || 'an item') + '” to the plan';
     case 'content.item_moved': return who + ' moved “' + (n.title || 'an item') + '” to ' + (STAGE_LABEL[n.stage] || n.stage || 'a new stage');
     case 'content.item_deleted': return who + ' removed “' + (o.title || 'an item') + '” from the plan';
@@ -295,4 +298,42 @@ export function monthGrid(year, month, items) {
 export function checklistText(list) {
   if (!list || !list.length) return '';
   return list.filter(function (c) { return c.done; }).length + '/' + list.length;
+}
+
+/* ── Monthly goals ── mirrors server/lib/workspaceGoals.js */
+export var GOAL_METRICS = ['broadcasts', 'hoursStreamed', 'viewers', 'follows', 'watchHours', 'earningsCents'];
+export var GOAL_LABEL = { broadcasts: 'Streams', hoursStreamed: 'Hours streamed', viewers: 'Viewers', follows: 'New follows', watchHours: 'Watch hours', earningsCents: 'Earnings (net)' };
+
+export function fmtGoal(metric, v) {
+  var n = Number(v) || 0;
+  if (metric === 'earningsCents') return '$' + (n / 100).toLocaleString(undefined, { minimumFractionDigits: n % 100 ? 2 : 0, maximumFractionDigits: 2 });
+  if (metric === 'hoursStreamed' || metric === 'watchHours') return (Math.round(n * 10) / 10).toLocaleString();
+  return Math.round(n).toLocaleString();
+}
+
+/* value against target, given how far through the month we are (0..1).
+   A little slack (5% of the month) so day one isn't "behind". */
+export function goalStatus(value, target, elapsed) {
+  var v = Number(value) || 0, t = Number(target) || 0;
+  if (t <= 0) return null;
+  var frac = v / t;
+  var pct = Math.min(100, Math.round(frac * 100));
+  if (frac >= 1) return { pct: 100, state: 'done', text: 'Reached' };
+  if (elapsed >= 1) return { pct: pct, state: 'missed', text: 'Missed' };
+  if (frac + 0.05 >= (Number(elapsed) || 0)) return { pct: pct, state: 'on_track', text: 'On track' };
+  var left = t - v;
+  return { pct: pct, state: 'behind', text: 'Behind pace' , left: left };
+}
+
+/* Goal inputs: earnings in dollars on screen, cents on the wire. */
+export function goalsFromForm(form) {
+  var out = {};
+  GOAL_METRICS.forEach(function (k) {
+    if (!(k in form)) return;
+    var raw = String(form[k] == null ? '' : form[k]).trim();
+    if (!raw) { out[k] = null; return; }
+    var n = Number(raw);
+    out[k] = k === 'earningsCents' ? Math.round(n * 100) : n;
+  });
+  return out;
 }

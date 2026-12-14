@@ -8,6 +8,7 @@ import { useTheme, setTheme } from '../design/appearance.js';
 import Login from '../components/Login.jsx';
 import LiveControl, { ActivityFeed } from './LiveControl.jsx';
 import Plan, { PlanSummary } from './Plan.jsx';
+import Goals from './Goals.jsx';
 import {
   parsePath, pathFor, navFor, can, assignableRoles, canRemove, invitableRoles, inviteTokenFrom,
   errorText, liveLabel, ROLE_LABEL, ROLE_BLURB, LAST_KEY,
@@ -258,7 +259,7 @@ function Workspace(props) {
               onClick={function () { setTheme(theme === 'dark' ? 'light' : 'dark'); }}>{theme === 'dark' ? '☀' : '☾'}</button>
           </header>
           <main style={{ padding: 20, maxWidth: 1080, width: '100%', boxSizing: 'border-box' }}>
-            {section === 'overview' && <Overview overview={overview} me={me} slug={slug} />}
+            {section === 'overview' && <Overview overview={overview} me={me} slug={slug} say={say} />}
             {section === 'live' && <LiveControl me={me} slug={slug} say={say} />}
             {section === 'plan' && <Plan me={me} slug={slug} say={say} />}
             {section === 'team' && <Team me={me} slug={slug} say={say} />}
@@ -305,6 +306,7 @@ function Overview(props) {
           </table>
         )}
       </div>
+      <div style={ui.card}><Goals slug={props.slug} say={props.say} /></div>
       {can(props.me.permissions, 'content.view') && (
         <div style={ui.card}>
           <h2 style={ui.h2}>Needs you now</h2>
