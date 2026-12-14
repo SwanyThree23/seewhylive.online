@@ -180,6 +180,62 @@ function create(opts) {
     res.json({ destination: r });
   }));
 
+  // ── Content plan (lib/contentPlan.js) ──
+  // Everyone on the team sees it; editors and up change it. Assignees must be
+  // members of this workspace. Creating, moving and removing are logged.
+  var getPlan = opts.getPlan || function () { return null; };
+  var planLimit = perUser(600, 3600e3);
+  var ITEM_RE = /^[0-9a-f-]{36}$/i;
+
+  function plan(res) {
+    var p = getPlan();
+    if (!p) res.status(503).json({ error: 'workspace_unavailable' });
+    return p;
+  }
+
+  async function assigneeOk(req) {
+    var b = req.body || {};
+    if (!Object.prototype.hasOwnProperty.call(b, 'assignee_id') || b.assignee_id == null || b.assignee_id === '') return true;
+    var members = await ws.listMembers(req.workspace, req.wsRole);
+    return members.some(function (m) { return String(m.user_id) === String(b.assignee_id); });
+  }
+
+  function auditTitle(t) { return String(t || '').slice(0, 80); }
+
+  one.get('/:workspaceSlug/plan', need('content.view'), function (req, res) {
+    var p = plan(res); if (!p) return;
+    res.json({ items: p.list(req.workspace.id), canEdit: workspaces.can(req.wsRole, 'content.manage') });
+  });
+
+  one.post('/:workspaceSlug/plan', need('content.manage'), planLimit, run(async function (req, res) {
+    var p = plan(res); if (!p) return;
+    if (!(await assigneeOk(req))) return res.status(400).json({ error: 'assignee_not_member' });
+    var out = p.add(req.workspace.id, req.user.id, req.body || {});
+    if (out.error) return res.status(out.status).json({ error: out.error });
+    ws.audit(req.workspace.id, req.user.id, 'content.item_created', { resource: 'content', resourceId: out.item.id, new: { title: auditTitle(out.item.title), stage: out.item.stage }, ip: req.ip });
+    res.status(201).json({ item: out.item });
+  }));
+
+  one.patch('/:workspaceSlug/plan/:itemId', need('content.manage'), planLimit, run(async function (req, res) {
+    var p = plan(res); if (!p) return;
+    if (!ITEM_RE.test(req.params.itemId)) return res.status(404).json({ error: 'item_not_found' });
+    if (!(await assigneeOk(req))) return res.status(400).json({ error: 'assignee_not_member' });
+    var out = p.update(req.workspace.id, req.params.itemId, req.body || {});
+    if (out.error) return res.status(out.status).json({ error: out.error });
+    if (out.before.stage !== out.item.stage) {
+      ws.audit(req.workspace.id, req.user.id, 'content.item_moved', { resource: 'content', resourceId: out.item.id, old: { stage: out.before.stage }, new: { stage: out.item.stage, title: auditTitle(out.item.title) }, ip: req.ip });
+    }
+    res.json({ item: out.item });
+  }));
+
+  one.delete('/:workspaceSlug/plan/:itemId', need('content.manage'), planLimit, function (req, res) {
+    var p = plan(res); if (!p) return;
+    var gone = ITEM_RE.test(req.params.itemId) ? p.remove(req.workspace.id, req.params.itemId) : null;
+    if (!gone) return res.status(404).json({ error: 'item_not_found' });
+    ws.audit(req.workspace.id, req.user.id, 'content.item_deleted', { resource: 'content', resourceId: gone.id, old: { title: auditTitle(gone.title), stage: gone.stage }, ip: req.ip });
+    res.status(204).end();
+  });
+
   return { list: list, one: one };
 }
 

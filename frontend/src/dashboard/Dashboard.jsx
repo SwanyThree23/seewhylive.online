@@ -7,6 +7,7 @@ import { api, ui, copy } from '../components/growth/api.js';
 import { useTheme, setTheme } from '../design/appearance.js';
 import Login from '../components/Login.jsx';
 import LiveControl, { ActivityFeed } from './LiveControl.jsx';
+import Plan, { PlanSummary } from './Plan.jsx';
 import {
   parsePath, pathFor, navFor, can, assignableRoles, canRemove, invitableRoles, inviteTokenFrom,
   errorText, liveLabel, ROLE_LABEL, ROLE_BLURB, LAST_KEY,
@@ -259,6 +260,7 @@ function Workspace(props) {
           <main style={{ padding: 20, maxWidth: 1080, width: '100%', boxSizing: 'border-box' }}>
             {section === 'overview' && <Overview overview={overview} me={me} slug={slug} />}
             {section === 'live' && <LiveControl me={me} slug={slug} say={say} />}
+            {section === 'plan' && <Plan me={me} slug={slug} say={say} />}
             {section === 'team' && <Team me={me} slug={slug} say={say} />}
             {section === 'settings' && <Settings me={me} slug={slug} say={say} reload={load} />}
           </main>
@@ -303,6 +305,13 @@ function Overview(props) {
           </table>
         )}
       </div>
+      {can(props.me.permissions, 'content.view') && (
+        <div style={ui.card}>
+          <h2 style={ui.h2}>Needs you now</h2>
+          <PlanSummary slug={props.slug} myId={props.me.user_id} planHref={pathFor(props.slug, 'plan')}
+            onGo={function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(pathFor(props.slug, 'plan')); }} />
+        </div>
+      )}
       <div style={ui.card}>
         <h2 style={ui.h2}>Team activity</h2>
         <ActivityFeed slug={props.slug} limit={15} />
