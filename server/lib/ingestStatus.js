@@ -50,6 +50,35 @@ function read(roomId) {
   };
 }
 
+// MediaMTX's runOnReady hook fires once per publish, so a long OBS session
+// would read as stale after STALE_MS. Every poll, ask MediaMTX which live/<id>
+// paths are ready and refresh the rooms we believe an encoder is on: still
+// ready → keep it connected (same `since`); gone → disconnected (a missed
+// runOnNotReady). Only rooms an encoder hook marked are touched, and a failed
+// poll (MediaMTX down) changes nothing, so the stale rule still applies.
+// listPaths: () => Promise<{ ok, paths:[{ name, ready }] }> (lib/mtxPaths.js).
+var CHECK_WITHIN_MS = 10 * 60 * 1000;
+async function refresh(listPaths) {
+  var watched = [];
+  state.forEach(function(s, roomId) {
+    if (s.connected && now() - s.updatedAt < CHECK_WITHIN_MS) watched.push(roomId);
+  });
+  if (!watched.length) return { checked: 0 };
+  var r;
+  try { r = await listPaths(); } catch (e) { r = null; }
+  if (!r || !r.ok) return { checked: 0, error: (r && r.reason) || 'unreachable' };
+  var ready = new Set();
+  (r.paths || []).forEach(function(p) { if (p && p.ready) ready.add(String(p.name)); });
+  var live = 0;
+  watched.forEach(function(roomId) {
+    var s = state.get(roomId);
+    if (!s || !s.connected) return; // a hook changed it while we waited
+    if (ready.has('live/' + roomId)) { s.updatedAt = now(); live++; }
+    else mark(roomId, false);
+  });
+  return { checked: watched.length, live: live };
+}
+
 // Sits in front of routes.js (which owns the hook behaviour: stream row,
 // viewer notice, HLS cleanup) and records what the hook decided. Mount it
 // BEFORE the routes so its res.on('finish') listener is attached in time.
@@ -85,4 +114,4 @@ function create(opts) {
   return { router: router, mark: mark, read: read };
 }
 
-module.exports = { create: create, observe: observe, mark: mark, read: read, STALE_MS: STALE_MS };
+module.exports = { create: create, observe: observe, mark: mark, read: read, refresh: refresh, STALE_MS: STALE_MS, _setNow: function(fn) { now = fn || function() { return Date.now(); }; }, _reset: function() { state.clear(); } };

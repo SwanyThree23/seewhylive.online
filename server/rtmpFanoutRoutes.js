@@ -154,7 +154,7 @@ router.post('/stop-stream', requireAuth, adminOnly, async function (req, res) {
   if (!entry.destination || (entry.destination.user_id !== req.user.id && req.user.role !== 'admin')) {
     return res.status(403).json({ error: 'forbidden' });
   }
-  entry.process.kill('SIGTERM');
+  require('./lib/procKill').stop(entry.process);
   activeProcesses.delete(destinationId);
   try {
     await db.query('UPDATE stream_destinations SET status = $1 WHERE id = $2', ['disconnected', destinationId]);

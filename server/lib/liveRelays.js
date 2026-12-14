@@ -164,7 +164,7 @@ function create(opts) {
     r.stopped = true;
     clearTimeout(r.liveTimer);
     clearTimeout(r.retryTimer);
-    try { if (r.proc && r.proc.exitCode == null) r.proc.kill('SIGTERM'); } catch (e) { /* gone */ }
+    if (r.proc) require('./procKill').stop(r.proc);
   }
 
   function remove(roomId, id) {

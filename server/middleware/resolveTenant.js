@@ -20,7 +20,13 @@ var CACHE_TTL_MS = 60 * 1000;
 
 function subdomainFromHost(host) {
   if (!host) return 'app';
-  var bare = host.split(':')[0];
+  var h = String(host).trim().toLowerCase();
+  // A bare IP address has no subdomain. MediaMTX calls the backend on
+  // http://127.0.0.1:3001 (deploy/mediamtx.yml), and "127" is not a tenant:
+  // without this every RTMP publish (OBS and the go-live bridge) was refused.
+  if (h[0] === '[' || h.indexOf(':') !== h.lastIndexOf(':')) return 'app';  // IPv6, with or without brackets
+  var bare = h.split(':')[0];
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(bare)) return 'app';
   var parts = bare.split('.');
   if (parts.length < 3) return 'app';
   if (parts[0] === 'www') return 'app';
@@ -109,3 +115,4 @@ async function forSocket(host) {
 module.exports = resolveTenant;
 module.exports.forSocket = forSocket;
 module.exports.DEFAULT_TENANT_ID = DEFAULT_TENANT_ID;
+module.exports.subdomainFromHost = subdomainFromHost;
