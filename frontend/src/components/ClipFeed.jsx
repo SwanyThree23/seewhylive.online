@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { VIEW_AFTER_MS, sendClipEvent, setClipLike, fetchClipLikes, signedIn, shortCount } from '../clipEvents';
 
 // Moments feed: vertical, one clip per screen. Each moment is a clip marker
 // ("!clip" / host markers) inside a public replay, played straight from the
@@ -32,6 +33,10 @@ function Moment(props) {
   var boxRef = useRef(null);
   var [progress, setProgress] = useState(0);
   var [muted, setMuted] = useState(true);
+  var [liking, setLiking] = useState(false);
+  var viewSent = useRef(false);
+  var viewTimer = useRef(null);
+  var like = props.like || { likes: 0, liked: false };
   var win = clipWindow(m.offset, m.vod.duration_seconds);
 
   useEffect(function() {
@@ -42,13 +47,20 @@ function Moment(props) {
         if (e.isIntersecting && e.intersectionRatio > 0.6) {
           if (v.currentTime < win.start || v.currentTime > win.end) v.currentTime = win.start;
           v.play().catch(function() {});
+          if (!viewSent.current && !viewTimer.current) {
+            viewTimer.current = setTimeout(function() {
+              viewTimer.current = null;
+              if (!v.paused) { viewSent.current = true; sendClipEvent(m.id, 'view'); }
+            }, VIEW_AFTER_MS);
+          }
         } else {
           v.pause();
+          if (viewTimer.current) { clearTimeout(viewTimer.current); viewTimer.current = null; }
         }
       });
     }, { threshold: [0, 0.6, 1] });
     io.observe(el);
-    return function() { io.disconnect(); };
+    return function() { io.disconnect(); if (viewTimer.current) clearTimeout(viewTimer.current); };
   }, []);
 
   var onTime = function(e) {
@@ -57,7 +69,22 @@ function Moment(props) {
     setProgress(Math.max(0, Math.min(1, (v.currentTime - win.start) / (win.end - win.start))));
   };
 
+  var toggleLike = function() {
+    if (liking) return;
+    if (!signedIn()) { if (props.addToast) props.addToast('Sign in to like moments', 'info'); return; }
+    var next = !like.liked;
+    setLiking(true);
+    if (props.onLike) props.onLike(m.id, { likes: Math.max(0, like.likes + (next ? 1 : -1)), liked: next });
+    setClipLike(m.id, next).then(function(d) {
+      if (props.onLike) props.onLike(m.id, { likes: d.likes, liked: d.liked });
+    }).catch(function() {
+      if (props.onLike) props.onLike(m.id, like);
+      if (props.addToast) props.addToast('Could not save that like', 'info');
+    }).then(function() { setLiking(false); });
+  };
+
   var share = function() {
+    sendClipEvent(m.id, 'share');
     var url = window.location.origin + '/?vod=' + encodeURIComponent(m.vod.id) + '&t=' + Math.floor(win.start);
     if (navigator.share) navigator.share({ title: m.vod.title || 'SeeWhy LIVE moment', url: url }).catch(function() {});
     else try { navigator.clipboard.writeText(url); if (props.addToast) props.addToast('Link copied', 'success'); } catch (e) {}
@@ -84,6 +111,10 @@ function Moment(props) {
       </button>
 
       <div style={{ position: 'absolute', right: 12, bottom: 120, display: 'flex', flexDirection: 'column', gap: 18, alignItems: 'center' }}>
+        <button onClick={toggleLike} data-testid="moment-like" aria-pressed={like.liked} aria-label={like.liked ? 'Unlike moment' : 'Like moment'}
+          style={{ background: 'none', border: 'none', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 13, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+          <span style={{ fontSize: 28, transform: like.liked ? 'scale(1.08)' : 'none', transition: 'transform .15s' }}>{like.liked ? '❤️' : '🤍'}</span>{shortCount(like.likes)}
+        </button>
         <button onClick={share} aria-label="Share moment"
           style={{ background: 'none', border: 'none', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 13, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
           <span style={{ fontSize: 28 }}>⤴</span>Share
@@ -96,7 +127,7 @@ function Moment(props) {
           <span style={{ fontWeight: 400, opacity: .8 }}>{m.by ? ' · clipped by ' + m.by : ''}</span>
         </div>
         {m.label && <div style={{ fontFamily: FONT, fontSize: 15, color: INK, opacity: .85, marginTop: 2 }}>{m.label}</div>}
-        <button onClick={function() { props.onOpenReplay(m.vod, win.start); }}
+        <button onClick={function() { sendClipEvent(m.id, 'open'); props.onOpenReplay(m.vod, win.start); }}
           style={{ marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 16px', borderRadius: 999, border: '1px solid rgba(var(--ink-rgb),.3)', background: 'rgba(var(--bg-rgb),.55)', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 16, fontWeight: 700 }}>
           ▶ Full replay
         </button>
@@ -112,6 +143,7 @@ function Moment(props) {
 export default function ClipFeed(props) {
   var vods = props.vods || [];
   var [items, setItems] = useState(null);
+  var [likes, setLikes] = useState({});
 
   useEffect(function() {
     var cancelled = false;
@@ -129,6 +161,7 @@ export default function ClipFeed(props) {
       var flat = [].concat.apply([], groups);
       flat.sort(function(a, b) { return toUnix(b.vod.created_at) + b.offset - (toUnix(a.vod.created_at) + a.offset); });
       setItems(flat);
+      fetchClipLikes(flat.map(function(x) { return x.id; })).then(function(l) { if (!cancelled) setLikes(l); });
     });
     return function() { cancelled = true; };
   }, [vods.map(function(v) { return v.id; }).join(',')]);
@@ -150,7 +183,7 @@ export default function ClipFeed(props) {
   return (
     <div data-testid="clip-feed" style={{ height: props.height || 'calc(100vh - 140px)', overflowY: 'auto', scrollSnapType: 'y mandatory', borderRadius: 16 }}>
       {items.map(function(m) {
-        return <Moment key={m.vod.id + ':' + m.id} item={m} onOpenReplay={props.onOpenReplay} addToast={props.addToast} />;
+        return <Moment key={m.vod.id + ':' + m.id} item={m} like={likes[m.id]} onLike={function(id, v) { setLikes(function(prev) { var n = Object.assign({}, prev); n[id] = v; return n; }); }} onOpenReplay={props.onOpenReplay} addToast={props.addToast} />;
       })}
     </div>
   );
