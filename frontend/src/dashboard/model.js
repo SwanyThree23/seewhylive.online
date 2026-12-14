@@ -18,6 +18,7 @@ export var ROLE_BLURB = {
 export var SECTIONS = [
   { id: 'overview', label: 'Overview', icon: '◎', needs: 'overview.view' },
   { id: 'live', label: 'Live Control', icon: '●', needs: 'live.view' },
+  { id: 'plan', label: 'Plan', icon: '▦', needs: 'content.view' },
   { id: 'team', label: 'Team', icon: '👥', needs: 'team.view' },
   { id: 'settings', label: 'Settings', icon: '⚙', needs: 'workspace.view' },
 ];
@@ -110,6 +111,15 @@ var ERRORS = {
   invalid_color: 'Colors must be hex, like #b8902f.',
   invalid_avatar_url: 'The image address must start with https://',
   too_many_requests: 'Too many tries. Wait a little and try again.',
+  title_required: 'Give it a title.',
+  invalid_kind: 'Pick a type.',
+  invalid_stage: 'Pick a stage.',
+  invalid_date: 'Pick a date within five years.',
+  invalid_link: 'Links must start with https://',
+  invalid_checklist: 'A checklist holds up to 20 steps.',
+  assignee_not_member: 'You can only assign people on this team.',
+  item_not_found: 'That item was removed. Refresh to see the latest plan.',
+  plan_full: 'The plan holds 500 items. Remove published ones to make room.',
 };
 
 export function errorText(err) {
@@ -196,7 +206,93 @@ export function activityText(e) {
     case 'chat.user_banned': return who + ' banned ' + (n.username || 'someone') + ' from chat';
     case 'chat.user_unbanned': return who + ' lifted the ban on ' + (n.username || 'someone');
     case 'destination.stopped': return who + ' stopped streaming to ' + (o.label || 'a destination');
+    case 'content.item_created': return who + ' added “' + (n.title || 'an item') + '” to the plan';
+    case 'content.item_moved': return who + ' moved “' + (n.title || 'an item') + '” to ' + (STAGE_LABEL[n.stage] || n.stage || 'a new stage');
+    case 'content.item_deleted': return who + ' removed “' + (o.title || 'an item') + '” from the plan';
     case 'destination.retried': return who + ' restarted ' + (n.label || 'a destination');
     default: return who + ' · ' + String((e && e.action) || '').replace(/[._]/g, ' ');
   }
+}
+
+/* ── Content plan ─────────────────────────────────────────────────────────
+   Mirrors server/lib/contentPlan.js. Dates are ms; "today" is the viewer's
+   own calendar day. */
+export var STAGES = ['idea', 'script', 'shoot', 'edit', 'review', 'approved', 'published'];
+export var STAGE_LABEL = { idea: 'Idea', script: 'Script', shoot: 'Shoot', edit: 'Edit', review: 'In review', approved: 'Approved', published: 'Published' };
+export var KINDS = ['stream', 'video', 'short', 'post', 'clip'];
+export var KIND_LABEL = { stream: 'Live stream', video: 'Video', short: 'Short', post: 'Post', clip: 'Clip' };
+export var KIND_ICON = { stream: '●', video: '▶', short: '▮', post: '✎', clip: '✂' };
+
+var DAY_MS = 86400000;
+
+export function startOfDay(ms) {
+  var d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime();
+}
+
+/* 'YYYY-MM-DD' (from <input type=date>) -> local noon, so a time zone shift
+   never moves it to another day. '' -> null. */
+export function dateToMs(v) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+  if (!m) return null;
+  return new Date(+m[1], +m[2] - 1, +m[3], 12, 0, 0, 0).getTime();
+}
+
+export function msToDate(ms) {
+  if (ms == null) return '';
+  var d = new Date(ms);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+export function stageStep(stage, dir) {
+  var i = STAGES.indexOf(stage) + dir;
+  return i >= 0 && i < STAGES.length ? STAGES[i] : null;
+}
+
+export function isOverdue(item, now) {
+  return !!(item && item.due_at != null && item.stage !== 'published' && item.due_at < startOfDay(now));
+}
+
+/* What needs doing now: overdue, due today, due in the next 7 days, waiting
+   for review, and (when myId is given) open work assigned to me. */
+export function planToday(items, now, myId) {
+  var today = startOfDay(now), tomorrow = today + DAY_MS, week = today + 8 * DAY_MS;
+  var open = (items || []).filter(function (i) { return i.stage !== 'published'; });
+  var byDue = function (a, b) { return (a.due_at == null ? 9e15 : a.due_at) - (b.due_at == null ? 9e15 : b.due_at); };
+  return {
+    overdue: open.filter(function (i) { return i.due_at != null && i.due_at < today; }).sort(byDue),
+    today: open.filter(function (i) { return i.due_at != null && i.due_at >= today && i.due_at < tomorrow; }).sort(byDue),
+    week: open.filter(function (i) { return i.due_at != null && i.due_at >= tomorrow && i.due_at < week; }).sort(byDue),
+    review: open.filter(function (i) { return i.stage === 'review'; }).sort(byDue),
+    mine: myId ? open.filter(function (i) { return i.assignee_id === myId; }).sort(byDue) : [],
+  };
+}
+
+/* A month as weeks of 7 days, Monday first. Each day: { ms, inMonth, items }. */
+export function monthGrid(year, month, items) {
+  var first = new Date(year, month, 1);
+  var lead = (first.getDay() + 6) % 7;
+  var start = new Date(year, month, 1 - lead).getTime();
+  var byDay = {};
+  (items || []).forEach(function (i) {
+    if (i.due_at == null) return;
+    var k = msToDate(i.due_at);
+    (byDay[k] = byDay[k] || []).push(i);
+  });
+  var weeks = [];
+  for (var w = 0; w < 6; w++) {
+    var row = [];
+    for (var d = 0; d < 7; d++) {
+      var day = new Date(start); day.setDate(day.getDate() + w * 7 + d);
+      var ms = day.getTime();
+      row.push({ ms: ms, inMonth: day.getMonth() === month, items: byDay[msToDate(ms)] || [] });
+    }
+    if (w >= 4 && !row.some(function (x) { return x.inMonth; })) break;
+    weeks.push(row);
+  }
+  return weeks;
+}
+
+export function checklistText(list) {
+  if (!list || !list.length) return '';
+  return list.filter(function (c) { return c.done; }).length + '/' + list.length;
 }

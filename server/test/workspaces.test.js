@@ -421,3 +421,72 @@ test('live control: members see destinations, editors stop and retry, only in th
     assert.strictEqual(store.audit.find((a) => a.action === 'destination.stopped').user_id, U.editor);
   });
 });
+
+test('content plan: team reads, editors write, assignees must be members, moves are logged', async () => {
+  const Database = require('better-sqlite3');
+  const CP = require('../lib/contentPlan');
+  const { store, svc } = setup();
+  const plan = CP.create({ db: new Database(':memory:') });
+  const app = express(); app.use(express.json());
+  app.use((req, _res, next) => { req.tenantId = T; next(); });
+  const r = require('../routes/workspaces').create({ service: svc, rateLimit: false, getPlan: () => plan });
+  app.use('/api/workspaces', r.list); app.use('/api/w', r.one);
+  await listen(app, async (call) => {
+    const wsId = (await team(call, store)).id;
+    const due = Date.now() + 86400000;
+    assert.strictEqual((await call(U.viewer, 'POST', '/api/w/studio/plan', { title: 'x' })).status, 403, 'viewers read only');
+    assert.strictEqual((await call(U.mod, 'POST', '/api/w/studio/plan', { title: 'x' })).status, 403, 'moderators read only');
+    assert.strictEqual((await call(U.out, 'GET', '/api/w/studio/plan')).status, 404, 'outsiders see nothing');
+    assert.strictEqual((await call(U.editor, 'POST', '/api/w/studio/plan', { title: 'x', assignee_id: U.out })).body.error, 'assignee_not_member');
+    assert.strictEqual((await call(U.editor, 'POST', '/api/w/studio/plan', { title: ' ' })).body.error, 'title_required');
+    assert.strictEqual((await call(U.editor, 'POST', '/api/w/studio/plan', { title: 'x', link: 'javascript:alert(1)' })).body.error, 'invalid_link');
+    assert.strictEqual((await call(U.editor, 'POST', '/api/w/studio/plan', { title: 'x', stage: 'done' })).body.error, 'invalid_stage');
+    const made = await call(U.editor, 'POST', '/api/w/studio/plan', {
+      title: 'Friday Q&A stream', kind: 'stream', due_at: due, assignee_id: U.mod, link: 'https://docs.example/script',
+      checklist: [{ text: 'Write questions' }, { text: '' }, { text: 'Test mic', done: true }], workspace_id: 'other', created_by: U.owner,
+    });
+    assert.strictEqual(made.status, 201);
+    const it = made.body.item;
+    assert.deepStrictEqual([it.stage, it.kind, it.due_at, it.assignee_id, it.created_by], ['idea', 'stream', due, U.mod, U.editor], 'ids from the session, not the body');
+    assert.deepStrictEqual(it.checklist, [{ text: 'Write questions', done: false }, { text: 'Test mic', done: true }]);
+    const v = await call(U.viewer, 'GET', '/api/w/studio/plan');
+    assert.strictEqual(v.status, 200);
+    assert.strictEqual(v.body.canEdit, false);
+    assert.deepStrictEqual(v.body.items.map((x) => x.id), [it.id]);
+    assert.strictEqual((await call(U.editor, 'GET', '/api/w/studio/plan')).body.canEdit, true);
+    assert.strictEqual((await call(U.viewer, 'PATCH', '/api/w/studio/plan/' + it.id, { stage: 'script' })).status, 403);
+    const moved = await call(U.editor, 'PATCH', '/api/w/studio/plan/' + it.id, { stage: 'review', notes: 'Cut the intro' });
+    assert.strictEqual(moved.status, 200);
+    assert.deepStrictEqual([moved.body.item.stage, moved.body.item.notes, moved.body.item.title], ['review', 'Cut the intro', 'Friday Q&A stream']);
+    assert.strictEqual((await call(U.editor, 'PATCH', '/api/w/studio/plan/' + it.id, { assignee_id: null })).body.item.assignee_id, null);
+    assert.strictEqual((await call(U.editor, 'PATCH', '/api/w/studio/plan/not-an-id', { stage: 'edit' })).status, 404);
+    // Another workspace can't reach this item by id.
+    const other = await call(U.out, 'POST', '/api/workspaces', { name: 'Other', slug: 'other-show' });
+    assert.strictEqual(other.status, 201);
+    assert.strictEqual((await call(U.out, 'PATCH', '/api/w/other-show/plan/' + it.id, { title: 'mine now' })).status, 404);
+    assert.strictEqual((await call(U.out, 'DELETE', '/api/w/other-show/plan/' + it.id)).status, 404);
+    assert.strictEqual(plan.get(wsId, it.id).title, 'Friday Q&A stream');
+    assert.strictEqual((await call(U.admin, 'DELETE', '/api/w/studio/plan/' + it.id)).status, 204);
+    assert.strictEqual(plan.list(wsId).length, 0);
+    await new Promise((res) => setImmediate(res));
+    const acts = store.audit.filter((a) => a.workspace_id === wsId).map((a) => a.action);
+    assert.ok(acts.includes('content.item_created') && acts.includes('content.item_deleted'));
+    assert.strictEqual(acts.filter((a) => a === 'content.item_moved').length, 1, 'only stage changes are logged as moves');
+  });
+});
+
+test('content plan: validation and the 500-item cap', () => {
+  const Database = require('better-sqlite3');
+  const CP = require('../lib/contentPlan');
+  let t = Date.UTC(2026, 11, 14);
+  const plan = CP.create({ db: new Database(':memory:'), now: () => t });
+  assert.strictEqual(CP.validate({ title: 'a', due_at: t + 6 * 365 * 86400000 }, false, t).error, 'invalid_date');
+  assert.strictEqual(CP.validate({ title: 'a', link: 'http://x.example' }, false, t).error, 'invalid_link');
+  assert.strictEqual(CP.validate({ title: 'a', link: 'https://u:p@x.example' }, false, t).error, 'invalid_link');
+  assert.strictEqual(CP.validate({ title: 'a', checklist: new Array(21).fill({ text: 'x' }) }, false, t).error, 'invalid_checklist');
+  assert.strictEqual(CP.validate({ title: 'a\u0000b'.padEnd(300, 'z') }, false, t).fields.title.length, 140);
+  assert.deepStrictEqual(CP.validate({ notes: 'n' }, true, t).fields, { notes: 'n' }, 'partial keeps only what was sent');
+  for (let i = 0; i < CP.MAX_ITEMS; i++) assert.ok(plan.add('w1', 'u', { title: 'i' + i }).item);
+  assert.strictEqual(plan.add('w1', 'u', { title: 'one more' }).error, 'plan_full');
+  assert.ok(plan.add('w2', 'u', { title: 'other workspace' }).item);
+});

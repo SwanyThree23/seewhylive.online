@@ -30,7 +30,7 @@ test('nav shows only sections the role can open', async () => {
   const { navFor, SECTIONS } = await load();
   for (const role of W.ROLES) {
     const ids = navFor(W.permissionsFor(role)).map((s) => s.id);
-    assert.deepStrictEqual(ids, ['overview', 'live', 'team', 'settings'], role);
+    assert.deepStrictEqual(ids, ['overview', 'live', 'plan', 'team', 'settings'], role);
   }
   assert.deepStrictEqual(navFor([]), []);
   SECTIONS.forEach((s) => assert.ok(W.ACTIONS.includes(s.needs), s.id + ' needs a real server action'));
@@ -124,4 +124,43 @@ test('activity text and durations', async () => {
   assert.strictEqual(fmtDuration(65), '1:05');
   assert.strictEqual(fmtDuration(3605), '1:00:05');
   assert.strictEqual(fmtDuration(-3), '0:00');
+});
+
+test('content plan: today, calendar grid, stage steps, dates', async () => {
+  const m = await load();
+  const CP = require('../lib/contentPlan');
+  assert.deepStrictEqual(m.STAGES, CP.STAGES, 'stages match the server');
+  assert.deepStrictEqual(m.KINDS, CP.KINDS, 'kinds match the server');
+  assert.strictEqual(m.stageStep('idea', -1), null);
+  assert.strictEqual(m.stageStep('review', 1), 'approved');
+  assert.strictEqual(m.stageStep('published', 1), null);
+  const now = new Date(2026, 11, 14, 15, 0).getTime();
+  const day = (d) => new Date(2026, 11, d, 12).getTime();
+  const items = [
+    { id: 'late', stage: 'edit', due_at: day(12) },
+    { id: 'done-late', stage: 'published', due_at: day(10) },
+    { id: 'today', stage: 'shoot', due_at: day(14), assignee_id: 'me' },
+    { id: 'soon', stage: 'review', due_at: day(18) },
+    { id: 'far', stage: 'idea', due_at: day(30) },
+    { id: 'undated', stage: 'review', due_at: null, assignee_id: 'me' },
+  ];
+  const t = m.planToday(items, now, 'me');
+  assert.deepStrictEqual(t.overdue.map((i) => i.id), ['late'], 'published work is never overdue');
+  assert.deepStrictEqual(t.today.map((i) => i.id), ['today']);
+  assert.deepStrictEqual(t.week.map((i) => i.id), ['soon']);
+  assert.deepStrictEqual(t.review.map((i) => i.id), ['soon', 'undated']);
+  assert.deepStrictEqual(t.mine.map((i) => i.id), ['today', 'undated']);
+  assert.ok(m.isOverdue(items[0], now) && !m.isOverdue(items[2], now));
+  assert.strictEqual(m.msToDate(m.dateToMs('2026-03-08')), '2026-03-08', 'round-trips across a DST change');
+  assert.strictEqual(m.dateToMs(''), null);
+  assert.strictEqual(m.dateToMs('2026-3-8'), null);
+  const g = m.monthGrid(2026, 11, items);
+  assert.ok(g.length >= 5 && g.length <= 6);
+  assert.strictEqual(new Date(g[0][0].ms).getDay(), 1, 'weeks start on Monday');
+  const cell = g.flat().find((c) => c.inMonth && new Date(c.ms).getDate() === 14);
+  assert.deepStrictEqual(cell.items.map((i) => i.id), ['today']);
+  assert.strictEqual(g.flat().filter((c) => c.inMonth).length, 31);
+  assert.strictEqual(m.checklistText([{ done: true }, { done: false }]), '1/2');
+  assert.strictEqual(m.checklistText([]), '');
+  assert.strictEqual(m.activityText({ action: 'content.item_moved', display_name: 'Ed', new_value: { title: 'Q&A', stage: 'review' } }), 'Ed moved “Q&A” to In review');
 });
