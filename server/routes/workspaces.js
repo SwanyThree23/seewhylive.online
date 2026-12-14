@@ -236,6 +236,32 @@ function create(opts) {
     res.status(204).end();
   });
 
+  // ── Monthly goals (lib/workspaceGoals.js) ──
+  // Everyone sees progress; the earnings goal only with monetization.view.
+  // Editors and up set the targets.
+  var getGoals = opts.getGoals || function () { return null; };
+  var goalLimit = perUser(120, 3600e3);
+
+  one.get('/:workspaceSlug/goals', need('overview.view'), function (req, res) {
+    var g = getGoals();
+    if (!g) return res.status(503).json({ error: 'workspace_unavailable' });
+    var out = g.progress(req.workspace.id, { month: req.query.month, tzMin: req.query.tz, withEarnings: workspaces.can(req.wsRole, 'monetization.view') });
+    if (out.error) return res.status(400).json({ error: out.error });
+    res.json(Object.assign(out, { canEdit: workspaces.can(req.wsRole, 'content.manage') }));
+  });
+
+  one.put('/:workspaceSlug/goals', need('content.manage'), goalLimit, function (req, res) {
+    var g = getGoals();
+    if (!g) return res.status(503).json({ error: 'workspace_unavailable' });
+    var body = (req.body || {}).goals;
+    if (!workspaces.can(req.wsRole, 'monetization.view') && body && body.earningsCents != null) return res.status(403).json({ error: 'forbidden' });
+    var out = g.set(req.workspace.id, req.user.id, body);
+    if (out.error) return res.status(400).json({ error: out.error });
+    // Which goals, not their values: the activity log is open to every role, the earnings goal is not.
+    ws.audit(req.workspace.id, req.user.id, 'workspace.goals_updated', { resource: 'workspace', resourceId: req.workspace.id, new: { metrics: Object.keys(out.goals) }, ip: req.ip });
+    res.json({ goals: out.goals });
+  });
+
   return { list: list, one: one };
 }
 

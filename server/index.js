@@ -809,7 +809,7 @@ var _workspaceService = require('./lib/workspaces').create({
   appUrl: process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim(),
 });
 app.locals.workspaces = _workspaceService;
-var _workspaceRoutes = require('./routes/workspaces').create({ service: _workspaceService, getData: function() { return app.locals.workspaceData || null; }, getRelays: function() { return app.locals.liveRelays || null; }, getPlan: function() { return app.locals.contentPlan || null; } });
+var _workspaceRoutes = require('./routes/workspaces').create({ service: _workspaceService, getData: function() { return app.locals.workspaceData || null; }, getRelays: function() { return app.locals.liveRelays || null; }, getPlan: function() { return app.locals.contentPlan || null; }, getGoals: function() { return app.locals.workspaceGoals || null; } });
 app.use('/api/workspaces', _workspaceRoutes.list);
 app.use('/api/w', _workspaceRoutes.one);
 app.use('/api', loginRoutes);
@@ -1176,6 +1176,7 @@ app.locals.broadcastStats = broadcastStats; // routes/sponsorKit.js (media kit a
 var workspaceData = require('./lib/workspaceData').create({ db: db, service: _workspaceService, broadcastStats: broadcastStats, logger: logger, isPgUp: pgDb.isPgUp });
 app.locals.workspaceData = workspaceData;
 app.locals.contentPlan = require('./lib/contentPlan').create({ db: db });
+app.locals.workspaceGoals = require('./lib/workspaceGoals').create({ db: db });
 if (process.env.NODE_ENV !== 'test') workspaceData.start();
 var sponsorLinks = require('./lib/sponsorLinks').create({ db: db });
 var _sponsorLinkRoutes = require('./sponsorLinkRoutes')(sponsorLinks, broadcastStats);

@@ -164,3 +164,18 @@ test('content plan: today, calendar grid, stage steps, dates', async () => {
   assert.strictEqual(m.checklistText([]), '');
   assert.strictEqual(m.activityText({ action: 'content.item_moved', display_name: 'Ed', new_value: { title: 'Q&A', stage: 'review' } }), 'Ed moved “Q&A” to In review');
 });
+
+test('goals: status against even pace, money in dollars on screen', async () => {
+  const m = await load();
+  assert.deepStrictEqual(m.GOAL_METRICS, require('../lib/workspaceGoals').METRICS, 'metrics match the server');
+  assert.strictEqual(m.goalStatus(5, 0, 0.5), null);
+  assert.deepStrictEqual(m.goalStatus(10, 8, 0.3), { pct: 100, state: 'done', text: 'Reached' });
+  assert.strictEqual(m.goalStatus(4, 8, 0.5).state, 'on_track');
+  assert.strictEqual(m.goalStatus(0, 8, 0.03).state, 'on_track', 'day one is not behind');
+  const b = m.goalStatus(2, 8, 0.5);
+  assert.deepStrictEqual([b.state, b.pct, b.left], ['behind', 25, 6]);
+  assert.strictEqual(m.goalStatus(2, 8, 1).state, 'missed');
+  assert.deepStrictEqual(m.goalsFromForm({ broadcasts: '8', earningsCents: '12.5', follows: '' }), { broadcasts: 8, earningsCents: 1250, follows: null });
+  assert.strictEqual(m.fmtGoal('earningsCents', 50000), '$500');
+  assert.strictEqual(m.activityText({ action: 'workspace.goals_updated', display_name: 'Ed' }), 'Ed updated the monthly goals');
+});
