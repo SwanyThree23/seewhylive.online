@@ -2866,11 +2866,12 @@ export default function App() {
 // Paid entry: card only, through Stripe (90% creator / 10% platform). The
 // server refuses join-room until the PaymentIntent has succeeded, so there
 // is no honor-system "I've paid" button.
-function _ppvFetch(method, qs) {
+function _ppvFetch(method, qs, body) {
   var tok = localStorage.getItem('sw_token') || '';
   return fetch('/api/rooms/' + encodeURIComponent(APP_ID) + (method === 'POST' ? '/ppv-intent' : '/ppv' + (qs || '')), {
     method: method,
     headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { 'Authorization': 'Bearer ' + tok } : {}),
+    body: body ? JSON.stringify(body) : undefined,
   }).then(function(r) { return r.json().catch(function() { return {}; }).then(function(j) { j._status = r.status; return j; }); });
 }
 
@@ -2916,6 +2917,8 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
   var [starting, setStarting] = useState(false);
   var [problem,  setProblem]  = useState('');
   var [needSignIn, setNeedSignIn] = useState(!localStorage.getItem('sw_token'));
+  // Opt-in, off by default: the host's automations get this buyer's email.
+  var [shareEmail, setShareEmail] = useState(false);
   var hasStripeKey = !!import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
 
   var totalCents = Math.floor(priceCents) || 0;
@@ -2934,7 +2937,7 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
   var start = function() {
     if (starting) return;
     setStarting(true); setProblem('');
-    _ppvFetch('POST').then(function(j) {
+    _ppvFetch('POST', '', { shareEmail: shareEmail === true }).then(function(j) {
       setStarting(false);
       if (j.unlocked) { onUnlock(); return; }
       if (j._status === 401) { setNeedSignIn(true); return; }
@@ -2967,10 +2970,17 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
               onPaid={function() { if (addToast) addToast('✅ Paid. Welcome in!', 'success'); onUnlock(); }} />
           </Elements>
         ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <label data-testid="ppv-share-email-label" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontFamily: "'DM Mono',monospace", fontSize: 12, color: TEXT, lineHeight: 1.5, cursor: 'pointer', textAlign: 'left' }}>
+            <input type="checkbox" data-testid="ppv-share-email" checked={shareEmail} onChange={function(e) { setShareEmail(e.target.checked); }}
+              style={{ width: 20, height: 20, marginTop: 1, flexShrink: 0, accentColor: 'var(--gold)' }} />
+            <span>Share my email with the host so they can sign me up for this event's extras, like an after-show lounge. Optional.</span>
+          </label>
           <button data-testid="ppv-start" onClick={start} disabled={starting}
             style={{ width: '100%', background: 'linear-gradient(135deg,var(--gold),#A07830)', border: 'none', borderRadius: 14, padding: '16px', color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 2, cursor: starting ? 'wait' : 'pointer' }}>
             {starting ? 'STARTING…' : ('💳 PAY ' + label + ' BY CARD')}
           </button>
+          </div>
         )}
         {problem ? <div data-testid="ppv-problem" style={{ marginTop: 10, textAlign: 'center', color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 11 }}>{problem}</div> : null}
         <div style={{ marginTop: 14, textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED, letterSpacing: .5 }}>

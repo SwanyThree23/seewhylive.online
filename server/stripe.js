@@ -65,11 +65,14 @@ function getDb() {
     `);
     // Migrate tables created before token_issued column was added.
     try { _db.exec('ALTER TABLE ppv_unlocks ADD COLUMN token_issued INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
+    // The buyer agreed to share their email with the host (ticket.purchased).
+    try { _db.exec('ALTER TABLE ppv_unlocks ADD COLUMN share_email INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
   }
   return _db;
 }
 
-async function createPPVPaymentIntent(roomId, viewerId, priceUsd, creatorStripeAccountId) {
+async function createPPVPaymentIntent(roomId, viewerId, priceUsd, creatorStripeAccountId, opts) {
+  var shareEmail = !!(opts && opts.shareEmail === true);
   var stripe = getStripe();
   var db = getDb();
 
@@ -104,9 +107,9 @@ async function createPPVPaymentIntent(roomId, viewerId, priceUsd, creatorStripeA
   try {
     db.prepare(`
       INSERT OR IGNORE INTO ppv_unlocks
-        (id, room_id, viewer_id, payment_intent_id, amount_cents, creator_cents, platform_cents, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
-    `).run(id, roomId, viewerId, paymentIntent.id, amountCents, creatorCents, platformCents, now);
+        (id, room_id, viewer_id, payment_intent_id, amount_cents, creator_cents, platform_cents, status, created_at, share_email)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+    `).run(id, roomId, viewerId, paymentIntent.id, amountCents, creatorCents, platformCents, now, shareEmail ? 1 : 0);
   } catch (dbErr) {
     logger.error('[stripe] Failed to persist PPV unlock record', { err: dbErr.message });
   }
@@ -271,9 +274,11 @@ async function processEvent(event, stripe, db) {
             catch (aErr) { logger.warn('[stripe] paid entry earnings', { piId: pi.id, err: aErr.message }); }
             // First time this entry is recorded: tell the host (ticket.purchased).
             if (_ppvNew) {
-              var _pv = db.prepare('SELECT viewer_id FROM ppv_unlocks WHERE payment_intent_id = ?').get(pi.id);
+              var _pv = null;
+              try { _pv = db.prepare('SELECT viewer_id, share_email FROM ppv_unlocks WHERE payment_intent_id = ?').get(pi.id); }
+              catch (e) { _pv = db.prepare('SELECT viewer_id FROM ppv_unlocks WHERE payment_intent_id = ?').get(pi.id); }
               _paidEntryHooks.forEach(function(fn) {
-                try { fn({ hostId: _ppv.host_id, roomId: _ppv.room_id, viewerId: _pv ? _pv.viewer_id : '', amountCents: _ppv.amount_cents, paymentIntentId: pi.id }); }
+                try { fn({ hostId: _ppv.host_id, roomId: _ppv.room_id, viewerId: _pv ? _pv.viewer_id : '', amountCents: _ppv.amount_cents, paymentIntentId: pi.id, shareEmail: !!(_pv && _pv.share_email) }); }
                 catch (hookErr) { logger.warn('[stripe] paid entry hook failed', { err: hookErr.message }); }
               });
             }
