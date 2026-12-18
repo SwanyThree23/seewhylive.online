@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import { inviteLink } from '../roomInvite.js';
+import StageEmptyCard from './StageEmptyCard.jsx';
 
 var CREATOR  = 0.90;
 var PLATFORM = 0.10;
@@ -517,7 +518,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>{stageList.length} / 6</div>
             </div>
             {stageList.length === 0 ? (
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', textAlign: 'center', padding: 8 }}>Stage is empty.</div>
+              <StageEmptyCard compact link={privateRoom ? inviteLink(inviteKey) : ((typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online') + (roomId && roomId !== '6990f5f2-4823-453e-a1fc-dc9d00000000' ? '/?room=' + encodeURIComponent(roomId) : '/'))} />
             ) : stageList.map(function(gid) {
               var g    = null;
               for (var i = 0; i < roster.length; i++) { if ((roster[i].userId || roster[i].guestId) === gid) { g = roster[i]; break; } }

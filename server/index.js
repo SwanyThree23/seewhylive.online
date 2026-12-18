@@ -1000,7 +1000,9 @@ var reconnectGrace = require('./lib/reconnectGrace').create({
   }
 });
 var backstage = require('./lib/backstage');
+var chatReply = require('./lib/chatReply');
 var roomAvatar = require('./lib/roomAvatar');
+var nextShow = require('./lib/nextShow');
 var audioStage = require('./lib/audioStage');
 var liveCards = require('./lib/liveCards');
 var netStats     = require('./lib/netStats');
@@ -1340,9 +1342,9 @@ function getJoinStateForRoom(roomId) {
   var state = { chatHistory: [], activePoll: null, activeVsPoll: null, judges: [], sessionRevenueCents: 0, giftLeaderboard: [], pinnedMessage: null, slowMode: 0 };
   try {
     var rows = db.prepare(
-      'SELECT id, username, message, translated, lang, ts FROM chat_history WHERE room_id = ? ORDER BY ts DESC LIMIT 50'
+      'SELECT id, username, message, translated, lang, ts, reply_to FROM chat_history WHERE room_id = ? ORDER BY ts DESC LIMIT 50'
     ).all(roomId);
-    state.chatHistory = rows.reverse();
+    state.chatHistory = chatReply.attach(db, roomId, rows.reverse());
   } catch(e) { logger.warn('[getJoinState] chat: ' + e.message); }
   var poll = polls.get(roomId);
   if (poll && poll.active) state.activePoll = serializePoll(poll);
@@ -3540,9 +3542,19 @@ app.get('/api/community', function(req, res) {
   } catch(e) { return res.status(500).json({ error: 'Server error' }); }
 });
 
+var threadRateLimit = rateLimit({ windowMs: 60 * 1000, max: 30, message: { error: 'Too many requests' } });
+
+// GET /api/rooms/:roomId/next-show — the host's next scheduled show (public,
+// like /api/schedule/public) so early viewers get a countdown.
+app.get('/api/rooms/:roomId/next-show', threadRateLimit, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId)) return res.status(400).json({ error: 'invalid room' });
+  res.set('Cache-Control', 'public, max-age=30');
+  return res.json({ show: nextShow.forRoom(db, roomId), now: Date.now() });
+});
+
 // GET /api/rooms/:roomId/thread — public "conversation continues" thread for an
 // ended or live public room: host announcements + the saved room chat.
-var threadRateLimit = rateLimit({ windowMs: 60 * 1000, max: 30, message: { error: 'Too many requests' } });
 app.get('/api/rooms/:roomId/thread', threadRateLimit, function(req, res) {
   var roomId = String(req.params.roomId || '').trim().slice(0, 64);
   if (!wrapScreen.isRoomId(roomId)) return res.status(400).json({ error: 'invalid room' });
@@ -5103,6 +5115,7 @@ var OVERLAY_HTML = path.join(__dirname, '..', 'frontend', 'dist', 'overlay.html'
 db.exec('CREATE TABLE IF NOT EXISTS feed_revocations (room_id TEXT NOT NULL, purpose TEXT NOT NULL, not_before INTEGER NOT NULL, PRIMARY KEY (room_id, purpose))');
 db.exec('CREATE TABLE IF NOT EXISTS chat_bridge_config (room_id TEXT PRIMARY KEY, cfg TEXT NOT NULL, updated_at INTEGER NOT NULL)');
 try { db.exec('ALTER TABLE chat_history ADD COLUMN source TEXT'); } catch (_e) { /* already there */ }
+try { db.exec('ALTER TABLE chat_history ADD COLUMN reply_to TEXT'); } catch (_e) { /* already there */ }
 
 function _feedNotBefore(roomId, purpose) {
   var row = db.prepare('SELECT not_before FROM feed_revocations WHERE room_id = ? AND purpose = ?').get(roomId, purpose);
@@ -7351,6 +7364,9 @@ io.on('connection', function(socket) {
       loyaltyService.awardPoints({ userId: userId, tenantId: socket.data.tenantId, points: 2, source: 'chat_message', sourceId: null }).catch(function() {});
     }
 
+    // Reply: the quote comes from this room's history, never from the client.
+    var _replyTo = chatReply.resolve(db, roomId, data.replyTo);
+
     // Detect and translate
     translation.detectAndTranslate(message)
       .then(function(result) {
@@ -7359,9 +7375,9 @@ io.on('connection', function(socket) {
 
         try {
           db.prepare(`
-            INSERT INTO chat_history (id, room_id, user_id, username, message, translated, lang, ts)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-          `).run(msgId, roomId, userId, username, message, result.translated, result.detectedLang, ts);
+            INSERT INTO chat_history (id, room_id, user_id, username, message, translated, lang, ts, reply_to)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `).run(msgId, roomId, userId, username, message, result.translated, result.detectedLang, ts, _replyTo ? _replyTo.id : null);
         } catch (dbErr) {
           logger.error('[chat-message] DB insert failed: ' + dbErr.message);
         }
@@ -7375,6 +7391,7 @@ io.on('connection', function(socket) {
           translated:      result.translated,
           lang:            result.detectedLang,
           hasExternalLinks: _hasExternalLinks,
+          replyTo:         _replyTo || undefined,
           ts:              ts
         });
         overlayFeed.publish(roomId, 'chat', _overlayMsg({ id: msgId, username: username, role: socket.data.role, message: message, translated: result.translated, lang: result.detectedLang, ts: ts }));
@@ -7393,6 +7410,7 @@ io.on('connection', function(socket) {
           translated:      message,
           lang:            'UNK',
           hasExternalLinks: _hasExternalLinks,
+          replyTo:         _replyTo || undefined,
           ts:              ts
         });
         overlayFeed.publish(roomId, 'chat', _overlayMsg({ id: msgId, username: username, role: socket.data.role, message: message, ts: ts }));

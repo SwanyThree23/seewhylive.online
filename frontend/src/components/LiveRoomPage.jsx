@@ -22,6 +22,8 @@ import PowerPlayPanel from './PowerPlayPanel.jsx';
 import GoldenWallPanel from './GoldenWallPanel.jsx';
 import GlobalMicButtonV49 from './streaming/GlobalMicButtonV49.jsx';
 import ShareSheet from './share/ShareSheet.jsx';
+import StageEmptyCard from './StageEmptyCard.jsx';
+import WaitingForHostCard from './WaitingForHostCard.jsx';
 import { setMediaRtt, getNetState, onNetState, fmtMs, fmtSince, rttColor } from '../netStats.js';
 import TTSSuperChatModal from './TTSSuperChatModal.jsx';
 import WrapScreen from './WrapScreen.jsx';
@@ -440,6 +442,7 @@ export default function LiveRoomPage({
   var sheet = useSheet(function() { setChatOpen(false); });
   var [sheetTab, setSheetTab] = useState('chat');
   var [chatInput,     setChatInput]     = useState('');
+  var [replyTarget,   setReplyTarget]   = useState(null); // { id, username, text } being answered
   var [handRaised,    setHandRaised]    = useState(false);
   var [netByUser,     setNetByUser]     = useState({});   // host view: { [userId]: { rttMs, joinMs, joinedAt } }
   var [myNet,         setMyNet]         = useState(function() { return Object.assign({}, getNetState()); });
@@ -630,6 +633,7 @@ export default function LiveRoomPage({
   var [showQa,         setShowQa]         = useState(false);
   var [qaMyVotes,      setQaMyVotes]      = useState({});
   var [showShareSheet, setShowShareSheet] = useState(false);
+  var [stageEmptyHidden, setStageEmptyHidden] = useState(false);
   var [panelMode,      setPanelMode]      = useState('grid'); // grid | list — for 20-person layout hint
   var [raisedHands,    setRaisedHands]    = useState({});
   var [handNames,      setHandNames]      = useState({});    // { [guestId]: username } from hand-raise events    // { [guestId]: timestamp } — persistent raised-hand indicators
@@ -2533,8 +2537,15 @@ export default function LiveRoomPage({
       }
       return;
     }
-    socket.emit('chat-message', { roomId: roomId, userId: userId, username: username, message: msg });
+    socket.emit('chat-message', { roomId: roomId, userId: userId, username: username, message: msg, replyTo: replyTarget ? replyTarget.id : undefined });
     setChatInput('');
+    setReplyTarget(null);
+  }
+
+  function startReply(m) {
+    if (!m || !m.id) return;
+    setReplyTarget({ id: m.id, username: m.username || 'Guest', text: String(m.message || '').slice(0, 90) });
+    try { var el = document.querySelector('[data-testid="chat-composer"]'); if (el) el.focus(); } catch (e) {}
   }
 
   var sendGif = function() {
@@ -3627,6 +3638,13 @@ export default function LiveRoomPage({
           </div>
         </div>
 
+        {/* Off air: countdown to the host's next scheduled show */}
+        {!isLive && role !== 'host' && role !== 'cohost' && !isStageDisplay && (
+          <div style={{ marginTop: 8 }}>
+            <WaitingForHostCard roomId={roomId} />
+          </div>
+        )}
+
         {/* Stage Room View — stream title (when set) */}
         {isLive && activeStreamTitle && (
           <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(var(--ink-rgb),.06)' }}>
@@ -3834,6 +3852,7 @@ export default function LiveRoomPage({
                         guest={g}
                         fill={true}
                         isHost={role === 'host'}
+                        crew={role === 'host' || role === 'cohost'}
                         fadesMode={false}
                         branding={branding}
                         onTap={null}
@@ -4741,6 +4760,7 @@ export default function LiveRoomPage({
                             guest={g}
                             fill={true}
                             isHost={role === 'host'}
+                            crew={role === 'host' || role === 'cohost'}
                             fadesMode={false}
                             branding={branding}
                             onTap={null}
@@ -5336,6 +5356,7 @@ export default function LiveRoomPage({
                                 guest={g}
                                 fill={true}
                                 isHost={role === 'host'}
+                                crew={role === 'host' || role === 'cohost'}
                                 fadesMode={false}
                                 branding={branding}
                                 onTap={null}
@@ -5460,6 +5481,7 @@ export default function LiveRoomPage({
                         sz={0}
                         fill={true}
                         isHost={role === 'host'}
+                        crew={role === 'host' || role === 'cohost'}
                         fadesMode={false}
                         branding={branding}
                         onTap={null}
@@ -5513,6 +5535,7 @@ export default function LiveRoomPage({
                     guest={featuredGuest}
                     sz={300}
                     isHost={role === 'host'}
+                    crew={role === 'host' || role === 'cohost'}
                     fadesMode={false}
                     branding={branding}
                     onTap={null}
@@ -5605,6 +5628,7 @@ export default function LiveRoomPage({
                           guest={g}
                           sz={90}
                           isHost={role === 'host'}
+                          crew={role === 'host' || role === 'cohost'}
                           fadesMode={false}
                           branding={branding}
                           onTap={null}
@@ -5659,6 +5683,15 @@ export default function LiveRoomPage({
             onGo={goScene} onEdit={function(sc) { setSceneEdit(sc); }} />
         )}
 
+        {/* ── Empty stage: guest-link QR for the crew while nobody else is on ── */}
+        {(role === 'host' || role === 'cohost') && !stageEmptyHidden && handQueue.length === 0 &&
+          onStage.every(function(g) { return (g.guestId || g.userId) === userId || g.role === 'host'; }) && (
+          <div style={{ margin: '0 14px 10px' }}>
+            <StageEmptyCard link={privateMode ? inviteLink(roomInviteKey) : roomShareUrl} compact={isPhone}
+              onDismiss={function() { setStageEmptyHidden(true); }} />
+          </div>
+        )}
+
         {/* ── Hand-Raise Queue (host only) ── */}
         {(role === 'host' || role === 'cohost') && handQueue.length > 0 && (
           <div style={{ margin: '0 14px 10px', background: 'rgba(255,140,0,.06)', border: '1px solid rgba(255,140,0,.28)', borderRadius: 12, padding: '10px 12px' }}>
@@ -5696,13 +5729,13 @@ export default function LiveRoomPage({
               var uname = (entry && entry.username && entry.username !== gid) ? entry.username : (handNames[gid] || 'Guest');
               var canInvite = onStage.length < MAX_STAGE;
               return (
-                <div key={gid} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderBottom: idx < handQueue.length - 1 ? '1px solid rgba(255,140,0,.1)' : 'none' }}>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#D4854A', minWidth: 18, textAlign: 'right' }}>#{idx + 1}</span>
-                  <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(135deg,rgba(212,133,74,.3),rgba(var(--bg-rgb),.8))', border: '1px solid rgba(255,140,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <div key={gid} data-testid="raised-hand-row" data-compact={isPhone ? '1' : '0'} style={{ display: 'flex', alignItems: 'center', gap: isPhone ? 6 : 8, padding: isPhone ? '3px 0' : '5px 0', borderBottom: idx < handQueue.length - 1 ? '1px solid rgba(255,140,0,.1)' : 'none' }}>
+                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: isPhone ? 9 : 10, color: '#D4854A', minWidth: isPhone ? 14 : 18, textAlign: 'right' }}>{isPhone ? idx + 1 : '#' + (idx + 1)}</span>
+                  <div style={{ width: isPhone ? 22 : 26, height: isPhone ? 22 : 26, borderRadius: '50%', background: 'linear-gradient(135deg,rgba(212,133,74,.3),rgba(var(--bg-rgb),.8))', border: '1px solid rgba(255,140,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)' }}>{uname.charAt(0).toUpperCase()}</span>
                   </div>
-                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{uname}</span>
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: isPhone ? 'row' : 'column', alignItems: isPhone ? 'center' : 'stretch', gap: isPhone ? 6 : 2 }}>
+                    <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: isPhone ? 13 : 14, color: TEXT, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{uname}</span>
                     <NetChip stat={netByUser[gid]} />
                   </span>
                   {canInvite && (
@@ -5710,8 +5743,8 @@ export default function LiveRoomPage({
                       data-testid="bring-on-stage"
                       aria-label={'Bring ' + uname + ' on stage'}
                       onClick={function() { bringOnStage(gid, uname); }}
-                      style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, color: 'var(--on-gold)', background: GOLD, border: 'none', borderRadius: 8, padding: '0 12px', minHeight: 36, cursor: 'pointer', letterSpacing: .5, flexShrink: 0 }}>
-                      BRING ON
+                      style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, color: 'var(--on-gold)', background: GOLD, border: 'none', borderRadius: 8, padding: isPhone ? '0 9px' : '0 12px', minHeight: 36, cursor: 'pointer', letterSpacing: .5, flexShrink: 0 }}>
+                      {isPhone ? 'ON ▸' : 'BRING ON'}
                     </button>
                   )}
                   {!canInvite && (
@@ -5720,7 +5753,8 @@ export default function LiveRoomPage({
                   <button
                     onClick={function() { setRaisedHands(function(h) { var n = Object.assign({}, h); delete n[gid]; return n; }); }}
                     title="Dismiss — skip this guest"
-                    style={{ width: 20, height: 20, background: 'none', border: '1px solid rgba(var(--ink-rgb),.15)', borderRadius: 4, color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, lineHeight: 1, padding: 0 }}>
+                    aria-label={'Dismiss ' + uname}
+                    style={{ width: isPhone ? 28 : 20, height: isPhone ? 28 : 20, background: 'none', border: '1px solid rgba(var(--ink-rgb),.15)', borderRadius: 4, color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, lineHeight: 1, padding: 0 }}>
                     ×
                   </button>
                 </div>
@@ -6387,6 +6421,10 @@ export default function LiveRoomPage({
                         ⭐
                       </button>
                     )}
+                    {m.id && !m.isSystem && !m.isBot && m.role !== 'external' && (
+                      <button data-testid="chat-reply" onClick={function() { startReply(m); }} aria-label={'Reply to ' + (m.username || 'Guest')}
+                        title="Reply" style={{ background: 'none', border: 'none', color: MUTED, fontSize: 11, cursor: 'pointer', padding: '0 3px', lineHeight: 1, opacity: .75 }}>↩</button>
+                    )}
                     {m.id && !m.isSystem && !m.isBot && m.role !== 'external' && m.username !== username && (
                       <button data-testid="chat-report" onClick={function() { setReportTarget({ messageId: m.id, name: m.username, excerpt: m.message }); }}
                         title="Report" style={{ background: 'none', border: 'none', color: MUTED, fontSize: 10, cursor: 'pointer', padding: '0 2px', lineHeight: 1, opacity: .6 }}>⚑</button>
@@ -6422,7 +6460,13 @@ export default function LiveRoomPage({
                       </span>
                     )}
                   </div>
-                  <p style={{ fontSize: 13, color: TEXT, margin: 0, lineHeight: 1.45 }}>{(function() {
+                  {m.replyTo && m.replyTo.username && (
+                    <div data-testid="chat-quote" style={{ borderLeft: '2px solid rgba(var(--gold-rgb),.5)', padding: '1px 0 1px 7px', margin: '1px 0 3px', fontSize: 11, color: MUTED, lineHeight: 1.35, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontWeight: 700, color: TEXT, opacity: .8 }}>↩ {m.replyTo.username}</span> {m.replyTo.text}
+                    </div>
+                  )}
+                  <p data-testid="chat-text" onClick={isPhone && m.id && !m.isSystem && !m.isBot && m.role !== 'external' ? function() { startReply(m); } : undefined}
+                    style={{ fontSize: 13, color: TEXT, margin: 0, lineHeight: 1.45, cursor: isPhone && m.id ? 'pointer' : 'auto' }}>{(function() {
                     if (!wordFilter || wordFilter.length === 0) return m.message;
                     var filtered = m.message || '';
                     wordFilter.forEach(function(w) {
@@ -6503,12 +6547,23 @@ export default function LiveRoomPage({
               })}
             </div>
           )}
+          {/* Replying-to chip */}
+          {replyTarget && (
+            <div data-testid="reply-chip" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px 0', flexShrink: 0 }}>
+              <button data-testid="reply-chip-clear" onClick={function() { setReplyTarget(null); }} aria-label="Cancel reply"
+                style={{ width: 28, height: 28, flexShrink: 0, background: 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + BORDER, borderRadius: 14, color: MUTED, cursor: 'pointer', fontSize: 13, lineHeight: 1 }}>×</button>
+              <div style={{ flex: 1, minWidth: 0, fontSize: 11, color: MUTED, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderLeft: '2px solid var(--gold)', paddingLeft: 7 }}>
+                Replying to <span style={{ fontWeight: 700, color: TEXT }}>{replyTarget.username}</span>{replyTarget.text ? ': ' + replyTarget.text : ''}
+              </div>
+            </div>
+          )}
           {/* Input */}
-          <div style={{ padding: '8px 12px', borderTop: '1px solid ' + BORDER, display: 'flex', gap: 8, flexShrink: 0 }}>
+          <div style={{ padding: '8px 12px', borderTop: replyTarget ? 'none' : '1px solid ' + BORDER, display: 'flex', gap: 8, flexShrink: 0 }}>
             <input
+              data-testid="chat-composer"
               value={chatInput}
               onChange={function(e) { setChatInput(e.target.value); setChatCmdHint((role === 'host' || role === 'cohost') && e.target.value.charAt(0) === '/'); }}
-              onKeyDown={function(e) { if (e.key === 'Enter') sendChat(); if (e.key === 'Escape') { setChatCmdHint(false); } }}
+              onKeyDown={function(e) { if (e.key === 'Enter') sendChat(); if (e.key === 'Escape') { setChatCmdHint(false); setReplyTarget(null); } }}
               placeholder={(role === 'host' || role === 'cohost') ? 'Say something or /command…' : 'Say something...'}
               style={{
                 flex: 1, background: CARD2, border: '1px solid ' + DIM, borderRadius: 999,
@@ -7002,6 +7057,9 @@ export default function LiveRoomPage({
                         {msg.avatar ? msg.avatar + ' ' : ''}{msg.username}
                         {isSuper && <span style={{ color: 'var(--gold-ink)', marginLeft: 4 }}>💛 ${(Math.floor(msg.amountCents || 0) / 100).toFixed(2)}</span>}
                       </span>
+                      {msg.replyTo && msg.replyTo.username && (
+                        <span style={{ fontSize: 10, color: 'var(--muted)', borderLeft: '2px solid rgba(var(--gold-rgb),.5)', paddingLeft: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>↩ {msg.replyTo.username}: {msg.replyTo.text}</span>
+                      )}
                       <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--text)', lineHeight: 1.3 }}>{msg.message}</span>
                     </div>
                   );
@@ -8101,6 +8159,7 @@ export default function LiveRoomPage({
                     guest={g}
                     sz={380}
                     isHost={role === 'host'}
+                    crew={role === 'host' || role === 'cohost'}
                     fadesMode={false}
                     branding={branding}
                     onTap={null}
