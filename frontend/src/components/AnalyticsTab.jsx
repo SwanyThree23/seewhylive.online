@@ -4,6 +4,7 @@ import UpgradeGate from './UpgradeGate.jsx';
 import { StatTile } from '../design/ui.jsx';
 import ClipInsights from './ClipInsights.jsx';
 import ViewerRetention from './ViewerRetention.jsx';
+import FansPanel from './FansPanel.jsx';
 
 var CREATOR_SPLIT = 0.90;
 
@@ -275,6 +276,7 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
         </div>
       )}
       <ViewerRetention />
+      <FansPanel />
       <ClipInsights />
     </div>
   );

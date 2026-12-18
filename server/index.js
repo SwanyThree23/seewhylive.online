@@ -2407,6 +2407,58 @@ app.get('/api/replay/activity', replayActivityRateLimit, function(req, res) {
 // Clip insights (lib/clipInsights.js): viewers' moment feed records views,
 // likes, shares and replay opens; creators see how each clipped moment did.
 var clipInsights = require('./lib/clipInsights').create(db);
+
+// Fans (lib/fanCrm.js): supporters by spend and recency, and opt-in
+// "email me when they go live" with one-click unsubscribe.
+var notifications = require('./notifications');
+var fanCrm = require('./lib/fanCrm').create({ db: db });
+var fanEmailLimiter = fanNudge.createLimiter(2 * 3600 * 1000);   // one live email per creator per 2 h
+var _appUrl = (process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim()).replace(/\/+$/, '');
+var _UUID_RE_FANS = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// A fan's "email me when <creator> goes live" switch.
+app.get('/api/fans/email-alert', function(req, res) {
+  var me = _jwtUserId(req);
+  var creatorId = String(req.query.creatorId || '');
+  if (!_UUID_RE_FANS.test(creatorId)) return res.status(400).json({ error: 'creatorId required' });
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ signedIn: !!me, on: !!me && fanCrm.isOptedIn(creatorId, me), self: me === creatorId });
+});
+app.put('/api/fans/email-alert', function(req, res) {
+  var me = _jwtUserId(req);
+  if (!me) return res.status(401).json({ error: 'Sign in to get emails when they go live' });
+  var creatorId = String((req.body && req.body.creatorId) || '');
+  if (!_UUID_RE_FANS.test(creatorId)) return res.status(400).json({ error: 'creatorId required' });
+  try {
+    if (req.body.on) fanCrm.optIn(creatorId, me); else fanCrm.optOut(creatorId, me);
+    res.json({ on: fanCrm.isOptedIn(creatorId, me) });
+  } catch (e) { res.status(e.status || 500).json({ error: e.code === 'own_channel' ? 'This is your own channel' : 'Could not save' }); }
+});
+// One-click unsubscribe from the email link (GET for people, POST for mail apps).
+function _fanUnsub(req, res) {
+  var token = String((req.query && req.query.t) || '');
+  var creatorId = fanCrm.unsubscribe(token);
+  res.set('Cache-Control', 'no-store');
+  if (req.method === 'POST') return res.status(creatorId ? 200 : 404).json({ ok: !!creatorId });
+  res.status(creatorId ? 200 : 404).type('html').send('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribed</title>' +
+    '<div style="font-family:Arial,sans-serif;max-width:480px;margin:60px auto;padding:0 20px;color:#1a140c">' +
+    (creatorId ? '<h1 style="font-size:22px">You\'re unsubscribed</h1><p>You won\'t get going-live emails from this creator anymore. You can turn them back on from their channel.</p>'
+      : '<h1 style="font-size:22px">Link already used</h1><p>These emails are already off, or the link is out of date.</p>') +
+    '<p><a href="' + _appUrl + '/">Back to SeeWhy LIVE</a></p></div>');
+}
+app.get('/api/fans/unsubscribe', _fanUnsub);
+app.post('/api/fans/unsubscribe', _fanUnsub);
+// The creator's fans: supporters in groups, plus follower and email-alert counts. No email addresses.
+app.get('/api/creator/fans', function(req, res) {
+  var me = _jwtUserId(req);
+  if (!me) return res.status(401).json({ error: 'sign in required' });
+  res.set('Cache-Control', 'private, no-store');
+  var out = fanCrm.supporters(me);
+  out.emailAlerts = fanCrm.optinCount(me);
+  pgDb.query('SELECT COUNT(*)::int AS n FROM follows WHERE following_id = $1', [me])
+    .then(function(r) { out.followers = r.rows[0] ? r.rows[0].n : 0; }, function() { out.followers = null; })
+    .then(function() { res.json(out); });
+});
 var _clipSalt = crypto.createHash('sha256').update('clip-views|' + (process.env.JWT_SECRET || '')).digest('hex');
 var clipEventRateLimit = rateLimit({ windowMs: 60 * 1000, max: 120, message: { error: 'Too many requests' } });
 function _clipViewer(req) {
@@ -7212,9 +7264,10 @@ io.on('connection', function(socket) {
     function _commitGift() {
       try {
         db.prepare(
-          'INSERT INTO gifts (id, room_id, from_user, emoji, name, value_cents, creator_cents, platform_cents, ts, to_guest_id)' +
-          ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        ).run(giftId, roomId, fromUser, emoji, name, valueCents, creatorCents, platformCents, ts, toGuestId);
+          'INSERT INTO gifts (id, room_id, from_user, emoji, name, value_cents, creator_cents, platform_cents, ts, to_guest_id, from_user_id)' +
+          ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        ).run(giftId, roomId, fromUser, emoji, name, valueCents, creatorCents, platformCents, ts, toGuestId,
+          fromUserId && !String(fromUserId).startsWith('anon') ? String(fromUserId) : null);
       } catch (dbErr) {
         logger.error('[send-gift] DB insert failed: ' + dbErr.message);
       }
@@ -7494,9 +7547,9 @@ io.on('connection', function(socket) {
       try { merchCart.takeStock(db, _moCart.lines); } catch (stErr) { logger.warn('[merch-order] stock update failed: ' + stErr.message); }
       try {
         db.prepare(
-          'INSERT INTO gifts (id, room_id, from_user, emoji, name, value_cents, creator_cents, platform_cents, ts, to_guest_id)' +
-          ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        ).run(orderId, roomId, buyerUser, '👕', itemName, priceCents, creatorCents, platformCents, ts, toGuestId);
+          'INSERT INTO gifts (id, room_id, from_user, emoji, name, value_cents, creator_cents, platform_cents, ts, to_guest_id, from_user_id)' +
+          ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        ).run(orderId, roomId, buyerUser, '👕', itemName, priceCents, creatorCents, platformCents, ts, toGuestId, String(socket.data.userId));
       } catch (dbErr) {
         logger.error('[merch-order] DB insert failed: ' + dbErr.message);
       }
@@ -9504,6 +9557,13 @@ io.on('connection', function(socket) {
     fanNudge.sendToFollowers({ pg: pgDb, db: db, io: io, webpush: webpush, logger: logger }, _nudgeHostId,
       fanNudge.buildNudge({ kind: 'start', title: room.streamTitle, hostName: socket.data.username, roomId: roomId })
     ).catch(function(err) { logger.warn('[go-live] follower notify: ' + err.message); });
+    // Fans who asked for it get an email too (lib/fanCrm.js), at most once per 2 h.
+    if (fanEmailLimiter.waitMs(String(_nudgeHostId)) === 0) {
+      fanEmailLimiter.mark(String(_nudgeHostId));
+      require('./lib/fanCrm').sendLiveEmails({ crm: fanCrm, pg: pgDb, sendEmail: notifications.sendEmail, appUrl: _appUrl, logger: logger },
+        _nudgeHostId, { hostName: socket.data.username, title: room.streamTitle, roomId: roomId })
+        .catch(function(err) { logger.warn('[go-live] fan email: ' + err.message); });
+    }
   });
 
   // "📣 Tell my fans": the live host pings their followers again (lib/fanNudge.js).
