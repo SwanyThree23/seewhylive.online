@@ -1,5 +1,6 @@
 'use strict';
 import React, { useState, useEffect } from 'react';
+import LiveEmailAlert from './LiveEmailAlert.jsx';
 import SignalBars from './SignalBars';
 import AvatarPortrait from './AvatarPortrait.jsx';
 
@@ -580,7 +581,8 @@ export default function CreatorProfileTab(props) {
           )
         )
       ),
-      React.createElement(
+      React.createElement(React.Fragment, null,
+        React.createElement(
         'div',
         { style: { display: 'flex', gap: 8 } },
         React.createElement(
@@ -623,6 +625,8 @@ export default function CreatorProfileTab(props) {
           },
           copiedProfile ? 'COPIED!' : 'SHARE PROFILE'
         )
+      ),
+        profile && profile.id ? React.createElement(LiveEmailAlert, { creatorId: profile.id }) : null
       )
     ),
     isLive

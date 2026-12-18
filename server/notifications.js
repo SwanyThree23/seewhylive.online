@@ -66,11 +66,12 @@ try {
 var RESEND_API_URL = 'https://api.resend.com/emails';
 var FROM_ADDRESS = 'SeeWhy LIVE <noreply@seewhylive.online>';
 
-function _sendEmail(toEmail, subject, html) {
+function _sendEmail(toEmail, subject, html, headers) {
   return new Promise(function(resolve, reject) {
     var apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) {
-      logger.warn('[notifications] RESEND_API_KEY not set — skipping email to ' + toEmail);
+      // Never log the address: it's a fan's personal data.
+      logger.warn('[notifications] RESEND_API_KEY not set — skipping an email');
       resolve(null);
       return;
     }
@@ -78,7 +79,8 @@ function _sendEmail(toEmail, subject, html) {
       from: FROM_ADDRESS,
       to: [toEmail],
       subject: subject,
-      html: html
+      html: html,
+      headers: headers && typeof headers === 'object' ? headers : undefined
     }, {
       headers: {
         'Authorization': 'Bearer ' + apiKey,
@@ -299,6 +301,8 @@ function sendTeamInviteEmail(toEmail, opts) {
 }
 
 module.exports = {
+  // sendEmail(to, subject, html, headers?) → resolves null when no RESEND_API_KEY is set.
+  sendEmail: _sendEmail,
   sendWelcomeEmail: sendWelcomeEmail,
   sendStreamStartEmail: sendStreamStartEmail,
   sendPayoutEmail: sendPayoutEmail,
