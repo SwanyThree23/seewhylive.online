@@ -2404,6 +2404,54 @@ app.get('/api/replay/activity', replayActivityRateLimit, function(req, res) {
   }
 });
 
+// Replay chapter titles (lib/chapterTitles.js): a name for each busy moment,
+// written by the AI from that moment's chat text, or the chat's own most
+// repeated phrase when there's no AI key or the hourly AI budget is spent.
+var _chapterAiCalls = [];
+var chapterTitles = require('./lib/chapterTitles').create({
+  ask: process.env.OPENROUTER_API_KEY ? function(system, user) {
+    return require('./llm').getClient().messages.create({
+      model: 'anthropic/claude-haiku-4.5', max_tokens: 300, system: system,
+      messages: [{ role: 'user', content: user }]
+    }).then(function(r) { return r.content && r.content[0] ? r.content[0].text : ''; });
+  } : null,
+  aiBudget: function() {
+    var now = Date.now();
+    while (_chapterAiCalls.length && now - _chapterAiCalls[0] > 3600 * 1000) _chapterAiCalls.shift();
+    if (_chapterAiCalls.length >= 60) return false;
+    _chapterAiCalls.push(now);
+    return true;
+  }
+});
+app.get('/api/replay/chapters', replayActivityRateLimit, function(req, res) {
+  var roomId = String(req.query.roomId || '');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(roomId)) return res.status(400).json({ error: 'invalid room' });
+  if (roomPrivateMap.has(roomId)) return res.status(404).json({ error: 'Not found' });
+  var win = replayActivity.parseWindow(req.query);
+  if (!win) return res.status(400).json({ error: 'from and to (unix seconds) required' });
+  var items;
+  try {
+    var chatTs = db.prepare('SELECT ts FROM chat_history WHERE room_id = ? AND ts BETWEEN ? AND ? LIMIT 50000')
+      .all(roomId, win.from, win.to).map(function(r) { return r.ts; });
+    var giftTs = db.prepare('SELECT ts FROM gifts WHERE room_id = ? AND ts BETWEEN ? AND ? LIMIT 50000')
+      .all(roomId, win.from, win.to).map(function(r) { return r.ts; });
+    var act = replayActivity.bucketize(chatTs, giftTs, win.from, win.to, win.buckets);
+    var msgStmt = db.prepare('SELECT message FROM chat_history WHERE room_id = ? AND ts BETWEEN ? AND ? ORDER BY ts LIMIT 30');
+    items = act.peaks.map(function(p) {
+      var start = win.from + p.offset;
+      var end = Math.ceil(start + act.bucketSecs);
+      return { offset: p.offset, kind: p.kind, messages: msgStmt.all(roomId, start, end).map(function(r) { return r.message; }) };
+    });
+  } catch (e) {
+    logger.error('[replay/chapters] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+  chapterTitles.titles(roomId + '|' + win.from + '|' + win.to + '|' + win.buckets, items).then(function(out) {
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(out);
+  });
+});
+
 // Clip insights (lib/clipInsights.js): viewers' moment feed records views,
 // likes, shares and replay opens; creators see how each clipped moment did.
 var clipInsights = require('./lib/clipInsights').create(db);
