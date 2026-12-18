@@ -51,7 +51,7 @@ test('paid entry can only be switched on with Stripe connected and >= 50c', func
 
 test('PPV intent is a Stripe Connect PaymentIntent with the 10% application fee', function() {
   var ep = INDEX.slice(INDEX.indexOf("app.post('/api/rooms/:roomId/ppv-intent'"), INDEX.indexOf("app.post('/api/rooms/:roomId/ppv-intent'") + 1500);
-  assert.match(ep, /stripeModule\.createPPVPaymentIntent\(roomId, viewerId, pw\.amountCents \/ 100, acct\)/);
+  assert.match(ep, /stripeModule\.createPPVPaymentIntent\(roomId, viewerId, pw\.amountCents \/ 100, acct, \{ shareEmail: !!\(req\.body && req\.body\.shareEmail === true\) \}\)/);
   var stripeSrc = fs.readFileSync(path.join(__dirname, '..', 'stripe.js'), 'utf8');
   var fn = stripeSrc.slice(stripeSrc.indexOf('async function createPPVPaymentIntent'), stripeSrc.indexOf('async function verifyPPVPayment'));
   assert.match(fn, /Math\.round\(priceUsd \* 100\)/, 'no float truncation (0.29 * 100 = 28.999…)');

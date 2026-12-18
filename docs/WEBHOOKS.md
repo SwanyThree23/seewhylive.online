@@ -46,8 +46,12 @@ when Stripe confirms the payment.
 ```
 
 `ticketId` is stable for a purchase, so an automation can skip a repeat. It is
-not the Stripe payment id. The buyer's email, card and payment details are
-never sent.
+not the Stripe payment id. Card and payment details are never sent.
+
+`buyerEmail` is added only when the buyer ticked "Share my email with the host"
+on the paywall (unticked by default). It is never logged by SeeWhy LIVE and is
+not shown anywhere in the creator's screens; it exists only in this delivery,
+for the creator's own automation. Treat it as personal data.
 
 ### tip.received
 
@@ -59,7 +63,7 @@ with `fromUser`, `valueCents`, `creatorCents`, `platformCents`, `message`).
 1. In n8n, add a **Webhook** node (POST) and copy its production URL.
 2. Register it: `POST /api/outbound-webhooks` with `{ "url": "<n8n url>", "events": ["ticket.purchased"] }`. Keep the returned secret in n8n's credentials.
 3. Add a **Crypto** node (HMAC SHA256, the secret, the raw body) and an **IF** node that compares it with the `x-seewhy-signature` header; stop if they differ.
-4. Continue with the step that registers the buyer in your other tool, mapping `buyerName` and `ticketId`.
+4. Continue with the step that registers the buyer in your other tool, mapping `buyerName`, `ticketId` and, when present, `buyerEmail`.
 
-Tools that need the buyer's email to register them can't take it from this
-webhook. Collect it in that tool's own sign-up step instead.
+Buyers who didn't opt in have no `buyerEmail`. Send them to the other tool's own
+sign-up instead (an **IF** on `buyerEmail` splits the two paths).

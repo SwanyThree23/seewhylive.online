@@ -5136,17 +5136,20 @@ app.get('/tipjar/:username', function(req, res) {
 });
 // Paid entry to a room (PPV) is a ticket: the host's ticket.purchased webhook
 // fires once, when Stripe confirms it. The buyer is named by their id and
-// display name only; their email never leaves this server.
+// display name; their email is added only if they ticked "share my email
+// with the host" when paying. It is never logged.
 stripeModule.onPaidEntry(function(t) {
   pgDb.query('SELECT tenant_id FROM users WHERE id::text = $1 LIMIT 1', [String(t.hostId)]).then(function(hr) {
     var tenantId = hr.rows[0] && hr.rows[0].tenant_id ? String(hr.rows[0].tenant_id) : '';
-    return pgDb.query('SELECT username, display_name FROM users WHERE id::text = $1 LIMIT 1', [String(t.viewerId || '')]).then(function(br) {
+    // The email only when the buyer ticked "share my email with the host".
+    return pgDb.query('SELECT username, display_name' + (t.shareEmail ? ', email' : '') + ' FROM users WHERE id::text = $1 LIMIT 1', [String(t.viewerId || '')]).then(function(br) {
       var b = br.rows[0] || {};
       var live = rooms.get(t.roomId);
       var creatorCents = Math.floor(t.amountCents * 0.90);
       webhooks.dispatch(t.hostId, tenantId, webhooks.EVENTS.TICKET_PURCHASED, require('./lib/ticketEvent').payload({
         roomId: t.roomId, roomTitle: live && live.streamTitle, buyerId: t.viewerId, buyerName: b.display_name || b.username,
         amountCents: t.amountCents, creatorCents: creatorCents, paymentIntentId: t.paymentIntentId,
+        buyerEmail: t.shareEmail ? b.email : null,
       }));
     });
   }).catch(function(e) { logger.warn('[ppv] ticket.purchased webhook: ' + e.message); });
@@ -5601,7 +5604,8 @@ app.post('/api/rooms/:roomId/ppv-intent', requireAuth, function(req, res) {
   if (Date.now() - last < 3000) return res.status(429).json({ error: 'slow down' });
   if (_ppvIntentAt.size > 5000) _ppvIntentAt.clear();
   _ppvIntentAt.set(viewerId, Date.now());
-  stripeModule.createPPVPaymentIntent(roomId, viewerId, pw.amountCents / 100, acct).then(function(r) {
+  // Opt-in, unticked by default: share the buyer's email with the host's ticket.purchased webhook.
+  stripeModule.createPPVPaymentIntent(roomId, viewerId, pw.amountCents / 100, acct, { shareEmail: !!(req.body && req.body.shareEmail === true) }).then(function(r) {
     res.json({ clientSecret: r.clientSecret, paymentIntentId: r.paymentIntentId, amountCents: r.amountCents, creatorCents: r.creatorCents, platformCents: r.platformCents });
   }, function(err) {
     logger.warn('[ppv] intent failed: ' + err.message);

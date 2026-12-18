@@ -36,7 +36,7 @@ test('a paid entry is announced once, even when Stripe redelivers', async functi
   await send('payment_intent.succeeded', pi);
   await send('payment_intent.succeeded', pi);
   assert.strictEqual(heard.length, 1);
-  assert.deepStrictEqual(heard[0], { hostId: 'host-tk', roomId: 'room-tk', viewerId: 'fan-tk', amountCents: 1500, paymentIntentId: 'pi_ticket1' });
+  assert.deepStrictEqual(heard[0], { hostId: 'host-tk', roomId: 'room-tk', viewerId: 'fan-tk', amountCents: 1500, paymentIntentId: 'pi_ticket1', shareEmail: false });
 });
 
 test('payload: stable ticket id, no payment id, split adds up', function () {
@@ -47,4 +47,20 @@ test('payload: stable ticket id, no payment id, split adds up', function () {
   assert.ok(JSON.stringify(p).indexOf('pi_') < 0);
   assert.deepStrictEqual([p.kind, p.roomTitle, p.buyerName, p.amountCents, p.creatorCents, p.platformCents, p.ts], ['paid_entry', 'Finals  night', 'Viewer', 1500, 1350, 150, 2]);
   assert.ok(!('email' in p));
+});
+
+test('the buyer opted in to sharing their email: the hook says so', async function () {
+  require('../stripe');
+  db.prepare("INSERT INTO ppv_unlocks (id, room_id, viewer_id, payment_intent_id, amount_cents, creator_cents, platform_cents, status, created_at, share_email) VALUES ('u2','room-tk','fan-2','pi_ticket2',1500,1350,150,'pending',1,1)").run();
+  await send('payment_intent.succeeded', { id: 'pi_ticket2', object: 'payment_intent', amount: 1500, metadata: {} });
+  assert.strictEqual(heard.length, 2);
+  assert.strictEqual(heard[1].shareEmail, true);
+  assert.strictEqual(heard[1].viewerId, 'fan-2');
+});
+
+test('payload email: only a valid address, lowercased, and only when given', function () {
+  assert.strictEqual(ticketEvent.payload({ paymentIntentId: 'x', buyerEmail: ' Fan@Example.COM ' }).buyerEmail, 'fan@example.com');
+  assert.ok(!('buyerEmail' in ticketEvent.payload({ paymentIntentId: 'x', buyerEmail: null })));
+  assert.ok(!('buyerEmail' in ticketEvent.payload({ paymentIntentId: 'x', buyerEmail: 'not an email' })));
+  assert.ok(!('buyerEmail' in ticketEvent.payload({ paymentIntentId: 'x', buyerEmail: '<a>@x.com' })));
 });
