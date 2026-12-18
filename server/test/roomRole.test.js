@@ -76,3 +76,16 @@ test('a token upgrade in join-room never sets the room role', () => {
   assert.strictEqual(roomSets.length, 1);
   assert.match(src, /socket\.data\.roomId\s*=\s*roomId;\s*\n\s*socket\.data\.guestId\s*=\s*guestId;\s*\n\s*socket\.data\.username\s*=\s*username;\s*\n\s*socket\.data\.role\s*=\s*role;/);
 });
+
+test('producer: same check as co-host, flagged only when granted', () => {
+  const { producer } = require('../lib/roomRole');
+  assert.strictEqual(signed('standard', 'producer', { room: room([]), teamCohost: true }), 'cohost');
+  assert.strictEqual(signed('standard', 'producer', { room: room([U]) }), 'cohost');
+  assert.strictEqual(signed('standard', 'producer', { room: room([]) }), 'standard', 'not on the team: no powers');
+  assert.strictEqual(signed('owner', 'producer', { room: room([]) }), 'viewer');
+  assert.strictEqual(decide({ accountRole: 'standard', claimed: 'producer', signedIn: false, teamCohost: true }), 'standard');
+  assert.strictEqual(producer('producer', 'cohost'), true);
+  assert.strictEqual(producer('PRODUCER', 'cohost'), true);
+  assert.strictEqual(producer('producer', 'standard'), false);
+  assert.strictEqual(producer('cohost', 'cohost'), false);
+});

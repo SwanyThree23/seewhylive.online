@@ -1613,7 +1613,9 @@ function buildGuestList(room) {
     if (_seen.has(g.guestId)) {
       _seen.get(g.guestId).deviceCount++;
     } else {
-      _seen.set(g.guestId, { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1, hostMuted: !!(room.hostMuted && room.hostMuted.has(g.guestId)), backstage: backstage.isBackstage(room, g.guestId), audioPro: !!(room.audioPro && room.audioPro.has(g.guestId)) });
+      var _ge = { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1, hostMuted: !!(room.hostMuted && room.hostMuted.has(g.guestId)), backstage: backstage.isBackstage(room, g.guestId), audioPro: !!(room.audioPro && room.audioPro.has(g.guestId)) };
+      if (g.producer) _ge.producer = true;
+      _seen.set(g.guestId, _ge);
     }
   });
   // Dropped connections inside the reconnect grace keep their tile.
@@ -1629,18 +1631,19 @@ function buildGuestList(room) {
   return Array.from(_seen.values());
 }
 
-// The stage as the public sees it: no backstage guests.
+// The stage as the public sees it: no backstage guests, no producers.
 function publicGuestList(room) {
-  return buildGuestList(room).filter(function(g) { return !g.backstage; });
+  return buildGuestList(room).filter(function(g) { return !g.backstage && !g.producer; });
 }
-// Roster to every socket in the room; backstage guests only reach those
-// allowed to see them (host roles and other backstage guests).
+// Roster to every socket in the room; backstage guests and producers only
+// reach those allowed to see them (host roles and other backstage guests).
 function emitRoster(roomId, room) {
   room = room || rooms.get(roomId);
   if (!room) return;
   var full = buildGuestList(room);
-  if (!backstage.any(room)) { io.to(roomId).emit('roster-update', { guests: full }); return; }
-  var pub = full.filter(function(g) { return !g.backstage; });
+  var _anyProducer = full.some(function(g) { return g.producer; });
+  if (!backstage.any(room) && !_anyProducer) { io.to(roomId).emit('roster-update', { guests: full }); return; }
+  var pub = full.filter(function(g) { return !g.backstage && !g.producer; });
   var sids = io.sockets.adapter.rooms.get(roomId);
   if (!sids) return;
   sids.forEach(function(sid) {
@@ -4518,7 +4521,7 @@ setTimeout(function() {
 function _isoRecordOnAir(roomId, room) {
   var seen = {};
   room.guests.forEach(function(g) {
-    if (seen[g.guestId] || backstage.isBackstage(room, g.guestId)) return;
+    if (seen[g.guestId] || g.producer || backstage.isBackstage(room, g.guestId)) return;
     seen[g.guestId] = 1;
     iso.ensureGuest(roomId, g.guestId, g.username);
   });
@@ -5492,9 +5495,10 @@ io.on('connection', function(socket) {
 
   // ── join-room ──────────────────────────────────────────────────────────
   socket.on('join-room', function(data, ack) {
-    // A workspace editor or above may join that workspace's rooms as co-host
-    // (lib/workspaces.js). Only co-host claims wait for the check.
-    if (data && String(data.role || '').toLowerCase() === 'cohost' && app.locals.workspaces) {
+    // A workspace editor or above may join that workspace's rooms as co-host or
+    // producer (lib/workspaces.js). Only those claims wait for the check.
+    var _claim = data && String(data.role || '').toLowerCase();
+    if ((_claim === 'cohost' || _claim === 'producer') && app.locals.workspaces) {
       _teamCohost(socket, data).then(function(team) { _joinRoom(data, ack, team); });
       return;
     }
@@ -5683,10 +5687,13 @@ io.on('connection', function(socket) {
     socket.data.guestId  = guestId;
     socket.data.username = username;
     socket.data.role     = role;
+    // Producer: co-host controls, off camera, not in the viewers' guest list.
+    var _isProducer = require('./lib/roomRole').producer(data.role, role);
+    socket.data.producer = _isProducer;
     if (role === 'cohost' && teamCohost && teamCohost.userId === guestId) {
       var _tcRoom = rooms.get(roomId);
       if (!(_tcRoom && _tcRoom.cohostIds && _tcRoom.cohostIds.has(guestId)) && app.locals.workspaces) {
-        app.locals.workspaces.audit(teamCohost.workspaceId, guestId, 'live.cohost_joined', { resource: 'room', resourceId: roomId, ip: _clientIp(socket) });
+        app.locals.workspaces.audit(teamCohost.workspaceId, guestId, _isProducer ? 'live.producer_joined' : 'live.cohost_joined', { resource: 'room', resourceId: roomId, ip: _clientIp(socket) });
       }
     }
     socket.data.teamMod = null;
@@ -5707,14 +5714,14 @@ io.on('connection', function(socket) {
     if (guestId && reconnectGrace.take(room, guestId)) logger.info('[reconnect] back in time', { roomId: roomId, userId: guestId });
     _chatBridgeAutostart(roomId, guestId);
     room.presence.set(socket.id, Date.now());
-    presence.update(roomId, socket.id, { userId: guestId || socket.id, name: username, role: role }, null, Date.now());
+    presence.update(roomId, socket.id, { userId: guestId || socket.id, name: username, role: _isProducer ? 'producer' : role }, null, Date.now());
     scheduleRoster(roomId);
 
     // Participant = any role that can appear in the video grid and produce/consume media.
     // 'owner' and 'admin' are elevated host equivalents; 'cohost' is an invited co-presenter.
     var _isParticipant = role === 'host' || role === 'guest' || role === 'cohost' || role === 'owner' || role === 'admin';
     if (_isParticipant) {
-      room.guests.set(socket.id, { guestId: guestId, username: username, role: role });
+      room.guests.set(socket.id, _isProducer ? { guestId: guestId, username: username, role: role, producer: true } : { guestId: guestId, username: username, role: role });
       room.viewers.delete(socket.id); // remove if upgrading from viewer → participant
       broadcastStats.leave(roomId, socket.id);
       addUserSocket(room, guestId, socket.id);
@@ -5795,6 +5802,7 @@ io.on('connection', function(socket) {
           Object.assign(ackPayload, getJoinStateForRoom(roomId));
           ackPayload.mySocketId    = socket.id;
           ackPayload.myRole        = role;
+          if (_isProducer) ackPayload.producer = true;
           ackPayload.hostPresent   = !!room.hostSocketId;
           ackPayload.myDeviceCount = (room.userSockets && room.userSockets.get(guestId)) ? room.userSockets.get(guestId).size : 1;
 
@@ -6245,6 +6253,11 @@ io.on('connection', function(socket) {
     }
     if (!socket.data.ownedTransportIds || !socket.data.ownedTransportIds.includes(transportId)) {
       if (ack) ack({ error: 'forbidden' });
+      return;
+    }
+    // Producers run the show off camera: no camera, mic or screen from them.
+    if (socket.data.producer) {
+      if (ack) ack({ error: 'Producers stay off camera' });
       return;
     }
 
@@ -6838,7 +6851,8 @@ io.on('connection', function(socket) {
     var _promoteChanged = false;
     room.guests.forEach(function(g, sid) {
       if (g.guestId === guestId) {
-        if (g.role === newRole) return;
+        // A producer stays a producer (off camera); they rejoin to change that.
+        if (g.role === newRole || g.producer) return;
         g.role = newRole;
         _promoteChanged = true;
         // Sync socket.data.role on all of this user's live sockets

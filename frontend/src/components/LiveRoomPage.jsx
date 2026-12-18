@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import * as producerMode from '../producerMode.js';
 import GiftBurst from './GiftBurst';
 import { usePhone, useSheet, SheetGrip, SheetTabs, SupportPane } from './RoomSheet';
 import { emitGift } from '../giftFx';
@@ -999,7 +1000,7 @@ export default function LiveRoomPage({
 
   // ── Camera warm-up ──
   useEffect(function() {
-    if (role === 'viewer') return;
+    if (role === 'viewer' || producerMode.isOn()) return;
     navigator.mediaDevices.getUserMedia({ video: true, audio: true })
       .then(function(s) { s.getTracks().forEach(function(t) { t.stop(); }); })
       .catch(function() {});
@@ -1086,7 +1087,8 @@ export default function LiveRoomPage({
         // The server's answer is the truth (e.g. a locked stage keeps you a viewer
         // until approved); this listener outlives role changes, so don't use the
         // role captured when it was registered.
-        await rtcManager.connect(socket, roomId, userId, data.myRole || roleRef.current);
+        // Producers watch and run the show; they never send media.
+        await rtcManager.connect(socket, roomId, userId, data.producer ? 'viewer' : (data.myRole || roleRef.current));
         if (!mounted) return;
         setRtcReady(true);
         // Wire up stream health stats; guard against duplicate registration on reconnect
@@ -2927,17 +2929,20 @@ export default function LiveRoomPage({
     if (gid) allGuestMap[gid] = g;
   });
 
+  // Producers (off camera) never take a tile; hosts see them in a strip.
+  var iAmProducer = !!(allGuestMap[userId] && allGuestMap[userId].producer) || (role === 'cohost' && producerMode.isOn());
+  var producerList = guests.filter(function(g) { return g.producer && (g.guestId || g.userId) !== userId; });
   var allParticipants = (function() {
     var own  = allGuestMap[userId] || { guestId: userId, username: username, role: role };
     var seen = {};
     seen[userId] = true;
     var others = guests.map(function(g) {
       var gid = g.guestId || g.userId;
-      if (!gid || seen[gid]) return null;
+      if (!gid || seen[gid] || g.producer) return null;
       seen[gid] = true;
       return allGuestMap[gid] || g;
     }).filter(Boolean);
-    return [own].concat(others).slice(0, MAX_STAGE);
+    return (iAmProducer ? others : [own].concat(others)).slice(0, MAX_STAGE);
   })();
 
   // Backstage: on camera but off air. The server only sends these entries to
@@ -2953,7 +2958,7 @@ export default function LiveRoomPage({
     // g.reconnecting: their connection dropped; the server holds the seat.
     return gid === userId || g.producerId || g.audioProducerId || g.reconnecting;
   });
-  if (onStage.length === 0 && !iAmBackstage) {
+  if (onStage.length === 0 && !iAmBackstage && !iAmProducer) {
     onStage = [allGuestMap[userId] || { guestId: userId, username: username, role: role }];
   }
 
@@ -3788,6 +3793,22 @@ export default function LiveRoomPage({
 
       {/* ════════════════ SCROLLABLE BODY ════════════════ */}
       <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
+
+        {/* ── Producers ── run the show off camera; only the host team sees this. */}
+        {(iAmProducer || ((role === 'host' || role === 'cohost') && producerList.length > 0)) && !isStageDisplay && !theaterMode && (
+          <div data-testid="producer-strip" data-no-program="true"
+            style={{ margin: '10px 14px 0', padding: '8px 12px', background: 'rgba(var(--ink-rgb),.04)', border: '1px solid rgba(var(--ink-rgb),.12)', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, letterSpacing: 1.2, color: TEXT }}>🎛 PRODUCER{producerList.length + (iAmProducer ? 1 : 0) > 1 ? 'S' : ''}</span>
+            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: TEXT }}>
+              {(iAmProducer ? ['You'] : []).concat(producerList.map(function(g) { return g.username || 'Teammate'; })).join(', ')}
+            </span>
+            <span data-testid="producer-note" style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: .3, flexBasis: '100%' }}>
+              {iAmProducer
+                ? 'You have co-host controls and stay off camera. Viewers don’t see you in the guest list.'
+                : 'Off camera with co-host controls. Viewers don’t see them in the guest list.'}
+            </span>
+          </div>
+        )}
 
         {/* ── Backstage ── on camera, off air. Outside the stage section and
             marked data-no-program, so it never reaches the broadcast. */}

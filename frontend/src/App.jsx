@@ -39,6 +39,7 @@ import WhatsNew, { shouldShowWhatsNew } from './components/WhatsNew.jsx';
 import { inviteFromUrl } from './roomInvite.js';
 import MiniAudioPlayer, { miniAudioEnabled } from './components/MiniAudioPlayer.jsx';
 import { swipeDirection, neighborTab } from './design/gestures.js';
+import * as producerMode from './producerMode.js';
 /* Conditionally-shown overlays — lazy-split so they don't bloat the initial bundle */
 var GiftLeaderboardOverlay = React.lazy(function() { return import('./components/GiftLeaderboardOverlay.jsx'); });
 var DonationAlert          = React.lazy(function() { return import('./components/DonationAlert.jsx'); });
@@ -431,7 +432,12 @@ export default function App() {
   var nameRejoinRef  = useRef(null);   // re-sends join-room once a name is set
   var [editingName,   setEditingName]   = useState(false);
   var [nameEditVal,   setNameEditVal]   = useState('');
-  var [role, setRole] = useState(function() { return localStorage.getItem('sw_role') || 'viewer'; });
+  var [role, setRole] = useState(function() {
+    // Producer mode (Live Control → Produce this show): claim co-host powers,
+    // off camera. The server checks the team role and may say no.
+    if (producerMode.fromUrl(window.location, window.history) || producerMode.isOn()) return 'cohost';
+    return localStorage.getItem('sw_role') || 'viewer';
+  });
   var [syncRejoinBanner, setSyncRejoinBanner] = useState(null); // { roomId, role, tab } from another device
   var [showWizard, setShowWizard] = useState(function() {
     try { return role === 'host' && !localStorage.getItem('swlv_wizard_done'); } catch(e) { return false; }
@@ -450,6 +456,7 @@ export default function App() {
   };
   var handleGoLive = function() {
     var newRole = 'host';
+    producerMode.turnOff();
     try { localStorage.setItem('sw_role', newRole); } catch (e) {}
     setRole(newRole);
     var token = localStorage.getItem('sw_token') || '';
@@ -739,7 +746,7 @@ export default function App() {
     var socket = getSocket(token);
     socketRef.current = socket;
 
-    var joinPayload = { roomId: APP_ID, userId: userId, username: usernameRef.current, role: roleRef.current, token: token, src: currentSource(), invite: INVITE_KEY };
+    var joinPayload = { roomId: APP_ID, userId: userId, username: usernameRef.current, role: producerMode.claim(roleRef.current), token: token, src: currentSource(), invite: INVITE_KEY };
     setRejoinPayload(joinPayload);
     onReconnectCallback(function() {
       setConnected(true);
@@ -757,7 +764,7 @@ export default function App() {
       // Rejoin with the role and name we have NOW: a viewer the host brought on
       // stage is a guest, and must come back as one after a dropped connection
       // (the server holds their seat for a short grace, lib/reconnectGrace.js).
-      var _payload = Object.assign({}, joinPayload, { role: roleRef.current, username: usernameRef.current, birthDate: localStorage.getItem('sw_dob') || '' });
+      var _payload = Object.assign({}, joinPayload, { role: producerMode.claim(roleRef.current), username: usernameRef.current, birthDate: localStorage.getItem('sw_dob') || '' });
       socket.emit('join-room', _payload, function(ack) {
         if (ack && ack.ageRequired) { _askAge(ack); return; }
         if (ack && ack.nameRequired) {
@@ -775,6 +782,16 @@ export default function App() {
         }
         if (ack && ack.private) { addToast('🔒 ' + ack.error, 'error'); return; }
         if (ack && ack.error) { addToast('Room join failed: ' + ack.error, 'error'); return; }
+        // Producer mode refused (not an editor or above in this room's team):
+        // carry on as a viewer.
+        if (producerMode.isOn() && roleRef.current === 'cohost' && !(ack && ack.producer)) {
+          producerMode.turnOff();
+          roleRef.current = 'viewer';
+          setRole('viewer');
+          addToast('Only editors and up in this channel’s team can produce. You’re watching as a viewer.', 'error');
+        } else if (ack && ack.producer && !firstJoinDoneRef.current) {
+          addToast('🎛 You’re producing: co-host controls, off camera. Viewers don’t see you in the guest list.', 'success');
+        }
         // First join: page load → in room. Rejoin: emit → ack.
         if (!firstJoinDoneRef.current) {
           firstJoinDoneRef.current = true;
