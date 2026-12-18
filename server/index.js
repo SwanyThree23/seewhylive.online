@@ -764,6 +764,15 @@ _panelTips.attach(app);
 app.use('/api/panel-tips', _panelTips);
 app.use('/api/challenges', challengeRoutes);
 app.use('/api/vod', vodRoutes);
+// Replay discussion (routes/replayThread.js): comments under a finished stream's replay.
+app.use('/api/replays', require('./routes/replayThread')({
+  thread: require('./lib/replayThread').create({ db: db }),
+  lookupVod: vodRoutes.lookupVod,
+  usernameOf: function(userId) {
+    return pgDb.query('SELECT username FROM users WHERE id::text = $1 AND deleted_at IS NULL', [String(userId)])
+      .then(function(r) { return r.rows[0] ? require('./lib/displayName').clean(r.rows[0].username) : null; });
+  },
+}));
 app.use('/api/media', mediaRoutes);
 app.use('/api/sounds', soundsRoutes);
 app.use('/api/creator/direct-pay', directPayRoutes);

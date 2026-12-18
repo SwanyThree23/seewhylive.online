@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { buildDescription } from '../replayDescription.js';
+import ReplayDiscussion from './ReplayDiscussion.jsx';
 
 // Replay player: the recording plus an activity timeline (where chat and
 // gifts spiked), jump-to chapters, playback speed, bookmarks and sharing.
@@ -278,6 +279,7 @@ export default function ReplayPlayer(props) {
             </div>
           </div>
         )}
+        {vod.id && <ReplayDiscussion vodId={vod.id} cur={cur} onSeek={seek} />}
       </div>
     </div>
   );

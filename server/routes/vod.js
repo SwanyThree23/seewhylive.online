@@ -307,4 +307,16 @@ router.delete('/:id', requireAuth, function(req, res) {
   });
 });
 
+// A replay's creator and visibility, for the replay discussion (routes/replayThread.js).
+// cb(err, { creatorId, isPublic } | null)
+router.lookupVod = function(vodId, tenantId, cb) {
+  if (!UUID_RE.test(String(vodId || ''))) return cb(null, null);
+  sbReq('GET', '/rest/v1/vods?id=eq.' + encodeURIComponent(vodId) + '&tenant_id=eq.' + encodeURIComponent(tenantId) + '&select=creator_id,is_public&limit=1', null,
+    function(err, status, data) {
+      if (err || status >= 400) return cb(err || new Error('vod lookup ' + status));
+      var v = Array.isArray(data) ? data[0] : null;
+      cb(null, v ? { creatorId: String(v.creator_id), isPublic: v.is_public === true } : null);
+    });
+};
+
 module.exports = router;
