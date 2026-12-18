@@ -1010,6 +1010,13 @@ var netStats     = require('./lib/netStats');
 var roomState      = require('./lib/roomState').create();
 var presence       = require('./lib/presenceRoster').create();
 var presenceTimeline = require('./lib/presenceTimeline').create();
+// Lounge tables (lib/loungeTables.js): breakout groups inside a room.
+var lounge = require('./lib/loungeTables').create();
+function _loungeAlive(roomId) {
+  return function(sid) { var sk = io.sockets.sockets.get(sid); return !!(sk && sk.data && sk.data.roomId === roomId); };
+}
+function _loungeChannel(roomId, tableId) { return 'lounge:' + roomId + ':' + tableId; }
+function _loungePush(roomId) { io.to(roomId).emit('lounge:update', lounge.list(roomId, _loungeAlive(roomId))); }
 setInterval(function() { presenceTimeline.sweep(); }, 10 * 60 * 1000).unref();
 var displayPairing = require('./lib/displayPairing').init(db);
 var statePatchThrottle = new Map();   // socketId → last patch ts
@@ -5819,6 +5826,9 @@ io.on('connection', function(socket) {
     }
     roomInvite.admit(roomId, guestId);
 
+    if (socket.data.roomId && socket.data.roomId !== roomId) {
+      lounge.drop(socket.id).forEach(function(d) { socket.leave(_loungeChannel(d.roomId, d.tableId)); _loungePush(d.roomId); });
+    }
     socket.join(roomId);
     if (socket.data.roomId !== roomId || !socket.data.joinedRoomAt) socket.data.joinedRoomAt = Date.now();
     socket.data.roomId   = roomId;
@@ -6109,6 +6119,109 @@ io.on('connection', function(socket) {
     if (typeof ack !== 'function' || !socket.data.roomId) return;
     if (!hostControls.canControl(socket.data.role)) return ack({ ok: false, error: 'Only the crew can see this' });
     ack({ ok: true, buckets: presenceTimeline.series(socket.data.roomId), bucketMs: 5 * 60 * 1000, ts: Date.now() });
+  });
+
+  // ── Lounge tables ──────────────────────────────────────────────────────────
+  // The crew sets tables up; anyone signed in takes a seat at one table and
+  // chats with that table only. Works after the broadcast ends, while people
+  // are still in the room.
+  function _loungeWho() {
+    return { sid: socket.id, userId: socket.data.userId || '', name: socket.data.username || 'Guest' };
+  }
+  function _loungeSignedIn() { var u = socket.data.userId; return !!(u && String(u).indexOf('anon') !== 0); }
+  var _loungeLast = 0;
+
+  socket.on('lounge:get', function(_d, ack) {
+    if (typeof ack !== 'function') return;
+    var roomId = socket.data.roomId;
+    if (!roomId) return ack({ ok: false, error: 'Not in a room' });
+    var l = lounge.list(roomId, _loungeAlive(roomId));
+    var mine = lounge.tableOf(roomId, socket.id);
+    ack({ ok: true, tables: l.tables, announce: l.announce, mine: mine, history: mine ? lounge.history(roomId, socket.id) : [], canManage: hostControls.canControl(socket.data.role), canSit: _loungeSignedIn() });
+  });
+
+  socket.on('lounge:add', function(d, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId) return done({ ok: false, error: 'Not in a room' });
+    if (!hostControls.canControl(socket.data.role)) return done({ ok: false, error: 'Only the crew can set up tables' });
+    var r = lounge.addTable(roomId, d && d.name, d && d.seats);
+    done(r);
+    if (r.ok) _loungePush(roomId);
+  });
+
+  socket.on('lounge:remove', function(d, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId) return done({ ok: false, error: 'Not in a room' });
+    if (!hostControls.canControl(socket.data.role)) return done({ ok: false, error: 'Only the crew can remove tables' });
+    var r = lounge.removeTable(roomId, d && d.tableId);
+    if (!r.ok) return done(r);
+    r.sockets.forEach(function(sid) {
+      var sk = io.sockets.sockets.get(sid);
+      if (sk) { sk.leave(_loungeChannel(roomId, r.tableId)); sk.emit('lounge:stood', { tableId: r.tableId, reason: 'removed' }); }
+    });
+    done({ ok: true });
+    _loungePush(roomId);
+  });
+
+  socket.on('lounge:sit', function(d, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId) return done({ ok: false, error: 'Not in a room' });
+    if (!_loungeSignedIn()) return done({ ok: false, error: 'Sign in to take a seat' });
+    var r = lounge.sit(roomId, d && d.tableId, _loungeWho(), _loungeAlive(roomId));
+    if (!r.ok) return done(r);
+    if (r.from) socket.leave(_loungeChannel(roomId, r.from));
+    socket.join(_loungeChannel(roomId, r.table.id));
+    done({ ok: true, tableId: r.table.id, history: lounge.history(roomId, socket.id) });
+    _loungePush(roomId);
+  });
+
+  socket.on('lounge:stand', function(_d, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId) return done({ ok: false, error: 'Not in a room' });
+    var t = lounge.stand(roomId, socket.id);
+    if (t) socket.leave(_loungeChannel(roomId, t));
+    done({ ok: true });
+    if (t) _loungePush(roomId);
+  });
+
+  socket.on('lounge:say', function(d, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || !d) return done({ ok: false, error: 'Not in a room' });
+    if (!_loungeSignedIn()) return done({ ok: false, error: 'Sign in to chat' });
+    var t = Date.now();
+    if (t - _loungeLast < 700) return done({ ok: false, error: 'Slow down a little' });
+    _loungeLast = t;
+    if (safety.isMuted(roomId, socket.data.userId)) return done({ ok: false, error: 'You are muted in this room' });
+    var text = String(d.text || '').slice(0, 300);
+    if (!hostControls.canControl(socket.data.role)) {
+      var g = safetyLib.guardChat(text);
+      if (g.redacted.length) {
+        text = g.text;
+        socket.emit('chat-guarded', { kinds: g.redacted });
+        safety.audit(socket.data.userId, 'chat_guard', socket.data.userId, roomId, 'lounge:' + g.redacted.join(','));
+        if (!text.replace(/\[[^\]]+\]/g, '').trim()) return done({ ok: false, error: 'Message removed' });
+      }
+    }
+    var r = lounge.say(roomId, _loungeWho(), text);
+    if (!r.ok) return done(r);
+    io.to(_loungeChannel(roomId, r.tableId)).emit('lounge:msg', Object.assign({ tableId: r.tableId }, r.message));
+    done({ ok: true });
+  });
+
+  // One line to every table (empty clears it).
+  socket.on('lounge:announce', function(d, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId) return done({ ok: false, error: 'Not in a room' });
+    if (!hostControls.canControl(socket.data.role)) return done({ ok: false, error: 'Only the crew can do that' });
+    var a = lounge.announce(roomId, socket.data.username, d && d.text);
+    done({ ok: true, announce: a });
+    io.to(roomId).emit('lounge:announce', a);
   });
 
   // "Mute this device": one of my own other devices, or (crew) one of a
@@ -10856,6 +10969,7 @@ io.on('connection', function(socket) {
   // ── disconnect ─────────────────────────────────────────────────────────
   socket.on('disconnect', function(reason) {
     logger.info('[socket] Disconnected: ' + socket.id + ' reason=' + reason);
+    lounge.drop(socket.id).forEach(function(d) { _loungePush(d.roomId); });
 
     mediasoup.cleanupSocketConsumers(socket.id);
 
@@ -11098,6 +11212,7 @@ function _dropRoomIfEmpty(roomId, room) {
   }
   rooms.delete(roomId);
   stageRooms.delete(roomId);
+  lounge.clear(roomId);
   viewerAlertSnapshot.delete(roomId);
   captionLog.drop(roomId);
   captionTranslate.drop(roomId);
