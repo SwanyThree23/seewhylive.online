@@ -20,7 +20,9 @@ export function parseOptions(loc) {
     controls: q.get('controls') !== '0',
     latency: q.get('latency') === 'low' ? 'low' : 'normal',
     // The host's own preview in the studio: not counted as a viewer.
-    preview: q.get('preview') === '1'
+    preview: q.get('preview') === '1',
+    // Read-only chat panel (toggle button). chat=0 hides it; chat=open starts open.
+    chat: q.get('chat') === '0' ? 'off' : (q.get('chat') === 'open' ? 'open' : 'closed')
   };
 }
 
@@ -78,4 +80,12 @@ export function lobbyText(count) {
   if (!count || count < 1) return '';
   if (count === 1) return 'Just you so far';
   return count + ' people waiting';
+}
+
+// Header line for the embed chat: "🎤 2 on stage · 👁 14 watching".
+export function splitText(stage, watching) {
+  var parts = [];
+  if (stage > 0) parts.push('🎤 ' + stage + ' on stage');
+  parts.push('👁 ' + (watching || 0) + ' watching');
+  return parts.join(' · ');
 }

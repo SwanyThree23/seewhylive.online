@@ -25,6 +25,25 @@
     .btn{font:700 13px system-ui,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#0E0C09;background:#C9A84C;border:0;border-radius:6px;padding:9px 16px;cursor:pointer}
     #unmute{position:absolute;left:12px;bottom:12px;background:rgba(14,12,9,.8);color:#F0E8D4;border:1px solid rgba(201,168,76,.6)}
     #badge{position:absolute;top:10px;left:10px;font:800 11px system-ui,sans-serif;letter-spacing:1.5px;background:#FF1A3C;color:#fff;border-radius:4px;padding:3px 7px;pointer-events:none}
+    #chatbar{position:absolute;z-index:6;right:10px;top:40px;display:flex;align-items:center;gap:8px}
+    #chatbar[hidden],#chat[hidden],#chatbar .dots:empty{display:none}
+    #chatbar .dots{display:flex}
+    #chatbar .dot{width:22px;height:22px;border-radius:11px;border:2px solid #0E0C09;margin-left:-7px;font:800 10px/18px system-ui,sans-serif;text-align:center;box-sizing:border-box}
+    #chatbar .dot:first-child{margin-left:0}
+    #chatbar .more{font:700 11px system-ui,sans-serif;color:#C8BBA0;margin-left:4px}
+    #chatBtn{background:rgba(14,12,9,.8);color:#F0E8D4;border:1px solid rgba(201,168,76,.6);text-transform:none;letter-spacing:.5px}
+    #chat{position:absolute;z-index:7;top:0;right:0;bottom:0;width:min(300px,46%);display:flex;flex-direction:column;background:rgba(14,12,9,.92);border-left:1px solid rgba(201,168,76,.25)}
+    @media (max-width:520px){#chat{top:auto;left:0;width:auto;height:58%;border-left:0;border-top:1px solid rgba(201,168,76,.25)}}
+    #chatHead{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(201,168,76,.18)}
+    #chatHead .h{font:800 11px system-ui,sans-serif;letter-spacing:1.5px;color:#C9A84C}
+    #chatSplit{font:600 11px system-ui,sans-serif;color:#C8BBA0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+    #chatClose{background:none;border:0;color:#C8BBA0;font:700 18px system-ui,sans-serif;cursor:pointer;min-width:32px;min-height:32px}
+    #chatList{flex:1;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font:14px/1.35 system-ui,sans-serif}
+    #chatList .m b{color:#C9A84C;margin-right:5px}
+    #chatList .m{overflow-wrap:anywhere}
+    #chatList .e{color:#8A7A62;font-size:12px}
+    #chatFoot{padding:6px 10px 8px;font:12px system-ui,sans-serif;color:#8A7A62;border-top:1px solid rgba(201,168,76,.12)}
+    #chatFoot a{color:#C9A84C}
     #brand{position:absolute;top:10px;right:10px;font:800 11px system-ui,sans-serif;letter-spacing:1.5px;color:#C9A84C;text-decoration:none;background:rgba(14,12,9,.6);border-radius:4px;padding:3px 7px}
   </style>
 </head>
@@ -35,6 +54,15 @@
     <div id="badge" hidden>LIVE</div>
     <a id="brand" href="/" target="_blank" rel="noopener">SEEWHY LIVE</a>
     <button id="unmute" class="btn" hidden data-testid="embed-unmute">&#x1F507; Tap to unmute</button>
+    <div id="chatbar" hidden data-testid="embed-chatbar">
+      <span class="dots" data-testid="embed-watching-now" aria-label="Watching now"></span><span class="more"></span>
+      <button id="chatBtn" class="btn" aria-expanded="false" aria-controls="chat" data-testid="embed-chat-toggle">&#x1F4AC; Chat</button>
+    </div>
+    <aside id="chat" hidden data-testid="embed-chat" aria-label="Live chat">
+      <div id="chatHead"><span class="h">LIVE CHAT</span><span id="chatSplit" data-testid="embed-chat-split"></span><button id="chatClose" aria-label="Close chat">&times;</button></div>
+      <div id="chatList" role="log" aria-live="polite"></div>
+      <div id="chatFoot"><a id="chatJoin" target="_blank" rel="noopener">Join on SeeWhy LIVE to chat</a></div>
+    </aside>
     <div id="ov" class="ov" data-testid="embed-overlay">
       <div id="ovC" hidden data-testid="embed-countdown"></div>
       <div id="ovT" class="t">Loading…</div>
