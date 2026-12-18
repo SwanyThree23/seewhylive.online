@@ -2477,6 +2477,80 @@ app.get('/api/fans/email-alert', function(req, res) {
   res.set('Cache-Control', 'private, no-store');
   res.json({ signedIn: !!me, on: !!me && fanCrm.isOptedIn(creatorId, me), self: me === creatorId });
 });
+// Discord role sync (lib/discordSync.js): active subscribers get the
+// creator's Discord role. Off until the DISCORD_* keys are set.
+var discordSync = require('./lib/discordSync').create({
+  db: db, appUrl: _appUrl, secret: process.env.JWT_SECRET || 'dev', logger: logger,
+  apiBase: process.env.NODE_ENV !== 'production' && process.env.DISCORD_API_BASE ? process.env.DISCORD_API_BASE : undefined,
+});
+var _discordSyncNow = new Map();
+var _DISCORD_ERR = {
+  not_configured: 'Discord isn’t set up on this server yet.', link_first: 'Link your own Discord account first.',
+  bad_ids: 'Server ID and role ID are the long numbers Discord shows with Developer Mode on.',
+  bot_not_in_server: 'Add the SeeWhy LIVE bot to that server first.', not_owner: 'You can only use a server you own.',
+  no_such_role: 'That role isn’t in that server.', role_not_assignable: 'Pick a normal role, not @everyone or a bot’s role.',
+  discord_refused: 'Discord didn’t answer. Try again in a minute.', not_set_up: 'Save a server and role first.',
+};
+function _discordErr(res, code, status) { return res.status(status || 400).json({ error: _DISCORD_ERR[code] || 'Something went wrong', code: code }); }
+app.get('/api/discord/status', function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first' });
+  res.json({ configured: discordSync.configured().oauth, linked: discordSync.link(uid) && { name: discordSync.link(uid).name } });
+});
+app.post('/api/discord/link', function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first' });
+  var url = discordSync.authorizeUrl(uid);
+  if (!url) return _discordErr(res, 'not_configured', 503);
+  res.json({ url: url });
+});
+app.get('/api/discord/callback', function(req, res) {
+  var back = function(v) { res.redirect(302, _appUrl + '/?tab=settings&discord=' + encodeURIComponent(v)); };
+  if (req.query.error) return back('cancelled');
+  discordSync.finishLink(req.query.code, req.query.state).then(function(r) {
+    back(r.ok ? 'linked' : r.error);
+  }, function(e) { logger.warn('[discord] link failed: ' + e.message); back('discord_refused'); });
+});
+app.delete('/api/discord/link', function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first' });
+  discordSync.unlink(uid).then(function() { res.json({ ok: true }); }, function() { res.status(500).json({ error: 'Could not unlink' }); });
+});
+function _discordCreatorView(uid) {
+  var g = discordSync.guildOf(uid);
+  var last = null;
+  try { last = g && g.last_result ? JSON.parse(g.last_result) : null; } catch (e) {}
+  return {
+    configured: discordSync.configured(), linked: discordSync.link(uid) && { name: discordSync.link(uid).name },
+    guild: g ? { guildId: g.guild_id, roleId: g.role_id, enabled: !!g.enabled, lastSyncAt: g.last_sync_at, lastResult: last } : null,
+  };
+}
+app.get('/api/creator/discord', function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first' });
+  res.json(_discordCreatorView(uid));
+});
+app.put('/api/creator/discord', function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first' });
+  discordSync.saveGuild(uid, req.body || {}).then(function(r) {
+    if (!r.ok) return _discordErr(res, r.error, r.error === 'not_configured' ? 503 : 400);
+    res.json(Object.assign({ guildName: r.guildName, roleName: r.roleName }, _discordCreatorView(uid)));
+  }, function(e) { logger.warn('[discord] save failed: ' + e.message); _discordErr(res, 'discord_refused', 502); });
+});
+app.post('/api/creator/discord/sync', function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid) return res.status(401).json({ error: 'Sign in first' });
+  var last = _discordSyncNow.get(uid) || 0;
+  if (Date.now() - last < 60000) return res.status(429).json({ error: 'You can sync once a minute.' });
+  _discordSyncNow.set(uid, Date.now());
+  discordSync.syncCreator(uid).then(function(r) {
+    if (!r.ok) return _discordErr(res, r.error, r.error === 'not_configured' ? 503 : 400);
+    res.json(Object.assign({ result: r }, _discordCreatorView(uid)));
+  }, function(e) { logger.warn('[discord] sync failed: ' + e.message); _discordErr(res, 'discord_refused', 502); });
+});
+setInterval(function() { discordSync.syncAll().catch(function() {}); }, 30 * 60 * 1000).unref();
+
 app.put('/api/fans/email-alert', function(req, res) {
   var me = _jwtUserId(req);
   if (!me) return res.status(401).json({ error: 'Sign in to get emails when they go live' });
@@ -4944,6 +5018,10 @@ function _announceCreatorSubscription(ev) {
   io.to('user:' + ev.creatorId).emit('notification', { type: 'subscription', message: '⭐ ' + name + ' subscribed at ' + label + '!', ts: ts * 1000 });
 }
 stripeModule.onCreatorSubscription(_announceCreatorSubscription);
+// A new subscriber gets the creator's Discord role straight away.
+stripeModule.onCreatorSubscription(function(ev) {
+  if (ev && ev.creatorId && discordSync.guildOf(ev.creatorId)) discordSync.syncCreator(ev.creatorId).catch(function() {});
+});
 app.locals.embedTokenOk = _embedTokenOk;
 
 // The player page (frontend/embed.html → dist/embed.html). It may be framed by
