@@ -31,6 +31,7 @@ import VoiceChangerSheet from './VoiceChangerSheet.jsx';
 import { createVoiceFx } from '../voiceFx.js';
 import { useRoomState, usePresence } from '../roomSync.js';
 import PresenceBar from './PresenceBar.jsx';
+import PresenceTimeline from './PresenceTimeline.jsx';
 import CoStreamSheet from './CoStreamSheet.jsx';
 import { createProgramMixer } from '../programMixer.js';
 import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
@@ -443,6 +444,7 @@ export default function LiveRoomPage({
   var [sheetTab, setSheetTab] = useState('chat');
   var [chatInput,     setChatInput]     = useState('');
   var [replyTarget,   setReplyTarget]   = useState(null); // { id, username, text } being answered
+  var typingIdleRef = useRef(null);
   var [handRaised,    setHandRaised]    = useState(false);
   var [netByUser,     setNetByUser]     = useState({});   // host view: { [userId]: { rttMs, joinMs, joinedAt } }
   var [myNet,         setMyNet]         = useState(function() { return Object.assign({}, getNetState()); });
@@ -1255,6 +1257,11 @@ export default function LiveRoomPage({
       setIsMuted(true);
       if (addToastRef.current) addToastRef.current('🔇 ' + (data.by || 'The host') + ' muted you', 'info');
     };
+    // One device of mine was muted (from my other device, or by the crew).
+    var _onDeviceMuted = function(data) {
+      setIsMuted(true);
+      if (addToastRef.current) addToastRef.current(data && data.by ? '🔇 ' + data.by + ' muted this device' : '🔇 Muted from your other device', 'info');
+    };
     var _onSelfUnmuted = function(data) {
       if (!data || data.guestId !== userId) return;
       if (addToastRef.current) addToastRef.current('🎙 The host lifted your mute. Tap the mic to talk.', 'info');
@@ -1283,6 +1290,7 @@ export default function LiveRoomPage({
     };
     socket.on('iso-recording', _onIsoRec);
     socket.on('guest-muted', _onSelfMuted);
+    socket.on('device-muted', _onDeviceMuted);
     socket.on('guest-unmuted', _onSelfUnmuted);
     socket.on('host-mute-locked', _onMuteLocked);
 
@@ -1816,6 +1824,7 @@ export default function LiveRoomPage({
       socket.off('spotlight-end');
       socket.off('mute-all');
       socket.off('guest-muted', _onSelfMuted);
+      socket.off('device-muted', _onDeviceMuted);
       socket.off('mix-volumes', _onMixVolumes);
       socket.off('iso-recording', _onIsoRec);
       socket.off('guest-unmuted', _onSelfUnmuted);
@@ -2537,9 +2546,19 @@ export default function LiveRoomPage({
       }
       return;
     }
+    noteTyping('');
     socket.emit('chat-message', { roomId: roomId, userId: userId, username: username, message: msg, replyTo: replyTarget ? replyTarget.id : undefined });
     setChatInput('');
     setReplyTarget(null);
+  }
+
+  // "Typing" on my presence chip; it clears after a few quiet seconds.
+  function noteTyping(text) {
+    if (typingIdleRef.current) { clearTimeout(typingIdleRef.current); typingIdleRef.current = null; }
+    var on = !!(text && text.trim() && text.charAt(0) !== '/');
+    if (presenceSync.myActivity && presenceSync.myActivity !== 'typing') return; // don't clobber an editing badge
+    presenceSync.setActivity(on ? 'typing' : null);
+    if (on) typingIdleRef.current = setTimeout(function() { presenceSync.setActivity(null); }, 4000);
   }
 
   function startReply(m) {
@@ -3754,7 +3773,8 @@ export default function LiveRoomPage({
       {/* ── Who's here, on which devices, and who is editing what (hosts) ── */}
       {(role === 'host' || role === 'cohost') && presenceSync.users.length > 1 && (
         <div style={{ background: SURF, borderBottom: '1px solid ' + BORDER, padding: '5px 14px', flexShrink: 0 }}>
-          <PresenceBar users={presenceSync.users} myUserId={userId} myActivity={presenceSync.myActivity} compact />
+          <PresenceBar users={presenceSync.users} myUserId={userId} myActivity={presenceSync.myActivity} compact
+            myRole={role} myKey={presenceSync.myKey} onMuteDevice={presenceSync.muteDevice} />
         </div>
       )}
 
@@ -6562,7 +6582,8 @@ export default function LiveRoomPage({
             <input
               data-testid="chat-composer"
               value={chatInput}
-              onChange={function(e) { setChatInput(e.target.value); setChatCmdHint((role === 'host' || role === 'cohost') && e.target.value.charAt(0) === '/'); }}
+              onChange={function(e) { setChatInput(e.target.value); setChatCmdHint((role === 'host' || role === 'cohost') && e.target.value.charAt(0) === '/'); noteTyping(e.target.value); }}
+              onBlur={function() { noteTyping(''); }}
               onKeyDown={function(e) { if (e.key === 'Enter') sendChat(); if (e.key === 'Escape') { setChatCmdHint(false); setReplyTarget(null); } }}
               placeholder={(role === 'host' || role === 'cohost') ? 'Say something or /command…' : 'Say something...'}
               style={{
@@ -8842,7 +8863,9 @@ export default function LiveRoomPage({
               {presenceSync.users.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: 1.5 }}>CONNECTED</div>
-                  <PresenceBar users={presenceSync.users} myUserId={userId} myActivity={presenceSync.myActivity} />
+                  <PresenceBar users={presenceSync.users} myUserId={userId} myActivity={presenceSync.myActivity}
+                    myRole={role} myKey={presenceSync.myKey} onMuteDevice={presenceSync.muteDevice} />
+                  <PresenceTimeline socket={socket} />
                 </div>
               )}
             </div>
