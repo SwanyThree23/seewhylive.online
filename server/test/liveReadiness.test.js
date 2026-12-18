@@ -1,4 +1,5 @@
 'use strict';
+process.env.LOG_DIR = process.env.LOG_DIR || require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'seewhy-test-logs-'));
 // Fixes from the live end-to-end audit (OBS ingest, bridge, Guest Destinations).
 const test = require('node:test');
 const assert = require('node:assert');
