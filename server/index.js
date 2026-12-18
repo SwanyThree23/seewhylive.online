@@ -2448,6 +2448,14 @@ function _fanUnsub(req, res) {
 }
 app.get('/api/fans/unsubscribe', _fanUnsub);
 app.post('/api/fans/unsubscribe', _fanUnsub);
+// Fan-subscription health (lib/subscriberMetrics.js): recurring revenue, churn, retention, lifetime value.
+app.get('/api/creator/subscriber-metrics', function(req, res) {
+  var me = _jwtUserId(req);
+  if (!me) return res.status(401).json({ error: 'sign in required' });
+  res.set('Cache-Control', 'private, no-store');
+  try { res.json(require('./lib/subscriberMetrics').forCreator(db, me, { months: parseInt(req.query.months, 10) || 6 })); }
+  catch (e) { logger.warn('[subscriber-metrics] ' + e.message); res.status(500).json({ error: 'Could not load subscriber metrics' }); }
+});
 // The creator's fans: supporters in groups, plus follower and email-alert counts. No email addresses.
 app.get('/api/creator/fans', function(req, res) {
   var me = _jwtUserId(req);
