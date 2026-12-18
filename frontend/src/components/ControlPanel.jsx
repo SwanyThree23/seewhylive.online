@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useRoomState, usePresence } from '../roomSync.js';
 import { fmtMs, rttColor } from '../netStats.js';
 import PresenceBar from './PresenceBar.jsx';
+import PresenceTimeline from './PresenceTimeline.jsx';
 
 // ?view=control — phone remote for the host/cohost. No video decode: it drives
 // the room over the socket while the studio (laptop) and stage display (TV)
@@ -189,7 +190,9 @@ export default function ControlPanel({ socket, role, userId, username, isLive, v
         <a href={origin + '/'} style={Object.assign(btn(), { display: 'inline-flex', alignItems: 'center', textDecoration: 'none', fontSize: 13 })}>STUDIO ↗</a>
       </header>
 
-      <PresenceBar users={pres.users} myUserId={userId} myActivity={pres.myActivity} />
+      <PresenceBar users={pres.users} myUserId={userId} myActivity={pres.myActivity}
+        myRole={role} myKey={pres.myKey} onMuteDevice={pres.muteDevice} />
+      {canControl && <PresenceTimeline socket={socket} />}
 
       {!canControl && (
         <Section title="HOST CONTROLS">

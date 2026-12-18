@@ -5,6 +5,8 @@
 //   presence:update { device, view, activity }  (client, throttled)
 //   presence:roster { users: [...], ts }         (server → room, coalesced)
 
+var crypto = require('crypto');
+
 var DEVICES = { phone: 1, tablet: 1, desktop: 1, tv: 1 };
 var VIEWS = { participant: 1, stage: 1, control: 1 };
 var ACTIVITY_RE = /^(editing:(chyron|ticker|brb|goal|layout|pinned|stageLocked|poll)|typing|managing:queue)$/;
@@ -47,7 +49,10 @@ function create() {
         view: VIEWS[d.view] ? d.view : (prev ? prev.view : 'participant'),
         activity: activity,
         activityAt: activity ? t : 0,
-        updatedAt: t
+        updatedAt: t,
+        // Opaque per-connection id the UI uses to name one device ("mute this
+        // device"); never the socket id.
+        key: prev ? prev.key : crypto.randomBytes(5).toString('hex')
       };
       m.set(socketId, next);
       return !prev || prev.activity !== next.activity || prev.device !== next.device ||
@@ -78,7 +83,7 @@ function create() {
             u = { userId: info.userId, name: info.name, role: info.role, devices: [], activity: null, activityDevice: null };
             byUser.set(info.userId, u);
           }
-          u.devices.push({ device: info.device, view: info.view });
+          u.devices.push({ device: info.device, view: info.view, key: info.key });
           if (info.activity && t - info.activityAt < ACTIVITY_TTL_MS) { u.activity = info.activity; u.activityDevice = info.device; }
           // Prefer the most privileged role seen across this user's devices.
           if (u.role === 'viewer' && info.role !== 'viewer') u.role = info.role;
@@ -99,6 +104,23 @@ function create() {
         if (stale) out.push(roomId);
       });
       return out;
+    },
+
+    keyOf: function(roomId, socketId) {
+      var m = roomMap(roomId, false);
+      var info = m && m.get(socketId);
+      return info ? info.key : null;
+    },
+
+    // The socket behind one of a user's devices, or null.
+    findSocket: function(roomId, userId, key) {
+      var m = roomMap(roomId, false);
+      if (!m || !key) return null;
+      var found = null;
+      m.forEach(function(info, socketId) {
+        if (!found && info.key === key && info.userId === String(userId)) found = socketId;
+      });
+      return found;
     },
 
     size: function(roomId) { var m = roomMap(roomId, false); return m ? m.size : 0; }

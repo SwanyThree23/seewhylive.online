@@ -1009,6 +1009,8 @@ var netStats     = require('./lib/netStats');
 // ── Phase 2 multi-device sync: versioned room state, presence roster, TV pairing ──
 var roomState      = require('./lib/roomState').create();
 var presence       = require('./lib/presenceRoster').create();
+var presenceTimeline = require('./lib/presenceTimeline').create();
+setInterval(function() { presenceTimeline.sweep(); }, 10 * 60 * 1000).unref();
 var displayPairing = require('./lib/displayPairing').init(db);
 var statePatchThrottle = new Map();   // socketId → last patch ts
 var pairClaimLimit     = new Map();   // ip → { n, since }
@@ -5832,6 +5834,7 @@ io.on('connection', function(socket) {
     room.presence.set(socket.id, Date.now());
     presence.update(roomId, socket.id, { userId: guestId || socket.id, name: username, role: _isProducer ? 'producer' : role }, null, Date.now());
     scheduleRoster(roomId);
+    presenceTimeline.record(roomId, 'join');
 
     // Participant = any role that can appear in the video grid and produce/consume media.
     // 'owner' and 'admin' are elevated host equivalents; 'cohost' is an invited co-presenter.
@@ -6079,9 +6082,37 @@ io.on('connection', function(socket) {
     if (changed) scheduleRoster(roomId);
   });
 
+  // Joins/leaves over the last hour, for the crew.
+  socket.on('presence:timeline', function(_data, ack) {
+    if (typeof ack !== 'function' || !socket.data.roomId) return;
+    if (!hostControls.canControl(socket.data.role)) return ack({ ok: false, error: 'Only the crew can see this' });
+    ack({ ok: true, buckets: presenceTimeline.series(socket.data.roomId), bucketMs: 5 * 60 * 1000, ts: Date.now() });
+  });
+
+  // "Mute this device": one of my own other devices, or (crew) one of a
+  // guest's devices. Tells that connection to turn its mic off; the crew's
+  // hard mute (mute-guest) stays the enforced one.
+  socket.on('presence:mute-device', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    var room = roomId && rooms.get(roomId);
+    if (!room || !data) return done({ ok: false, error: 'Not in a room' });
+    var targetUser = String(data.userId || '');
+    var key = String(data.key || '');
+    if (!/^[0-9a-f]{10}$/.test(key) || !hostControls.isTargetId(targetUser)) return done({ ok: false, error: 'Unknown device' });
+    var me = String(socket.data.guestId || socket.data.userId || '');
+    var own = targetUser === me;
+    if (!own && !_canHostMute(room, targetUser)) return done({ ok: false, error: 'Not allowed' });
+    var sid = presence.findSocket(roomId, targetUser, key);
+    if (!sid) return done({ ok: false, error: 'That device has left' });
+    if (sid === socket.id) return done({ ok: false, error: 'Use your own mic button' });
+    io.to(sid).emit('device-muted', { by: own ? null : (socket.data.username || 'Host') });
+    done({ ok: true });
+  });
+
   socket.on('presence:get', function(_data, ack) {
     if (typeof ack !== 'function' || !socket.data.roomId) return;
-    ack({ users: presence.roster(socket.data.roomId), ts: Date.now() });
+    ack({ users: presence.roster(socket.data.roomId), ts: Date.now(), myKey: presence.keyOf(socket.data.roomId, socket.id) });
   });
 
   // Snapshot of raised hands + locked-stage join requests for a host device
@@ -10911,6 +10942,7 @@ io.on('connection', function(socket) {
     room.presence.delete(socket.id);
     if (room.netStats) room.netStats.delete(socket.id);
     if (presence.remove(roomId, socket.id)) scheduleRoster(roomId);
+    presenceTimeline.record(roomId, 'leave');
     statePatchThrottle.delete(socket.id);
 
     // Update host-socket tracking for multi-device host support

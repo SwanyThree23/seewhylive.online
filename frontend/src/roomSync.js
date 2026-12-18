@@ -177,6 +177,7 @@ export function useRoomState(socket) {
 export function usePresence(socket, view) {
   var [users, setUsers] = useState([]);
   var [myActivity, setMyActivity] = useState(null);
+  var [myKey, setMyKey] = useState(null);
   var deviceRef = useRef(detectDevice(view));
   var actRef = useRef(null);
   var timerRef = useRef(null);
@@ -195,7 +196,11 @@ export function usePresence(socket, view) {
       // Announce once joined, then take the roster.
       stopAsk = askWhenJoined(socket, 'state:get', function() {
         send();
-        socket.timeout(5000).emit('presence:get', null, function(err, res) { if (!err) onRoster(res); });
+        socket.timeout(5000).emit('presence:get', null, function(err, res) {
+          if (err) return;
+          onRoster(res);
+          if (res && res.myKey) setMyKey(res.myKey);
+        });
       });
     };
     hello();
@@ -224,7 +229,17 @@ export function usePresence(socket, view) {
     return function() { clearInterval(iv); };
   }, [send]);
 
-  return { users: users, setActivity: setActivity, myActivity: myActivity };
+  // Ask one connection (mine elsewhere, or a guest's as crew) to turn its mic off.
+  var muteDevice = useCallback(function(targetUserId, key) {
+    return new Promise(function(resolve) {
+      if (!socket) { resolve({ ok: false, error: 'Not connected' }); return; }
+      socket.timeout(5000).emit('presence:mute-device', { userId: targetUserId, key: key }, function(err, res) {
+        resolve(err ? { ok: false, error: 'No answer' } : (res || { ok: false }));
+      });
+    });
+  }, [socket]);
+
+  return { users: users, setActivity: setActivity, myActivity: myActivity, myKey: myKey, muteDevice: muteDevice };
 }
 
 var DEVICE_NAME = { phone: 'phone', tablet: 'tablet', desktop: 'computer', tv: 'TV' };
@@ -235,7 +250,7 @@ var DEVICE_NAME = { phone: 'phone', tablet: 'tablet', desktop: 'computer', tv: '
 export function editingBadges(users, myUserId, myActivity) {
   var out = [];
   (users || []).forEach(function(u) {
-    if (!u.activity) return;
+    if (!u.activity || u.activity === 'typing') return; // typing shows as a dot on the chip
     var t = activityText(u.activity);
     if (!t) return;
     var mine = String(u.userId) === String(myUserId);
