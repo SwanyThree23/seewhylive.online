@@ -17,7 +17,7 @@
 //   in:  { target: 'seewhy-embed', command, value?, id? }
 //        command = play | pause | mute | unmute | setVolume | getState
 
-import { parseOptions, sameOriginOk, deviceKind, viaSite, newViewerId, countdownText, lobbyText } from './options.js';
+import { parseOptions, sameOriginOk, deviceKind, viaSite, newViewerId, countdownText, lobbyText, splitText } from './options.js';
 
 var opts = parseOptions(window.location);
 var roomId = opts.roomId;
@@ -377,6 +377,85 @@ if (roomId) {
   seenTimer = setInterval(sayStillHere, 20000);
   document.addEventListener('visibilitychange', function() { if (!document.hidden) sayStillHere(); });
   window.addEventListener('pagehide', function() { clearInterval(seenTimer); sayLeft(); });
+}
+
+// ── Read-only chat panel + "watching now" dots ─────────────────────────
+var chatbar = document.getElementById('chatbar');
+var chatEl = document.getElementById('chat');
+var chatBtn = document.getElementById('chatBtn');
+var chatList = document.getElementById('chatList');
+var chatSplit = document.getElementById('chatSplit');
+var chatOpen = opts.chat === 'open';
+var chatSince = 0;
+var chatTimer = null;
+var chatSeen = {};
+function setChatOpen(on) {
+  chatOpen = on;
+  chatEl.hidden = !on;
+  chatBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  chatBtn.hidden = on;
+  if (on) chatList.scrollTop = chatList.scrollHeight;
+  pollChat();
+}
+function addMessages(list) {
+  var atBottom = chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 40;
+  var empty = chatList.querySelector('.e');
+  (list || []).forEach(function(m) {
+    if (!m || chatSeen[m.id]) return;
+    chatSeen[m.id] = 1;
+    if (empty) { empty.remove(); empty = null; }
+    var d = document.createElement('div');
+    d.className = 'm';
+    var b = document.createElement('b');
+    b.textContent = m.username;               // text only: never HTML from chat
+    d.appendChild(b);
+    d.appendChild(document.createTextNode(m.message));
+    chatList.appendChild(d);
+    if (m.ts > chatSince) chatSince = m.ts;
+  });
+  while (chatList.children.length > 80) chatList.removeChild(chatList.firstChild);
+  if (!chatList.children.length) {
+    var e = document.createElement('div'); e.className = 'e'; e.textContent = 'No messages yet.'; chatList.appendChild(e);
+  }
+  if (atBottom) chatList.scrollTop = chatList.scrollHeight;
+}
+function showWatchers(watching, watchers) {
+  var dots = chatbar.querySelector('.dots');
+  dots.textContent = '';
+  (watchers || []).slice(0, 5).forEach(function(v) {
+    var d = document.createElement('span');
+    var c = TINTS[Math.abs(Number(v.n) || 0) % TINTS.length];
+    d.className = 'dot';
+    d.style.background = c + '40';
+    d.style.color = c;
+    d.textContent = String(Number(v.n) || '');
+    dots.appendChild(d);
+  });
+  var shown = Math.min(5, (watchers || []).length);
+  chatbar.querySelector('.more').textContent = watching > shown && shown ? '+' + (watching - shown) : '';
+  dots.title = watching + ' watching now';
+}
+function pollChat() {
+  clearTimeout(chatTimer);
+  if (opts.chat === 'off' || !roomId || state === 'needs-token' || document.hidden) { chatTimer = setTimeout(pollChat, 15000); return; }
+  var h = token ? { 'X-Embed-Token': token } : {};
+  fetch('/api/embed/chat/' + encodeURIComponent(roomId) + (chatOpen && chatSince ? '?since=' + chatSince : ''), { headers: h, cache: 'no-store' })
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .then(function(j) {
+      if (!j || !j.ok) { chatbar.hidden = true; return; }
+      chatbar.hidden = false;
+      chatSplit.textContent = splitText(j.stage, j.watching);
+      showWatchers(j.watching, j.watchers);
+      if (chatOpen) addMessages(j.messages);
+    })
+    .catch(function() {})
+    .then(function() { chatTimer = setTimeout(pollChat, chatOpen ? 6000 : 20000); });
+}
+if (opts.chat !== 'off' && roomId) {
+  chatBtn.addEventListener('click', function() { setChatOpen(true); });
+  document.getElementById('chatClose').addEventListener('click', function() { setChatOpen(false); });
+  document.getElementById('chatJoin').href = window.location.origin + '/?room=' + encodeURIComponent(roomId);
+  if (chatOpen) setChatOpen(true); else setTimeout(pollChat, 1200);
 }
 
 document.getElementById('brand').href = window.location.origin + '/';

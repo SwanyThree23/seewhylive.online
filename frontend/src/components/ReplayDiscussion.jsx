@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 // The discussion under a replay: comments that can point at a moment
 // (tap the time to jump there), one level of replies, creator pins.
@@ -47,6 +47,42 @@ function call(method, path, body) {
   });
 }
 
+// Every comment and reply id in a thread payload.
+export function threadIds(comments) {
+  var out = [];
+  (comments || []).forEach(function(c) {
+    out.push(c.id);
+    (c.replies || []).forEach(function(r) { out.push(r.id); });
+  });
+  return out;
+}
+
+// "> name: excerpt" quote line put in front of a reply.
+export function quoteLine(c) {
+  var t = String((c && c.body) || '').split('\n').filter(function(l) { return l.indexOf('> ') !== 0; }).join(' ').replace(/\s+/g, ' ').trim();
+  if (t.length > 120) t = t.slice(0, 119).replace(/\s+\S*$/, '') + '…';
+  return '> ' + ((c && c.username) || 'someone') + ': ' + t + '\n';
+}
+
+// Body text with leading "> " lines drawn as a quote.
+function Body(props) {
+  var lines = String(props.text || '').split('\n');
+  var quote = [], rest = [];
+  var i = 0;
+  while (i < lines.length && lines[i].indexOf('> ') === 0) { quote.push(lines[i].slice(2)); i++; }
+  rest = lines.slice(i);
+  return (
+    <div style={{ marginTop: 2 }}>
+      {quote.length > 0 && (
+        <div data-testid="thread-quote" style={{ borderLeft: '2px solid rgba(var(--gold-rgb),.5)', padding: '1px 0 1px 8px', margin: '2px 0 4px', fontFamily: FONT, fontSize: 14, color: MUTED, lineHeight: 1.3, overflowWrap: 'anywhere' }}>
+          {quote.join(' ')}
+        </div>
+      )}
+      <div style={{ fontFamily: FONT, fontSize: 16, color: INK, lineHeight: 1.35, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{rest.join('\n')}</div>
+    </div>
+  );
+}
+
 export default function ReplayDiscussion(props) {
   var vodId = props.vodId;
   var [data, setData] = useState(null);
@@ -58,13 +94,69 @@ export default function ReplayDiscussion(props) {
   var [busy, setBusy] = useState(false);
   var [err, setErr] = useState('');
   var signedIn = !!token();
+  // "New replies" pill: ids seen so far; new ones from others while the
+  // discussion is off screen raise the pill instead of shifting the page.
+  var seenRef = useRef(null);
+  var sectionRef = useRef(null);
+  var [fresh, setFresh] = useState([]);
+  var [flash, setFlash] = useState({});
+  var mineRef = useRef(false); // my own post: don't announce it back to me
+
+  var offScreen = function() {
+    var el = sectionRef.current;
+    if (!el || typeof window === 'undefined') return false;
+    var r = el.getBoundingClientRect();
+    return r.top > window.innerHeight - 80 || r.bottom < 80;
+  };
 
   var load = function() {
-    return call('GET', vodId + '/thread?sort=' + sort).then(setData).catch(function(e) { setErr(e.message); });
+    return call('GET', vodId + '/thread?sort=' + sort).then(function(d) {
+      var ids = threadIds(d && d.comments);
+      var seen = seenRef.current;
+      if (seen && !mineRef.current) {
+        var added = ids.filter(function(id) { return !seen[id]; });
+        if (added.length) {
+          if (offScreen()) setFresh(function(f) { return f.concat(added.filter(function(id) { return f.indexOf(id) < 0; })); });
+          else markFlash(added);
+        }
+      }
+      mineRef.current = false;
+      var next = {};
+      ids.forEach(function(id) { next[id] = 1; });
+      seenRef.current = next;
+      setData(d);
+    }).catch(function(e) { setErr(e.message); });
   };
+
+  function markFlash(ids) {
+    var m = {};
+    ids.forEach(function(id) { m[id] = 1; });
+    setFlash(m);
+    setTimeout(function() { setFlash({}); }, 4000);
+  }
+
+  var showFresh = function() {
+    var ids = fresh;
+    setFresh([]);
+    markFlash(ids);
+    setTimeout(function() {
+      var el = document.querySelector('[data-cid="' + ids[0] + '"]') || sectionRef.current;
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 30);
+  };
+
+  // Scrolling the discussion into view clears the pill.
+  useEffect(function() {
+    if (!fresh.length) return undefined;
+    var onScroll = function() { if (!offScreen()) showFreshQuiet(); };
+    var showFreshQuiet = function() { markFlash(fresh); setFresh([]); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return function() { window.removeEventListener('scroll', onScroll); };
+  }, [fresh]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(function() {
     if (!vodId) return;
+    seenRef.current = null; // a new sort/replay starts fresh
     load();
     var t = setInterval(load, 20000);
     return function() { clearInterval(t); };
@@ -72,6 +164,7 @@ export default function ReplayDiscussion(props) {
 
   var post = function(body, parentId, atSec) {
     setBusy(true); setErr('');
+    mineRef.current = true;
     return call('POST', vodId + '/thread', { body: body, parentId: parentId || undefined, atSec: atSec })
       .then(function() { return load(); })
       .then(function() { return true; })
@@ -87,7 +180,8 @@ export default function ReplayDiscussion(props) {
 
   var submitReply = function(e) {
     e.preventDefault();
-    if (!replyText.trim()) return;
+    // A quote line alone isn't a reply.
+    if (!replyText.split('\n').filter(function(l) { return l.indexOf('> ') !== 0; }).join('').trim()) return;
     post(replyText, replyTo).then(function(ok) { if (ok) { setReplyText(''); setReplyTo(null); } });
   };
 
@@ -102,10 +196,10 @@ export default function ReplayDiscussion(props) {
 
   var small = { background: 'none', border: 'none', padding: '6px 4px', minHeight: 32, cursor: 'pointer', fontFamily: MONO, fontSize: 11, color: MUTED, letterSpacing: .5 };
 
-  var renderComment = function(c, isReply) {
+  var renderComment = function(c, isReply, parentId) {
     var mine = me && c.userId === me;
     return (
-      <li key={c.id} data-testid={isReply ? 'thread-reply' : 'thread-comment'} style={{ listStyle: 'none', padding: isReply ? '8px 0 0 14px' : '10px 0', borderTop: isReply ? 'none' : LINE, borderLeft: isReply ? '2px solid rgba(var(--gold-rgb),.3)' : 'none', marginLeft: isReply ? 4 : 0 }}>
+      <li key={c.id} data-cid={c.id} data-testid={isReply ? 'thread-reply' : 'thread-comment'} style={{ listStyle: 'none', transition: 'background .6s', background: flash[c.id] ? 'rgba(var(--gold-rgb),.14)' : 'transparent', borderRadius: flash[c.id] ? 8 : 0, padding: isReply ? '8px 0 0 14px' : '10px 0', borderTop: isReply ? 'none' : LINE, borderLeft: isReply ? '2px solid rgba(var(--gold-rgb),.3)' : 'none', marginLeft: isReply ? 4 : 0 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 700, color: INK }}>{c.username}</span>
           {c.pinned && <span style={{ fontFamily: MONO, fontSize: 10, color: 'var(--gold-ink)', letterSpacing: 1 }}>📌 PINNED</span>}
@@ -117,28 +211,41 @@ export default function ReplayDiscussion(props) {
           )}
           <span style={{ fontFamily: MONO, fontSize: 10, color: MUTED }}>{ago(c.createdAt)}</span>
         </div>
-        <div style={{ fontFamily: FONT, fontSize: 16, color: INK, lineHeight: 1.35, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 2 }}>{c.body}</div>
+        <Body text={c.body} />
         <div style={{ display: 'flex', gap: 4 }}>
           {!isReply && signedIn && <button style={small} onClick={function() { setReplyTo(replyTo === c.id ? null : c.id); setReplyText(''); }}>REPLY</button>}
+          {signedIn && (
+            <button style={small} data-testid="thread-quote-btn" aria-label={'Quote ' + c.username}
+              onClick={function() { setReplyTo(isReply ? parentId : c.id); setReplyText(quoteLine(c)); }}>QUOTE</button>
+          )}
           {!isReply && isCreator && <button style={small} data-testid="thread-pin" onClick={function() { act('POST', c.id + '/pin', { pinned: !c.pinned }); }}>{c.pinned ? 'UNPIN' : 'PIN'}</button>}
           {(mine || isCreator) && <button style={small} onClick={function() { if (window.confirm('Delete this comment' + (isReply ? '?' : ' and its replies?'))) act('DELETE', c.id); }}>DELETE</button>}
         </div>
         {!isReply && replyTo === c.id && (
           <form onSubmit={submitReply} style={{ display: 'flex', gap: 6, margin: '4px 0 2px 18px' }}>
-            <input aria-label={'Reply to ' + c.username} value={replyText} maxLength={500} autoFocus onChange={function(e) { setReplyText(e.target.value); }} placeholder={'Reply to ' + c.username}
-              style={{ flex: 1, minWidth: 0, minHeight: 38, borderRadius: 10, border: LINE, background: 'rgba(var(--ink-rgb),.04)', color: INK, fontFamily: FONT, fontSize: 15, padding: '0 10px' }} />
+            <textarea data-testid="thread-reply-input" aria-label={'Reply to ' + c.username} value={replyText} maxLength={500} autoFocus rows={replyText.indexOf('> ') === 0 ? 2 : 1}
+              onChange={function(e) { setReplyText(e.target.value); }} placeholder={'Reply to ' + c.username}
+              onFocus={function(e) { var v = e.target.value; e.target.setSelectionRange(v.length, v.length); }}
+              onKeyDown={function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitReply(e); } }}
+              style={{ flex: 1, minWidth: 0, minHeight: 38, borderRadius: 10, border: LINE, background: 'rgba(var(--ink-rgb),.04)', color: INK, fontFamily: FONT, fontSize: 15, padding: '8px 10px', resize: 'vertical' }} />
             <button type="submit" disabled={busy} style={{ minHeight: 38, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>Reply</button>
           </form>
         )}
         {!isReply && c.replies && c.replies.length > 0 && (
-          <ul style={{ margin: 0, padding: 0 }}>{c.replies.map(function(r) { return renderComment(r, true); })}</ul>
+          <ul style={{ margin: 0, padding: 0 }}>{c.replies.map(function(r) { return renderComment(r, true, c.id); })}</ul>
         )}
       </li>
     );
   };
 
   return (
-    <section data-testid="replay-discussion" aria-labelledby="replay-discussion-h" style={{ marginTop: 18 }}>
+    <section ref={sectionRef} data-testid="replay-discussion" aria-labelledby="replay-discussion-h" style={{ marginTop: 18 }}>
+      {fresh.length > 0 && (
+        <button type="button" data-testid="thread-new-pill" onClick={showFresh} aria-live="polite"
+          style={{ position: 'fixed', left: '50%', transform: 'translateX(-50%)', bottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)', zIndex: 900, minHeight: 40, padding: '0 16px', borderRadius: 20, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 700, fontSize: 15, boxShadow: '0 6px 18px rgba(0,0,0,.25)', cursor: 'pointer' }}>
+          💬 {fresh.length} new {fresh.length === 1 ? 'reply' : 'replies'} {sectionRef.current && sectionRef.current.getBoundingClientRect().top > 0 ? '↓' : '↑'}
+        </button>
+      )}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
         <h3 id="replay-discussion-h" style={{ margin: 0, fontFamily: FONT, fontSize: 20, color: INK }}>
           Discussion{data ? ' · ' + data.count : ''}

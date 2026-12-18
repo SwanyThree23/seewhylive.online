@@ -4911,6 +4911,28 @@ app.get('/api/embed/info/:roomId', function(req, res) {
     lobby: (live || hlsFresh) ? null : linkViewers.lobby(roomId, 8)
   });
 });
+// Read-only chat for the embed player, with the stage / watching split for
+// its header and a few anonymous "watching now" dots. Same gate as /info.
+var embedChat = require('./lib/embedChat').create({ db: db });
+var embedChatLimit = rateLimit({ windowMs: 60 * 1000, max: 40, message: { error: 'Too many requests' } });
+app.get('/api/embed/chat/:roomId', embedChatLimit, function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).json({ error: 'bad room id' });
+  res.set('Cache-Control', 'no-store');
+  var tok = _embedTokenFrom(req);
+  var p = tok ? _embedTokenOk(roomId, tok) : null;
+  if (tok && !p) return res.status(403).json({ ok: false, reason: 'token' });
+  if (_isRoomGated(roomId) && !p && !_userMayWatch(roomId, _jwtUserId(req))) return res.status(403).json({ ok: false, reason: 'gated' });
+  var room = rooms.get(roomId);
+  var stage = room ? publicGuestList(room).length : 0;
+  var inRoom = room && room.viewers ? room.viewers.size : 0;
+  var lobby = linkViewers.lobby(roomId, 6);
+  res.json(Object.assign({ ok: true }, embedChat.view(roomId, req.query.since, {
+    stage: stage,
+    watching: inRoom + (lobby.count || 0),
+    watchers: lobby.viewers
+  })));
+});
 // Waiting screen settings (lib/embedWaiting.js). The cover follows the same
 // watch gate as the player; the settings are the host's.
 var embedWaiting = require('./lib/embedWaiting').create({ db: db });
