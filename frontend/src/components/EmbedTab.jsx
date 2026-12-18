@@ -87,6 +87,67 @@ function WatchLinkCard({ roomId }) {
   );
 }
 
+// Tip jar: a small page any site can frame (/tipjar/<username>). Tips go
+// through Stripe with the same 90/10 split as tips in a room.
+export function tipJarCode(url, o) {
+  var q = [];
+  if (o.theme === 'light') q.push('theme=light');
+  if (o.compact) q.push('compact=1');
+  if (o.amounts) q.push('amounts=' + encodeURIComponent(o.amounts));
+  var src = url + (q.length ? '?' + q.join('&') : '');
+  return '<iframe src="' + src + '" width="380" height="' + (o.compact ? 250 : 440) + '" frameborder="0" title="Tip jar" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>';
+}
+
+export function TipJarCard() {
+  var infoS = useState(null); var info = infoS[0]; var setInfo = infoS[1];
+  var themeS = useState('dark'); var theme = themeS[0]; var setTheme = themeS[1];
+  var compactS = useState(false); var compact = compactS[0]; var setCompact = compactS[1];
+  var amountsS = useState(''); var amounts = amountsS[0]; var setAmounts = amountsS[1];
+  var copiedS = useState(''); var copied = copiedS[0]; var setCopied = copiedS[1];
+  useEffect(function() {
+    var alive = true;
+    fetch('/api/tipjar/me/link', { headers: _authHeaders() }).then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(j) { if (alive) setInfo(j || { username: null }); }).catch(function() { if (alive) setInfo({ username: null }); });
+    return function() { alive = false; };
+  }, []);
+  if (!info) return null;
+  var btn = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 1.5, borderRadius: 6, padding: '8px 14px', cursor: 'pointer', border: '1px solid rgba(var(--gold-rgb),.35)', background: 'rgba(var(--gold-rgb),.12)', color: 'var(--gold-ink)', minHeight: 36 };
+  var code = info.url ? tipJarCode(info.url, { theme: theme, compact: compact, amounts: amounts.replace(/[^0-9.,]/g, '') }) : '';
+  function copy(what, text) {
+    try { navigator.clipboard.writeText(text).then(function() { setCopied(what); setTimeout(function() { setCopied(''); }, 1800); }); } catch (e) {}
+  }
+  return (
+    <div data-testid="tipjar-card" style={{ marginBottom: 24, padding: 16, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, background: 'rgba(var(--gold-rgb),.04)' }}>
+      <h3 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: 'var(--text)', margin: '0 0 4px 0' }}>TIP JAR</h3>
+      <div style={Object.assign({}, _lbl, { marginBottom: 12 })}>
+        Put a tip jar on your site, link page or a room on another service. Payment opens on Stripe in a new tab; 90% goes to you, and each tip shows up in your earnings, your overlay and your tip.received webhook.
+      </div>
+      {!info.username && <div data-testid="tipjar-nousername" style={_lbl}>Set a username on your profile to get a tip jar link.</div>}
+      {info.username && (
+        <div>
+          {!info.open && <div data-testid="tipjar-closed" style={Object.assign({}, _lbl, { color: 'var(--gold-hi)', marginBottom: 10 })}>Connect Stripe payouts first. Until then the tip jar shows, but tips aren't open.</div>}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 10 }}>
+            <select data-testid="tipjar-theme" aria-label="Tip jar theme" value={theme} onChange={function(e) { setTheme(e.target.value); }} style={_inp}>
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+            <label style={Object.assign({}, _lbl, { display: 'flex', alignItems: 'center', gap: 6 })}>
+              <input type="checkbox" data-testid="tipjar-compact" checked={compact} onChange={function(e) { setCompact(e.target.checked); }} /> Compact
+            </label>
+            <input data-testid="tipjar-amounts" aria-label="Preset amounts in dollars" placeholder="Amounts, e.g. 3,5,10,20" value={amounts} onChange={function(e) { setAmounts(e.target.value); }} style={Object.assign({}, _inp, { flex: '1 1 180px' })} />
+          </div>
+          <textarea data-testid="tipjar-code" readOnly value={code} rows={4} aria-label="Tip jar embed code" style={Object.assign({}, _inp, { width: '100%', resize: 'none', marginBottom: 8 })} />
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button data-testid="tipjar-copy-code" style={btn} onClick={function() { copy('code', code); }}>{copied === 'code' ? 'COPIED ✓' : 'COPY EMBED CODE'}</button>
+            <button data-testid="tipjar-copy-link" style={btn} onClick={function() { copy('link', info.url); }}>{copied === 'link' ? 'COPIED ✓' : 'COPY LINK'}</button>
+            <a data-testid="tipjar-preview" href={info.url + (theme === 'light' ? '?theme=light' : '')} target="_blank" rel="noopener noreferrer" style={Object.assign({}, btn, { textDecoration: 'none', display: 'inline-flex', alignItems: 'center' })}>PREVIEW ↗</a>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function _authHeaders(extra) {
   var tok = localStorage.getItem('sw_token') || '';
   var h = tok ? { 'Authorization': 'Bearer ' + tok } : {};
@@ -518,6 +579,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
         </div>
 
         <WatchLinkCard roomId={roomId} />
+        <TipJarCard />
         <UnifiedChatCard roomId={roomId} />
 
         <div style={{ marginBottom: '4px' }}>

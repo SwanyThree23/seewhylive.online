@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <meta name="robots" content="noindex"/>
+  <title>Tip jar · SeeWhy LIVE</title>
+  <style>
+    :root{--bg:#0E0C09;--card:#17140F;--text:#F0E8D4;--muted:#8A7A62;--line:rgba(201,168,76,.25);--gold:#C9A84C;--on-gold:#0E0C09;--err:#FF6B6B}
+    .light{--bg:#FAF6EE;--card:#FFFFFF;--text:#1C1811;--muted:#6E624E;--line:rgba(140,110,40,.25);--gold:#A8862C;--on-gold:#FFFFFF;--err:#C0262D}
+    html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{box-sizing:border-box;max-width:420px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+    form{display:flex;flex-direction:column;gap:12px}
+    [hidden]{display:none!important}
+    header{display:flex;align-items:center;gap:12px}
+    #av{width:44px;height:44px;border-radius:22px;background:var(--card) center/cover no-repeat;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+    h1{margin:0;font-size:18px;line-height:1.2}
+    .sub{font-size:12px;color:var(--muted);margin-top:2px}
+    .amounts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .amt{font:700 16px system-ui,sans-serif;padding:12px 0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;min-height:44px}
+    .amt[aria-pressed="true"]{border-color:var(--gold);background:var(--gold);color:var(--on-gold)}
+    label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+    input,textarea{font:15px system-ui,sans-serif;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);box-sizing:border-box;width:100%}
+    textarea{resize:none}
+    input:focus,textarea:focus,.amt:focus-visible,#go:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+    .row{display:flex;gap:8px}
+    .row label{flex:1}
+    #go{font:800 15px system-ui,sans-serif;letter-spacing:.5px;padding:13px;border-radius:10px;border:0;background:var(--gold);color:var(--on-gold);cursor:pointer;min-height:48px}
+    #go:disabled{opacity:.5;cursor:default}
+    #msg{font-size:13px;color:var(--err)}
+    #msg:empty{display:none}
+    #cont{font-size:14px;color:var(--gold);text-align:center}
+    .note{font-size:11px;color:var(--muted);text-align:center}
+    .thanks{text-align:center;padding:18px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+    .thanks .big{font-size:34px}
+    .thanks h2{margin:6px 0 4px;font-size:18px}
+    a{color:var(--gold)}
+  </style>
+</head>
+<body>
+  <main id="app" aria-live="polite">
+    <div id="loading" class="note">Loading…</div>
+    <div id="nojar" class="thanks" hidden><h2>Tip jar not found</h2><div class="sub">Check the link and try again.</div></div>
+    <div id="thanks" class="thanks" data-testid="tipjar-thanks" hidden><div class="big">💛</div><h2 id="thanksT">Thank you!</h2><div class="sub" id="thanksS"></div></div>
+    <form id="form" data-testid="tipjar-form" hidden>
+      <header><div id="av" aria-hidden="true"></div><div><h1 id="title">Tip</h1><div class="sub" id="share"></div></div></header>
+      <div class="amounts" id="amounts" role="group" aria-label="Tip amount"></div>
+      <label id="otherL">Other amount<input id="other" data-testid="tipjar-other" inputmode="decimal" placeholder="$ any amount" autocomplete="off"/></label>
+      <div class="row" id="fields">
+        <label>Your name<input id="name" data-testid="tipjar-name" maxlength="40" placeholder="Optional" autocomplete="nickname"/></label>
+      </div>
+      <label id="noteL">Message<textarea id="note" data-testid="tipjar-message" maxlength="200" rows="2" placeholder="Optional, shown to the creator"></textarea></label>
+      <button id="go" data-testid="tipjar-go" type="submit" disabled>Tip</button>
+      <div id="msg" role="alert"></div>
+      <a id="cont" data-testid="tipjar-continue" target="_blank" rel="noopener" hidden>Continue to payment ↗</a>
+      <div class="note">Secure payment by Stripe opens in a new tab. <span id="closed"></span></div>
+    </form>
+  </main>
+  <script type="module" src="/src/tipjar/main.js"></script>
+</body>
+</html>

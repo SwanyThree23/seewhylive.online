@@ -14,7 +14,9 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         embed: resolve(__dirname, 'embed.html'),
         // overlay.html: OBS browser sources (/overlay/<roomId>, docs/UNIFIED_CHAT.md).
-        overlay: resolve(__dirname, 'overlay.html')
+        overlay: resolve(__dirname, 'overlay.html'),
+        // tipjar.html: the framed tip jar (/tipjar/<username>).
+        tipjar: resolve(__dirname, 'tipjar.html')
       },
       output: {
         manualChunks: {
