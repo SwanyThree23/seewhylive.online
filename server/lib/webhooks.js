@@ -14,6 +14,7 @@ var EVENTS = {
   BATTLE_RESULT: 'battle.result',
   TIP_RECEIVED:  'tip.received',
   CLIP_READY:    'clip.ready',
+  TICKET_PURCHASED: 'ticket.purchased',
 };
 
 function dispatch(hostId, tenantId, event, payload) {
