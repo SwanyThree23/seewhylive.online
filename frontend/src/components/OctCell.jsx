@@ -21,7 +21,7 @@ export function stageRoleLabel(isHost, role) {
   return 'Guest';
 }
 
-function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onTap, socket, roomId, userId, rtcManager, mediaConfig, isMuted, isCamOff, onMuteToggle, onCamToggle, onCameraTrack, giftTotal, activeEffect, onPowerPlay, isScreenSharing, remoteQuality, mirrorOverride, remoteVolume }) {
+function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onTap, socket, roomId, userId, rtcManager, mediaConfig, isMuted, isCamOff, onMuteToggle, onCamToggle, onCameraTrack, giftTotal, activeEffect, onPowerPlay, isScreenSharing, remoteQuality, mirrorOverride, remoteVolume, crew }) {
   var videoRef       = useRef(null);
   var analyserRef    = useRef(null);
   var animRef        = useRef(null);
@@ -50,6 +50,9 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
   var [autoQuality,    setAutoQuality]    = useState('high'); // 'high' | 'medium' | 'low'
   var redSamplesRef    = useRef(0);
   var greenSamplesRef  = useRef(0);
+  // Viewer-side "silence this speaker" — only affects this device's playback.
+  var [localSilenced, setLocalSilenced] = useState(false);
+  var localSilencedRef = useRef(false);
   var remoteVolumeRef  = useRef(remoteVolume !== undefined && remoteVolume !== null ? remoteVolume : 1);
 
   var size      = fill ? null : (sz || 200);
@@ -364,6 +367,13 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
     }
   }, [remoteVolume, isOwnCell]);
 
+  useEffect(function() {
+    localSilencedRef.current = localSilenced;
+    if (!isOwnCell && videoRef.current) {
+      try { videoRef.current.muted = localSilenced; } catch(e) {}
+    }
+  }, [localSilenced, isOwnCell]);
+
   // Per-consumer recv quality for remote tiles
   useEffect(function() {
     if (isOwnCell || !rtcManager || !guest) return;
@@ -415,6 +425,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         if (videoRef.current) {
           videoRef.current.srcObject = combined;
           try { videoRef.current.volume = remoteVolumeRef.current; } catch(e) {}
+          try { videoRef.current.muted = localSilencedRef.current; } catch(e) {}
           videoRef.current.play().catch(function() {});
           // Re-attempt play if browser pauses the element (e.g. autoplay policy, tab hidden)
           videoRef.current.onpause = function() {
@@ -573,7 +584,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
           ref={videoRef}
           autoPlay
           playsInline
-          muted={isOwnCell}
+          muted={isOwnCell || localSilenced}
           style={{ width: '100%', height: '100%', objectFit: (!isOwnCell && isScreenSharing) ? 'contain' : 'cover', display: (online && !isCamOff && !(guest && guest.remoteCamOff)) ? 'block' : 'none', transform: (isOwnCell && (mirrorOverride !== undefined ? mirrorOverride : (facingFront && !isScreenSharing))) ? 'scaleX(-1)' : 'none' }}
         />
 
@@ -841,6 +852,35 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         </div>
       )}
 
+      {/* Remote tile controls: crew mutes the guest for everyone, anyone can silence on this device */}
+      {!isOwnCell && guest && guestId && (
+        <div data-testid="tile-remote-controls" style={{ position: 'absolute', top: isScreenSharing ? 22 : 16, right: 4, display: 'flex', flexDirection: 'column', gap: 3, zIndex: 10 }}>
+          {crew && socket && guest.role !== 'host' && (
+            <button
+              data-testid="tile-crew-mute"
+              aria-pressed={!!guest.hostMuted}
+              onClick={function(e) {
+                e.stopPropagation();
+                socket.emit(guest.hostMuted ? 'unmute-guest' : 'mute-guest', { roomId: roomId, guestId: guestId });
+              }}
+              style={{ width: 22, height: 22, borderRadius: '50%', background: guest.hostMuted ? 'rgba(255,26,60,.85)' : 'rgba(var(--bg-rgb),.7)', border: '1px solid rgba(var(--ink-rgb),.2)', cursor: 'pointer', fontSize: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              title={guest.hostMuted ? 'Let ' + guestName + ' talk again (everyone hears them)' : 'Mute ' + guestName + ' for everyone'}
+              aria-label={guest.hostMuted ? 'Unmute ' + guestName + ' for everyone' : 'Mute ' + guestName + ' for everyone'}>
+              {guest.hostMuted ? '🔇' : '🎙'}
+            </button>
+          )}
+          <button
+            data-testid="tile-local-mute"
+            aria-pressed={localSilenced}
+            onClick={function(e) { e.stopPropagation(); setLocalSilenced(function(v) { return !v; }); }}
+            style={{ width: 22, height: 22, borderRadius: '50%', background: localSilenced ? 'rgba(var(--gold-rgb),.85)' : 'rgba(var(--bg-rgb),.7)', border: '1px solid rgba(var(--ink-rgb),.2)', cursor: 'pointer', fontSize: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            title={localSilenced ? 'Hear ' + guestName + ' again' : 'Silence ' + guestName + ' on this device only'}
+            aria-label={localSilenced ? 'Hear ' + guestName + ' again' : 'Silence ' + guestName + ' on this device'}>
+            {localSilenced ? '🔕' : '🔈'}
+          </button>
+        </div>
+      )}
+
       {/* Own cell controls: mic + cam toggles */}
       {isOwnCell && (onMuteToggle || onCamToggle) && (
         <div style={{ position: 'absolute', top: 4, right: fill ? 28 : 4, display: 'flex', flexDirection: 'column', gap: 3, zIndex: 10 }}>
@@ -887,6 +927,10 @@ function areOctCellPropsEqual(prev, next) {
     pg.remoteMuted     === ng.remoteMuted     &&
     pg.remoteCamOff    === ng.remoteCamOff    &&
     pg.remoteMicOff    === ng.remoteMicOff    &&
+    pg.hostMuted       === ng.hostMuted       &&
+    prev.crew           === next.crew          &&
+    prev.socket         === next.socket        &&
+    prev.roomId         === next.roomId        &&
     pg.username        === ng.username        &&
     pg.guestId         === ng.guestId         &&
     pg.userId          === ng.userId          &&

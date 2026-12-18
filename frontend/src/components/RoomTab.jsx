@@ -167,6 +167,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
   var [mediaConfig,    setMediaConfig]    = useState(null);
   var [chatOpen,       setChatOpen]       = useState(true);
   var [chatInput,      setChatInput]      = useState('');
+  var [replyTarget,    setReplyTarget]    = useState(null); // { id, username, text } being answered
   var [pinnedMsg,      setPinnedMsg]      = useState(null);
   var [reactions,      setReactions]      = useState({});
   var [streamGoal,     setStreamGoal]     = useState({ enabled: false, targetCents: 5000, currentCents: 0, label: 'Stream Goal' });
@@ -433,8 +434,9 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
   var sendChat = function() {
     if (!chatInput.trim() || !socket) return;
     var msg = chatInput.trim();
-    socket.emit('chat-message', { roomId: roomId, userId: userId, username: username, message: msg });
+    socket.emit('chat-message', { roomId: roomId, userId: userId, username: username, message: msg, replyTo: replyTarget ? replyTarget.id : undefined });
     setChatInput('');
+    setReplyTarget(null);
   }
 
   var pinMessage = function(msg) {
@@ -841,6 +843,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                   guest={featuredGuest}
                   sz={undefined}
                   isHost={role === 'host'}
+                  crew={role === 'host' || role === 'cohost'}
                   fadesMode={false}
                   branding={branding}
                   onTap={null}
@@ -895,6 +898,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     guest={g}
                     sz={allTileSize}
                     isHost={role === 'host'}
+                    crew={role === 'host' || role === 'cohost'}
                     fadesMode={false}
                     branding={branding}
                     onTap={null}
@@ -959,6 +963,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                       guest={expGuest}
                       sz={480}
                       isHost={role === 'host'}
+                      crew={role === 'host' || role === 'cohost'}
                       fadesMode={false}
                       branding={branding}
                       onTap={null}
@@ -1002,6 +1007,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                       guest={g}
                       sz={114}
                       isHost={role === 'host'}
+                      crew={role === 'host' || role === 'cohost'}
                       fadesMode={false}
                       branding={branding}
                       onTap={null}
@@ -1035,6 +1041,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     guest={featuredGuest}
                     sz={undefined}
                     isHost={role === 'host'}
+                    crew={role === 'host' || role === 'cohost'}
                     fadesMode={false}
                     branding={branding}
                     onTap={null}
@@ -1060,7 +1067,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                   <div key={gid}
                     onClick={function() { setFeaturedId(gid); }}
                     style={{ position: 'relative', borderRadius: 5, overflow: 'hidden', border: '1px solid rgba(var(--ink-rgb),.07)', cursor: 'pointer', aspectRatio: '16/9', background: 'var(--bg)', flexShrink: 0 }}>
-                    <OctCell guest={g} sz={90} isHost={role === 'host'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null}
+                    <OctCell guest={g} sz={90} isHost={role === 'host'} crew={role === 'host' || role === 'cohost'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null}
                       mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false}
                       onMuteToggle={isOwn ? toggleMute : null} onCamToggle={isOwn ? toggleCam : null} />
                     <LowerThird name={g.username || gid} role={g.role || 'viewer'} isMuted={isOwn && isMuted} isCamOff={isOwn && isCamOff} isLive={isLive} />
@@ -1106,7 +1113,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                 var isOwn = gid === userId;
                 return (
                   <div key={gid} style={{ position: 'relative', borderRadius: 5, overflow: 'hidden', border: '1px solid rgba(var(--ink-rgb),.07)', background: 'var(--bg)', aspectRatio: '16/9', flexShrink: 0 }}>
-                    <OctCell guest={g} sz={80} isHost={role === 'host'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null}
+                    <OctCell guest={g} sz={80} isHost={role === 'host'} crew={role === 'host' || role === 'cohost'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null}
                       mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false}
                       onMuteToggle={isOwn ? toggleMute : null} onCamToggle={isOwn ? toggleCam : null} />
                   </div>
@@ -1149,7 +1156,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                   var isOwn = gid === userId;
                   return (
                     <div key={gid} style={{ position: 'relative', flexShrink: 0, width: 120, height: 86, borderRadius: 5, overflow: 'hidden', border: '1px solid rgba(var(--ink-rgb),.08)', background: 'var(--bg)' }}>
-                      <OctCell guest={g} sz={80} isHost={role === 'host'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null} mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false} onMuteToggle={null} onCamToggle={null} />
+                      <OctCell guest={g} sz={80} isHost={role === 'host'} crew={role === 'host' || role === 'cohost'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null} mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false} onMuteToggle={null} onCamToggle={null} />
                       <div style={{ position: 'absolute', bottom: 2, left: 4, fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--text)', textShadow: '0 1px 4px rgba(0,0,0,.9)', overflow: 'hidden', maxWidth: 108, textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.username || gid}</div>
                     </div>
                   );
@@ -1197,7 +1204,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     var isOwn = gid === userId;
                     return (
                       <div key={gid} style={{ position: 'relative', borderRadius: 4, overflow: 'hidden', border: '1px solid rgba(192,24,56,.25)', aspectRatio: '16/9', background: 'var(--bg)' }}>
-                        <OctCell guest={g} sz={allTileSize} isHost={role === 'host'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null} mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false} onMuteToggle={null} onCamToggle={null} />
+                        <OctCell guest={g} sz={allTileSize} isHost={role === 'host'} crew={role === 'host' || role === 'cohost'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null} mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false} onMuteToggle={null} onCamToggle={null} />
                         <div style={{ position: 'absolute', bottom: 2, left: 4, fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--text)', textShadow: '0 1px 4px rgba(0,0,0,.9)' }}>{g.username || gid}</div>
                       </div>
                     );
@@ -1215,7 +1222,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     var isOwn = gid === userId;
                     return (
                       <div key={gid} style={{ position: 'relative', borderRadius: 4, overflow: 'hidden', border: '1px solid rgba(var(--gold-rgb),.2)', aspectRatio: '16/9', background: 'var(--bg)' }}>
-                        <OctCell guest={g} sz={allTileSize} isHost={role === 'host'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null} mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false} onMuteToggle={null} onCamToggle={null} />
+                        <OctCell guest={g} sz={allTileSize} isHost={role === 'host'} crew={role === 'host' || role === 'cohost'} fadesMode={false} branding={branding} onTap={null} socket={socket} roomId={roomId} userId={userId} rtcManager={rtcReady ? rtcManager : null} mediaConfig={isOwn ? mediaConfig : null} isMuted={isOwn ? isMuted : false} isCamOff={isOwn ? isCamOff : false} onMuteToggle={null} onCamToggle={null} />
                         <div style={{ position: 'absolute', bottom: 2, left: 4, fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--text)', textShadow: '0 1px 4px rgba(0,0,0,.9)' }}>{g.username || gid}</div>
                       </div>
                     );
@@ -1739,11 +1746,23 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                           : <AvatarPortrait username={msg.username || 'anon'} size={20} />}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
+                        {msg.replyTo && msg.replyTo.username && (
+                          <div data-testid="chat-quote" style={{ fontSize: 11, color: 'var(--muted)', borderLeft: '2px solid rgba(var(--gold-rgb),.5)', paddingLeft: 6, marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            ↩ <b style={{ color: 'var(--text)' }}>{msg.replyTo.username}</b> {msg.replyTo.text}
+                          </div>
+                        )}
                         {msgBadge ? <span style={{ fontSize: 10, marginRight: 2 }} title={'Gifter rank'}>{msgBadge}</span> : null}
                         <span style={{ color: msg.isBot ? '#D4854A' : 'var(--gold)', fontWeight: 700, marginRight: 4 }}>{msg.username || 'anon'}</span>
                         {isNonEn && <span style={{ marginRight: 4, fontSize: 11 }} title={LANG_NAMES[msgLang] || msgLang}>{LANG_FLAGS[msgLang] || '🌐'}</span>}
                         <span style={{ color: msg.isBot ? '#D4854A' : 'var(--text)' }}>{msg.message}</span>
                       </div>
+                      {msg.id && !msg.isBot && !msg.isSystem && (
+                        <button data-testid="chat-reply" onClick={function() {
+                          setReplyTarget({ id: msg.id, username: msg.username || 'Guest', text: String(msg.message || '').slice(0, 90) });
+                          try { var el = document.querySelector('[data-testid="studio-composer"]'); if (el) el.focus(); } catch (e) {}
+                        }} title="Reply" aria-label={'Reply to ' + (msg.username || 'Guest')}
+                          style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 11, padding: '0 3px', flexShrink: 0, opacity: 0.7 }}>↩</button>
+                      )}
                       {(role === 'host' || role === 'cohost') && !msg.isBot && (
                         <button onClick={function() { pinMessage(msg); }} title="Pin"
                           style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 9, padding: '0 2px', flexShrink: 0, opacity: 0.5 }}>📌</button>
@@ -1809,9 +1828,18 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
               })}
               <div ref={chatEndRef} />
             </div>
-            <div style={{ display: 'flex', gap: 6, padding: '6px 10px', borderTop: '1px solid rgba(61,48,32,.5)', flexShrink: 0 }}>
-              <input value={chatInput} onChange={function(e) { setChatInput(e.target.value); }}
-                onKeyDown={function(e) { if (e.key === 'Enter') sendChat(); }}
+            {replyTarget && (
+              <div data-testid="reply-chip" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px 0', borderTop: '1px solid rgba(61,48,32,.5)', flexShrink: 0 }}>
+                <div style={{ flex: 1, minWidth: 0, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderLeft: '2px solid var(--gold)', paddingLeft: 6 }}>
+                  Replying to <b style={{ color: 'var(--text)' }}>{replyTarget.username}</b>{replyTarget.text ? ': ' + replyTarget.text : ''}
+                </div>
+                <button data-testid="reply-chip-clear" onClick={function() { setReplyTarget(null); }} aria-label="Cancel reply"
+                  style={{ width: 26, height: 26, flexShrink: 0, background: 'rgba(var(--ink-rgb),.06)', border: '1px solid var(--dim)', borderRadius: 13, color: 'var(--muted)', cursor: 'pointer', fontSize: 13, lineHeight: 1 }}>×</button>
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 6, padding: '6px 10px', borderTop: replyTarget ? 'none' : '1px solid rgba(61,48,32,.5)', flexShrink: 0 }}>
+              <input data-testid="studio-composer" value={chatInput} onChange={function(e) { setChatInput(e.target.value); }}
+                onKeyDown={function(e) { if (e.key === 'Enter') sendChat(); if (e.key === 'Escape') setReplyTarget(null); }}
                 placeholder={'Say something… ' + (chatLang !== 'EN' ? (LANG_FLAGS[chatLang] || '') : '')}
                 maxLength={200}
                 style={{ flex: 1, background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '6px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13 }} />
