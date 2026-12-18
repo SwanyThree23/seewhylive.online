@@ -1734,7 +1734,9 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     {/* Username + message row */}
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 5 }}>
                       <div style={{ flexShrink: 0, marginTop: 1 }}>
-                        <AvatarPortrait username={msg.username || 'anon'} size={20} />
+                        {msg.avatar
+                          ? <span data-testid="chat-avatar" aria-hidden="true" style={{ display: 'inline-flex', width: 20, height: 20, alignItems: 'center', justifyContent: 'center', fontSize: 14, lineHeight: 1 }}>{msg.avatar}</span>
+                          : <AvatarPortrait username={msg.username || 'anon'} size={20} />}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         {msgBadge ? <span style={{ fontSize: 10, marginRight: 2 }} title={'Gifter rank'}>{msgBadge}</span> : null}
