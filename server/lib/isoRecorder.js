@@ -216,7 +216,7 @@ function create(opts) {
     ms.getRoomProducers(roomId).forEach(function(p) {
       if (p.guestId !== guestId) return;
       var src = p.appData && p.appData.source;
-      if (src === 'program' || src === 'screen') return;
+      if (src === 'program' || src === 'screen' || src === 'audio-stage') return;
       out[p.kind === 'audio' ? 'audio' : 'video'] = p.producerId;   // latest wins
     });
     return out;

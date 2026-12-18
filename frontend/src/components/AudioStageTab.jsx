@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createStageAudio } from '../stageAudio.js';
 
 var BG     = 'var(--bg)';
 var SURF   = 'var(--surf)';
@@ -76,6 +77,8 @@ export default function AudioStageTab(props) {
   var [echoCancellation,  setEchoCancellation]  = useState(true);
   var [micDevices,        setMicDevices]        = useState([]);
   var [selectedMicId,     setSelectedMicId]     = useState('');
+  var [myStageId,         setMyStageId]         = useState('');
+  var [tapToHear,         setTapToHear]         = useState(false);
 
   var micStreamRef  = useRef(null);
   var audioCtxRef   = useRef(null);
@@ -88,6 +91,9 @@ export default function AudioStageTab(props) {
   var micCancelledRef  = useRef(false);
   var stageStartRef    = useRef(null);
   var myVolRef         = useRef(0);
+  var stageAudioRef    = useRef(null);   // the SFU voice link (stageAudio.js)
+  var myStageIdRef     = useRef('');
+  var onStageRef       = useRef(false);
 
   var isHost = role === 'host' || role === 'cohost';
   var addToastRef     = useRef(addToast);
@@ -107,6 +113,7 @@ export default function AudioStageTab(props) {
       listenersRef.current = li;
       setSpeakers(sp);
       setListeners(li);
+      if (stageAudioRef.current) stageAudioRef.current.sync(sp, myStageIdRef.current);
       var total = sp.length + li.length;
       setMemberCount(total);
       setOnlineCount(data.onlineCount || total);
@@ -116,7 +123,11 @@ export default function AudioStageTab(props) {
 
     var onStageUpdate = function(data) {
       if (!data) return;
-      if (data.speakers) { speakersRef.current = data.speakers; setSpeakers(data.speakers); }
+      if (data.speakers) {
+        speakersRef.current = data.speakers;
+        setSpeakers(data.speakers);
+        if (stageAudioRef.current) stageAudioRef.current.sync(data.speakers, myStageIdRef.current);
+      }
       if (data.listeners) { listenersRef.current = data.listeners; setListeners(data.listeners); }
       var s = data.speakers || speakersRef.current;
       var l = data.listeners || listenersRef.current;
@@ -155,6 +166,13 @@ export default function AudioStageTab(props) {
 
     var onReconnect = function() { setJoined(false); };
 
+    var onStageMe = function(data) {
+      if (!data || !data.stageId) return;
+      myStageIdRef.current = data.stageId;
+      setMyStageId(data.stageId);
+      if (stageAudioRef.current) stageAudioRef.current.sync(speakersRef.current, data.stageId);
+    };
+
     socket.on('audio-stage-state',    onStageState);
     socket.on('audio-stage-update',   onStageUpdate);
     socket.on('love-update',          onLoveUpdate);
@@ -163,8 +181,10 @@ export default function AudioStageTab(props) {
     socket.on('stage-remove',         onStageRemove);
     socket.on('stage-invite',         onStageInvite);
     socket.on('connect',              onReconnect);
+    socket.on('audio-stage-me',       onStageMe);
 
     return function() {
+      socket.off('audio-stage-me',       onStageMe);
       socket.off('audio-stage-state',    onStageState);
       socket.off('audio-stage-update',   onStageUpdate);
       socket.off('love-update',          onLoveUpdate);
@@ -175,6 +195,21 @@ export default function AudioStageTab(props) {
       socket.off('connect',              onReconnect);
     };
   }, [socket, roomId, userId]);
+
+  // ── Voice link: hear every speaker, send my mic when I'm one ──
+  useEffect(function() {
+    if (!socket) return;
+    var link = createStageAudio(socket, {
+      onBlocked: function() { setTapToHear(true); },
+      onError: function(e) { console.warn('[audio-stage] ' + (e && e.message)); },
+    });
+    stageAudioRef.current = link;
+    link.sync(speakersRef.current, myStageIdRef.current);
+    return function() {
+      stageAudioRef.current = null;
+      link.close();
+    };
+  }, [socket]);
 
   // ── Join on mount ──────────────────────────────────────────
   useEffect(function() {
@@ -217,6 +252,20 @@ export default function AudioStageTab(props) {
       micStreamRef.current = null;
     }
     if (hiddenAudioRef.current) { hiddenAudioRef.current.srcObject = null; }
+    if (stageAudioRef.current) stageAudioRef.current.unpublish();
+  }
+
+  // Sends the open mic to the room. Only speakers can; the server checks too.
+  var sendMic = function() {
+    var link = stageAudioRef.current;
+    var stream = micStreamRef.current;
+    if (!link || !stream || !onStageRef.current) return;
+    var track = stream.getAudioTracks()[0];
+    if (!track) return;
+    link.publish(track).catch(function(err) {
+      var msg = err && err.message ? err.message : 'unknown error';
+      if (addToastRef.current) addToastRef.current('Your mic could not reach the room: ' + msg, 'error');
+    });
   }
 
   var startMic = function() {
@@ -230,6 +279,7 @@ export default function AudioStageTab(props) {
     navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false }).then(function(stream) {
       if (micCancelledRef.current) { stream.getTracks().forEach(function(t) { t.stop(); }); return; }
       micStreamRef.current = stream;
+      sendMic();
       if (hiddenAudioRef.current) {
         hiddenAudioRef.current.srcObject = stream;
         hiddenAudioRef.current.muted = true;
@@ -286,6 +336,10 @@ export default function AudioStageTab(props) {
   }
 
   var toggleMic = function() {
+    if (!myMicOn && !onStageRef.current) {
+      if (addToast) addToast('Raise your hand. The host brings you on stage to speak.', 'info');
+      return;
+    }
     if (myMicOn) {
       stopMic();
       setMyMicOn(false);
@@ -343,9 +397,9 @@ export default function AudioStageTab(props) {
     var isSpeaking = spk.speaking && !spk.muted;
     var initials = getInitials(spk.username);
     var color = avatarColor(spk.username);
-    var isMe = String(spk.userId) === String(userId);
+    var isMe = !!myStageId && spk.stageId === myStageId;
     return (
-      <div key={spk.userId || idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, position: 'relative' }}>
+      <div key={spk.stageId || idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, position: 'relative' }}>
         {/* Avatar */}
         <div style={{
           width: 56,
@@ -494,12 +548,27 @@ export default function AudioStageTab(props) {
     }
   }
 
-  var isMeOnStage = speakers.some(function(s) { return String(s.userId) === String(userId); });
+  var isMeOnStage = !!myStageId && speakers.some(function(s) { return s.stageId === myStageId; });
+  onStageRef.current = isMeOnStage;
+
+  // Brought on stage with the mic already open: start sending. Taken off: mic off.
+  useEffect(function() {
+    if (isMeOnStage) { if (myMicOn && stageAudioRef.current && !stageAudioRef.current.producerId()) sendMic(); return; }
+    if (myMicOn) { stopMic(); setMyMicOn(false); }
+  }, [isMeOnStage]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: BG, fontFamily: "'Barlow Condensed',sans-serif", overflow: 'hidden' }}>
       <style dangerouslySetInnerHTML={{ __html: STYLE_TAG }} />
       <audio ref={hiddenAudioRef} autoPlay muted style={{ display: 'none' }} />
+      {tapToHear && (
+        <button
+          data-testid="stage-tap-to-hear"
+          onClick={function() { if (stageAudioRef.current) stageAudioRef.current.resumePlayback(); setTapToHear(false); }}
+          style={{ background: GOLD, color: BG, border: 'none', padding: '10px 14px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, letterSpacing: 1, cursor: 'pointer', flexShrink: 0 }}>
+          🔊 TAP TO HEAR THE SPEAKERS
+        </button>
+      )}
 
       {/* ── Header ── */}
       <div style={{ background: SURF, borderBottom: '1px solid ' + BORDER, padding: '10px 14px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

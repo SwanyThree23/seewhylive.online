@@ -991,6 +991,7 @@ var reconnectGrace = require('./lib/reconnectGrace').create({
   }
 });
 var backstage = require('./lib/backstage');
+var audioStage = require('./lib/audioStage');
 var liveCards = require('./lib/liveCards');
 var netStats     = require('./lib/netStats');
 // ── Phase 2 multi-device sync: versioned room state, presence roster, TV pairing ──
@@ -1050,7 +1051,7 @@ function pickBridgeProducers(roomId, hostGuestId) {
   var pv = prog.filter(function(p) { return p.kind === 'video'; })[0];
   var pa = prog.filter(function(p) { return p.kind === 'audio'; })[0];
   if (pv) return { audio: pa ? pa.producerId : null, video: pv.producerId, source: 'program' };
-  var cam = all.filter(function(p) { return p.guestId === hostGuestId && !(p.appData && p.appData.source === 'program'); });
+  var cam = all.filter(function(p) { return p.guestId === hostGuestId && !(p.appData && (p.appData.source === 'program' || p.appData.source === 'audio-stage')); });
   var camV = cam.filter(function(p) { return p.kind === 'video'; });
   var cv = camV.filter(function(p) { return !(p.appData && p.appData.source === 'screen'); })[0] || camV[0];
   var ca = cam.filter(function(p) { return p.kind === 'audio'; })[0];
@@ -1094,7 +1095,8 @@ function maybeRefreshForHost(roomId, guestId) {
 }
 
 function withoutProgram(list) {
-  return list.filter(function(p) { return !(p.appData && p.appData.source === 'program'); });
+  // Audio Stage voices are heard through the stage tab, never as tiles.
+  return list.filter(function(p) { return !(p.appData && (p.appData.source === 'program' || p.appData.source === 'audio-stage')); });
 }
 
 function scheduleRoster(roomId) {
@@ -5347,9 +5349,15 @@ io.use(async function(socket, next) {
 // ─── Socket.io Connection Handler ────────────────────────────────────────
 
 function _stagePublic(arr) {
-  return arr.map(function(e) {
-    return { stageId: e.stageId, username: e.username, speaking: e.speaking, muted: e.muted, handRaised: e.handRaised };
-  });
+  return audioStage.publicList(arr);
+}
+
+// Closes a stage speaker's mic producer (demote, leave, disconnect, rejoin).
+function _closeStageProducer(entry) {
+  var pid = audioStage.takeProducer(entry);
+  if (!pid) return;
+  producerOwners.delete(pid);
+  mediasoup.closeProducer(pid);
 }
 
 io.on('connection', function(socket) {
@@ -6020,7 +6028,9 @@ io.on('connection', function(socket) {
     // Viewers (and other non-participant roles) may create recv-only transports so they
     // can subscribe to producers and see the video grid. Send transports are participant-only.
     if (!_participantRoles.includes(socket.data.role)) {
-      if (_direction !== 'recv') {
+      // An Audio Stage speaker may send their mic (produce checks it's audio only).
+      var _ctStageSpk = audioStage.findSpeaker(stageRooms.get(socket.data.stageRoomId || roomId), socket.data.userId);
+      if (_direction !== 'recv' && !_ctStageSpk) {
         if (ack) ack({ error: 'forbidden' });
         return;
       }
@@ -6099,6 +6109,7 @@ io.on('connection', function(socket) {
   });
 
   // ── produce ────────────────────────────────────────────────────────────
+  var _participantRoles_produce = { host: 1, guest: 1, cohost: 1, owner: 1, admin: 1 };
   socket.on('produce', function(data, ack) {
     if (!data) { if (ack) ack({ error: 'data required' }); return; }
     var transportId    = data.transportId;
@@ -6122,6 +6133,45 @@ io.on('connection', function(socket) {
 
     // Sanitize appData — only allow known safe fields
     var rawAppData = data.appData && typeof data.appData === 'object' ? data.appData : {};
+
+    // Audio Stage mic: speakers only, audio only, heard by the stage's listeners.
+    var _pStageRoom = socket.data.stageRoomId || roomId;
+    var _pStage = stageRooms.get(_pStageRoom);
+    if (rawAppData.source === audioStage.SOURCE) {
+      if (!audioStage.mayProduce(_pStage, socket.data.userId, kind)) {
+        if (ack) ack({ error: 'forbidden' });
+        return;
+      }
+      mediasoup.createProducer(transportId, rtpParameters, kind, guestId, { source: audioStage.SOURCE })
+        .then(function(result) {
+          var pid = result.producerId;
+          producerOwners.set(pid, guestId);
+          if (!socket.data.ownedProducerIds) socket.data.ownedProducerIds = [];
+          socket.data.ownedProducerIds.push(pid);
+          var stageNow = stageRooms.get(_pStageRoom);
+          if (!audioStage.findSpeaker(stageNow, socket.data.userId)) {
+            // Demoted while the mic was starting.
+            producerOwners.delete(pid);
+            mediasoup.closeProducer(pid);
+            if (ack) ack({ error: 'forbidden' });
+            return;
+          }
+          var old = audioStage.setProducer(stageNow, socket.data.userId, pid);
+          if (old) { producerOwners.delete(old); mediasoup.closeProducer(old); }
+          io.to(_pStageRoom).emit('audio-stage-update', { speakers: _stagePublic(stageNow.speakers), listeners: _stagePublic(stageNow.listeners) });
+          if (ack) ack({ producerId: pid });
+        })
+        .catch(function(err) {
+          logger.error('[produce] audio-stage ' + err.message);
+          if (ack) ack({ error: 'Failed to produce' });
+        });
+      return;
+    }
+    // Everything else needs a seat (an Audio Stage speaker's send transport is for their mic only).
+    if (!_participantRoles_produce[socket.data.role]) {
+      if (ack) ack({ error: 'forbidden' });
+      return;
+    }
     var safeAppData = rawAppData.source === 'screen' ? { source: 'screen' } : {};
     var _isProgram = rawAppData.source === 'program' && HOST_ROLES[socket.data.role];
     if (_isProgram) safeAppData = { source: 'program' };
@@ -6241,6 +6291,14 @@ io.on('connection', function(socket) {
     mediasoup.closeProducer(producerId);
 
     if (_pcProgram) { if (roomId) refreshBridge(roomId); return; }
+    if (audioStage.isStageProducer(_pcInfo)) {
+      var _pcStageId = socket.data.stageRoomId || roomId;
+      var _pcStage = stageRooms.get(_pcStageId);
+      if (audioStage.dropProducer(_pcStage, producerId)) {
+        io.to(_pcStageId).emit('audio-stage-update', { speakers: _stagePublic(_pcStage.speakers), listeners: _stagePublic(_pcStage.listeners) });
+      }
+      return;
+    }
     maybeRefreshForHost(roomId, socket.data.guestId);
     if (roomId) {
       io.to(roomId).emit('producer-closed', { producerId: producerId });
@@ -9480,6 +9538,7 @@ io.on('connection', function(socket) {
     var uRole = socket.data.role || 'viewer';
 
     // Remove from both arrays first (idempotent)
+    _closeStageProducer(audioStage.findSpeaker(stage, uId));
     stage.speakers  = stage.speakers.filter(function(s)  { return String(s.userId) !== uId; });
     stage.listeners = stage.listeners.filter(function(l) { return String(l.userId) !== uId; });
 
@@ -9492,6 +9551,7 @@ io.on('connection', function(socket) {
       stage.listeners.push({ stageId: _asjStageId, userId: uId, username: uName, handRaised: false });
     }
     socket.data.stageRoomId = sRoomId;
+    socket.emit('audio-stage-me', { stageId: _asjStageId });
     io.to(sRoomId).emit('audio-stage-state', { speakers: _stagePublic(stage.speakers), listeners: _stagePublic(stage.listeners) });
   });
 
@@ -9506,9 +9566,10 @@ io.on('connection', function(socket) {
     var stage = stageRooms.get(sRoomId);
     if (!stage) return;
     var uId = String(socket.data.userId || socket.id);
+    _closeStageProducer(audioStage.findSpeaker(stage, uId));
     stage.speakers  = stage.speakers.filter(function(s)  { return String(s.userId) !== uId; });
     stage.listeners = stage.listeners.filter(function(l) { return String(l.userId) !== uId; });
-    io.volatile.to(sRoomId).emit('audio-stage-update', { speakers: _stagePublic(stage.speakers), listeners: _stagePublic(stage.listeners) });
+    io.to(sRoomId).emit('audio-stage-update', { speakers: _stagePublic(stage.speakers), listeners: _stagePublic(stage.listeners) });
   });
 
   socket.on('audio-stage-hand-raise', function(data) {
@@ -9556,7 +9617,7 @@ io.on('connection', function(socket) {
     if (stage.speakers.length >= 20) return;
     var lst = stage.listeners.splice(lstIdx, 1)[0];
     stage.speakers.push({ stageId: lst.stageId, userId: lst.userId, username: lst.username, speaking: false, muted: false });
-    io.volatile.to(sRoomId).emit('audio-stage-update', { speakers: _stagePublic(stage.speakers), listeners: _stagePublic(stage.listeners) });
+    io.to(sRoomId).emit('audio-stage-update', { speakers: _stagePublic(stage.speakers), listeners: _stagePublic(stage.listeners) });
   });
 
   socket.on('audio-stage-demote', function(data) {
@@ -9570,8 +9631,9 @@ io.on('connection', function(socket) {
     var spkIdx = stage.speakers.findIndex(function(s) { return s.stageId === targetId; });
     if (spkIdx === -1) return;
     var spk = stage.speakers.splice(spkIdx, 1)[0];
+    _closeStageProducer(spk);
     stage.listeners.push({ stageId: spk.stageId, userId: spk.userId, username: spk.username, handRaised: false });
-    io.volatile.to(sRoomId).emit('audio-stage-update', { speakers: _stagePublic(stage.speakers), listeners: _stagePublic(stage.listeners) });
+    io.to(sRoomId).emit('audio-stage-update', { speakers: _stagePublic(stage.speakers), listeners: _stagePublic(stage.listeners) });
   });
 
   // ── Screen share handlers ──────────────────────────────────────────────
@@ -10555,6 +10617,7 @@ io.on('connection', function(socket) {
         var _stageOnDc = stageRooms.get(_stageOnDcId);
         if (_stageOnDc) {
           var _dcUId = String(socket.data.userId || socket.id);
+          _closeStageProducer(audioStage.findSpeaker(_stageOnDc, _dcUId));
           _stageOnDc.speakers  = _stageOnDc.speakers.filter(function(s)  { return String(s.userId) !== _dcUId; });
           _stageOnDc.listeners = _stageOnDc.listeners.filter(function(l) { return String(l.userId) !== _dcUId; });
           io.volatile.to(_stageOnDcId).emit('audio-stage-update', { speakers: _stagePublic(_stageOnDc.speakers), listeners: _stagePublic(_stageOnDc.listeners) });
@@ -10645,6 +10708,14 @@ io.on('connection', function(socket) {
         var _dcInfo = mediasoup.getProducerInfo(producerId) || {};
         mediasoup.closeProducer(producerId);
         if (_dcInfo.appData && _dcInfo.appData.source === 'program') return;
+        if (audioStage.isStageProducer(_dcInfo)) {
+          var _dcSid = socket.data.stageRoomId || roomId;
+          var _dcSt = stageRooms.get(_dcSid);
+          if (audioStage.dropProducer(_dcSt, producerId)) {
+            io.to(_dcSid).emit('audio-stage-update', { speakers: _stagePublic(_dcSt.speakers), listeners: _stagePublic(_dcSt.listeners) });
+          }
+          return;
+        }
         io.to(roomId).emit('producer-closed', { producerId: producerId });
       });
       socket.data.ownedProducerIds = null;
