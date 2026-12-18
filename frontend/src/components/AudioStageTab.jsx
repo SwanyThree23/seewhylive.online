@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { createStageAudio } from '../stageAudio.js';
+import { createStageAudio, meterLevel } from '../stageAudio.js';
 
 var BG     = 'var(--bg)';
 var SURF   = 'var(--surf)';
@@ -211,6 +211,25 @@ export default function AudioStageTab(props) {
     };
   }, [socket]);
 
+  // ── Voice meters: every speaker's live loudness, keyed by stageId (0..1) ──
+  useEffect(function() {
+    var t = setInterval(function() {
+      var next = {};
+      var link = stageAudioRef.current;
+      var byPid = link ? link.levels() : {};
+      speakersRef.current.forEach(function(s) {
+        if (s.stageId === myStageIdRef.current) next[s.stageId] = micStreamRef.current ? myVolRef.current : 0;
+        else if (s.producerId && byPid[s.producerId] != null) next[s.stageId] = byPid[s.producerId];
+      });
+      setSpeakerVols(function(prev) {
+        var keys = Object.keys(next);
+        if (keys.length === Object.keys(prev).length && keys.every(function(k) { return Math.abs((prev[k] || 0) - next[k]) < 0.03; })) return prev;
+        return next;
+      });
+    }, 120);
+    return function() { clearInterval(t); };
+  }, []);
+
   // ── Join on mount ──────────────────────────────────────────
   useEffect(function() {
     if (!socket || joined) return;
@@ -295,6 +314,7 @@ export default function AudioStageTab(props) {
       analyserRef.current = analyser;
 
       var buf = new Uint8Array(analyser.frequencyBinCount);
+      var wave = new Float32Array(analyser.fftSize);
       var prevSpeaking = false;
 
       // VAD: check audio level every 150ms
@@ -304,12 +324,8 @@ export default function AudioStageTab(props) {
         var sum = 0;
         for (var i = 0; i < buf.length; i++) { sum += buf[i]; }
         var avg = sum / buf.length;
-        myVolRef.current = avg;
-        setSpeakerVols(function(prev) {
-          var next = Object.assign({}, prev);
-          next[String(userId)] = avg;
-          return next;
-        });
+        analyserRef.current.getFloatTimeDomainData(wave);
+        myVolRef.current = meterLevel(wave);   // same scale as the other speakers' rings
         var isSpeaking = avg > 12;
         if (isSpeaking !== prevSpeaking) {
           prevSpeaking = isSpeaking;
@@ -398,9 +414,22 @@ export default function AudioStageTab(props) {
     var initials = getInitials(spk.username);
     var color = avatarColor(spk.username);
     var isMe = !!myStageId && spk.stageId === myStageId;
+    var level = spk.muted ? 0 : (speakerVols[spk.stageId] || 0);
+    var ringAlpha = Math.max(isSpeaking ? 0.35 : 0.12, Math.min(1, level * 1.4));
     return (
       <div key={spk.stageId || idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, position: 'relative' }}>
-        {/* Avatar */}
+        {/* Avatar, inside a voice-meter ring that glows with the speaker's live loudness */}
+        <div data-testid="stage-voice-ring" data-level={level.toFixed(2)} style={{
+          width: 64,
+          height: 64,
+          clipPath: OCT_CLIP,
+          background: 'rgba(var(--gold-rgb),' + ringAlpha.toFixed(2) + ')',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transform: 'scale(' + (1 + Math.min(1, level) * 0.08).toFixed(3) + ')',
+          transition: 'transform .1s linear, background .1s linear'
+        }}>
         <div style={{
           width: 56,
           height: 56,
@@ -423,6 +452,7 @@ export default function AudioStageTab(props) {
           title={isHost && !isMe ? 'Click to remove from stage' : spk.username}
         >
           {initials}
+        </div>
         </div>
         {/* Mic indicator */}
         <div style={{ position: 'absolute', bottom: 22, right: -2, fontSize: 10, lineHeight: 1 }}>
@@ -450,8 +480,7 @@ export default function AudioStageTab(props) {
         })()}
         {/* Mini VU bars */}
         {(function() {
-          var vol = speakerVols[String(spk.userId)] || 0;
-          var pct = Math.min(1, vol / 48);
+          var pct = level;
           if (!isSpeaking && pct < 0.05) return null;
           return (
             <div style={{ display: 'flex', gap: 2, alignItems: 'flex-end', height: 10, marginTop: 1 }}>
