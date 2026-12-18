@@ -5079,6 +5079,70 @@ app.get('/embed/:roomId', function(req, res) {
   res.sendFile(EMBED_HTML);
 });
 
+// ─── Tip jar (routes/tipJar.js) ──────────────────────────────────────────────
+// A tipping page any site may frame: /tipjar/<username>. Its API looks the
+// creator's Stripe account up here; the page never sees it.
+app.use('/api/tipjar', require('./routes/tipJar').create({
+  getStripe: stripeModule.getStripe,
+  origin: String(process.env.PUBLIC_APP_URL || process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').replace(/\/+$/, ''),
+  logger: logger,
+  requireAuth: requireAuth,
+  lookupSelf: function(userId, tenantId) {
+    if (!userId) return Promise.resolve(null);
+    return pgDb.query('SELECT username FROM users WHERE id::text = $1 AND tenant_id = $2 AND deleted_at IS NULL LIMIT 1', [String(userId), tenantId]).then(function(r) {
+      var u = r.rows[0];
+      if (!u) return null;
+      var p = null;
+      try { p = db.prepare('SELECT stripe_account_id FROM user_profiles WHERE user_id = ?').get(String(userId)); } catch (e) {}
+      return { username: u.username, acct: (p && p.stripe_account_id) || '' };
+    });
+  },
+  lookupCreator: function(username, tenantId) {
+    return pgDb.query(
+      'SELECT id, username, display_name, avatar_url FROM users WHERE lower(username) = lower($1) AND tenant_id = $2 AND deleted_at IS NULL LIMIT 1',
+      [username, tenantId]
+    ).then(function(r) {
+      var u = r.rows[0];
+      if (!u) return null;
+      var p = null;
+      try { p = db.prepare('SELECT display_name, avatar_emoji, stripe_account_id FROM user_profiles WHERE user_id = ?').get(u.id); } catch (e) {}
+      return {
+        id: String(u.id),
+        name: String((p && p.display_name) || u.display_name || u.username).slice(0, 40),
+        avatarUrl: u.avatar_url || null,
+        avatarEmoji: (p && p.avatar_emoji) || null,
+        acct: (p && p.stripe_account_id) || '',
+      };
+    });
+  },
+}));
+var TIPJAR_HTML = path.join(__dirname, '..', 'frontend', 'dist', 'tipjar.html');
+app.get('/tipjar/:username', function(req, res) {
+  if (!require('./routes/tipJar').USERNAME_RE.test(String(req.params.username || ''))) return res.status(400).type('text/plain').send('bad name');
+  if (!fs.existsSync(TIPJAR_HTML)) return res.status(503).type('text/plain').send('tip jar not built');
+  res.removeHeader('X-Frame-Options');
+  res.set('Content-Security-Policy',
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; " +
+    "connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors *");
+  res.set('Cache-Control', 'no-cache');
+  res.sendFile(TIPJAR_HTML);
+});
+// A paid tip jar tip: the creator's webhooks (tip.received), a notification,
+// and an alert on the overlay of any room they're live in.
+stripeModule.onTipJarTip(function(t) {
+  var ts = Math.floor(Date.now() / 1000);
+  webhooks.tipReceived(t.creatorId, t.tenantId, {
+    source: 'tipjar', fromUser: t.senderName, valueCents: t.amountCents,
+    creatorCents: t.creatorCents, platformCents: t.platformCents, message: t.message, ts: ts,
+  });
+  io.to('user:' + t.creatorId).emit('notification', { type: 'tip', message: '💸 ' + t.senderName + ' tipped $' + (t.amountCents / 100).toFixed(2) + ' from your tip jar', ts: ts * 1000 });
+  rooms.forEach(function(room, roomId) {
+    if (room && String(room.hostUserId || '') === String(t.creatorId)) {
+      _overlayAlert(roomId, { kind: 'tip', username: t.senderName, amountCents: t.amountCents, detail: 'Tip jar', message: t.message, ts: ts });
+    }
+  });
+});
+
 // ─── Unified chat + overlay feed (lib/chatBridge.js, lib/overlayFeed.js) ─────
 // Twitch / YouTube / relay chat comes into the room's chat tagged with its
 // source; OBS browser sources read chat, pins and alerts over SSE with a

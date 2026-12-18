@@ -438,6 +438,28 @@ async function processEvent(event, stripe, db) {
           logger.error('[stripe] creator_subscription activation failed', { err: subErr.message });
         }
       }
+    } else if (sessionType === 'tipjar') {
+      // Tip jar (routes/tipJar.js): a one-off tip, 90% already sent to the
+      // creator by Stripe. Record it once; the earning's source id makes a
+      // redelivered event a no-op.
+      var tj = session.metadata || {};
+      var tjCents = parseInt(session.amount_total, 10);
+      if (tj.creatorId && session.payment_status === 'paid' && Number.isFinite(tjCents) && tjCents > 0) {
+        try {
+          var tjAnalytics = require('./analytics');
+          var tjNew = tjAnalytics.recordEarning(tj.creatorId, null, 'tip', tjCents, 'Tip jar from ' + (tj.senderName || 'Someone'), 'cs:' + session.id);
+          var tjPi = typeof session.payment_intent === 'string' ? session.payment_intent : (session.payment_intent && session.payment_intent.id);
+          if (tjPi) tjAnalytics.linkPayment(tjPi, 'cs:' + session.id);
+          if (tjNew) {
+            _tipJarHooks.forEach(function(fn) {
+              try { fn({ creatorId: tj.creatorId, tenantId: tj.tenantId || '', senderName: tj.senderName || 'Someone', message: tj.message || '', amountCents: tjCents, creatorCents: parseInt(tj.creatorCents, 10) || 0, platformCents: parseInt(tj.platformCents, 10) || 0 }); }
+              catch (hookErr) { logger.warn('[stripe] tip jar hook failed', { err: hookErr.message }); }
+            });
+          }
+        } catch (tjErr) {
+          logger.error('[stripe] tip jar recording failed', { sessionId: session.id, err: tjErr.message });
+        }
+      }
     } else {
       var tenantBilling = require('./tenantBilling');
       try {
@@ -630,6 +652,8 @@ async function createAgeVerificationSession(userId, returnUrl) {
 // Called after a creator subscription checkout completes (webhook).
 var _creatorSubHooks = [];
 function onCreatorSubscription(fn) { if (typeof fn === 'function') _creatorSubHooks.push(fn); }
+var _tipJarHooks = [];
+function onTipJarTip(fn) { if (typeof fn === 'function') _tipJarHooks.push(fn); }
 
 var _unclaimedHooks = [];
 function onUnclaimedPayment(fn) { if (typeof fn === 'function') _unclaimedHooks.push(fn); }
@@ -690,6 +714,7 @@ module.exports = {
   registerPaymentCallback: registerPaymentCallback,
   onUnclaimedPayment: onUnclaimedPayment,
   onCreatorSubscription: onCreatorSubscription,
+  onTipJarTip: onTipJarTip,
   createPanelTipIntent: createPanelTipIntent,
   registerIdentityHandler: registerIdentityHandler,
   registerEventHandler: registerEventHandler,
