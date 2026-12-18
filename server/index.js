@@ -1000,6 +1000,7 @@ var reconnectGrace = require('./lib/reconnectGrace').create({
   }
 });
 var backstage = require('./lib/backstage');
+var roomAvatar = require('./lib/roomAvatar');
 var audioStage = require('./lib/audioStage');
 var liveCards = require('./lib/liveCards');
 var netStats     = require('./lib/netStats');
@@ -1615,6 +1616,7 @@ function buildGuestList(room) {
     } else {
       var _ge = { guestId: g.guestId, username: g.username, role: g.role, deviceCount: 1, hostMuted: !!(room.hostMuted && room.hostMuted.has(g.guestId)), backstage: backstage.isBackstage(room, g.guestId), audioPro: !!(room.audioPro && room.audioPro.has(g.guestId)) };
       if (g.producer) _ge.producer = true;
+      if (g.avatar) _ge.avatar = g.avatar;
       _seen.set(g.guestId, _ge);
     }
   });
@@ -2822,6 +2824,25 @@ app.get('/api/users/me', requireAuth, function(req, res) {
   }
 });
 
+function _refreshRoomAvatar(userId) {
+  var av = roomAvatar.lookup(db, userId);
+  var touched = new Set();
+  var sids = io.sockets.adapter.rooms.get('user:' + userId);
+  if (!sids) return;
+  sids.forEach(function(sid) {
+    var s = io.sockets.sockets.get(sid);
+    if (!s) return;
+    s.data.avatar = av;
+    var rid = s.data.roomId;
+    var room = rid && rooms.get(rid);
+    var g = room && room.guests && room.guests.get(sid);
+    if (!g) return;
+    if (av) g.avatar = av; else delete g.avatar;
+    touched.add(rid);
+  });
+  touched.forEach(function(rid) { emitRoster(rid, rooms.get(rid)); });
+}
+
 // PUT /api/users/me  — update display_name, bio, avatar_emoji
 app.put('/api/users/me', requireAuth, async function(req, res) {
   try {
@@ -2848,6 +2869,8 @@ app.put('/api/users/me', requireAuth, async function(req, res) {
       params.push(userId);
       db.prepare('UPDATE user_profiles SET ' + fields.join(', ') + ' WHERE user_id = ?').run(...params);
     }
+    // A new avatar shows at once in any live room this person is in.
+    if (avatarEmoji !== null) _refreshRoomAvatar(userId);
     // Mirror display_name and bio to Postgres users table so public profile reads stay consistent
     if (pgDb.isPgUp()) {
       var pgFields = [];
@@ -5690,6 +5713,8 @@ io.on('connection', function(socket) {
     // Producer: co-host controls, off camera, not in the viewers' guest list.
     var _isProducer = require('./lib/roomRole').producer(data.role, role);
     socket.data.producer = _isProducer;
+    // The avatar others see next to this person (their own, from the account).
+    socket.data.avatar = roomAvatar.lookup(db, guestId);
     if (role === 'cohost' && teamCohost && teamCohost.userId === guestId) {
       var _tcRoom = rooms.get(roomId);
       if (!(_tcRoom && _tcRoom.cohostIds && _tcRoom.cohostIds.has(guestId)) && app.locals.workspaces) {
@@ -5721,7 +5746,10 @@ io.on('connection', function(socket) {
     // 'owner' and 'admin' are elevated host equivalents; 'cohost' is an invited co-presenter.
     var _isParticipant = role === 'host' || role === 'guest' || role === 'cohost' || role === 'owner' || role === 'admin';
     if (_isParticipant) {
-      room.guests.set(socket.id, _isProducer ? { guestId: guestId, username: username, role: role, producer: true } : { guestId: guestId, username: username, role: role });
+      var _gEntry = { guestId: guestId, username: username, role: role };
+      if (_isProducer) _gEntry.producer = true;
+      if (socket.data.avatar) _gEntry.avatar = socket.data.avatar;
+      room.guests.set(socket.id, _gEntry);
       room.viewers.delete(socket.id); // remove if upgrading from viewer → participant
       broadcastStats.leave(roomId, socket.id);
       addUserSocket(room, guestId, socket.id);
@@ -7264,6 +7292,7 @@ io.on('connection', function(socket) {
           id:              msgId,
           username:        username,
           role:            socket.data.role || 'viewer',
+          avatar:          socket.data.avatar || undefined,
           message:         message,
           translated:      result.translated,
           lang:            result.detectedLang,
@@ -7281,6 +7310,7 @@ io.on('connection', function(socket) {
           id:              msgId,
           username:        username,
           role:            socket.data.role || 'viewer',
+          avatar:          socket.data.avatar || undefined,
           message:         message,
           translated:      message,
           lang:            'UNK',

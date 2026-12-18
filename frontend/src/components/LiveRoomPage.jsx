@@ -6362,6 +6362,7 @@ export default function LiveRoomPage({
               return (
                 <div key={m.id || i} style={{ marginBottom: 12, animation: 'fadeSlideIn .2s ease', position: 'relative', background: isMention ? 'rgba(var(--gold-rgb),.09)' : 'transparent', border: isMention ? '1px solid rgba(var(--gold-rgb),.25)' : '1px solid transparent', borderRadius: isMention ? 8 : 0, padding: isMention ? '4px 8px' : 0, marginLeft: isMention ? -8 : 0, marginRight: isMention ? -8 : 0 }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 2 }}>
+                    {m.avatar && <span data-testid="chat-avatar" aria-hidden="true" style={{ fontSize: 14, lineHeight: 1 }}>{m.avatar}</span>}
                     <span style={{ fontWeight: 700, fontSize: 13, color: gold }}>{m.username || 'Guest'}</span>
                     {isMention && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: .5 }}>@you</span>}
                     {m.source && m.source !== 'seewhy' && (function() { var _si = sourceInfo(m.source); return (
@@ -6998,7 +6999,7 @@ export default function LiveRoomPage({
                   return (
                     <div key={msg.id || i} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: isSuper ? 'var(--gold)' : 'var(--muted)' }}>
-                        {msg.username}
+                        {msg.avatar ? msg.avatar + ' ' : ''}{msg.username}
                         {isSuper && <span style={{ color: 'var(--gold-ink)', marginLeft: 4 }}>💛 ${(Math.floor(msg.amountCents || 0) / 100).toFixed(2)}</span>}
                       </span>
                       <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--text)', lineHeight: 1.3 }}>{msg.message}</span>

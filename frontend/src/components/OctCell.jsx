@@ -588,7 +588,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         {online && !isOwnCell && guest && guest.remoteCamOff && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', gap: 4 }}>
             <div style={{ width: avatarSz, height: avatarSz, borderRadius: '50%', background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + color + ' 13%,transparent),' + 'color-mix(in srgb,' + color + ' 7%,transparent))', border: '2px solid ' + 'color-mix(in srgb,' + color + ' 20%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: avatarFs, color: 'color-mix(in srgb,' + color + ' 53%,transparent)', lineHeight: 1 }}>{guestName ? guestName.charAt(0).toUpperCase() : '?'}</span>
+              {guest && guest.avatar ? <span data-testid="tile-avatar" aria-hidden="true" style={{ fontSize: avatarFs, lineHeight: 1 }}>{guest.avatar}</span> : <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: avatarFs, color: 'color-mix(in srgb,' + color + ' 53%,transparent)', lineHeight: 1 }}>{guestName ? guestName.charAt(0).toUpperCase() : '?'}</span>}
             </div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>CAM OFF</div>
           </div>
@@ -598,9 +598,10 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         {!online && !loading && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', gap: 6 }}>
             <div style={{ width: avatarSz, height: avatarSz, borderRadius: '50%', background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + color + ' 20%,transparent),' + 'color-mix(in srgb,' + color + ' 7%,transparent))', border: '2px solid ' + 'color-mix(in srgb,' + color + ' 27%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              {guest && guest.avatar ? <span data-testid="tile-avatar" aria-hidden="true" style={{ fontSize: avatarFs, lineHeight: 1 }}>{guest.avatar}</span> : (
               <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: avatarFs, color: 'color-mix(in srgb,' + color + ' 73%,transparent)', lineHeight: 1 }}>
                 {guestName ? guestName.charAt(0).toUpperCase() : '?'}
-              </span>
+              </span>)}
             </div>
             {camError && isOwnCell ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
