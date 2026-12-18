@@ -23,6 +23,9 @@ var STALE_MS = 45000;
 var ROOM_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 var state = new Map(); // roomId → { connected, source, since, updatedAt }
+// roomId → { readers, at }: how many MediaMTX readers (HLS muxer, relays,
+// players) the room's live/<id> path had at the last poll. Counts only.
+var readerCounts = new Map();
 var now = function() { return Date.now(); };
 
 function mark(roomId, connected, source) {
@@ -36,9 +39,14 @@ function mark(roomId, connected, source) {
   });
 }
 
+function readers(roomId) {
+  var r = readerCounts.get(roomId);
+  return r && now() - r.at <= STALE_MS ? r.readers : null;
+}
+
 function read(roomId) {
   var s = state.get(roomId);
-  if (!s) return { connected: false, known: false, source: null, since: null, updatedAt: null, stale: false };
+  if (!s) return { connected: false, known: false, source: null, since: null, updatedAt: null, stale: false, readers: readers(roomId) };
   var stale = !!s.connected && (now() - s.updatedAt) > STALE_MS;
   return {
     connected: !!s.connected && !stale,
@@ -46,7 +54,8 @@ function read(roomId) {
     source: s.source,
     since: s.since,
     updatedAt: s.updatedAt,
-    stale: stale
+    stale: stale,
+    readers: readers(roomId)
   };
 }
 
@@ -58,17 +67,27 @@ function read(roomId) {
 // poll (MediaMTX down) changes nothing, so the stale rule still applies.
 // listPaths: () => Promise<{ ok, paths:[{ name, ready }] }> (lib/mtxPaths.js).
 var CHECK_WITHIN_MS = 10 * 60 * 1000;
-async function refresh(listPaths) {
+// opts.always: poll even when no encoder is marked, to keep reader counts
+// fresh for the SFU go-live bridge (which publishes to the same live/<id>).
+async function refresh(listPaths, opts) {
   var watched = [];
   state.forEach(function(s, roomId) {
     if (s.connected && now() - s.updatedAt < CHECK_WITHIN_MS) watched.push(roomId);
   });
-  if (!watched.length) return { checked: 0 };
+  if (!watched.length && !(opts && opts.always)) return { checked: 0 };
   var r;
   try { r = await listPaths(); } catch (e) { r = null; }
   if (!r || !r.ok) return { checked: 0, error: (r && r.reason) || 'unreachable' };
   var ready = new Set();
-  (r.paths || []).forEach(function(p) { if (p && p.ready) ready.add(String(p.name)); });
+  var t = now();
+  (r.paths || []).forEach(function(p) {
+    if (!p || !p.ready) return;
+    var name = String(p.name);
+    ready.add(name);
+    var m = /^live\/([A-Za-z0-9_-]{1,64})$/.exec(name);
+    if (m && typeof p.readers === 'number' && p.readers >= 0) readerCounts.set(m[1], { readers: p.readers, at: t });
+  });
+  readerCounts.forEach(function(v, k) { if (t - v.at > STALE_MS) readerCounts.delete(k); });
   var live = 0;
   watched.forEach(function(roomId) {
     var s = state.get(roomId);
@@ -114,4 +133,4 @@ function create(opts) {
   return { router: router, mark: mark, read: read };
 }
 
-module.exports = { create: create, observe: observe, mark: mark, read: read, refresh: refresh, STALE_MS: STALE_MS, _setNow: function(fn) { now = fn || function() { return Date.now(); }; }, _reset: function() { state.clear(); } };
+module.exports = { create: create, observe: observe, mark: mark, read: read, readers: readers, refresh: refresh, STALE_MS: STALE_MS, _setNow: function(fn) { now = fn || function() { return Date.now(); }; }, _reset: function() { state.clear(); readerCounts.clear(); } };

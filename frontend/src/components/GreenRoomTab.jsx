@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import { inviteLink } from '../roomInvite.js';
 import StageEmptyCard from './StageEmptyCard.jsx';
+import { guestLinksText, linkCount } from '../guestLinks.js';
 
 var CREATOR  = 0.90;
 var PLATFORM = 0.10;
@@ -44,6 +45,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
   var [newSegTitle,    setNewSegTitle]    = useState('');
   var [audioOnly,      setAudioOnly]      = useState(false);
   var [privateRoom,    setPrivateRoom]    = useState(false);
+  var [showOnAir,      setShowOnAir]      = useState(false); // silent stage preview
   var [paywallOn,      setPaywallOn]      = useState(false);
   var [paywallCents,   setPaywallCents]   = useState(500);
   var [paywallInput,   setPaywallInput]   = useState('5.00');
@@ -387,6 +389,32 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
             </button>
           );
         })}
+      </div>
+
+      {/* On air now: the stage display, silent and small, so guests waiting
+          backstage see exactly what viewers see. Opt-in (it's a live video). */}
+      <div data-testid="greenroom-onair" style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: "'DM Mono',monospace", fontSize: 8, letterSpacing: 2, color: isLive ? '#C8243A' : 'var(--muted)' }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: isLive ? '#E0243A' : 'var(--dim)' }} />
+            {isLive ? 'ON AIR NOW' : 'OFF AIR'}
+          </span>
+          <span style={{ flex: 1 }} />
+          <button data-testid="greenroom-onair-toggle" aria-expanded={showOnAir} onClick={function() { setShowOnAir(function(v) { return !v; }); }}
+            style={{ minHeight: 30, padding: '0 12px', borderRadius: 15, border: '1px solid rgba(var(--gold-rgb),.35)', background: showOnAir ? 'rgba(var(--gold-rgb),.15)' : 'transparent', color: 'var(--gold-ink)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+            {showOnAir ? 'Hide preview' : 'Watch what’s on air'}
+          </button>
+        </div>
+        {showOnAir && (
+          <div style={{ marginTop: 8 }}>
+            <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', borderRadius: 8, overflow: 'hidden', background: '#000' }}>
+              <iframe data-testid="greenroom-onair-frame" title="What's on air (muted)"
+                src={'/?view=stage&muted=1' + (roomId && roomId !== '6990f5f2-4823-453e-a1fc-dc9d00000000' ? '&room=' + encodeURIComponent(roomId) : '')}
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} />
+            </div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>Muted, so it won’t echo into your mic.</div>
+          </div>
+        )}
       </div>
 
       {/* ── ROSTER ─────────────────────────────────────────────────────────── */}
@@ -874,7 +902,19 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               </button>
               {cohostLinks.length > 0 && (
                 <div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1, marginBottom: 6 }}>ACTIVE LINKS</div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1 }}>ACTIVE LINKS</div>
+                    {(function() {
+                      var bundle = { roomId: roomId, roomUrl: window.location.origin + (roomId && roomId !== '6990f5f2-4823-453e-a1fc-dc9d00000000' ? '/?room=' + encodeURIComponent(roomId) : '/'), inviteUrl: privateRoom ? inviteLink(inviteKey) : '', cohostTokens: cohostLinks.filter(function(l) { return !l.revoked_at; }).map(function(l) { return l.token; }) };
+                      return (
+                        <button data-testid="greenroom-copy-all"
+                          onClick={function() { if (navigator.clipboard) navigator.clipboard.writeText(guestLinksText(bundle)).catch(function() {}); if (addToast) addToast('Copied ' + linkCount(bundle) + ' guest links', 'success'); }}
+                          style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 5, padding: '3px 8px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
+                          📋 COPY ALL
+                        </button>
+                      );
+                    })()}
+                  </div>
                   {cohostLinks.filter(function(l) { return !l.revoked_at; }).map(function(l) {
                     var link = 'https://seewhylive.online/join/' + roomId + '?role=cohost&token=' + l.token;
                     return (

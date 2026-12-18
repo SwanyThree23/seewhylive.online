@@ -1040,7 +1040,7 @@ function _programFeedOn(roomId) {
 // Keep the RTMP-connected state true to MediaMTX during long OBS sessions
 // (lib/ingestStatus.js refresh).
 setInterval(function() {
-  require('./lib/ingestStatus').refresh(function() { return require('./lib/mtxPaths').listPaths(); })
+  require('./lib/ingestStatus').refresh(function() { return require('./lib/mtxPaths').listPaths(); }, { always: rooms.size > 0 })
     .catch(function(e) { logger.warn('[ingest] refresh failed: ' + e.message); });
 }, 15000).unref();
 
