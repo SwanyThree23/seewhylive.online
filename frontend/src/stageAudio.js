@@ -27,6 +27,14 @@ function ask(socket, ev, data, ms) {
   });
 }
 
+// RMS of a time-domain buffer (-1..1) as a 0..1 meter reading: speech sits around 0.05–0.2.
+export function meterLevel(buf) {
+  if (!buf || !buf.length) return 0;
+  var sum = 0;
+  for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+  return Math.min(1, Math.sqrt(sum / buf.length) * 6);
+}
+
 export function createStageAudio(socket, opts) {
   opts = opts || {};
   var device = null, ice = null, loading = null;
@@ -36,6 +44,7 @@ export function createStageAudio(socket, opts) {
   var pending = {};
   var closed = false;
   var volume = 1;
+  var meterCtx = null;   // one AudioContext for every speaker's meter
 
   function load() {
     if (loading) return loading;
@@ -109,6 +118,7 @@ export function createStageAudio(socket, opts) {
     var c = consumers[pid];
     delete consumers[pid];
     if (!c) return;
+    if (c.src) { try { c.src.disconnect(); } catch (e) {} }
     try { c.consumer.close(); } catch (e) {}
     if (c.el) { c.el.srcObject = null; if (c.el.parentNode) c.el.parentNode.removeChild(c.el); }
   }
@@ -129,6 +139,7 @@ export function createStageAudio(socket, opts) {
       var played = el.play && el.play();
       if (played && played.catch) played.catch(function() { if (opts.onBlocked) opts.onBlocked(); });
       consumers[pid] = { consumer: consumer, el: el };
+      meter(consumers[pid]);
       consumer.on('producerclose', function() { drop(pid); });
       consumer.on('transportclose', function() { drop(pid); });
     } catch (e) {
@@ -136,6 +147,32 @@ export function createStageAudio(socket, opts) {
     } finally {
       delete pending[pid];
     }
+  }
+
+  // Taps a speaker's sound for the voice meter (playback stays on the <audio> element).
+  function meter(c) {
+    var AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+    if (!AC) return;
+    try {
+      if (!meterCtx) meterCtx = new AC();
+      c.src = meterCtx.createMediaStreamSource(new MediaStream([c.consumer.track]));
+      c.an = meterCtx.createAnalyser();
+      c.an.fftSize = 512;
+      c.src.connect(c.an);
+      c.buf = new Float32Array(c.an.fftSize);
+    } catch (e) { c.an = null; }
+  }
+
+  // { producerId: 0..1 } for every speaker this client hears.
+  function levels() {
+    var out = {};
+    Object.keys(consumers).forEach(function(pid) {
+      var c = consumers[pid];
+      if (!c.an) { out[pid] = 0; return; }
+      c.an.getFloatTimeDomainData(c.buf);
+      out[pid] = meterLevel(c.buf);
+    });
+    return out;
   }
 
   // Hear exactly the speakers listed (minus yourself).
@@ -148,6 +185,7 @@ export function createStageAudio(socket, opts) {
 
   // After a browser blocked autoplay: call from a click.
   function resumePlayback() {
+    if (meterCtx && meterCtx.state === 'suspended') meterCtx.resume().catch(function() {});
     Object.keys(consumers).forEach(function(pid) {
       var el = consumers[pid].el;
       if (el && el.play) { var r = el.play(); if (r && r.catch) r.catch(function() {}); }
@@ -169,11 +207,12 @@ export function createStageAudio(socket, opts) {
       try { t.close(); } catch (e) {}
     });
     sendT = recvT = sendP = recvP = null;
+    if (meterCtx) { try { meterCtx.close(); } catch (e) {} meterCtx = null; }
   }
 
   return {
     publish: publish, unpublish: unpublish, sync: sync, close: close,
-    resumePlayback: resumePlayback, setVolume: setVolume,
+    resumePlayback: resumePlayback, setVolume: setVolume, levels: levels,
     hearing: function() { return Object.keys(consumers); },
     producerId: function() { return producer ? producer.id : null; },
   };

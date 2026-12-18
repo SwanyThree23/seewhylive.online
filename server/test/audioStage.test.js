@@ -62,3 +62,12 @@ test('listeners hear every speaker but themselves', async function() {
   assert.deepStrictEqual(mod.wantedProducers(sp, 'me'), ['pa']);
   assert.deepStrictEqual(mod.wantedProducers(null, 'me'), []);
 });
+
+test('voice meter maps loudness to 0..1', async function() {
+  var mod = await import(url.pathToFileURL(path.join(__dirname, '../../frontend/src/stageAudio.js')).href);
+  assert.strictEqual(mod.meterLevel(new Float32Array(64)), 0);
+  assert.strictEqual(mod.meterLevel(null), 0);
+  var speech = new Float32Array(64).fill(0.1);
+  assert.ok(Math.abs(mod.meterLevel(speech) - 0.6) < 1e-6);
+  assert.strictEqual(mod.meterLevel(new Float32Array(64).fill(0.9)), 1);
+});
