@@ -58,10 +58,13 @@ export default function ReplayPlayer(props) {
   var [moments, setMoments] = useState(null);
   var [desc, setDesc] = useState('');
   var [descCopied, setDescCopied] = useState(false);
+  var [chapterTitles, setChapterTitles] = useState({});
+  var titledPeaks = (activity ? activity.peaks : []).map(function(p) { return chapterTitles[p.offset] ? Object.assign({}, p, { title: chapterTitles[p.offset] }) : p; });
 
   useEffect(function() {
     setBookmarks(loadBookmarks(vod.id));
     setActivity(null);
+    setChapterTitles({});
     var from = toUnix(vod.created_at);
     var len = vod.duration_seconds || 0;
     if (!vod.stream_id || !from || len < 10) return;
@@ -70,6 +73,17 @@ export default function ReplayPlayer(props) {
       ctrl ? { signal: ctrl.signal } : undefined)
       .then(function(r) { return r.ok ? r.json() : null; })
       .then(function(d) { if (d && Array.isArray(d.buckets)) setActivity(d); })
+      .catch(function() {});
+    // Chapter titles (AI-written from that moment's chat, or chat's own phrase).
+    fetch('/api/replay/chapters?roomId=' + encodeURIComponent(vod.stream_id) + '&from=' + from + '&to=' + (from + len) + '&buckets=60',
+      ctrl ? { signal: ctrl.signal } : undefined)
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(d) {
+        if (!d || !Array.isArray(d.chapters)) return;
+        var m = {};
+        d.chapters.forEach(function(c) { if (c && typeof c.title === 'string') m[c.offset] = c.title; });
+        setChapterTitles(m);
+      })
       .catch(function() {});
     return function() { if (ctrl) ctrl.abort(); };
   }, [vod.id]);
@@ -118,7 +132,7 @@ export default function ReplayPlayer(props) {
     var make = function(ms) {
       setDesc(buildDescription({
         title: vod.title, host: vod.host_name || vod.display_name || '', duration: len, url: shareUrl,
-        peaks: activity ? activity.peaks : [], moments: ms || [], bookmarks: bookmarks,
+        peaks: titledPeaks, moments: ms || [], bookmarks: bookmarks,
       }));
       setDescOpen(true);
     };
@@ -234,11 +248,12 @@ export default function ReplayPlayer(props) {
         {/* chapters: peaks + bookmarks */}
         {((activity && activity.peaks.length) || bookmarks.length) ? (
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginTop: 12, paddingBottom: 2 }}>
-            {(activity ? activity.peaks : []).map(function(p) {
+            {titledPeaks.map(function(p) {
               return (
-                <button key={'pk' + p.offset} onClick={function() { seek(p.offset); }}
+                <button key={'pk' + p.offset} onClick={function() { seek(p.offset); }} data-testid="replay-chapter"
+                  title={p.title || undefined}
                   style={{ flexShrink: 0, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (p.kind === 'gifts' ? 'rgba(var(--gold-rgb),.4)' : 'rgba(95,184,168,.4)'), borderRadius: 12, padding: '6px 10px', color: INK, cursor: 'pointer', fontFamily: FONT, fontSize: 13 }}>
-                  {p.kind === 'gifts' ? '🎁 Gift rush' : '💬 Chat spike'} · {fmtClock(p.offset)}
+                  {p.kind === 'gifts' ? '🎁 ' : '💬 '}{p.title || (p.kind === 'gifts' ? 'Gift rush' : 'Chat spike')} · {fmtClock(p.offset)}
                 </button>
               );
             })}
