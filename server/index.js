@@ -3733,32 +3733,12 @@ app.post('/api/payments/payout', requireAuth, function(req, res) {
   });
 });
 
-// POST /api/turn/credentials
+// POST /api/turn/credentials — TURN for coturn's shared-secret API (lib/turnCreds.js).
 app.post('/api/turn/credentials', requireAuth, turnCredentialsRateLimit, function(req, res) {
-  if (!process.env.TURN_SECRET) {
-    res.status(500).json({ error: 'TURN_SECRET not configured' });
-    return;
-  }
-  try {
-    var ttl      = Math.floor(Date.now() / 1000) + 300;
-    var username = ttl + ':' + req.user.id;
-    var hmac     = crypto.createHmac('sha256', process.env.TURN_SECRET);
-    var credential = hmac.update(username).digest('base64');
-
-    if (!process.env.TURN_URL || !process.env.TURNS_URL) {
-      logger.error('[turn/credentials] TURN_URL or TURNS_URL env var not set');
-      res.status(500).json({ error: 'TURN server not configured' });
-      return;
-    }
-    res.json({
-      urls:       [process.env.TURN_URL, process.env.TURNS_URL],
-      username:   username,
-      credential: credential
-    });
-  } catch (err) {
-    logger.error('[turn/credentials] ' + err.message);
-    res.status(500).json({ error: 'TURN credential generation failed' });
-  }
+  var c = require('./lib/turnCreds').credentials(process.env, req.user.id);
+  if (!c) return res.status(503).json({ error: 'TURN server not configured' });
+  res.set('Cache-Control', 'private, no-store');
+  return res.json({ urls: c.iceServers[0].urls, username: c.iceServers[0].username, credential: c.iceServers[0].credential, iceServers: c.iceServers, expiresAt: c.expiresAt });
 });
 
 // POST /api/keys/save
@@ -5865,6 +5845,17 @@ io.on('connection', function(socket) {
       return out.slice(0, 100);
     };
     ack({ ok: true, hands: toList(roomRaisedHands.get(roomId)), requests: toList(pendingJoinRequests.get(roomId)) });
+  });
+
+  // TURN for the media transports (lib/turnCreds.js). Any connected socket,
+  // signed in or not: viewers behind strict firewalls need it to watch.
+  socket.on('turn-credentials', function(_d, ack) {
+    if (typeof ack !== 'function') return;
+    var nowMs = Date.now();
+    if (nowMs - (socket.data._turnAt || 0) < 2000) return ack({ ok: false, error: 'rate' });
+    socket.data._turnAt = nowMs;
+    var c = require('./lib/turnCreds').credentials(process.env, socket.data.userId || socket.id);
+    ack(c ? { ok: true, iceServers: c.iceServers, expiresAt: c.expiresAt } : { ok: false, error: 'not-configured' });
   });
 
   // ── Phase 3: Guest Destinations (co-streaming) ───────────────────────

@@ -10,6 +10,12 @@ async function _getMediasoupClient() {
   return _mediasoupClient;
 }
 
+// Adds TURN servers to mediasoup transport options when there are any.
+export function withIce(params, iceServers) {
+  if (!iceServers || !iceServers.length) return params;
+  return Object.assign({}, params, { iceServers: iceServers });
+}
+
 class SeeWhyRTC {
   constructor() {
     this.device = null;
@@ -101,6 +107,7 @@ class SeeWhyRTC {
       });
 
       await this.device.load({ routerRtpCapabilities: rtpCapabilities });
+      this._ice = await this._turnServers(socket);
       await this._createSendTransport();
       this._emit('sendTransportReady');
       await this._createRecvTransport();
@@ -110,6 +117,26 @@ class SeeWhyRTC {
     } finally {
       this._connecting = false;
     }
+  }
+
+  // TURN relay servers from the backend (server/lib/turnCreds.js), reused
+  // until an hour before they expire. null when TURN isn't configured or the
+  // server doesn't answer within 3 s: the direct UDP/TCP path is used then.
+  async _turnServers(socket) {
+    var c = this._turnCache;
+    if (c && c.expiresAt - Date.now() > 3600000) return c.iceServers;
+    var r = await new Promise(function(resolve) {
+      var done = false;
+      var t = setTimeout(function() { if (!done) { done = true; resolve(null); } }, 3000);
+      try {
+        socket.emit('turn-credentials', {}, function(d) { if (!done) { done = true; clearTimeout(t); resolve(d); } });
+      } catch (e) { clearTimeout(t); resolve(null); }
+    });
+    if (r && r.ok && Array.isArray(r.iceServers) && r.iceServers.length) {
+      this._turnCache = { iceServers: r.iceServers, expiresAt: r.expiresAt || 0 };
+      return r.iceServers;
+    }
+    return null;
   }
 
   _tryIceRestart(direction) {
@@ -162,7 +189,7 @@ class SeeWhyRTC {
       });
     });
 
-    this.sendTransport = this.device.createSendTransport(params);
+    this.sendTransport = this.device.createSendTransport(withIce(params, this._ice));
 
     this.sendTransport.on('connect', function({ dtlsParameters }, callback, errback) {
       self.socket.emit('transport-connect', { transportId: self.sendTransport.id, dtlsParameters: dtlsParameters }, function(ack) {
@@ -194,7 +221,7 @@ class SeeWhyRTC {
       });
     });
 
-    this.recvTransport = this.device.createRecvTransport(params);
+    this.recvTransport = this.device.createRecvTransport(withIce(params, this._ice));
 
     this.recvTransport.on('connect', function({ dtlsParameters }, callback, errback) {
       self.socket.emit('transport-connect', { transportId: self.recvTransport.id, dtlsParameters: dtlsParameters }, function(ack) {
