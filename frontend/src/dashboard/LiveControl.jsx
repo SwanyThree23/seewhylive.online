@@ -178,12 +178,14 @@ export default function LiveControl(props) {
     ),
     actions: (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <a href="/" style={Object.assign({}, ui.btn, { display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', boxSizing: 'border-box' })}>Open the studio</a>
+        {room && can(perms, 'broadcast.control')
+          ? <a href="/?produce=1" data-testid="produce-show" style={Object.assign({}, ui.btn, { display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', boxSizing: 'border-box' })}>🎛 Produce this show</a>
+          : <a href="/" style={Object.assign({}, ui.btn, { display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', boxSizing: 'border-box' })}>Open the studio</a>}
         <button style={ui.ghost} onClick={function () { load(); setFeedKey(feedKey + 1); }}>Refresh now</button>
         {can(perms, 'members.invite') && <a href={'/dashboard/' + slug + '/team'} style={Object.assign({}, ui.ghost, { display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', boxSizing: 'border-box' })}>Invite a teammate</a>}
         <p style={ui.note}>
           {can(perms, 'broadcast.control')
-            ? 'As ' + ROLE_LABEL[me.role].toLowerCase() + ' you can stop or restart destinations here, and join this workspace’s live rooms as co-host from the studio.'
+            ? 'As ' + ROLE_LABEL[me.role].toLowerCase() + ' you can stop or restart destinations here. Produce this show opens the live room with co-host controls (stage, chat, polls, guests) while you stay off camera and out of the viewers’ guest list.'
             : can(perms, 'chat.moderate')
               ? 'Moderators watch along here. Destination controls are for editors and up.'
               : 'You have read-only access. Editors and up can control the broadcast.'}

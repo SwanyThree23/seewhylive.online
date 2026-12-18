@@ -203,6 +203,7 @@ export function activityText(e) {
     case 'invite.revoked': return who + ' revoked an invite' + (o.email ? ' for ' + o.email : '');
     case 'ownership.transferred': return who + ' handed over ownership';
     case 'live.cohost_joined': return who + ' joined the live room as co-host';
+    case 'live.producer_joined': return who + ' joined the live room as producer (off camera)';
     case 'live.moderator_joined': return who + ' joined the live room as moderator';
     case 'chat.message_deleted': return who + ' deleted a chat message';
     case 'chat.user_banned': return who + ' banned ' + (n.username || 'someone') + ' from chat';
