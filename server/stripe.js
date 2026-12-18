@@ -266,8 +266,17 @@ async function processEvent(event, stripe, db) {
         if (_ppvDone) {
           var _ppv = db.prepare('SELECT u.room_id, u.amount_cents, r.host_id FROM ppv_unlocks u LEFT JOIN rooms r ON r.room_id = u.room_id WHERE u.payment_intent_id = ?').get(pi.id);
           if (_ppv && _ppv.host_id && _ppv.amount_cents > 0) {
-            try { require('./analytics').recordEarning(_ppv.host_id, _ppv.room_id, 'paywall', _ppv.amount_cents, 'Paid entry', 'ppv:' + pi.id); }
+            var _ppvNew = false;
+            try { _ppvNew = require('./analytics').recordEarning(_ppv.host_id, _ppv.room_id, 'paywall', _ppv.amount_cents, 'Paid entry', 'ppv:' + pi.id); }
             catch (aErr) { logger.warn('[stripe] paid entry earnings', { piId: pi.id, err: aErr.message }); }
+            // First time this entry is recorded: tell the host (ticket.purchased).
+            if (_ppvNew) {
+              var _pv = db.prepare('SELECT viewer_id FROM ppv_unlocks WHERE payment_intent_id = ?').get(pi.id);
+              _paidEntryHooks.forEach(function(fn) {
+                try { fn({ hostId: _ppv.host_id, roomId: _ppv.room_id, viewerId: _pv ? _pv.viewer_id : '', amountCents: _ppv.amount_cents, paymentIntentId: pi.id }); }
+                catch (hookErr) { logger.warn('[stripe] paid entry hook failed', { err: hookErr.message }); }
+              });
+            }
           }
         }
       } catch (dbErr) {
@@ -652,6 +661,8 @@ async function createAgeVerificationSession(userId, returnUrl) {
 // Called after a creator subscription checkout completes (webhook).
 var _creatorSubHooks = [];
 function onCreatorSubscription(fn) { if (typeof fn === 'function') _creatorSubHooks.push(fn); }
+var _paidEntryHooks = [];
+function onPaidEntry(fn) { if (typeof fn === 'function') _paidEntryHooks.push(fn); }
 var _tipJarHooks = [];
 function onTipJarTip(fn) { if (typeof fn === 'function') _tipJarHooks.push(fn); }
 
@@ -715,6 +726,7 @@ module.exports = {
   onUnclaimedPayment: onUnclaimedPayment,
   onCreatorSubscription: onCreatorSubscription,
   onTipJarTip: onTipJarTip,
+  onPaidEntry: onPaidEntry,
   createPanelTipIntent: createPanelTipIntent,
   registerIdentityHandler: registerIdentityHandler,
   registerEventHandler: registerEventHandler,

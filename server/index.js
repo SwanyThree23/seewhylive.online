@@ -5134,6 +5134,24 @@ app.get('/tipjar/:username', function(req, res) {
   res.set('Cache-Control', 'no-cache');
   res.sendFile(TIPJAR_HTML);
 });
+// Paid entry to a room (PPV) is a ticket: the host's ticket.purchased webhook
+// fires once, when Stripe confirms it. The buyer is named by their id and
+// display name only; their email never leaves this server.
+stripeModule.onPaidEntry(function(t) {
+  pgDb.query('SELECT tenant_id FROM users WHERE id::text = $1 LIMIT 1', [String(t.hostId)]).then(function(hr) {
+    var tenantId = hr.rows[0] && hr.rows[0].tenant_id ? String(hr.rows[0].tenant_id) : '';
+    return pgDb.query('SELECT username, display_name FROM users WHERE id::text = $1 LIMIT 1', [String(t.viewerId || '')]).then(function(br) {
+      var b = br.rows[0] || {};
+      var live = rooms.get(t.roomId);
+      var creatorCents = Math.floor(t.amountCents * 0.90);
+      webhooks.dispatch(t.hostId, tenantId, webhooks.EVENTS.TICKET_PURCHASED, require('./lib/ticketEvent').payload({
+        roomId: t.roomId, roomTitle: live && live.streamTitle, buyerId: t.viewerId, buyerName: b.display_name || b.username,
+        amountCents: t.amountCents, creatorCents: creatorCents, paymentIntentId: t.paymentIntentId,
+      }));
+    });
+  }).catch(function(e) { logger.warn('[ppv] ticket.purchased webhook: ' + e.message); });
+});
+
 // A paid tip jar tip: the creator's webhooks (tip.received), a notification,
 // and an alert on the overlay of any room they're live in.
 stripeModule.onTipJarTip(function(t) {

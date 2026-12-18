@@ -16,6 +16,7 @@ var ALLOWED_EVENTS = [
   'battle.result',
   'tip.received',
   'clip.ready',
+  'ticket.purchased',
 ];
 
 var createLimit = rateLimit({
