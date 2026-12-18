@@ -5,6 +5,7 @@ import { StatTile } from '../design/ui.jsx';
 import ClipInsights from './ClipInsights.jsx';
 import ViewerRetention from './ViewerRetention.jsx';
 import FansPanel from './FansPanel.jsx';
+import SubscriberHealth from './SubscriberHealth.jsx';
 
 var CREATOR_SPLIT = 0.90;
 
@@ -277,6 +278,7 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
       )}
       <ViewerRetention />
       <FansPanel />
+      <SubscriberHealth />
       <ClipInsights />
     </div>
   );
