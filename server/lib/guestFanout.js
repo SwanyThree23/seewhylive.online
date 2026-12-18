@@ -158,7 +158,7 @@ function create(deps) {
     if (reason) s.lastError = reason;
     var p = s.proc;
     s.proc = null;
-    if (p) { try { p.kill('SIGTERM'); } catch (e) {} }
+    if (p) require('./procKill').stop(p);
     persist(s);
     removeIfDone(s);
   }

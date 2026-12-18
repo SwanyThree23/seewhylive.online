@@ -2080,7 +2080,7 @@ router.post('/fanout-start', requireAuth, fanoutStartRateLimit, async function(r
         return res.status(403).json({ ok: false, error: 'forbidden' });
       }
       if (activeFanouts[streamId].process) {
-        activeFanouts[streamId].process.kill('SIGTERM');
+        require('./lib/procKill').stop(activeFanouts[streamId].process);
         delete activeFanouts[streamId];
       }
     }
@@ -2153,7 +2153,7 @@ router.post('/fanout-stop', requireAuth, function(req, res) {
     return res.status(403).json({ error: 'forbidden' });
   }
   if (entry.process) {
-    entry.process.kill('SIGTERM');
+    require('./lib/procKill').stop(entry.process);
     delete activeFanouts[streamId];
     res.json({ ok: true, stopped: streamId });
   } else {
@@ -2169,7 +2169,7 @@ router.post('/fanout-stop-all', requireAuth, function(req, res) {
   ids.forEach(function(id) {
     var entry = activeFanouts[id];
     if (entry && entry.process) {
-      entry.process.kill('SIGTERM');
+      require('./lib/procKill').stop(entry.process);
       killed++;
     }
     delete activeFanouts[id];

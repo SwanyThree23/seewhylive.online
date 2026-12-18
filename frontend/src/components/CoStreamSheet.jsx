@@ -178,6 +178,7 @@ export default function CoStreamSheet(props) {
     if (!info.live) return { text: 'Co-streaming opens when the show goes live.', color: MUTED };
     if (!info.programFeed) return { text: 'Program feed starting…', color: 'var(--gold-ink)' };
     if (info.programSource === 'program') return { text: 'Sending the full stage — every guest, graphics and mixed audio.', color: GREEN };
+    if (info.programSource === 'encoder') return { text: "Sending the host's broadcast software feed (OBS) — exactly what the host's viewers see.", color: GREEN };
     return { text: "Sending the host's camera (full-stage mix not running).", color: 'var(--gold-ink)' };
   })();
 

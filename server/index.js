@@ -1016,6 +1016,19 @@ var COSTREAM_TEST_HOSTS = process.env.NODE_ENV === 'production' ? [] :
   String(process.env.COSTREAM_ALLOW_HOSTS || '').split(',').map(function(h) { return h.trim(); }).filter(Boolean);
 var _bridgeRefreshTimers = new Map();  // roomId → debounce timer
 
+// The room's program feed is on the media server at live/<roomId> either from
+// the in-app go-live bridge or from an outside encoder (OBS over RTMP). Guest
+// Destinations re-push that feed, so either source works.
+function _programFeedOn(roomId) {
+  return bridge.isBridged(roomId) || require('./lib/ingestStatus').read(roomId).connected;
+}
+// Keep the RTMP-connected state true to MediaMTX during long OBS sessions
+// (lib/ingestStatus.js refresh).
+setInterval(function() {
+  require('./lib/ingestStatus').refresh(function() { return require('./lib/mtxPaths').listPaths(); })
+    .catch(function(e) { logger.warn('[ingest] refresh failed: ' + e.message); });
+}, 15000).unref();
+
 function emitCoStream(roomId, userId) {
   var all = guestFanout.list(roomId);
   if (userId) {
@@ -5873,8 +5886,8 @@ io.on('connection', function(socket) {
     ack({
       ok: true,
       live: !!(room && room.isLive),
-      programFeed: bridge.isBridged(roomId),
-      programSource: room ? (room.programSource || null) : null,
+      programFeed: _programFeedOn(roomId),
+      programSource: bridge.isBridged(roomId) ? (room ? (room.programSource || null) : null) : (_programFeedOn(roomId) ? 'encoder' : null),
       allowed: cs !== false,
       saved: saved,
       sessions: HOST_ROLES[socket.data.role] ? guestFanout.list(roomId) : guestFanout.list(roomId, uid),
@@ -5892,7 +5905,7 @@ io.on('connection', function(socket) {
     if (!room || !room.isLive) return done({ ok: false, error: 'not-live' });
     if (!HOST_ROLES[socket.data.role] && !stageQueue.isOnStage(room, uid)) return done({ ok: false, error: 'not-on-stage' });
     if (roomState.get(roomId, 'coStream').value === false) return done({ ok: false, error: 'disabled-by-host' });
-    if (!bridge.isBridged(roomId)) return done({ ok: false, error: 'no-program-feed' });
+    if (!_programFeedOn(roomId)) return done({ ok: false, error: 'no-program-feed' });
     var now = Date.now();
     if (now - (costreamThrottle.get(socket.id) || 0) < 3000) return done({ ok: false, error: 'rate' });
     costreamThrottle.set(socket.id, now);

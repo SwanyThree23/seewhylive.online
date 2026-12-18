@@ -109,6 +109,8 @@ var dgram = require('dgram');
 var BRIDGE_PORT_MIN = 50000;
 var BRIDGE_PORT_MAX = 59998;
 var _reservedPorts = new Set();
+var KEYFRAME_EVERY_MS = 2000;
+var KEYFRAME_FOR_MS = 30000;
 function _probeUdp(port) {
   return new Promise(function(resolve) {
     var sock = dgram.createSocket('udp4');
@@ -278,13 +280,19 @@ async function startBridge(roomId, producerIds, _restartCount) {
       if (audioConsumer) audioConsumer.resume().catch(function() {});
       if (videoConsumer) {
         videoConsumer.resume().then(function() {
-          // FFmpeg can't decode until a keyframe arrives: ask for a few.
-          [0, 1000, 3000, 6000].forEach(function(ms) {
-            setTimeout(function() {
-              if (bridges.get(roomId) === bridge && !videoConsumer.closed) videoConsumer.requestKeyFrame().catch(function() {});
-            }, ms);
-          });
-        }).catch(function() {});
+          // FFmpeg can't decode (or write anything to RTMP) until a keyframe
+          // arrives. Right after the server starts, the sender is still
+          // ramping up and early requests can all be missed, which left the
+          // first broadcast with audio but no program feed. Keep asking every
+          // KEYFRAME_EVERY_MS for the first KEYFRAME_FOR_MS (a few bytes each).
+          var asked = 0;
+          var kf = setInterval(function() {
+            if (bridges.get(roomId) !== bridge || videoConsumer.closed || ++asked > KEYFRAME_FOR_MS / KEYFRAME_EVERY_MS) { clearInterval(kf); return; }
+            videoConsumer.requestKeyFrame().catch(function() {});
+          }, KEYFRAME_EVERY_MS);
+          if (kf.unref) kf.unref();
+          videoConsumer.requestKeyFrame().catch(function() {});
+        }).catch(function(err) { logger.warn('[bridge] video resume failed', { roomId: roomId, err: err && err.message }); });
       }
     }, 1000);
 
@@ -319,7 +327,7 @@ function stopBridge(roomId) {
           _cleanupBridgeResources(bridge);
           resolve();
         });
-        bridge.ffmpegProcess.kill('SIGTERM');
+        require('./lib/procKill').stop(bridge.ffmpegProcess);
         // Fallback in case 'exit' never fires
         setTimeout(function() {
           _cleanupBridgeResources(bridge);
