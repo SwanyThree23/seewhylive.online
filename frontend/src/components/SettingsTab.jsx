@@ -3,6 +3,7 @@ import AvatarPortrait from './AvatarPortrait.jsx';
 import { useTheme } from '../design/appearance.js';
 import { miniAudioEnabled, setMiniAudioEnabled } from './MiniAudioPlayer.jsx';
 import { usePushNotifications } from '../usePushNotifications.js';
+import DiscordPanel from './DiscordPanel.jsx';
 
 function _authHeaders(extra) {
   var tok = localStorage.getItem('sw_token') || '';
@@ -24,6 +25,7 @@ var SETTINGS_TABS = [
   { id: 'appearance',   label: 'APPEARANCE'   },
   { id: 'payouts',      label: 'PAYOUTS'      },
   { id: 'notifications',label: 'NOTIFICATIONS' },
+  { id: 'discord',      label: 'DISCORD'      },
   { id: 'subscription', label: 'SUBSCRIPTION' },
   { id: 'privacy',      label: 'PRIVACY'      },
 ];
@@ -104,7 +106,10 @@ function MiniAudioSetting() {
 }
 
 export default function SettingsTab({ addToast, username, socket, roomId, isLive }) {
-  var [activeTab, setActiveTab] = useState('profile');
+  var [activeTab, setActiveTab] = useState(function() {
+    try { if (new URLSearchParams(window.location.search).get('discord')) return 'discord'; } catch (e) {}
+    return 'profile';
+  });
 
   var [displayName, setDisplayName] = useState(function() {
     try { return localStorage.getItem('sw_displayName') || username || 'Creator'; } catch(e) { return username || 'Creator'; }
@@ -705,6 +710,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
       {activeTab === 'appearance'    && <AppearancePanel />}
       {activeTab === 'payouts'       && renderPayoutsTab()}
       {activeTab === 'notifications' && renderNotificationsTab()}
+      {activeTab === 'discord'       && <DiscordPanel addToast={addToast} />}
       {activeTab === 'subscription'  && renderSubscriptionTab()}
       {activeTab === 'privacy'       && renderPrivacyTab()}
 
