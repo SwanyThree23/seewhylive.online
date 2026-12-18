@@ -33,6 +33,7 @@ import { useRoomState, usePresence } from '../roomSync.js';
 import PresenceBar from './PresenceBar.jsx';
 import PresenceTimeline from './PresenceTimeline.jsx';
 import CoStreamSheet from './CoStreamSheet.jsx';
+import LoungeSheet from './LoungeSheet.jsx';
 import { createProgramMixer } from '../programMixer.js';
 import { sourceInfo, kindIcon, amountText } from '../chatSources.js';
 import CameraLookPanel from './CameraLookPanel.jsx';
@@ -650,6 +651,7 @@ export default function LiveRoomPage({
   var [showQa,         setShowQa]         = useState(false);
   var [qaMyVotes,      setQaMyVotes]      = useState({});
   var [showShareSheet, setShowShareSheet] = useState(false);
+  var [showLounge, setShowLounge] = useState(false);
   var [stageEmptyHidden, setStageEmptyHidden] = useState(false);
   var [panelMode,      setPanelMode]      = useState('grid'); // grid | list — for 20-person layout hint
   var [raisedHands,    setRaisedHands]    = useState({});
@@ -1307,6 +1309,9 @@ export default function LiveRoomPage({
     socket.on('iso-recording', _onIsoRec);
     socket.on('guest-muted', _onSelfMuted);
     socket.on('device-muted', _onDeviceMuted);
+    // The crew's line to every lounge table, shown to everyone in the room.
+    var _onLoungeAnn = function(a) { if (a && a.text && addToastRef.current) addToastRef.current('📣 ' + a.by + ': ' + a.text, 'info'); };
+    socket.on('lounge:announce', _onLoungeAnn);
     socket.on('guest-unmuted', _onSelfUnmuted);
     socket.on('host-mute-locked', _onMuteLocked);
 
@@ -1841,6 +1846,7 @@ export default function LiveRoomPage({
       socket.off('mute-all');
       socket.off('guest-muted', _onSelfMuted);
       socket.off('device-muted', _onDeviceMuted);
+      socket.off('lounge:announce', _onLoungeAnn);
       socket.off('mix-volumes', _onMixVolumes);
       socket.off('iso-recording', _onIsoRec);
       socket.off('guest-unmuted', _onSelfUnmuted);
@@ -3759,6 +3765,7 @@ export default function LiveRoomPage({
               <button onClick={function() { setShowTTSSheet(true); }} title="Voice SuperChat" style={{ background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.25)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: RED, cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>🚀</button>
               <button onClick={function() { setShowSuperChatSheet(true); }} title="Super Chat" style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: 'var(--gold-ink)', cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>💬</button>
               <button onClick={function() { setShowShareSheet(true); }} title="Share" style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: TEXT, cursor: 'pointer' }}>🔗</button>
+              <button data-testid="lounge-open" onClick={function() { setShowLounge(true); }} title="Lounge tables" aria-label="Lounge tables" style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 6, padding: '3px 8px', fontSize: 10, color: TEXT, cursor: 'pointer' }}>🛋</button>
             </div>
           </div>
         )}
@@ -5932,6 +5939,7 @@ export default function LiveRoomPage({
             { emoji: '🚀', label: 'Voice SC', active: false, onTap: function() { setShowTTSSheet(true); } },
             { emoji: '🎞', label: 'GIF',      active: showGifInput, onTap: function() { setShowGifInput(function(v) { return !v; }); } },
             { emoji: '🔗', label: 'Share',    active: false, onTap: function() { setShowShareSheet(true); } },
+            { emoji: '🛋', label: 'Lounge',  active: showLounge, onTap: function() { setShowLounge(true); } },
             { emoji: '🎤', label: audioOnly ? 'Video ON' : 'Audio', active: audioOnly, onTap: function() { setAudioOnly(function(v) { return !v; }); if (addToast) addToast(audioOnly ? 'Video mode on' : '🎤 Audio-only mode', 'info'); } },
             { emoji: privateMode ? '🔒' : '🔓', label: 'Private', active: privateMode, onTap: function() { if (role === 'host') { setShowPrivateSet(true); } else { if (addToast) addToast(privateMode ? 'Room is private — invite only' : 'Room is open', 'info'); } } },
             { emoji: '📹', label: 'Record',   active: recState === 'recording', onTap: function() { setShowRecorder(true); } },
@@ -8964,6 +8972,7 @@ export default function LiveRoomPage({
       {showLook && (
         <CameraLookPanel controls={cameraLook} onChange={setCameraLook} track={isCamOff ? null : cameraTrackRef.current} onClose={function() { setShowLook(false); }} />
       )}
+      {showLounge && <LoungeSheet socket={socket} onClose={function() { setShowLounge(false); }} />}
       {showShareSheet && (
         <ShareSheet
           shareUrl={roomShareUrl}
