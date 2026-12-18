@@ -186,9 +186,12 @@ export default function CoStreamSheet(props) {
 
   var grouped = {};
   room.forEach(function(s) {
-    if (!grouped[s.userId]) grouped[s.userId] = { name: s.username || 'Guest', list: [] };
+    if (!grouped[s.userId]) grouped[s.userId] = { name: s.username || 'Guest', list: [], since: 0 };
     grouped[s.userId].list.push(s);
+    // Sending since: the earliest channel that is on air right now.
+    if (s.status === 'live' && s.liveAt && (!grouped[s.userId].since || s.liveAt < grouped[s.userId].since)) grouped[s.userId].since = s.liveAt;
   });
+
 
   return (
     <div role="dialog" aria-modal="true" aria-label="My channels" onClick={props.onClose}
@@ -303,7 +306,15 @@ export default function CoStreamSheet(props) {
               var g = grouped[uid];
               return (
                 <div key={uid} data-testid="costream-host-row" style={{ background: CARD2, border: '1px solid ' + BORDER, borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: TEXT }}>{g.name}{uid === myUserId ? ' (you)' : ''}</div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                    <span style={{ flex: 1, minWidth: 0, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.name}{uid === myUserId ? ' (you)' : ''}</span>
+                    {g.since ? (
+                      <span data-testid="costream-sending-since" title={'Sending since ' + new Date(g.since).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                        style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#2E8B57', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                        ● sending {since(g.since)}
+                      </span>
+                    ) : null}
+                  </div>
                   {g.list.map(function(s) {
                     return (
                       <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

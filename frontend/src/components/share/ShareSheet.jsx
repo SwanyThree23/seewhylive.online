@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { viewerShareTargets, isPhoneUA, roomQrFileName, targetAction } from '../../viewerShare.js';
+import { guestLinksText, linkCount, fetchCohostTokens } from '../../guestLinks.js';
 
 // Viewer-room share sheet: QR, the same X / Instagram / TikTok / DM targets as
 // the host's Go Live share row, and a copy-link row.
@@ -19,6 +20,15 @@ var ShareSheet = function (props) {
   var [sending, setSending] = useState(false);
   var [sendMsg, setSendMsg] = useState('');
   var token = (function () { try { return localStorage.getItem('sw_token') || ''; } catch (e) { return ''; } })();
+  // Host/co-host: every guest link in one copy (room or invite link + co-host links).
+  var [cohostTokens, setCohostTokens] = useState([]);
+  useEffect(function () {
+    if (!props.isHost || !props.roomId) return;
+    var gone = false;
+    fetchCohostTokens(props.roomId).then(function (t) { if (!gone) setCohostTokens(t); });
+    return function () { gone = true; };
+  }, [props.isHost, props.roomId]);
+  var bundle = { title: title, roomId: props.roomId, roomUrl: shareUrl, inviteUrl: props.inviteUrl || '', cohostTokens: cohostTokens };
   useEffect(function () {
     if (!token || !props.roomId) return;
     var gone = false;
@@ -177,6 +187,21 @@ var ShareSheet = function (props) {
             {done === 'link' ? '✓ Copied' : 'Copy link'}
           </button>
         </div>
+        {props.isHost && (
+          <div data-testid="share-guest-links" style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, padding: '10px 12px', borderRadius: 10, border: '1px dashed rgba(var(--gold-rgb),.45)', background: 'rgba(var(--gold-rgb),.06)' }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 15, fontWeight: 700 }}>All guest links</div>
+              <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                {props.inviteUrl ? 'Invite link' : 'Room link'}{cohostTokens.length ? ' + ' + cohostTokens.length + ' co-host link' + (cohostTokens.length === 1 ? '' : 's') : ''}, ready to paste
+              </div>
+            </div>
+            <button type="button" data-testid="share-copy-all" disabled={!linkCount(bundle)}
+              onClick={function () { copyText(guestLinksText(bundle)).then(function () { flash('all'); }, function () {}); }}
+              style={pill(done === 'all')}>
+              {done === 'all' ? '✓ Copied ' + linkCount(bundle) : 'Copy all'}
+            </button>
+          </div>
+        )}
         <button type="button" onClick={handleClose} style={{ minHeight: 44, width: '100%', marginTop: 12, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb),.16)', backgroundColor: 'transparent', color: 'var(--text)', fontFamily: COND, fontSize: 14, cursor: 'pointer' }}>Close</button>
       </div>
     </div>

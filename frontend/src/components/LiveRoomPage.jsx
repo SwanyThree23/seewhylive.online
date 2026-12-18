@@ -560,6 +560,21 @@ export default function LiveRoomPage({
   }, [socket]);
   useEffect(function() { if (!isLive) { setProgramSource(null); setMyCoStreams(0); } }, [isLive]);
 
+  // Stage display opened as a silent preview (green room, ?view=stage&muted=1):
+  // keep every media element muted so it never feeds back into a guest's mic.
+  useEffect(function() {
+    if (!isStageDisplay) return undefined;
+    var silent = false;
+    try { silent = new URLSearchParams(window.location.search).get('muted') === '1'; } catch (e) {}
+    if (!silent) return undefined;
+    var hush = function() { document.querySelectorAll('video, audio').forEach(function(el) { el.muted = true; el.volume = 0; }); };
+    hush();
+    var mo = new MutationObserver(hush);
+    mo.observe(document.body, { childList: true, subtree: true });
+    var iv = setInterval(hush, 2000); // srcObject swaps don't always mutate the DOM
+    return function() { mo.disconnect(); clearInterval(iv); };
+  }, [isStageDisplay]);
+
   // Stage display: hide the cursor when idle and keep the screen awake.
   useEffect(function() {
     if (!isStageDisplay) return;
@@ -826,6 +841,7 @@ export default function LiveRoomPage({
   var [chatSearch,         setChatSearch]         = useState('');    // live filter string for chat panel
   var [showChatSearch,     setShowChatSearch]     = useState(false); // chat search bar visible
   var [showHealthHud,      setShowHealthHud]      = useState(false); // stream health HUD corner overlay
+  var [ingestReaders, setIngestReaders] = useState(null); // MediaMTX readers on live/<room>, when reported
   var [stageTimerTick,     setStageTimerTick]     = useState(0);     // incremented each second when stageLimitSec > 0
   var [customReactions,    setCustomReactions]    = useState(function() { try { var s = localStorage.getItem('sw_reactions'); return s ? JSON.parse(s) : ['🔥','❤️','😂','👍','💎','⚡']; } catch(e) { return ['🔥','❤️','😂','👍','💎','⚡']; } });
   var [showReactionPicker, setShowReactionPicker] = useState(false); // host emoji set config popover
@@ -1006,7 +1022,7 @@ export default function LiveRoomPage({
 
   // ── Camera warm-up ──
   useEffect(function() {
-    if (role === 'viewer' || producerMode.isOn()) return;
+    if (role === 'viewer' || producerMode.isOn() || isStageDisplay) return;
     navigator.mediaDevices.getUserMedia({ video: true, audio: true })
       .then(function(s) { s.getTracks().forEach(function(t) { t.stop(); }); })
       .catch(function() {});
@@ -2005,6 +2021,23 @@ export default function LiveRoomPage({
   }, [speakingIds, stageLayout, autoFocusSpeaker, isScreenSharing, screenShareHost]);
 
   // ── Per-consumer network quality tracking ────────────────────────────────
+  // Ingest readers (HLS muxer, relays) for the stream-health HUD; only shown
+  // when the ingest server reports a count.
+  useEffect(function() {
+    if (!showHealthHud || !isLive || (role !== 'host' && role !== 'cohost') || !roomId) { setIngestReaders(null); return undefined; }
+    var gone = false;
+    var load = function() {
+      var t = ''; try { t = localStorage.getItem('sw_token') || ''; } catch (e) {}
+      fetch('/api/ingest-status?roomId=' + encodeURIComponent(roomId), { headers: t ? { Authorization: 'Bearer ' + t } : {} })
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(d) { if (!gone) setIngestReaders(d && typeof d.readers === 'number' ? d.readers : null); })
+        .catch(function() {});
+    };
+    load();
+    var iv = setInterval(load, 15000);
+    return function() { gone = true; clearInterval(iv); };
+  }, [showHealthHud, isLive, role, roomId]);
+
   // Collect incoming bitrate/jitter/loss from webrtc.js consumerStats events
   // and build a producerId → quality map rendered as a dot on each remote tile.
   useEffect(function() {
@@ -2982,13 +3015,16 @@ export default function LiveRoomPage({
   var backstageList = allParticipants.filter(function(g) { return !!g.backstage; });
 
   // On-stage = self + any guest that has a video producer (actively streaming)
+  // A stage display (TV, green-room preview) only shows what is on air: it
+  // never treats a tile as its own (no camera), even on the host's account.
+  var cellUserId = isStageDisplay ? '__stage-display__' : userId;
   var onStage = allParticipants.filter(function(g) {
     var gid = g.guestId || g.userId;
     if (g.backstage) return false;
     // g.reconnecting: their connection dropped; the server holds the seat.
-    return gid === userId || g.producerId || g.audioProducerId || g.reconnecting;
+    return (gid === userId && !isStageDisplay) || g.producerId || g.audioProducerId || g.reconnecting;
   });
-  if (onStage.length === 0 && !iAmBackstage && !iAmProducer) {
+  if (onStage.length === 0 && !iAmBackstage && !iAmProducer && !isStageDisplay) {
     onStage = [allGuestMap[userId] || { guestId: userId, username: username, role: role }];
   }
 
@@ -3878,7 +3914,7 @@ export default function LiveRoomPage({
                         onTap={null}
                         socket={socket}
                         roomId={roomId}
-                        userId={userId}
+                        userId={cellUserId}
                         rtcManager={rtcReady ? rtcManager : null}
                         mediaConfig={isOwn ? medConf : null}
                         isMuted={isOwn ? isMuted : false}
@@ -4055,6 +4091,9 @@ export default function LiveRoomPage({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                       <div style={{ width: 6, height: 6, borderRadius: '50%', background: qualColor, flexShrink: 0, boxShadow: '0 0 6px ' + qualColor }} />
                       <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: qualColor, letterSpacing: .5 }}>{st.bitratekbps} kbps</span>
+                      {typeof ingestReaders === 'number' && (
+                        <span data-testid="ingest-readers" title="Readers on the ingest server (HLS, relays)" style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginLeft: 2 }}>· 👁 {ingestReaders}</span>
+                      )}
                     </div>
                     {st.rttMs != null && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: st.rttMs > 150 ? RED : MUTED }}>RTT {st.rttMs}ms</span>}
                     {typeof myNet.joinMs === 'number' && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>join {fmtMs(myNet.joinMs)}</span>}
@@ -4786,7 +4825,7 @@ export default function LiveRoomPage({
                             onTap={null}
                             socket={socket}
                             roomId={roomId}
-                            userId={userId}
+                            userId={cellUserId}
                             rtcManager={rtcReady ? rtcManager : null}
                             mediaConfig={isOwn ? medConf : null}
                             isMuted={isOwn ? isMuted : false}
@@ -5382,7 +5421,7 @@ export default function LiveRoomPage({
                                 onTap={null}
                                 socket={socket}
                                 roomId={roomId}
-                                userId={userId}
+                                userId={cellUserId}
                                 rtcManager={rtcReady ? rtcManager : null}
                                 mediaConfig={isOwn ? medConf : null}
                                 isMuted={isOwn ? isMuted : false}
@@ -5507,7 +5546,7 @@ export default function LiveRoomPage({
                         onTap={null}
                         socket={socket}
                         roomId={roomId}
-                        userId={userId}
+                        userId={cellUserId}
                         rtcManager={rtcReady ? rtcManager : null}
                         mediaConfig={featuredGid === userId ? medConf : null}
                         isMuted={featuredGid === userId ? isMuted : false}
@@ -5561,7 +5600,7 @@ export default function LiveRoomPage({
                     onTap={null}
                     socket={socket}
                     roomId={roomId}
-                    userId={userId}
+                    userId={cellUserId}
                     rtcManager={rtcReady ? rtcManager : null}
                     mediaConfig={featuredGid === userId ? medConf : null}
                     isMuted={featuredGid === userId ? isMuted : false}
@@ -5654,7 +5693,7 @@ export default function LiveRoomPage({
                           onTap={null}
                           socket={socket}
                           roomId={roomId}
-                          userId={userId}
+                          userId={cellUserId}
                           rtcManager={rtcReady ? rtcManager : null}
                           mediaConfig={isOwn ? medConf : null}
                           isMuted={isOwn ? isMuted : false}
@@ -8186,7 +8225,7 @@ export default function LiveRoomPage({
                     onTap={null}
                     socket={socket}
                     roomId={roomId}
-                    userId={userId}
+                    userId={cellUserId}
                     rtcManager={rtcReady ? rtcManager : null}
                     mediaConfig={isOwn ? medConf : null}
                     isMuted={isOwn ? isMuted : false}
@@ -8932,6 +8971,7 @@ export default function LiveRoomPage({
           hostName={(function() { var h = guests.find(function(g) { return g.role === 'host'; }); return (h && h.username) || ''; })()}
           isHost={role === 'host' || role === 'cohost'}
           roomId={roomId}
+          inviteUrl={privateMode ? inviteLink(roomInviteKey) : ''}
           onClose={function() { setShowShareSheet(false); }}
         />
       )}

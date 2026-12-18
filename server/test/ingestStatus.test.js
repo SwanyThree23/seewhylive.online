@@ -66,3 +66,18 @@ test('ingestStatus does not register the hook routes (they belong to routes.js)'
   assert.strictEqual(/router\.post\(/.test(src), false, 'a hook route here would shadow routes.js and stop streams going live');
   assert.strictEqual(/router\.get\('\/ingest-status'/.test(src), true);
 });
+test('reader counts come from the MediaMTX poll and go stale', async function () {
+  var ing = require('../lib/ingestStatus');
+  ing._reset();
+  var t = 5000000;
+  ing._setNow(function () { return t; });
+  var list = function () { return Promise.resolve({ ok: true, paths: [{ name: 'live/roomR', ready: true, readers: 3 }, { name: 'other/x', ready: true, readers: 9 }] }); };
+  await ing.refresh(list); // nothing watched, not forced: no poll
+  assert.strictEqual(ing.read('roomR').readers, null);
+  await ing.refresh(list, { always: true });
+  assert.strictEqual(ing.read('roomR').readers, 3);
+  assert.strictEqual(ing.readers('x'), null);
+  t += ing.STALE_MS + 1;
+  assert.strictEqual(ing.read('roomR').readers, null);
+  ing._setNow(null); ing._reset();
+});
