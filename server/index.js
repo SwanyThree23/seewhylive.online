@@ -3871,6 +3871,14 @@ var VPS_ACTION_MAP = {
 };
 // GET /api/admin/ingest/paths — what MediaMTX is serving (admin only). Its
 // API listens on loopback only, so the Rooms Manager asks here.
+// GET /api/admin/setup-status — which server settings are in place (never
+// their values) and which Stripe event types arrived since the last restart.
+app.get('/api/admin/setup-status', requireAuth, function(req, res) {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  res.set('Cache-Control', 'no-store');
+  res.json(require('./lib/setupStatus').status(process.env, { pgUp: pgDb.isPgUp(), nodeVersion: process.version }));
+});
+
 app.get('/api/admin/ingest/paths', requireAuth, function(req, res) {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   res.set('Cache-Control', 'no-store');

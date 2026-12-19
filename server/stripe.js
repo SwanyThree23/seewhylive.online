@@ -216,6 +216,7 @@ async function handleStripeWebhook(rawBody, signature) {
   } catch (err) {
     throw new Error('Webhook signature verification failed: ' + err.message);
   }
+  try { require('./lib/setupStatus').noteStripeEvent(event.type); } catch (e) { /* checklist only */ }
 
   // Stripe delivers an event more than once now and then (and again after a
   // timeout). Each event is handled once: a repeat would add a subscription

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
+import ServerSetupCard from './ServerSetupCard.jsx';
 
 function _authHeaders(extra) {
   var tok = localStorage.getItem('sw_token') || '';
@@ -105,6 +106,8 @@ export default function AdminDashboard({ addToast }) {
           ↻ REFRESH
         </button>
       </div>
+
+      {!error && <ServerSetupCard />}
 
       {loading && !data && (
         <div style={{ textAlign: 'center', padding: '60px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)', letterSpacing: 2 }}>LOADING...</div>
