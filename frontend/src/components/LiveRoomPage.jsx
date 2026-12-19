@@ -161,7 +161,7 @@ function RolePill({ role }) {
   );
 }
 
-function AudienceCircle({ g, speaking, handRaised, onInvite, isTopGifter }) {
+function AudienceCircle({ g, speaking, handRaised, onInvite, isTopGifter, followedByStage }) {
   var name = g.username || g.guestId || '?';
   var init = name.charAt(0).toUpperCase();
   return (
@@ -192,6 +192,14 @@ function AudienceCircle({ g, speaking, handRaised, onInvite, isTopGifter }) {
             background: 'rgba(255,140,0,.92)', display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 10, border: '1.5px solid ' + BG, animation: 'handBadgePulse 1.2s ease-in-out infinite',
           }}>✋</div>
+        )}
+        {followedByStage && (
+          <div data-testid="aud-followed" title="Someone on stage follows them" style={{
+            position: 'absolute', bottom: -2, left: -2,
+            width: 16, height: 16, borderRadius: '50%',
+            background: TEAL, color: BG, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 9, lineHeight: 1, border: '1.5px solid ' + BG,
+          }}>★</div>
         )}
         {g.remoteMuted && !handRaised && (
           <div style={{
@@ -3040,6 +3048,30 @@ export default function LiveRoomPage({
     return !g.producerId && !g.audioProducerId;
   });
 
+  // "Followed by the stage": people someone on stage follows come first.
+  // The server decides who counts; we only ask again when the people change.
+  var [stageFollowed, setStageFollowed] = useState({});
+  var _sfSig = onStage.map(function(g) { return g.guestId || g.userId; }).sort().join(',') + '|' +
+    audienceList.map(function(g) { return g.guestId || g.userId; }).sort().join(',');
+  useEffect(function() {
+    if (!socket || !audienceList.length) { setStageFollowed({}); return; }
+    var alive = true;
+    var t = setTimeout(function() {
+      socket.emit('audience:stage-follows', {}, function(res) {
+        if (!alive || !res || !res.ok || !Array.isArray(res.ids)) return;
+        var m = {};
+        res.ids.forEach(function(id) { m[String(id).toLowerCase()] = true; });
+        setStageFollowed(m);
+      });
+    }, 2100);
+    return function() { alive = false; clearTimeout(t); };
+  }, [socket, _sfSig]);
+  var _isFollowedByStage = function(g) { return !!stageFollowed[String(g.guestId || g.userId || '').toLowerCase()]; };
+  var followedCount = 0;
+  audienceList = audienceList.map(function(g, i) { return { g: g, i: i, f: _isFollowedByStage(g) }; })
+    .sort(function(a, b) { return (b.f - a.f) || (a.i - b.i); })
+    .map(function(x) { if (x.f) followedCount++; return x.g; });
+
   // Dominant speaker: guest with most speaking time (≥30 s threshold)
   var topSpeakerId = null;
   var topSpeakSecs = 30;
@@ -5852,6 +5884,11 @@ export default function LiveRoomPage({
                 <span style={{ fontSize: 15, fontWeight: 500, color: MUTED, letterSpacing: .3 }}>
                   In the Room
                 </span>
+                {followedCount > 0 && (
+                  <span data-testid="aud-followed-count" title="People someone on stage follows are listed first" style={{ background: 'color-mix(in srgb,' + TEAL + ' 14%,transparent)', border: '1px solid color-mix(in srgb,' + TEAL + ' 40%,transparent)', borderRadius: 999, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: TEAL }}>
+                    ★ {followedCount} followed by stage
+                  </span>
+                )}
                 {handQueue.length > 0 && (
                   <span style={{ background: 'rgba(255,140,0,.18)', border: '1px solid rgba(255,140,0,.4)', borderRadius: 999, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#D4854A', animation: 'handBadgePulse 1.2s ease-in-out infinite' }}>
                     ✋ {handQueue.length} in queue
@@ -5905,6 +5942,7 @@ export default function LiveRoomPage({
                     <AudienceCircle key={gid} g={g} speaking={!!speakingIds[gid]}
                       handRaised={isHand}
                       isTopGifter={topGifterId === gid && topGiftMax > 0}
+                      followedByStage={!!stageFollowed[String(gid).toLowerCase()]}
                       onInvite={(role === 'host' || role === 'cohost') && onStage.length < MAX_STAGE ? function() { if (socket) socket.emit('stage-invite', { roomId: roomId, guestId: gid }); } : undefined}
                     />
                   );
@@ -5919,6 +5957,7 @@ export default function LiveRoomPage({
                     <AudienceCircle key={gid} g={g} speaking={!!speakingIds[gid]}
                       handRaised={isHand}
                       isTopGifter={topGifterId === gid && topGiftMax > 0}
+                      followedByStage={!!stageFollowed[String(gid).toLowerCase()]}
                       onInvite={(role === 'host' || role === 'cohost') && onStage.length < MAX_STAGE ? function() { if (socket) socket.emit('stage-invite', { roomId: roomId, guestId: gid }); } : undefined}
                     />
                   );
