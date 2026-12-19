@@ -47,6 +47,10 @@ jobs:
           cat /tmp/deploy_resp.txt || true
           if [ "$HTTP" = "200" ]; then
             echo "✅ VPS reload queued — https://seewhylive.online"
+          elif [ "$HTTP" = "401" ]; then
+            # The server is up and refused the token: waiting won't help.
+            echo "::error::Deploy refused (HTTP 401): the DEPLOY_TOKEN secret in GitHub does not match DEPLOY_TOKEN in the server's .env. Set the same value in both (then pm2 reload seewhy-server --update-env) and re-run this workflow."
+            exit 1
           else
             echo "::warning::VPS deploy webhook returned HTTP ${HTTP:-none}. The server may be down; the next step checks."
           fi
@@ -66,6 +70,10 @@ jobs:
             head=$(git ls-remote origin refs/heads/main 2>/dev/null | cut -f1 || true)
             if [ -n "$commit" ] && { [ "$commit" = "$want" ] || [ "$commit" = "$head" ]; }; then
               echo "✅ production is up on ${want:0:8} (status: $status)"
+              pg=$(printf '%s' "$body" | jq -r 'if .db.postgres == false then "false" else "" end' 2>/dev/null || true)
+              if [ "$pg" = "false" ]; then
+                echo "::warning::Production is up but cannot reach Postgres (db.postgres=false). Check SUPABASE_DB_URL in the server's .env."
+              fi
               exit 0
             fi
             echo "waiting: production reports '${commit:-no answer}' (want ${want:0:8})"
