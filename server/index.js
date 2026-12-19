@@ -1012,6 +1012,18 @@ var presence       = require('./lib/presenceRoster').create();
 var presenceTimeline = require('./lib/presenceTimeline').create();
 // Lounge tables (lib/loungeTables.js): breakout groups inside a room.
 var lounge = require('./lib/loungeTables').create();
+
+// "Followed by the stage" (lib/stageFollows.js): audience members someone on
+// stage follows are listed first. Only the set of ids is sent, not who
+// follows whom.
+var stageFollows = require('./lib/stageFollows').create({
+  query: function(stageIds, audienceIds) {
+    return pgDb.query(
+      'SELECT DISTINCT following_id::text AS id FROM follows WHERE follower_id::text = ANY($1) AND following_id::text = ANY($2) LIMIT 500',
+      [stageIds, audienceIds]
+    ).then(function(r) { return (r.rows || []).map(function(x) { return x.id; }); });
+  },
+});
 function _loungeAlive(roomId) {
   return function(sid) { var sk = io.sockets.sockets.get(sid); return !!(sk && sk.data && sk.data.roomId === roomId); };
 }
@@ -6217,6 +6229,30 @@ io.on('connection', function(socket) {
   function _loungeSignedIn() { var u = socket.data.userId; return !!(u && String(u).indexOf('anon') !== 0); }
   var _loungeLast = 0;
 
+  // Which audience members the stage follows. The server works out stage
+  // (live producers, not backstage) and audience itself; the client sends
+  // nothing but the request.
+  socket.on('audience:stage-follows', function(_d, ack) {
+    if (typeof ack !== 'function') return;
+    var roomId = socket.data.roomId;
+    var room = roomId && rooms.get(roomId);
+    if (!room) return ack({ ok: false, error: 'no-room' });
+    var nowMs = Date.now();
+    if (nowMs - (socket.data._sfAt || 0) < 2000) return ack({ ok: false, error: 'rate' });
+    socket.data._sfAt = nowMs;
+    var stage = new Set();
+    mediasoup.getRoomProducers(roomId).forEach(function(p) {
+      if (p.guestId && !backstage.isBackstage(room, p.guestId)) stage.add(p.guestId);
+    });
+    var audience = [];
+    room.guests.forEach(function(g) {
+      if (g && g.guestId && !stage.has(g.guestId) && !g.producer && !backstage.isBackstage(room, g.guestId)) audience.push(g.guestId);
+    });
+    stageFollows.get(roomId, Array.from(stage), audience)
+      .then(function(ids) { ack({ ok: true, ids: ids }); })
+      .catch(function() { ack({ ok: true, ids: [] }); });
+  });
+
   socket.on('lounge:get', function(_d, ack) {
     if (typeof ack !== 'function') return;
     var roomId = socket.data.roomId;
@@ -6832,6 +6868,14 @@ io.on('connection', function(socket) {
     }
     mediasoup.resumeProducer(producerId);
     if (roomId) io.to(roomId).emit('producer-resumed', { producerId: producerId, kind: _prInfo.kind || null, guestId: socket.data.guestId });
+    // Unmuting is the guest answering: their raised hand comes down.
+    if (_prInfo.kind === 'audio' && roomId) {
+      var _prHands = roomRaisedHands.get(roomId);
+      if (_prHands && _prHands.delete(socket.data.guestId)) {
+        if (_prHands.size === 0) roomRaisedHands.delete(roomId);
+        io.to(roomId).emit('hand-lower', { guestId: socket.data.guestId, reason: 'unmuted' });
+      }
+    }
   });
 
   // ── stage-invite ───────────────────────────────────────────────────────
@@ -11299,6 +11343,7 @@ function _dropRoomIfEmpty(roomId, room) {
   rooms.delete(roomId);
   stageRooms.delete(roomId);
   lounge.clear(roomId);
+  stageFollows.clear(roomId);
   viewerAlertSnapshot.delete(roomId);
   captionLog.drop(roomId);
   captionTranslate.drop(roomId);
