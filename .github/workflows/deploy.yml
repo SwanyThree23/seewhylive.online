@@ -45,6 +45,7 @@ jobs:
             || true)
           echo "Webhook status: $HTTP"
           cat /tmp/deploy_resp.txt || true
+          echo   # the body has no trailing newline; keep "::error::" at the start of a line
           if [ "$HTTP" = "200" ]; then
             echo "✅ VPS reload queued — https://seewhylive.online"
           elif [ "$HTTP" = "401" ]; then
