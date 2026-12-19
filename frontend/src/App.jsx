@@ -490,6 +490,7 @@ export default function App() {
   var [paidUnlocked, setPaidUnlocked] = useState(function() { return role === 'host'; });
   var ppvBlockedRef = useRef(false);   // join-room was refused for paid entry
   var rejoinRef     = useRef(null);    // re-sends join-room (after a Stripe unlock)
+  var [followGate, setFollowGate] = useState(null); // { hostId } when a followers-only room refused us
   var onPpvUnlocked = function() {
     setPaidUnlocked(true);
     if (ppvBlockedRef.current && rejoinRef.current) { ppvBlockedRef.current = false; rejoinRef.current(); }
@@ -764,7 +765,7 @@ export default function App() {
       // Rejoin with the role and name we have NOW: a viewer the host brought on
       // stage is a guest, and must come back as one after a dropped connection
       // (the server holds their seat for a short grace, lib/reconnectGrace.js).
-      var _payload = Object.assign({}, joinPayload, { role: producerMode.claim(roleRef.current), username: usernameRef.current, birthDate: localStorage.getItem('sw_dob') || '' });
+      var _payload = Object.assign({}, joinPayload, { role: producerMode.claim(roleRef.current), username: usernameRef.current, birthDate: localStorage.getItem('sw_dob') || '', token: localStorage.getItem('sw_token') || joinPayload.token });
       socket.emit('join-room', _payload, function(ack) {
         if (ack && ack.ageRequired) { _askAge(ack); return; }
         if (ack && ack.nameRequired) {
@@ -781,6 +782,8 @@ export default function App() {
           return;
         }
         if (ack && ack.private) { addToast('🔒 ' + ack.error, 'error'); return; }
+        if (ack && ack.error && ack.followRequired) { setFollowGate({ hostId: ack.hostId || '' }); return; }
+        setFollowGate(null);
         if (ack && ack.error) { addToast('Room join failed: ' + ack.error, 'error'); return; }
         // Producer mode refused (not an editor or above in this room's team):
         // carry on as a viewer.
@@ -1696,7 +1699,11 @@ export default function App() {
     return (
       <div data-testid="stage-display" style={{ height: '100dvh', background: '#000', color: 'var(--text)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
         <ErrorBoundary>
-          {paidRoom.enabled && !paidUnlocked ? (
+          {followGate ? (
+            <FollowGateScreen hostId={followGate.hostId} addToast={addToast}
+              onSignIn={function() { setShowLoginModal(true); }}
+              onFollowed={function() { setFollowGate(null); if (rejoinRef.current) rejoinRef.current(); }} />
+          ) : paidRoom.enabled && !paidUnlocked ? (
             <PaywallScreen priceCents={paidRoom.priceCents} onUnlock={onPpvUnlocked} addToast={addToast} />
           ) : (
             <LiveRoomPage
@@ -2160,14 +2167,19 @@ export default function App() {
       <ErrorBoundary>
       <Suspense fallback={<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', letterSpacing: 2 }}>LOADING...</div>}>
       <div key={activeTab + '-' + tabResetKey} style={{ display: 'flex', flexDirection: 'column', flex: 1, animation: activeTab === 'room' ? 'none' : swipeDirRef.current > 0 ? 'swSwipeFromRight .22s ease-out' : swipeDirRef.current < 0 ? 'swSwipeFromLeft .22s ease-out' : 'tabSlideIn .18s ease-out' }}>
-        {activeTab === 'room' && paidRoom.enabled && !paidUnlocked && (
+        {activeTab === 'room' && followGate && (
+          <FollowGateScreen hostId={followGate.hostId} addToast={addToast}
+            onSignIn={function() { setShowLoginModal(true); }}
+            onFollowed={function() { setFollowGate(null); if (rejoinRef.current) rejoinRef.current(); }} />
+        )}
+        {activeTab === 'room' && !followGate && paidRoom.enabled && !paidUnlocked && (
           <PaywallScreen
             priceCents={paidRoom.priceCents}
             onUnlock={onPpvUnlocked}
             addToast={addToast}
           />
         )}
-        {activeTab === 'room' && (!paidRoom.enabled || paidUnlocked) && (
+        {activeTab === 'room' && !followGate && (!paidRoom.enabled || paidUnlocked) && (
           <PullToRefresh onRefresh={refreshLiveRoomData}>
           <LiveRoomPage
             socket={socketRef.current}
@@ -2907,6 +2919,44 @@ function PpvCardForm(props) {
         style={{ width: '100%', background: busy ? 'var(--card2)' : 'linear-gradient(135deg,var(--gold),#A07830)', border: 'none', borderRadius: 14, padding: '16px', color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 2, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? .7 : 1 }}>
         {busy ? 'CONFIRMING…' : ('PAY ' + props.label + ' & ENTER')}
       </button>
+    </div>
+  );
+}
+
+// Followers-only room: follow the host, then the join is sent again.
+function FollowGateScreen({ hostId, onFollowed, onSignIn, addToast }) {
+  var TEXT = 'var(--text)'; var MUTED = 'var(--muted)'; var TEAL = '#D4854A';
+  var [busy, setBusy] = useState(false);
+  var [problem, setProblem] = useState('');
+  var signedIn = false;
+  try { signedIn = !!localStorage.getItem('sw_token'); } catch (e) {}
+  var follow = function() {
+    if (!signedIn) { onSignIn(); return; }
+    if (!/^[0-9a-f-]{36}$/i.test(String(hostId || ''))) { setProblem('This room is for followers. Find the host on their profile to follow them.'); return; }
+    setBusy(true); setProblem('');
+    fetch('/api/follows/' + encodeURIComponent(hostId), { method: 'POST', headers: { Authorization: 'Bearer ' + (localStorage.getItem('sw_token') || '') } })
+      .then(function(r) {
+        setBusy(false);
+        if (r.status === 401) { onSignIn(); return; }
+        if (!r.ok) { setProblem('Could not follow right now. Try again.'); return; }
+        if (addToast) addToast('Following. Joining the room…', 'success');
+        onFollowed();
+      }, function() { setBusy(false); setProblem('Could not follow right now. Try again.'); });
+  };
+  return (
+    <div data-testid="follow-gate" style={{ flex: 1, minHeight: '70dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <div style={{ width: '100%', maxWidth: 360, textAlign: 'center', background: 'rgba(var(--surf-rgb),.95)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ fontSize: 34, lineHeight: 1 }}>★</div>
+        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 20, color: TEXT, letterSpacing: .5 }}>This room is for followers</div>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: MUTED, lineHeight: 1.5 }}>
+          {signedIn ? 'Follow the host to join. You can unfollow any time.' : 'Sign in, then follow the host to join.'}
+        </div>
+        <button data-testid="follow-gate-btn" onClick={follow} disabled={busy}
+          style={{ width: '100%', padding: 13, background: TEAL, border: 'none', borderRadius: 9, color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: busy ? 'default' : 'pointer', opacity: busy ? .6 : 1 }}>
+          {busy ? 'FOLLOWING…' : signedIn ? 'FOLLOW & JOIN' : 'SIGN IN'}
+        </button>
+        {problem ? <div data-testid="follow-gate-problem" style={{ color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 11 }}>{problem}</div> : null}
+      </div>
     </div>
   );
 }

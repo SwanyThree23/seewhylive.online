@@ -1013,6 +1013,14 @@ var presenceTimeline = require('./lib/presenceTimeline').create();
 // Lounge tables (lib/loungeTables.js): breakout groups inside a room.
 var lounge = require('./lib/loungeTables').create();
 
+// Followers-only rooms (lib/followersGate.js): between open and invite-only.
+var followersGate = require('./lib/followersGate').create({
+  load: function(hostId) {
+    return pgDb.query('SELECT follower_id::text AS id FROM follows WHERE following_id::text = $1 LIMIT 100000', [String(hostId)])
+      .then(function(r) { return (r.rows || []).map(function(x) { return x.id; }); });
+  },
+});
+
 // "Followed by the stage" (lib/stageFollows.js): audience members someone on
 // stage follows are listed first. Only the set of ids is sent, not who
 // follows whom.
@@ -1390,6 +1398,7 @@ function getJoinStateForRoom(roomId) {
   state.streamTitle     = (state.isLive && _isLiveRoom.streamTitle) ? _isLiveRoom.streamTitle : '';
   state.audioOnly       = roomAudioOnly.has(roomId);
   state.privateMode     = roomPrivateMap.has(roomId);
+  state.followersOnly   = followersGate.isOn(roomId);
   state.subscriberOnly  = subOnlyRooms.has(roomId);
   var _qaMap = qaQueues.get(roomId);
   if (_qaMap && _qaMap.size > 0) {
@@ -1410,6 +1419,7 @@ function seedEphemeralState(socketId, roomId) {
   if (_brb) io.to(socketId).emit('brb', { active: true, msg: _brb.msg, from: '', ts: _brb.ts });
   if (roomAudioOnly.has(roomId))  io.to(socketId).emit('room-audio-only', { enabled: true });
   if (roomPrivateMap.has(roomId)) io.to(socketId).emit('room-private',    { enabled: true });
+  if (followersGate.isOn(roomId)) io.to(socketId).emit('room-followers-only', { enabled: true });
   var _pw = roomPaywallMap.get(roomId);
   if (_pw) io.to(socketId).emit('room-paywall', { enabled: true, amountCents: _pw.amountCents });
   var _trivia = triviaRooms.get(roomId);
@@ -2173,6 +2183,7 @@ app.post('/api/follows/:creatorId', requireAuth, followRateLimit, async function
         await client.query('UPDATE users SET following_count = following_count + 1 WHERE id = $1', [followerId]);
       }
       await client.query('COMMIT');
+      followersGate.followed(creatorId, followerId);
     } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
     return res.json({ success: true });
   } catch (err) {
@@ -2200,6 +2211,7 @@ app.delete('/api/follows/:creatorId', requireAuth, followRateLimit, async functi
         await client.query('UPDATE users SET following_count = GREATEST(0, following_count - 1) WHERE id = $1', [followerId]);
       }
       await client.query('COMMIT');
+      followersGate.unfollowed(creatorId, followerId);
     } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
     return res.json({ success: true });
   } catch (err) {
@@ -4827,7 +4839,7 @@ function _markRoomGated(roomId) {
   } catch (e) { logger.error('[room-gated] ' + e.message); }
 }
 function _isRoomGated(roomId) {
-  return roomPrivateMap.has(roomId) || subOnlyRooms.has(roomId) ||
+  return roomPrivateMap.has(roomId) || subOnlyRooms.has(roomId) || followersGate.isOn(roomId) ||
     (roomPaywallMap.has(roomId) && (roomPaywallMap.get(roomId) || {}).amountCents > 0);
 }
 function _embedNotBefore(roomId) {
@@ -5923,6 +5935,17 @@ io.on('connection', function(socket) {
       return;
     }
     roomInvite.admit(roomId, guestId);
+
+    // Followers-only room: the host, co-hosts, site operators, invited
+    // co-stream guests, people on stage, anyone present when it was turned
+    // on, and followers of the host.
+    if (followersGate.isOn(roomId) && role !== 'host' && role !== 'cohost' && !_operator && _acctRole !== 'guest' && !_pwStaged &&
+        !followersGate.mayEnter(roomId, guestId)) {
+      var _foAnon = !guestId || String(guestId).startsWith('anon');
+      if (ack) ack({ error: _foAnon ? 'This room is for followers. Sign in and follow the host to join.' : 'This room is for followers. Follow the host to join.',
+        followRequired: true, hostId: followersGate.hostOf(roomId), signIn: _foAnon });
+      return;
+    }
 
     if (socket.data.roomId && socket.data.roomId !== roomId) {
       lounge.drop(socket.id).forEach(function(d) { socket.leave(_loungeChannel(d.roomId, d.tableId)); _loungePush(d.roomId); });
@@ -8814,6 +8837,32 @@ io.on('connection', function(socket) {
     io.to(roomId).emit('room-audio-only', { enabled: _aoEnabled, ts: Math.floor(Date.now() / 1000) });
   });
 
+  // Host/co-host: followers-only on or off. Everyone in the room now stays.
+  socket.on('room-followers-only', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    var room = roomId && rooms.get(roomId);
+    if (!room) return done({ ok: false, error: 'no-room' });
+    if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return done({ ok: false, error: 'forbidden' });
+    var on = !!(data && data.enabled);
+    if (!on) {
+      followersGate.disable(roomId);
+      io.to(roomId).emit('room-followers-only', { enabled: false, ts: Math.floor(Date.now() / 1000) });
+      return done({ ok: true, enabled: false });
+    }
+    if (!room.hostUserId) return done({ ok: false, error: 'The host must be in the room first' });
+    var present = room.userSockets ? Array.from(room.userSockets.keys()) : [];
+    followersGate.enable(roomId, room.hostUserId, present).then(function(loaded) {
+      if (!loaded) {
+        followersGate.disable(roomId);
+        return done({ ok: false, error: 'Could not load your followers. Try again in a moment.' });
+      }
+      _markRoomGated(roomId);
+      io.to(roomId).emit('room-followers-only', { enabled: true, ts: Math.floor(Date.now() / 1000) });
+      done({ ok: true, enabled: true });
+    });
+  });
+
   socket.on('room-private', function(data, ack) {
     var roomId = socket.data.roomId;
     if (!roomId) return;
@@ -11343,6 +11392,7 @@ function _dropRoomIfEmpty(roomId, room) {
   rooms.delete(roomId);
   stageRooms.delete(roomId);
   lounge.clear(roomId);
+  followersGate.clear(roomId);
   stageFollows.clear(roomId);
   viewerAlertSnapshot.delete(roomId);
   captionLog.drop(roomId);

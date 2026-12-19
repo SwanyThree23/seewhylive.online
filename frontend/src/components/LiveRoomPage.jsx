@@ -680,6 +680,8 @@ export default function LiveRoomPage({
   var [judgeScoreLabel, setJudgeScoreLabel] = useState('');
   var [audioOnly,      setAudioOnly]      = useState(false);
   var [privateMode,    setPrivateMode]    = useState(false);
+  var [followersOnly,  setFollowersOnly]  = useState(false);
+  var [followersBusy,  setFollowersBusy]  = useState(false);
   var [subscriberOnly, setSubscriberOnly] = useState(false);
 
   var [showPrivateSet, setShowPrivateSet] = useState(false);
@@ -1732,6 +1734,12 @@ export default function LiveRoomPage({
       if (addToastRef.current) addToastRef.current(data.enabled ? '🎤 Host switched to audio-only mode' : '📹 Video mode re-enabled', 'info');
     });
 
+    socket.on('room-followers-only', function(data) {
+      if (!data) return;
+      setFollowersOnly(Boolean(data.enabled));
+      if (addToastRef.current) addToastRef.current(data.enabled ? '★ Room is now followers-only. Everyone here stays.' : 'Room is open to everyone again', 'info');
+    });
+
     socket.on('room-private', function(data) {
       if (!data) return;
       setPrivateMode(Boolean(data.enabled));
@@ -1870,6 +1878,7 @@ export default function LiveRoomPage({
       socket.off('backstage-moved');
       socket.off('room-audio-only');
       socket.off('room-private');
+      socket.off('room-followers-only');
       socket.off('subscriber-only-changed');
       socket.off('user-banned');
       socket.off('user-unbanned');
@@ -8392,6 +8401,28 @@ export default function LiveRoomPage({
               {!privateMode && (
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, marginTop: 8 }}>Locking keeps everyone here now. New viewers need your invite link.</div>
               )}
+            </div>
+
+            {/* ── Followers-only toggle ── */}
+            <div data-testid="followers-only-card" style={{ background: CARD, borderRadius: 12, padding: '14px 16px', marginBottom: 12, border: '1px solid ' + (followersOnly ? 'color-mix(in srgb,' + TEAL + ' 45%,transparent)' : BORDER) }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <div>
+                  <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: TEXT }}>★ Followers Only</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginTop: 2 }}>{followersOnly ? 'Only your followers can join. Others are asked to follow you first.' : 'Let only your followers in; everyone here now stays'}</div>
+                </div>
+                <button data-testid="followers-only-toggle" disabled={followersBusy} onClick={function() {
+                  var next = !followersOnly;
+                  if (!socket) return;
+                  setFollowersBusy(true);
+                  socket.emit('room-followers-only', { enabled: next }, function(r) {
+                    setFollowersBusy(false);
+                    if (r && r.ok) { setFollowersOnly(!!r.enabled); return; }
+                    if (addToast) addToast((r && r.error) || 'Could not change followers-only', 'error');
+                  });
+                }} style={{ background: followersOnly ? TEAL : 'rgba(var(--ink-rgb),.08)', border: '1px solid ' + (followersOnly ? TEAL : BORDER), borderRadius: 8, padding: '6px 14px', color: followersOnly ? '#fff' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: followersBusy ? 'default' : 'pointer', letterSpacing: 1, flexShrink: 0, opacity: followersBusy ? .6 : 1 }}>
+                  {followersBusy ? '…' : followersOnly ? 'ON' : 'OFF'}
+                </button>
+              </div>
             </div>
 
             {/* ── Paywall toggle ── */}
