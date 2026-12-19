@@ -1,11 +1,10 @@
 -- Missing Postgres indexes for seewhylive.online
 -- Run once against the Supabase project. All statements are idempotent.
 -- Generated from query analysis of server/services/*.js and server/routes/*.js.
+-- Single-column tenant_id indexes on pk_battles, challenges, streams and
+-- users live in the numbered migrations (006-009); they were duplicated here.
 
 -- pk_battles: filtered by tenant_id + status frequently
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_pk_battles_tenant
-  ON pk_battles(tenant_id);
-
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_pk_battles_tenant_status
   ON pk_battles(tenant_id, status);
 
@@ -17,9 +16,6 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_pk_battle_teams_battle
   ON pk_battle_teams(battle_id);
 
 -- challenges: filtered by tenant_id + status
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_challenges_tenant
-  ON challenges(tenant_id);
-
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_challenges_tenant_status
   ON challenges(tenant_id, status);
 
@@ -33,9 +29,6 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_challenge_completions_challenge
 -- streams: filtered by creator_id and tenant_id
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_streams_creator
   ON streams(creator_id);
-
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_streams_tenant
-  ON streams(tenant_id);
 
 -- stream_guests: looked up by stream_id and user_id; joined to streams
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_stream_guests_stream
@@ -82,7 +75,3 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_reward_tiers_tenant_points
 -- guest_invitations / invites: filtered by to_user_id + tenant_id
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_guest_invitations_to_user
   ON guest_invitations(to_user_id, tenant_id);
-
--- users: filtered by tenant_id
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_tenant
-  ON users(tenant_id);
