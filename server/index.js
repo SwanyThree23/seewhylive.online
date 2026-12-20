@@ -2909,6 +2909,97 @@ app.post('/api/share/room', requireAuth, dmRateLimit, function(req, res) {
   }
 });
 
+// ── Easy joining: welcome card + join codes ──────────────────────────────
+
+// GET /api/rooms/:roomId/host-card — who hosts a room, for the welcome card's
+// "Follow @host" (public: the host's id and display name only).
+app.get('/api/rooms/:roomId/host-card', function(req, res) {
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).json({ error: 'invalid room' });
+  var live = rooms.get(roomId);
+  var hostId = (live && live.hostUserId) || ((db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId) || {}).host_id);
+  if (!hostId || !/^[0-9a-f-]{36}$/i.test(String(hostId))) return res.json({ hostId: null });
+  var liveName = null;
+  if (live && live.guests) live.guests.forEach(function(g) { if (!liveName && g.guestId === hostId && g.username) liveName = g.username; });
+  var reply = function(name) { res.set('Cache-Control', 'public, max-age=60'); res.json({ hostId: hostId, name: String(name || '').slice(0, 64) || null }); };
+  if (liveName || !pgDb.isPgUp()) return reply(liveName);
+  pgDb.query('SELECT display_name, username FROM users WHERE id = $1 AND deleted_at IS NULL', [hostId])
+    .then(function(r) { var u = r.rows[0] || {}; reply(u.display_name || u.username); })
+    .catch(function() { reply(null); });
+});
+
+// PUT /api/users/me/handle — pick your @handle (welcome card, profile).
+var HANDLE_RE = /^[a-z0-9_]{3,20}$/;
+var RESERVED_HANDLES = { admin: 1, host: 1, support: 1, seewhy: 1, seewhylive: 1, guest: 1, viewer: 1, anonymous: 1, moderator: 1, staff: 1, system: 1 };
+app.put('/api/users/me/handle', requireAuth, dmRateLimit, async function(req, res) {
+  var handle = String((req.body && req.body.handle) || '').trim().replace(/^@/, '').toLowerCase();
+  if (!HANDLE_RE.test(handle)) return res.status(400).json({ error: '3–20 letters, numbers or _' });
+  if (RESERVED_HANDLES[handle] || /^fan_/.test(handle)) return res.status(400).json({ error: 'That handle is reserved. Try another.' });
+  if (!pgDb.isPgUp()) return res.status(503).json({ error: 'Try again shortly' });
+  try {
+    var taken = await pgDb.query('SELECT id FROM users WHERE lower(username) = $1 AND id <> $2 LIMIT 1', [handle, req.user.id]);
+    if (taken.rows[0]) return res.status(409).json({ error: '@' + handle + ' is taken' });
+    var r = await pgDb.query("UPDATE users SET username = $1, display_name = CASE WHEN coalesce(display_name, '') = '' THEN $1 ELSE display_name END WHERE id = $2 AND deleted_at IS NULL RETURNING username", [handle, req.user.id]);
+    if (!r.rows[0]) return res.status(404).json({ error: 'Account not found' });
+    return res.json({ ok: true, handle: r.rows[0].username });
+  } catch (e) {
+    if (e && e.code === '23505') return res.status(409).json({ error: '@' + handle + ' is taken' });
+    logger.error('[users/me/handle] ' + e.message);
+    return res.status(500).json({ error: 'Could not save your handle' });
+  }
+});
+
+// Join codes (lib/joinCodes.js): a host makes a short code for the room,
+// its watch party or a panel; anyone types it on the home page.
+var joinCodes = require('./lib/joinCodes').create({ db: db });
+var joinCodeRateLimit = rateLimit({ windowMs: 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, validate: { xForwardedForHeader: false }, message: { error: 'Too many tries — wait a minute.' } });
+function _joinCodeOrigin() { return (process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim()).replace(/\/+$/, ''); }
+var _MAIN_ROOM_ID = '6990f5f2-4823-453e-a1fc-dc9d00000000';
+function _roomPath(roomId) { return roomId === _MAIN_ROOM_ID ? '/' : '/?room=' + encodeURIComponent(roomId); }
+app.post('/api/join-codes', requireAuth, joinCodeRateLimit, async function(req, res) {
+  try {
+    var kind = String((req.body && req.body.kind) || '');
+    var target = String((req.body && req.body.target) || '').trim();
+    if (kind === 'room' || kind === 'party') {
+      if (!ROOM_ID_RE.test(target)) return res.status(400).json({ error: 'invalid room' });
+      var live = rooms.get(target);
+      var hostId = (live && live.hostUserId) || ((db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(target) || {}).host_id);
+      var isCohost = false;
+      if (live && live.guests) live.guests.forEach(function(g) { if (g.guestId === req.user.id && (g.role === 'host' || g.role === 'cohost')) isCohost = true; });
+      if (hostId !== req.user.id && !isCohost && req.user.role !== 'admin') return res.status(403).json({ error: 'Only the host or a co-host can make a join code' });
+    } else if (kind === 'panel') {
+      target = target.toLowerCase();
+      if (!/^[a-z0-9-]{1,80}$/.test(target)) return res.status(400).json({ error: 'invalid panel' });
+      if (!pgDb.isPgUp()) return res.status(503).json({ error: 'Try again shortly' });
+      var st = (await pgDb.query('SELECT creator_id FROM streams WHERE slug = $1 AND tenant_id = $2 LIMIT 1', [target, req.tenantId])).rows[0];
+      if (!st) return res.status(404).json({ error: 'Panel not found' });
+      if (st.creator_id !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: 'Only the panel host can make a join code' });
+    } else {
+      return res.status(400).json({ error: 'invalid kind' });
+    }
+    var c = joinCodes.issue(kind, target, req.user.id);
+    if (!c) return res.status(500).json({ error: 'Could not make a code' });
+    return res.json({ code: c.code, expiresAt: c.expiresAt, kind: kind });
+  } catch (e) {
+    logger.error('[join-codes] ' + e.message);
+    return res.status(500).json({ error: 'Server error' });
+  }
+});
+app.get('/api/join-codes/:code', joinCodeRateLimit, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  var r = joinCodes.resolve(req.params.code);
+  if (!r) return res.status(404).json({ error: 'No room with that code. Check it and try again.' });
+  var path;
+  if (r.kind === 'panel') path = '/panel/' + encodeURIComponent(r.target);
+  else {
+    path = _roomPath(r.target);
+    // A locked room: the code carries its invite, as the invite link does.
+    if (roomPrivateMap.has(r.target)) { var key = roomInvite.key(r.target); if (key) path += (path.indexOf('?') >= 0 ? '&' : '?') + 'invite=' + encodeURIComponent(key); }
+    if (r.kind === 'party') path += (path.indexOf('?') >= 0 ? '&' : '?') + 'tab=watchparty';
+  }
+  return res.json({ kind: r.kind, path: path, url: _joinCodeOrigin() + path });
+});
+
 // ── User profile self-service ─────────────────────────────────────────────
 
 // GET /api/users/me  — fetch current user's profile + notification prefs

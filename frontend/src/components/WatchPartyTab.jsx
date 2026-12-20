@@ -1,3 +1,4 @@
+import JoinCodeButton from './JoinCodeButton.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import WatchGuestVideo from './WatchGuestVideo.jsx';
 import AvatarPortrait from './AvatarPortrait.jsx';
@@ -1145,6 +1146,7 @@ export default function WatchPartyTab(props) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
             <span style={{ fontSize: 18 }}>📺</span>
             <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 2 }}>WATCH PARTY</span>
+            {isHost && roomId && <span style={{ marginLeft: 'auto' }}><JoinCodeButton roomId={roomId} kind="party" addToast={addToast} label="INVITE CODE" /></span>}
           </div>
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: MUTED, marginBottom: 12, letterSpacing: 1 }}>
             Watch together in sync with chat

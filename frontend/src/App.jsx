@@ -31,6 +31,9 @@ var GrowthAdminTab = React.lazy(function() { return import('./components/growth/
 import HelpAssistant from './components/HelpAssistant.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Login from './components/Login.jsx';
+import WelcomeCard from './components/WelcomeCard.jsx';
+import JoinWithCode from './components/JoinWithCode.jsx';
+import { linkSignIn, saveSession } from './session.js';
 import WelcomeAudio from './components/WelcomeAudio.jsx';
 import AgeGate from './components/AgeGate.jsx';
 import LoveTap from './components/LoveTap.jsx';
@@ -478,6 +481,33 @@ export default function App() {
     return !localStorage.getItem(key) || !localStorage.getItem('sw_dob');
   });
   var [showLoginModal, setShowLoginModal] = useState(false);
+  var [showWelcome, setShowWelcome] = useState(false); // first run after an email sign-up
+  // After any sign-in: adopt the role and handle, and greet new accounts.
+  var onSignedIn = function(newRole, newUserId, extra) {
+    setRole(newRole);
+    var h = extra && extra.username;
+    if (h) { usernameRef.current = h; setUsername(h); try { localStorage.setItem('sw_username', h); } catch (e) {} setShowNameModal(false); if (nameBlockedRef.current && nameRejoinRef.current) { nameBlockedRef.current = false; nameRejoinRef.current(); } }
+    if (extra && extra.isNew) setShowWelcome(true);
+  };
+  // Opened from the emailed sign-in link: …/?signin=link#access_token=…
+  useEffect(function() {
+    var l = linkSignIn();
+    var isLink = false;
+    try { isLink = new URLSearchParams(window.location.search).get('signin') === 'link'; } catch (e) {}
+    if (!l && !isLink) return;
+    try { var u = new URL(window.location.href); u.searchParams.delete('signin'); u.hash = ''; window.history.replaceState(null, '', u.pathname + u.search); } catch (e) {}
+    if (!l) return;
+    if (l.error) { addToast('That sign-in link has expired. Ask for a new one.', 'error'); setShowLoginModal(true); return; }
+    fetch('/api/login/email-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accessToken: l.accessToken }) })
+      .then(function(r) { return r.json().catch(function() { return {}; }).then(function(d) { return { ok: r.ok, d: d }; }); })
+      .then(function(x) {
+        if (!x.ok) { addToast(x.d.error || 'Sign-in failed', 'error'); setShowLoginModal(true); return; }
+        saveSession(x.d);
+        onSignedIn(x.d.role, x.d.userId, { isNew: x.d.isNew, username: x.d.username });
+        addToast(x.d.username ? 'Welcome back, @' + x.d.username : 'You\'re signed in', 'success');
+      })
+      .catch(function() { addToast('Network error — try the link again', 'error'); });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   var [branding, setBranding] = useState(function() {
     try {
       var b = localStorage.getItem('sw_branding');
@@ -1755,6 +1785,27 @@ export default function App() {
       </Suspense>
     );
   }
+  if (showLoginModal) {
+    return <Login
+      onClose={function() { setShowLoginModal(false); }}
+      onSuccess={function(newRole, newUserId, extra) {
+        onSignedIn(newRole, newUserId, extra);
+        setShowLoginModal(false);
+      }}
+    />;
+  }
+
+  if (showWelcome) {
+    return <WelcomeCard roomId={APP_ID} addToast={addToast} onDone={function(h) {
+      setShowWelcome(false);
+      if (h) {
+        usernameRef.current = h; setUsername(h); setShowNameModal(false);
+        if (nameBlockedRef.current && nameRejoinRef.current) { nameBlockedRef.current = false; nameRejoinRef.current(); }
+        if (socketRef.current) socketRef.current.emit('update-username', { roomId: APP_ID, userId: userId, username: h });
+      }
+    }} />;
+  }
+
   if (showNameModal) {
     return (
       <div style={{ position: 'fixed', inset: 0, background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 24 }}>
@@ -1789,22 +1840,15 @@ export default function App() {
                 onClick={function() { setShowLoginModal(true); }}
                 style={{ background: 'none', border: 'none', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 11, cursor: 'pointer', textDecoration: 'underline', textAlign: 'center' }}
               >
-                Already a host? Log In
+                Have an account? Sign in with email — no password
               </button>
+              <div style={{ borderTop: '1px solid rgba(var(--ink-rgb),.08)', paddingTop: 14 }}>
+                <JoinWithCode />
+              </div>
           </div>
         </div>
       </div>
     );
-  }
-
-  if (showLoginModal) {
-    return <Login
-      onClose={function() { setShowLoginModal(false); }}
-      onSuccess={function(newRole, newUserId) {
-        setRole(newRole);
-        setShowLoginModal(false);
-      }}
-    />;
   }
 
   if (showAgeGate) {
@@ -2457,6 +2501,7 @@ export default function App() {
         )}
         {activeTab === 'discover' && (
           <PullToRefresh onRefresh={refreshDiscoverData}>
+          <JoinWithCode compact style={{ marginBottom: 12 }} />
           <DiscoverTab
             onGoLive={handleGoLive}
             onSwitchTab={setActiveTab}
