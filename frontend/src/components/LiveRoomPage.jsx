@@ -1,4 +1,5 @@
 import { RolesLegend, HandoffSheet, RoleAuditStrip } from './StageRolesUI.jsx';
+import JoinCodeButton from './JoinCodeButton.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import * as producerMode from '../producerMode.js';
 import GiftBurst from './GiftBurst';
@@ -4318,6 +4319,7 @@ export default function LiveRoomPage({
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 999, padding: '0 12px', minHeight: 32, color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, letterSpacing: .5, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
                 🔗 SHARE
               </button>
+              {(role === 'host' || role === 'cohost') && <JoinCodeButton roomId={roomId} kind="room" addToast={addToast} />}
               {(role === 'host' || role === 'cohost') && (
                 <button
                   data-testid="open-screens"
