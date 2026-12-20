@@ -944,6 +944,25 @@ var roomPrivateMap      = new Map();  // roomId → true when room is private
 // Private ("locked") rooms: new people need the room's invite key; anyone who
 // was already in the room keeps their way back in. lib/roomInvite.js.
 var roomInvite          = require('./lib/roomInvite').create();
+// Role-change log for the crew's audit strip (lib/roleAudit.js).
+var roleAudit           = require('./lib/roleAudit').create();
+var CREW_ROLES = { host: 1, cohost: 1, owner: 1, admin: 1 };
+function _auditName(roomId, userId) {
+  var room = rooms.get(roomId), n = null;
+  if (room && room.guests) room.guests.forEach(function(g) { if (!n && g.guestId === userId && g.username) n = g.username; });
+  if (!n) io.sockets.sockets.forEach(function(s) { if (!n && s.data && s.data.roomId === roomId && s.data.userId === userId && s.data.username) n = s.data.username; });
+  return n;
+}
+function _auditRole(roomId, actorSocket, targetId, from, to) {
+  var e = roleAudit.record(roomId, {
+    actorId: actorSocket && actorSocket.data ? actorSocket.data.userId : null,
+    actorName: actorSocket && actorSocket.data ? actorSocket.data.username : null,
+    targetId: targetId, targetName: _auditName(roomId, targetId), from: from, to: to
+  });
+  if (!e) return;
+  var sids = io.sockets.adapter.rooms.get(roomId);
+  if (sids) sids.forEach(function(sid) { var s = io.sockets.sockets.get(sid); if (s && CREW_ROLES[s.data.role]) s.emit('role-audit', e); });
+}
 var liveSyncState       = new Map();  // roomId → { enabled, delayMs } when host has toggled livesync
 var roomPaywallMap      = new Map();  // roomId → { amountCents } when paywall is active
 var pkBattleState       = new Map();  // roomId → { challenger, defender, duration, startTs, challengerVotes, defenderVotes }
@@ -7068,6 +7087,7 @@ io.on('connection', function(socket) {
     io.to(roomId).emit('stage-invite', { guestId: guestId, invitedBy: (data && data.hostSocketId) || '' });
     io.to(roomId).emit('hand-lower',   { guestId: guestId });
     if (hostSock) hostSock.emit('stage-invite-accepted', { username: socket.data.username || guestId });
+    _auditRole(roomId, hostSock && CREW_ROLES[hostSock.data.role] ? hostSock : null, guestId, 'viewer', _siBack ? 'backstage' : 'stage');
   });
 
   socket.on('stage-invite-decline', function(data) {
@@ -7152,6 +7172,7 @@ io.on('connection', function(socket) {
     }
     guestFanout.stop(roomId, guestId, null, 'removed from stage');
     io.to(roomId).emit('stage-remove', { guestId: guestId });
+    _auditRole(roomId, socket, guestId, 'stage', 'audience');
   });
 
   // ── toggle-cam (self) ─────────────────────────────────────────────────
@@ -7315,6 +7336,15 @@ io.on('connection', function(socket) {
     room.guests.forEach(function(g, sid) {
       if (g.guestId === guestId) io.to(sid).emit('backstage-moved', { on: on, by: socket.data.username || 'Host' });
     });
+    _auditRole(roomId, socket, guestId, on ? 'stage' : 'backstage', on ? 'backstage' : 'stage');
+  });
+
+  // The crew's audit strip: every role change in this room so far.
+  socket.on('role-audit-get', function(data, ack) {
+    if (typeof ack !== 'function') return;
+    var roomId = socket.data.roomId;
+    if (!roomId || !CREW_ROLES[socket.data.role]) return ack({ error: 'forbidden' });
+    ack({ ok: true, entries: roleAudit.list(roomId) });
   });
 
   // ── kick-guest ─────────────────────────────────────────────────────────
@@ -7328,6 +7358,7 @@ io.on('connection', function(socket) {
     if (/^whip-[a-f0-9]{10}$/.test(guestId)) { whip.closeFeed(roomId, guestId, 'kicked'); return; }
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(guestId)) return;
     if (guestId === socket.data.userId) return;
+    _auditRole(roomId, socket, guestId, 'audience', 'removed'); // before the name leaves the room
 
     var producerIds = mediasoup.getProducerIdsByGuest(guestId, roomId);
     producerIds.forEach(function(pid) { mediasoup.closeProducer(pid); });
@@ -7386,10 +7417,12 @@ io.on('connection', function(socket) {
     var room = rooms.get(roomId);
     if (!room) return;
     var _promoteChanged = false;
+    var _promoteFrom = null;
     room.guests.forEach(function(g, sid) {
       if (g.guestId === guestId) {
         // A producer stays a producer (off camera); they rejoin to change that.
         if (g.role === newRole || g.producer) return;
+        if (!_promoteChanged) _promoteFrom = g.role;
         g.role = newRole;
         _promoteChanged = true;
         // Sync socket.data.role on all of this user's live sockets
@@ -7404,6 +7437,7 @@ io.on('connection', function(socket) {
     if (newRole === 'cohost') room.cohostIds.add(guestId); else room.cohostIds.delete(guestId);
     // Notify other devices of this user via their personal room
     io.to('user:' + guestId).emit('user-sync', { event: 'role_changed', guestId: guestId, role: newRole });
+    _auditRole(roomId, socket, guestId, _promoteFrom, newRole);
 
     emitRoster(roomId, room);
   });
@@ -8447,6 +8481,7 @@ io.on('connection', function(socket) {
       return;
     }
     _sjaClear();
+    _auditRole(roomId, socket, guestId, 'viewer', backstage.isBackstage(room, guestId) ? 'backstage' : 'stage');
     // The room event already reaches the guest's own sockets.
     emitAboutGuest(roomId, room, guestId, 'stage-join-approved', { guestId: guestId, backstage: backstage.isBackstage(room, guestId) });
   });
@@ -11471,6 +11506,7 @@ io.on('connection', function(socket) {
 function reconnectGrace_isAbrupt(reason) { return require('./lib/reconnectGrace').isAbrupt(reason); }
 function _dropRoomIfEmpty(roomId, room) {
   if (room.viewers.size || room.guests.size || (room.whipFeeds && room.whipFeeds.size) || reconnectGrace.any(room)) return false;
+  roleAudit.clear(roomId);
   iso.stop(roomId);
   mediasoup.cleanupRoom(roomId);
   // The host left without "End" (closed the tab, lost the connection past the
