@@ -1,3 +1,4 @@
+import { RolesLegend, HandoffSheet, RoleAuditStrip } from './StageRolesUI.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import * as producerMode from '../producerMode.js';
 import GiftBurst from './GiftBurst';
@@ -161,12 +162,17 @@ function RolePill({ role }) {
   );
 }
 
-function AudienceCircle({ g, speaking, handRaised, onInvite, isTopGifter, followedByStage }) {
+function AudienceCircle({ g, speaking, handRaised, onInvite, isTopGifter, followedByStage, invited }) {
   var name = g.username || g.guestId || '?';
   var init = name.charAt(0).toUpperCase();
   return (
-    <div onClick={onInvite || undefined}
-      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0, width: 64, cursor: onInvite ? 'pointer' : 'default' }}>
+    <div onClick={onInvite && !invited ? onInvite : undefined}
+      role={onInvite ? 'button' : undefined} tabIndex={onInvite ? 0 : undefined}
+      aria-label={onInvite ? (invited ? name + ': invited, waiting for them' : 'Invite ' + name + ' to the stage') : undefined}
+      onKeyDown={onInvite && !invited ? function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onInvite(); } } : undefined}
+      data-testid={onInvite ? 'aud-invite' : undefined}
+      title={onInvite ? (invited ? 'Invited — waiting for ' + name : 'Tap to invite ' + name + ' up') : undefined}
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0, width: 64, cursor: onInvite && !invited ? 'pointer' : 'default' }}>
       <div style={{
         width: 46, height: 46, borderRadius: '50%',
         background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + BURG + ' 31%,transparent),' + CARD + ')',
@@ -200,6 +206,15 @@ function AudienceCircle({ g, speaking, handRaised, onInvite, isTopGifter, follow
             background: TEAL, color: BG, display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 9, lineHeight: 1, border: '1.5px solid ' + BG,
           }}>★</div>
+        )}
+        {onInvite && !handRaised && (
+          <div aria-hidden="true" data-testid={invited ? 'aud-invited' : undefined} style={{
+            position: 'absolute', top: -5, right: -5,
+            width: 18, height: 18, borderRadius: '50%',
+            background: invited ? 'var(--surf)' : 'var(--gold)', color: invited ? 'var(--muted)' : BG,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: invited ? 9 : 13, fontWeight: 700, lineHeight: 1, border: '1.5px solid ' + BG,
+          }}>{invited ? '⏳' : '+'}</div>
         )}
         {g.remoteMuted && !handRaised && (
           <div style={{
@@ -2134,6 +2149,16 @@ export default function LiveRoomPage({
     });
     prevStageGidsRef.current = currentGids;
   }, [onStage, autoMuteJoin, role]);
+  // An invited listener who made it up: drop the "invited" marker.
+  useEffect(function() {
+    setInvitedIds(function(p) {
+      var keys = Object.keys(p); if (!keys.length) return p;
+      var up = new Set(onStage.map(function(g) { return g.guestId || g.userId; }));
+      var n = null;
+      keys.forEach(function(k) { if (up.has(k)) { n = n || Object.assign({}, p); delete n[k]; } });
+      return n || p;
+    });
+  }, [onStage]);
 
   // ── Stage time limit: warn + remove guests who exceed the set limit ──
   useEffect(function() {
@@ -2647,6 +2672,17 @@ export default function LiveRoomPage({
   // The share sheet: QR, X / Instagram / TikTok / DM, copy link, and the
   // system share sheet on phones (see share/ShareSheet.jsx).
   var _nudgeState = useState(false); var nudgeBusy = _nudgeState[0]; var setNudgeBusy = _nudgeState[1];
+  // Tap-to-invite from the audience row: who has a pending invite (the
+  // server keeps an invite for a minute), and the co-host hand-off sheet.
+  var _invState = useState({}); var invitedIds = _invState[0]; var setInvitedIds = _invState[1];
+  var inviteFromAudience = function(g, gid) {
+    if (!socket || invitedIds[gid]) return;
+    socket.emit('stage-invite', { roomId: roomId, guestId: gid });
+    setInvitedIds(function(p) { var n = Object.assign({}, p); n[gid] = Date.now(); return n; });
+    setTimeout(function() { setInvitedIds(function(p) { if (!p[gid]) return p; var n = Object.assign({}, p); delete n[gid]; return n; }); }, 60000);
+    if (addToast) addToast('Invited ' + (g.username || 'them') + ' up — waiting for them to accept', 'info');
+  };
+  var _handoffState = useState(null); var handoff = _handoffState[0]; var setHandoff = _handoffState[1];
   var shareRoomLink = function() {
     setShowShareSheet(true);
   };
@@ -4257,6 +4293,18 @@ export default function LiveRoomPage({
             </div>
           )}
 
+          {handoff && (
+            <HandoffSheet name={handoff.name} fromRole={handoff.from} toRole={handoff.to} actorRole={role}
+              onCancel={function() { setHandoff(null); }}
+              onConfirm={function() {
+                var h = handoff; setHandoff(null);
+                if (socket) socket.emit('promote-guest', { roomId: roomId, guestId: h.gid, role: h.to });
+                if (addToast) addToast(h.to === 'cohost' ? h.name + ' is now a co-host' : h.name + ' is no longer a co-host', 'success');
+              }} />
+          )}
+          {!isStageDisplay && (role === 'host' || role === 'cohost') && <RoleAuditStrip socket={socket} />}
+          {!isStageDisplay && <RolesLegend myRole={role} />}
+
           {/* Stage header */}
           {!isStageDisplay && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
@@ -5030,9 +5078,7 @@ export default function LiveRoomPage({
                                   if (socket) socket.emit('request-reconnect', { roomId: roomId, guestId: gid });
                                   if (addToast) addToast('Reconnect request sent to ' + (g.username || gid), 'info');
                                 } else if (item.action === 'promote') {
-                                  var newRole = g.role === 'cohost' ? 'guest' : 'cohost';
-                                  if (socket) socket.emit('promote-guest', { roomId: roomId, guestId: gid, role: newRole });
-                                  if (addToast) addToast((g.username || gid) + ' → ' + newRole, 'success');
+                                  setHandoff({ gid: gid, name: g.username || 'this guest', from: g.role || 'guest', to: g.role === 'cohost' ? 'guest' : 'cohost' });
                                 } else if (item.action === 'namecard') {
                                   setLocalLowerThirds(function(prev) {
                                     var cur = prev[gid] || {};
@@ -5952,7 +5998,8 @@ export default function LiveRoomPage({
                       handRaised={isHand}
                       isTopGifter={topGifterId === gid && topGiftMax > 0}
                       followedByStage={!!stageFollowed[String(gid).toLowerCase()]}
-                      onInvite={(role === 'host' || role === 'cohost') && onStage.length < MAX_STAGE ? function() { if (socket) socket.emit('stage-invite', { roomId: roomId, guestId: gid }); } : undefined}
+                      onInvite={(role === 'host' || role === 'cohost') && onStage.length < MAX_STAGE ? function() { inviteFromAudience(g, gid); } : undefined}
+                      invited={!!invitedIds[gid]}
                     />
                   );
                 })}
@@ -5967,7 +6014,8 @@ export default function LiveRoomPage({
                       handRaised={isHand}
                       isTopGifter={topGifterId === gid && topGiftMax > 0}
                       followedByStage={!!stageFollowed[String(gid).toLowerCase()]}
-                      onInvite={(role === 'host' || role === 'cohost') && onStage.length < MAX_STAGE ? function() { if (socket) socket.emit('stage-invite', { roomId: roomId, guestId: gid }); } : undefined}
+                      onInvite={(role === 'host' || role === 'cohost') && onStage.length < MAX_STAGE ? function() { inviteFromAudience(g, gid); } : undefined}
+                      invited={!!invitedIds[gid]}
                     />
                   );
                 })}
