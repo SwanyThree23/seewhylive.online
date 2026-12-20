@@ -213,4 +213,27 @@ router.post('/resend-otp', loginRateLimit, async function(req, res) {
   }
 });
 
+// ── Passwordless: email link or code (lib/emailLogin.js) ──────────────────
+var emailLogin = require('../lib/emailLogin').create({
+  auth: authClient,
+  query: function(sql, params) { return db.query(sql, params); },
+  pgUp: function() { return typeof db.isPgUp === 'function' ? db.isPgUp() : true; },
+  sign: function(claims) { return jwt.sign(claims, process.env.JWT_SECRET, { expiresIn: '30d' }); },
+  redirectTo: (process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim()).replace(/\/+$/, '') + '/?signin=link'
+});
+function _send(res, r) {
+  if (r.status !== 200) return res.status(r.status).json({ error: r.error });
+  var out = Object.assign({}, r); delete out.status;
+  return res.json(out);
+}
+function _emailRoute(fn) {
+  return async function(req, res) {
+    try { return _send(res, await fn(req)); }
+    catch (err) { logger.error('[login/email] ' + err.message); return res.status(500).json({ error: 'Sign-in failed' }); }
+  };
+}
+router.post('/login/email-start', loginRateLimit, _emailRoute(function(req) { return emailLogin.start(req.body && req.body.email); }));
+router.post('/login/email-verify', loginRateLimit, _emailRoute(function(req) { return emailLogin.verifyCode(req.body && req.body.email, req.body && req.body.code, req.tenantId); }));
+router.post('/login/email-session', loginRateLimit, _emailRoute(function(req) { return emailLogin.session(req.body && req.body.accessToken, req.tenantId); }));
+
 module.exports = router;
