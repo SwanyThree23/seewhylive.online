@@ -25,6 +25,7 @@ import useMediaToken from '@/hooks/useMediaToken';
 import { useBackground } from '@/lib/BackgroundManager';
 import BrandChyron from '@/components/live/BrandChyron';
 import SignalBars from '@/components/live/SignalBars';
+import { isStoreApp } from '@/utils/storeApp';
 
 // Secondary overlay components — lazy-loaded so they don't bloat the initial bundle
 var GlobalSearch    = lazy(function() { return import('@/components/shared/GlobalSearch'); });
@@ -245,6 +246,7 @@ export default function Layout({ children, currentPageName }) {
   var [showMobileMenu, setShowMobileMenu] = useState(false);
   var scrollPositions = useRef({});
   var tabMemory = useRef({});
+  var STORE = isStoreApp();
   var location = useLocation();
   var { canGoBack, goBack } = useMobileNavigation();
   useEffect(function() { injectFocusRing(); }, []);
@@ -631,8 +633,19 @@ export default function Layout({ children, currentPageName }) {
 
       {/* ── MOBILE BOTTOM NAV (5 tabs) ── */}
       {!isFullscreen && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-40"
-          style={{
+        <div className={'md:hidden fixed z-40' + (STORE ? ' sw-tabbar' : ' bottom-0 left-0 right-0')}
+          style={STORE ? {
+            /* Store app: rounded bar floating 12px in from each side and exactly
+               8px above the bottom edge. The 8px is not added to the safe area;
+               whatever safe area is left after it is padding inside the bar. */
+            bottom: 8, left: 'calc(12px + env(safe-area-inset-left, 0px))', right: 'calc(12px + env(safe-area-inset-right, 0px))',
+            background: 'rgba(25,28,49,0.96)',
+            backdropFilter: 'blur(14px)',
+            border: '1px solid rgba(255,184,0,0.18)',
+            borderRadius: 24,
+            boxShadow: '0 10px 30px rgba(3,3,10,0.55)',
+            paddingBottom: 'max(0px, calc(env(safe-area-inset-bottom, 0px) - 8px))',
+          } : {
             background: 'rgba(25,28,49,0.96)',
             backdropFilter: 'blur(14px)',
             borderTop: '1px solid rgba(255,184,0,0.15)',
@@ -641,7 +654,7 @@ export default function Layout({ children, currentPageName }) {
             paddingLeft: 'env(safe-area-inset-left, 0px)',
             paddingRight: 'env(safe-area-inset-right, 0px)',
           }}>
-          <nav className="flex items-end justify-around px-3 pt-3" style={{ height: 68 }}>
+          <nav aria-label="Main" className="flex items-end justify-around px-3 pt-3" style={{ height: 68 }}>
             {BOTTOM_NAV.map(function(item) {
               var Icon = item.icon;
               var active = item.isCenter ? isActive(item.href) : isTabActive(item);
@@ -651,6 +664,12 @@ export default function Layout({ children, currentPageName }) {
                 if (active && !item.isCenter) {
                   // Tap active tab → scroll to top
                   window.scrollTo({ top: 0, behavior: 'smooth' });
+                  // Store app: also go back to the tab's first screen and forget its history
+                  if (STORE) {
+                    delete tabMemory.current[item.name];
+                    var root = item.href.split('?')[0];
+                    if (location.pathname !== root) navigate(item.href);
+                  }
                 } else {
                   // Save scroll of current page, then navigate to tab's remembered path
                   scrollPositions.current[location.pathname] = window.scrollY;
@@ -663,7 +682,7 @@ export default function Layout({ children, currentPageName }) {
 
               if (item.isCenter) {
                 return (
-                  <Link key={item.name} to={item.href} className="flex flex-col items-center" style={{ marginTop: -8 }} onClick={handleTabPress}>
+                  <Link key={item.name} to={item.href} aria-label={item.name} className="flex flex-col items-center" style={{ marginTop: -8 }} onClick={handleTabPress}>
                     <motion.div
                       whileTap={{ scale: 0.92 }}
                       className="flex items-center justify-center shadow-lg"
@@ -684,7 +703,7 @@ export default function Layout({ children, currentPageName }) {
 
               return (
                 <Link key={item.name} to={item.href}
-                  onClick={handleTabPress}
+                  onClick={handleTabPress} aria-label={item.name} aria-current={active ? 'page' : undefined}
                   className="flex flex-col items-center gap-1 px-3 pb-1 transition-all active:scale-90"
                   style={{ color: active ? '#FFB800' : 'rgba(255,255,255,0.3)', userSelect: 'none', WebkitUserSelect: 'none', borderTop: active ? '2px solid #FFB800' : '2px solid transparent', paddingTop: 6, transition: 'all .15s', filter: active ? 'drop-shadow(0 0 7px rgba(255,184,0,0.55))' : 'none' }}>
                   <Icon className="w-5 h-5" />

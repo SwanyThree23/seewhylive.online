@@ -45,6 +45,23 @@
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>" />
     <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+    <script>
+      /* Store app (Capacitor, or a "SeeWhyApp" user agent; ?app=store to preview in a
+         browser tab): native-look rules are scoped to html[data-app=store]
+         (src/utils/storeApp.js, src/index.css). Browsers never get it. */
+      (function () {
+        var store = false;
+        try {
+          var cap = window.Capacitor;
+          if (cap && (typeof cap.isNativePlatform !== 'function' || cap.isNativePlatform())) store = true;
+          if (/\bSeeWhyApp\b/.test(navigator.userAgent)) store = true;
+          var m = /[?&]app=(store|web)\b/.exec(location.search);
+          if (m) sessionStorage.setItem('sw_app_preview', m[1]);
+          if (!store && sessionStorage.getItem('sw_app_preview') === 'store') store = true;
+        } catch (e) {}
+        if (store) document.documentElement.setAttribute('data-app', 'store');
+      })();
+    </script>
   </head>
   <style>
     #sw-splash {
