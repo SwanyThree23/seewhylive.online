@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { injectMotion } from '../design/theme.js';
 import { NAV_GROUPS, visibleTabs } from '../design/navGroups.js';
+import { isStoreApp } from '../storeApp.js';
 
 var BG     = 'rgba(var(--bg-rgb),.97)';
 var GOLD   = 'var(--gold)';
@@ -35,6 +36,8 @@ export default function MobileNavBar(props) {
   var dmUnread     = props.dmUnread   || 0;
   var onAuraClick  = props.onAuraClick;
   var onResetTab   = props.onResetTab;
+  var onSelectRoot = props.onSelectRoot;   // store app: per-tab stacks (App.jsx)
+  var store = isStoreApp();
 
   var [showMore, setShowMore] = useState(false);
   var showMoreRef = useRef(false);
@@ -65,6 +68,11 @@ export default function MobileNavBar(props) {
       if (showMore) closeMore(); else openMore();
       return;
     }
+    if (store && onSelectRoot && (id === 'room' || id === 'discover' || id === 'money' || id === 'profile')) {
+      onSelectRoot(id);
+      setShowMore(false);
+      return;
+    }
     if (id === activeTab) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (onResetTab) onResetTab(id);
@@ -77,15 +85,17 @@ export default function MobileNavBar(props) {
   }
 
   return (
-    <div className="sw-mobile-only" style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
+    <div className={'sw-mobile-only' + (store ? ' sw-tabbar' : '')} style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
       <style>{ANIM}</style>
 
       {/* ── More drawer ── */}
       {showMore && (
         <div style={{
-          position: 'fixed', bottom: 60, left: 0, right: 0, zIndex: 490,
+          position: 'fixed', bottom: store ? 'calc(74px + max(0px, env(safe-area-inset-bottom, 0px) - 8px))' : 60, left: store ? 12 : 0, right: store ? 12 : 0, zIndex: 490,
           background: 'rgba(var(--bg-rgb),.98)', borderTop: '1px solid rgba(var(--gold-rgb),.15)',
-          padding: '16px 16px calc(8px + env(safe-area-inset-bottom, 16px))',
+          padding: store ? '16px' : '16px 16px calc(8px + env(safe-area-inset-bottom, 16px))',
+          borderRadius: store ? 20 : 0, border: store ? '1px solid rgba(var(--gold-rgb),.18)' : undefined,
+          boxShadow: store ? '0 8px 32px rgba(0,0,0,.28)' : undefined,
           animation: 'drawerIn .22s ease',
           maxHeight: '60vh', overflowY: 'auto',
           overscrollBehavior: 'contain',
@@ -93,7 +103,7 @@ export default function MobileNavBar(props) {
           {/* Drawer handle */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: TEXT, letterSpacing: .5 }}>All tools</span>
-            <button onClick={closeMore} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 18, cursor: 'pointer', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', lineHeight: 1, userSelect: 'none', WebkitUserSelect: 'none' }}>✕</button>
+            <button onClick={closeMore} aria-label="Close all tools" style={{ background: 'none', border: 'none', color: MUTED, fontSize: 18, cursor: 'pointer', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', lineHeight: 1, userSelect: 'none', WebkitUserSelect: 'none' }}>✕</button>
           </div>
           {/* Tools, grouped the same way as the desktop section bar */}
           {NAV_GROUPS.map(function(g) {
@@ -130,8 +140,18 @@ export default function MobileNavBar(props) {
         </div>
       )}
 
-      {/* ── Bottom nav bar ── */}
-      <div style={{
+      {/* ── Bottom nav bar ──
+          Store app: a rounded bar floating 12px in from each side and exactly
+          8px above the bottom edge. The 8px gap is not added to the safe
+          area; whatever safe area is left after it goes inside the bar. */}
+      <div role={store ? 'tablist' : undefined} aria-label={store ? 'Main' : undefined} style={store ? {
+        position: 'fixed', bottom: 8, left: 12, right: 12, zIndex: 500,
+        background: BG, border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 22,
+        boxShadow: '0 8px 28px rgba(0,0,0,.28)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
+        display: 'flex', height: 58,
+        paddingBottom: 'max(0px, calc(env(safe-area-inset-bottom, 0px) - 8px))',
+        boxSizing: 'content-box',
+      } : {
         position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 500,
         background: BG,
         borderTop: '1px solid rgba(var(--gold-rgb),.15)',
@@ -153,6 +173,8 @@ export default function MobileNavBar(props) {
             };
             return (
               <div key={item.id} data-help={'nav-' + item.id} onClick={handleCenterTap}
+                role={store ? 'tab' : undefined} aria-selected={store ? isActive : undefined} aria-label={store ? (isLive ? 'Live room' : 'Go live') : undefined} tabIndex={store ? 0 : undefined}
+                onKeyDown={store ? function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleCenterTap(); } } : undefined}
                 style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, cursor: 'pointer', position: 'relative', userSelect: 'none', WebkitUserSelect: 'none' }}>
                 <div style={{ position: 'relative' }}>
                   {isLive && (
@@ -184,6 +206,8 @@ export default function MobileNavBar(props) {
 
           return (
             <div key={item.id + idx} data-help={'nav-' + item.id} onClick={function() { goTo(item.id); }}
+              role={store ? 'tab' : undefined} aria-selected={store ? (isActive || (isMoreBtn && isMoreActive)) : undefined} aria-label={store ? item.label.charAt(0) + item.label.slice(1).toLowerCase() : undefined} tabIndex={store ? 0 : undefined}
+              onKeyDown={store ? function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goTo(item.id); } } : undefined}
               style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, cursor: 'pointer', padding: '8px 0', position: 'relative', userSelect: 'none', WebkitUserSelect: 'none' }}>
               {/* Active indicator line */}
               {(isActive || (isMoreBtn && isMoreActive)) && (

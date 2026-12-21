@@ -23,6 +23,8 @@ import Ticker from './components/Ticker.jsx';
 import BrandChyron from './components/BrandChyron.jsx';
 import MobileNavBar from './components/MobileNavBar.jsx';
 import { NAV_GROUPS, groupOf, visibleTabs } from './design/navGroups.js';
+import { isStoreApp } from './storeApp.js';
+import * as storeNav from './storeNav.js';
 var PlansTab = React.lazy(function() { return import('./components/growth/PlansTab.jsx'); });
 var PromoteTab = React.lazy(function() { return import('./components/growth/PromoteTab.jsx'); });
 var AffiliatesTab = React.lazy(function() { return import('./components/growth/AffiliatesTab.jsx'); });
@@ -604,6 +606,35 @@ export default function App() {
     if (next) { swipeDirRef.current = dir; setActiveTab(next); }
   };
   var swipeDirRef = useRef(0);
+  // Store app only: each bottom tab keeps its own stack of screens, mirrored
+  // into history so the system back button walks it (storeNav.js).
+  var STORE = isStoreApp();
+  var [snav, setSnav] = useState(function() { return storeNav.initial(activeTab, groupOf); });
+  var snavRef = useRef(snav);
+  var snavPendingRef = useRef(null);   // next state, already worked out (tab tap / back)
+  var snavReplaceRef = useRef(true);   // the next history entry replaces this one (first one: on load)
+  var storeAnimRef = useRef('fade');   // next screen change: push | pop | fade
+  var storeSelect = function(root) {
+    var n = storeNav.select(snavRef.current, root);
+    var t = storeNav.top(n);
+    if (t === activeTabRef.current) {
+      // Tapped the tab you're on, already at its root: back to top, fresh screen.
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTabResetKey(function(k) { return k + 1; });
+      snavRef.current = n; setSnav(n);
+      return;
+    }
+    storeAnimRef.current = 'fade';
+    snavPendingRef.current = n;
+    setActiveTab(t);
+  };
+  var storeBack = function() {
+    var n = storeNav.back(snavRef.current);
+    storeAnimRef.current = 'pop';
+    snavPendingRef.current = n;
+    snavReplaceRef.current = true;
+    setActiveTab(storeNav.top(n));
+  };
   var [giftFloats, setGiftFloats] = useState([]);
   var [panelReactions, setPanelReactions] = useState([]); // [{ id, guestId, emoji, ts }]
   var [gifts, setGifts] = useState([]);
@@ -676,7 +707,7 @@ export default function App() {
 
   // History API — wire Android back button to tab navigation + overlay dismissal
   useEffect(function() {
-    window.history.replaceState({ swTab: 'room' }, '');
+    window.history.replaceState(STORE ? { swTab: activeTabRef.current, swNav: snavRef.current } : { swTab: 'room' }, '');
     var onPop = function(e) {
       // If the stream recap modal is open, dismiss it instead of navigating
       if (streamRecapRef.current) {
@@ -686,6 +717,11 @@ export default function App() {
       }
       if (e.state && e.state.swTab) {
         popstateNavRef.current = true;
+        if (e.state.swNav) {
+          var prevDepth = snavRef.current.stacks[e.state.swNav.current] ? snavRef.current.stacks[e.state.swNav.current].length : 0;
+          storeAnimRef.current = e.state.swNav.current === snavRef.current.current ? (e.state.swNav.stacks[e.state.swNav.current].length < prevDepth ? 'pop' : 'push') : 'fade';
+          snavRef.current = e.state.swNav; setSnav(e.state.swNav);
+        }
         setActiveTab(e.state.swTab);
       }
     }
@@ -694,8 +730,16 @@ export default function App() {
   }, []);
 
   useEffect(function() {
+    if (STORE) storeAnimRef.current = 'push';
     if (popstateNavRef.current) { popstateNavRef.current = false; return; }
-    window.history.pushState({ swTab: activeTab }, '');
+    if (!STORE) { window.history.pushState({ swTab: activeTab }, ''); return; }
+    var n = snavPendingRef.current;
+    snavPendingRef.current = null;
+    if (!n) n = storeNav.go(snavRef.current, activeTab, groupOf);
+    snavRef.current = n; setSnav(n);
+    var st = { swTab: activeTab, swNav: n };
+    if (snavReplaceRef.current) { snavReplaceRef.current = false; window.history.replaceState(st, '', storeNav.urlFor(activeTab)); }
+    else window.history.pushState(st, '', storeNav.urlFor(activeTab));
   }, [activeTab]);
 
   useEffect(function() {
@@ -1953,16 +1997,25 @@ export default function App() {
       )}
       <BrandChyron isLive={isLive} streamTitle={streamInfo.title} />
       {/* Header HUD */}
-      <header style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(var(--bg-rgb),.95)', borderBottom: '1px solid rgba(var(--ink-rgb),.07)', display: 'flex', alignItems: 'center', padding: '6px 16px', gap: 12, height: 44, paddingTop: 'max(6px, env(safe-area-inset-top, 6px))' }}>
+      <header className="sw-app-header" style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(var(--bg-rgb),.95)', borderBottom: '1px solid rgba(var(--ink-rgb),.07)', display: 'flex', alignItems: 'center', padding: '6px 16px', gap: 12, height: 44, paddingTop: 'max(6px, env(safe-area-inset-top, 6px))' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, overflow: 'hidden' }}>
-          {canGoBack && (
+          {STORE && storeNav.depth(snav) > 1 && activeTab !== 'room' ? (
+            <>
+              <button type="button" onClick={storeBack} aria-label="Back" data-testid="store-back"
+                style={{ background: 'none', border: 'none', color: 'var(--gold)', fontSize: 22, cursor: 'pointer', padding: '0 8px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <span aria-hidden="true">‹</span>
+              </button>
+              <h1 className="sw-store-title" style={{ margin: 0 }}>{(function() { var g = groupOf(activeTab); var t = g && g.tabs.find(function(x) { return x.id === activeTab; }); return t ? t.label : 'SeeWhy LIVE'; })()}</h1>
+            </>
+          ) : null}
+          {!STORE && canGoBack && (
             <button
               onClick={function() { window.history.back(); }} aria-label="Back"
               style={{ background: 'none', border: 'none', color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', padding: '4px 8px 4px 0', letterSpacing: 1, userSelect: 'none', WebkitUserSelect: 'none', flexShrink: 0 }}>
               ←<span className="sw-hide-sm"> BACK</span>
             </button>
           )}
-          <span className="sw-brand" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--text)', letterSpacing: 2, whiteSpace: 'nowrap' }}>SeeWhy LIVE</span>
+          {!(STORE && storeNav.depth(snav) > 1 && activeTab !== 'room') && <span className="sw-brand" style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--text)', letterSpacing: 2, whiteSpace: 'nowrap' }}>SeeWhy LIVE</span>}
           <span className="sw-hide-sm" style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)' }}>v33.0</span>
           {isLive && <span className="sw-hide-sm" style={{ background: 'rgba(255,26,60,.2)', border: '1px solid rgba(255,26,60,.5)', borderRadius: 4, padding: '2px 8px', color: '#FF1A3C', fontFamily: "'DM Mono',monospace", fontSize: 11, fontWeight: 700 }}>● LIVE</span>}
           {!connected && <span style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 4, padding: '2px 8px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 11 }}>OFFLINE</span>}
@@ -2111,7 +2164,7 @@ export default function App() {
       {activeTab !== 'room' && (function() {
         var curGroup = groupOf(activeTab);
         return (
-          <nav aria-label="Sections" data-testid="section-nav" style={{ background: 'rgba(var(--bg-rgb),.92)', borderBottom: '1px solid rgba(var(--ink-rgb),.08)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', position: 'sticky', top: 44, zIndex: 90 }}>
+          <nav aria-label="Sections" data-testid="section-nav" className="sw-section-nav" style={{ background: 'rgba(var(--bg-rgb),.92)', borderBottom: '1px solid rgba(var(--ink-rgb),.08)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', position: 'sticky', top: 44, zIndex: 90 }}>
             <div className="sw-scroll-x sw-hide-sm" style={{ display: 'flex', gap: 6, padding: '8px 12px 6px', overflowX: 'auto' }}>
               {NAV_GROUPS.map(function(g) {
                 var on = g.id === curGroup.id;
@@ -2207,10 +2260,10 @@ export default function App() {
       )}
 
       {/* Tab Content */}
-      <main onTouchStart={onTabTouchStart} onTouchEnd={onTabTouchEnd} style={{ padding: activeTab === 'room' ? '0' : '16px', flex: 1, paddingBottom: activeTab === 'room' ? 0 : 70, display: 'flex', flexDirection: 'column', overflow: activeTab === 'room' ? 'hidden' : 'visible', overscrollBehavior: 'contain' }}>
+      <main onTouchStart={onTabTouchStart} onTouchEnd={onTabTouchEnd} className={activeTab === 'room' ? undefined : 'sw-main-tabbed'} style={{ padding: activeTab === 'room' ? '0' : '16px', flex: 1, paddingBottom: activeTab === 'room' ? 0 : 70, display: 'flex', flexDirection: 'column', overflow: activeTab === 'room' ? 'hidden' : 'visible', overscrollBehavior: 'contain' }}>
       <ErrorBoundary>
       <Suspense fallback={<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', letterSpacing: 2 }}>LOADING...</div>}>
-      <div key={activeTab + '-' + tabResetKey} style={{ display: 'flex', flexDirection: 'column', flex: 1, animation: activeTab === 'room' ? 'none' : swipeDirRef.current > 0 ? 'swSwipeFromRight .22s ease-out' : swipeDirRef.current < 0 ? 'swSwipeFromLeft .22s ease-out' : 'tabSlideIn .18s ease-out' }}>
+      <div key={activeTab + '-' + tabResetKey} style={{ display: 'flex', flexDirection: 'column', flex: 1, animation: activeTab === 'room' ? 'none' : (STORE && !swipeDirRef.current) ? (storeAnimRef.current === 'pop' ? 'swStorePop .24s ease-out' : storeAnimRef.current === 'push' ? 'swStorePush .24s ease-out' : 'tabSlideIn .18s ease-out') : swipeDirRef.current > 0 ? 'swSwipeFromRight .22s ease-out' : swipeDirRef.current < 0 ? 'swSwipeFromLeft .22s ease-out' : 'tabSlideIn .18s ease-out' }}>
         {activeTab === 'room' && followGate && (
           <FollowGateScreen hostId={followGate.hostId} addToast={addToast}
             onSignIn={function() { setShowLoginModal(true); }}
@@ -2818,7 +2871,7 @@ export default function App() {
           <MiniAudioPlayer roomId={APP_ID} title={streamInfo.title || initialStreamTitle || 'Live room'}
             onOpen={function() { setActiveTab('room'); }} onDismiss={function() { setMiniAudio(false); }} />
         )}
-        <MobileNavBar role={role} activeTab={activeTab} setActiveTab={function(tab) { setActiveTab(tab); if (tab === 'dms') setDmUnread(0); }} isLive={isLive} onGoLive={handleGoLive} auraUnread={auraUnread} dmUnread={dmUnread} onAuraClick={function() { setAuraUnread(0); }} onResetTab={function() { setTabResetKey(function(k) { return k + 1; }); }} />
+        <MobileNavBar role={role} activeTab={activeTab} setActiveTab={function(tab) { setActiveTab(tab); if (tab === 'dms') setDmUnread(0); }} isLive={isLive} onGoLive={handleGoLive} auraUnread={auraUnread} dmUnread={dmUnread} onAuraClick={function() { setAuraUnread(0); }} onResetTab={function() { setTabResetKey(function(k) { return k + 1; }); }} onSelectRoot={STORE ? function(root) { if (root === 'room' && !isLive && handleGoLive) { handleGoLive(); return; } storeSelect(root); } : undefined} />
       </>)}
       <WelcomeAudio socket={socketRef.current} />
       <HelpAssistant inRoom={activeTab === 'room'} />

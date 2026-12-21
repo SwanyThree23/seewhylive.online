@@ -25,8 +25,32 @@
   <script>
     /* Apply the saved theme before first paint so the page never flashes the wrong colours. */
     (function () {
-      var t = 'light';
-      try { t = localStorage.getItem('sw_theme') || 'light'; } catch (e) {}
+      /* Store app (Capacitor, or a "SeeWhyApp" user agent; ?app=store to preview
+         in a browser tab): native-look rules are scoped to html[data-app=store]
+         (src/storeApp.js, src/styles/store.css). Browsers never get it. */
+      var store = false;
+      try {
+        var cap = window.Capacitor;
+        if (cap && (typeof cap.isNativePlatform !== 'function' || cap.isNativePlatform())) store = true;
+        if (/\bSeeWhyApp\b/.test(navigator.userAgent)) store = true;
+        var m = /[?&]app=(store|web)\b/.exec(location.search);
+        if (m) sessionStorage.setItem('sw_app_preview', m[1]);
+        if (!store && sessionStorage.getItem('sw_app_preview') === 'store') store = true;
+      } catch (e) {}
+      if (store) document.documentElement.setAttribute('data-app', 'store');
+
+      var saved = null, t = 'light';
+      try { saved = localStorage.getItem('sw_theme'); } catch (e) {}
+      if (saved) t = saved;
+      else if (store) {
+        /* The app follows the phone's theme until the user picks one; dark when the phone doesn't say. */
+        var light = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)');
+        t = light && light.matches ? 'light' : 'dark';
+        if (light && light.addEventListener) light.addEventListener('change', function (e) {
+          try { if (localStorage.getItem('sw_theme')) return; } catch (x) {}
+          document.documentElement.setAttribute('data-theme', e.matches ? 'light' : 'dark');
+        });
+      }
       if (/[?&]theme=(light|dark)\b/.test(location.search)) t = RegExp.$1;
       document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
     })();

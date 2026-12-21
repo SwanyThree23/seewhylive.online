@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import './styles/theme.css'
+import './styles/store.css'
 import App from './App.jsx'
 import { captureCampaign } from './components/growth/track.js'
 import PanelStandalonePage from './pages/PanelStandalonePage.jsx'

@@ -6,7 +6,16 @@ var KEY = 'sw_theme';
 var META = { light: '#FBF7F0', dark: '#2B241C' };
 
 export function getTheme() {
-  try { return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; }
+  try {
+    var v = localStorage.getItem(KEY);
+    if (v) return v === 'dark' ? 'dark' : 'light';
+  } catch (e) {}
+  // Nothing saved: index.html picked one (the store app follows the system theme).
+  try {
+    var h = document.documentElement;
+    if (h.getAttribute('data-app') === 'store' && h.getAttribute('data-theme') === 'dark') return 'dark';
+  } catch (e) {}
+  return 'light';
 }
 
 function apply(t) {
