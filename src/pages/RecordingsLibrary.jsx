@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import RecordingTrimEditor from '@/components/recordings/RecordingTrimEditor';
 import { Loader2, Scissors, Calendar, Eye, Clock, ArrowUpDown, Filter } from 'lucide-react';
+import AppSelect from '@/components/ui/AppSelect';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() {
@@ -39,14 +40,14 @@ function SelectRow({ icon: Icon, value, onChange, options, label }) {
       <span className="flex items-center gap-1 mb-1 text-[10px] font-bold uppercase tracking-widest" style={{ fontFamily: FONT, color: C.muted }}>
         <Icon className="w-3 h-3" /> {label}
       </span>
-      <select
+      <AppSelect
         value={value}
         onChange={function(e) { return onChange(e.target.value); }}
         className="w-full rounded-xl"
         style={{ minHeight: 44, background: C.surface, border: `1px solid ${C.line}`, color: C.text, fontFamily: FONT, padding: '0 12px' }}
       >
         {options.map(function(o) { return <option key={o.id} value={o.id}>{o.label}</option>; })}
-      </select>
+      </AppSelect>
     </label>
   );
 }

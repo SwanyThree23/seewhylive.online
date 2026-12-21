@@ -20,6 +20,7 @@ import {
   Eye, EyeOff, KeyRound, Trash2, Plus,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import AppSelect from '@/components/ui/AppSelect';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 var G    = '#FFB800';
@@ -256,9 +257,9 @@ function AddDestinationForm({ userId, onAdded }) {
   return (
     <div style={{ background: 'rgba(255,255,255,0.02)', borderRadius: 8, padding: '10px 12px', border: '1px solid rgba(255,255,255,0.06)', marginBottom: 8 }}>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-        <select value={preset} onChange={e => setPreset(e.target.value)} style={{ flex: 1, minWidth: 120, height: 28, background: 'rgba(3,3,10,0.9)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, color: '#fff', fontSize: 11, padding: '0 8px', ...T }}>
+        <AppSelect value={preset} onChange={e => setPreset(e.target.value)} style={{ flex: 1, minWidth: 120, height: 28, background: 'rgba(3,3,10,0.9)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, color: '#fff', fontSize: 11, padding: '0 8px', ...T }}>
           {PLATFORM_PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-        </select>
+        </AppSelect>
         <input
           value={label}
           onChange={e => setLabel(e.target.value)}

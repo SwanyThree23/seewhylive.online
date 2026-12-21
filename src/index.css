@@ -573,3 +573,6 @@ html[data-app="store"] .pb-main-mobile { padding-bottom: calc(92px + max(0px, en
 @media (prefers-reduced-motion: reduce) {
   html[data-app="store"] * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Store app: bottom-sheet picker (components/ui/AppSelect.jsx) */
+@keyframes swSheetIn { from { transform: translateY(100%); } to { transform: none; } }

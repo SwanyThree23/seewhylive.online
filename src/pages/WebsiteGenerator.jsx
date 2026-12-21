@@ -7,6 +7,7 @@ import {
 import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
 import { useOpenRouter } from '../hooks/useOpenRouter';
+import AppSelect from '@/components/ui/AppSelect';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() {
@@ -723,15 +724,15 @@ function startVoiceCall(){
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div>
               <label style={{ fontSize: 11, color: DIM, ...T }}>AI Model</label>
-              <select value={selectedModel} onChange={function(e) { return setSelectedModel(e.target.value); }} style={{ ...inp, marginTop: 4 }}>
+              <AppSelect value={selectedModel} onChange={function(e) { return setSelectedModel(e.target.value); }} style={{ ...inp, marginTop: 4 }}>
                 {MODELS.map(function(m) { return <option key={m.id} value={m.id}>{m.label}</option>; })}
-              </select>
+              </AppSelect>
             </div>
             <div>
               <label style={{ fontSize: 11, color: DIM, ...T }}>Color Theme</label>
-              <select value={colorTheme} onChange={function(e) { return setColorTheme(e.target.value); }} style={{ ...inp, marginTop: 4 }}>
+              <AppSelect value={colorTheme} onChange={function(e) { return setColorTheme(e.target.value); }} style={{ ...inp, marginTop: 4 }}>
                 {COLOR_THEMES.map(function(t) { return <option key={t.id} value={t.id}>{t.label}</option>; })}
-              </select>
+              </AppSelect>
             </div>
           </div>
 

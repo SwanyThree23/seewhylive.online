@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Flag, CheckCircle, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import AppSelect from '@/components/ui/AppSelect';
 
 var CARD = { background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:12, overflow:'hidden' };
 var CARD_HEADER = { padding:'16px 20px 12px' };
@@ -149,14 +150,14 @@ export default function ReportsManager({ communityId, userId }) {
                   <div style={{ display:'flex', flexDirection:'column', gap:12, borderTop:'1px solid rgba(255,255,255,0.08)', paddingTop:12 }}>
                     <div>
                       <label style={LABEL_STYLE}>Action Taken</label>
-                      <select style={SELECT_STYLE} value={actionTaken} onChange={function(e) { setActionTaken(e.target.value); }}>
+                      <AppSelect style={SELECT_STYLE} value={actionTaken} onChange={function(e) { setActionTaken(e.target.value); }}>
                         <option value="">Select action</option>
                         <option value="warning_issued">Warning Issued</option>
                         <option value="user_muted">User Muted</option>
                         <option value="user_banned">User Banned</option>
                         <option value="content_removed">Content Removed</option>
                         <option value="no_action">No Action Required</option>
-                      </select>
+                      </AppSelect>
                     </div>
 
                     <div>

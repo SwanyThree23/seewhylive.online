@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Swords, Zap, Trophy, DollarSign, Crown, Timer, X, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import AppSelect from '@/components/ui/AppSelect';
 
 /**
  * BattleMode — two creators co-stream side-by-side with a real-time tip vote bar.
@@ -284,7 +285,7 @@ function BattleSetupForm({ guests, durationMin, setDurationMin, onStart, isLoadi
           return (
             <div key={label} className="space-y-1">
               <p className="text-[11px] text-white/40">{label}</p>
-              <select
+              <AppSelect
                 value={val}
                 onChange={e => setVal(e.target.value)}
                 className="w-full bg-[#0F1428] border border-white/10 rounded px-2 py-1 text-[10px] text-white"
@@ -295,7 +296,7 @@ function BattleSetupForm({ guests, durationMin, setDurationMin, onStart, isLoadi
                     {g.user_name}
                   </option>
                 ))}
-              </select>
+              </AppSelect>
             </div>
           );
         })}

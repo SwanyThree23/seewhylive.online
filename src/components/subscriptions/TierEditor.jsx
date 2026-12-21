@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Plus, X } from 'lucide-react';
+import AppSelect from '@/components/ui/AppSelect';
 
 var ICON_OPTIONS = ['star', 'crown', 'flame', 'heart', 'zap', 'bronze', 'silver', 'gold', 'diamond'];
 var PRESET_COLORS = ['#cd7f32', '#aaa9ad', '#ffb800', '#FF8C00', '#FFB800', '#FF2040', '#00FF88', '#FFB800'];
@@ -139,9 +140,9 @@ export default function TierEditor({ open, onClose, creatorId, existing }) {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', display: 'block', marginBottom: 6, fontFamily: 'Barlow Condensed, sans-serif' }}>Icon</label>
-              <select value={form.icon} onChange={e => set('icon', e.target.value)} style={{ width: '100%', padding: '10px 14px', background: 'rgba(3,3,10,0.85)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 13, outline: 'none', boxSizing: 'border-box' }}>
+              <AppSelect value={form.icon} onChange={e => set('icon', e.target.value)} style={{ width: '100%', padding: '10px 14px', background: 'rgba(3,3,10,0.85)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 13, outline: 'none', boxSizing: 'border-box' }}>
                 {ICON_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
+              </AppSelect>
             </div>
             <div>
               <label style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', display: 'block', marginBottom: 6, fontFamily: 'Barlow Condensed, sans-serif' }}>Badge Color</label>

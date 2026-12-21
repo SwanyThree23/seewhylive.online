@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { API_BASE, ensureMediaToken, authHeaders } from '@/lib/ingestApi';
 import { PLATFORMS, platformOf, keyProblem, serverProblem, keyStatus, isReady } from '@/lib/destinations';
+import AppSelect from '@/components/ui/AppSelect';
 
 // Settings → Where you stream. Saved platforms with their keys masked
 // (only the last 4 characters, from the server), and a rotate flow that
@@ -126,9 +127,9 @@ function AddModal(props) {
   return (
     <Modal title="Add a platform" onClose={props.onClose}>
       <label style={lbl} htmlFor="add-platform">PLATFORM</label>
-      <select id="add-platform" value={platform} onChange={function (e) { pickPlatform(e.target.value); }} style={field} data-testid="add-platform">
+      <AppSelect id="add-platform" value={platform} onChange={function (e) { pickPlatform(e.target.value); }} style={field} data-testid="add-platform">
         {PLATFORMS.map(function (p) { return <option key={p.id} value={p.id}>{p.name}</option>; })}
-      </select>
+      </AppSelect>
       <label style={lbl} htmlFor="add-label">NAME</label>
       <input id="add-label" value={label} maxLength={80} onChange={function (e) { setLabel(e.target.value); }} style={field} />
       <label style={lbl} htmlFor="add-server">SERVER URL</label>

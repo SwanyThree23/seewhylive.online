@@ -5,6 +5,7 @@ import { clampStr, LIMITS } from '@/lib/security';
 import { Languages, ShieldAlert, Send, Rocket, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import BottomSheet from '../ui/BottomSheet';
+import AppSelect from '@/components/ui/AppSelect';
 var LANG_OPTIONS = [{
   value: 'en',
   label: 'English',
@@ -409,7 +410,7 @@ Return JSON: { "appeal_approved": true or false, "reason": "brief explanation" }
           <span className="text-[10px] text-white/30 ml-1">Aggregated</span>
         </div>
         <div className="flex items-center gap-1.5">
-          {/* Language picker — BottomSheet instead of <select> */}
+          {/* Language picker — BottomSheet instead of <AppSelect> */}
           <button onClick={function () {
           return setLangSheetOpen(true);
         }} className="flex items-center gap-1 h-6 px-2 rounded text-[10px] font-bold" style={{

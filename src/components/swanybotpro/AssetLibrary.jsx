@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Upload, Loader2, Trash2, Search, Film, Check, FolderOpen } from 'lucide-react';
+import AppSelect from '@/components/ui/AppSelect';
 
 var G = '#FFB800';
 var ORANGE = '#FF8C00';
@@ -194,12 +195,12 @@ export default function AssetLibrary({ selectMode = false, filterMediaType = nul
               </div>
               <div className="p-2.5 flex flex-col gap-2 flex-1">
                 <p className="text-[11px] font-bold truncate" style={{ color: 'rgba(255,255,255,0.8)' }}>{a.name || 'Untitled'}</p>
-                <select
+                <AppSelect
                   value={(a.category || 'general').toLowerCase()}
                   onChange={(e) => updateMut.mutate({ id: a.id, category: e.target.value })}
                   className="text-[10px]">
                   {allCategoryOptions.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
+                </AppSelect>
                 <div className="flex items-center gap-1.5 mt-auto">
                   {selectMode && (
                     <button onClick={() => onSelect && onSelect(a)}

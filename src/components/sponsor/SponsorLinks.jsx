@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link2, Copy, Check, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { liveLinkUrl, linkStatus } from '../../lib/mediaKit';
+import AppSelect from '@/components/ui/AppSelect';
 
 // Media kit card: make a live, read-only link for a sponsor. The full link is
 // shown once (the server keeps only a hash), then only its label and status.
@@ -57,9 +58,9 @@ export default function SponsorLinks() {
       <form onSubmit={make} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
         <input value={label} onChange={function (e) { setLabel(e.target.value); }} maxLength={60} placeholder="Label, e.g. Acme Audio, spring campaign" aria-label="Link label"
           style={Object.assign({ flex: '1 1 220px', minWidth: 0 }, field, T)} />
-        <select value={days} onChange={function (e) { setDays(Number(e.target.value)); }} aria-label="Link lasts" style={Object.assign({}, field, T)}>
+        <AppSelect value={days} onChange={function (e) { setDays(Number(e.target.value)); }} aria-label="Link lasts" style={Object.assign({}, field, T)}>
           {DAYS.map(function (d) { return <option key={d[0]} value={d[0]}>Lasts {d[1]}</option>; })}
-        </select>
+        </AppSelect>
         <button type="submit" disabled={busy} style={Object.assign({ background: GOLD, color: '#000', border: 'none', borderRadius: 8, padding: '10px 18px', fontWeight: 700, fontSize: 14, cursor: busy ? 'wait' : 'pointer' }, T)}>
           {busy ? 'Making…' : 'Make link'}
         </button>

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { Save, Tag, Edit2 } from 'lucide-react';
 import { toast } from 'sonner';
+import AppSelect from '@/components/ui/AppSelect';
 
 var CATEGORIES = ['Gaming', 'Music', 'Education', 'Talk Show', 'Sports', 'Art & Creative', 'Technology', 'Lifestyle'];
 
@@ -92,7 +93,7 @@ export default function StreamMetadataEditor({ roomId, initialTitle, initialCate
 
       <div>
         <label className="text-[10px] text-white/60 uppercase block mb-1 font-semibold">Category</label>
-        <select
+        <AppSelect
           value={category}
           onChange={function(e) { setCategory(e.target.value); }}
           className="w-full bg-white/5 border border-white/10 rounded px-3 py-1.5 text-[11px] text-white/80"
@@ -101,7 +102,7 @@ export default function StreamMetadataEditor({ roomId, initialTitle, initialCate
           {CATEGORIES.map(function(cat) {
             return <option key={cat} value={cat}>{cat}</option>;
           })}
-        </select>
+        </AppSelect>
       </div>
 
       <div>

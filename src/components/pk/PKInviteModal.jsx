@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, Swords } from 'lucide-react';
 import { toast } from 'sonner';
+import AppSelect from '@/components/ui/AppSelect';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 
@@ -87,7 +88,7 @@ export default function PKInviteModal({ isOpen, onClose, creators, user }) {
           {/* Creator selector */}
           <div>
             <label className="text-xs font-bold text-white/60 block mb-1" style={{ fontFamily: 'Barlow Condensed, sans-serif' }}>Challenge Creator</label>
-            <select
+            <AppSelect
               value={selectedDefenderId}
               onChange={function(e) { setSelectedDefenderId(e.target.value); }}
               style={Object.assign({}, inputStyle, { appearance: 'none' })}>
@@ -97,13 +98,13 @@ export default function PKInviteModal({ isOpen, onClose, creators, user }) {
                   <option key={c.id} value={c.id}>{c.displayName || c.display_name || c.id}</option>
                 );
               })}
-            </select>
+            </AppSelect>
           </div>
 
           {/* Duration */}
           <div>
             <label className="text-xs font-bold text-white/60 block mb-1" style={{ fontFamily: 'Barlow Condensed, sans-serif' }}>Duration (minutes)</label>
-            <select
+            <AppSelect
               value={duration}
               onChange={function(e) { setDuration(e.target.value); }}
               style={Object.assign({}, inputStyle, { appearance: 'none' })}>
@@ -112,7 +113,7 @@ export default function PKInviteModal({ isOpen, onClose, creators, user }) {
               <option value="10">10 min</option>
               <option value="15">15 min</option>
               <option value="30">30 min</option>
-            </select>
+            </AppSelect>
           </div>
 
           {/* Action buttons */}

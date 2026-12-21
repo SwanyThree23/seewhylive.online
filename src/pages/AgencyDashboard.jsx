@@ -4,6 +4,7 @@ import { Users, Radio, Crown, Plus, Eye, DollarSign, Clock } from 'lucide-react'
 import { toast } from 'sonner';
 import { sparkPath, watchingLabel, lastLiveLabel, accessMessage } from '@/lib/agencyBoard';
 import { duration, num } from '@/lib/broadcastReport';
+import AppSelect from '@/components/ui/AppSelect';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() { return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || ''; }
@@ -132,11 +133,11 @@ function InviteModal({ onClose, onSend }) {
         </div>
         <div style={{ marginBottom: 20 }}>
           <label style={{ display: 'block', fontSize: 10, fontWeight: 900, letterSpacing: '0.1em', textTransform: 'uppercase', color: GOLD, marginBottom: 6, ...T }}>Role</label>
-          <select value={role} onChange={function(e) { setRole(e.target.value); }} style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid ' + BDR, background: BG, color: CREAM, fontSize: 12, outline: 'none', boxSizing: 'border-box', ...T }}>
+          <AppSelect value={role} onChange={function(e) { setRole(e.target.value); }} style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid ' + BDR, background: BG, color: CREAM, fontSize: 12, outline: 'none', boxSizing: 'border-box', ...T }}>
             <option value="host">Host — can go live</option>
             <option value="cohost">Co-Host — joins rooms, can moderate</option>
             <option value="viewer">Viewer — read-only analytics</option>
-          </select>
+          </AppSelect>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <button onClick={onClose} style={{ flex: 1, padding: '11px 0', borderRadius: 10, border: '1px solid ' + BDR, background: 'transparent', color: CREAM, fontSize: 12, cursor: 'pointer', ...T }}>Cancel</button>
