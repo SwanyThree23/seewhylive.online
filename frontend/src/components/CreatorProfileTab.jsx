@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import LiveEmailAlert from './LiveEmailAlert.jsx';
 import SignalBars from './SignalBars';
 import AvatarPortrait from './AvatarPortrait.jsx';
+import { optimistic } from '../optimistic.js';
 
 
 function formatJoinDate(dateStr) {
@@ -86,28 +87,24 @@ export default function CreatorProfileTab(props) {
     if (!tok) { addToast('Sign in to follow', 'error'); return; }
     setFollowLoading(true);
     var method = next ? 'POST' : 'DELETE';
-    fetch('/api/follows/' + encodeURIComponent(profile.id), {
-      method: method,
-      headers: { 'Authorization': 'Bearer ' + tok }
-    })
-      .then(function(r) { return r.ok ? r.json() : null; })
-      .then(function(d) {
-        setFollowLoading(false);
-        if (!d || !d.success) { addToast('Could not update follow — try again', 'error'); return; }
-        setFollowing(next);
-        if (socket) {
-          socket.emit('follow-creator', { username: profile.username });
-        }
-        if (next) {
-          addToast('Following @' + profile.username, 'success');
-        } else {
-          addToast('Unfollowed @' + profile.username, 'info');
-        }
-      })
-      .catch(function() {
-        setFollowLoading(false);
-        addToast('Network error — try again', 'error');
-      });
+    var bump = function(d) { setProfile(function(p) { return p && p.id === profile.id ? Object.assign({}, p, { followerCount: Math.max(0, (p.followerCount || 0) + d) }) : p; }); };
+    // Instant: the button and count change now and change back if the server says no.
+    optimistic({
+      apply: function() { setFollowing(next); bump(next ? 1 : -1); },
+      run: function() {
+        return fetch('/api/follows/' + encodeURIComponent(profile.id), { method: method, headers: { 'Authorization': 'Bearer ' + tok } })
+          .then(function(r) { return r.ok ? r.json() : { success: false, error: r.status === 401 ? 'signin' : 'http' }; });
+      },
+      rollback: function() { setFollowing(!next); bump(next ? -1 : 1); },
+    }).then(function(res) {
+      setFollowLoading(false);
+      if (!res.ok) {
+        addToast(res.error === 'network' || res.error === 'offline' ? 'Network error — try again' : res.error === 'signin' ? 'Sign in to follow' : 'Could not update follow — try again', 'error');
+        return;
+      }
+      if (socket) socket.emit('follow-creator', { username: profile.username });
+      addToast(next ? 'Following @' + profile.username : 'Unfollowed @' + profile.username, next ? 'success' : 'info');
+    });
   }
 
   var handleShareProfile = function() {

@@ -2,7 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import OctCell from './OctCell.jsx';
 import MediaConfigPanel from './MediaConfigPanel.jsx';
-import { applyVirtualBackground, stopVirtualBackground } from '../virtualBackground';
+// The background-blur model is large: load it only when someone turns it on.
+var _vb = null;
+function loadVB() { if (!_vb) _vb = import('../virtualBackground'); return _vb; }
+async function applyVirtualBackground(track, mode, url) { return (await loadVB()).applyVirtualBackground(track, mode, url); }
+function stopVirtualBackground() { if (_vb) _vb.then(function(m) { m.stopVirtualBackground(); }); }
 import rtcManager from '../webrtc.js';
 
 var MAX_STAGE = 20;

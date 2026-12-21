@@ -8,7 +8,7 @@ import { usePushNotifications } from './usePushNotifications.js';
 import rtcManager from './webrtc.js';
 import { markJoined, startNetReporter } from './netStats.js';
 import { getViewMode, isPairScreen } from './roomSync.js';
-import { loadStripe } from '@stripe/stripe-js';
+import { loadStripe } from '@stripe/stripe-js/pure';  // pure: no script until loadStripe() runs
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { TourModal } from './design/ui.jsx';
 import { injectMotion } from './design/theme.js';
@@ -45,6 +45,7 @@ import { inviteFromUrl } from './roomInvite.js';
 import MiniAudioPlayer, { miniAudioEnabled } from './components/MiniAudioPlayer.jsx';
 import { swipeDirection, neighborTab } from './design/gestures.js';
 import * as producerMode from './producerMode.js';
+import { pendingChat, receiveChat, failChat, dropNewestPending, removeLocal } from './optimistic.js';
 /* Conditionally-shown overlays — lazy-split so they don't bloat the initial bundle */
 var GiftLeaderboardOverlay = React.lazy(function() { return import('./components/GiftLeaderboardOverlay.jsx'); });
 var DonationAlert          = React.lazy(function() { return import('./components/DonationAlert.jsx'); });
@@ -317,7 +318,12 @@ function PlatformHealthMonitor() {
 }
 /* ===== END PLATFORM HEALTH MONITOR ===== */
 
-var stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '');
+// Stripe's script loads the first time a payment form opens, not on every visit.
+var _stripeP = null;
+function getStripe() {
+  if (!_stripeP) _stripeP = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '');
+  return _stripeP;
+}
 
 // Modal rendered inside <Elements> so useStripe/useElements hooks are in scope.
 var GiftPayConfirmModal = function(props) {
@@ -979,8 +985,27 @@ export default function App() {
 
     socket.on('chat-message', function(msg) {
       if (!msg) return;
-      setChat(function(prev) { return [...prev.slice(-200), msg]; });
+      setChat(function(prev) { return receiveChat(prev, msg, usernameRef.current); });
     });
+
+    // My chat shows the moment I send it (pending); the server's copy
+    // replaces it. No copy within 8s → "Not sent" with a retry.
+    var onOutgoing = function(event, payload) {
+      if (event !== 'chat-message' || !payload || !payload.message || payload.type === 'gif') return;
+      var pc = pendingChat(usernameRef.current, payload);
+      setChat(function(prev) { return prev.concat([pc]); });
+      setTimeout(function() { setChat(function(prev) { return failChat(prev, pc.localId); }); }, 8000);
+    };
+    socket.onAnyOutgoing(onOutgoing);
+    var onRefused = function() { setChat(function(prev) { return dropNewestPending(prev, usernameRef.current); }); };
+    socket.on('chat-slow-mode', onRefused);
+    var onRetry = function(e) {
+      var m = e && e.detail;
+      if (!m || !m.localId) return;
+      setChat(function(prev) { return removeLocal(prev, m.localId); });
+      socket.emit('chat-message', { message: m.message, replyTo: m.replyTo });
+    };
+    window.addEventListener('sw-chat-retry', onRetry);
 
     socket.on('chat-deleted', function(data) {
       if (!data || !data.id) return;
@@ -1294,6 +1319,7 @@ export default function App() {
     });
 
     socket.on('muted', function() {
+      onRefused();
       addToast('⚠ Your chat has been restricted by SwanyBot', 'error');
     });
 
@@ -1615,6 +1641,9 @@ export default function App() {
       socket.off('roster-update');
       socket.off('viewer-count');
       socket.off('chat-message');
+      socket.offAnyOutgoing(onOutgoing);
+      socket.off('chat-slow-mode', onRefused);
+      window.removeEventListener('sw-chat-retry', onRetry);
       socket.off('room-paywall');
       socket.off('bot-log');
       socket.off('go-live-confirmed');
@@ -2908,7 +2937,7 @@ export default function App() {
 
       {/* Gift Stripe payment confirmation modal */}
       {giftPayIntent && (
-        <Elements stripe={stripePromise}>
+        <Elements stripe={getStripe()}>
           <GiftPayConfirmModal
             clientSecret={giftPayIntent.clientSecret}
             onClose={function() { setGiftPayIntent(null); }}
@@ -2918,7 +2947,7 @@ export default function App() {
 
       {/* Super Chat Stripe payment confirmation modal */}
       {superChatPayIntent && (
-        <Elements stripe={stripePromise}>
+        <Elements stripe={getStripe()}>
           <GiftPayConfirmModal
             clientSecret={superChatPayIntent.clientSecret}
             onClose={function() { setSuperChatPayIntent(null); }}
@@ -2928,7 +2957,7 @@ export default function App() {
 
       {/* Voice Super Chat Stripe payment confirmation modal */}
       {superChatTtsPayIntent && (
-        <Elements stripe={stripePromise}>
+        <Elements stripe={getStripe()}>
           <GiftPayConfirmModal
             clientSecret={superChatTtsPayIntent.clientSecret}
             onClose={function() { setSuperChatTtsPayIntent(null); }}
@@ -2938,7 +2967,7 @@ export default function App() {
 
       {/* Merch order Stripe payment confirmation modal */}
       {merchPayIntent && (
-        <Elements stripe={stripePromise}>
+        <Elements stripe={getStripe()}>
           <GiftPayConfirmModal
             clientSecret={merchPayIntent.clientSecret}
             onClose={function() { setMerchPayIntent(null); }}
@@ -3113,7 +3142,7 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
         ) : !hasStripeKey ? (
           <div style={{ textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 12, color: MUTED }}>Card payments are not set up on this server yet.</div>
         ) : intent ? (
-          <Elements stripe={stripePromise}>
+          <Elements stripe={getStripe()}>
             <PpvCardForm clientSecret={intent.clientSecret} paymentIntentId={intent.paymentIntentId} label={label}
               onPaid={function() { if (addToast) addToast('✅ Paid. Welcome in!', 'success'); onUnlock(); }} />
           </Elements>

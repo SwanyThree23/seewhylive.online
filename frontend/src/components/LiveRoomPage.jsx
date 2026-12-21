@@ -6645,6 +6645,14 @@ export default function LiveRoomPage({
                   {m.translated && m.translated !== m.message && (
                     <p style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED, margin: '2px 0 0', fontStyle: 'italic' }}>{m.translated}</p>
                   )}
+                  {m.pending && <span data-testid="chat-sending" style={{ fontSize: 11, color: MUTED }}>Sending…</span>}
+                  {m.failed && (
+                    <span data-testid="chat-failed" style={{ fontSize: 11, color: '#C0392B', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                      Not sent
+                      <button type="button" onClick={function() { window.dispatchEvent(new CustomEvent('sw-chat-retry', { detail: m })); }}
+                        style={{ background: 'none', border: '1px solid rgba(192,57,43,.4)', borderRadius: 6, color: '#C0392B', fontSize: 11, padding: '1px 8px', cursor: 'pointer' }}>Retry</button>
+                    </span>
+                  )}
                   {(function() {
                     var rxns   = (m.id && chatReactions[m.id]) ? chatReactions[m.id] : {};
                     var EMOJIS = ['👍','❤️','🔥','😂','🎯'];
