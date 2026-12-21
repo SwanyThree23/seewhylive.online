@@ -1,6 +1,7 @@
 import React from 'react';
 import { Loader2, Wand2 } from 'lucide-react';
 import DiscussionPicker from '@/components/storyboard/DiscussionPicker';
+import AppSelect from '@/components/ui/AppSelect';
 
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 var GOLD = '#FFB800';
@@ -61,11 +62,11 @@ export default function StoryboardSetup({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="space-y-1.5">
           <p style={label}>Tone</p>
-          <select value={tone} onChange={e => setTone(e.target.value)}
+          <AppSelect value={tone} onChange={e => setTone(e.target.value)}
             className="w-full rounded-lg px-2 text-xs font-bold outline-none"
             style={{ ...T, minHeight: 40, background: 'rgba(3,3,10,0.7)', border: '1px solid rgba(255,255,255,0.09)', color: '#F0F0FF' }}>
             {TONES.map(t => <option key={t} value={t}>{t}</option>)}
-          </select>
+          </AppSelect>
         </div>
         <div className="space-y-1.5">
           <p style={label}>Frames</p>

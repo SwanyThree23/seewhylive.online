@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Shield } from 'lucide-react';
+import AppSelect from '@/components/ui/AppSelect';
 
 var OVERLAY = { position:'fixed', inset:0, zIndex:1000, background:'rgba(0,0,0,0.7)', display:'flex', alignItems:'center', justifyContent:'center', padding:16 };
 var MODAL = { background:'#080B18', border:'1px solid rgba(255,255,255,0.1)', borderRadius:16, padding:24, width:'100%', maxWidth:480, boxShadow:'0 24px 64px rgba(0,0,0,0.8)' };
@@ -87,13 +88,13 @@ export default function ModerationActionModal({ isOpen, onClose, targetUser, roo
         <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
           <div>
             <label style={LABEL_STYLE}>Action Type</label>
-            <select style={SELECT_STYLE} value={actionType} onChange={e => setActionType(e.target.value)}>
+            <AppSelect style={SELECT_STYLE} value={actionType} onChange={e => setActionType(e.target.value)}>
               <option value="">Select action</option>
               <option value="warning">Warning</option>
               <option value="mute">Mute</option>
               <option value="kick">Kick from Room</option>
               <option value="ban">Ban</option>
-            </select>
+            </AppSelect>
           </div>
 
           <div>

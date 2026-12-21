@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Plus, Trash2, X, Check, Volume2 } from 'lucide-react';
 import { toast } from 'sonner';
+import AppSelect from '@/components/ui/AppSelect';
 
 var GOLD = '#FFB800';
 var inputStyle = {
@@ -229,10 +230,10 @@ export default function SoundAlertsManager({ creatorId }) {
               placeholder="Alert name (e.g. 'Mega Donation')" style={{ ...inputStyle, height: 32, fontSize: 12 }} />
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <select value={form.trigger_type} onChange={e => setForm(f => ({ ...f, trigger_type: e.target.value }))}
+              <AppSelect value={form.trigger_type} onChange={e => setForm(f => ({ ...f, trigger_type: e.target.value }))}
                 style={{ width: '100%', padding: '10px 14px', background: 'rgba(3,3,10,0.85)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 13, outline: 'none', boxSizing: 'border-box' }}>
                 {TRIGGER_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </select>
+              </AppSelect>
               {(form.trigger_type === 'donation_amount' || form.trigger_type === 'donation_exact') && (
                 <input type="number" value={form.trigger_value} onChange={e => setForm(f => ({ ...f, trigger_value: Number(e.target.value) }))}
                   placeholder="$ amount" style={{ ...inputStyle, height: 32, fontSize: 12 }} />

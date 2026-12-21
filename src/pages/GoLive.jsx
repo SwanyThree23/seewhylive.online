@@ -179,6 +179,7 @@ import WebRTCConfigModal from '../components/live/WebRTCConfigModal';
 import ClipCreatorSheet from '../components/live/ClipCreatorSheet';
 import OverlayThemeBuilder from '../components/live/OverlayThemeBuilder';
 import RoomEntryGate from '../components/RoomEntryGate';
+import AppSelect from '@/components/ui/AppSelect';
 var BG   = '#03030A';
 var GOLD = '#FFB800';
 var CRIMSON = '#FF1564';
@@ -1274,7 +1275,7 @@ function GoLiveInner() {
                   <div key={row.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: 13, fontFamily: FONT, color: 'rgba(255,255,255,0.7)' }}>{row.label}</span>
                     <div style={{ position: 'relative' }}>
-                      <select
+                      <AppSelect
                         value={row.value}
                         onChange={function(e) { row.setter(e.target.value); }}
                         style={{ appearance: 'none', WebkitAppearance: 'none', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, padding: '4px 28px 4px 10px', color: '#fff', fontSize: 12, fontFamily: FONT, fontWeight: 700, cursor: 'pointer', outline: 'none' }}
@@ -1283,7 +1284,7 @@ function GoLiveInner() {
                         <option value="followers">Followers</option>
                         <option value="subscribers">Subscribers</option>
                         <option value="off">Off</option>
-                      </select>
+                      </AppSelect>
                       <ChevronDown style={{ position: 'absolute', right: 7, top: '50%', transform: 'translateY(-50%)', width: 11, height: 11, color: 'rgba(255,255,255,0.4)', pointerEvents: 'none' }} />
                     </div>
                   </div>

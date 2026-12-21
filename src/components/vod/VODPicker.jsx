@@ -1,8 +1,9 @@
 import React from 'react';
+import AppSelect from '@/components/ui/AppSelect';
 
 export default function VODPicker({ vods = [], selected, onSelect, placeholder = 'Select a recording…' }) {
   return (
-    <select
+    <AppSelect
       value={selected?.id || ''}
       onChange={e => {
         var vod = vods.find(v => v.id === e.target.value) || null;
@@ -25,6 +26,6 @@ export default function VODPicker({ vods = [], selected, onSelect, placeholder =
           {v.title || v.filename || v.id}
         </option>
       ))}
-    </select>
+    </AppSelect>
   );
 }

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import { Link2, Copy, X, Plus, QrCode, CheckCircle, Users, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import AppSelect from '@/components/ui/AppSelect';
 
 var GOLD = '#FFB800';
 var CRIMSON = '#FF1564';
@@ -169,7 +170,7 @@ export default function GuestInviteGenerator({ userId, roomId, streamId }) {
               />
               <div className="flex items-center gap-2">
                 <label className="text-[10px] text-white/40 flex-shrink-0" style={T}>Expires in:</label>
-                <select
+                <AppSelect
                   value={expireHours}
                   onChange={e => setExpireHours(Number(e.target.value))}
                   style={{ flex: 1, padding: '5px 8px', background: 'rgba(3,3,10,0.9)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 11, outline: 'none', ...T }}
@@ -179,7 +180,7 @@ export default function GuestInviteGenerator({ userId, roomId, streamId }) {
                   <option value={24}>24 hours</option>
                   <option value={72}>3 days</option>
                   <option value={168}>7 days</option>
-                </select>
+                </AppSelect>
               </div>
               <button
                 onClick={() => createMutation.mutate()}

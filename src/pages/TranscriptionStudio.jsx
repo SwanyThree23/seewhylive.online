@@ -21,6 +21,7 @@ import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
 import StreamHealthDashboard from '../components/streaming/StreamHealthDashboard';
 import AutomatedHighlightReels from '../components/streaming/AutomatedHighlightReels';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
+import AppSelect from '@/components/ui/AppSelect';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() {
@@ -446,13 +447,13 @@ export default function TranscriptionStudio() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ ...T, fontSize: 13, fontWeight: 700, color: TEXTM, letterSpacing: '0.06em' }}>TRANSLATE TRANSCRIPT</span>
-              <select value={translateTarget} onChange={function(e) { setTranslateTarget(e.target.value); setTranslationMap({}); }}
+              <AppSelect value={translateTarget} onChange={function(e) { setTranslateTarget(e.target.value); setTranslationMap({}); }}
                 style={{ ...MONO, fontSize: 11, padding: '5px 10px', borderRadius: 8, border: `1px solid rgba(212,175,55,0.3)`, background: BG3, color: TEXT, cursor: 'pointer', outline: 'none' }}>
                 <option value="">— select target language —</option>
                 {SUPPORTED_LANGS.filter(function(l) { return l.code !== activeLang; }).map(function(l) { return (
                   <option key={l.code} value={l.code}>{l.flag} {l.label}</option>
                 ); })}
-              </select>
+              </AppSelect>
               {translateTarget && <span style={{ ...MONO, fontSize: 9, color: TEXTM }}>{Object.keys(translationMap).length}/{lines.length} translated</span>}
             </div>
             {translateTarget ? lines.map(function(l) { return (

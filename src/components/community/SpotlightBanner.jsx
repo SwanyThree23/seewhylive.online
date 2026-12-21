@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import AppSelect from '@/components/ui/AppSelect';
 
 var C = { burg:'#FF1564', gold:'#FFB800', volt:'#FFB800', obs:'#0D0D0D', gray:'#666', white:'#F5F0E8' };
 var TYPE_COLORS = { member:C.gold, content:'#FFB800', achievement:C.volt, stream:'#FF2040' };
@@ -34,18 +35,18 @@ function AddSpotlightModal({ communityId, onClose }) {
           <button onClick={onClose} style={{ background:'transparent', border:'none', color:C.gray, cursor:'pointer', fontSize:18 }}>✕</button>
         </div>
         <label style={lbl}>Spotlight Type</label>
-        <select style={Object.assign({}, inp, {cursor:'pointer'})} value={form.spotlight_type} onChange={function(e) { setForm(function(f) { return Object.assign({}, f, {spotlight_type:e.target.value}); }); }}>
+        <AppSelect style={Object.assign({}, inp, {cursor:'pointer'})} value={form.spotlight_type} onChange={function(e) { setForm(function(f) { return Object.assign({}, f, {spotlight_type:e.target.value}); }); }}>
           {['member','content','achievement','stream'].map(function(t) { return <option key={t} value={t}>{t.charAt(0).toUpperCase()+t.slice(1)}</option>; })}
-        </select>
+        </AppSelect>
         <label style={lbl}>Member</label>
-        <select style={Object.assign({}, inp, {cursor:'pointer'})} value={form.user_id} onChange={function(e) {
+        <AppSelect style={Object.assign({}, inp, {cursor:'pointer'})} value={form.user_id} onChange={function(e) {
           var val = e.target.value;
           var m = membersList.find(function(m) { return m.user_id === val; });
           setForm(function(f) { return Object.assign({}, f, {user_id:val, user_name:(m && m.user_name) || ''}); });
         }}>
           <option value="">Select member…</option>
           {membersList.map(function(m) { return <option key={m.user_id} value={m.user_id}>{m.user_name||m.user_id}</option>; })}
-        </select>
+        </AppSelect>
         <label style={lbl}>Title</label>
         <input style={inp} value={form.title} onChange={function(e) { setForm(function(f) { return Object.assign({}, f, {title:e.target.value}); }); }} placeholder="e.g. Member of the Month" maxLength={120} />
         <label style={lbl}>Description</label>

@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ResponsiveCo
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, X, RotateCcw, Plus, Copy, Calendar, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
+import AppSelect from '@/components/ui/AppSelect';
 var COLORS = ['#FFB800', '#FF2040', '#FFB800', '#FFB800', '#00FF88'];
 var POLL_TYPES = [{
   id: 'choice',
@@ -522,7 +523,7 @@ export default function EnhancedPollingSystem({
                 {/* Timeout */}
                 <div className="flex gap-1.5 items-center">
                   <Clock className="w-3 h-3 text-white/30 shrink-0" />
-                  <select value={form.timeout_seconds} onChange={function (e) {
+                  <AppSelect value={form.timeout_seconds} onChange={function (e) {
               return setForm(function (f) {
                 return {
                   ...f,
@@ -538,7 +539,7 @@ export default function EnhancedPollingSystem({
                     <option value={120}>2 minutes</option>
                     <option value={300}>5 minutes</option>
                     <option value={0}>No limit</option>
-                  </select>
+                  </AppSelect>
                 </div>
 
                 {/* Scheduled date */}

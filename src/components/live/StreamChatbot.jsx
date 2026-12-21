@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Bot, ChevronDown, Plus, X, Clock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import AppSelect from '@/components/ui/AppSelect';
 var COMMANDS = [{
   trigger: '!uptime',
   description: 'Stream uptime'
@@ -348,7 +349,7 @@ export default function StreamChatbot({
                   localStorage.setItem('chatbot_sched_msg', e.target.value);
                 } catch {}
               }} className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1 text-[11px] text-white placeholder:text-white/20 outline-none" />
-                  <select value={schedInterval} className="bg-white/5 border border-white/10 rounded px-2 py-1 text-[11px] text-white/70 outline-none" onChange={function (e) {
+                  <AppSelect value={schedInterval} className="bg-white/5 border border-white/10 rounded px-2 py-1 text-[11px] text-white/70 outline-none" onChange={function (e) {
                 var v = Number(e.target.value);
                 setSchedInterval(v);
                 try {
@@ -358,7 +359,7 @@ export default function StreamChatbot({
                     {[5, 10, 15, 20, 30].map(function (n) {
                   return <option key={n} value={n}>{n}m</option>;
                 })}
-                  </select>
+                  </AppSelect>
                 </div>
               </div>
 

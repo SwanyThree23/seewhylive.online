@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BarChart2, Plus, X, ChevronRight, Check, Trash2, Clock } from 'lucide-react';
 import { toast } from 'sonner';
+import AppSelect from '@/components/ui/AppSelect';
 var POLL_TEMPLATES = [{
   q: 'Which topic next?',
   opts: ['Deep dive', 'Quick tips', 'Q&A']
@@ -450,7 +451,7 @@ export default function LivePoll({
               <Clock className="w-3 h-3 shrink-0" style={{
             color: 'rgba(255,255,255,0.3)'
           }} />
-              <select value={pollDuration} onChange={function (e) {
+              <AppSelect value={pollDuration} onChange={function (e) {
             var v = Number(e.target.value);
             setPollDuration(v);
             try {
@@ -471,7 +472,7 @@ export default function LivePoll({
                 <option value={60}>1 min</option>
                 <option value={120}>2 min</option>
                 <option value={300}>5 min</option>
-              </select>
+              </AppSelect>
             </div>
             <button style={{
           width: '100%',

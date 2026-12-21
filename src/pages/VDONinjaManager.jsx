@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
+import AppSelect from '@/components/ui/AppSelect';
 
 var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001') + '/api';
 function getToken() {
@@ -152,10 +153,10 @@ function GuestCard(props) {
             </div>
             <div>
               <label style={{ fontSize: 9, color: DIM, fontFamily: FONT_FAMILY }}>Quality</label>
-              <select value={guest.quality} onChange={function(e) { onUpdate(Object.assign({}, guest, { quality: e.target.value })); }}
+              <AppSelect value={guest.quality} onChange={function(e) { onUpdate(Object.assign({}, guest, { quality: e.target.value })); }}
                 style={Object.assign({}, inp, { marginTop: 4, fontSize: 11 })}>
                 {QUALITY_PRESETS.map(function(q) { return <option key={q.id} value={q.id}>{q.label}</option>; })}
-              </select>
+              </AppSelect>
             </div>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
