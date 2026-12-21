@@ -7535,13 +7535,16 @@ io.on('connection', function(socket) {
     var username = socket.data.username || 'Guest';
     var message  = String(data.message || '').slice(0, 500);
     var userId   = socket.data.userId;
-    if (!userId || userId.startsWith('anon')) return;
+    // Say why a message was refused, so the sender's pending copy can clear.
+    var _refuse = function(reason) { io.to(socket.id).emit('chat-refused', { reason: reason }); };
+    if (!userId || userId.startsWith('anon')) return _refuse('signin');
 
-    if (!roomId || !message.trim()) return;
+    if (!message.trim()) return;
+    if (!roomId) return _refuse('not-in-room');
 
     var _cmNow = Date.now();
     var _cmKey = socket.data.userId || socket.id;
-    if (_cmNow - (chatMsgThrottle.get(_cmKey) || 0) < 500) return;
+    if (_cmNow - (chatMsgThrottle.get(_cmKey) || 0) < 500) return _refuse('too-fast');
     chatMsgThrottle.set(_cmKey, _cmNow);
 
     // Muted after several people reported them in this room.
