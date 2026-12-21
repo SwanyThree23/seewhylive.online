@@ -139,14 +139,18 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
     var tok = '';
     try { tok = localStorage.getItem('sw_token') || ''; } catch(e) {}
     if (active.hostUserId && tok) {
-      fetch('/api/follows/' + encodeURIComponent(active.hostUserId), {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + tok }
-      }).catch(function() {});
+      // Say so at once; take it back if the server refuses.
+      addToast(active.avatar + ' Following @' + (active.hostUsername || active.host) + '!', 'success');
       if (socket && active.hostUsername) {
         socket.emit('follow-creator', { username: active.hostUsername });
       }
-      addToast(active.avatar + ' Following @' + (active.hostUsername || active.host) + '!', 'success');
+      var who = active.hostUsername || active.host;
+      fetch('/api/follows/' + encodeURIComponent(active.hostUserId), {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + tok }
+      }).then(function(r) {
+        if (!r.ok) addToast('Could not follow @' + who + ' — try again', 'error');
+      }, function() { addToast('Could not follow @' + who + ' — check your connection', 'error'); });
     } else {
       addToast(active.avatar + ' Following ' + active.name + '!', 'success');
     }
