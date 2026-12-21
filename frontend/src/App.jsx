@@ -990,15 +990,31 @@ export default function App() {
 
     // My chat shows the moment I send it (pending); the server's copy
     // replaces it. No copy within 8s → "Not sent" with a retry.
+    var lastSent = null;   // the server refuses synchronously, so a refusal is about this one
     var onOutgoing = function(event, payload) {
       if (event !== 'chat-message' || !payload || !payload.message || payload.type === 'gif') return;
       var pc = pendingChat(usernameRef.current, payload);
+      lastSent = pc;
       setChat(function(prev) { return prev.concat([pc]); });
       setTimeout(function() { setChat(function(prev) { return failChat(prev, pc.localId); }); }, 8000);
     };
     socket.onAnyOutgoing(onOutgoing);
     var onRefused = function() { setChat(function(prev) { return dropNewestPending(prev, usernameRef.current); }); };
     socket.on('chat-slow-mode', onRefused);
+    // Sent too soon after the last one: send it again shortly instead of failing.
+    var onChatRefused = function(d) {
+      var reason = d && d.reason;
+      if (reason === 'too-fast' && lastSent) {
+        var m = lastSent; lastSent = null;
+        setChat(function(prev) { return removeLocal(prev, m.localId); });
+        setTimeout(function() { socket.emit('chat-message', { message: m.message, replyTo: m.replyTo }); }, 600);
+        return;
+      }
+      onRefused();
+      if (reason === 'signin') addToast('Sign in to chat', 'info');
+      else if (reason === 'not-in-room') addToast('Still joining the room — try again in a moment', 'info');
+    };
+    socket.on('chat-refused', onChatRefused);
     var onRetry = function(e) {
       var m = e && e.detail;
       if (!m || !m.localId) return;
@@ -1643,6 +1659,7 @@ export default function App() {
       socket.off('chat-message');
       socket.offAnyOutgoing(onOutgoing);
       socket.off('chat-slow-mode', onRefused);
+      socket.off('chat-refused', onChatRefused);
       window.removeEventListener('sw-chat-retry', onRetry);
       socket.off('room-paywall');
       socket.off('bot-log');
