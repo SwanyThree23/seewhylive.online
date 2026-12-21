@@ -548,3 +548,28 @@ h1, h2, h3, h4, h5, h6, p, li, td, th, dd, dt {
     touch-action: manipulation;
   }
 }
+/* ── Store app only (iOS / Android wrapper) ─────────────────────────────────
+   Every rule is scoped to html[data-app="store"], set by index.html inside the
+   app (or with ?app=store). Desktop and phone browsers are unchanged. */
+html[data-app="store"], html[data-app="store"] body { overscroll-behavior: none; }
+html[data-app="store"] .overflow-y-auto, html[data-app="store"] .overflow-auto,
+html[data-app="store"] [style*="overflow-y: auto"] { overscroll-behavior: contain; }
+html[data-app="store"] button, html[data-app="store"] nav, html[data-app="store"] [role="tab"],
+html[data-app="store"] header { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html[data-app="store"] input, html[data-app="store"] textarea,
+html[data-app="store"] [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+html[data-app="store"] { -webkit-tap-highlight-color: transparent; }
+/* 12px micro-label floor; 16px fields so iOS doesn't zoom on focus */
+html[data-app="store"] .text-\[8px\], html[data-app="store"] .text-\[9px\],
+html[data-app="store"] .text-\[10px\], html[data-app="store"] .text-\[11px\],
+html[data-app="store"] [style*="font-size: 8px"], html[data-app="store"] [style*="font-size: 9px"],
+html[data-app="store"] [style*="font-size: 10px"], html[data-app="store"] [style*="font-size: 11px"] { font-size: 12px !important; }
+html[data-app="store"] input, html[data-app="store"] textarea, html[data-app="store"] select { font-size: 16px !important; }
+html[data-app="store"] header a, html[data-app="store"] header button,
+html[data-app="store"] .sw-tabbar a { min-height: 44px; min-width: 44px; }
+html[data-app="store"] :focus-visible { outline: 2px solid #FFB800; outline-offset: 2px; }
+/* Floating tab bar: 68px bar + 8px gap + safe area left over, plus breathing room */
+html[data-app="store"] .pb-main-mobile { padding-bottom: calc(92px + max(0px, env(safe-area-inset-bottom, 0px) - 8px)); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-app="store"] * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
