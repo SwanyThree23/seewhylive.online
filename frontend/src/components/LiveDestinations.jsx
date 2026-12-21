@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { stateView, orientationLabel, addable, defaultOrientation, isRoomId } from '../liveDest.js';
+import SwSelect from './SwSelect.jsx';
 
 // "While you're live": add or stop one destination without restarting the
 // others, in 16:9 or vertical 9:16 (server: /api/live-destinations).
@@ -117,10 +118,10 @@ export default function LiveDestinations(props) {
 
       <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
         {!manual ? (
-          <select value={pick} onChange={function (e) { choose(e.target.value); }} aria-label="Saved destination" style={Object.assign({}, input, { fontFamily: COND, fontSize: 14 })}>
+          <SwSelect value={pick} onChange={function (e) { choose(e.target.value); }} aria-label="Saved destination" style={Object.assign({}, input, { fontFamily: COND, fontSize: 14 })}>
             <option value="">{choices.length ? 'Add a saved destination…' : 'No saved destinations with a key'}</option>
             {choices.map(function (d) { return <option key={d.id} value={d.id}>{d.label || d.platform} · key {d.key_hint || 'saved'}</option>; })}
-          </select>
+          </SwSelect>
         ) : (
           <>
             <input value={url} onChange={function (e) { setUrl(e.target.value); }} placeholder="Server (rtmp://…)" aria-label="Server address" style={input} />

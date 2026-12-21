@@ -8,6 +8,7 @@ import {
   STAGES, STAGE_LABEL, KINDS, KIND_LABEL, KIND_ICON, planToday, monthGrid, stageStep,
   isOverdue, dateToMs, msToDate, startOfDay, checklistText, errorText,
 } from './model.js';
+import SwSelect from '../components/SwSelect.jsx';
 
 var VIEW_KEY = 'seewhy.dash.planview';
 
@@ -237,13 +238,13 @@ function Editor(props) {
         </div>
         {field('Title', 'pi-title', <input id="pi-title" ref={first} style={ui.input} value={f.title} maxLength={140} required readOnly={ro} onChange={function (e) { set('title', e.target.value); }} />)}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          {field('Type', 'pi-kind', <select id="pi-kind" style={ui.input} value={f.kind} disabled={ro} onChange={function (e) { set('kind', e.target.value); }}>{KINDS.map(function (k) { return <option key={k} value={k}>{KIND_LABEL[k]}</option>; })}</select>)}
-          {field('Stage', 'pi-stage', <select id="pi-stage" style={ui.input} value={f.stage} disabled={ro} onChange={function (e) { set('stage', e.target.value); }}>{STAGES.map(function (s) { return <option key={s} value={s}>{STAGE_LABEL[s]}</option>; })}</select>)}
+          {field('Type', 'pi-kind', <SwSelect id="pi-kind" style={ui.input} value={f.kind} disabled={ro} onChange={function (e) { set('kind', e.target.value); }}>{KINDS.map(function (k) { return <option key={k} value={k}>{KIND_LABEL[k]}</option>; })}</SwSelect>)}
+          {field('Stage', 'pi-stage', <SwSelect id="pi-stage" style={ui.input} value={f.stage} disabled={ro} onChange={function (e) { set('stage', e.target.value); }}>{STAGES.map(function (s) { return <option key={s} value={s}>{STAGE_LABEL[s]}</option>; })}</SwSelect>)}
           {field('Due', 'pi-due', <input id="pi-due" type="date" style={ui.input} value={f.due} readOnly={ro} onChange={function (e) { set('due', e.target.value); }} />)}
-          {field('Assigned to', 'pi-who', <select id="pi-who" style={ui.input} value={f.assignee_id} disabled={ro} onChange={function (e) { set('assignee_id', e.target.value); }}>
+          {field('Assigned to', 'pi-who', <SwSelect id="pi-who" style={ui.input} value={f.assignee_id} disabled={ro} onChange={function (e) { set('assignee_id', e.target.value); }}>
             <option value="">Nobody yet</option>
             {props.members.map(function (m) { return <option key={m.user_id} value={m.user_id}>{m.display_name || m.username}</option>; })}
-          </select>)}
+          </SwSelect>)}
         </div>
         {field('Checklist', 'pi-step', (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

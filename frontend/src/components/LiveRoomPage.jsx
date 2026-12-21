@@ -52,6 +52,7 @@ import { timeLeft as musicTimeLeft } from '../musicBed.js';
 import { createLookPipeline, lookFilter, drawOverlays, isNeutral, loadLook, saveLook } from '../cameraLook.js';
 import { startSubscribeCheckout, checkoutResult, priceLabel } from '../subscribeCheckout.js';
 import { inviteLink } from '../roomInvite.js';
+import SwSelect from './SwSelect.jsx';
 
 var MAX_STAGE = 20;
 
@@ -4412,7 +4413,7 @@ export default function LiveRoomPage({
                     style={{ background: autoMuteJoin ? 'rgba(255,26,60,.18)' : CARD, border: '1px solid ' + (autoMuteJoin ? 'rgba(255,26,60,.4)' : BORDER), borderRadius: 6, padding: '4px 7px', fontSize: 9, color: autoMuteJoin ? RED : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .3, transition: 'all .15s', whiteSpace: 'nowrap' }}>
                     🔇{autoMuteJoin ? ' ON' : ' OFF'}
                   </button>
-                  <select
+                  <SwSelect
                     value={stageLimitSec}
                     onChange={function(e) {
                       var v = parseInt(e.target.value, 10) || 0;
@@ -4425,7 +4426,7 @@ export default function LiveRoomPage({
                     <option value="180">⏰ 3m</option>
                     <option value="300">⏰ 5m</option>
                     <option value="600">⏰ 10m</option>
-                  </select>
+                  </SwSelect>
                 </div>
               )}
               {/* Panel mode (list vs grid for 20-person) */}

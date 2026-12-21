@@ -616,8 +616,10 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
     setDeleteInFlight(true);
     fetch('/api/users/me', { method: 'DELETE', headers: _authHeaders() })
       .then(function(r) {
-        if (!r.ok) throw new Error('Delete failed with status ' + r.status);
-        return r.json();
+        return r.json().catch(function() { return null; }).then(function(d) {
+          if (!r.ok) throw new Error((d && d.error) || ('Delete failed with status ' + r.status));
+          return d;
+        });
       })
       .then(function(data) {
         if (!data || data.success === false) throw new Error((data && data.error) || 'Delete failed');
@@ -659,7 +661,10 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
 
         <div style={{ borderTop: '1px solid rgba(255,26,60,.15)', paddingTop: 12, marginTop: 8 }}>
           <button
-            onClick={function() { setDeleteConfirm(''); setShowDeleteModal(true); }}
+            onClick={function() {
+              if (!localStorage.getItem('sw_token')) { if (addToast) addToast('You are not signed in, so there is no account to delete.', 'info'); return; }
+              setDeleteConfirm(''); setShowDeleteModal(true);
+            }}
             style={{ width: '100%', background: 'rgba(255,26,60,.07)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 8, padding: '10px 0', color: '#C0392B', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: 'pointer' }}>
             &#x26A0; DELETE ACCOUNT
           </button>
@@ -716,16 +721,17 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
 
       {showDeleteModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.88)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-          <div style={{ background: 'var(--surf)', border: '1.5px solid rgba(255,26,60,.4)', borderRadius: 16, padding: 24, width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div role="dialog" aria-modal="true" aria-label="Delete account" style={{ background: 'var(--surf)', border: '1.5px solid rgba(255,26,60,.4)', borderRadius: 16, padding: 24, width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: '#C0392B', letterSpacing: 2 }}>&#x26A0; DELETE ACCOUNT</div>
             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--text)', lineHeight: 1.5 }}>
-              This action is <strong>permanent</strong> and cannot be undone. All your content, earnings history, followers, and settings will be permanently erased.
+              Deleting your account is <strong>permanent</strong>. It can't be undone, and you'll be signed out on this device.
             </div>
-            <ul style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', paddingLeft: 16, margin: 0, lineHeight: 2.2 }}>
-              <li>All stream history deleted</li>
-              <li>Pending payouts forfeited</li>
-              <li>Followers and profile removed</li>
-              <li>This cannot be reversed</li>
+            <ul style={{ fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 13, color: 'var(--muted)', paddingLeft: 18, margin: 0, lineHeight: 1.7 }}>
+              <li>Your sign-in is removed, so this email can't log in to this account again.</li>
+              <li>Your name, email, photo and bio are erased from your profile.</li>
+              <li>Your profile stops showing up in search.</li>
+              <li>Records we're required to keep, such as payments and tax records, stay on file without your name.</li>
+              <li>If you have a paid subscription, cancel it first in the Subscription tab so you aren't charged again.</li>
             </ul>
             <div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', marginBottom: 6, letterSpacing: 1 }}>TYPE DELETE TO CONFIRM</div>

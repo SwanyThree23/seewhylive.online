@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, money, ui } from './api.js';
+import SwSelect from '../SwSelect.jsx';
 
 var SECTIONS = [['revenue', 'Revenue'], ['promos', 'Promo codes'], ['ads', 'Ads'], ['campaigns', 'Campaigns'], ['payouts', 'Affiliate payouts'], ['limits', 'Plan limits preview']];
 // What each cap means, for the preview table.
@@ -73,9 +74,9 @@ export default function GrowthAdminTab(props) {
         <>
           <form onSubmit={createPromo} style={Object.assign({}, ui.card, ui.grid(160), { alignItems: 'end' })}>
             {field('CODE', <input required style={ui.input} value={pf.code} onChange={function (e) { setPf(Object.assign({}, pf, { code: e.target.value.toUpperCase() })); }} placeholder="LAUNCH50" />)}
-            {field('TYPE', <select style={ui.input} value={pf.kind} onChange={set(pf, setPf, 'kind')}><option value="percent">% off</option><option value="amount">Cents off</option><option value="trial_days">Trial days</option></select>)}
+            {field('TYPE', <SwSelect style={ui.input} value={pf.kind} onChange={set(pf, setPf, 'kind')}><option value="percent">% off</option><option value="amount">Cents off</option><option value="trial_days">Trial days</option></SwSelect>)}
             {field('VALUE', <input required type="number" min="1" style={ui.input} value={pf.value} onChange={set(pf, setPf, 'value')} />)}
-            {field('FOR', <select style={ui.input} value={pf.appliesTo} onChange={set(pf, setPf, 'appliesTo')}><option value="all">Plans and boosts</option><option value="plans">Plans</option><option value="boosts">Boosts</option></select>)}
+            {field('FOR', <SwSelect style={ui.input} value={pf.appliesTo} onChange={set(pf, setPf, 'appliesTo')}><option value="all">Plans and boosts</option><option value="plans">Plans</option><option value="boosts">Boosts</option></SwSelect>)}
             {field('MAX USES (0 = ∞)', <input type="number" min="0" style={ui.input} value={pf.maxRedemptions} onChange={set(pf, setPf, 'maxRedemptions')} />)}
             {field('EXPIRES', <input type="date" style={ui.input} value={pf.expiresAt} onChange={set(pf, setPf, 'expiresAt')} />)}
             <button style={ui.btn} type="submit">Create code</button>
@@ -91,7 +92,7 @@ export default function GrowthAdminTab(props) {
       {sec === 'ads' && (
         <>
           <form onSubmit={createAd} style={Object.assign({}, ui.card, ui.grid(180), { alignItems: 'end' })}>
-            {field('WHERE', <select style={ui.input} value={af.placement} onChange={set(af, setAf, 'placement')}><option value="discover">Discover</option><option value="room_banner">Room banner</option><option value="replay">Replays</option></select>)}
+            {field('WHERE', <SwSelect style={ui.input} value={af.placement} onChange={set(af, setAf, 'placement')}><option value="discover">Discover</option><option value="room_banner">Room banner</option><option value="replay">Replays</option></SwSelect>)}
             {field('ADVERTISER', <input style={ui.input} value={af.advertiser} onChange={set(af, setAf, 'advertiser')} />)}
             {field('HEADLINE', <input required style={ui.input} value={af.title} onChange={set(af, setAf, 'title')} />)}
             {field('TEXT', <input style={ui.input} value={af.body} onChange={set(af, setAf, 'body')} />)}

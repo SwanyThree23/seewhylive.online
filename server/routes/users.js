@@ -12,6 +12,10 @@ var supabaseAdmin = createClient(
   { auth: { autoRefreshToken: false, persistSession: false }, realtime: { transport: 'ws' } }
 );
 
+// Personal fields wiped on account deletion besides name/email/avatar/bio.
+var EXTRA_PII = ['profile_photo_url', 'cashapp_handle', 'paypal_handle', 'venmo_handle', 'zelle_contact',
+  'chime_link', 'stream_key_encrypted', 'ingest_url'];
+
 router.delete('/me', requireAuth, async function(req, res) {
   var userId   = req.user && req.user.id;
   var tenantId = req.tenantId;
@@ -33,20 +37,46 @@ router.delete('/me', requireAuth, async function(req, res) {
   var now = new Date().toISOString();
   var anonName = 'deleted_' + userId.slice(0, 8);
   try {
-    await db.pool.query(
-      'UPDATE users SET display_name = $1, email = NULL, avatar_url = NULL, bio = NULL, deleted_at = $2 WHERE id = $3 AND tenant_id = $4',
+    var upd = await db.pool.query(
+      'UPDATE users SET display_name = $1, email = NULL, avatar_url = NULL, bio = NULL, deleted_at = $2 WHERE id = $3 AND tenant_id = $4 AND deleted_at IS NULL',
       [anonName, now, userId, tenantId]
     );
+    if (upd && upd.rowCount === 0) {
+      return original && original.deleted_at
+        ? res.json({ success: true, alreadyDeleted: true })
+        : res.status(404).json({ success: false, error: 'Account not found' });
+    }
   } catch (e) {
-    logger.error('[delete-account] soft-delete failed userId=%s err=%s', userId, e.message);
+    logger.error('[delete-account] soft-delete failed: ' + e.message);
     return res.status(500).json({ success: false, error: 'Could not delete account' });
+  }
+
+  // Step 2b: Clear the other personal fields this database has (payout
+  // handles, photo, stream key). Columns differ between deployments, so only
+  // the ones that exist are touched; a failure here doesn't stop deletion.
+  try {
+    var have = await db.pool.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = ANY($1)",
+      [EXTRA_PII]
+    );
+    var cols = have.rows.map(function(r) { return r.column_name; }).filter(function(c) { return EXTRA_PII.indexOf(c) >= 0; });
+    if (cols.length) {
+      await db.pool.query(
+        'UPDATE users SET ' + cols.map(function(c) { return c + ' = NULL'; }).join(', ') + ' WHERE id = $1 AND tenant_id = $2',
+        [userId, tenantId]
+      );
+    }
+  } catch (e) {
+    logger.warn('[delete-account] extra fields not cleared: ' + e.message);
   }
 
   // Step 3: Revoke Supabase auth. If this fails, roll back the soft-delete so
   // the user's data is restored and they can retry.
   try {
     var delResult = await supabaseAdmin.auth.admin.deleteUser(userId);
-    if (delResult.error) throw delResult.error;
+    // Accounts made by an agency or with a password may have no Supabase
+    // sign-in at all: nothing to revoke, so the deletion stands.
+    if (delResult.error && !(delResult.error.status === 404 || /not.?found/i.test(String(delResult.error.message || '')))) throw delResult.error;
   } catch (e) {
     logger.error('[delete-account] supabase auth delete failed userId=%s err=%s', userId, e.message);
     if (original) {

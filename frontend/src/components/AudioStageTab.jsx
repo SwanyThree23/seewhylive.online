@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createStageAudio, meterLevel } from '../stageAudio.js';
+import SwSelect from './SwSelect.jsx';
 
 var BG     = 'var(--bg)';
 var SURF   = 'var(--surf)';
@@ -874,7 +875,7 @@ export default function AudioStageTab(props) {
           {micDevices.length > 1 && (
             <div style={{ marginTop: 6 }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>MICROPHONE</div>
-              <select
+              <SwSelect
                 value={selectedMicId}
                 onChange={function(e) { setSelectedMicId(e.target.value); }}
                 style={{
@@ -887,7 +888,7 @@ export default function AudioStageTab(props) {
                 {micDevices.map(function(d) {
                   return React.createElement('option', { key: d.deviceId, value: d.deviceId }, d.label || ('Mic ' + d.deviceId.slice(0, 8)));
                 })}
-              </select>
+              </SwSelect>
             </div>
           )}
 

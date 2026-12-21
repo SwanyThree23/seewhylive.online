@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sourceInfo } from '../chatSources.js';
+import SwSelect from './SwSelect.jsx';
 
 // Host: unified chat (Twitch / YouTube / relays into the room's chat) and the
 // OBS overlay links that read the room's chat, pinned message and alerts.
@@ -151,13 +152,13 @@ export default function UnifiedChatCard({ roomId }) {
       </div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }}>
         <span style={lbl}>Try your alerts in OBS:</span>
-        <select data-testid="uc-test-kind" value={testKind} onChange={function(e) { setTestKind(e.target.value); }} style={Object.assign({}, inp, { padding: '6px 8px' })}>
+        <SwSelect data-testid="uc-test-kind" value={testKind} onChange={function(e) { setTestKind(e.target.value); }} style={Object.assign({}, inp, { padding: '6px 8px' })}>
           <option value="tip">Tip / Super Chat</option>
           <option value="gift">Gift</option>
           <option value="sub">Subscription</option>
           <option value="follow">Follow</option>
           <option value="raid">Raid</option>
-        </select>
+        </SwSelect>
         <button data-testid="uc-test-alert" onClick={testAlert} style={Object.assign({}, ghost, { padding: '7px 12px', fontSize: 13 })}>SEND TEST ALERT</button>
       </div>
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StatTile } from '../design/ui.jsx';
 import { dropMoments, streamClock, viewerPoints, headline, reachableMarks } from '../retention.js';
+import SwSelect from './SwSelect.jsx';
 
 // Viewer retention for one broadcast: viewers minute by minute, the moments
 // the most people left, and how many visits lasted past 1, 5, 10… minutes.
@@ -134,10 +135,10 @@ export default function ViewerRetention() {
         {list && list.length > 0 && (
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: MONO, fontSize: 10, color: 'var(--muted)', letterSpacing: 1 }}>
             BROADCAST
-            <select data-testid="retention-pick" value={chosen} onChange={function(e) { setChosen(e.target.value); }}
+            <SwSelect data-testid="retention-pick" value={chosen} onChange={function(e) { setChosen(e.target.value); }}
               style={{ fontFamily: FONT, fontSize: 15, color: 'var(--text)', background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '4px 8px', minHeight: 32, maxWidth: 240 }}>
               {list.map(function(b) { return <option key={b.id} value={b.id}>{(b.title || 'Live') + ' · ' + when(b.startedAt)}</option>; })}
-            </select>
+            </SwSelect>
           </label>
         )}
       </div>
