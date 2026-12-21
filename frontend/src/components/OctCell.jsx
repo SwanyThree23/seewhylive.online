@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as audioPro from '../audioPro.js';
+import { openMedia, explain, partialNote } from '../media.js';
 
 // Audio Pro comes from the applied media config, else this device's saved choice.
 function _audioProOf(mediaConfig) { return mediaConfig && mediaConfig.audioPro ? mediaConfig.audioPro : audioPro.load(); }
@@ -39,6 +40,8 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
   var [connQuality,  setConnQuality]  = useState('green');
   var [eqBars,       setEqBars]       = useState([0,0,0,0,0,0,0,0]);
   var [camError,     setCamError]     = useState('');
+  var [camNote,      setCamNote]      = useState(''); // e.g. "Mic only — no camera found"
+  var [hasVideo,     setHasVideo]     = useState(true);
   var [streamReady,  setStreamReady]  = useState(false);
   var [retryCount,   setRetryCount]   = useState(0);
   var [flyReactions, setFlyReactions] = useState([]);
@@ -67,6 +70,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
     var cancelled = false;
     setLoading(true);
     setCamError('');
+    setCamNote('');
     setStreamReady(false);
 
     // Stop any existing stream when mediaConfig changes
@@ -94,11 +98,12 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         if (mediaConfig && mediaConfig.stream && mediaConfig.stream.active) {
           stream = mediaConfig.stream;
         } else {
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: videoConstraints,
-            audio: audioConstraints,
-          });
+          // Keeps whatever the person allows: mic only, camera only, or both.
+          var got = await openMedia({ video: videoConstraints, audio: audioConstraints });
+          stream = got.stream;
+          if (!cancelled) setCamNote(partialNote(got));
         }
+        if (!cancelled) setHasVideo(stream.getVideoTracks().length > 0);
 
         if (cancelled) { stream.getTracks().forEach(function(t) { t.stop(); }); return; }
         streamRef.current = stream;
@@ -143,7 +148,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
       } catch(e) {
         if (!cancelled) {
           setLoading(false);
-          setCamError(e.name === 'NotAllowedError' ? 'Permission denied' : e.message);
+          setCamError(explain(e.reason || 'other', 'camera and mic'));
           console.error('[OctCell] getUserMedia error:', e);
         }
       }
@@ -585,7 +590,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
           autoPlay
           playsInline
           muted={isOwnCell || localSilenced}
-          style={{ width: '100%', height: '100%', objectFit: (!isOwnCell && isScreenSharing) ? 'contain' : 'cover', display: (online && !isCamOff && !(guest && guest.remoteCamOff)) ? 'block' : 'none', transform: (isOwnCell && (mirrorOverride !== undefined ? mirrorOverride : (facingFront && !isScreenSharing))) ? 'scaleX(-1)' : 'none' }}
+          style={{ width: '100%', height: '100%', objectFit: (!isOwnCell && isScreenSharing) ? 'contain' : 'cover', display: (online && !isCamOff && !(isOwnCell && !hasVideo) && !(guest && guest.remoteCamOff)) ? 'block' : 'none', transform: (isOwnCell && (mirrorOverride !== undefined ? mirrorOverride : (facingFront && !isScreenSharing))) ? 'scaleX(-1)' : 'none' }}
         />
 
         {/* Cam off overlay — own cell */}
@@ -594,6 +599,20 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
             <div style={{ fontSize: 28 }}>🚫</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>CAM OFF</div>
           </div>
+        )}
+        {/* Mic only — own cell has no camera (none found, blocked or busy) */}
+        {online && isOwnCell && !hasVideo && !isCamOff && (
+          <div data-testid="mic-only" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', gap: 4, padding: 6, textAlign: 'center' }}>
+            <div aria-hidden="true" style={{ fontSize: 26 }}>🎙️</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{camNote || 'Mic only'}</div>
+            <button onClick={function(e) { e.stopPropagation(); setRetryCount(function(n) { return n + 1; }); }}
+              style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 4, padding: '3px 8px', color: 'var(--gold)', cursor: 'pointer' }}>
+              Try camera again
+            </button>
+          </div>
+        )}
+        {online && isOwnCell && hasVideo && camNote && (
+          <div data-testid="cam-only" style={{ position: 'absolute', top: 4, left: 4, right: 4, fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#fff', background: 'rgba(0,0,0,.55)', borderRadius: 4, padding: '2px 6px', textAlign: 'center', pointerEvents: 'none' }}>{camNote}</div>
         )}
         {/* Cam off overlay — remote cell whose producer was paused */}
         {online && !isOwnCell && guest && guest.remoteCamOff && (
@@ -616,7 +635,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
             </div>
             {camError && isOwnCell ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#FF6B81', textAlign: 'center', padding: '0 6px', lineHeight: 1.3 }}>{camError}</span>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81', textAlign: 'center', padding: '0 6px', lineHeight: 1.3 }}>{camError}</span>
                 <button onClick={function(e) { e.stopPropagation(); setCamError(''); setOnline(false); setStreamReady(false); setRetryCount(function(n) { return n + 1; }); }}
                   style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 4, padding: '2px 6px', color: 'var(--gold)', cursor: 'pointer' }}>
                   RETRY

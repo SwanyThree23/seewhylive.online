@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { openMedia, warmUp } from '../media.js';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import OctCell from './OctCell.jsx';
 import MediaConfigPanel from './MediaConfigPanel.jsx';
@@ -229,9 +230,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
   // grants access before OctCell's getUserMedia fires (avoids a second prompt)
   useEffect(function() {
     if (role === 'viewer') return;
-    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-      .then(function(s) { s.getTracks().forEach(function(t) { t.stop(); }); })
-      .catch(function() {});
+    warmUp({ video: true, audio: true });
   }, []);
 
   useEffect(function() {
@@ -563,10 +562,10 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
   var onPanelCameraCommand = async function(payload) {
     if (!payload || payload.userId !== userId) return;
     try {
-      var stream = await navigator.mediaDevices.getUserMedia({
+      var stream = (await openMedia({
         video: payload.deviceId ? { deviceId: { exact: payload.deviceId } } : true,
         audio: false
-      });
+      })).stream;
       var track = stream.getVideoTracks()[0];
       if (rtcManager && rtcReady) await rtcManager.replaceTrack('video', track);
       if (cameraTrackRef.current && cameraTrackRef.current !== track) {
@@ -633,10 +632,10 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
     setIsCamOff(false);
     if (config && config.camId) {
       try {
-        var stream = await navigator.mediaDevices.getUserMedia({
+        var stream = (await openMedia({
           video: { deviceId: { exact: config.camId } },
           audio: false
-        });
+        })).stream;
         var track = stream.getVideoTracks()[0];
         if (config.bgMode && config.bgMode !== 'none') {
           track = await applyVirtualBackground(track, config.bgMode, config.bgImageUrl);

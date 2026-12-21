@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { openMedia, explain, partialNote } from '../media.js';
 
 var BG   = 'var(--bg)';
 var SURF = 'var(--surf)';
@@ -88,22 +89,19 @@ export default function GoLiveWizard({ onComplete, onDismiss }) {
   function handleCheckDevice() {
     setChecking(true);
     setCheckErr('');
-    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-      .then(function(stream) {
-        streamRef.current = stream;
-        setCamOk(true);
-        setMicOk(true);
+    openMedia({ video: true, audio: true })
+      .then(function(res) {
+        streamRef.current = res.stream;
+        setCamOk(res.video);
+        setMicOk(res.audio);
         setChecking(false);
+        // Partial access still lets them go on: say what's missing.
+        var note = partialNote(res);
+        setCheckErr(note ? note + '. You can still go live and try again any time.' : '');
       })
       .catch(function(err) {
         setChecking(false);
-        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          setCheckErr('Permission denied. Please allow camera & mic in your browser settings.');
-        } else if (err.name === 'NotFoundError') {
-          setCheckErr('No camera or mic found. Check your device connections.');
-        } else {
-          setCheckErr('Could not access devices: ' + err.message);
-        }
+        setCheckErr(explain(err.reason || 'other', 'camera and mic'));
       });
   }
 
@@ -166,7 +164,7 @@ export default function GoLiveWizard({ onComplete, onDismiss }) {
                   {checkErr}
                 </div>
               )}
-              {!camOk ? (
+              {!camOk && !micOk ? (
                 <button style={primaryBtn} onClick={handleCheckDevice} disabled={checking}>
                   {checking ? 'Checking…' : 'Allow Access'}
                 </button>

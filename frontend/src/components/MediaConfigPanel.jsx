@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { openMedia, warmUp, explain, partialNote } from '../media.js';
 import SelectSheet from './SelectSheet.jsx';
 import * as audioPro from '../audioPro.js';
 
@@ -44,8 +45,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
     var loadDevices = async function() {
       try {
         // Request permission first so labels are populated
-        var tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        tempStream.getTracks().forEach(function(t) { t.stop(); });
+        await warmUp({ video: true, audio: true });
       } catch(e) {
         // permission may already be granted
       }
@@ -107,10 +107,9 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
     var audioConstraints = audioPro.audioConstraints({ noiseSup: noiseSup, echoCan: echoCan, autoGain: autoGain }, pro, micId);
 
     try {
-      var stream = await navigator.mediaDevices.getUserMedia({
-        video: videoConstraints,
-        audio: audioConstraints,
-      });
+      var got = await openMedia({ video: videoConstraints, audio: audioConstraints });
+      var stream = got.stream;
+      setPreviewError(partialNote(got));
       if (cancelled) { stream.getTracks().forEach(function(t) { t.stop(); }); setLoading(false); return; }
       previewStreamRef.current = stream;
       setPreviewStream(stream);
@@ -122,8 +121,8 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
       startMicMeter(stream);
     } catch(e) {
       setLoading(false);
-      setPreviewError(e.name + ': ' + e.message);
-      if (addToast) addToast('Camera/mic error: ' + e.message, 'error');
+      setPreviewError(explain(e.reason || 'other', 'camera and mic'));
+      if (addToast) addToast(explain(e.reason || 'other', 'camera and mic'), 'error');
     }
   }
 
@@ -215,13 +214,16 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
                     <div style={{ width: 32, height: 32, border: '3px solid color-mix(in srgb,var(--gold) 20%,transparent)', borderTopColor: 'var(--gold)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
                   </div>
                 )}
-                {previewError && (
+                {previewError && previewStream && previewStream.getVideoTracks().length > 0 && (
+                  <div style={{ position: 'absolute', top: 6, left: 6, right: 6, zIndex: 1, fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#fff', background: 'rgba(0,0,0,.55)', borderRadius: 4, padding: '3px 8px', textAlign: 'center' }}>{previewError}</div>
+                )}
+                {previewError && !(previewStream && previewStream.getVideoTracks().length > 0) && (
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                     <div style={{ fontSize: 28 }}>🚫</div>
                     <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81', textAlign: 'center', padding: '0 16px' }}>{previewError}</div>
                   </div>
                 )}
-                <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover', display: previewStream && !previewError ? 'block' : 'none' }} />
+                <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover', display: previewStream && previewStream.getVideoTracks().length ? 'block' : 'none' }} />
                 {/* Resolution badge */}
                 {previewStream && (
                   <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 4, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold)' }}>

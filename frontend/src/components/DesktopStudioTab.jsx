@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { openMedia, explain, partialNote } from '../media.js';
 import { getSocket } from '../socket.js';
 import rtcManager from '../webrtc.js';
 
@@ -149,8 +150,9 @@ function DesktopStudioTab() {
 
   // ── Camera helpers ────────────────────────────────────────────────────────
   var startCamera = useCallback(function() {
-    navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: true })
-      .then(function(stream) {
+    openMedia({ video: { width: 1280, height: 720 }, audio: true })
+      .then(function(res) {
+        var stream = res.stream;
         localStreamRef.current = stream;
         var vt = stream.getVideoTracks()[0];
         if (vt && 'contentHint' in vt) vt.contentHint = 'motion';
@@ -174,10 +176,10 @@ function DesktopStudioTab() {
         }
         setCamOn(true);
         setScreenOn(false);
-        setError('');
+        setError(partialNote(res));
       })
       .catch(function(err) {
-        setError('Camera access denied: ' + err.message);
+        setError(explain(err.reason || 'other', 'camera and mic'));
       });
   }, []);
 

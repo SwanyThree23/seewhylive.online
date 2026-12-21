@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { openMedia, explain, partialNote } from '@/utils/media';
 import { getToken as ingestGetToken, ensureMediaToken } from '@/lib/ingestApi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
@@ -347,6 +348,7 @@ function CameraPreview({ onStreamReady, onMicChange, startRef }) {
   var [camOn,      setCamOn]      = useState(false);
   var [micOn,      setMicOn]      = useState(true);
   var [error,      setError]      = useState(null);
+  var [note,       setNote]       = useState('');
   var videoIdState = useState(function() { try { return localStorage.getItem('swl_pref_cam') || null; } catch(e) { return null; } });
   var videoId = videoIdState[0]; var setVideoId = videoIdState[1];
   var audioIdState = useState(function() { try { return localStorage.getItem('swl_pref_mic') || null; } catch(e) { return null; } });
@@ -359,21 +361,24 @@ function CameraPreview({ onStreamReady, onMicChange, startRef }) {
   var start = useCallback(async function(opts) {
     if (!opts) opts = {};
     setError(null);
+    setNote('');
     if (streamRef.current) streamRef.current.getTracks().forEach(function(t) { t.stop(); });
     try {
       var resPresets = { '360p': { width: 640, height: 360 }, '480p': { width: 854, height: 480 }, '720p': { width: 1280, height: 720 }, '1080p': { width: 1920, height: 1080 } };
       var res = resPresets[opts.resolution || resolution] || resPresets['720p'];
       var videoConstraints = Object.assign({}, res, (opts.videoId || videoId) ? { deviceId: { ideal: opts.videoId || videoId } } : {});
       var audioConstraints = Object.assign({ echoCancellation: true, noiseSuppression: true }, (opts.audioId || audioId) ? { deviceId: { ideal: opts.audioId || audioId } } : {});
-      var s = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: audioConstraints });
+      var got = await openMedia({ video: videoConstraints, audio: audioConstraints });
+      var s = got.stream;
       streamRef.current = s;
       setStream(s);
-      setCamOn(true);
+      setCamOn(got.video);
+      setNote(partialNote(got));
       s.getAudioTracks().forEach(function(t) { t.enabled = micOn; });
       if (videoRef.current) videoRef.current.srcObject = s;
       if (onStreamReady) onStreamReady(s);
     } catch(e) {
-      setError('Camera/mic access denied — check browser permissions');
+      setError(explain(e.reason || 'other', 'camera and mic'));
     }
   }, [onStreamReady, videoId, audioId, resolution, micOn]);
 
@@ -407,6 +412,9 @@ function CameraPreview({ onStreamReady, onMicChange, startRef }) {
               <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', fontFamily: FONT }}>Camera off</span>
             </div>}
 
+        {note && !error && (
+          <div style={{ position: 'absolute', bottom: 8, left: 8, right: 8, fontSize: 11, color: '#fff', background: 'rgba(0,0,0,0.6)', borderRadius: 6, padding: '4px 8px', textAlign: 'center', fontFamily: FONT }}>{note}</div>
+        )}
         {error && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.7)' }}>
             <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', fontFamily: FONT, textAlign: 'center', padding: '0 16px' }}>{error}</span>
