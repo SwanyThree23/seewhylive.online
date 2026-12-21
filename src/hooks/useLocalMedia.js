@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { openMedia, explain, partialNote } from '@/utils/media';
 import { RESOLUTION_PRESETS } from './useCameraDevices';
 
 /**
@@ -50,24 +51,18 @@ export function useLocalMedia({
     streamRef.current?.getTracks().forEach(t => t.stop());
 
     try {
-      var stream = await navigator.mediaDevices.getUserMedia({
-        video: videoConstraint,
-        audio: audioConstraint,
-      });
+      // Keeps whatever the person allows: mic only, camera only, or both.
+      var got = await openMedia({ video: videoConstraint, audio: audioConstraint });
+      var stream = got.stream;
       streamRef.current = stream;
       // Restore mute state
       stream.getAudioTracks().forEach(t => { t.enabled = audioEnabled; });
       stream.getVideoTracks().forEach(t => { t.enabled = videoEnabled; });
       setLocalStream(stream);
-      setError(null);
+      setError(partialNote(got) || null);
       return stream;
     } catch (err) {
-      var msg = err.name === 'NotFoundError'
-        ? 'Camera or microphone not found'
-        : err.name === 'NotAllowedError'
-          ? 'Camera/mic access denied — check browser permissions'
-          : err.message || 'Media access failed';
-      setError(msg);
+      setError(explain(err.reason || 'other', 'camera and mic'));
       return null;
     }
   }, [audio, video, activeVideoId, activeAudioId, resolution, audioEnabled, videoEnabled]);

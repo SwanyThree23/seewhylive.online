@@ -1,4 +1,5 @@
 // frontend/src/components/panel/PanelJoinModal.jsx
+import { openMedia } from '../../media.js';
 // Pre-join camera/mic preview modal for panel participants.
 // User can toggle camera and mic before going live on the panel.
 import { useEffect, useRef, useState } from 'react';
@@ -27,22 +28,18 @@ export default function PanelJoinModal({ socket, roomId, onJoined, onCancel }) {
   // Acquire local preview stream on mount
   useEffect(function() {
     var active = true;
-    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-      .then(function(stream) {
+    // Keeps whatever the guest allows: mic only, camera only, or both.
+    openMedia({ video: true, audio: true })
+      .then(function(res) {
+        var stream = res.stream;
         if (!active) { stream.getTracks().forEach(function(t) { t.stop(); }); return; }
         streamRef.current = stream;
+        if (!res.video) setCamError(true);
         if (videoRef.current) videoRef.current.srcObject = stream;
       })
       .catch(function() {
         if (!active) return;
         setCamError(true);
-        // Try audio-only fallback
-        navigator.mediaDevices.getUserMedia({ video: false, audio: true })
-          .then(function(audioStream) {
-            if (!active) { audioStream.getTracks().forEach(function(t) { t.stop(); }); return; }
-            streamRef.current = audioStream;
-          })
-          .catch(function() {});
       });
     return function() {
       active = false;

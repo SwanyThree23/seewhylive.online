@@ -1,4 +1,5 @@
 import { RolesLegend, HandoffSheet, RoleAuditStrip } from './StageRolesUI.jsx';
+import { openMedia, warmUp, explain } from '../media.js';
 import JoinCodeButton from './JoinCodeButton.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import * as producerMode from '../producerMode.js';
@@ -1052,9 +1053,7 @@ export default function LiveRoomPage({
   // ── Camera warm-up ──
   useEffect(function() {
     if (role === 'viewer' || producerMode.isOn() || isStageDisplay) return;
-    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-      .then(function(s) { s.getTracks().forEach(function(t) { t.stop(); }); })
-      .catch(function() {});
+    warmUp({ video: true, audio: true });
   }, []);
 
   useEffect(function() {
@@ -2912,7 +2911,8 @@ export default function LiveRoomPage({
 
 
   var startRecording = function() {
-    navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function(stream) {
+    openMedia({ video: true, audio: true }).then(function(res) {
+      var stream = res.stream;
       recChunksRef.current = [];
       var opts = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? { mimeType: 'video/webm;codecs=vp9' } : {};
       var mr = new MediaRecorder(stream, opts);
@@ -2950,8 +2950,8 @@ export default function LiveRoomPage({
           mr.stop();
         }
       }, 1000);
-    }).catch(function() {
-      if (addToast) addToast('Camera access required to record', 'error');
+    }).catch(function(e) {
+      if (addToast) addToast(explain(e.reason || 'other', 'camera and mic'), 'error');
     });
   }
 
