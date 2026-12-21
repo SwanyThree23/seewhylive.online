@@ -1,0 +1,66 @@
+/* Store app only (iOS / Android wrapper). Every rule is scoped to
+   html[data-app="store"], which index.html sets inside the app (or with
+   ?app=store for QA). The website in desktop and phone browsers is untouched. */
+
+/* No rubber-band on the page itself; inner scrollers keep their bounce to themselves. */
+html[data-app="store"], html[data-app="store"] body { overscroll-behavior: none; }
+html[data-app="store"] [style*="overflow-y: auto"],
+html[data-app="store"] [style*="overflow-y: scroll"],
+html[data-app="store"] [style*="overflow: auto"] { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* Controls behave like native controls: no text selection, no long-press callout.
+   Chat, bios, articles and every form field stay selectable. */
+html[data-app="store"] button,
+html[data-app="store"] nav,
+html[data-app="store"] [role="tab"],
+html[data-app="store"] [role="tablist"],
+html[data-app="store"] .sw-app-header,
+html[data-app="store"] .sw-tabbar { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html[data-app="store"] input, html[data-app="store"] textarea,
+html[data-app="store"] [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+html[data-app="store"] { -webkit-tap-highlight-color: transparent; }
+
+/* Readable type: nothing under the 12px micro-label floor. */
+html[data-app="store"] [style*="font-size: 7px"], html[data-app="store"] [style*="font-size: 8px"],
+html[data-app="store"] [style*="font-size: 9px"], html[data-app="store"] [style*="font-size: 10px"],
+html[data-app="store"] [style*="font-size: 11px"],
+html[data-app="store"] [style*="font-size: 7.5px"], html[data-app="store"] [style*="font-size: 8.5px"],
+html[data-app="store"] [style*="font-size: 9.5px"], html[data-app="store"] [style*="font-size: 10.5px"],
+html[data-app="store"] [style*="font-size: 11.5px"] { font-size: 12px !important; }
+/* Body copy and fields at 14px+ (16px fields also stop iOS zooming on focus). */
+html[data-app="store"] body { font-size: 15px; }
+html[data-app="store"] input, html[data-app="store"] textarea, html[data-app="store"] select { font-size: 16px !important; }
+
+/* 44×44 tap targets on navigation and header controls. */
+html[data-app="store"] .sw-app-header button,
+html[data-app="store"] .sw-section-nav button,
+html[data-app="store"] [role="tab"],
+html[data-app="store"] .sw-tabbar [role="button"],
+html[data-app="store"] .sw-tabbar button { min-height: 44px; min-width: 44px; }
+
+/* Visible keyboard / switch-control focus. */
+html[data-app="store"] :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Safe areas: the header grows by the notch / status bar, the section bar sits under it. */
+html[data-app="store"] .sw-app-header {
+  box-sizing: border-box;
+  height: calc(44px + env(safe-area-inset-top, 0px)) !important;
+  padding-top: env(safe-area-inset-top, 0px) !important;
+}
+html[data-app="store"] .sw-section-nav { top: calc(44px + env(safe-area-inset-top, 0px)) !important; }
+/* Room the floating tab bar needs: 58px bar + 8px gap + any safe area left over, plus breathing room. */
+html[data-app="store"] .sw-main-tabbed {
+  padding-bottom: calc(82px + max(0px, env(safe-area-inset-bottom, 0px) - 8px)) !important;
+  scroll-padding-bottom: calc(82px + max(0px, env(safe-area-inset-bottom, 0px) - 8px));
+}
+html[data-app="store"] .sw-store-title {
+  font-family: 'Inter','DM Sans',system-ui,sans-serif; font-weight: 700; font-size: 17px;
+  color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Screen transitions: push slides in from the right, pop from the left. */
+@keyframes swStorePush { from { transform: translateX(28%); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes swStorePop  { from { transform: translateX(-22%); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-app="store"] * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

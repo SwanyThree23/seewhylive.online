@@ -1,5 +1,6 @@
 'use strict';
 import React, { useEffect, useRef, useState } from 'react';
+import { isStoreApp } from '../storeApp.js';
 
 var BASE_TEXT = 'SeeWhy LIVE  ·  Washington Classic  ·  Domino Entertainment  ·  VibeN\'Bones  ·  90% CREATOR PAYOUT  ·  POWERED BY AURA AI  ·  SUBSCRIBE FOR EXCLUSIVE ACCESS  ·  @dominoentertainment5513  ·  @aiversepodcast  ·  @memoirsofashygirl  ·';
 
@@ -53,7 +54,8 @@ export default function Ticker(props) {
     return function() { if (animRef.current) cancelAnimationFrame(animRef.current); };
   }, [tickerText, isLive]);
 
-  var bottomOffset = isMobile ? 60 : 0;
+  // Store app: sit just above the floating tab bar (8px gap + 58px bar + leftover safe area).
+  var bottomOffset = isMobile ? (isStoreApp() ? 'calc(70px + max(0px, env(safe-area-inset-bottom, 0px) - 8px))' : 60) : 0;
 
   return (
     <div style={{
