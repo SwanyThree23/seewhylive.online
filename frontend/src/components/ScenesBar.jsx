@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { LAYOUTS, sanitizeScene, sceneMatches, describe, MAX_SCENES } from '../scenes.js';
 import { BACKGROUNDS, PALETTES } from '../backgrounds.js';
+import SwSelect from './SwSelect.jsx';
 
 // Scene switcher strip (host and co-hosts) + the scene editor sheet.
 var COND = "'Barlow Condensed',sans-serif";
@@ -90,7 +91,7 @@ export function SceneEditor(props) {
         </div>
 
         <label style={label} htmlFor="scene-bg">Background</label>
-        <select id="scene-bg" data-testid="scene-bg" value={s.bg === undefined ? 'keep' : (s.bg || 'none')}
+        <SwSelect id="scene-bg" data-testid="scene-bg" value={s.bg === undefined ? 'keep' : (s.bg || 'none')}
           onChange={function (e) { var v = e.target.value; set({ bg: v === 'keep' ? undefined : (v === 'none' ? null : v) }); }} style={field}>
           <option value="keep">Keep the current background</option>
           <option value="none">No background</option>
@@ -102,7 +103,7 @@ export function SceneEditor(props) {
               </optgroup>
             );
           })}
-        </select>
+        </SwSelect>
 
         <div style={row}><span style={{ fontWeight: 700, fontSize: 14 }}>Lower third</span>{toggle(!!s.lowerThird, function () { set({ lowerThird: s.lowerThird ? null : { text: '', subtitle: '' } }); }, 'Lower third')}</div>
         {s.lowerThird && (

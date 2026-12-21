@@ -13,6 +13,7 @@ import {
   parsePath, pathFor, navFor, can, assignableRoles, canRemove, invitableRoles, inviteTokenFrom,
   errorText, liveLabel, ROLE_LABEL, ROLE_BLURB, LAST_KEY,
 } from './model.js';
+import SwSelect from '../components/SwSelect.jsx';
 
 var JOIN_KEY = 'seewhy.dash.join';
 
@@ -220,11 +221,11 @@ function Workspace(props) {
   var rail = (
     <nav aria-label="Workspace" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <label style={ui.label} htmlFor="ws-switch">Workspace</label>
-      <select id="ws-switch" style={Object.assign({}, ui.input, { marginBottom: 12 })} value={slug}
+      <SwSelect id="ws-switch" style={Object.assign({}, ui.input, { marginBottom: 12 })} value={slug}
         onChange={function (e) { if (e.target.value === '__new') go('/dashboard/new'); else go(pathFor(e.target.value, section)); setMenuOpen(false); }}>
         {list.map(function (w) { return <option key={w.id} value={w.slug}>{w.name}{w.is_personal && w.role === 'owner' ? ' (yours)' : ''}</option>; })}
         <option value="__new">+ Create workspace</option>
-      </select>
+      </SwSelect>
       {nav.map(function (s) {
         var on = s.id === section;
         return (
@@ -378,10 +379,10 @@ function Team(props) {
                     {members.some(function (x) { return x.email; }) && <td style={{ padding: 6, color: 'var(--muted)' }}>{m.email || ''}</td>}
                     <td style={{ padding: 6 }}>
                       {roles.length ? (
-                        <select aria-label={'Role for ' + (m.display_name || m.username)} style={Object.assign({}, ui.input, { minHeight: 36, padding: '6px 8px', width: 'auto' })} value={m.role} onChange={function (e) { setRole(m, e.target.value); }}>
+                        <SwSelect aria-label={'Role for ' + (m.display_name || m.username)} style={Object.assign({}, ui.input, { minHeight: 36, padding: '6px 8px', width: 'auto' })} value={m.role} onChange={function (e) { setRole(m, e.target.value); }}>
                           {roles.indexOf(m.role) === -1 && <option value={m.role}>{ROLE_LABEL[m.role]}</option>}
                           {roles.map(function (r) { return <option key={r} value={r}>{ROLE_LABEL[r]}</option>; })}
-                        </select>
+                        </SwSelect>
                       ) : <span title={ROLE_BLURB[m.role]}>{ROLE_LABEL[m.role]}</span>}
                     </td>
                     <td style={{ padding: 6, color: 'var(--muted)' }}>{fmtDate(m.joined_at)}</td>
@@ -438,9 +439,9 @@ function InviteForm(props) {
       <h2 style={ui.h2}>Invite someone</h2>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <input type="email" required placeholder="name@example.com" aria-label="Email" style={Object.assign({}, ui.input, { flex: 2, minWidth: 200 })} value={email} onChange={function (e) { setEmail(e.target.value); }} />
-        <select aria-label="Role" style={Object.assign({}, ui.input, { flex: 1, minWidth: 130 })} value={role} onChange={function (e) { setRole(e.target.value); }}>
+        <SwSelect aria-label="Role" style={Object.assign({}, ui.input, { flex: 1, minWidth: 130 })} value={role} onChange={function (e) { setRole(e.target.value); }}>
           {roles.map(function (r) { return <option key={r} value={r}>{ROLE_LABEL[r]}</option>; })}
-        </select>
+        </SwSelect>
         <button type="submit" style={ui.btn} disabled={busy}>{busy ? 'Inviting…' : 'Create invite'}</button>
       </div>
       <p style={Object.assign({}, ui.note, { marginTop: 6 })}>{ROLE_BLURB[role]}</p>
@@ -505,10 +506,10 @@ function Settings(props) {
           <p style={ui.note}>Hand the workspace to an admin. You’ll stay on as an admin.</p>
           {!admins.length ? <p style={ui.note}>Make someone an admin first.</p> : (
             <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-              <select aria-label="New owner" style={Object.assign({}, ui.input, { flex: 1, minWidth: 180 })} value={transferTo} onChange={function (e) { setTransferTo(e.target.value); }}>
+              <SwSelect aria-label="New owner" style={Object.assign({}, ui.input, { flex: 1, minWidth: 180 })} value={transferTo} onChange={function (e) { setTransferTo(e.target.value); }}>
                 <option value="">Choose an admin…</option>
                 {admins.map(function (a) { return <option key={a.user_id} value={a.user_id}>{a.display_name || a.username}</option>; })}
-              </select>
+              </SwSelect>
               <button style={ui.ghost} disabled={!transferTo} onClick={transfer}>Transfer</button>
             </div>
           )}

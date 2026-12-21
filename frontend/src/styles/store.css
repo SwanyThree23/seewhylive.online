@@ -64,3 +64,4 @@ html[data-app="store"] .sw-store-title {
 @media (prefers-reduced-motion: reduce) {
   html[data-app="store"] * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+@keyframes swSheetIn { from { transform: translateY(100%); } to { transform: none; } }

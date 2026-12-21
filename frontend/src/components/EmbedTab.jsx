@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import UnifiedChatCard from './UnifiedChatCard.jsx';
+import SwSelect from './SwSelect.jsx';
 
 var PPV_PRICE_USD = 4.99;
 var CREATOR_SPLIT = 0.90;
@@ -54,12 +55,12 @@ function WatchLinkCard({ roomId }) {
       <div style={Object.assign({}, _lbl, { marginBottom: 12 })}>Lets people outside the app watch, even when the room is private, paid or subscribers-only. Anyone with the link can watch until it expires.</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 10 }}>
         <label style={_lbl}>Expires after{' '}
-          <select data-testid="watch-link-hours" value={hours} onChange={function(e) { setHours(e.target.value); }} style={_inp}>
+          <SwSelect data-testid="watch-link-hours" value={hours} onChange={function(e) { setHours(e.target.value); }} style={_inp}>
             <option value="3">3 hours</option>
             <option value="24">1 day</option>
             <option value="168">7 days</option>
             <option value="720">30 days</option>
-          </select>
+          </SwSelect>
         </label>
         <input data-testid="watch-link-site" placeholder="Only on this site (optional): https://yoursite.com" value={site} onChange={function(e) { setSite(e.target.value); }} style={Object.assign({}, _inp, { flex: '1 1 260px' })} />
         <label style={Object.assign({}, _lbl, { display: 'flex', alignItems: 'center', gap: 6 })}>
@@ -127,10 +128,10 @@ export function TipJarCard() {
         <div>
           {!info.open && <div data-testid="tipjar-closed" style={Object.assign({}, _lbl, { color: 'var(--gold-hi)', marginBottom: 10 })}>Connect Stripe payouts first. Until then the tip jar shows, but tips aren't open.</div>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 10 }}>
-            <select data-testid="tipjar-theme" aria-label="Tip jar theme" value={theme} onChange={function(e) { setTheme(e.target.value); }} style={_inp}>
+            <SwSelect data-testid="tipjar-theme" aria-label="Tip jar theme" value={theme} onChange={function(e) { setTheme(e.target.value); }} style={_inp}>
               <option value="dark">Dark</option>
               <option value="light">Light</option>
-            </select>
+            </SwSelect>
             <label style={Object.assign({}, _lbl, { display: 'flex', alignItems: 'center', gap: 6 })}>
               <input type="checkbox" data-testid="tipjar-compact" checked={compact} onChange={function(e) { setCompact(e.target.checked); }} /> Compact
             </label>

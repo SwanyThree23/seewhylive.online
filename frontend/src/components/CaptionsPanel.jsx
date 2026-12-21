@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LANGS, langLabel, isRtl, cues, clockTime, toTxt, toVtt, fileName, TR_LANGS, trLabel, linesIn } from '../captions.js';
+import SwSelect from './SwSelect.jsx';
 
 // Captions sheet. props: canCaption (host), ccEnabled, onToggleCc, lang,
 // onLang, lines, base (ms the stream went live), showOnVideo,
@@ -66,10 +67,10 @@ export default function CaptionsPanel(props) {
             </div>
             <label style={Object.assign({}, row, { cursor: 'pointer' })}>
               <span style={{ fontWeight: 700, fontSize: 15 }}>I'm speaking</span>
-              <select value={props.lang} onChange={function (e) { props.onLang(e.target.value); }} aria-label="Spoken language" data-testid="cc-lang"
+              <SwSelect value={props.lang} onChange={function (e) { props.onLang(e.target.value); }} aria-label="Spoken language" data-testid="cc-lang"
                 style={{ maxWidth: 210, minHeight: 36, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb),.2)', background: 'var(--bg)', color: 'var(--text)', fontFamily: COND, fontSize: 14, padding: '0 8px' }}>
                 {LANGS.map(function (l) { return <option key={l[0]} value={l[0]}>{l[1]}</option>; })}
-              </select>
+              </SwSelect>
             </label>
           </>
         )}
@@ -83,11 +84,11 @@ export default function CaptionsPanel(props) {
               <span style={{ display: 'block', fontWeight: 700, fontSize: 15 }}>Translate captions to</span>
               {props.trLang && props.trAvailable === false && <span style={{ display: 'block', fontSize: 12, color: '#B86E0A' }}>Translation isn't set up on this server yet.</span>}
             </span>
-            <select value={props.trLang || ''} onChange={function (e) { props.onTrLang(e.target.value); }} aria-label="Translate captions to" data-testid="cc-tr"
+            <SwSelect value={props.trLang || ''} onChange={function (e) { props.onTrLang(e.target.value); }} aria-label="Translate captions to" data-testid="cc-tr"
               style={{ maxWidth: 190, minHeight: 36, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb),.2)', background: 'var(--bg)', color: 'var(--text)', fontFamily: COND, fontSize: 14, padding: '0 8px' }}>
               <option value="">Off (as spoken)</option>
               {TR_LANGS.map(function (l) { return <option key={l[0]} value={l[0]}>{l[1]}</option>; })}
-            </select>
+            </SwSelect>
           </label>
         )}
 

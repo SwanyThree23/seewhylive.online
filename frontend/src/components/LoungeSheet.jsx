@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import BottomSheet from './BottomSheet.jsx';
+import SwSelect from './SwSelect.jsx';
 
 // Lounge tables: small breakout groups inside a room (server: lib/loungeTables.js).
 // The crew sets tables up; anyone signed in sits at one and chats with it.
@@ -195,9 +196,9 @@ export default function LoungeSheet(props) {
           <div style={{ borderTop: LINE, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <form onSubmit={add} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <input data-testid="lounge-add-name" aria-label="Table name" value={newName} maxLength={32} onChange={function(e) { setNewName(e.target.value); }} placeholder={'Table ' + (tables.length + 1)} style={Object.assign({}, inp, { flex: '1 1 140px', minWidth: 0 })} />
-              <select data-testid="lounge-add-seats" aria-label="Seats" value={newSeats} onChange={function(e) { setNewSeats(e.target.value); }} style={inp}>
+              <SwSelect data-testid="lounge-add-seats" aria-label="Seats" value={newSeats} onChange={function(e) { setNewSeats(e.target.value); }} style={inp}>
                 {[2, 3, 4, 5, 6, 8, 10, 12].map(function(n) { return <option key={n} value={String(n)}>{n} seats</option>; })}
-              </select>
+              </SwSelect>
               <button data-testid="lounge-add" type="submit" disabled={busy || tables.length >= 12} style={solid}>+ ADD TABLE</button>
             </form>
             <form onSubmit={announce} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

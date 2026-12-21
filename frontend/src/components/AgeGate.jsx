@@ -1,5 +1,6 @@
 'use strict';
 import React, { useState } from 'react';
+import SwSelect from './SwSelect.jsx';
 
 var BG    = 'var(--bg)';
 var SURF  = 'var(--surf)';
@@ -134,18 +135,18 @@ export default function AgeGate({ role, onConfirm, minAge: minAgeProp, reason, m
             <div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 6 }}>DATE OF BIRTH</div>
               <div style={{ display: 'flex', gap: 6 }}>
-                <select data-testid="dob-month" value={dobMonth} onChange={function(e) { setDobMonth(e.target.value); setError(''); }} style={Object.assign({}, sel, { flex: 1.6 })}>
+                <SwSelect aria-label="Birth month" data-testid="dob-month" value={dobMonth} onChange={function(e) { setDobMonth(e.target.value); setError(''); }} style={Object.assign({}, sel, { flex: 1.6 })}>
                   <option value="">Month</option>
                   {MONTHS.map(function(mn, i) { return <option key={mn} value={i + 1}>{mn}</option>; })}
-                </select>
-                <select data-testid="dob-day" value={dobDay} onChange={function(e) { setDobDay(e.target.value); setError(''); }} style={sel}>
+                </SwSelect>
+                <SwSelect aria-label="Birth day" data-testid="dob-day" value={dobDay} onChange={function(e) { setDobDay(e.target.value); setError(''); }} style={sel}>
                   <option value="">Day</option>
                   {days.map(function(n) { return <option key={n} value={n}>{n}</option>; })}
-                </select>
-                <select data-testid="dob-year" value={dobYear} onChange={function(e) { setDobYear(e.target.value); setError(''); }} style={sel}>
+                </SwSelect>
+                <SwSelect aria-label="Birth year" data-testid="dob-year" value={dobYear} onChange={function(e) { setDobYear(e.target.value); setError(''); }} style={sel}>
                   <option value="">Year</option>
                   {years.map(function(n) { return <option key={n} value={n}>{n}</option>; })}
-                </select>
+                </SwSelect>
               </div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, marginTop: 6, lineHeight: 1.5 }}>
                 {signedIn ? 'Saved to your account once. It can only be changed with an ID check.' : 'Checked every time you join.'}
