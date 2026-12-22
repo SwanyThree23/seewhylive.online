@@ -3,7 +3,7 @@ import { SOUNDS, playSound, playCustomSound } from '../utils/soundFx.js';
 
 var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
-var AMBER  = '#12897C';
+var AMBER  = '#D97706';
 var RED    = '#FF1A3C';
 var TEXT   = 'var(--text)';
 var MUTED  = 'var(--muted)';

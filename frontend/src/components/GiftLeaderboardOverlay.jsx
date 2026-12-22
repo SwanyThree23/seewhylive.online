@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
-var AMBER  = '#12897C';
+var AMBER  = '#D97706';
 var TEXT   = 'var(--text)';
 var MUTED  = 'var(--muted)';
 var CARD   = 'var(--card)';

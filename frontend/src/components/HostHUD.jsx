@@ -6,7 +6,7 @@ var CREATOR_SPLIT = 0.90;
 
 var CARD   = 'var(--card)';
 var GOLD   = 'var(--gold)';
-var AMBER  = '#12897C';
+var AMBER  = '#D97706';
 var RED    = '#FF1A3C';
 var MUTED  = 'var(--muted)';
 var BORDER = 'rgba(var(--gold-rgb),.12)';
@@ -283,7 +283,7 @@ export default function HostHUD(props) {
                 </svg>
               )}
             </div>
-            <div style={{ flex: 1, background: CARD, borderRadius: 7, padding: '6px 8px', border: '1px solid rgba(18,137,124,.12)' }}>
+            <div style={{ flex: 1, background: CARD, borderRadius: 7, padding: '6px 8px', border: '1px solid rgba(217,119,6,.12)' }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>DURATION</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: AMBER, marginTop: 2 }}>{fmtTime(elapsed)}</div>
             </div>

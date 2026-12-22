@@ -15,7 +15,7 @@ var DIM   = 'var(--card2)';
 var BORD  = 'rgba(var(--ink-rgb),.06)';
 var BLUE  = 'var(--gold)';
 var PURP  = 'var(--gold)';
-var AMBER = '#12897C';
+var AMBER = '#D97706';
 
 // ─── Animations ────────────────────────────────────────────────────────────
 var ANIM = [
@@ -1004,7 +1004,7 @@ export default function MusicStudioTab(props) {
                   : '🤖 AI BEAT'}
               </button>
               <button onClick={randomizeBeat}
-                style={{ flex: 1, background: 'rgba(18,137,124,.1)', border: '1px solid rgba(18,137,124,.3)', borderRadius: 8, padding: '9px', color: AMBER, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+                style={{ flex: 1, background: 'rgba(217,119,6,.1)', border: '1px solid rgba(217,119,6,.3)', borderRadius: 8, padding: '9px', color: AMBER, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
                 🎲 RANDOM
               </button>
               <button onClick={clearBeat}
@@ -1420,7 +1420,7 @@ export default function MusicStudioTab(props) {
                   var active = vocalFX.indexOf(fx) >= 0;
                   return (
                     <button key={fx} onClick={function() { toggleTag(vocalFX, setVocalFX, fx); }}
-                      style={{ padding: '5px 12px', background: active ? 'rgba(18,137,124,.18)' : CARD2, border: '1px solid ' + (active ? 'rgba(18,137,124,.5)' : DIM), borderRadius: 999, color: active ? BLUE : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 10, cursor: 'pointer', transition: 'all .15s' }}>
+                      style={{ padding: '5px 12px', background: active ? 'rgba(217,119,6,.18)' : CARD2, border: '1px solid ' + (active ? 'rgba(217,119,6,.5)' : DIM), borderRadius: 999, color: active ? BLUE : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 10, cursor: 'pointer', transition: 'all .15s' }}>
                       {fx}
                     </button>
                   );
