@@ -23,6 +23,7 @@ import Ticker from './components/Ticker.jsx';
 import BrandChyron from './components/BrandChyron.jsx';
 import MobileNavBar from './components/MobileNavBar.jsx';
 import { NAV_GROUPS, groupOf, visibleTabs } from './design/navGroups.js';
+import Icon from './components/Icon.jsx';
 import { isStoreApp } from './storeApp.js';
 import * as storeNav from './storeNav.js';
 var PlansTab = React.lazy(function() { return import('./components/growth/PlansTab.jsx'); });
@@ -2219,7 +2220,7 @@ export default function App() {
                     onClick={function() { if (!on) setActiveTab(visibleTabs(g, role)[0].id); }}
                     style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 999, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 14, fontWeight: on ? 700 : 500,
                       background: on ? 'var(--gold)' : 'var(--card)', color: on ? 'var(--on-gold)' : 'var(--text)', border: '1px solid ' + (on ? 'var(--gold)' : 'rgba(var(--ink-rgb),.1)'), boxShadow: on ? 'var(--shadow)' : 'none' }}>
-                    <span aria-hidden="true">{g.icon}</span>{g.label}
+                    <Icon name={g.glyph} size={16} />{g.label}
                   </button>
                 );
               })}

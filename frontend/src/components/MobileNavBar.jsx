@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { injectMotion } from '../design/theme.js';
 import { NAV_GROUPS, visibleTabs } from '../design/navGroups.js';
+import Icon from './Icon.jsx';
 import { isStoreApp } from '../storeApp.js';
 
 var BG     = 'rgba(var(--bg-rgb),.97)';
@@ -18,11 +19,11 @@ var ANIM = '@keyframes navPulse{0%,100%{transform:scale(1)}50%{transform:scale(1
 
 // Primary nav: 5 items — hidden when room is active (room has its own bottom bar)
 var PRIMARY = [
-  { id: 'room',      icon: '🎙', label: 'LIVE'      },
-  { id: 'discover',  icon: '🔭', label: 'DISCOVER'  },
-  { id: 'money',     icon: '💰', label: 'EARN'      },
-  { id: 'profile',   icon: '👤', label: 'PROFILE'   },
-  { id: '__more__',  icon: '⊞',  label: 'MORE'      },
+  { id: 'room',      icon: '🎙', glyph: 'mic',     label: 'LIVE'      },
+  { id: 'discover',  icon: '🔭', glyph: 'compass', label: 'DISCOVER'  },
+  { id: 'money',     icon: '💰', glyph: 'wallet',  label: 'EARN'      },
+  { id: 'profile',   icon: '👤', glyph: 'user',    label: 'PROFILE'   },
+  { id: '__more__',  icon: '⊞',  glyph: 'grid',    label: 'MORE'      },
 ];
 
 // All tool tabs that go in the "More" drawer
@@ -112,7 +113,7 @@ export default function MobileNavBar(props) {
             return (
               <div key={g.id} style={{ marginBottom: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '0 2px 8px' }}>
-                  <span style={{ fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontWeight: 700, fontSize: 15, color: TEXT }}>{g.icon} {g.label}</span>
+                  <span style={{ fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontWeight: 700, fontSize: 15, color: TEXT, display: 'inline-flex', alignItems: 'center', gap: 8 }}><Icon name={g.glyph} size={18} />{g.label}</span>
                   <span style={{ fontSize: 12, color: MUTED }}>{g.blurb}</span>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(76px,1fr))', gap: 8 }}>
@@ -194,7 +195,7 @@ export default function MobileNavBar(props) {
                     animation: !isLive ? 'goLivePulse 2.5s ease infinite' : 'none',
                     transition: 'transform .15s',
                   }}>
-                    {isLive ? '📡' : '🎙'}
+                    <Icon name={isLive ? 'radio' : 'mic'} size={24} style={{ color: '#FFFFFF' }} />
                   </div>
                 </div>
                 <span style={{ fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 10, letterSpacing: .3, color: isLive ? RED : 'var(--gold-ink)', display: 'flex', alignItems: 'center', gap: 2, fontWeight: 700 }}>
@@ -213,8 +214,8 @@ export default function MobileNavBar(props) {
               {(isActive || (isMoreBtn && isMoreActive)) && (
                 <div style={{ position: 'absolute', top: 0, left: '30%', right: '30%', height: 2, background: GOLD, borderRadius: 999 }} />
               )}
-              <span style={{ fontSize: 18, filter: (isActive || (isMoreBtn && isMoreActive)) ? ('drop-shadow(0 0 5px ' + GOLD + ')') : 'none', transition: 'filter .2s' }}>
-                {item.icon}
+              <span style={{ display: 'flex', color: (isActive || (isMoreBtn && isMoreActive)) ? GOLD : MUTED, transition: 'color .2s' }}>
+                <Icon name={item.glyph} size={22} strokeWidth={(isActive || (isMoreBtn && isMoreActive)) ? 2.25 : 1.75} />
               </span>
               <span style={{ fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 10, fontWeight: 600, letterSpacing: .3, color: (isActive || (isMoreBtn && isMoreActive)) ? GOLD : MUTED }}>
                 {item.label}

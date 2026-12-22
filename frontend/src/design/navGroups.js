@@ -1,7 +1,7 @@
 /* One map of every tool, grouped the way a creator thinks about their work.
    Used by the top section bar (desktop) and the More drawer (phones). */
 export var NAV_GROUPS = [
-  { id: 'create', icon: '🎙', label: 'Create', blurb: 'Set up and run your show', tabs: [
+  { id: 'create', icon: '🎙', glyph: 'mic', label: 'Create', blurb: 'Set up and run your show', tabs: [
     { id: 'room', icon: '🎙', label: 'Live room' },
     { id: 'stage', icon: '🎤', label: 'Stage' },
     { id: 'panel', icon: '🪟', label: 'Panel studio' },
@@ -17,7 +17,7 @@ export var NAV_GROUPS = [
     { id: 'embed', icon: '🧩', label: 'Embed' },
     { id: 'forge', icon: '⚙️', label: 'Forge' },
   ] },
-  { id: 'grow', icon: '🚀', label: 'Grow', blurb: 'Reach more people', tabs: [
+  { id: 'grow', icon: '🚀', glyph: 'rocket', label: 'Grow', blurb: 'Reach more people', tabs: [
     { id: 'discover', icon: '🔭', label: 'Discover' },
     { id: 'creators', icon: '🔍', label: 'Creators' },
     { id: 'schedule', icon: '📅', label: 'Schedule' },
@@ -38,7 +38,7 @@ export var NAV_GROUPS = [
     { id: 'showcase', icon: '🏆', label: 'Showcase' },
     { id: 'portal', icon: '🌐', label: 'Portal' },
   ] },
-  { id: 'earn', icon: '💰', label: 'Earn', blurb: 'You keep 90% of every sale', tabs: [
+  { id: 'earn', icon: '💰', glyph: 'wallet', label: 'Earn', blurb: 'You keep 90% of every sale', tabs: [
     { id: 'money', icon: '💰', label: 'Earnings' },
     { id: 'affiliates', icon: '🤝', label: 'Affiliates' },
     { id: 'merch', icon: '👕', label: 'Merch' },
@@ -49,7 +49,7 @@ export var NAV_GROUPS = [
     { id: 'rankings', icon: '🥇', label: 'Rankings' },
     { id: 'tips', icon: '💡', label: 'Creator tips' },
   ] },
-  { id: 'play', icon: '🎲', label: 'Play', blurb: 'Games, battles and helpers', tabs: [
+  { id: 'play', icon: '🎲', glyph: 'gamepad', label: 'Play', blurb: 'Games, battles and helpers', tabs: [
     { id: 'classic', icon: '🎲', label: 'Domino Classic' },
     { id: 'trivia', icon: '🎯', label: 'Trivia' },
     { id: 'battles', icon: '⚡', label: 'Battles' },
@@ -61,7 +61,7 @@ export var NAV_GROUPS = [
     { id: 'livesync', icon: '🔄', label: 'Live sync' },
     { id: 'dms', icon: '💬', label: 'Messages' },
   ] },
-  { id: 'account', icon: '👤', label: 'Account', blurb: 'Profile, safety and settings', tabs: [
+  { id: 'account', icon: '👤', glyph: 'user', label: 'Account', blurb: 'Profile, safety and settings', tabs: [
     { id: 'profile', icon: '👤', label: 'Profile' },
     { id: 'team-dash', icon: '👥', label: 'Team dashboard' },
     { id: 'settings', icon: '⚙', label: 'Settings' },
