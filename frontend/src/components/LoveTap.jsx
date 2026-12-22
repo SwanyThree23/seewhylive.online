@@ -95,7 +95,7 @@ export default function LoveTap(props) {
     : loveTotal;
 
   return (
-    <div style={{ position: 'fixed', bottom: 'calc(140px + var(--sw-mini-lift, 0px))', right: 16, zIndex: 800, transition: 'bottom .2s ease', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, pointerEvents: 'none' }}>
+    <div data-fab="love" style={{ position: 'fixed', bottom: 'calc(140px + var(--sw-mini-lift, 0px))', right: 16, zIndex: 800, transition: 'bottom .2s ease', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, pointerEvents: 'none' }}>
       <style dangerouslySetInnerHTML={{ __html: HEART_STYLE }} />
 
       {/* Flying hearts */}
