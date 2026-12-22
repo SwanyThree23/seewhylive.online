@@ -983,7 +983,7 @@ export default function BroadcastStudio() {
           body: JSON.stringify({ user_id: user.id, display_name: user.full_name || user.email || '', role: 'host' }),
         }).catch(function() {});
       }
-      window.location.href = window.location.pathname + '?id=' + p.id;
+      navigate(window.location.pathname + '?id=' + p.id);
     },
     onError: function() { toast.error('Action failed.'); },
   });

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocalMedia } from '../hooks/useLocalMedia';
 import { useAutoSpeakGate } from '../hooks/useAutoSpeakGate';
@@ -171,6 +172,7 @@ function getToken() {
   return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
 }
 export default function HybridStreamRoom() {
+  var navigate = useNavigate();
   var urlParams = new URLSearchParams(window.location.search);
   var roomId = urlParams.get('id');
   var queryClient = useQueryClient();
@@ -290,7 +292,7 @@ export default function HybridStreamRoom() {
       }
     },
     onSuccess: function() {
-      window.location.href = '/Home';
+      navigate('/Home');
     },
     onError: function() { return toast.error('Action failed.'); },
   });
@@ -316,7 +318,7 @@ export default function HybridStreamRoom() {
       <div className="min-h-screen flex items-center justify-center" style={{ background: '#080B18' }}>
         <div className="text-center">
           <h2 className="text-2xl font-black mb-2" style={{ color: '#D4AF37', fontFamily: 'Barlow Condensed, sans-serif' }}>Room not found</h2>
-          <button onClick={function() { return window.location.href = '/Home'; }}
+          <button onClick={function() { navigate('/Home'); }}
             className="px-5 py-2.5 rounded-xl font-black uppercase text-sm"
             style={{ background: '#800020', color: '#D4AF37', border: '1px solid rgba(212,175,55,0.3)', fontFamily: 'Barlow Condensed, sans-serif' }}>
             Go Home

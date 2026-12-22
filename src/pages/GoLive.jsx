@@ -945,7 +945,7 @@ function GoLiveInner() {
   function onCountdownDone() {
     var dest = (format && format.dest) || 'BroadcastStudio';
     redirectingRef.current = true;
-    window.location.href = createPageUrl(dest) + '?id=' + partyId;
+    navigate(createPageUrl(dest) + '?id=' + partyId);
   }
 
   // Room entry gate — age verification, ToS, display name, device permissions

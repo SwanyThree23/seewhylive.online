@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
@@ -59,6 +60,7 @@ function timeAgo(dateStr) {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 export default function NotificationHub() {
+  var navigate = useNavigate();
   var [open, setOpen] = useState(false);
   var [category, setCategory] = useState(function () {
     try {
@@ -206,7 +208,9 @@ export default function NotificationHub() {
       markReadMutation.mutate(notif.id);
     }
     if (notif.link && isSafeUrl(notif.link)) {
-      window.location.href = notif.link;
+      // In-app links use the router so Back returns here; anything else
+      // (another site) still opens with a full page load.
+      if (/^\/(?!\/)/.test(notif.link)) { setOpen(false); navigate(notif.link); } else { window.location.href = notif.link; }
     }
   };
   return <>

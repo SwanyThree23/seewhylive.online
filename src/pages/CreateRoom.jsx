@@ -127,7 +127,7 @@ function CreateRoomInner() {
           body: JSON.stringify({ message: 'Room created: ' + (room && room.id ? room.id : '') }),
         }).catch(function() {});
       }
-      window.location.href = `/LiveRoom?id=${room.id}`;
+      navigate(`/LiveRoom?id=${room.id}`);
     },
     onError: function() { return toast.error('Failed to create room. Please try again.'); },
   });

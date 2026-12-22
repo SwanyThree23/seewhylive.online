@@ -6,7 +6,7 @@ import { useCameraDevices } from '../hooks/useCameraDevices';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Users, Plus, Youtube, Video, LogOut, Maximize2, Minimize2, X as XIcon, Mic, MicOff, Settings } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { toast } from 'sonner';
 import VideoSourcePicker, { getYouTubeId, detectVideoType } from '../components/video/VideoSourcePicker';
@@ -406,6 +406,7 @@ function AISummaryButton({ members, elapsed, partyId }) {
 }
 
 export default function WatchPartyPage() {
+  var navigate = useNavigate();
   var [searchParams, setSearchParams] = useSearchParams();
   var partyId = searchParams.get('id');
   var qc = useQueryClient();
@@ -727,7 +728,7 @@ export default function WatchPartyPage() {
           body: JSON.stringify({ user_id: user.id, display_name: user.full_name || user.email || '', role: 'host' }),
         }).catch(function() {});
       }
-      window.location.href = window.location.pathname + '?id=' + p.id;
+      navigate(window.location.pathname + '?id=' + p.id);
     },
     onError: function(e) {
       if ((e && e.message) === 'auth_required') {

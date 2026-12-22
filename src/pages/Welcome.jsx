@@ -86,7 +86,7 @@ export default function WelcomePage() {
           </Link>
           <motion.button
             whileHover={{ scale: 1.05 }}
-            onClick={function() { (function() { window.location.href = '/Login'; })(); }}
+            onClick={function() { navigate('/Login'); }}
             className="px-4 py-2 rounded-lg font-bold text-sm"
             style={{ background: G, color: '#000' }}
           >
@@ -140,7 +140,7 @@ export default function WelcomePage() {
             className="flex flex-col md:flex-row gap-4 mb-8"
           >
             <button
-              onClick={function() { (function() { window.location.href = '/Login'; })(); }}
+              onClick={function() { navigate('/Login'); }}
               className="px-8 py-3 rounded-full font-black text-base md:text-lg flex items-center gap-2"
               style={{ background: G, color: '#000', border: 'none', cursor: 'pointer', fontFamily: 'Barlow Condensed, sans-serif' }}
             >
