@@ -97,7 +97,7 @@ export default function AdminDashboard({ addToast }) {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 3, lineHeight: 1 }}>ADMIN DASHBOARD</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1.5, lineHeight: 1 }}>ADMIN DASHBOARD</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, marginTop: 2, letterSpacing: 1 }}>Financial Health · Creator Balances · Transactions</div>
         </div>
         <button
@@ -110,7 +110,7 @@ export default function AdminDashboard({ addToast }) {
       {!error && <ServerSetupCard />}
 
       {loading && !data && (
-        <div style={{ textAlign: 'center', padding: '60px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)', letterSpacing: 2 }}>LOADING...</div>
+        <div style={{ textAlign: 'center', padding: '60px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)', letterSpacing: 1.2 }}>LOADING...</div>
       )}
       {error && (
         <div style={{ background: 'rgba(255,26,60,.08)', border: '1px solid rgba(255,26,60,.25)', borderRadius: 8, padding: 12, fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#FF6B81', marginBottom: 12 }}>
@@ -123,17 +123,17 @@ export default function AdminDashboard({ addToast }) {
           {/* KPI cards */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
             <div style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.18),rgba(var(--bg-rgb),.9))', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px 14px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>TOTAL CREATOR EARNINGS</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>TOTAL CREATOR EARNINGS</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--gold-ink)', lineHeight: 1 }}>{fmtUsd(summary.totalCreatorCents || 0)}</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, marginTop: 3 }}>{creatorPct}% of volume</div>
             </div>
             <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.22),rgba(var(--bg-rgb),.9))', border: '1px solid rgba(128,0,32,.35)', borderRadius: 10, padding: '12px 14px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>PLATFORM REVENUE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>PLATFORM REVENUE</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: RED, lineHeight: 1 }}>{fmtUsd(summary.totalPlatformCents || 0)}</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, marginTop: 3 }}>{platformPct}% of volume</div>
             </div>
             <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--ink-rgb),.07)', borderRadius: 10, padding: '12px 14px', gridColumn: '1 / -1' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>TOTAL VOLUME</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>TOTAL VOLUME</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: TEXT, lineHeight: 1 }}>{fmtUsd(totalVolumeCents)}</div>
               <div style={{ display: 'flex', height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 8, gap: 1 }}>
                 <div style={{ width: creatorPct + '%', background: GOLD, borderRadius: 3 }} />

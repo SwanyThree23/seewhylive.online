@@ -328,7 +328,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
       {ingestInfo && (
         <div style={{ background: 'rgba(var(--gold-rgb),.05)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '12px 14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>INGEST SETUP</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>INGEST SETUP</div>
             <button
               onClick={rotateKey}
               disabled={rotatingKey}
@@ -350,7 +350,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
             </div>
           </div>
           <div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 4 }}>STREAM KEY</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 4 }}>STREAM KEY</div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 9, color: keyRevealed ? 'var(--gold)' : '#555', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 6, padding: '6px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: keyRevealed ? 1 : 2 }}>
                 {keyRevealed ? (ingestInfo.obs_stream_key || ingestInfo.stream_key) : '••••••••••••••••'}
@@ -421,7 +421,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
               <div style={{ flex: 1 }}>
                 <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isOn ? 'var(--text)' : 'var(--muted)' }}>
                   {p.name}
-                  {p.locked && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', marginLeft: 4 }}>PRIMARY</span>}
+                  {p.locked && <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', marginLeft: 4 }}>PRIMARY</span>}
                 </div>
               </div>
               {/* Toggle */}
@@ -541,10 +541,10 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
 
         {showAddCustom && (
           <div style={{ marginTop: 8, background: 'rgba(18,137,124,.05)', border: '1px solid rgba(18,137,124,.2)', borderRadius: 10, padding: '12px' }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>CUSTOM RTMP DESTINATION</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 10 }}>CUSTOM RTMP DESTINATION</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 3 }}>NAME</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>NAME</div>
                 <input
                   value={newCustom.name}
                   onChange={function(e) { setNewCustom(function(prev) { return Object.assign({}, prev, { name: e.target.value }); }); }}
@@ -553,7 +553,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
                 />
               </div>
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 3 }}>RTMP URL</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>RTMP URL</div>
                 <input
                   value={newCustom.url}
                   onChange={function(e) { setNewCustom(function(prev) { return Object.assign({}, prev, { url: e.target.value }); }); }}
@@ -562,7 +562,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
                 />
               </div>
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 3 }}>STREAM KEY</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>STREAM KEY</div>
                 <input
                   type="password"
                   value={newCustom.key}

@@ -162,7 +162,7 @@ export default function ViewerRetention() {
 
           {drops.length > 0 && (
             <div style={{ marginTop: 12 }}>
-              <div style={{ fontFamily: MONO, fontSize: 10, color: 'var(--muted)', letterSpacing: 1, marginBottom: 4 }}>WHERE VIEWERS LEFT · CHECK THE REPLAY AT THESE TIMES</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 10, color: 'var(--muted)', letterSpacing: 1, marginBottom: 4 }}>WHERE VIEWERS LEFT · CHECK THE REPLAY AT THESE TIMES</div>
               <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 4 }}>
                 {drops.map(function(d, i) {
                   return (

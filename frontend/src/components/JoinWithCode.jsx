@@ -53,7 +53,7 @@ export default function JoinWithCode(props) {
           onKeyDown={function(e) { if (e.key === 'Enter') submit(); }}
           style={{ flex: 1, minWidth: 0, background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 9, padding: '10px 12px', minHeight: 44, color: 'var(--text)', fontFamily: MONO, fontSize: 15, letterSpacing: 1, outline: 'none', boxSizing: 'border-box' }} />
         <button data-testid="join-code-go" onClick={submit} disabled={busy || !val.trim()}
-          style={{ minHeight: 44, padding: '0 16px', background: val.trim() ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (val.trim() ? '#C01838' : 'var(--muted)'), borderRadius: 9, color: val.trim() ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, letterSpacing: 2, cursor: val.trim() ? 'pointer' : 'default' }}>
+          style={{ minHeight: 44, padding: '0 16px', background: val.trim() ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (val.trim() ? '#C01838' : 'var(--muted)'), borderRadius: 9, color: val.trim() ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, letterSpacing: 1.2, cursor: val.trim() ? 'pointer' : 'default' }}>
           {busy ? '…' : 'JOIN'}
         </button>
       </div>

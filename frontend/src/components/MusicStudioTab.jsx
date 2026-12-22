@@ -778,7 +778,7 @@ export default function MusicStudioTab(props) {
       {/* Live waveform banner */}
       {isLive && waveform.length > 0 && (
         <div style={{ background: 'rgba(var(--bg-rgb),.7)', borderBottom: '1px solid rgba(var(--gold-rgb),.15)', padding: '6px 16px', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 2, flexShrink: 0 }}>● LIVE</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1.2, flexShrink: 0 }}>● LIVE</div>
           <div style={{ display: 'flex', gap: 2, alignItems: 'flex-end', height: 26, flex: 1, overflow: 'hidden' }}>
             {waveform.map(function(h, wi) {
               return <div key={wi} style={{ flex: 1, height: Math.floor(h * .26) + 'px', background: 'rgba(var(--gold-rgb),' + (0.4 + h * .005) + ')', borderRadius: 2, transition: 'height 120ms', minWidth: 0 }} />;
@@ -815,7 +815,7 @@ export default function MusicStudioTab(props) {
         {tab === 'generate' && (
           <div style={{ padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 2 }}>AI Music Studio</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1.2 }}>AI Music Studio</div>
               <button onClick={function() { setCustomMode(function(v) { return !v; }); }}
                 style={{ background: customMode ? 'rgba(var(--gold-rgb),.15)' : CARD2, border: '1px solid ' + (customMode ? 'rgba(var(--gold-rgb),.4)' : DIM), borderRadius: 999, padding: '5px 12px', color: customMode ? GOLD : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer', letterSpacing: .5 }}>
                 {customMode ? '✓ CUSTOM' : 'CUSTOM MODE'}
@@ -827,7 +827,7 @@ export default function MusicStudioTab(props) {
 
             {!customMode ? (
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 5 }}>DESCRIBE YOUR SONG</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 5 }}>DESCRIBE YOUR SONG</div>
                 <textarea value={prompt} onChange={function(e) { setPrompt(e.target.value); }}
                   placeholder="An emotional hip-hop track about perseverance, cinematic strings, deep male voice, 808s..."
                   rows={4}
@@ -836,14 +836,14 @@ export default function MusicStudioTab(props) {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 5 }}>LYRICS</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 5 }}>LYRICS</div>
                   <textarea value={lyricsInput} onChange={function(e) { setLyricsInput(e.target.value); }}
                     placeholder={'[Verse 1]\nWrite your lyrics here...\n\n[Chorus]\n...'}
                     rows={7}
                     style={{ width: '100%', boxSizing: 'border-box', background: CARD2, border: '1px solid ' + DIM, borderRadius: 10, padding: '12px 14px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 11, outline: 'none', resize: 'none', lineHeight: 1.7 }} />
                 </div>
                 <div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 5 }}>STYLE DESCRIPTION</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 5 }}>STYLE DESCRIPTION</div>
                   <input value={styleInput} onChange={function(e) { setStyleInput(e.target.value); }}
                     placeholder="dark trap, 808s, melodic hook, autotune..."
                     style={{ width: '100%', boxSizing: 'border-box', background: CARD2, border: '1px solid ' + DIM, borderRadius: 10, padding: '10px 14px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, outline: 'none' }} />
@@ -852,7 +852,7 @@ export default function MusicStudioTab(props) {
             )}
 
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>GENRE / STYLE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>GENRE / STYLE</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {STYLE_TAGS.map(function(s) {
                   var active = selStyles.indexOf(s) >= 0;
@@ -867,7 +867,7 @@ export default function MusicStudioTab(props) {
             </div>
 
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>MOOD</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>MOOD</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {MOOD_TAGS.map(function(m) {
                   var active = selMoods.indexOf(m) >= 0;
@@ -883,7 +883,7 @@ export default function MusicStudioTab(props) {
 
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>DURATION</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>DURATION</div>
                 <div style={{ display: 'flex', gap: 5 }}>
                   {DURATIONS.map(function(d) {
                     var active = duration === d.id;
@@ -901,7 +901,7 @@ export default function MusicStudioTab(props) {
                 <div style={{ width: 18, height: 10, borderRadius: 999, background: instrumental ? TEAL : DIM, position: 'relative', transition: 'background .2s', flexShrink: 0 }}>
                   <div style={{ position: 'absolute', top: 1, left: instrumental ? 9 : 1, width: 8, height: 8, borderRadius: '50%', background: '#fff', transition: 'left .2s' }} />
                 </div>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: instrumental ? TEAL : MUTED, letterSpacing: .5, whiteSpace: 'nowrap' }}>INSTRUMENTAL</span>
+                <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: instrumental ? TEAL : MUTED, letterSpacing: .5, whiteSpace: 'nowrap' }}>INSTRUMENTAL</span>
               </button>
             </div>
 
@@ -920,7 +920,7 @@ export default function MusicStudioTab(props) {
               </div>
             ) : (
               <button onClick={generateSong}
-                style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 14, padding: '16px', color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 3, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, animation: 'genPulse 2.2s ease infinite', boxShadow: '0 4px 24px rgba(128,0,32,.4)' }}>
+                style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 14, padding: '16px', color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 1.5, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, animation: 'genPulse 2.2s ease infinite', boxShadow: '0 4px 24px rgba(128,0,32,.4)' }}>
                 <span>✨</span> GENERATE
               </button>
             )}
@@ -931,7 +931,7 @@ export default function MusicStudioTab(props) {
         {tab === 'beat' && (
           <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 2 }}>Beat Maker</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>Beat Maker</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)' }}>{bpm} BPM</div>
               </div>
@@ -1052,7 +1052,7 @@ export default function MusicStudioTab(props) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, marginBottom: 4, letterSpacing: .5 }}>KEY</div>
+                      <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, marginBottom: 4, letterSpacing: .5 }}>KEY</div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
                         {KEYS.slice(0, 6).concat(KEYS.slice(6)).map(function(k) {
                           return (
@@ -1065,7 +1065,7 @@ export default function MusicStudioTab(props) {
                       </div>
                     </div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, marginBottom: 4, letterSpacing: .5 }}>STYLE</div>
+                      <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, marginBottom: 4, letterSpacing: .5 }}>STYLE</div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
                         {['Hip-Hop','R&B','Soul','Jazz','Trap','Pop'].map(function(s) {
                           return (
@@ -1136,7 +1136,7 @@ export default function MusicStudioTab(props) {
             </div>
 
             <button onClick={beatToGenerate}
-              style={{ width: '100%', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px', color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>
+              style={{ width: '100%', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px', color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 1.2 }}>
               SEND BEAT TO GENERATE ✨
             </button>
           </div>
@@ -1182,7 +1182,7 @@ export default function MusicStudioTab(props) {
                   <span style={{ fontSize: 42 }}>🎵</span>
                   <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 18, color: TEXT }}>No tracks yet</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED }}>Generate your first AI song above</div>
-                  <button onClick={function() { setTab('generate'); }} style={{ background: BURG, border: 'none', borderRadius: 10, padding: '10px 22px', color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>✨ GENERATE NOW</button>
+                  <button onClick={function() { setTab('generate'); }} style={{ background: BURG, border: 'none', borderRadius: 10, padding: '10px 22px', color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 1.2 }}>✨ GENERATE NOW</button>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1278,10 +1278,10 @@ export default function MusicStudioTab(props) {
         {tab === 'lyrics' && (
           <div style={{ padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 2 }}>AI Lyrics</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1.2 }}>AI Lyrics</div>
               <div style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, padding: '3px 8px', display: 'flex', alignItems: 'center', gap: 4 }}>
                 <div style={{ width: 5, height: 5, borderRadius: '50%', background: TEAL }} />
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1 }}>AI POWERED</span>
+                <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>AI POWERED</span>
               </div>
             </div>
 
@@ -1301,7 +1301,7 @@ export default function MusicStudioTab(props) {
             </div>
 
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>STYLE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>STYLE</div>
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                 {['Hip-Hop','R&B','Pop','Soul','Gospel','Trap','Drill','Afrobeats','Lo-Fi'].map(function(s) {
                   var active = lyricStyle === s;
@@ -1316,7 +1316,7 @@ export default function MusicStudioTab(props) {
             </div>
 
             <button onClick={generateLyrics} disabled={genLyricsing}
-              style={{ background: genLyricsing ? CARD2 : 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 12, padding: '13px', color: genLyricsing ? MUTED : GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: genLyricsing ? 'default' : 'pointer', letterSpacing: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+              style={{ background: genLyricsing ? CARD2 : 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 12, padding: '13px', color: genLyricsing ? MUTED : GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: genLyricsing ? 'default' : 'pointer', letterSpacing: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
               {genLyricsing
                 ? <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ display: 'inline-block', animation: 'spin .8s linear infinite' }}>⟳</span> Writing with AI…</span>
                 : '📝 GENERATE LYRICS'
@@ -1326,7 +1326,7 @@ export default function MusicStudioTab(props) {
             {lyricsEdited ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1 }}>EDIT YOUR LYRICS</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1 }}>EDIT YOUR LYRICS</div>
                   <button onClick={function() {
                     navigator.clipboard && navigator.clipboard.writeText(lyricsEdited).then(function() {
                       if (addToast) addToast('Lyrics copied!', 'success');
@@ -1336,7 +1336,7 @@ export default function MusicStudioTab(props) {
                 <textarea value={lyricsEdited} onChange={function(e) { setLyricsEdited(e.target.value); }} rows={18}
                   style={{ width: '100%', boxSizing: 'border-box', background: CARD2, border: '1px solid ' + DIM, borderRadius: 10, padding: '12px 14px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 11, outline: 'none', resize: 'none', lineHeight: 1.7 }} />
                 <button onClick={function() { setTab('generate'); setCustomMode(true); setLyricsInput(lyricsEdited); if (addToast) addToast('Lyrics sent to Generate!', 'success'); }}
-                  style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px', color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>
+                  style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px', color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 1.2 }}>
                   USE IN GENERATE ✨
                 </button>
               </div>
@@ -1348,13 +1348,13 @@ export default function MusicStudioTab(props) {
         {tab === 'vocal' && (
           <div style={{ padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 16, animation: 'vocalIn .3s ease' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 2 }}>Vocal Settings</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>APPLY TO GENERATE</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1.2 }}>Vocal Settings</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED }}>APPLY TO GENERATE</div>
             </div>
 
             {/* Style grid */}
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 9 }}>VOCAL STYLE ARCHETYPE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 9 }}>VOCAL STYLE ARCHETYPE</div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 {VOCAL_STYLES.map(function(vs) {
                   var active = vocalStyle === vs.id;
@@ -1381,7 +1381,7 @@ export default function MusicStudioTab(props) {
 
             {/* Key picker */}
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>KEY</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>KEY</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                 {KEYS.map(function(k) {
                   var active = vocalKey === k;
@@ -1397,7 +1397,7 @@ export default function MusicStudioTab(props) {
 
             {/* Pitch range */}
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>PITCH RANGE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>PITCH RANGE</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
                 {PITCHES.map(function(p) {
                   var active = vocalPitch === p.id;
@@ -1414,7 +1414,7 @@ export default function MusicStudioTab(props) {
 
             {/* Effects */}
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>VOCAL EFFECTS</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 7 }}>VOCAL EFFECTS</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {VOCAL_EFFECTS.map(function(fx) {
                   var active = vocalFX.indexOf(fx) >= 0;
@@ -1440,7 +1440,7 @@ export default function MusicStudioTab(props) {
             {/* Current config summary */}
             {(vocalStyle || vocalFX.length > 0) && (
               <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 12px' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 5 }}>YOUR VOCAL PROFILE</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 5 }}>YOUR VOCAL PROFILE</div>
                 <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: TEXT, lineHeight: 1.6 }}>
                   {[
                     vocalStyle ? VOCAL_STYLES.find(function(v) { return v.id === vocalStyle; }).label : null,
@@ -1453,7 +1453,7 @@ export default function MusicStudioTab(props) {
             )}
 
             <button onClick={applyVocalToGenerate}
-              style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 14, padding: '15px', color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: '0 4px 20px rgba(128,0,32,.35)' }}>
+              style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: 'none', borderRadius: 14, padding: '15px', color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.5, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: '0 4px 20px rgba(128,0,32,.35)' }}>
               🎤 APPLY TO GENERATE
             </button>
           </div>
@@ -1464,12 +1464,12 @@ export default function MusicStudioTab(props) {
           <div style={{ padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 14, animation: 'creatorSlide .3s ease' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 2 }}>Creator Hub</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1.2 }}>Creator Hub</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5 }}>AI tools for artists & influencers</div>
               </div>
               <div style={{ marginLeft: 'auto', background: 'rgba(255,26,60,.1)', border: '1px solid rgba(255,26,60,.25)', borderRadius: 8, padding: '3px 8px', display: 'flex', alignItems: 'center', gap: 4 }}>
                 <div style={{ width: 5, height: 5, borderRadius: '50%', background: RED }} />
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: RED, letterSpacing: 1 }}>AI POWERED</span>
+                <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: RED, letterSpacing: 1 }}>AI POWERED</span>
               </div>
             </div>
 
@@ -1503,7 +1503,7 @@ export default function MusicStudioTab(props) {
                   </div>
 
                   <div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 5 }}>YOUR DETAILS</div>
+                    <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 5 }}>YOUR DETAILS</div>
                     <textarea value={creatorInput} onChange={function(e) { setCreatorInput(e.target.value); }}
                       placeholder={tool.placeholder}
                       rows={4}
@@ -1511,7 +1511,7 @@ export default function MusicStudioTab(props) {
                   </div>
 
                   <button onClick={generateCreatorContent} disabled={creatorLoading}
-                    style={{ background: creatorLoading ? CARD2 : ('linear-gradient(135deg,' + BURG + ',#C01838)'), border: 'none', borderRadius: 12, padding: '13px', color: creatorLoading ? MUTED : GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: creatorLoading ? 'default' : 'pointer', letterSpacing: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                    style={{ background: creatorLoading ? CARD2 : ('linear-gradient(135deg,' + BURG + ',#C01838)'), border: 'none', borderRadius: 12, padding: '13px', color: creatorLoading ? MUTED : GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: creatorLoading ? 'default' : 'pointer', letterSpacing: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                     {creatorLoading
                       ? <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ display: 'inline-block', animation: 'spin .8s linear infinite' }}>⟳</span>Generating with AI…</span>
                       : tool.emoji + ' GENERATE'
@@ -1521,7 +1521,7 @@ export default function MusicStudioTab(props) {
                   {creatorOutput ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1 }}>OUTPUT</div>
+                        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1 }}>OUTPUT</div>
                         <div style={{ display: 'flex', gap: 6 }}>
                           <button onClick={copyCreatorOutput}
                             style={{ background: copiedCreator ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (copiedCreator ? TEAL : BORD), borderRadius: 6, padding: '4px 10px', color: copiedCreator ? TEAL : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>

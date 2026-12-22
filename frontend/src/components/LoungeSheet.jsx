@@ -178,7 +178,7 @@ export default function LoungeSheet(props) {
                     {t.people.length ? t.people.map(function(p) { return p.name; }).join(', ') : 'Empty'}
                   </div>
                   {here ? (
-                    <span style={{ fontFamily: MONO, fontSize: 11, color: GOLD, minHeight: 36, display: 'flex', alignItems: 'center' }}>YOU'RE HERE</span>
+                    <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 11, color: GOLD, minHeight: 36, display: 'flex', alignItems: 'center' }}>YOU'RE HERE</span>
                   ) : (
                     <button data-testid="lounge-sit" disabled={busy || full || !canSit} onClick={function() { sit(t.id); }}
                       title={!canSit ? 'Sign in to take a seat' : ''}

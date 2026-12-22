@@ -63,7 +63,7 @@ export default function ChyronOverlay({ socket, roomId, role, isLive }) {
       {/* Host input panel */}
       {isHost && hostOpen && (
         <div style={{ position: 'absolute', bottom: 34, right: 8, background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px', width: 260, pointerEvents: 'auto', animation: 'chyronFadeIn .2s ease' }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>LIVE COMMENTARY</div>
+          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }}>LIVE COMMENTARY</div>
           <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
             {['scroll', 'static', 'score'].map(function(t) {
               return (
@@ -82,7 +82,7 @@ export default function ChyronOverlay({ socket, roomId, role, isLive }) {
             style={{ width: '100%', boxSizing: 'border-box', background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none', marginBottom: 8 }}
           />
           <button onClick={sendChyron} disabled={!draftText.trim()}
-            style={{ width: '100%', padding: '8px', background: draftText.trim() ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(var(--surf-rgb),.5)', border: 'none', borderRadius: 7, color: draftText.trim() ? GOLD : MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 2, cursor: draftText.trim() ? 'pointer' : 'default' }}>
+            style={{ width: '100%', padding: '8px', background: draftText.trim() ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(var(--surf-rgb),.5)', border: 'none', borderRadius: 7, color: draftText.trim() ? GOLD : MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 1.2, cursor: draftText.trim() ? 'pointer' : 'default' }}>
             PIN TO STREAM
           </button>
         </div>
@@ -93,16 +93,16 @@ export default function ChyronOverlay({ socket, roomId, role, isLive }) {
         <div style={{ background: 'linear-gradient(90deg,rgba(128,0,32,.95),rgba(var(--surf-rgb),.95))', borderTop: '2px solid ' + (chyron.color || GOLD), padding: '6px 0', overflow: 'hidden' }}>
           {chyron.type === 'scroll' ? (
             <div style={{ whiteSpace: 'nowrap', animation: 'chyronScroll 18s linear infinite', display: 'inline-block', paddingLeft: '100%' }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: chyron.color || GOLD, letterSpacing: 3, marginRight: 80 }}>{chyron.text}</span>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: chyron.color || GOLD, letterSpacing: 3, marginRight: 80 }}>{chyron.text}</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: chyron.color || GOLD, letterSpacing: 1.5, marginRight: 80 }}>{chyron.text}</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: chyron.color || GOLD, letterSpacing: 1.5, marginRight: 80 }}>{chyron.text}</span>
             </div>
           ) : chyron.type === 'score' ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, padding: '0 16px' }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 2 }}>{chyron.text}</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>{chyron.text}</span>
             </div>
           ) : (
             <div style={{ padding: '0 16px' }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: chyron.color || GOLD, letterSpacing: 2 }}>{chyron.text}</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: chyron.color || GOLD, letterSpacing: 1.2 }}>{chyron.text}</span>
             </div>
           )}
         </div>

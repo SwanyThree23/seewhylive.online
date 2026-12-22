@@ -12,7 +12,7 @@ var INPUT = { width: '100%', boxSizing: 'border-box', background: 'var(--bg)', b
 var LINK = { background: 'none', border: 'none', color: 'var(--muted)', fontFamily: MONO, fontSize: 11, cursor: 'pointer', textDecoration: 'underline', textAlign: 'center', padding: 4 };
 
 function primary(enabled) {
-  return { width: '100%', padding: '13px', minHeight: 48, background: enabled ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (enabled ? '#C01838' : 'var(--muted)'), borderRadius: 9, color: enabled ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: enabled ? 'pointer' : 'default' };
+  return { width: '100%', padding: '13px', minHeight: 48, background: enabled ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (enabled ? '#C01838' : 'var(--muted)'), borderRadius: 9, color: enabled ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.5, cursor: enabled ? 'pointer' : 'default' };
 }
 
 function post(path, body) {
@@ -94,7 +94,7 @@ export default function Login(props) {
     <div role="dialog" aria-modal="true" aria-label="Sign in" data-testid="login-sheet" style={{ position: 'fixed', inset: 0, background: 'rgba(var(--bg-rgb),.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 24 }}>
       <div style={{ width: '100%', maxWidth: 360, background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: 'var(--text)', letterSpacing: 3 }}>{mode === 'code' ? 'CHECK YOUR EMAIL' : 'SIGN IN'}</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: 'var(--text)', letterSpacing: 1.5 }}>{mode === 'code' ? 'CHECK YOUR EMAIL' : 'SIGN IN'}</div>
           <div style={{ fontFamily: MONO, fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
             {mode === 'code' ? 'Tap the link in the email, or type the code here.' : mode === 'password' ? 'Sign in with your password' : 'No password needed. New here? This makes your account.'}
           </div>

@@ -138,7 +138,7 @@ export default function MusicVideoTab({ addToast, userId, username }) {
 
       {/* Header */}
       <div>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 3 }}>🎬 MUSIC VIDEO GEN</div>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1.5 }}>🎬 MUSIC VIDEO GEN</div>
         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1, marginTop: 2 }}>
           Upload a track · pick a visual style · get a rendered video
         </div>
@@ -231,7 +231,7 @@ export default function MusicVideoTab({ addToast, userId, username }) {
           color: canSubmit ? GOLD : MUTED,
           fontFamily: "'Bebas Neue',sans-serif",
           fontSize: 18,
-          letterSpacing: 2,
+          letterSpacing: 1.2,
           cursor: canSubmit ? 'pointer' : 'default',
         }}
       >

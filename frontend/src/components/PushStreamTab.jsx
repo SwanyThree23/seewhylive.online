@@ -110,7 +110,7 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
 
       {/* RTMP endpoint card */}
       <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1 }}>SERVER / RTMP URL</div>
+        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1 }}>SERVER / RTMP URL</div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <div style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '6px 8px', fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--gold)', wordBreak: 'break-all' }}>
             {serverUrl}
@@ -122,7 +122,7 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
           </button>
         </div>
 
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>STREAM KEY</div>
+        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>STREAM KEY</div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <div style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '6px 8px', fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--text)' }}>
             {keyVisible ? (streamKey || STREAM_KEY_PLACEHOLDER) : '••••••••••••••••••••'}
@@ -145,7 +145,7 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
 
       {/* Quality presets */}
       <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginBottom: 8 }}>QUALITY PRESET</div>
+        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginBottom: 8 }}>QUALITY PRESET</div>
         <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
           {QUALITY_PRESETS.map(function(pr) {
             var active = selectedPreset === pr.id;

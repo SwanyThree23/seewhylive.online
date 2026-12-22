@@ -89,7 +89,7 @@ export default function SoundBoardTab(props) {
       {/* Header */}
       <div style={{ background: SURF, borderBottom: '1px solid ' + BORDER, padding: '10px 14px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 2 }}>🎚 SOUND BOARD</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 1.2 }}>🎚 SOUND BOARD</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1 }}>
             {isHost ? 'Tap to play for all viewers' : 'Listening to host sounds'}
           </div>

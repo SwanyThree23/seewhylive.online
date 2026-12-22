@@ -221,7 +221,7 @@ export default function DonationAlert(props) {
           <div style={{ flex: 1, minWidth: 0 }}>
             {/* Tier label */}
             {tier.label && (
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: tier.border, letterSpacing: 2, marginBottom: 2 }}>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: tier.border, letterSpacing: 1.2, marginBottom: 2 }}>
                 {tier.label} {current.type === 'superchat' ? 'SUPER CHAT' : 'GIFT'}
               </div>
             )}

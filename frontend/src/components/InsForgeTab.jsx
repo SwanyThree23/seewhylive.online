@@ -225,7 +225,7 @@ export default function InsForgeTab({ addToast, isLive }) {
         <div style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 8px #FF1A3C', animation: 'pulse 1s infinite' }} />
-            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 2 }}>🔴 STREAM ACTIVE</span>
+            <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>🔴 STREAM ACTIVE</span>
           </div>
           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--gold-ink)', letterSpacing: 1 }}>{fmtUptime(uptimeSec)}</span>
         </div>
@@ -234,7 +234,7 @@ export default function InsForgeTab({ addToast, isLive }) {
       {/* Header */}
       <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 3 }}>⚙️ INSFORGE STATUS</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>⚙️ INSFORGE STATUS</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)', boxShadow: '0 0 6px var(--gold)' }} />
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>AUTO {countdown}s</span>
@@ -294,7 +294,7 @@ export default function InsForgeTab({ addToast, isLive }) {
           })}
 
           <div style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: 6 }}>RTMP INGEST</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 6 }}>RTMP INGEST</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', wordBreak: 'break-all' }}>rtmp://ingest.seewhylive.online/live</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 4 }}>seewhylive.online · Port 443 nginx TLS</div>
           </div>
@@ -305,7 +305,7 @@ export default function InsForgeTab({ addToast, isLive }) {
       {tab === 'logs' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2 }}>LIVE LOG STREAM</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2 }}>LIVE LOG STREAM</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
               <div style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--gold)', boxShadow: '0 0 4px var(--gold)' }} />
               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--dim)' }}>LIVE · {liveLogs.length} entries</span>
@@ -333,7 +333,7 @@ export default function InsForgeTab({ addToast, isLive }) {
       {tab === 'system' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>VPS IDENTITY</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 8 }}>VPS IDENTITY</div>
             {VPS_INFO.map(function(row) {
               return (
                 <div key={row[0]} style={{ display: 'flex', gap: 8, marginBottom: 5 }}>
@@ -345,7 +345,7 @@ export default function InsForgeTab({ addToast, isLive }) {
           </div>
 
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>RESOURCE USAGE</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 8 }}>RESOURCE USAGE</div>
             {systemStats.map(function(stat) {
               return (
                 <div key={stat.label} style={{ marginBottom: 8 }}>
@@ -362,7 +362,7 @@ export default function InsForgeTab({ addToast, isLive }) {
           </div>
 
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>PORT MAP</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 8 }}>PORT MAP</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
               {PORT_MAP.map(function(p) {
                 return (
@@ -380,7 +380,7 @@ export default function InsForgeTab({ addToast, isLive }) {
       {/* ── ACTIONS ── */}
       {tab === 'actions' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, padding: '0 2px' }}>VPS QUICK ACTIONS</div>
+          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, padding: '0 2px' }}>VPS QUICK ACTIONS</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
             {VPS_ACTIONS.map(function(a) {
               var isThis = runningAction === a.id;
@@ -397,7 +397,7 @@ export default function InsForgeTab({ addToast, isLive }) {
 
           {actionLog.length > 0 && (
             <div style={{ background: 'rgba(var(--bg-rgb),.9)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: 6 }}>ACTION LOG</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 6 }}>ACTION LOG</div>
               {actionLog.map(function(entry, i) {
                 return (
                   <div key={i} style={{ marginBottom: 8, borderBottom: i < actionLog.length - 1 ? '1px solid var(--surf)' : 'none', paddingBottom: i < actionLog.length - 1 ? 8 : 0 }}>

@@ -235,7 +235,7 @@ export default function SwanAITab(props) {
       <div style={{ background: 'rgba(255,107,53,.07)', borderBottom: '1px solid rgba(255,107,53,.15)', padding: '8px 14px', display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
         <div style={{ width: 32, height: 32, borderRadius: 8, background: 'linear-gradient(135deg,rgba(255,107,53,.3),rgba(255,140,90,.1))', border: '1.5px solid rgba(255,107,53,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0 }}>🎯</div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: ORG, letterSpacing: 2, lineHeight: 1 }}>SWANAI DIRECTOR</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: ORG, letterSpacing: 1.2, lineHeight: 1 }}>SWANAI DIRECTOR</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: MUTED, marginTop: 1 }}>Production Command Center · v33</div>
         </div>
         {/* Stats */}
@@ -243,17 +243,17 @@ export default function SwanAITab(props) {
           {isLive && (
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: RED, lineHeight: 1 }}>{fmtDuration(liveSeconds)}</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>LIVE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED }}>LIVE</div>
             </div>
           )}
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', lineHeight: 1 }}>{(viewerCount || 0).toLocaleString()}</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>VIEWERS</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED }}>VIEWERS</div>
           </div>
           {sessionEarningsCents > 0 && (
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', lineHeight: 1 }}>{fmtEarnings(sessionEarningsCents)}</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>EARNED</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED }}>EARNED</div>
             </div>
           )}
           {loading && <div style={{ width: 18, height: 18, border: '2px solid ' + ORG, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin .8s linear infinite', flexShrink: 0 }} />}
@@ -300,7 +300,7 @@ export default function SwanAITab(props) {
 
             {/* Chat log */}
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 6 }}>DIRECTOR CHAT</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 6 }}>DIRECTOR CHAT</div>
               <div ref={chatRef} style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(255,107,53,.12)', borderRadius: 12, padding: '10px', height: 260, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 7, scrollbarWidth: 'none' }}>
                 {msgs.map(function(m, i) {
                   var isUser = m.role === 'user';
@@ -362,7 +362,7 @@ export default function SwanAITab(props) {
           <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: 12, animation: 'dirIn .25s ease' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 2 }}>Stream Rundown</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 1.2 }}>Stream Rundown</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, marginTop: 2 }}>AI-generated 60-min show plan</div>
               </div>
               <button onClick={generateRundown} disabled={rundownLoad}
@@ -392,7 +392,7 @@ export default function SwanAITab(props) {
             {rundown && !rundownLoad && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: ORG, letterSpacing: 1 }}>YOUR SHOW PLAN</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: ORG, letterSpacing: 1 }}>YOUR SHOW PLAN</div>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button onClick={function() { pinCard('RUNDOWN:\n' + rundown); }}
                       style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 6, padding: '3px 8px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>
@@ -417,7 +417,7 @@ export default function SwanAITab(props) {
           <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: 12, animation: 'dirIn .25s ease' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 2 }}>Cue Cards</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 1.2 }}>Cue Cards</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, marginTop: 2 }}>Pinned Director responses for reference</div>
               </div>
               {cueCards.length > 0 && (
@@ -465,7 +465,7 @@ export default function SwanAITab(props) {
           <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: 12, animation: 'dirIn .25s ease' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 2 }}>Director Notes</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 1.2 }}>Director Notes</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, marginTop: 2 }}>Auto-saved scratchpad for your stream</div>
               </div>
               {notes && (
@@ -499,7 +499,7 @@ export default function SwanAITab(props) {
 
             {/* Quick stamps */}
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1, marginBottom: 6 }}>QUICK STAMPS</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 6 }}>QUICK STAMPS</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                 {[
                   '⭐ KEY MOMENT',

@@ -48,10 +48,10 @@ function WatchLinkCard({ roomId }) {
       .catch(function(e) { setMsg(e.message); });
   }
   var code = link ? embedIframe(SITE_ORIGIN + link.embedPath, { latency: low }) : '';
-  var btn = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 2, border: 'none', borderRadius: 6, padding: '9px 18px', cursor: 'pointer' };
+  var btn = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 1.2, border: 'none', borderRadius: 6, padding: '9px 18px', cursor: 'pointer' };
   return (
     <div data-testid="watch-link-card" style={{ marginBottom: 24, padding: 16, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, background: 'rgba(var(--gold-rgb),.04)' }}>
-      <h3 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: 'var(--text)', margin: '0 0 4px 0' }}>SIGNED WATCH LINK</h3>
+      <h3 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.2, color: 'var(--text)', margin: '0 0 4px 0' }}>SIGNED WATCH LINK</h3>
       <div style={Object.assign({}, _lbl, { marginBottom: 12 })}>Lets people outside the app watch, even when the room is private, paid or subscribers-only. Anyone with the link can watch until it expires.</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 10 }}>
         <label style={_lbl}>Expires after{' '}
@@ -119,7 +119,7 @@ export function TipJarCard() {
   }
   return (
     <div data-testid="tipjar-card" style={{ marginBottom: 24, padding: 16, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, background: 'rgba(var(--gold-rgb),.04)' }}>
-      <h3 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: 'var(--text)', margin: '0 0 4px 0' }}>TIP JAR</h3>
+      <h3 style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.2, color: 'var(--text)', margin: '0 0 4px 0' }}>TIP JAR</h3>
       <div style={Object.assign({}, _lbl, { marginBottom: 12 })}>
         Put a tip jar on your site, link page or a room on another service. Payment opens on Stripe in a new tab; 90% goes to you, and each tip shows up in your earnings, your overlay and your tip.received webhook.
       </div>
@@ -219,7 +219,7 @@ function PaywallForm({ onUnlock, roomId, addToast, ppvPriceCents }) {
         style={{
           fontFamily: "'Bebas Neue',sans-serif",
           fontSize: '22px',
-          letterSpacing: '2px',
+          letterSpacing: '1.2px',
           color: 'var(--text)',
           textAlign: 'center'
         }}
@@ -269,7 +269,7 @@ function PaywallForm({ onUnlock, roomId, addToast, ppvPriceCents }) {
         style={{
           fontFamily: "'Bebas Neue',sans-serif",
           fontSize: '17px',
-          letterSpacing: '2px',
+          letterSpacing: '1.2px',
           color: 'var(--on-gold)',
           background: processing ? 'var(--muted)' : 'var(--gold-hi)',
           border: 'none',
@@ -413,7 +413,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
           style={{
             fontFamily: "'Bebas Neue',sans-serif",
             fontSize: '26px',
-            letterSpacing: '3px',
+            letterSpacing: '1.5px',
             color: 'var(--text)',
             margin: '0 0 20px 0'
           }}
@@ -447,7 +447,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
                 style={{
                   fontFamily: "'Bebas Neue',sans-serif",
                   fontSize: '22px',
-                  letterSpacing: '2px',
+                  letterSpacing: '1.2px',
                   color: 'var(--text)'
                 }}
               >
@@ -496,7 +496,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
 
               {hlsError && (
                 <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(var(--bg-rgb),.9)', gap: 10 }}>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: '#FF1A3C' }}>STREAM ERROR</div>
+                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.2, color: '#FF1A3C' }}>STREAM ERROR</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)' }}>{retrying ? 'Reconnecting...' : 'Connection lost'}</div>
                   {retrying && <div style={{ width: 40, height: 4, background: 'var(--dim)', borderRadius: 2, overflow: 'hidden' }}><div style={{ height: '100%', background: 'var(--gold)', borderRadius: 2, animation: 'none', width: '60%' }} /></div>}
                 </div>
@@ -531,7 +531,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
             style={{
               fontFamily: "'Bebas Neue',sans-serif",
               fontSize: '18px',
-              letterSpacing: '2px',
+              letterSpacing: '1.2px',
               color: 'var(--text)',
               margin: '0 0 10px 0'
             }}
@@ -561,7 +561,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               onClick={function() { navigator.clipboard.writeText(embedCode).then(function() {}).catch(function() {}); }}
-              style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '15px', letterSpacing: '2px', color: 'var(--on-gold)', background: 'var(--gold)', border: 'none', borderRadius: '6px', padding: '10px 22px', cursor: 'pointer' }}>
+              style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '15px', letterSpacing: '1.2px', color: 'var(--on-gold)', background: 'var(--gold)', border: 'none', borderRadius: '6px', padding: '10px 22px', cursor: 'pointer' }}>
               COPY EMBED CODE
             </button>
             <button
@@ -573,7 +573,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
                   navigator.clipboard.writeText(url).then(function() {}).catch(function() {});
                 }
               }}
-              style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '15px', letterSpacing: '2px', color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: '6px', padding: '10px 18px', cursor: 'pointer' }}>
+              style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '15px', letterSpacing: '1.2px', color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: '6px', padding: '10px 18px', cursor: 'pointer' }}>
               &#x1F517; SHARE
             </button>
           </div>
@@ -588,7 +588,7 @@ export default function EmbedTab({ roomId, ppvToken, setPpvToken, isLive, ppvEna
             style={{
               fontFamily: "'Bebas Neue',sans-serif",
               fontSize: '18px',
-              letterSpacing: '2px',
+              letterSpacing: '1.2px',
               color: 'var(--text)',
               margin: '0 0 10px 0'
             }}

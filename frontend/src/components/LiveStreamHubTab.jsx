@@ -110,7 +110,7 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
       <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.25),rgba(var(--gold-rgb),.08))', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 12, padding: '14px 16px', marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--text)', letterSpacing: 3, lineHeight: 1 }}>LIVE STREAM HUB</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--text)', letterSpacing: 1.5, lineHeight: 1 }}>LIVE STREAM HUB</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 2, letterSpacing: 1 }}>Streams In · Streams Out · Active Rooms</div>
           </div>
           <button onClick={fetchData} style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8, padding: '6px 12px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>↻ REFRESH</button>
@@ -149,7 +149,7 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
       </div>
 
       {loading && (
-        <div style={{ textAlign: 'center', padding: '40px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)', letterSpacing: 2 }}>SCANNING...</div>
+        <div style={{ textAlign: 'center', padding: '40px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)', letterSpacing: 1.2 }}>SCANNING...</div>
       )}
       {error && !loading && (
         <div style={{ background: 'rgba(255,26,60,.08)', border: '1px solid rgba(255,26,60,.25)', borderRadius: 8, padding: '12px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#FF6B81' }}>Error: {error}</div>
@@ -160,7 +160,7 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
         <div>
           {/* RTMP ingest info card */}
           <div style={{ background: 'rgba(255,26,60,.06)', border: '1px solid rgba(255,26,60,.15)', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#FF6B81', letterSpacing: 2, marginBottom: 4 }}>RTMP INGEST ENDPOINT</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: '#FF6B81', letterSpacing: 1.2, marginBottom: 4 }}>RTMP INGEST ENDPOINT</div>
             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)', letterSpacing: 0.5 }}>rtmp://ingest.seewhylive.online/live</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 3 }}>OBS → Settings → Stream → Custom → paste above as Server. Stream key: copy it from the PUSH tab.</div>
           </div>
@@ -168,14 +168,14 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
           {activeIn.length === 0 && staleIn.length === 0 && (
             <div style={{ textAlign: 'center', padding: '32px 20px' }}>
               <div style={{ fontSize: 32, marginBottom: 8 }}>📡</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--dim)', letterSpacing: 2 }}>NO ACTIVE STREAMS</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--dim)', letterSpacing: 1.2 }}>NO ACTIVE STREAMS</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--dim)', marginTop: 4 }}>Streams appear here once a creator starts broadcasting</div>
             </div>
           )}
 
           {activeIn.length > 0 && (
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#FF1A3C', letterSpacing: 2, marginBottom: 6 }}>● ACTIVE ({activeIn.length})</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#FF1A3C', letterSpacing: 1.2, marginBottom: 6 }}>● ACTIVE ({activeIn.length})</div>
               {activeIn.map(function(s) {
                 return (
                   <div key={s.roomId} style={Object.assign({}, card, { border: '1px solid rgba(255,26,60,.25)' })}>
@@ -192,7 +192,7 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: '#FF1A3C', lineHeight: 1 }}>{s.viewers}</div>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--muted)' }}>VIEWERS</div>
+                        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>VIEWERS</div>
                       </div>
                     </div>
                     <div style={{ background: 'rgba(var(--bg-rgb),.6)', borderRadius: 6, padding: '6px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -216,7 +216,7 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
 
           {staleIn.length > 0 && (
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 6 }}>◌ RECENTLY ENDED ({staleIn.length})</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 6 }}>◌ RECENTLY ENDED ({staleIn.length})</div>
               {staleIn.map(function(s) {
                 return (
                   <div key={s.roomId} style={card}>
@@ -241,7 +241,7 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
         <div>
           {/* HLS output info */}
           <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 4 }}>HLS OUTPUT</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 4 }}>HLS OUTPUT</div>
             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{window.location.origin + '/hls/live/<room-id>/index.m3u8'}</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 3 }}>fMP4 · 2s segments · works in hls.js, Safari &amp; iOS</div>
           </div>
@@ -249,7 +249,7 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
           {activeOut.length === 0 && (
             <div style={{ textAlign: 'center', padding: '32px 20px' }}>
               <div style={{ fontSize: 32, marginBottom: 8 }}>📤</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--dim)', letterSpacing: 2 }}>NO ACTIVE FANOUTS</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--dim)', letterSpacing: 1.2 }}>NO ACTIVE FANOUTS</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--dim)', marginTop: 4 }}>Start a fanout from the FANOUT tab to relay your stream to YouTube, TikTok, and more</div>
             </div>
           )}
@@ -298,7 +298,7 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
           {rooms.length === 0 && (
             <div style={{ textAlign: 'center', padding: '32px 20px' }}>
               <div style={{ fontSize: 32, marginBottom: 8 }}>◈</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--dim)', letterSpacing: 2 }}>NO ACTIVE ROOMS</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--dim)', letterSpacing: 1.2 }}>NO ACTIVE ROOMS</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--dim)', marginTop: 4 }}>Rooms with at least one viewer appear here</div>
             </div>
           )}
@@ -310,13 +310,13 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
                   <div style={{ flex: 1 }}>
                     <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--text)', marginBottom: 2 }}>{maskKey(r.roomId)}</div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      {r.hasHost && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 4, padding: '1px 6px' }}>HOST ONLINE</span>}
+                      {r.hasHost && <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 4, padding: '1px 6px' }}>HOST ONLINE</span>}
                       <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{r.guests + ' guest' + (r.guests !== 1 ? 's' : '')}</span>
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', lineHeight: 1 }}>{r.viewers}</div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--muted)' }}>VIEWERS</div>
+                    <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>VIEWERS</div>
                   </div>
                 </div>
               </div>
@@ -329,16 +329,16 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
       {tab === 'leaders' && (
         <div>
           <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 10, padding: '10px 14px', marginBottom: 10 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 2 }}>PK BATTLE LEADERBOARD</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 2 }}>PK BATTLE LEADERBOARD</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>All-time wins across every event</div>
           </div>
           {leadersLoading && (
-            <div style={{ textAlign: 'center', padding: '32px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)', letterSpacing: 2 }}>LOADING...</div>
+            <div style={{ textAlign: 'center', padding: '32px 0', fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)', letterSpacing: 1.2 }}>LOADING...</div>
           )}
           {!leadersLoading && leaders.length === 0 && (
             <div style={{ textAlign: 'center', padding: '32px 20px' }}>
               <div style={{ fontSize: 32, marginBottom: 8 }}>⚔️</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--dim)', letterSpacing: 2 }}>NO BATTLES YET</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--dim)', letterSpacing: 1.2 }}>NO BATTLES YET</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--dim)', marginTop: 4 }}>Completed PK battles will rank creators here</div>
             </div>
           )}
@@ -357,7 +357,7 @@ export default function LiveStreamHubTab({ addToast, isLive, socket, roomId }) {
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: rankColor, lineHeight: 1 }}>{entry.wins}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--muted)' }}>WINS</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>WINS</div>
                 </div>
               </div>
             );

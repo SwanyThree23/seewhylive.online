@@ -245,7 +245,7 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
 
       {/* TRIGGER BUTTONS */}
       <div>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 6 }}>TRIGGER EVENTS</div>
+        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 6 }}>TRIGGER EVENTS</div>
         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 10 }}>
           {TRIGGERS.map(function(trigger) {
             var isFiring = triggerLoading === trigger.type;
@@ -301,7 +301,7 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
       <div style={{ background: 'rgba(128,0,32,.1)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 10, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'radial-gradient(circle,rgba(var(--gold-rgb),.35),rgba(128,0,32,.15))', border: '2px solid rgba(128,0,32,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>🤖</div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>AURA AI CO-HOST</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>AURA AI CO-HOST</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>claude-sonnet-4 · v33 · Washington Classic</div>
         </div>
         <button
@@ -341,7 +341,7 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1 }}>CHAT LOG</span>
+          <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1 }}>CHAT LOG</span>
           <div style={{ background: 'rgba(128,0,32,.18)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 10, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold)' }}>
             {msgs.length}
           </div>
@@ -367,7 +367,7 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
 
       {promptOpen && (
         <div style={{ background: 'rgba(var(--bg-rgb),.9)', border: '1px solid rgba(128,0,32,.3)', borderRadius: 8, padding: '10px' }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 6 }}>SYSTEM PROMPT</div>
+          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 6 }}>SYSTEM PROMPT</div>
           <textarea
             value={customPrompt}
             onChange={function(e) { setCustomPrompt(e.target.value); }}

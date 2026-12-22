@@ -214,8 +214,8 @@ export default function ShowcaseTab(p) {
     marginBottom: 10,
     textAlign: 'center',
   };
-  var hTitle = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-hi)', letterSpacing: 3, lineHeight: 1 };
-  var hSub   = { fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 4, marginBottom: 2 };
+  var hTitle = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-hi)', letterSpacing: 1.5, lineHeight: 1 };
+  var hSub   = { fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 2 };
   var mono7  = { fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' };
 
   return (
@@ -235,7 +235,7 @@ export default function ShowcaseTab(p) {
         {isLive && (
           <div style={{ marginLeft: 'auto', marginRight: 8, display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
             <span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#FF1A3C', boxShadow: captureFlash ? '0 0 8px 3px rgba(255,26,60,.9)' : '0 0 4px 1px rgba(255,26,60,.4)', transition: 'box-shadow .3s' }} />
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF6B81', letterSpacing: 1 }}>CAPTURING</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: '#FF6B81', letterSpacing: 1 }}>CAPTURING</span>
             {liveClipCount > 0 && (
               <span style={{ background: 'rgba(255,26,60,.2)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 999, padding: '1px 5px', fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#FF6B81' }}>{liveClipCount}</span>
             )}
@@ -267,7 +267,7 @@ export default function ShowcaseTab(p) {
             {/* NEW LIVE CLIPS section */}
             {liveClipCount > 0 && (
               <div style={{ marginBottom: 12 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#FF6B81', letterSpacing: 2, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#FF6B81', letterSpacing: 1.2, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
                   <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#FF1A3C' }} />
                   NEW LIVE CLIPS
                   <span style={{ background: 'rgba(255,26,60,.2)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 999, padding: '1px 5px', fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#FF6B81' }}>{liveClipCount}</span>
@@ -320,7 +320,7 @@ export default function ShowcaseTab(p) {
                 <div key={st.id} style={{ position: 'relative' }}>
                   {/* FEATURED badge on top-ranked state */}
                   {isFeatured && (
-                    <div style={{ position: 'absolute', top: -8, left: 12, zIndex: 10, background: 'linear-gradient(90deg,var(--gold),var(--gold-hi))', borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--on-gold)', fontWeight: 700, letterSpacing: 2 }}>
+                    <div style={{ position: 'absolute', top: -8, left: 12, zIndex: 10, background: 'linear-gradient(90deg,var(--gold),var(--gold-hi))', borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--on-gold)', fontWeight: 700, letterSpacing: 1.2 }}>
                       ★ FEATURED
                     </div>
                   )}
@@ -375,8 +375,8 @@ export default function ShowcaseTab(p) {
               <div style={{ padding: '12px 14px', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
                 <StateBadge state={detail} sz={68} glow={true} rank={true} />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--text)', letterSpacing: 2, lineHeight: 1, marginBottom: 2 }}>{detail.name}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 6 }}>2026 SEASON · RANK #{detail.rank}</div>
+                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--text)', letterSpacing: 1.2, lineHeight: 1, marginBottom: 2 }}>{detail.name}</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 6 }}>2026 SEASON · RANK #{detail.rank}</div>
                   <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)', lineHeight: 1.4 , userSelect: 'text' }}>{detail.bio}</div>
                 </div>
               </div>
@@ -401,7 +401,7 @@ export default function ShowcaseTab(p) {
               </div>
             </div>
             <div style={Object.assign({}, card, { marginBottom: 10 })}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>ROSTER</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }}>ROSTER</div>
               {detail.roster.map(function(player, i) {
                 var isCap = player === detail.captain;
                 var isCo  = player === detail.co;
@@ -410,8 +410,8 @@ export default function ShowcaseTab(p) {
                     <AvatarPortrait username={player} size={32} rank={isCap ? 1 : isCo ? 2 : undefined} />
                     <div style={{ flex: 1 }}>
                       <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isCap ? 'var(--gold-hi)' : 'var(--text)' }}>{player}</div>
-                      {isCap && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--gold-ink)' }}>CAPTAIN</div>}
-                      {isCo  && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: 'var(--gold-ink)' }}>CO-CAPTAIN</div>}
+                      {isCap && <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)' }}>CAPTAIN</div>}
+                      {isCo  && <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)' }}>CO-CAPTAIN</div>}
                     </div>
                     {isCap && <span style={{ fontSize: 14 }}>👑</span>}
                   </div>
@@ -419,16 +419,16 @@ export default function ShowcaseTab(p) {
               })}
             </div>
             <div style={Object.assign({}, card, { marginBottom: 10 })}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 4 }}>HOME VENUE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 4 }}>HOME VENUE</div>
               <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>{detail.city}</div>
             </div>
             {/* Share button in detail view */}
             <button onClick={function() { copyProfileLink(detail); }}
-              style={{ width: '100%', padding: '10px', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 3, cursor: 'pointer', marginBottom: 8 }}>
+              style={{ width: '100%', padding: '10px', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 1.5, cursor: 'pointer', marginBottom: 8 }}>
               🔗 COPY PROFILE LINK
             </button>
             <button onClick={function() { startBattle(detail.id); }}
-              style={{ width: '100%', padding: '12px', background: 'rgba(0,255,255,.08)', border: '1px solid rgba(0,255,255,.3)', borderRadius: 10, color: '#00FFFF', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 3, cursor: 'pointer' }}>
+              style={{ width: '100%', padding: '12px', background: 'rgba(0,255,255,.08)', border: '1px solid rgba(0,255,255,.3)', borderRadius: 10, color: '#00FFFF', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 1.5, cursor: 'pointer' }}>
               ⚡ LAUNCH STATE FADES BATTLE
             </button>
           </div>
@@ -440,7 +440,7 @@ export default function ShowcaseTab(p) {
             <div style={headerCard}>
               <div style={hSub}>2026 STATE SHOWCASE</div>
               <div style={hTitle}>QUARTERFINALS</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', marginTop: 3, letterSpacing: 2 }}>JUNE 7–8 · BEST OF 7</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', marginTop: 3, letterSpacing: 1.2 }}>JUNE 7–8 · BEST OF 7</div>
             </div>
             {QF.map(function(match) {
               var stA   = getState(match.a);
@@ -466,7 +466,7 @@ export default function ShowcaseTab(p) {
                       {isL && <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 30, color: '#E8FF47', lineHeight: 1 }}>{sc.a}</div>}
                     </div>
                     <div style={{ width: 44, textAlign: 'center', flexShrink: 0 }}>
-                      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#C01838', letterSpacing: 2 }}>VS</div>
+                      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#C01838', letterSpacing: 1.2 }}>VS</div>
                     </div>
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
                       <StateBadge state={stB} sz={54} glow={isL} />
@@ -483,7 +483,7 @@ export default function ShowcaseTab(p) {
                           var earn = '$' + (Math.floor(price * CREATOR * 100) / 100).toFixed(2);
                           if (addToast) addToast('Match unlocked! 🔓 ' + earn + ' to you', 'success');
                         }}
-                        style={{ width: '100%', padding: '10px', background: 'linear-gradient(135deg,#800020,var(--gold))', border: 'none', borderRadius: 8, color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 2, cursor: 'pointer' }}>
+                        style={{ width: '100%', padding: '10px', background: 'linear-gradient(135deg,#800020,var(--gold))', border: 'none', borderRadius: 8, color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 1.2, cursor: 'pointer' }}>
                         🔓 UNLOCK PPV ${price.toFixed(2)}
                       </button>
                     ) : (
@@ -496,7 +496,7 @@ export default function ShowcaseTab(p) {
                             setLiveM(match.id);
                           }
                         }}
-                        style={{ width: '100%', padding: '10px', background: isL ? 'rgba(192,24,56,.15)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + (isL ? '#C01838' : 'transparent'), borderRadius: 8, color: isL ? '#FF6B81' : '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 2, cursor: 'pointer' }}>
+                        style={{ width: '100%', padding: '10px', background: isL ? 'rgba(192,24,56,.15)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + (isL ? '#C01838' : 'transparent'), borderRadius: 8, color: isL ? '#FF6B81' : '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 1.2, cursor: 'pointer' }}>
                         {isL ? '■ STOP MATCH' : '▶ SIMULATE MATCH'}
                       </button>
                     )}
@@ -548,7 +548,7 @@ export default function ShowcaseTab(p) {
                       <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#E8FF47', lineHeight: 1 }}>{r.sa}</div>
                     </div>
                     <div style={{ width: 40, textAlign: 'center', flexShrink: 0 }}>
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--dim)', letterSpacing: 1 }}>FINAL</div>
+                      <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--dim)', letterSpacing: 1 }}>FINAL</div>
                       <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--dim)', marginTop: 2 }}>Δ{Math.abs(r.ta - r.tb)}T</div>
                     </div>
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
@@ -589,7 +589,7 @@ export default function ShowcaseTab(p) {
                 <div key={match.id} style={card}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                     <StateBadge state={stA} sz={36} />
-                    <div style={{ flex: 1, textAlign: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#C01838', letterSpacing: 2 }}>VS</div>
+                    <div style={{ flex: 1, textAlign: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#C01838', letterSpacing: 1.2 }}>VS</div>
                     <StateBadge state={stB} sz={36} />
                   </div>
                   <div style={{ height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', marginBottom: 6 }}>
@@ -607,11 +607,11 @@ export default function ShowcaseTab(p) {
                   ) : (
                     <div style={{ display: 'flex', gap: 8 }}>
                       <button onClick={function() { castVote(match.id, 'a'); }}
-                        style={{ flex: 1, padding: '9px', background: 'linear-gradient(135deg,' + stA.cp + ',' + stA.cs + ')', border: 'none', borderRadius: 7, color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 2, cursor: 'pointer' }}>
+                        style={{ flex: 1, padding: '9px', background: 'linear-gradient(135deg,' + stA.cp + ',' + stA.cs + ')', border: 'none', borderRadius: 7, color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 1.2, cursor: 'pointer' }}>
                         {stA.abbr} WINS
                       </button>
                       <button onClick={function() { castVote(match.id, 'b'); }}
-                        style={{ flex: 1, padding: '9px', background: 'linear-gradient(135deg,' + stB.cp + ',' + stB.cs + ')', border: 'none', borderRadius: 7, color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 2, cursor: 'pointer' }}>
+                        style={{ flex: 1, padding: '9px', background: 'linear-gradient(135deg,' + stB.cp + ',' + stB.cs + ')', border: 'none', borderRadius: 7, color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 1.2, cursor: 'pointer' }}>
                         {stB.abbr} WINS
                       </button>
                     </div>
@@ -626,13 +626,13 @@ export default function ShowcaseTab(p) {
         {sub === 'battle' && (
           <div>
             <div style={{ background: 'rgba(0,255,255,.04)', border: '1px solid rgba(0,255,255,.18)', borderRadius: 10, padding: '14px', marginBottom: 10, textAlign: 'center' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#00FFFF', letterSpacing: 5, marginBottom: 6 }}>STATE FADES BATTLE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: '#00FFFF', letterSpacing: 5, marginBottom: 6 }}>STATE FADES BATTLE</div>
               {battleSt && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 8 }}>
                   <StateBadge state={battleSt} sz={48} glow={battleOn} />
                   <div>
-                    <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-hi)', letterSpacing: 2 }}>{battleSt.name}</div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>FADES ONLINE</div>
+                    <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-hi)', letterSpacing: 1.2 }}>{battleSt.name}</div>
+                    <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>FADES ONLINE</div>
                   </div>
                 </div>
               )}
@@ -642,13 +642,13 @@ export default function ShowcaseTab(p) {
                 {!battleOn && (
                   <button onClick={function() { if (battleSt) { setBattleOn(true); setBlue(0); setRed(0); setTimer(300); if (addToast) addToast('State Battle LIVE! ⚡', 'success'); } }}
                     disabled={!battleSt}
-                    style={{ padding: '9px 20px', background: battleSt ? 'rgba(0,255,255,.08)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (battleSt ? 'rgba(0,255,255,.3)' : 'rgba(var(--ink-rgb),.07)'), borderRadius: 8, color: battleSt ? '#00FFFF' : 'var(--dim)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 3, cursor: battleSt ? 'pointer' : 'not-allowed' }}>
+                    style={{ padding: '9px 20px', background: battleSt ? 'rgba(0,255,255,.08)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (battleSt ? 'rgba(0,255,255,.3)' : 'rgba(var(--ink-rgb),.07)'), borderRadius: 8, color: battleSt ? '#00FFFF' : 'var(--dim)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 1.5, cursor: battleSt ? 'pointer' : 'not-allowed' }}>
                     ▶ START BATTLE
                   </button>
                 )}
                 {battleOn && (
                   <button onClick={function() { setBattleOn(false); clearInterval(battleRef.current); }}
-                    style={{ padding: '9px 20px', background: 'rgba(192,24,56,.15)', border: '1px solid #C01838', borderRadius: 8, color: '#FF6B81', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 3, cursor: 'pointer' }}>
+                    style={{ padding: '9px 20px', background: 'rgba(192,24,56,.15)', border: '1px solid #C01838', borderRadius: 8, color: '#FF6B81', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 1.5, cursor: 'pointer' }}>
                     ■ ABORT
                   </button>
                 )}
@@ -656,8 +656,8 @@ export default function ShowcaseTab(p) {
             </div>
             <div style={Object.assign({}, card, { marginBottom: 10 })}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <div><div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: '#00FFFF' }}>🔵 {blue}</div><div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>BLUE</div></div>
-                <div style={{ textAlign: 'right' }}><div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: '#FF0040' }}>{red} 🔴</div><div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>RED</div></div>
+                <div><div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: '#00FFFF' }}>🔵 {blue}</div><div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>BLUE</div></div>
+                <div style={{ textAlign: 'right' }}><div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: '#FF0040' }}>{red} 🔴</div><div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>RED</div></div>
               </div>
               <div style={{ height: 12, borderRadius: 6, overflow: 'hidden', display: 'flex', background: 'var(--bg)' }}>
                 <div style={{ width: bPct + '%', background: 'linear-gradient(90deg,#00FFFF,#1A6BFF)', transition: 'width .5s ease' }} />
@@ -669,7 +669,7 @@ export default function ShowcaseTab(p) {
                 var tc = team === 'blue' ? '#00FFFF' : '#FF0040';
                 return (
                   <div key={team} style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + 'color-mix(in srgb,' + tc + ' 20%,transparent)', borderRadius: 10, padding: '10px' }}>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: tc, letterSpacing: 2, marginBottom: 7, textAlign: 'center' }}>⚡ {team.toUpperCase()}</div>
+                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: tc, letterSpacing: 1.2, marginBottom: 7, textAlign: 'center' }}>⚡ {team.toUpperCase()}</div>
                     {BATTLE_GIFTS.map(function(g) {
                       return (
                         <button key={g.id}
@@ -683,7 +683,7 @@ export default function ShowcaseTab(p) {
                 );
               })}
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>PICK A STATE</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }}>PICK A STATE</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
               {STATES.map(function(st) {
                 var isSel = battleId === st.id;
@@ -718,7 +718,7 @@ export default function ShowcaseTab(p) {
                 );
               })}
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>SEASON 1 ACTIVE ({STATES.length} States)</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }}>SEASON 1 ACTIVE ({STATES.length} States)</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginBottom: 14 }}>
               {STATES.map(function(st) {
                 return (
@@ -729,7 +729,7 @@ export default function ShowcaseTab(p) {
                 );
               })}
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>SEASON 2 QUALIFYING</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }}>SEASON 2 QUALIFYING</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, marginBottom: 14 }}>
               {FUTURE.map(function(fs) {
                 return (
@@ -749,7 +749,7 @@ export default function ShowcaseTab(p) {
               })}
             </div>
             <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.28)', borderRadius: 10, padding: '14px' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 5 }}>🌎 APPLY FOR YOUR STATE</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 5 }}>🌎 APPLY FOR YOUR STATE</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 10, lineHeight: 1.5 }}>Min. 5 players · Regional qualifying · Live stream required on SeeWhy LIVE</div>
               {applyDone ? (
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--gold-ink)', textAlign: 'center', padding: '11px 0' }}>✓ Application received — we'll be in touch!</div>
@@ -765,7 +765,7 @@ export default function ShowcaseTab(p) {
                       try { localStorage.setItem('sw_showcase_state', v); } catch(_) {}
                     }}
                     placeholder="Your state (e.g. WA)"
-                    style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 7, padding: '7px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10, outline: 'none', letterSpacing: 2 }}
+                    style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 7, padding: '7px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10, outline: 'none', letterSpacing: 1.2 }}
                   />
                   <input
                     type="text"
@@ -776,7 +776,7 @@ export default function ShowcaseTab(p) {
                     style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 7, padding: '7px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10, outline: 'none' }}
                   />
                   <button onClick={submitApplication}
-                    style={{ width: '100%', padding: '11px', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 2, cursor: 'pointer' }}>
+                    style={{ width: '100%', padding: '11px', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 1.2, cursor: 'pointer' }}>
                     APPLY NOW →
                   </button>
                 </div>

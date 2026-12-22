@@ -390,7 +390,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
   var labelStyle = {
     fontFamily: "'Bebas Neue',sans-serif",
     fontSize: 11,
-    letterSpacing: 2,
+    letterSpacing: 1.2,
     color: 'var(--muted)',
     marginBottom: 6,
     display: 'block'
@@ -415,7 +415,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
       <UpgradeGate feature="pkBattle">
       <div style={containerStyle}>
         <div style={cardStyle}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 4 }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 4 }}>
             ⚡ PK BATTLE
           </div>
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, color: 'var(--muted)' }}>
@@ -425,7 +425,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
 
         {isHost ? (
           <div style={cardStyle}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 16 }}>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 16 }}>
               ⚡ PK BATTLE SETUP
             </div>
 
@@ -488,7 +488,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
                 color: '#fff',
                 fontFamily: "'Bebas Neue',sans-serif",
                 fontSize: 18,
-                letterSpacing: 2,
+                letterSpacing: 1.2,
                 cursor: 'pointer'
               }}
             >
@@ -505,7 +505,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
         )}
 
         {/* ── BATTLE RIVALS ── */}
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 10 }}>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 10 }}>
           ⚔ BATTLE RIVALS
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
@@ -530,7 +530,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
                 <div style={{ position: 'relative' }}>
                   <AvatarPortrait username={r.name} size={52} />
                   {r.status === 'LIVE' && (
-                    <div style={{ position: 'absolute', bottom: -4, left: '50%', transform: 'translateX(-50%)', background: '#800020', borderRadius: 3, padding: '1px 5px', fontFamily: "'DM Mono',monospace", fontSize: 5.5, color: '#fff', letterSpacing: 1, whiteSpace: 'nowrap' }}>LIVE</div>
+                    <div style={{ position: 'absolute', bottom: -4, left: '50%', transform: 'translateX(-50%)', background: '#800020', borderRadius: 3, padding: '1px 5px', fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: '#fff', letterSpacing: 1, whiteSpace: 'nowrap' }}>LIVE</div>
                   )}
                 </div>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 1, textAlign: 'center' }}>{r.name}</div>
@@ -568,7 +568,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
 
         {/* ── MATCHMAKING ── */}
         <div style={Object.assign({}, cardStyle, { textAlign: 'center' })}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 2, marginBottom: 4 }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 1.2, marginBottom: 4 }}>
             ⚡ QUICK MATCHMAKING
           </div>
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--muted)', marginBottom: 14 }}>
@@ -603,7 +603,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
             })}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1 }}>YOUR ELO</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1 }}>YOUR ELO</span>
             <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)' }}>{myStats.elo.toLocaleString()}</span>
           </div>
         </div>
@@ -619,8 +619,8 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
         <div style={containerStyle}>
           <div style={{ background: 'rgba(var(--gold-rgb),.12)', border: '2px solid var(--gold)', borderRadius: 14, padding: '20px 16px', textAlign: 'center', margin: '12px 0' }}>
             <div style={{ fontSize: 40, marginBottom: 8 }}>🏆</div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--gold-ink)', letterSpacing: 3 }}>{winner}</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>WINS THE PK BATTLE</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>{winner}</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginTop: 4 }}>WINS THE PK BATTLE</div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12 }}>
               <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#800020' }}>{challenger}: {challengerScore}</span>
               <span style={{ color: 'var(--muted)' }}>·</span>
@@ -629,12 +629,12 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
             <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'center' }}>
               {isHost && (
                 <button onClick={handleRematch}
-                  style={{ padding: '9px 20px', background: 'rgba(128,0,32,.2)', border: '1px solid rgba(128,0,32,.5)', borderRadius: 8, color: '#FF1A3C', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: 'pointer' }}>
+                  style={{ padding: '9px 20px', background: 'rgba(128,0,32,.2)', border: '1px solid rgba(128,0,32,.5)', borderRadius: 8, color: '#FF1A3C', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 1.2, cursor: 'pointer' }}>
                   ⚔️ REMATCH
                 </button>
               )}
               <button onClick={function() { setBattleState('idle'); setWinner(null); setChallengerScore(0); setDefenderScore(0); setChallenger(''); setDefender(''); setBattleLog([]); }}
-                style={{ padding: '9px 20px', background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 2, cursor: 'pointer' }}>
+                style={{ padding: '9px 20px', background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, letterSpacing: 1.2, cursor: 'pointer' }}>
                 NEW BATTLE
               </button>
             </div>
@@ -657,7 +657,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
         {/* ELITE LEAGUE badge */}
         <div style={{ textAlign: 'center', marginBottom: 12 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 999, padding: '4px 16px' }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 3 }}>⚡ ELITE LEAGUE ⚡</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>⚡ ELITE LEAGUE ⚡</span>
           </div>
         </div>
 
@@ -675,7 +675,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
           {/* Background glow */}
           <div style={{ position: 'absolute', top: -40, left: '50%', transform: 'translateX(-50%)', width: 200, height: 200, background: 'radial-gradient(circle,rgba(var(--gold-rgb),.25),transparent 70%)', pointerEvents: 'none' }} />
 
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 16 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 16 }}>
             BATTLE CHAMPION
           </div>
 
@@ -683,13 +683,13 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
             <AvatarPortrait username={winner} size={88} rank={1} />
           </div>
 
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: 'var(--text)', letterSpacing: 2, lineHeight: 1, marginBottom: 4 }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: 'var(--text)', letterSpacing: 1.2, lineHeight: 1, marginBottom: 4 }}>
             {winner}
           </div>
           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 52, color: 'var(--gold-ink)', lineHeight: 1, textShadow: '0 0 24px rgba(var(--gold-rgb),.5)' }}>
             {winnerScore}
           </div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4, letterSpacing: 1 }}>FINAL SCORE</div>
+          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginTop: 4, letterSpacing: 1 }}>FINAL SCORE</div>
         </div>
 
         {/* Loser recap card */}
@@ -706,7 +706,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
           <AvatarPortrait username={loserName} size={48} />
           <div style={{ flex: 1 }}>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--muted)', letterSpacing: 1 }}>{loserName}</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--dim)' }}>RUNNER-UP</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--dim)' }}>RUNNER-UP</div>
           </div>
           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 30, color: 'var(--muted)' }}>{loserScore}</div>
         </div>
@@ -724,7 +724,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
                 color: '#FF1A3C',
                 fontFamily: "'Bebas Neue',sans-serif",
                 fontSize: 16,
-                letterSpacing: 2,
+                letterSpacing: 1.2,
                 cursor: 'pointer',
               }}
             >
@@ -741,7 +741,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
                 color: 'var(--gold-ink)',
                 fontFamily: "'Bebas Neue',sans-serif",
                 fontSize: 16,
-                letterSpacing: 2,
+                letterSpacing: 1.2,
                 cursor: 'pointer',
               }}
             >
@@ -775,7 +775,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
       </div>
       {/* Countdown Timer */}
       <div style={Object.assign({}, cardStyle, { textAlign: 'center', padding: '16px 20px' })}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 48, color: countdownColor, letterSpacing: 4, lineHeight: 1 }}>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 48, color: countdownColor, letterSpacing: 2, lineHeight: 1 }}>
           {fmtCountdown(countdown)}
         </div>
         <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>
@@ -814,7 +814,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
 
         {/* VS divider */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0, minWidth: 36 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: '#800020', letterSpacing: 2, textShadow: '0 0 12px #C0392B' }}>VS</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: '#800020', letterSpacing: 1.2, textShadow: '0 0 12px #C0392B' }}>VS</div>
           <div style={{ height: 2, width: 2, borderRadius: '50%', background: 'var(--dim)' }} />
         </div>
 
@@ -853,7 +853,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
           <div style={{ width: dPct + '%', background: 'linear-gradient(90deg,var(--gold),#12897C)', transition: 'width .4s ease' }} />
         </div>
         {myVote === null && (
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', textAlign: 'center', marginTop: 6, letterSpacing: 1 }}>TAP A CARD TO VOTE</div>
+          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', textAlign: 'center', marginTop: 6, letterSpacing: 1 }}>TAP A CARD TO VOTE</div>
         )}
       </div>
 
@@ -919,7 +919,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
 
       {/* Battle Log */}
       <div style={cardStyle}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--muted)', letterSpacing: 2, marginBottom: 10 }}>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 10 }}>
           BATTLE LOG
         </div>
         <div style={{ maxHeight: 120, overflowY: 'auto' }}>
@@ -956,7 +956,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
       {/* Host Battle Control Panel */}
       {isHost && (
         <div style={{ background: 'rgba(var(--surf-rgb),.95)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 12, padding: '12px 14px', marginTop: 4 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 10 }}>⚙ HOST CONTROLS</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 10 }}>⚙ HOST CONTROLS</div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               onClick={endBattle}
@@ -969,7 +969,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
                 color: '#FF1A3C',
                 fontFamily: "'Bebas Neue',sans-serif",
                 fontSize: 15,
-                letterSpacing: 2,
+                letterSpacing: 1.2,
                 cursor: 'pointer',
               }}
             >
@@ -986,7 +986,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
                 color: 'var(--gold-ink)',
                 fontFamily: "'Bebas Neue',sans-serif",
                 fontSize: 15,
-                letterSpacing: 2,
+                letterSpacing: 1.2,
                 cursor: 'pointer',
               }}
             >

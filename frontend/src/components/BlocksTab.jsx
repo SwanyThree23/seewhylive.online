@@ -80,7 +80,7 @@ export default function BlocksTab({ addToast }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, padding: '0 2px' }}>
 
       <div>
-        <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>BLOCKED USERS</div>
+        <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>BLOCKED USERS</div>
         <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 3, lineHeight: 1.5 }}>
           Blocks apply across all of SeeWhy — rooms, DMs, search, and mentions
         </div>
@@ -88,7 +88,7 @@ export default function BlocksTab({ addToast }) {
 
       {/* Block by ID */}
       <div style={{ background: SURF, border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 12, padding: '12px 14px' }}>
-        <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>BLOCK A USER</div>
+        <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }}>BLOCK A USER</div>
         <div style={{ display: 'flex', gap: 8 }}>
           <input
             value={blockId}

@@ -126,7 +126,7 @@ export default function PanelPrivacySettings({ roomId, addToast }) {
                 <div style={{
                   flex: 1, background: 'var(--bg)', border: '1px solid ' + 'color-mix(in srgb,'+GOLD+' 27%,transparent)',
                   borderRadius: 6, padding: '8px 12px', fontFamily: 'monospace',
-                  fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 3, textAlign: 'center',
+                  fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 1.5, textAlign: 'center',
                 }}>
                   {inviteCode}
                 </div>

@@ -142,14 +142,14 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
       {/* Header */}
       <div style={{ background: 'rgba(128,0,32,.12)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 3 }}>🎬 BROADCAST GRAPHICS</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>🎬 BROADCAST GRAPHICS</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>Live overlay controls · host only</div>
         </div>
         <div style={{ display: 'flex', gap: 5 }}>
           {isLive && (
             <span style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 999, padding: '2px 8px' }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 5px #FF1A3C', display: 'inline-block' }} />
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF6B81' }}>LIVE</span>
+              <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: '#FF6B81' }}>LIVE</span>
             </span>
           )}
           {[cfg.banner && cfg.banner.visible, cfg.scoreBug && cfg.scoreBug.visible, cfg.countdown && cfg.countdown.visible].filter(Boolean).length > 0 && (
@@ -237,7 +237,7 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
           {/* Preview */}
           <div style={{ background: 'rgba(var(--bg-rgb),.9)', border: '1px solid var(--dim)', borderRadius: 8, padding: '20px 12px', textAlign: 'center', position: 'relative', overflow: 'hidden', minHeight: 60 }}>
             {draftBanner.text ? (
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: draftBanner.color || gold, letterSpacing: 3, textShadow: '0 2px 8px rgba(0,0,0,.8)' }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: draftBanner.color || gold, letterSpacing: 1.5, textShadow: '0 2px 8px rgba(0,0,0,.8)' }}>
                 {draftBanner.text}
               </div>
             ) : (
@@ -247,7 +247,7 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
 
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 5 }}>BANNER TEXT</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 5 }}>BANNER TEXT</div>
               <input
                 value={draftBanner.text || ''}
                 onChange={function(e) { setDraftBanner(function(d) { return Object.assign({}, d, { text: e.target.value }); }); }}
@@ -257,7 +257,7 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
             </div>
 
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 5 }}>POSITION</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 5 }}>POSITION</div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {BANNER_POSITIONS.map(function(pos) {
                   var active = (draftBanner.position || 'bottom') === pos;
@@ -273,7 +273,7 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
             </div>
 
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 5 }}>COLOR</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 5 }}>COLOR</div>
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                 {BANNER_COLORS.map(function(c) {
                   var active = (draftBanner.color || gold) === c;
@@ -309,7 +309,7 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 5 }}>COUNTDOWN LABEL</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 5 }}>COUNTDOWN LABEL</div>
               <input
                 value={cdLabel}
                 onChange={function(e) { setCdLabel(e.target.value); }}
@@ -319,7 +319,7 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
             </div>
 
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 5 }}>MODE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 5 }}>MODE</div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {[['duration', 'DURATION'], ['target', 'TARGET TIME']].map(function(m) {
                   var active = cdMode === m[0];
@@ -335,7 +335,7 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
 
             {cdMode === 'duration' && (
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 5 }}>DURATION</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 5 }}>DURATION</div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <input type="number" value={cdMinutes} onChange={function(e) { setCdMinutes(e.target.value); }}
                     min="0" max="99"
@@ -344,14 +344,14 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
                   <input type="number" value={cdSeconds} onChange={function(e) { setCdSeconds(e.target.value); }}
                     min="0" max="59"
                     style={{ width: 60, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '8px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 16, textAlign: 'center' }} />
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>MIN : SEC</span>
+                  <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>MIN : SEC</span>
                 </div>
               </div>
             )}
 
             {cdMode === 'target' && (
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 5 }}>TARGET DATE / TIME</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 5 }}>TARGET DATE / TIME</div>
                 <input
                   type="datetime-local"
                   value={cdTarget}
@@ -390,7 +390,7 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
           <div style={{ background: 'rgba(var(--bg-rgb),.9)', border: '1px solid var(--dim)', borderRadius: 8, padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(128,0,32,.9)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, overflow: 'hidden' }}>
               <div style={{ padding: '6px 12px', borderRight: '1px solid rgba(var(--gold-rgb),.2)' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 2 }}>{draftScore.team1.name || 'TEAM 1'}</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 1.2 }}>{draftScore.team1.name || 'TEAM 1'}</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: 'var(--gold-ink)', lineHeight: 1, textAlign: 'center' }}>{draftScore.team1.score}</div>
               </div>
               <div style={{ padding: '4px 8px', textAlign: 'center' }}>
@@ -398,7 +398,7 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
                 <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, fontSize: 12, color: '#FF6B81' }}>VS</div>
               </div>
               <div style={{ padding: '6px 12px', borderLeft: '1px solid rgba(var(--gold-rgb),.2)' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 2 }}>{draftScore.team2.name || 'TEAM 2'}</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 1.2 }}>{draftScore.team2.name || 'TEAM 2'}</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: 'var(--gold-ink)', lineHeight: 1, textAlign: 'center' }}>{draftScore.team2.score}</div>
               </div>
             </div>
@@ -406,7 +406,7 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
 
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 5 }}>EVENT LABEL</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 5 }}>EVENT LABEL</div>
               <input
                 value={draftScore.label || ''}
                 onChange={function(e) { setDraftScore(function(d) { return Object.assign({}, d, { label: e.target.value }); }); }}

@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 var CARD = { background: 'rgba(var(--surf-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.12)', borderRadius: 12, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 };
-var LABEL = { fontFamily: MONO, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 };
+var LABEL = { fontFamily: MONO, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.2 };
 var TEXT = { fontFamily: FONT, fontSize: 15, color: 'var(--text)', margin: 0, lineHeight: 1.4 };
 var NOTE = { fontFamily: FONT, fontSize: 13, color: 'var(--muted)', margin: 0, lineHeight: 1.4 };
 var BTN = { minHeight: 40, padding: '8px 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: '#fff', fontFamily: FONT, fontSize: 15, fontWeight: 700, cursor: 'pointer' };

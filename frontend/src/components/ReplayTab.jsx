@@ -277,7 +277,7 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
         <div style={{ background: 'rgba(255,26,60,.1)', border: '1px solid rgba(255,26,60,.35)', borderRadius: 8, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, margin: '8px 8px 0' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 8px #FF1A3C' }} />
-            <span style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: '#FF1A3C', letterSpacing: 2 }}>RECORDING</span>
+            <span style={{ fontFamily: fU, fontWeight: 700, fontSize: 13, color: '#FF1A3C', letterSpacing: 1.2 }}>RECORDING</span>
           </div>
           <span style={{ fontFamily: fM, fontSize: 11, color: '#FF1A3C', letterSpacing: 1 }}>{fmtDuration(recDuration)}</span>
         </div>

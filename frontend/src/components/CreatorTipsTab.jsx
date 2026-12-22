@@ -619,7 +619,7 @@ export default function CreatorTipsTab({ addToast, username }) {
         <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.3),rgba(var(--gold-rgb),.1))', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 12, padding: '12px 16px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 12 }}>
           <AvatarPortrait username={username || 'creator'} size={44} />
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-hi)', letterSpacing: 3, lineHeight: 1 }}>CREATOR GUIDE</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-hi)', letterSpacing: 1.5, lineHeight: 1 }}>CREATOR GUIDE</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 2 }}>{'37 features · ' + TIPS.length + ' tips · ' + doneCount + '/' + CREATOR_CHECKLIST.length + ' launch checklist'}</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -664,12 +664,12 @@ export default function CreatorTipsTab({ addToast, username }) {
           <div>
             <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 14px', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>LAUNCH CHECKLIST</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>LAUNCH CHECKLIST</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginTop: 2 }}>Complete these before your first major stream</div>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--gold-ink)', lineHeight: 1 }}>{doneCount}/{CREATOR_CHECKLIST.length}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>DONE</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>DONE</div>
               </div>
             </div>
             {/* Progress bar */}
@@ -695,7 +695,7 @@ export default function CreatorTipsTab({ addToast, username }) {
             {doneCount === CREATOR_CHECKLIST.length && (
               <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.3),rgba(var(--gold-rgb),.1))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 12, padding: '16px', textAlign: 'center', marginTop: 10 }}>
                 <div style={{ fontSize: 28, marginBottom: 6 }}>🏆</div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-hi)', letterSpacing: 3 }}>LAUNCH READY</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-hi)', letterSpacing: 1.5 }}>LAUNCH READY</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>You\'re fully set up. Go live and build your audience.</div>
               </div>
             )}
@@ -727,7 +727,7 @@ export default function CreatorTipsTab({ addToast, username }) {
               {isOpen && (
                 <div style={{ padding: '0 12px 12px 58px', borderTop: '1px solid rgba(var(--ink-rgb),.05)' }}>
                   <div style={{ paddingTop: 10 }}>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: col, letterSpacing: 2, marginBottom: 7 }}>HOW TO USE</div>
+                    <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: col, letterSpacing: 1.2, marginBottom: 7 }}>HOW TO USE</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 10 }}>
                       {tip.steps.map(function(step, i) {
                         return (
@@ -767,7 +767,7 @@ export default function CreatorTipsTab({ addToast, username }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(var(--gold-rgb),.07)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 14px', marginBottom: 10, flexShrink: 0 }}>
               <div style={{ width: 38, height: 38, borderRadius: 10, background: 'linear-gradient(135deg,#800020,#5A0018)', border: '1px solid rgba(var(--gold-rgb),.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>🎙</div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 2, lineHeight: 1 }}>SWANY GUIDE · AI ASSISTANT</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 1.2, lineHeight: 1 }}>SWANY GUIDE · AI ASSISTANT</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginTop: 1 }}>Powered by Claude · Knows every SeeWhy LIVE v33 feature</div>
               </div>
               <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--gold)', boxShadow: '0 0 6px var(--gold)' }} />

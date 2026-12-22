@@ -596,7 +596,7 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
 
               {/* Trim sliders */}
               <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px', marginBottom: 12 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginBottom: 10 }}>TRIM HANDLES</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginBottom: 10 }}>TRIM HANDLES</div>
 
                 {/* Timeline bar */}
                 <div style={{ position: 'relative', height: 28, marginBottom: 14 }}>
@@ -636,15 +636,15 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
 
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>IN</div>
+                    <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>IN</div>
                     <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--text)' }}>{fmtDur(trimIn)}</div>
                   </div>
                   <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>DURATION</div>
+                    <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>DURATION</div>
                     <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--gold-ink)' }}>{fmtDur(trimOut - trimIn)}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>OUT</div>
+                    <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>OUT</div>
                     <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--text)' }}>{fmtDur(trimOut)}</div>
                   </div>
                 </div>
@@ -652,7 +652,7 @@ export default function ClipEngineTab({ isLive, addToast, streamId, creatorId, s
 
               {/* Export format */}
               <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginBottom: 8 }}>EXPORT FORMAT</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginBottom: 8 }}>EXPORT FORMAT</div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 10 }}>
                   {EXPORT_FORMATS.map(function(fmt) {
                     var active = selectedFormat === fmt.id;

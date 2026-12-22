@@ -395,7 +395,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           backstage see exactly what viewers see. Opt-in (it's a live video). */}
       <div data-testid="greenroom-onair" style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: "'DM Mono',monospace", fontSize: 8, letterSpacing: 2, color: isLive ? '#C8243A' : 'var(--muted)' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: "'DM Mono',monospace", fontSize: 8, letterSpacing: 1.2, color: isLive ? '#C8243A' : 'var(--muted)' }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: isLive ? '#E0243A' : 'var(--dim)' }} />
             {isLive ? 'ON AIR NOW' : 'OFF AIR'}
           </span>
@@ -459,7 +459,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 3, flexWrap: 'wrap' }}>
                       <RoleBadge role={gRole} />
                       {isOnStage && (
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 3, padding: '1px 5px' }}>STAGE</span>
+                        <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 3, padding: '1px 5px' }}>STAGE</span>
                       )}
                       {isMuted && (
                         <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF6B81', background: 'rgba(255,26,60,.12)', borderRadius: 3, padding: '1px 5px' }}>🔇 MUTED</span>
@@ -540,8 +540,8 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (lockStage ? 'rgba(var(--gold-rgb),.2)' : 'var(--dim)'), borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>STAGE ROSTER</div>
-                {lockStage && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 3, padding: '1px 5px' }}>LOCKED</span>}
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>STAGE ROSTER</div>
+                {lockStage && <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 3, padding: '1px 5px' }}>LOCKED</span>}
               </div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>{stageList.length} / 6</div>
             </div>
@@ -572,7 +572,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           {/* Hand raise queue */}
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (handQueue.length > 0 ? 'rgba(255,26,60,.3)' : 'var(--dim)'), borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81', letterSpacing: 2 }}>✋ HAND RAISE QUEUE</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81', letterSpacing: 1.2 }}>✋ HAND RAISE QUEUE</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: handQueue.length > 0 ? '#FF1A3C' : 'var(--muted)' }}>{handQueue.length}</div>
             </div>
             {handQueue.length === 0 ? (
@@ -614,7 +614,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           {/* Quick-invite from roster (host only) */}
           {isHost && roster.length > 0 && (
             <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>QUICK INVITE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 8 }}>QUICK INVITE</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {roster.filter(function(g) {
                   var id = g.userId || g.guestId;
@@ -651,7 +651,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
       {section === 'guard' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '12px 14px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 12 }}>GUARDIAN AI THRESHOLDS</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 12 }}>GUARDIAN AI THRESHOLDS</div>
             {[
               ['FLAG (review)',  50, 'var(--gold)'],
               ['MUTE (enforce)', 75, '#12897C'],
@@ -681,7 +681,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           </div>
 
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 10 }}>AUTO-MODERATION RULES</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 10 }}>AUTO-MODERATION RULES</div>
             {[
               { key: 'spamBurst',    label: 'Spam burst (5 msg / 3s)' },
               { key: 'toxicity',     label: 'Toxicity filter'          },
@@ -748,7 +748,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           {/* Run of show segments */}
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>RUN OF SHOW</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>RUN OF SHOW</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--dim)' }}>
                 {segments.filter(function(s) { return s.done; }).length}/{segments.length} done
               </div>
@@ -785,7 +785,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           {/* Freeform show notes */}
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2 }}>SHOW NOTES</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2 }}>SHOW NOTES</div>
               <button onClick={function() {
                 if (navigator.clipboard) { navigator.clipboard.writeText(showNotes).catch(function() {}); }
                 if (addToast) addToast('Notes copied', 'info');
@@ -810,10 +810,10 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
 
           {/* Stream metadata card */}
           <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 10 }}>STREAM INFO</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 10 }}>STREAM INFO</div>
 
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 4 }}>TITLE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 4 }}>TITLE</div>
               <input
                 value={streamTitle}
                 onChange={function(e) { setStreamTitle(e.target.value); }}
@@ -825,7 +825,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
             </div>
 
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 4 }}>CATEGORY</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 4 }}>CATEGORY</div>
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
                 {CATS.map(function(cat) {
                   var active = streamCategory === cat;
@@ -843,7 +843,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
             </div>
 
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 4 }}>DESCRIPTION</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 4 }}>DESCRIPTION</div>
               <textarea
                 value={streamDesc}
                 onChange={function(e) { setStreamDesc(e.target.value); }}
@@ -867,7 +867,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           {isHost && (
             <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '12px 14px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>CO-HOST INVITE LINKS</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>CO-HOST INVITE LINKS</div>
                 <button
                   onClick={fetchCohostLinks}
                   style={{ background: 'none', border: '1px solid var(--dim)', borderRadius: 5, padding: '2px 8px', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer' }}>
@@ -903,7 +903,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               {cohostLinks.length > 0 && (
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1 }}>ACTIVE LINKS</div>
+                    <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1 }}>ACTIVE LINKS</div>
                     {(function() {
                       var bundle = { roomId: roomId, roomUrl: window.location.origin + (roomId && roomId !== '6990f5f2-4823-453e-a1fc-dc9d00000000' ? '/?room=' + encodeURIComponent(roomId) : '/'), inviteUrl: privateRoom ? inviteLink(inviteKey) : '', cohostTokens: cohostLinks.filter(function(l) { return !l.revoked_at; }).map(function(l) { return l.token; }) };
                       return (
@@ -945,7 +945,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
 
           {/* Live preview card */}
           <div style={{ background: 'rgba(var(--surf-rgb),.5)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>LIVE PREVIEW</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 8 }}>LIVE PREVIEW</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
               {isLive && (
                 <span style={{ background: '#C01838', borderRadius: 4, padding: '2px 7px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: '#fff', letterSpacing: 1 }}>● LIVE</span>
@@ -967,7 +967,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
       {section === 'settings' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
 
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: -4 }}>ROOM MODE CONTROLS</div>
+          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: -4 }}>ROOM MODE CONTROLS</div>
 
           {/* Audio-Only Toggle */}
           <div style={{ background: audioOnly ? 'rgba(18,137,124,.08)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (audioOnly ? 'rgba(18,137,124,.4)' : 'var(--dim)'), borderRadius: 12, padding: '14px 16px', transition: 'border-color .2s' }}>
@@ -1024,7 +1024,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
             </div>
             {privateRoom && (
               <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(var(--gold-rgb),.2)' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', marginBottom: 6 }}>INVITE LINK</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', marginBottom: 6 }}>INVITE LINK</div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <div style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 6, padding: '7px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {inviteLink(inviteKey) || 'Getting your invite link…'}
@@ -1065,7 +1065,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               </button>
             </div>
             <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid ' + (paywallOn ? 'rgba(var(--gold-rgb),.2)' : 'var(--surf)') }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 6 }}>ENTRY PRICE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 6 }}>ENTRY PRICE</div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid ' + (paywallOn ? 'rgba(var(--gold-rgb),.3)' : 'var(--dim)'), borderRadius: 8, padding: '0 10px', flex: 1 }}>
                   <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: paywallOn ? 'var(--gold)' : 'var(--muted)', marginRight: 4 }}>$</span>

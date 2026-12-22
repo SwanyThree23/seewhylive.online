@@ -366,7 +366,7 @@ function OverlayBanner({ banner }) {
   var isTop = banner.position === 'top';
   return (
     <div style={{ position: 'absolute', [isTop ? 'top' : 'bottom']: 0, left: 0, right: 0, zIndex: 30, pointerEvents: 'none', padding: isTop ? '10px 16px 20px' : '20px 16px 10px', background: isTop ? 'linear-gradient(rgba(var(--bg-rgb),.85),transparent)' : 'linear-gradient(transparent,rgba(var(--bg-rgb),.85))' }}>
-      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: banner.color || 'var(--gold)', letterSpacing: 4, textShadow: '0 2px 10px rgba(0,0,0,.9)', textAlign: 'center' }}>
+      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: banner.color || 'var(--gold)', letterSpacing: 2, textShadow: '0 2px 10px rgba(0,0,0,.9)', textAlign: 'center' }}>
         {banner.text}
       </div>
     </div>
@@ -389,7 +389,7 @@ function OverlayCountdown({ countdown }) {
   var str = (h > 0 ? String(h).padStart(2, '0') + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   return (
     <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', zIndex: 35, pointerEvents: 'none', textAlign: 'center', background: 'rgba(var(--bg-rgb),.75)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 12, padding: '14px 24px', backdropFilter: 'blur(8px)' }}>
-      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 3, marginBottom: 4 }}>{countdown.label || 'STARTING SOON'}</div>
+      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1.5, marginBottom: 4 }}>{countdown.label || 'STARTING SOON'}</div>
       <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: 'var(--gold-ink)', letterSpacing: 6, lineHeight: 1 }}>{str}</div>
     </div>
   );
@@ -401,7 +401,7 @@ function OverlayScoreBug({ scoreBug }) {
     <div style={{ position: 'absolute', bottom: 12, right: 12, zIndex: 30, pointerEvents: 'none' }}>
       <div style={{ display: 'flex', alignItems: 'stretch', background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, overflow: 'hidden', backdropFilter: 'blur(4px)' }}>
         <div style={{ padding: '5px 10px', textAlign: 'center', borderRight: '1px solid rgba(var(--gold-rgb),.2)' }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 2 }}>{scoreBug.team1.name || 'TEAM 1'}</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 1.2 }}>{scoreBug.team1.name || 'TEAM 1'}</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: 'var(--gold-ink)', lineHeight: 1 }}>{scoreBug.team1.score}</div>
         </div>
         <div style={{ padding: '5px 8px', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
@@ -409,7 +409,7 @@ function OverlayScoreBug({ scoreBug }) {
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, fontSize: 10, color: '#FF6B81' }}>VS</div>
         </div>
         <div style={{ padding: '5px 10px', textAlign: 'center', borderLeft: '1px solid rgba(var(--gold-rgb),.2)' }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 2 }}>{scoreBug.team2.name || 'TEAM 2'}</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 1.2 }}>{scoreBug.team2.name || 'TEAM 2'}</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: 'var(--gold-ink)', lineHeight: 1 }}>{scoreBug.team2.score}</div>
         </div>
       </div>
@@ -424,7 +424,7 @@ function OverlayCustomLT({ lowerThirds, guestId }) {
   return (
     <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 25, pointerEvents: 'none', padding: '24px 10px 8px', background: 'linear-gradient(transparent,rgba(var(--bg-rgb),.9))' }}>
       <div style={{ borderLeft: '3px solid var(--gold)', paddingLeft: 7 }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 2, lineHeight: 1, textShadow: '0 2px 8px rgba(0,0,0,.9)' }}>{lt.name}</div>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 1.2, lineHeight: 1, textShadow: '0 2px 8px rgba(0,0,0,.9)' }}>{lt.name}</div>
         {lt.title && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', marginTop: 2, letterSpacing: 1 }}>{lt.title}</div>}
       </div>
     </div>
@@ -3589,7 +3589,7 @@ export default function LiveRoomPage({
       {broadcastOverlay && (
         <div style={{ position: 'absolute', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', animation: 'fadeSlideIn .35s ease' }}>
           <div style={{ background: 'rgba(0,0,0,.82)', borderRadius: 24, padding: '28px 40px', maxWidth: '80%', textAlign: 'center', border: '2px solid ' + 'color-mix(in srgb,'+GOLD+' 33%,transparent)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', boxShadow: '0 0 60px rgba(var(--gold-rgb),.25)' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>{broadcastOverlay.from.toUpperCase()}</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 10 }}>{broadcastOverlay.from.toUpperCase()}</div>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 32, color: TEXT, lineHeight: 1.15, letterSpacing: 1.5 }}>{broadcastOverlay.text}</div>
           </div>
         </div>
@@ -3709,13 +3709,13 @@ export default function LiveRoomPage({
             {privateMode && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(109,30,212,.2)', border: '1px solid rgba(109,30,212,.5)', borderRadius: 999, padding: '3px 8px' }}>
                 <span style={{ fontSize: 9 }}>🔒</span>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#B08FFF', letterSpacing: 1 }}>PRIVATE</span>
+                <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: '#B08FFF', letterSpacing: 1 }}>PRIVATE</span>
               </div>
             )}
             {audioOnly && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 999, padding: '3px 8px' }}>
                 <span style={{ fontSize: 9 }}>🎤</span>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, letterSpacing: 1 }}>AUDIO</span>
+                <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: TEAL, letterSpacing: 1 }}>AUDIO</span>
               </div>
             )}
             {(role === 'host' || role === 'cohost') && (
@@ -3729,7 +3729,7 @@ export default function LiveRoomPage({
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button onClick={endStream} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,26,60,.15)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 999, padding: '4px 10px', cursor: 'pointer' }}>
                   <div style={{ width: 6, height: 6, borderRadius: '50%', background: RED, animation: 'livePulse 1.2s infinite' }} />
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: RED, letterSpacing: 1 }}>LIVE</span>
+                  <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: RED, letterSpacing: 1 }}>LIVE</span>
                 </button>
                 {streamDuration > 0 && (function() {
                   var h = Math.floor(streamDuration / 3600);
@@ -3746,7 +3746,7 @@ export default function LiveRoomPage({
               </button>
             ) : (
               <div style={{ background: 'rgba(var(--surf-rgb),.8)', borderRadius: 999, padding: '4px 10px' }}>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1 }}>OFFLINE</span>
+                <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1 }}>OFFLINE</span>
               </div>
             )}
           </div>
@@ -3797,7 +3797,7 @@ export default function LiveRoomPage({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: activeStreamTitle ? 4 : 8, paddingTop: activeStreamTitle ? 4 : 8, borderTop: activeStreamTitle ? 'none' : '1px solid rgba(var(--ink-rgb),.06)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <div style={{ width: 7, height: 7, borderRadius: '50%', background: RED, animation: 'livePulse 1.2s infinite', flexShrink: 0 }} />
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: RED, letterSpacing: 1 }}>REC</span>
+              <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: RED, letterSpacing: 1 }}>REC</span>
             </div>
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED }}>·</span>
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: TEXT }}>{allParticipants.length} here now</span>
@@ -3908,7 +3908,7 @@ export default function LiveRoomPage({
         var bar    = pct >= 100 ? GOLD : pct >= 75 ? TEAL : 'var(--gold)';
         return (
           <div style={{ background: 'rgba(var(--bg-rgb),.9)', borderBottom: '1px solid ' + BORDER, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, flexShrink: 0 }}>GOAL</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, flexShrink: 0 }}>GOAL</span>
             <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: TEXT, flexShrink: 0, maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{streamGoal.label || 'Stream Goal'}</span>
             <div style={{ flex: 1, background: 'rgba(var(--ink-rgb),.07)', borderRadius: 999, height: 6, overflow: 'hidden' }}>
               <div style={{ height: '100%', borderRadius: 999, background: bar, width: pct + '%', transition: 'width .6s ease' }} />
@@ -3930,7 +3930,7 @@ export default function LiveRoomPage({
       {/* ── Quick emoji fire bar (host/cohost) ── */}
       {showEmojiBar && (role === 'host' || role === 'cohost') && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '6px 16px', background: 'rgba(var(--bg-rgb),.95)', borderBottom: '1px solid ' + BORDER }}>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5, flexShrink: 0 }}>FIRE EMOJI</span>
+          <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: .5, flexShrink: 0 }}>FIRE EMOJI</span>
           {['🔥', '💯', '👏', '😂', '❤️', '🎉', '💎', '🙌', '😮', '💪'].map(function(em) {
             return (
               <button key={em}
@@ -4037,7 +4037,7 @@ export default function LiveRoomPage({
           {isStageDisplay && (
             <div data-testid="stage-display-badge" style={{ position: 'absolute', top: 'calc(env(safe-area-inset-top, 0px) + 12px)', left: 16, right: 16, zIndex: 5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, pointerEvents: 'none', opacity: cursorIdle ? 0.7 : 1, transition: 'opacity .4s' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: isLive ? RED : 'rgba(93,99,112,.35)', borderRadius: 999, padding: '4px 12px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(13px, 1.4vw, 20px)', color: '#fff', letterSpacing: 2 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: isLive ? RED : 'rgba(93,99,112,.35)', borderRadius: 999, padding: '4px 12px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(13px, 1.4vw, 20px)', color: '#fff', letterSpacing: 1.2 }}>
                   {isLive && <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#fff', animation: 'livePulse 1.2s infinite' }} />}
                   {isLive ? 'LIVE' : 'OFF AIR'}
                 </span>
@@ -4054,7 +4054,7 @@ export default function LiveRoomPage({
           {/* BRB overlay */}
           {brbActive && (
             <div style={{ position: 'absolute', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(var(--bg-rgb),.82)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', pointerEvents: 'none', animation: 'fadeSlideIn .3s ease' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: 'var(--gold-ink)', letterSpacing: 3, lineHeight: 1, animation: 'goldPulse 2s ease-in-out infinite' }}>BE RIGHT BACK</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: 'var(--gold-ink)', letterSpacing: 1.5, lineHeight: 1, animation: 'goldPulse 2s ease-in-out infinite' }}>BE RIGHT BACK</div>
               {brbMsg ? (
                 <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 16, color: TEXT, marginTop: 10, opacity: .85 }}>{brbMsg}</div>
               ) : null}
@@ -4086,7 +4086,7 @@ export default function LiveRoomPage({
             return (
               <div style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', zIndex: 55, pointerEvents: 'none', background: urgent ? 'rgba(255,26,60,.18)' : 'rgba(var(--bg-rgb),.82)', border: '1px solid ' + (urgent ? 'rgba(255,26,60,.5)' : 'rgba(var(--gold-rgb),.35)'), borderRadius: 10, padding: '5px 14px', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: 10 }}>⏳</span>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 16, color: urgent ? RED : GOLD, letterSpacing: 2, fontWeight: 700 }}>{str}</span>
+                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 16, color: urgent ? RED : GOLD, letterSpacing: 1.2, fontWeight: 700 }}>{str}</span>
               </div>
             );
           })()}
@@ -4094,8 +4094,8 @@ export default function LiveRoomPage({
           {/* Room countdown timer overlay */}
           {roomTimerActive && (
             <div style={{ position: 'absolute', inset: 0, zIndex: 58, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', background: 'rgba(var(--bg-rgb),.65)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)', animation: 'fadeSlideIn .25s ease' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 3, marginBottom: 6, textTransform: 'uppercase' }}>COUNTDOWN</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 80, lineHeight: 1, letterSpacing: 4, color: roomTimerSec <= 5 ? RED : GOLD, animation: roomTimerSec <= 5 ? 'livePulse .6s ease-in-out infinite' : 'none', textShadow: '0 0 40px ' + 'color-mix(in srgb,' + (roomTimerSec <= 5 ? RED : GOLD) + ' 33%,transparent)' }}>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1.5, marginBottom: 6, textTransform: 'uppercase' }}>COUNTDOWN</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 80, lineHeight: 1, letterSpacing: 2, color: roomTimerSec <= 5 ? RED : GOLD, animation: roomTimerSec <= 5 ? 'livePulse .6s ease-in-out infinite' : 'none', textShadow: '0 0 40px ' + 'color-mix(in srgb,' + (roomTimerSec <= 5 ? RED : GOLD) + ' 33%,transparent)' }}>
                 {roomTimerSec > 59 ? (Math.floor(roomTimerSec / 60) + ':' + (roomTimerSec % 60 < 10 ? '0' : '') + (roomTimerSec % 60)) : roomTimerSec}
               </div>
             </div>
@@ -4116,7 +4116,7 @@ export default function LiveRoomPage({
             var secLeft = Math.max(0, Math.round((sentimentPoll.endTs - Date.now()) / 1000));
             return (
               <div style={{ position: 'absolute', bottom: 48, left: '50%', transform: 'translateX(-50%)', zIndex: 62, width: 220, background: 'rgba(var(--bg-rgb),.92)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 14, padding: '12px 14px', boxShadow: '0 6px 28px rgba(0,0,0,.7)', animation: 'fadeSlideIn .25s ease' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 6, display: 'flex', justifyContent: 'space-between' }}>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1.2, marginBottom: 6, display: 'flex', justifyContent: 'space-between' }}>
                   <span>QUICK POLL</span>
                   <span style={{ color: secLeft <= 5 ? RED : MUTED }}>{secLeft}s</span>
                 </div>
@@ -4171,7 +4171,7 @@ export default function LiveRoomPage({
             })();
             return (
               <div style={{ position: 'absolute', top: 8, left: 8, zIndex: 52, background: 'rgba(var(--bg-rgb),.85)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 8, padding: '6px 10px', minWidth: 110, backdropFilter: 'blur(4px)', pointerEvents: 'none' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED, letterSpacing: 2, marginBottom: 4 }}>STREAM HEALTH</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1.2, marginBottom: 4 }}>STREAM HEALTH</div>
                 {st ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -4489,7 +4489,7 @@ export default function LiveRoomPage({
               {/* Stage tint (host/cohost) */}
               {(role === 'host' || role === 'cohost') && (
                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 3 }}>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .3, flexShrink: 0 }}>TINT</span>
+                  <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: .3, flexShrink: 0 }}>TINT</span>
                   {[
                     { hex: '',        title: 'None'   },
                     { hex: 'var(--gold)', title: 'Gold'   },
@@ -4565,7 +4565,7 @@ export default function LiveRoomPage({
               {/* Spotlight auto-rotation (host/cohost) */}
               {(role === 'host' || role === 'cohost') && onStage.length >= 2 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .3, flexShrink: 0 }}>ROTATE</span>
+                  <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: .3, flexShrink: 0 }}>ROTATE</span>
                   {[0, 30, 60, 120].map(function(sec) {
                     return (
                       <button key={sec}
@@ -4701,7 +4701,7 @@ export default function LiveRoomPage({
             if (cGood + cFair + cPoor + cFroz === 0) return null;
             return (
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, padding: '5px 10px', background: 'rgba(var(--bg-rgb),.55)', borderRadius: 8, border: '1px solid ' + BORDER }}>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, flexShrink: 0 }}>STAGE</span>
+                <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, flexShrink: 0 }}>STAGE</span>
                 {cGood > 0 && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                     <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#6DBF7E', flexShrink: 0 }} />
@@ -4774,7 +4774,7 @@ export default function LiveRoomPage({
                       var joined = stageJoinTimesRef.current[gid] || Date.now();
                       var elapsed = Math.floor((Date.now() - joined) / 1000);
                       var rem = stageLimitSec - elapsed;
-                      if (rem <= 0) return <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: RED, background: 'rgba(255,26,60,.18)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 4, padding: '1px 4px', flexShrink: 0 }}>TIME</span>;
+                      if (rem <= 0) return <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: RED, background: 'rgba(255,26,60,.18)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 4, padding: '1px 4px', flexShrink: 0 }}>TIME</span>;
                       var urgent = rem < 30;
                       var minStr = rem >= 60 ? Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0') : rem + 's';
                       return <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: urgent ? RED : MUTED, background: urgent ? 'rgba(255,26,60,.12)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (urgent ? 'rgba(255,26,60,.4)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 4, padding: '1px 4px', flexShrink: 0, animation: urgent ? 'livePulse .8s ease-in-out infinite' : 'none' }}>⏱ {minStr}</span>;
@@ -4951,7 +4951,7 @@ export default function LiveRoomPage({
                     {!isOwn && hiddenVideos[gid] && (
                       <div style={{ position: 'absolute', inset: 0, background: 'rgba(var(--bg-rgb),.92)', zIndex: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
                         <div style={{ width: 32, height: 32, borderRadius: '50%', background: CARD2, border: '1px solid ' + DIM, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>🙈</div>
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5 }}>VIDEO HIDDEN</span>
+                        <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: .5 }}>VIDEO HIDDEN</span>
                       </div>
                     )}
 
@@ -4994,12 +4994,12 @@ export default function LiveRoomPage({
                       {!isOwn && g.producerId && frozenProducers[g.producerId] && (
                         <div style={{ background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(100,149,237,.5)', borderRadius: 999, padding: '2px 6px', display: 'flex', alignItems: 'center', gap: 2 }}>
                           <span style={{ fontSize: 7, lineHeight: 1 }}>❄</span>
-                          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
+                          <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
                         </div>
                       )}
                       {lowBwMode && !isOwn && (
                         <div style={{ background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(255,165,0,.4)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center' }}>
-                          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(255,165,0,.9)', letterSpacing: .3 }}>LO</span>
+                          <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'rgba(255,165,0,.9)', letterSpacing: .3 }}>LO</span>
                         </div>
                       )}
                     </div>
@@ -5379,7 +5379,7 @@ export default function LiveRoomPage({
                             <div style={{ padding: '7px 13px 8px', borderTop: '1px solid ' + DIM, display: 'flex', flexDirection: 'column', gap: 3 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 2 }}>
                                 <div style={{ width: 7, height: 7, borderRadius: '50%', background: dotColor, flexShrink: 0 }} />
-                                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: .5 }}>CONNECTION</span>
+                                <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: .5 }}>CONNECTION</span>
                               </div>
                               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>bitrate</span>
@@ -5553,12 +5553,12 @@ export default function LiveRoomPage({
                           {!isOwn && g.producerId && frozenProducers[g.producerId] && (
                             <div style={{ background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(100,149,237,.5)', borderRadius: 999, padding: '2px 6px', display: 'flex', alignItems: 'center', gap: 2 }}>
                               <span style={{ fontSize: 7, lineHeight: 1 }}>❄</span>
-                              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
+                              <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
                             </div>
                           )}
                           {lowBwMode && !isOwn && (
                             <div style={{ background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(255,165,0,.4)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center' }}>
-                              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(255,165,0,.9)', letterSpacing: .3 }}>LO</span>
+                              <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'rgba(255,165,0,.9)', letterSpacing: .3 }}>LO</span>
                             </div>
                           )}
                         </div>
@@ -5740,7 +5740,7 @@ export default function LiveRoomPage({
                     {featuredGid !== userId && featuredGuest.producerId && frozenProducers[featuredGuest.producerId] && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(100,149,237,.4)', borderRadius: 999, padding: '2px 6px', flexShrink: 0 }}>
                         <span style={{ fontSize: 8, lineHeight: 1 }}>❄</span>
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
+                        <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'rgba(100,149,237,.9)', letterSpacing: .3 }}>FROZEN</span>
                       </div>
                     )}
                     {featuredGid !== userId && featuredGuest.producerId && producerQuality[featuredGuest.producerId] && (
@@ -5904,7 +5904,7 @@ export default function LiveRoomPage({
                     </button>
                   )}
                   {!canInvite && (
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>FULL</span>
+                    <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED }}>FULL</span>
                   )}
                   <button
                     onClick={function() { setRaisedHands(function(h) { var n = Object.assign({}, h); delete n[gid]; return n; }); }}
@@ -6073,7 +6073,7 @@ export default function LiveRoomPage({
             </div>
             <div style={{ textAlign: 'center', marginBottom: 18 }}>
               <div style={{ fontSize: 36, marginBottom: 8 }}>🎤</div>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 2 }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1.2 }}>
                 You're invited to the stage!
               </div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED, marginTop: 6 }}>
@@ -6087,7 +6087,7 @@ export default function LiveRoomPage({
                   setStageInvitePending(null);
                   if (addToast) addToast('🎤 You joined the stage!', 'success');
                 }}
-                style={{ flex: 1, padding: '14px 0', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 12, color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: 'pointer' }}>
+                style={{ flex: 1, padding: '14px 0', background: 'linear-gradient(135deg,#800020,#C01838)', border: 'none', borderRadius: 12, color: '#F3D27A', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.2, cursor: 'pointer' }}>
                 ACCEPT
               </button>
               <button
@@ -6095,7 +6095,7 @@ export default function LiveRoomPage({
                   if (socket) socket.emit('stage-invite-decline', { hostSocketId: stageInvitePending.hostSocketId });
                   setStageInvitePending(null);
                 }}
-                style={{ flex: 1, padding: '14px 0', background: 'rgba(var(--ink-rgb),.06)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 12, color: MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: 'pointer' }}>
+                style={{ flex: 1, padding: '14px 0', background: 'rgba(var(--ink-rgb),.06)', border: '1px solid rgba(var(--ink-rgb),.1)', borderRadius: 12, color: MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.2, cursor: 'pointer' }}>
                 DECLINE
               </button>
             </div>
@@ -6120,8 +6120,8 @@ export default function LiveRoomPage({
       {shoutout && (
         <div style={{ position: 'absolute', left: 12, right: 12, top: 72, zIndex: 62, pointerEvents: 'none', animation: 'fadeSlideIn .35s ease' }}>
           <div style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.18),rgba(var(--gold-rgb),.08))', border: '1.5px solid rgba(var(--gold-rgb),.55)', borderRadius: 16, padding: '14px 18px', boxShadow: '0 6px 28px rgba(var(--gold-rgb),.22),0 2px 12px rgba(0,0,0,.6)', backdropFilter: 'blur(8px)' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 2, marginBottom: 5 }}>🎤 SHOUTOUT from {shoutout.by}</div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: gold, letterSpacing: 3, lineHeight: 1, textShadow: '0 0 20px rgba(var(--gold-rgb),.6)' }}>@{shoutout.username}</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1.2, marginBottom: 5 }}>🎤 SHOUTOUT from {shoutout.by}</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: gold, letterSpacing: 1.5, lineHeight: 1, textShadow: '0 0 20px rgba(var(--gold-rgb),.6)' }}>@{shoutout.username}</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1, marginTop: 4 }}>✨ show some love in chat!</div>
           </div>
         </div>
@@ -6132,11 +6132,11 @@ export default function LiveRoomPage({
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 65, pointerEvents: 'none', animation: 'fadeSlideIn .4s ease' }}>
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: 52, lineHeight: 1, marginBottom: 8, filter: 'drop-shadow(0 0 18px rgba(var(--gold-rgb),.8))' }}>🎉</div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 54, color: gold, letterSpacing: 4, lineHeight: 1, textShadow: '0 0 32px rgba(var(--gold-rgb),.9),0 4px 16px rgba(0,0,0,.9)' }}>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 54, color: gold, letterSpacing: 2, lineHeight: 1, textShadow: '0 0 32px rgba(var(--gold-rgb),.9),0 4px 16px rgba(0,0,0,.9)' }}>
               {(viewerMilestone.count || 0).toLocaleString()}
             </div>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 6, marginTop: 4, textShadow: '0 2px 12px rgba(0,0,0,.9)' }}>VIEWERS</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, marginTop: 6, letterSpacing: 2 }}>milestone reached</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, marginTop: 6, letterSpacing: 1.2 }}>milestone reached</div>
           </div>
         </div>
       )}
@@ -6198,7 +6198,7 @@ export default function LiveRoomPage({
       {audioOnly && (
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, background: 'rgba(var(--gold-rgb),.12)', borderBottom: '1px solid rgba(var(--gold-rgb),.3)', padding: '5px 14px', display: 'flex', alignItems: 'center', gap: 8, zIndex: 35, pointerEvents: 'none' }}>
           <WaveBars color={TEAL} />
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: TEAL, letterSpacing: 2 }}>AUDIO-ONLY MODE</span>
+          <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: TEAL, letterSpacing: 1.2 }}>AUDIO-ONLY MODE</span>
         </div>
       )}
 
@@ -6240,7 +6240,7 @@ export default function LiveRoomPage({
               <button onClick={function() { setShowReactionPicker(false); }}
                 style={{ background: 'none', border: 'none', color: MUTED, fontSize: 16, cursor: 'pointer', lineHeight: 1, padding: '2px 4px' }}>✕</button>
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5, marginBottom: 10 }}>TAP A SLOT TO CHANGE IT</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: .5, marginBottom: 10 }}>TAP A SLOT TO CHANGE IT</div>
             <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
               {customReactions.map(function(em, idx) {
                 var isActive = reactionPickerSlot === idx;
@@ -6535,7 +6535,7 @@ export default function LiveRoomPage({
                   <div key={m.id || i} style={{ marginBottom: 12, animation: 'fadeSlideIn .2s ease' }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 4 }}>
                       <span style={{ fontWeight: 700, fontSize: 13, color: gold }}>{m.username || 'Guest'}</span>
-                      <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED }}>GIF</span>
+                      <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED }}>GIF</span>
                     </div>
                     <img src={m.message} alt="gif" style={{ maxWidth: '100%', maxHeight: 180, borderRadius: 8, display: 'block' }} onError={function(e) { e.target.style.display = 'none'; }} />
                   </div>
@@ -6764,7 +6764,7 @@ export default function LiveRoomPage({
         <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.75)', display: 'flex', alignItems: 'flex-end', zIndex: 70, animation: 'fadeSlideIn .2s ease' }}
           onClick={function(e) { if (e.target === e.currentTarget) setShowSubModal(false); }}>
           <div style={{ width: '100%', background: SURF, borderRadius: '20px 20px 0 0', padding: '24px 20px 36px', border: '1px solid ' + BORDER }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 2, marginBottom: 4 }}>⭐ Subscribe</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1.2, marginBottom: 4 }}>⭐ Subscribe</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginBottom: 20, letterSpacing: 1 }}>Support this creator every month</div>
             {[
               { id: 'fan',         label: 'FAN',         cents: 499,  icon: '🥉', color: MUTED, perks: 'Subscriber-only streams · Fan badge in chat' },
@@ -6789,7 +6789,7 @@ export default function LiveRoomPage({
                   <span style={{ fontSize: 26, lineHeight: 1, flexShrink: 0 }}>{tier.icon}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 3 }}>
-                      <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: tier.color, letterSpacing: 2 }}>{tier.label}</span>
+                      <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: tier.color, letterSpacing: 1.2 }}>{tier.label}</span>
                       <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 1 }}>{priceLabel(tier.cents)}<span style={{ fontSize: 11, color: MUTED, letterSpacing: 0 }}>/mo</span></span>
                     </div>
                     <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: .3 }}>{tier.perks}</div>
@@ -6828,13 +6828,13 @@ export default function LiveRoomPage({
             <div style={{ textAlign: 'center', marginBottom: 20 }}>
               <div style={{ fontSize: 36, marginBottom: 6 }}>🎉</div>
               <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, fontSize: 22, color: 'var(--text)', letterSpacing: 1 }}>BROADCAST ENDED</div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>HERE'S HOW YOUR STREAM WENT</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>HERE'S HOW YOUR STREAM WENT</div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
               <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: 'var(--gold-ink)', fontWeight: 700, lineHeight: 1 }}>{streamRecap.peakViewers || 0}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>PEAK VIEWERS</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>PEAK VIEWERS</div>
               </div>
               <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: 'var(--gold-ink)', fontWeight: 700, lineHeight: 1 }}>${streamRecap.sessionRevenueCents ? (Math.floor(streamRecap.sessionRevenueCents) / 100).toFixed(2) : '0.00'}</div>
@@ -6842,11 +6842,11 @@ export default function LiveRoomPage({
               </div>
               <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: 'var(--gold-ink)', fontWeight: 700, lineHeight: 1 }}>{streamRecap.superChatCount || 0}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>SUPER CHATS</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>SUPER CHATS</div>
               </div>
               <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 22, color: 'var(--gold-ink)', fontWeight: 700, lineHeight: 1 }}>{streamRecap.clipCount || 0}</div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>CLIPS MADE</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>CLIPS MADE</div>
               </div>
             </div>
 
@@ -6858,14 +6858,14 @@ export default function LiveRoomPage({
               return (
                 <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.18)', borderRadius: 10, padding: '10px', textAlign: 'center', marginBottom: 10 }}>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: 'var(--gold-ink)', fontWeight: 700, lineHeight: 1 }}>{dStr}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>STREAM DURATION</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginTop: 4 }}>STREAM DURATION</div>
                 </div>
               );
             })()}
 
             {streamRecap.topGifters && streamRecap.topGifters.length > 0 && (
               <div style={{ marginBottom: 14 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1, marginBottom: 8 }}>TOP SUPPORTERS</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginBottom: 8 }}>TOP SUPPORTERS</div>
                 {streamRecap.topGifters.slice(0, 3).map(function(g, i) {
                   return (
                     <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', background: 'rgba(var(--gold-rgb),.06)', borderRadius: 6, marginBottom: 4 }}>
@@ -6936,7 +6936,7 @@ export default function LiveRoomPage({
               <div style={{ background: 'rgba(255,26,60,.08)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 10, padding: '12px 14px', marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: activeStreamTitle || fanoutStatus.length > 0 ? 8 : 0 }}>
                   <div style={{ width: 7, height: 7, borderRadius: '50%', background: RED, animation: 'livePulse 1.2s infinite', flexShrink: 0 }} />
-                  <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: RED, letterSpacing: 2 }}>LIVE NOW</span>
+                  <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: RED, letterSpacing: 1.2 }}>LIVE NOW</span>
                   <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginLeft: 'auto' }}>{viewerCount || 0} viewers</span>
                 </div>
                 {activeStreamTitle && (
@@ -6957,7 +6957,7 @@ export default function LiveRoomPage({
                     })}
                   </div>
                 )}
-                <button onClick={function() { endStream(); setShowLiveModal(false); }} style={{ width: '100%', marginTop: 12, background: 'transparent', border: '1px solid rgba(255,26,60,.4)', borderRadius: 8, padding: '10px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: RED, cursor: 'pointer', letterSpacing: 2 }}>
+                <button onClick={function() { endStream(); setShowLiveModal(false); }} style={{ width: '100%', marginTop: 12, background: 'transparent', border: '1px solid rgba(255,26,60,.4)', borderRadius: 8, padding: '10px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: RED, cursor: 'pointer', letterSpacing: 1.2 }}>
                   ■ STOP BROADCAST
                 </button>
               </div>
@@ -6965,7 +6965,7 @@ export default function LiveRoomPage({
 
             {/* Stream title */}
             <div style={{ marginBottom: 14 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 6 }}>STREAM TITLE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 6 }}>STREAM TITLE</div>
               <input
                 type="text"
                 maxLength={80}
@@ -6979,7 +6979,7 @@ export default function LiveRoomPage({
             {/* Multi-platform fanout */}
             <div style={{ marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>MULTISTREAM DESTINATIONS</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>MULTISTREAM DESTINATIONS</div>
                 <button onClick={function() { setLiveKeys({}); setCustomRtmpUrl(''); setCustomRtmpKey(''); setLiveDestinations({}); try { localStorage.removeItem('sw_stream_keys'); localStorage.removeItem('sw_custom_rtmp_url'); localStorage.removeItem('sw_custom_rtmp_key'); localStorage.removeItem('sw_stream_dests'); } catch(e) {} }} style={{ background: 'none', border: 'none', fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, cursor: 'pointer', padding: 0 }}>clear all</button>
               </div>
               {[
@@ -7069,7 +7069,7 @@ export default function LiveRoomPage({
             {/* Co-streaming invite panel */}
             <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '10px 12px', marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>CO-STREAMING</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>CO-STREAMING</div>
                 {guests && guests.filter(function(g) { return g.role === 'cohost'; }).length > 0 && (
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>
                     {guests.filter(function(g) { return g.role === 'cohost'; }).length} co-host{guests.filter(function(g) { return g.role === 'cohost'; }).length !== 1 ? 's' : ''} on stage
@@ -7097,7 +7097,7 @@ export default function LiveRoomPage({
               </button>
             </div>
 
-            <button onClick={goLive} style={{ width: '100%', background: RED, border: 'none', borderRadius: 12, padding: '14px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: '#fff', cursor: 'pointer', letterSpacing: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 8 }}>
+            <button onClick={goLive} style={{ width: '100%', background: RED, border: 'none', borderRadius: 12, padding: '14px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: '#fff', cursor: 'pointer', letterSpacing: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 8 }}>
               <span>●</span> START BROADCAST
             </button>
             <button onClick={function() { setShowLiveModal(false); }} style={{ width: '100%', background: 'transparent', border: 'none', padding: '10px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 14, color: MUTED, cursor: 'pointer' }}>
@@ -7138,7 +7138,7 @@ export default function LiveRoomPage({
               setShowGoalSet(false);
               setGoalDraft({ label: '', amount: '' });
               if (addToast) addToast('Stream goal set!', 'success');
-            }} style={{ width: '100%', background: GOLD, border: 'none', borderRadius: 12, padding: '13px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: 2 }}>
+            }} style={{ width: '100%', background: GOLD, border: 'none', borderRadius: 12, padding: '13px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, color: 'var(--on-gold)', cursor: 'pointer', letterSpacing: 1.2 }}>
               ACTIVATE GOAL
             </button>
             <button onClick={function() { setShowGoalSet(false); setGoalDraft({ label: '', amount: '' }); }} style={{ width: '100%', background: 'transparent', border: 'none', marginTop: 10, padding: '10px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 14, color: MUTED, cursor: 'pointer' }}>
@@ -7182,7 +7182,7 @@ export default function LiveRoomPage({
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {isLive && <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: RED, borderRadius: 999, padding: '3px 9px' }}>
                   <div style={{ width: 5, height: 5, borderRadius: '50%', background: '#fff', animation: 'livePulse 1.2s infinite' }} />
-                  <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: '#fff', letterSpacing: 2 }}>LIVE</span>
+                  <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: '#fff', letterSpacing: 1.2 }}>LIVE</span>
                 </div>}
                 {isLive && activeStreamTitle && (
                   <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'rgba(var(--ink-rgb),.85)', maxWidth: 160, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{activeStreamTitle}</span>
@@ -7204,7 +7204,7 @@ export default function LiveRoomPage({
               </div>
               <button
                 onClick={function(e) { e.stopPropagation(); setTheaterMode(false); }}
-                style={{ background: 'rgba(var(--bg-rgb),.7)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '6px 12px', color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 2, cursor: 'pointer' }}
+                style={{ background: 'rgba(var(--bg-rgb),.7)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '6px 12px', color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 1.2, cursor: 'pointer' }}
               >
                 ⊡ EXIT THEATER
               </button>
@@ -7220,7 +7220,7 @@ export default function LiveRoomPage({
           {/* Floating chat panel */}
           {theaterChatVisible && (
             <div style={{ pointerEvents: 'auto', width: 280, flexShrink: 0, background: 'rgba(var(--bg-rgb),.88)', borderLeft: '1px solid rgba(var(--gold-rgb),.12)', display: 'flex', flexDirection: 'column' }}>
-              <div style={{ padding: '10px 12px', borderBottom: '1px solid rgba(var(--gold-rgb),.1)', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2 }}>
+              <div style={{ padding: '10px 12px', borderBottom: '1px solid rgba(var(--gold-rgb),.1)', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1.2 }}>
                 💬 LIVE CHAT
               </div>
               <div style={{ flex: 1, overflowY: 'auto', padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -7420,14 +7420,14 @@ export default function LiveRoomPage({
               />
               {showBlurSlider && !bgBlurOn && (
                 <div style={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 6, background: SURF, border: '1px solid ' + BORDER, borderRadius: 10, padding: '10px 14px', zIndex: 20, width: 148, boxShadow: '0 4px 16px rgba(0,0,0,.7)', animation: 'fadeSlideIn .15s ease' }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5, marginBottom: 6, textAlign: 'center' }}>BLUR STRENGTH</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: .5, marginBottom: 6, textAlign: 'center' }}>BLUR STRENGTH</div>
                   <input type="range" min={2} max={20} value={bgBlurLevel}
                     onChange={function(e) { setBgBlurLevel(Number(e.target.value)); }}
                     style={{ width: '100%', accentColor: TEAL }} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 3, marginBottom: 8 }}>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>SOFT</span>
+                    <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED }}>SOFT</span>
                     <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL }}>{bgBlurLevel}px</span>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>HEAVY</span>
+                    <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED }}>HEAVY</span>
                   </div>
                   <button onClick={toggleBgBlur}
                     style={{ width: '100%', background: TEAL, border: 'none', borderRadius: 6, padding: '6px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: BG, cursor: 'pointer', letterSpacing: 1 }}>
@@ -7557,7 +7557,7 @@ export default function LiveRoomPage({
               />
               {showTimerPicker && !roomTimerActive && (
                 <div style={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 6, background: SURF, border: '1px solid ' + BORDER, borderRadius: 10, padding: '10px 14px', zIndex: 20, width: 160, boxShadow: '0 4px 16px rgba(0,0,0,.7)', animation: 'fadeSlideIn .15s ease' }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5, marginBottom: 8, textAlign: 'center' }}>COUNTDOWN TIMER</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: .5, marginBottom: 8, textAlign: 'center' }}>COUNTDOWN TIMER</div>
                   {[[15,'15s'],[30,'30s'],[60,'1m'],[180,'3m'],[300,'5m']].map(function(preset) {
                     return (
                       <button key={preset[0]}
@@ -7589,7 +7589,7 @@ export default function LiveRoomPage({
               />
               {showTickerInput && !tickerActive && (
                 <div style={{ position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 6, background: SURF, border: '1px solid ' + BORDER, borderRadius: 10, padding: '10px 14px', zIndex: 20, width: 200, boxShadow: '0 4px 16px rgba(0,0,0,.7)', animation: 'fadeSlideIn .15s ease' }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5, marginBottom: 6, textAlign: 'center' }}>STAGE TICKER</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: .5, marginBottom: 6, textAlign: 'center' }}>STAGE TICKER</div>
                   <input
                     value={tickerInput}
                     onChange={function(e) { setTickerInput(e.target.value.slice(0, 200)); }}
@@ -7841,7 +7841,7 @@ export default function LiveRoomPage({
           boxShadow: '0 8px 32px rgba(0,0,0,.6)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>🏆 TOP TIPPERS</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>🏆 TOP TIPPERS</span>
             <button onClick={function() { setShowLeader(false); }} style={{ background: 'none', border: 'none', color: MUTED, cursor: 'pointer', fontSize: 14, lineHeight: 1, padding: 0 }}>✕</button>
           </div>
           {tipLeader.length === 0 && (
@@ -7874,9 +7874,9 @@ export default function LiveRoomPage({
           {/* VS header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 14px 4px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 2 }}>VS POLL</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>VS POLL</span>
               {vsPoll.active && <div style={{ width: 5, height: 5, borderRadius: '50%', background: RED, animation: 'livePulse 1.2s infinite' }} />}
-              {!vsPoll.active && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>FINAL</span>}
+              {!vsPoll.active && <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED }}>FINAL</span>}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED }}>{vsPoll.totalVotes} vote{vsPoll.totalVotes !== 1 ? 's' : ''}</span>
@@ -7910,7 +7910,7 @@ export default function LiveRoomPage({
               {vsVoted === 'A' && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', marginTop: 1 }}>✓ YOUR PICK</span>}
             </button>
             <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 3 }}>VS</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>VS</span>
             </div>
             <button onClick={function() {
               if (!socket || vsVoted || !vsPoll.active) return;
@@ -7990,7 +7990,7 @@ export default function LiveRoomPage({
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                 <span style={{ fontSize: 14, lineHeight: 1 }}>🎤</span>
-                <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: gold, letterSpacing: 2 }}>NOW ANSWERING</span>
+                <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: gold, letterSpacing: 1.2 }}>NOW ANSWERING</span>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>from {answeringQ.username}</span>
               </div>
               {(role === 'host' || role === 'cohost') && (
@@ -8061,7 +8061,7 @@ export default function LiveRoomPage({
           {/* VS Poll creator (host/cohost) */}
           {showVsCreate && (role === 'host' || role === 'cohost') && (
             <div style={{ padding: '12px 14px', borderBottom: '1px solid ' + BORDER, background: CARD, flexShrink: 0 }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: RED, letterSpacing: 2, marginBottom: 8 }}>HEAD-TO-HEAD VS POLL</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: RED, letterSpacing: 1.2, marginBottom: 8 }}>HEAD-TO-HEAD VS POLL</div>
               <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                 <input value={vsDraft.sideA}
                   onChange={function(e) { var v = e.target.value; setVsDraft(function(d) { return { sideA: v, sideB: d.sideB, duration: d.duration }; }); }}
@@ -8080,14 +8080,14 @@ export default function LiveRoomPage({
                   style={{ width: 70, background: CARD2, border: '1px solid ' + DIM, borderRadius: 6, padding: '6px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 12, outline: 'none', textAlign: 'center' }} />
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>10–300s</span>
               </div>
-              <button onClick={startVs} style={{ width: '100%', background: 'linear-gradient(90deg,rgba(18,137,124,.8),rgba(255,26,60,.8))', border: 'none', borderRadius: 8, padding: '9px', color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>LAUNCH VS POLL</button>
+              <button onClick={startVs} style={{ width: '100%', background: 'linear-gradient(90deg,rgba(18,137,124,.8),rgba(255,26,60,.8))', border: 'none', borderRadius: 8, padding: '9px', color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 1.2 }}>LAUNCH VS POLL</button>
             </div>
           )}
 
           {/* Judges panel */}
           {showJudges && (
             <div style={{ padding: '12px 14px', borderBottom: '1px solid ' + BORDER, background: CARD, flexShrink: 0, maxHeight: 240, overflowY: 'auto' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: TEAL, letterSpacing: 2, marginBottom: 8 }}>JUDGE PANEL</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: TEAL, letterSpacing: 1.2, marginBottom: 8 }}>JUDGE PANEL</div>
               {(role === 'host' || role === 'cohost') && (
                 <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
                   <input value={judgeAssignName}
@@ -8119,7 +8119,7 @@ export default function LiveRoomPage({
                     {j.avgScore !== null && (
                       <div style={{ textAlign: 'center', flexShrink: 0 }}>
                         <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', lineHeight: 1, letterSpacing: 1 }}>{j.avgScore}</div>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>AVG</div>
+                        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED }}>AVG</div>
                       </div>
                     )}
                     {(role === 'host' || role === 'cohost') && (
@@ -8131,7 +8131,7 @@ export default function LiveRoomPage({
               })}
               {judges.some(function(j) { return j.userId === userId; }) && (
                 <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid ' + BORDER }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: TEAL, letterSpacing: 1, marginBottom: 8 }}>YOUR SCORE</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: TEAL, letterSpacing: 1, marginBottom: 8 }}>YOUR SCORE</div>
                   <div style={{ display: 'flex', gap: 4, marginBottom: 8, flexWrap: 'wrap' }}>
                     {[0,1,2,3,4,5,6,7,8,9,10].map(function(n) {
                       return (
@@ -8301,7 +8301,7 @@ export default function LiveRoomPage({
               </div>
 
               <button onClick={sendSuperChat}
-                style={{ width: '100%', background: selectedTier.color, border: 'none', borderRadius: 14, padding: '15px', color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', letterSpacing: 2 }}>
+                style={{ width: '100%', background: selectedTier.color, border: 'none', borderRadius: 14, padding: '15px', color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', letterSpacing: 1.2 }}>
                 SEND SUPER CHAT · {SC_TIERS.filter(function(t) { return t.cents === scAmt; })[0] && SC_TIERS.filter(function(t) { return t.cents === scAmt; })[0].label}
               </button>
             </div>
@@ -8545,7 +8545,7 @@ export default function LiveRoomPage({
             </div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginBottom: 20, letterSpacing: .5 }}>Max 10 minutes · saves to your device</div>
             {recState === 'idle' && (
-              <button onClick={startRecording} style={{ width: '100%', background: RED, border: 'none', borderRadius: 12, padding: '15px', color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', letterSpacing: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+              <button onClick={startRecording} style={{ width: '100%', background: RED, border: 'none', borderRadius: 12, padding: '15px', color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', letterSpacing: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                 <div style={{ width: 12, height: 12, borderRadius: '50%', background: '#fff' }} /> START RECORDING
               </button>
             )}
@@ -8553,13 +8553,13 @@ export default function LiveRoomPage({
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 20 }}>
                   <div style={{ width: 12, height: 12, borderRadius: '50%', animation: 'recPulse 1s infinite' }} />
-                  <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 38, color: RED, letterSpacing: 2 }}>{fmtTime(recSeconds)}</span>
+                  <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 38, color: RED, letterSpacing: 1.2 }}>{fmtTime(recSeconds)}</span>
                   <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>/ 10:00</span>
                 </div>
                 <div style={{ height: 5, background: 'rgba(var(--ink-rgb),.07)', borderRadius: 999, marginBottom: 20, overflow: 'hidden' }}>
                   <div style={{ height: '100%', background: RED, borderRadius: 999, width: (recSeconds / 600 * 100) + '%', transition: 'width 1s linear' }} />
                 </div>
-                <button onClick={stopRecording} style={{ width: '100%', background: 'rgba(255,26,60,.15)', border: '1.5px solid rgba(255,26,60,.4)', borderRadius: 12, padding: '13px', color: RED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, cursor: 'pointer', letterSpacing: 2 }}>
+                <button onClick={stopRecording} style={{ width: '100%', background: 'rgba(255,26,60,.15)', border: '1.5px solid rgba(255,26,60,.4)', borderRadius: 12, padding: '13px', color: RED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, cursor: 'pointer', letterSpacing: 1.2 }}>
                   STOP RECORDING
                 </button>
               </div>
@@ -8570,7 +8570,7 @@ export default function LiveRoomPage({
                   ✓ Recording ready — {fmtTime(recSeconds)}
                 </div>
                 <a href={recUrl} download={'seewhy-clip-' + Date.now() + '.webm'}
-                  style={{ display: 'block', width: '100%', boxSizing: 'border-box', background: TEAL, border: 'none', borderRadius: 12, padding: '14px', color: BG, fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, cursor: 'pointer', letterSpacing: 2, textAlign: 'center', textDecoration: 'none', marginBottom: 10 }}>
+                  style={{ display: 'block', width: '100%', boxSizing: 'border-box', background: TEAL, border: 'none', borderRadius: 12, padding: '14px', color: BG, fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, cursor: 'pointer', letterSpacing: 1.2, textAlign: 'center', textDecoration: 'none', marginBottom: 10 }}>
                   💾 SAVE VIDEO
                 </a>
                 {typeof navigator !== 'undefined' && navigator.share && (
@@ -8579,7 +8579,7 @@ export default function LiveRoomPage({
                       var file = new File([blob], 'seewhy-clip.webm', { type: 'video/webm' });
                       navigator.share({ files: [file], title: 'SeeWhy LIVE Clip' }).catch(function() {});
                     });
-                  }} style={{ width: '100%', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 12, padding: '13px', color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: 'pointer', letterSpacing: 2, marginBottom: 10 }}>
+                  }} style={{ width: '100%', background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 12, padding: '13px', color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: 'pointer', letterSpacing: 1.2, marginBottom: 10 }}>
                     📤 SHARE CLIP
                   </button>
                 )}
@@ -8602,8 +8602,8 @@ export default function LiveRoomPage({
           pointerEvents: 'none',
         }}>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: TEAL, letterSpacing: 3, marginBottom: 10, textTransform: 'uppercase' }}>JUDGE SCORE</div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: MUTED, letterSpacing: 2, marginBottom: 8 }}>{scoreReveal.username}</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 10, color: TEAL, letterSpacing: 1.5, marginBottom: 10, textTransform: 'uppercase' }}>JUDGE SCORE</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: MUTED, letterSpacing: 1.2, marginBottom: 8 }}>{scoreReveal.username}</div>
             <div style={{
               fontFamily: "'Bebas Neue',sans-serif", fontSize: 110, color: 'var(--gold-ink)',
               lineHeight: .9, letterSpacing: -2,
@@ -8612,7 +8612,7 @@ export default function LiveRoomPage({
             }}>
               {scoreReveal.score}
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED, marginTop: 4, letterSpacing: 2 }}>/ 10</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED, marginTop: 4, letterSpacing: 1.2 }}>/ 10</div>
             {scoreReveal.label ? (
               <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 15, color: TEXT, marginTop: 12, letterSpacing: .5 }}>{scoreReveal.label}</div>
             ) : null}
@@ -8840,7 +8840,7 @@ export default function LiveRoomPage({
       {showNotes && (role === 'host' || role === 'cohost') && (
         <div style={{ position: 'fixed', bottom: 'calc(env(safe-area-inset-bottom,0px) + 200px)', right: 12, zIndex: 9998, width: 260, background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 14, boxShadow: '4px 4px 24px rgba(0,0,0,.6)', display: 'flex', flexDirection: 'column', overflow: 'hidden', animation: 'fadeSlideIn .2s ease' }}>
           <div style={{ padding: '9px 14px 7px', borderBottom: '1px solid rgba(var(--gold-rgb),.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>📝 NOTES</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>📝 NOTES</span>
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>host-only · not broadcast</span>
           </div>
           <textarea
@@ -8860,7 +8860,7 @@ export default function LiveRoomPage({
       {showClipLog && (role === 'host' || role === 'cohost') && (
         <div style={{ position: 'fixed', bottom: 'calc(env(safe-area-inset-bottom,0px) + 200px)', left: 12, zIndex: 9998, width: 270, maxHeight: 320, background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 14, boxShadow: '-4px 4px 24px rgba(0,0,0,.6)', display: 'flex', flexDirection: 'column', overflow: 'hidden', animation: 'fadeSlideIn .2s ease' }}>
           <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid rgba(var(--gold-rgb),.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>✂️ CLIP LOG</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>✂️ CLIP LOG</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{clipLog.length} clip{clipLog.length !== 1 ? 's' : ''}</span>
               {clipLog.length > 0 && (
@@ -8909,7 +8909,7 @@ export default function LiveRoomPage({
       {showActivityLog && (role === 'host' || role === 'cohost') && (
         <div style={{ position: 'fixed', bottom: 'calc(env(safe-area-inset-bottom,0px) + 200px)', left: 280, zIndex: 9998, width: 260, maxHeight: 340, background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 14, boxShadow: '4px 4px 24px rgba(0,0,0,.6)', display: 'flex', flexDirection: 'column', overflow: 'hidden', animation: 'fadeSlideIn .2s ease' }}>
           <div style={{ padding: '10px 14px 8px', borderBottom: '1px solid rgba(var(--gold-rgb),.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>📋 ACTIVITY</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>📋 ACTIVITY</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {activityLog.length > 0 && (
                 <button
@@ -9013,7 +9013,7 @@ export default function LiveRoomPage({
             <div data-testid="screens-sheet" onClick={function(e) { e.stopPropagation(); }}
               style={{ width: '100%', maxWidth: 520, background: SURF, borderTop: '1px solid ' + BORDER, borderRadius: '16px 16px 0 0', padding: '16px 16px calc(env(safe-area-inset-bottom, 0px) + 18px)', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 2 }}>MULTI-SCREEN</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>MULTI-SCREEN</div>
                 <button aria-label="Close" onClick={function() { setScreensOpen(false); }} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 20, cursor: 'pointer', minWidth: 44, minHeight: 44 }}>×</button>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -9038,7 +9038,7 @@ export default function LiveRoomPage({
               </div>
               {presenceSync.users.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: 1.5 }}>CONNECTED</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1.5 }}>CONNECTED</div>
                   <PresenceBar users={presenceSync.users} myUserId={userId} myActivity={presenceSync.myActivity}
                     myRole={role} myKey={presenceSync.myKey} onMuteDevice={presenceSync.muteDevice} />
                   <PresenceTimeline socket={socket} />
@@ -9121,7 +9121,7 @@ export default function LiveRoomPage({
           {activeTrivia && !triviaResults && (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 7 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 2 }}>🎯 TRIVIA</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>🎯 TRIVIA</div>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: triviaCountdown <= 5000 ? RED : GOLD, minWidth: 28, textAlign: 'right' }}>
                   {Math.ceil(triviaCountdown / 1000)}s
                 </div>
@@ -9159,7 +9159,7 @@ export default function LiveRoomPage({
 
           {triviaResults && (
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 7 }}>🎯 RESULTS</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 7 }}>🎯 RESULTS</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: TEXT, lineHeight: 1.25, marginBottom: 10 }}>
                 {triviaResults.question}
               </div>
@@ -9260,7 +9260,7 @@ export default function LiveRoomPage({
               ↑ RESET
             </button>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>SPEED</span>
+              <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED }}>SPEED</span>
               <input type="range" min={10} max={120} value={prompterSpeed}
                 onChange={function(e) { setPrompterSpeed(Number(e.target.value)); }}
                 style={{ width: 60, accentColor: TEAL }} />
@@ -9320,7 +9320,7 @@ export default function LiveRoomPage({
                       <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: isActive ? TEXT : MUTED, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {cam.label || 'Camera ' + (idx + 1)}
                       </span>
-                      {isActive && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', flexShrink: 0 }}>ACTIVE</span>}
+                      {isActive && <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', flexShrink: 0 }}>ACTIVE</span>}
                     </button>
                   );
                 })}
@@ -9338,7 +9338,7 @@ export default function LiveRoomPage({
                       <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: isActive ? TEXT : MUTED, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {mic.label || 'Mic ' + (idx + 1)}
                       </span>
-                      {isActive && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', flexShrink: 0 }}>ACTIVE</span>}
+                      {isActive && <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', flexShrink: 0 }}>ACTIVE</span>}
                     </button>
                   );
                 })}
@@ -9367,7 +9367,7 @@ export default function LiveRoomPage({
             </div>
             {/* Save current layout */}
             <div style={{ padding: '14px 16px', borderBottom: '1px solid ' + DIM }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 8 }}>SAVE CURRENT LAYOUT</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 8 }}>SAVE CURRENT LAYOUT</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input type="text" value={presetNameInput}
                   onChange={function(e) { setPresetNameInput(e.target.value); }}

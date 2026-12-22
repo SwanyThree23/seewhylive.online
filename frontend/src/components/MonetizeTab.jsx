@@ -216,7 +216,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
 
       {/* Header */}
       <div style={{ padding: '12px 14px 0', flexShrink: 0 }}>
-        <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 2 }}>💰 MONETIZE</div>
+        <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 2 }}>💰 MONETIZE</div>
         <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginBottom: 10 }}>
           90% creator · 10% platform · {isLive ? '🔴 LIVE · ' : ''}{fmtC(sessionCents)} session
         </div>
@@ -241,7 +241,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
           <div style={{ paddingTop: 12 }}>
             {/* Flywheel visual */}
             <div style={{ textAlign: 'center', marginBottom: 20 }}>
-              <div style={{ fontFamily: fD, fontSize: 28, color: TEXT, letterSpacing: 2, marginBottom: 4 }}>THE SAAS FLYWHEEL</div>
+              <div style={{ fontFamily: fD, fontSize: 28, color: TEXT, letterSpacing: 1.2, marginBottom: 4 }}>THE SAAS FLYWHEEL</div>
               <div style={{ fontFamily: fM, fontSize: 8.5, color: MUTED, lineHeight: 1.6 }}>
                 Every tool on SeeWhy LIVE feeds the cycle.<br />Better content → more viewers → more revenue → better tools.
               </div>
@@ -258,7 +258,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
                       {step.icon}
                     </div>
                     <div style={{ paddingTop: 4 }}>
-                      <div style={{ fontFamily: fD, fontSize: 16, color: i % 2 === 0 ? AMBER : GOLD, letterSpacing: 2, lineHeight: 1 }}>{step.label}</div>
+                      <div style={{ fontFamily: fD, fontSize: 16, color: i % 2 === 0 ? AMBER : GOLD, letterSpacing: 1.2, lineHeight: 1 }}>{step.label}</div>
                       <div style={{ fontFamily: fU, fontSize: 13, color: TEXT, marginTop: 2 }}>{step.desc}</div>
                     </div>
                   </div>
@@ -314,7 +314,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
         {/* ══════════════ EARN TAB ══════════════ */}
         {tab === 'earn' && (
           <div style={{ paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 2 }}>REVENUE STREAMS</div>
+            <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 1.2 }}>REVENUE STREAMS</div>
             {EARN_STREAMS.map(function(es) {
               return (
                 <div key={es.id} style={{ background: SURF, border: '1px solid ' + BORDER, borderRadius: 12, overflow: 'hidden' }}>
@@ -354,7 +354,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
               <button
                 onClick={sendTip}
                 disabled={!tipAmt}
-                style={{ width: '100%', background: tipAmt ? AMBER : CARD, border: '1px solid ' + (tipAmt ? AMBER : BORDER), borderRadius: 10, padding: '12px', color: tipAmt ? 'var(--bg)' : MUTED, fontFamily: fD, fontSize: 17, cursor: tipAmt ? 'pointer' : 'default', letterSpacing: 2 }}>
+                style={{ width: '100%', background: tipAmt ? AMBER : CARD, border: '1px solid ' + (tipAmt ? AMBER : BORDER), borderRadius: 10, padding: '12px', color: tipAmt ? 'var(--bg)' : MUTED, fontFamily: fD, fontSize: 17, cursor: tipAmt ? 'pointer' : 'default', letterSpacing: 1.2 }}>
                 {tipAmt ? 'SEND $' + tipAmt + ' TIP' : 'SELECT AN AMOUNT'}
               </button>
             </div>
@@ -365,13 +365,13 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
                 <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 10 }}>SET STREAM GOAL</div>
                 <input value={goalLabel} onChange={function(e) { setGoalLabel(e.target.value); }} placeholder="Goal label (e.g. New Studio Setup)" style={{ width: '100%', boxSizing: 'border-box', background: CARD, border: '1px solid ' + BORDER, borderRadius: 8, padding: '9px 12px', color: TEXT, fontFamily: fU, fontSize: 13, marginBottom: 8, outline: 'none' }} />
                 <input value={goalAmt} onChange={function(e) { setGoalAmt(e.target.value); }} placeholder="Target amount in $ (e.g. 100)" type="number" style={{ width: '100%', boxSizing: 'border-box', background: CARD, border: '1px solid ' + BORDER, borderRadius: 8, padding: '9px 12px', color: TEXT, fontFamily: fU, fontSize: 13, marginBottom: 10, outline: 'none' }} />
-                <button onClick={setGoal} style={{ width: '100%', background: BURG, border: 'none', borderRadius: 10, padding: '12px', color: '#F3D27A', fontFamily: fD, fontSize: 17, cursor: 'pointer', letterSpacing: 2 }}>SET GOAL</button>
+                <button onClick={setGoal} style={{ width: '100%', background: BURG, border: 'none', borderRadius: 10, padding: '12px', color: '#F3D27A', fontFamily: fD, fontSize: 17, cursor: 'pointer', letterSpacing: 1.2 }}>SET GOAL</button>
               </div>
             )}
 
             {/* Payout history toggle */}
             <button onClick={function() { setShowPayout(function(v) { return !v; }); }}
-              style={{ width: '100%', background: showPayout ? 'rgba(var(--gold-rgb),.14)' : SURF, border: '1px solid ' + (showPayout ? 'rgba(var(--gold-rgb),.5)' : BORDER), borderRadius: 12, padding: '12px', color: showPayout ? GOLD : MUTED, fontFamily: fD, fontSize: 14, letterSpacing: 2, cursor: 'pointer' }}>
+              style={{ width: '100%', background: showPayout ? 'rgba(var(--gold-rgb),.14)' : SURF, border: '1px solid ' + (showPayout ? 'rgba(var(--gold-rgb),.5)' : BORDER), borderRadius: 12, padding: '12px', color: showPayout ? GOLD : MUTED, fontFamily: fD, fontSize: 14, letterSpacing: 1.2, cursor: 'pointer' }}>
               {showPayout ? '▲ HIDE PAYOUT HISTORY' : '▼ PAYOUT HISTORY'}
             </button>
             {showPayout && (
@@ -383,7 +383,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
         {/* ══════════════ SUBS TAB ══════════════ */}
         {tab === 'subs' && (
           <div style={{ paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 2 }}>VIEWER SUBSCRIPTIONS</div>
+            <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 1.2 }}>VIEWER SUBSCRIPTIONS</div>
             <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, lineHeight: 1.6, marginBottom: 4 }}>
               Subscribe to your favorite creator for exclusive perks.<br />
               Creator receives 90% · Platform 10%
@@ -398,7 +398,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <span style={{ fontSize: 28 }}>{tier.icon}</span>
                         <div>
-                          <div style={{ fontFamily: fD, fontSize: 18, color: tier.color, letterSpacing: 2 }}>{tier.label}</div>
+                          <div style={{ fontFamily: fD, fontSize: 18, color: tier.color, letterSpacing: 1.2 }}>{tier.label}</div>
                           <div style={{ fontFamily: fD, fontSize: 22, color: TEXT, lineHeight: 1 }}>{fmtC(tier.cents)}<span style={{ fontFamily: fM, fontSize: 8, color: MUTED }}>/mo</span></div>
                         </div>
                       </div>
@@ -428,7 +428,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
         {/* ══════════════ TIERS TAB ══════════════ */}
         {tab === 'tiers' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 2, marginBottom: 4 }}>CREATOR PLAN TIERS</div>
+            <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 1.2, marginBottom: 4 }}>CREATOR PLAN TIERS</div>
             <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginBottom: 8 }}>Platform fee decreases as you upgrade. Billed monthly.</div>
             {SAAS_TIERS.map(function(plan) {
               var isCurrent = currentPlan === plan.id;
@@ -446,7 +446,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
                     <div style={{ position: 'absolute', top: -10, right: 14, background: plan.color, borderRadius: 4, padding: '2px 10px', fontFamily: fM, fontSize: 7, color: 'var(--bg)', letterSpacing: 1.5, fontWeight: 700 }}>CURRENT PLAN</div>
                   )}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <div style={{ fontFamily: fD, fontSize: 18, color: plan.color, letterSpacing: 2 }}>{plan.label}</div>
+                    <div style={{ fontFamily: fD, fontSize: 18, color: plan.color, letterSpacing: 1.2 }}>{plan.label}</div>
                     <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                       <div style={{ fontFamily: fM, fontSize: 8, color: '#4CAF50' }}>{PLAN_FEE[plan.id]} fee</div>
                       <div style={{ fontFamily: fD, fontSize: 16, color: plan.color }}>{plan.price === 0 ? 'FREE' : '$' + Math.floor(plan.price / 100) + '/mo'}</div>
@@ -463,7 +463,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
                         if (addToast) addToast('Contact support to upgrade your plan', 'info');
                       }
                     }}
-                    style={{ width: '100%', padding: '9px', background: isCurrent ? 'rgba(var(--gold-rgb),.1)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + (isCurrent ? 'rgba(var(--gold-rgb),.3)' : 'transparent'), borderRadius: 8, color: isCurrent ? plan.color : 'var(--gold)', fontFamily: fD, fontSize: 13, letterSpacing: 2, cursor: isCurrent ? 'default' : 'pointer' }}>
+                    style={{ width: '100%', padding: '9px', background: isCurrent ? 'rgba(var(--gold-rgb),.1)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + (isCurrent ? 'rgba(var(--gold-rgb),.3)' : 'transparent'), borderRadius: 8, color: isCurrent ? plan.color : 'var(--gold)', fontFamily: fD, fontSize: 13, letterSpacing: 1.2, cursor: isCurrent ? 'default' : 'pointer' }}>
                     {isCurrent ? '✓ CURRENT PLAN' : 'UPGRADE TO ' + plan.label}
                   </button>
                 </div>
@@ -475,7 +475,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
         {/* ════════════════ REWARDS TAB ════════════════ */}
         {tab === 'rewards' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 2, marginBottom: 4 }}>REWARDS TIER</div>
+            <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 1.2, marginBottom: 4 }}>REWARDS TIER</div>
             <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginBottom: 8 }}>Pick your loyalty tier for perks and badges.</div>
             {rewardTiers.map(function(rt) {
               var isCurrent = myTier && myTier.tierId === rt.tierId;
@@ -485,13 +485,13 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
                     <div style={{ position: 'absolute', top: -10, right: 14, background: GOLD, borderRadius: 4, padding: '2px 10px', fontFamily: fM, fontSize: 7, color: 'var(--on-gold)', letterSpacing: 1.5, fontWeight: 700 }}>CURRENT TIER</div>
                   )}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <div style={{ fontFamily: fD, fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 2 }}>{rt.name}</div>
+                    <div style={{ fontFamily: fD, fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>{rt.name}</div>
                     <div style={{ fontFamily: fD, fontSize: 16, color: 'var(--gold-ink)' }}>{rt.price === 0 ? 'FREE' : '$' + Math.floor(rt.price / 100)}</div>
                   </div>
                   <button
                     onClick={function() { selectRewardTier(rt.tierId); }}
                     disabled={isCurrent}
-                    style={{ width: '100%', padding: '9px', background: isCurrent ? 'rgba(var(--gold-rgb),.1)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + (isCurrent ? 'rgba(var(--gold-rgb),.3)' : 'transparent'), borderRadius: 8, color: isCurrent ? GOLD : 'var(--gold)', fontFamily: fD, fontSize: 13, letterSpacing: 2, cursor: isCurrent ? 'default' : 'pointer' }}
+                    style={{ width: '100%', padding: '9px', background: isCurrent ? 'rgba(var(--gold-rgb),.1)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + (isCurrent ? 'rgba(var(--gold-rgb),.3)' : 'transparent'), borderRadius: 8, color: isCurrent ? GOLD : 'var(--gold)', fontFamily: fD, fontSize: 13, letterSpacing: 1.2, cursor: isCurrent ? 'default' : 'pointer' }}
                   >
                     {isCurrent ? '✓ CURRENT TIER' : 'SELECT ' + rt.name}
                   </button>
@@ -505,7 +505,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
         {tab === 'pass' && (
           <div style={{ paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>⚡ POWER PASS</div>
+              <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>⚡ POWER PASS</div>
               <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 3, lineHeight: 1.6 }}>
                 Unlimited Power Plays for 30 days · 500 Fuel · one-time charge
               </div>
@@ -514,7 +514,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
             {/* Status card */}
             {passStatus && passStatus.active ? (
               <div style={{ background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 14, padding: '18px 16px', textAlign: 'center' }}>
-                <div style={{ fontFamily: fD, fontSize: 30, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 4 }}>✓ ACTIVE</div>
+                <div style={{ fontFamily: fD, fontSize: 30, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 4 }}>✓ ACTIVE</div>
                 <div style={{ fontFamily: fM, fontSize: 9, color: MUTED }}>
                   Expires {new Date(passStatus.expires_at * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                 </div>
@@ -546,7 +546,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
                 <button
                   onClick={buyPass}
                   disabled={passBuying}
-                  style={{ width: '100%', padding: '12px', background: passBuying ? 'rgba(var(--gold-rgb),.08)' : 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),' + (passBuying ? '.2' : '.5') + ')', borderRadius: 10, color: 'var(--gold-ink)', fontFamily: fD, fontSize: 16, letterSpacing: 2, cursor: passBuying ? 'not-allowed' : 'pointer', opacity: passBuying ? 0.6 : 1 }}>
+                  style={{ width: '100%', padding: '12px', background: passBuying ? 'rgba(var(--gold-rgb),.08)' : 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),' + (passBuying ? '.2' : '.5') + ')', borderRadius: 10, color: 'var(--gold-ink)', fontFamily: fD, fontSize: 16, letterSpacing: 1.2, cursor: passBuying ? 'not-allowed' : 'pointer', opacity: passBuying ? 0.6 : 1 }}>
                   {passBuying ? 'PROCESSING…' : 'BUY POWER PASS · 500 FUEL'}
                 </button>
                 <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, textAlign: 'center', marginTop: 8 }}>
@@ -568,7 +568,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
 
         {tab === 'leaderboard' && (
           <div style={{ paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 2 }}>TOP SUPPORTERS</div>
+            <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 1.2 }}>TOP SUPPORTERS</div>
             <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginBottom: 4 }}>Live session leaderboard · resets each stream</div>
             {(liveLeaders || LEADERBOARD_MOCK).length === 0 && (
               <div style={{ color: MUTED, fontSize: 11, fontStyle: 'italic', textAlign: 'center', padding: '16px 0' }}>No supporters yet — be the first to tip!</div>

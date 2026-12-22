@@ -137,7 +137,7 @@ export default function VideoSourcePicker({ onSelect, playlist, onPlaylistChange
 
           {/* Header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid rgba(var(--ink-rgb),0.06)' }}>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED, letterSpacing: 1 }}>VIDEO SOURCE</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 10, color: MUTED, letterSpacing: 1 }}>VIDEO SOURCE</span>
             <button onClick={function() { setOpen(false); }} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 14, cursor: 'pointer', padding: '0 2px', lineHeight: 1 }}>✕</button>
           </div>
 

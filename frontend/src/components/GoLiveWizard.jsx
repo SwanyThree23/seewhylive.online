@@ -152,12 +152,12 @@ export default function GoLiveWizard({ onComplete, onDismiss }) {
               <div style={checkRow}>
                 <span style={{ fontSize: 20 }}>{camOk ? '✅' : '📷'}</span>
                 <span style={{ color: camOk ? GREEN : TEXT, fontSize: 16, flex: 1 }}>Camera</span>
-                {camOk && <span style={{ color: GREEN, fontSize: 13, fontFamily: "'DM Mono',monospace" }}>OK</span>}
+                {camOk && <span style={{ color: GREEN, fontSize: 13, fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600 }}>OK</span>}
               </div>
               <div style={checkRow}>
                 <span style={{ fontSize: 20 }}>{micOk ? '✅' : '🎤'}</span>
                 <span style={{ color: micOk ? GREEN : TEXT, fontSize: 16, flex: 1 }}>Microphone</span>
-                {micOk && <span style={{ color: GREEN, fontSize: 13, fontFamily: "'DM Mono',monospace" }}>OK</span>}
+                {micOk && <span style={{ color: GREEN, fontSize: 13, fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600 }}>OK</span>}
               </div>
               {checkErr && (
                 <div style={{ color: RED, fontSize: 13, marginTop: 8, lineHeight: 1.4, padding: '8px 12px', background: 'rgba(255,26,60,.1)', borderRadius: 6 }}>
@@ -183,7 +183,7 @@ export default function GoLiveWizard({ onComplete, onDismiss }) {
           {step === 2 && (
             <>
               <div style={{ marginBottom: 16 }}>
-                <label style={{ display: 'block', fontSize: 12, color: MUTED, marginBottom: 6, fontFamily: "'DM Mono',monospace", letterSpacing: 1 }}>STREAM TITLE</label>
+                <label style={{ display: 'block', fontSize: 12, color: MUTED, marginBottom: 6, fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, letterSpacing: 1 }}>STREAM TITLE</label>
                 <input
                   style={inputStyle}
                   type="text"

@@ -861,7 +861,7 @@ export default function DiscoverTab(props) {
               fontFamily: "'Bebas Neue',sans-serif",
               fontSize: 16,
               color: 'var(--text)',
-              letterSpacing: 2,
+              letterSpacing: 1.2,
             }
           },
           'Featured on YouTube'
@@ -891,7 +891,7 @@ export default function DiscoverTab(props) {
             fontFamily: "'DM Mono',monospace",
             fontSize: 8,
             color: 'var(--muted)',
-            letterSpacing: 2,
+            letterSpacing: 1.2,
             marginBottom: 8,
           }
         },
@@ -1021,7 +1021,7 @@ export default function DiscoverTab(props) {
               fontFamily: "'Bebas Neue',sans-serif",
               fontSize: 16,
               color: 'var(--gold-ink)',
-              letterSpacing: 2,
+              letterSpacing: 1.2,
             }
           },
           '📱 SEEWHY LIVE MOBILE'
@@ -1250,7 +1250,7 @@ export default function DiscoverTab(props) {
         }
       },
         React.createElement('div', {
-          style: { fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }
+          style: { fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }
         }, 'POST TO COMMUNITY'),
         React.createElement('textarea', {
           value: communityBody,
@@ -1277,7 +1277,7 @@ export default function DiscoverTab(props) {
               background: communityBody.trim() ? 'linear-gradient(135deg,#800020,#C01838)' : 'rgba(80,0,20,.3)',
               border: 'none', borderRadius: 7, padding: '7px 16px',
               color: communityBody.trim() ? 'var(--gold)' : 'var(--muted)',
-              fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 2,
+              fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 1.2,
               cursor: communityBody.trim() ? 'pointer' : 'not-allowed',
             }
           }, communityPosting ? 'POSTING...' : 'POST')
@@ -1504,7 +1504,7 @@ export default function DiscoverTab(props) {
             fontFamily: "'Bebas Neue',sans-serif",
             fontSize: 24,
             color: 'var(--gold-ink)',
-            letterSpacing: 3,
+            letterSpacing: 1.5,
             marginBottom: 2,
           }
         },

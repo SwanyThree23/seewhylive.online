@@ -62,7 +62,7 @@ export default function PowerPlayPanel({ targetGuest, onSend, onClose, pendingPl
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <div>
-            <div style={{ fontFamily: fD, fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 2 }}>POWER PLAYS</div>
+            <div style={{ fontFamily: fD, fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>POWER PLAYS</div>
             <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 2 }}>
               Target: <span style={{ color: TEXT }}>{targetName}</span>
               {passActive && <span style={{ color: 'var(--gold-ink)', marginLeft: 6 }}>· PASS ACTIVE</span>}

@@ -182,7 +182,7 @@ export default function StateRankingsTab({ isLive, addToast }) {
           <div style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.12),rgba(128,0,32,.1))', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
               <div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 3 }}>🏅 STATE RANKINGS</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>🏅 STATE RANKINGS</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 2 }}>Season {SEASON} · Week {WEEK} · National Domino Federation</div>
               </div>
               <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
@@ -191,7 +191,7 @@ export default function StateRankingsTab({ isLive, addToast }) {
                 </button>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', lineHeight: 1 }}>{rankings.length}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>STATES RANKED</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>STATES RANKED</div>
                 </div>
               </div>
             </div>
@@ -211,13 +211,13 @@ export default function StateRankingsTab({ isLive, addToast }) {
                   overflow: 'hidden',
                 }}>
                   <div style={{ position: 'absolute', top: -40, left: '50%', transform: 'translateX(-50%)', width: 180, height: 180, background: 'radial-gradient(circle,rgba(var(--gold-rgb),.2),transparent 65%)', pointerEvents: 'none' }} />
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 10 }}>🥇 NATIONAL LEADER</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 10 }}>🥇 NATIONAL LEADER</div>
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
                     <AvatarPortrait username={rankings[0].state_name} size={72} rank={1} />
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 4 }}>
                     <span style={{ fontSize: 22 }}>{rankings[0].state_emoji}</span>
-                    <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--text)', letterSpacing: 2 }}>{rankings[0].state_name}</div>
+                    <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--text)', letterSpacing: 1.2 }}>{rankings[0].state_name}</div>
                   </div>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: 'var(--gold-ink)', lineHeight: 1, textShadow: '0 0 20px rgba(var(--gold-rgb),.5)' }}>{rankings[0].points}</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 2 }}>POINTS · {WEEK - rankings[0].losses}W-{rankings[0].losses}L · {rankings[0].streak > 0 ? (rankings[0].streak + '-STREAK') : 'NO STREAK'}</div>
@@ -235,7 +235,7 @@ export default function StateRankingsTab({ isLive, addToast }) {
                           padding: '12px 8px',
                           textAlign: 'center',
                         }}>
-                          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>{MEDALS[r.rank]} #{r.rank}</div>
+                          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 8 }}>{MEDALS[r.rank]} #{r.rank}</div>
                           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
                             <AvatarPortrait username={r.state_name} size={52} rank={r.rank} />
                           </div>
@@ -344,19 +344,19 @@ export default function StateRankingsTab({ isLive, addToast }) {
                     <div style={{ background: 'rgba(var(--bg-rgb),.95)', border: '1px solid rgba(var(--gold-rgb),.2)', borderTop: 'none', borderRadius: '0 0 8px 8px', padding: '10px 14px' }}>
                       <div style={{ display: 'flex', gap: 20, marginBottom: 10 }}>
                         <div>
-                          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 2 }}>PREV RANK</div>
+                          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 2 }}>PREV RANK</div>
                           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--text)' }}>#{r.rank_prev}</div>
                         </div>
                         <div>
-                          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 2 }}>WIN RATE</div>
+                          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 2 }}>WIN RATE</div>
                           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)' }}>{Math.floor(wins / WEEK * 100)}%</div>
                         </div>
                         <div>
-                          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 2 }}>SEASON</div>
+                          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 2 }}>SEASON</div>
                           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--text)' }}>{SEASON}</div>
                         </div>
                         <div>
-                          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 2 }}>WEEK</div>
+                          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 2 }}>WEEK</div>
                           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--text)' }}>{WEEK}</div>
                         </div>
                       </div>
@@ -386,7 +386,7 @@ export default function StateRankingsTab({ isLive, addToast }) {
       {view === 'SCHEDULE' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
 
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 3, paddingLeft: 2 }}>📅 UPCOMING MATCHUPS</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 1.5, paddingLeft: 2 }}>📅 UPCOMING MATCHUPS</div>
 
           {SCHEDULE.length === 0 && (
             <div style={{ textAlign: 'center', color: 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, padding: '32px 0' }}>
@@ -407,17 +407,17 @@ export default function StateRankingsTab({ isLive, addToast }) {
                     <span style={{ fontSize: 22 }}>{homeEmoji}</span>
                     <div>
                       <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: 'var(--text)' }}>{match.home}</div>
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>HOME</div>
+                      <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>HOME</div>
                     </div>
                   </div>
 
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 2 }}>VS</div>
+                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>VS</div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexDirection: 'row-reverse' }}>
                     <span style={{ fontSize: 22 }}>{awayEmoji}</span>
                     <div style={{ textAlign: 'right' }}>
                       <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: 'var(--text)' }}>{match.away}</div>
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>AWAY</div>
+                      <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>AWAY</div>
                     </div>
                   </div>
                 </div>
@@ -445,28 +445,28 @@ export default function StateRankingsTab({ isLive, addToast }) {
       {view === 'STATS' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
 
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 3, paddingLeft: 2 }}>📊 SEASON STATS</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, color: 'var(--gold-ink)', letterSpacing: 1.5, paddingLeft: 2 }}>📊 SEASON STATS</div>
 
           {/* Summary grid */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
 
             <div style={{ background: 'rgba(var(--surf-rgb),.85)', border: '1px solid var(--dim)', borderRadius: 9, padding: '10px 12px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 3 }}>TOTAL STATES</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>TOTAL STATES</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--gold-ink)', lineHeight: 1 }}>8</div>
             </div>
 
             <div style={{ background: 'rgba(var(--surf-rgb),.85)', border: '1px solid var(--dim)', borderRadius: 9, padding: '10px 12px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 3 }}>MATCHES PLAYED</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>MATCHES PLAYED</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--text)', lineHeight: 1 }}>{totalMatches}</div>
             </div>
 
             <div style={{ background: 'rgba(var(--surf-rgb),.85)', border: '1px solid var(--dim)', borderRadius: 9, padding: '10px 12px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 3 }}>AVG POINTS</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>AVG POINTS</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: 'var(--gold-ink)', lineHeight: 1 }}>{avgPoints}</div>
             </div>
 
             <div style={{ background: 'rgba(var(--surf-rgb),.85)', border: '1px solid var(--dim)', borderRadius: 9, padding: '10px 12px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginBottom: 3 }}>POINTS LEADER</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>POINTS LEADER</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', lineHeight: 1.1, marginTop: 2 }}>{pointsLeader}</div>
             </div>
 
@@ -474,7 +474,7 @@ export default function StateRankingsTab({ isLive, addToast }) {
 
           {/* Mini bar chart */}
           <div style={{ background: 'rgba(var(--surf-rgb),.85)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 12, letterSpacing: 1 }}>POINTS BY STATE</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 12, letterSpacing: 1 }}>POINTS BY STATE</div>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 80 }}>
               {rankings.map(function(r) {
                 var barHeight = Math.floor((r.points / maxPts) * 72);

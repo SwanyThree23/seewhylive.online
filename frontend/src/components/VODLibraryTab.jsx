@@ -200,7 +200,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
       <div style={{ padding: '16px 16px 0', background: SURF, borderBottom: '1px solid ' + BORDER }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>📺 VOD LIBRARY</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>📺 VOD LIBRARY</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1 }}>
               {clips.length} local clip{clips.length !== 1 ? 's' : ''} · channels · on-demand
             </div>
@@ -419,7 +419,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, marginBottom: 6 }}>Delete this clip?</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginBottom: 20 }}>This cannot be undone.</div>
             <button onClick={function() { removeClip(confirmDelete); }}
-              style={{ width: '100%', background: 'rgba(255,26,60,.2)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 12, padding: '13px', color: RED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: 'pointer', letterSpacing: 2, marginBottom: 10 }}>
+              style={{ width: '100%', background: 'rgba(255,26,60,.2)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 12, padding: '13px', color: RED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: 'pointer', letterSpacing: 1.2, marginBottom: 10 }}>
               DELETE CLIP
             </button>
             <button onClick={function() { setConfirmDelete(null); }}

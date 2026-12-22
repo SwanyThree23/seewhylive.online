@@ -56,7 +56,7 @@ export default function WhatsNew(props) {
       <div style={{ width: '100%', maxWidth: 420, background: 'linear-gradient(180deg,var(--surf),var(--bg))', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 22, padding: '20px 20px 18px', boxShadow: '0 10px 40px rgba(0,0,0,.6)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
           <div>
-            <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: 2, color: 'var(--gold-ink)' }}>WHAT'S NEW · {i + 1}/{SLIDES.length}</div>
+            <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: 1.2, color: 'var(--gold-ink)' }}>WHAT'S NEW · {i + 1}/{SLIDES.length}</div>
             <div style={{ fontFamily: FONT, fontSize: 26, fontWeight: 700, color: INK, lineHeight: 1.1, marginTop: 4 }}>{slide.title}</div>
           </div>
           <button onClick={close} aria-label="Close" style={{ background: 'none', border: 'none', color: MUTED, fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>✕</button>

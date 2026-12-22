@@ -78,7 +78,7 @@ export default function PayoutDashboard({ addToast, roomId }) {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontFamily: fD, fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 2 }}>PAYOUT DASHBOARD</div>
+          <div style={{ fontFamily: fD, fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>PAYOUT DASHBOARD</div>
           <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 2 }}>{sessions.length} sessions · 90% creator split</div>
         </div>
         <button onClick={exportCSV} style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '7px 12px', color: 'var(--gold-ink)', fontFamily: fD, fontSize: 11, letterSpacing: 1.5, cursor: 'pointer' }}>
@@ -116,7 +116,7 @@ export default function PayoutDashboard({ addToast, roomId }) {
       </div>
 
       {/* Session history */}
-      <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginTop: 4 }}>SESSION HISTORY</div>
+      <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.2, marginTop: 4 }}>SESSION HISTORY</div>
       {loading && <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, textAlign: 'center', padding: 20 }}>Loading...</div>}
       {!loading && sessions.length === 0 && (
         <div style={{ background: SURF, border: '1px dashed rgba(var(--gold-rgb),.15)', borderRadius: 10, padding: '24px 16px', textAlign: 'center' }}>

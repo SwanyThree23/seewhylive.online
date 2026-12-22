@@ -47,7 +47,7 @@ class ErrorBoundary extends React.Component {
             fontFamily:    "'Bebas Neue',sans-serif",
             fontSize:      18,
             color:         'var(--gold-ink)',
-            letterSpacing: 2,
+            letterSpacing: 1.2,
           }
         }, 'TAB LOAD ERROR'),
         React.createElement('div', {

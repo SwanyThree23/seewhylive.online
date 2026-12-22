@@ -12,7 +12,7 @@ var BattleTimer = function (props) {
   var style = {
     fontFamily: '"Bebas Neue", sans-serif',
     fontSize: '48px',
-    letterSpacing: '2px',
+    letterSpacing: '1.2px',
     textAlign: 'center',
     padding: '8px 24px',
     minHeight: '44px',

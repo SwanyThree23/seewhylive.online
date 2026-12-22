@@ -271,7 +271,7 @@ export default function DMTab({ addToast, socket }) {
 
       {/* Header */}
       <div>
-        <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>DIRECT MESSAGES</div>
+        <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>DIRECT MESSAGES</div>
         <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 3, lineHeight: 1.5 }}>
           Private conversations · message requests · universal block support
         </div>
@@ -332,7 +332,7 @@ export default function DMTab({ addToast, socket }) {
       {/* NEW */}
       {view === 'new' && (
         <div style={{ background: SURF, border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 12, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 2 }}>NEW MESSAGE</div>
+          <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 2 }}>NEW MESSAGE</div>
           <input
             value={newTo}
             onChange={function(e) { setNewTo(e.target.value.slice(0, 64)); }}
@@ -347,7 +347,7 @@ export default function DMTab({ addToast, socket }) {
             style={{ background: CARD, border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '8px 10px', color: TEXT, fontFamily: fU, fontSize: 13, outline: 'none', resize: 'vertical' }}
           />
           <button onClick={handleNewDM} disabled={!newTo.trim() || !newBody.trim() || sending}
-            style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, padding: '9px 0', color: 'var(--gold-ink)', fontFamily: fD, fontSize: 13, letterSpacing: 2, cursor: (newTo.trim() && newBody.trim()) ? 'pointer' : 'not-allowed', opacity: (newTo.trim() && newBody.trim()) ? 1 : 0.5 }}>
+            style={{ background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, padding: '9px 0', color: 'var(--gold-ink)', fontFamily: fD, fontSize: 13, letterSpacing: 1.2, cursor: (newTo.trim() && newBody.trim()) ? 'pointer' : 'not-allowed', opacity: (newTo.trim() && newBody.trim()) ? 1 : 0.5 }}>
             {sending ? '...' : 'SEND MESSAGE'}
           </button>
           <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, lineHeight: 1.5 }}>
@@ -359,7 +359,7 @@ export default function DMTab({ addToast, socket }) {
       {/* PRIVACY */}
       {view === 'privacy' && (
         <div style={{ background: SURF, border: '1px solid rgba(var(--gold-rgb),.15)', borderRadius: 12, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 2 }}>DM PRIVACY</div>
+          <div style={{ fontFamily: fM, fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 2 }}>DM PRIVACY</div>
           {[
             { val: 'everyone',  label: 'Everyone', desc: 'Anyone can message you directly' },
             { val: 'requests',  label: 'Requests',  desc: 'Unknown senders must send a request first' },

@@ -55,7 +55,7 @@ function OverlayBanner({ banner }) {
   var isTop = banner.position === 'top';
   return (
     <div style={{ position: 'absolute', [isTop ? 'top' : 'bottom']: 0, left: 0, right: 0, zIndex: 30, pointerEvents: 'none', padding: isTop ? '10px 16px 20px' : '20px 16px 10px', background: isTop ? 'linear-gradient(rgba(var(--bg-rgb),.85),transparent)' : 'linear-gradient(transparent,rgba(var(--bg-rgb),.85))' }}>
-      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: banner.color || 'var(--gold)', letterSpacing: 4, textShadow: '0 2px 10px rgba(0,0,0,.9)', textAlign: 'center' }}>
+      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: banner.color || 'var(--gold)', letterSpacing: 2, textShadow: '0 2px 10px rgba(0,0,0,.9)', textAlign: 'center' }}>
         {banner.text}
       </div>
     </div>
@@ -79,7 +79,7 @@ function OverlayCountdown({ countdown }) {
   var str = (h > 0 ? String(h).padStart(2, '0') + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   return (
     <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', zIndex: 35, pointerEvents: 'none', textAlign: 'center', background: 'rgba(var(--bg-rgb),.75)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 12, padding: '14px 24px', backdropFilter: 'blur(8px)' }}>
-      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 3, marginBottom: 4 }}>{countdown.label || 'STARTING SOON'}</div>
+      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1.5, marginBottom: 4 }}>{countdown.label || 'STARTING SOON'}</div>
       <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 42, color: 'var(--gold-ink)', letterSpacing: 6, lineHeight: 1 }}>{str}</div>
     </div>
   );
@@ -91,7 +91,7 @@ function OverlayScoreBug({ scoreBug }) {
     <div style={{ position: 'absolute', bottom: 12, right: 12, zIndex: 30, pointerEvents: 'none' }}>
       <div style={{ display: 'flex', alignItems: 'stretch', background: 'rgba(var(--bg-rgb),.88)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, overflow: 'hidden', backdropFilter: 'blur(4px)' }}>
         <div style={{ padding: '5px 10px', textAlign: 'center', borderRight: '1px solid rgba(var(--gold-rgb),.2)' }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 2 }}>{scoreBug.team1.name || 'TEAM 1'}</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 1.2 }}>{scoreBug.team1.name || 'TEAM 1'}</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: 'var(--gold-ink)', lineHeight: 1 }}>{scoreBug.team1.score}</div>
         </div>
         <div style={{ padding: '5px 8px', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
@@ -99,7 +99,7 @@ function OverlayScoreBug({ scoreBug }) {
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 800, fontSize: 10, color: '#FF6B81' }}>VS</div>
         </div>
         <div style={{ padding: '5px 10px', textAlign: 'center', borderLeft: '1px solid rgba(var(--gold-rgb),.2)' }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 2 }}>{scoreBug.team2.name || 'TEAM 2'}</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--text)', letterSpacing: 1.2 }}>{scoreBug.team2.name || 'TEAM 2'}</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 18, color: 'var(--gold-ink)', lineHeight: 1 }}>{scoreBug.team2.score}</div>
         </div>
       </div>
@@ -114,7 +114,7 @@ function OverlayCustomLT({ lowerThirds, guestId }) {
   return (
     <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 25, pointerEvents: 'none', padding: '24px 10px 8px', background: 'linear-gradient(transparent,rgba(var(--bg-rgb),.9))' }}>
       <div style={{ borderLeft: '3px solid var(--gold)', paddingLeft: 7 }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 2, lineHeight: 1, textShadow: '0 2px 8px rgba(0,0,0,.9)' }}>{lt.name}</div>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--text)', letterSpacing: 1.2, lineHeight: 1, textShadow: '0 2px 8px rgba(0,0,0,.9)' }}>{lt.name}</div>
         {lt.title && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', marginTop: 2, letterSpacing: 1 }}>{lt.title}</div>}
       </div>
     </div>
@@ -755,7 +755,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       {isLive && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 12px', background: 'rgba(255,26,60,.08)', borderBottom: '1px solid rgba(255,26,60,.25)', flexShrink: 0 }}>
           <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 6px #FF1A3C', animation: 'liveBlink 1s infinite', flexShrink: 0 }} />
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81' }}>BROADCASTING LIVE</span>
+          <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: '#FF6B81' }}>BROADCASTING LIVE</span>
           {isMuted && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF1A3C', marginLeft: 'auto' }}>⚠ YOU ARE MUTED</span>}
         </div>
       )}
@@ -799,7 +799,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.username || gid}</div>
                     <RolePill role={g.role || 'viewer'} />
                   </div>
-                  {onStage && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)' }}>ON STAGE</span>}
+                  {onStage && <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)' }}>ON STAGE</span>}
                   {(role === 'host' || role === 'cohost') && !onStage && (
                     <button onClick={function() { inviteToStage({ guestId: gid, username: g.username || gid }); }}
                       style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.28)', borderRadius: 6, padding: '4px 8px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', flexShrink: 0 }}>
@@ -878,7 +878,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--muted)' }}>
                 <div style={{ fontSize: 36 }}>🎙</div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'rgba(var(--gold-rgb),.4)', letterSpacing: 3 }}>NO SIGNAL</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'rgba(var(--gold-rgb),.4)', letterSpacing: 1.5 }}>NO SIGNAL</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>Waiting for camera...</div>
               </div>
             )}
@@ -1025,7 +1025,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                       onCamToggle={null}
                     />
                     {isExpanded && (
-                      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'rgba(var(--gold-rgb),.25)', padding: '2px 0', textAlign: 'center', fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--gold)' }}>EXPANDED</div>
+                      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'rgba(var(--gold-rgb),.25)', padding: '2px 0', textAlign: 'center', fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold)' }}>EXPANDED</div>
                     )}
                   </div>
                 );
@@ -1095,14 +1095,14 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                 <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' }}>
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 40, marginBottom: 8 }}>🖥</div>
-                    <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 2 }}>SCREEN SHARING</div>
+                    <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>SCREEN SHARING</div>
                     <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>Your screen is broadcasting to viewers</div>
                   </div>
                 </div>
               ) : (
                 <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                   <div style={{ fontSize: 36 }}>🖥</div>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'rgba(var(--gold-rgb),.4)', letterSpacing: 2 }}>NO SCREEN SHARE</div>
+                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'rgba(var(--gold-rgb),.4)', letterSpacing: 1.2 }}>NO SCREEN SHARE</div>
                   <button onClick={toggleScreenShare}
                     style={{ background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 8, padding: '8px 16px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                     🖥 START SCREEN SHARE
@@ -1143,7 +1143,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
               ) : (
                 <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                   <div style={{ fontSize: 40 }}>📺</div>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--muted)', letterSpacing: 3 }}>NO WATCH PARTY ACTIVE</div>
+                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--muted)', letterSpacing: 1.5 }}>NO WATCH PARTY ACTIVE</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--dim)' }}>Start one in the 📺 WATCH tab</div>
                 </div>
               )}
@@ -1174,13 +1174,13 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg)', overflow: 'hidden' }}>
             {/* Battle score header */}
             <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.4),rgba(var(--gold-rgb),.15))', borderBottom: '1px solid rgba(var(--ink-rgb),.08)', padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>⚡ LIVE BATTLE</span>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>⚡ LIVE BATTLE</span>
               <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: '#FF6B81', letterSpacing: 1, lineHeight: 1 }}>{activeBattle ? activeBattle.challenger : 'CHALLENGER'}</div>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: '#FF1A3C', lineHeight: 1 }}>{battleScores.a.toLocaleString()}</div>
                 </div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 2 }}>VS</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>VS</div>
                 <div style={{ textAlign: 'left' }}>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1, lineHeight: 1 }}>{activeBattle ? activeBattle.defender : 'DEFENDER'}</div>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', lineHeight: 1 }}>{battleScores.b.toLocaleString()}</div>
@@ -1307,7 +1307,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
         <div style={{ display: 'flex', gap: 6, padding: '5px 12px', background: 'rgba(var(--bg-rgb),.8)', borderTop: '1px solid rgba(255,26,60,.15)', flexShrink: 0, overflowX: 'auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
             <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 5px #FF1A3C' }} />
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81' }}>LIVE</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: '#FF6B81' }}>LIVE</span>
           </div>
           <div style={{ width: 1, background: 'var(--dim)', flexShrink: 0 }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
@@ -1337,7 +1337,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       {showGoLiveModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.75)', backdropFilter: 'blur(4px)', padding: 16 }}>
           <div style={{ background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 14, padding: '20px', maxWidth: 380, width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 4, marginBottom: 4 }}>🔴 GO LIVE</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 4 }}>🔴 GO LIVE</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 16 }}>Select destinations · SeeWhy is always included</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
               {GO_LIVE_PLATFORMS.map(function(p) {
@@ -1348,7 +1348,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                       <div style={{ width: 26, height: 26, borderRadius: 6, background: 'color-mix(in srgb,' + p.color + ' 13%,transparent)', border: '1px solid ' + 'color-mix(in srgb,' + p.color + ' 27%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: p.color, flexShrink: 0 }}>{p.icon}</div>
                       <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: isOn ? 'var(--text)' : 'var(--muted)', flex: 1 }}>{p.name}</span>
                       {p.locked ? (
-                        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>ALWAYS ON</span>
+                        <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)' }}>ALWAYS ON</span>
                       ) : (
                         <button
                           onClick={function() { setGlDests(function(d) { return Object.assign({}, d, { [p.id]: !d[p.id] }); }); }}
@@ -1404,12 +1404,12 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
         </button>
         <button onClick={function() { setShowConfig(true); }} style={mcBtnStyle('')}>
           <span style={{ fontSize: 14 }}>⚙️</span>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1 }}>CONFIG</span>
+          <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, letterSpacing: 1 }}>CONFIG</span>
         </button>
         {(role === 'host' || role === 'cohost') && (
           <button onClick={function() { setShowPollModal(true); }} style={mcBtnStyle(activePoll && activePoll.active ? 'active' : '')}>
             <span style={{ fontSize: 14 }}>📊</span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1 }}>POLL</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, letterSpacing: 1 }}>POLL</span>
           </button>
         )}
         {isLive && (
@@ -1417,26 +1417,26 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
             if (socket) socket.emit('clip-marker', { roomId: roomId, label: 'Clip @ ' + fmtUptime(uptime) });
           }} style={mcBtnStyle('')}>
             <span style={{ fontSize: 14 }}>📎</span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1 }}>CLIP</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, letterSpacing: 1 }}>CLIP</span>
           </button>
         )}
         <div style={{ width: 1, background: 'var(--dim)', alignSelf: 'stretch', flexShrink: 0, margin: '2px 4px' }} />
         {role === 'host' && !isLive && (
           <button onClick={openGoLive} style={Object.assign({}, mcBtnStyle('live'), { minWidth: 56 })}>
             <span style={{ fontSize: 14 }}>🔴</span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1 }}>GO LIVE</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, letterSpacing: 1 }}>GO LIVE</span>
           </button>
         )}
         {role === 'host' && isLive && (
           <button onClick={endBroadcast} style={Object.assign({}, mcBtnStyle('danger'), { minWidth: 56 })}>
             <span style={{ fontSize: 14 }}>⏹</span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1 }}>END</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, letterSpacing: 1 }}>END</span>
           </button>
         )}
         {role !== 'host' && (
           <button onClick={sendHandRaise} style={Object.assign({}, mcBtnStyle(''), { animation: 'beat 1.5s infinite' })}>
             <span style={{ fontSize: 14 }}>✋</span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1 }}>RAISE</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, letterSpacing: 1 }}>RAISE</span>
           </button>
         )}
       </div>
@@ -1445,10 +1445,10 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       {activePoll && (
         <div style={{ background: 'rgba(var(--bg-rgb),.97)', borderTop: '1px solid rgba(var(--gold-rgb),.3)', padding: '10px 12px', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 2 }}>📊 {activePoll.question}</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>📊 {activePoll.question}</span>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{activePoll.totalVotes} votes</span>
-              {!activePoll.active && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF6B81', letterSpacing: 1 }}>ENDED</span>}
+              {!activePoll.active && <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: '#FF6B81', letterSpacing: 1 }}>ENDED</span>}
               {(role === 'host' || role === 'cohost') && activePoll.active && (
                 <button onClick={function() { if (socket) socket.emit('poll-end', { roomId: roomId }); }}
                   style={{ background: 'none', border: '1px solid rgba(255,26,60,.35)', borderRadius: 3, padding: '2px 6px', color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: 1 }}>
@@ -1485,7 +1485,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       {showPollModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 110, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', background: 'rgba(0,0,0,.7)', backdropFilter: 'blur(4px)', padding: 12 }}>
           <div style={{ background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 14, padding: '18px 16px', width: '100%', maxWidth: 380 }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 12 }}>📊 LAUNCH POLL</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 12 }}>📊 LAUNCH POLL</div>
             <input
               value={pollQuestion}
               onChange={function(e) { setPollQuestion(e.target.value); }}
@@ -1543,7 +1543,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
       {showScModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 115, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', background: 'rgba(0,0,0,.72)', backdropFilter: 'blur(4px)', padding: 12 }}>
           <div style={{ background: 'var(--bg)', border: '1px solid rgba(128,0,32,.45)', borderRadius: 14, padding: '18px 16px', width: '100%', maxWidth: 380 }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 10 }}>💎 SUPERCHAT</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 10 }}>💎 SUPERCHAT</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 6, marginBottom: 12 }}>
               {SC_TIERS.map(function(tier) {
                 var isSel = scAmount === tier.amount;
@@ -1552,7 +1552,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     onClick={function() { setScAmount(tier.amount); }}
                     style={{ background: isSel ? tier.bg : 'rgba(var(--surf-rgb),.7)', border: '2px solid ' + (isSel ? tier.color : 'var(--dim)'), borderRadius: 8, padding: '8px 4px', cursor: 'pointer', textAlign: 'center' }}>
                     <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: tier.color, lineHeight: 1 }}>{tier.label}</div>
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: isSel ? tier.color : 'var(--muted)', letterSpacing: 1 }}>SUPER</div>
+                    <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: isSel ? tier.color : 'var(--muted)', letterSpacing: 1 }}>SUPER</div>
                   </button>
                 );
               })}
@@ -1642,7 +1642,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
           {/* Language picker popover */}
           {showLangPicker && (
             <div style={{ position: 'absolute', bottom: '100%', right: 8, zIndex: 60, background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.28)', borderRadius: 10, padding: 8, width: 216 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1, marginBottom: 6, textAlign: 'center' }}>SHOW CHAT IN</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, marginBottom: 6, textAlign: 'center' }}>SHOW CHAT IN</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 4 }}>
                 {PICKER_LANGS.map(function(lc) {
                   return (
@@ -1666,7 +1666,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
         {/* Gift leaderboard panel */}
         {showLeaderboard && giftLeaderboard.length > 0 && (
           <div style={{ background: 'rgba(var(--bg-rgb),.97)', borderBottom: '1px solid rgba(var(--gold-rgb),.2)', padding: '8px 12px', flexShrink: 0 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 6 }}>🏆 SESSION GIFTERS</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 6 }}>🏆 SESSION GIFTERS</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {giftLeaderboard.slice(0, 5).map(function(entry, idx) {
                 var medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
@@ -1688,7 +1688,7 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
           <div style={{ background: 'rgba(var(--gold-rgb),.1)', borderBottom: '1px solid rgba(var(--gold-rgb),.25)', padding: '5px 12px', display: 'flex', alignItems: 'flex-start', gap: 6 }}>
             <span style={{ fontSize: 10, flexShrink: 0, marginTop: 1 }}>📌</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 2 }}>PINNED</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1, marginBottom: 2 }}>PINNED</div>
               <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 <span style={{ color: 'var(--gold-ink)', fontWeight: 700, marginRight: 4 }}>{pinnedMsg.username}</span>
                 {pinnedMsg.message}

@@ -111,7 +111,7 @@ export default function PanelEgressView(props) {
           boxShadow: '0 0 32px rgba(var(--gold-rgb),.4)',
           minWidth: 240, maxWidth: 400, zIndex: 100,
         }}>
-          <div style={{ color: 'var(--gold-ink)', fontFamily: '"Bebas Neue", sans-serif', fontSize: 24, letterSpacing: 2 }}>
+          <div style={{ color: 'var(--gold-ink)', fontFamily: '"Bebas Neue", sans-serif', fontSize: 24, letterSpacing: 1.2 }}>
             TIP ALERT
           </div>
           <div style={{ color: CREAM, fontFamily: '"DM Sans", sans-serif', fontSize: 16, fontWeight: 700, marginTop: 4 }}>

@@ -170,7 +170,7 @@ export default function TriviaTab(props) {
       {/* Header */}
       <div style={{ background: SURF, borderBottom: '1px solid ' + BORDER, padding: '10px 14px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 2 }}>🎯 LIVE TRIVIA</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 1.2 }}>🎯 LIVE TRIVIA</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1 }}>
             {isHost ? 'Host: launch questions for your viewers' : 'Answer questions to earn points'}
           </div>
@@ -206,7 +206,7 @@ export default function TriviaTab(props) {
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: TEXT, letterSpacing: 1, marginBottom: 12, lineHeight: 1.2 }}>
               {activeQ.question}
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: timeLeft > 5 ? GOLD : RED, letterSpacing: 2, marginBottom: 12, textAlign: 'right' }}>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: timeLeft > 5 ? GOLD : RED, letterSpacing: 1.2, marginBottom: 12, textAlign: 'right' }}>
               {timeLeft}s
             </div>
             {/* Options */}
@@ -254,7 +254,7 @@ export default function TriviaTab(props) {
         {/* ── Results ── */}
         {results && !activeQ && (
           <div style={{ background: CARD, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 14, padding: 16, animation: 'triviaSlideIn .4s ease' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>RESULTS</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }}>RESULTS</div>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: TEXT, letterSpacing: 1, marginBottom: 14, lineHeight: 1.2 }}>
               {results.question}
             </div>
@@ -299,7 +299,7 @@ export default function TriviaTab(props) {
         {/* ── Scoreboard ── */}
         {showScores && scores.length > 0 && (
           <div style={{ background: CARD, border: '1px solid ' + BORDER, borderRadius: 14, padding: 14 }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>🏆 SCOREBOARD</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 10 }}>🏆 SCOREBOARD</div>
             {scores.slice(0, 10).map(function(s, i) {
               var isMe = s.username === username;
               return (
@@ -321,10 +321,10 @@ export default function TriviaTab(props) {
         {/* ── Host setup panel ── */}
         {isHost && !activeQ && (
           <div style={{ background: SURF, border: '1px solid ' + BORDER, borderRadius: 14, padding: 14 }}>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: TEXT, letterSpacing: 2, marginBottom: 10 }}>LAUNCH QUESTION</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: TEXT, letterSpacing: 1.2, marginBottom: 10 }}>LAUNCH QUESTION</div>
 
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1, marginBottom: 5 }}>QUESTION</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 5 }}>QUESTION</div>
               <textarea
                 value={question}
                 onChange={function(e) { setQuestion(e.target.value.slice(0, 200)); }}
@@ -361,7 +361,7 @@ export default function TriviaTab(props) {
             </div>
 
             <div style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1 }}>TIMER</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1 }}>TIMER</div>
               {[10, 20, 30, 60].map(function(sec) {
                 return (
                   <button key={sec} onClick={function() { setDuration(sec); }}
@@ -375,7 +375,7 @@ export default function TriviaTab(props) {
             <button
               onClick={handleSend}
               disabled={sending || !question.trim() || !isLive}
-              style={{ width: '100%', background: (!question.trim() || !isLive) ? 'rgba(var(--surf-rgb),.5)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + ((!question.trim() || !isLive) ? BORDER : '#C01838'), borderRadius: 10, padding: '12px', color: (!question.trim() || !isLive) ? MUTED : GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, letterSpacing: 3, cursor: (!question.trim() || !isLive) ? 'default' : 'pointer' }}>
+              style={{ width: '100%', background: (!question.trim() || !isLive) ? 'rgba(var(--surf-rgb),.5)' : 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid ' + ((!question.trim() || !isLive) ? BORDER : '#C01838'), borderRadius: 10, padding: '12px', color: (!question.trim() || !isLive) ? MUTED : GOLD, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, letterSpacing: 1.5, cursor: (!question.trim() || !isLive) ? 'default' : 'pointer' }}>
               {!isLive ? 'GO LIVE TO LAUNCH' : sending ? 'LAUNCHING...' : '🎯 LAUNCH TRIVIA'}
             </button>
             {!isLive && (
@@ -388,7 +388,7 @@ export default function TriviaTab(props) {
         {!isHost && !activeQ && !results && (
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 10, paddingTop: 40 }}>
             <div style={{ fontSize: 40 }}>🎯</div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: MUTED, letterSpacing: 2, textAlign: 'center' }}>WAITING FOR TRIVIA</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: MUTED, letterSpacing: 1.2, textAlign: 'center' }}>WAITING FOR TRIVIA</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1, textAlign: 'center' }}>The host will launch a question soon</div>
           </div>
         )}
