@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ function getToken() {
 }
 
 export default function ResetPassword() {
+  var navigate = useNavigate();
   var [searchParams] = useSearchParams();
   // Supabase's recovery email puts the token in the fragment (#access_token=…&type=recovery);
   // older links used ?token=. The fragment never reaches a server log.
@@ -35,7 +36,7 @@ export default function ResetPassword() {
       var r = await fetch(API_BASE + '/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resetToken, newPassword }) });
       var body = await r.json().catch(function() { return {}; });
       if (!r.ok) throw new Error(body.error || "Failed to reset password");
-      window.location.href = "/login";
+      navigate("/login", { replace: true });
     } catch (err) {
       setError(err.message || "Failed to reset password");
     } finally {

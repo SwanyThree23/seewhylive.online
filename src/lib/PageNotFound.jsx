@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Home, AlertTriangle } from 'lucide-react';
@@ -8,6 +8,7 @@ var GOLD = '#D4AF37';
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function PageNotFound() {
+  var navigate = useNavigate();
   var location = useLocation();
   var pageName = location.pathname.substring(1);
 
@@ -46,7 +47,7 @@ export default function PageNotFound() {
           </div>
         )}
 
-        <button onClick={() => window.location.href = '/'}
+        <button onClick={() => navigate('/')}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-black uppercase text-sm transition-opacity hover:opacity-80"
           style={{ ...T, background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.25)', color: GOLD, cursor: 'pointer' }}>
           <Home className="w-4 h-4" /> Go Home

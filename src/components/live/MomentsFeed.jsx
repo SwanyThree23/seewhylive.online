@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import React, { useState, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -16,6 +17,7 @@ function MomentCard({
   currentUserId,
   onLike
 }) {
+  var navigate = useNavigate();
   var dur = clip.duration_seconds || 30;
   var minutes = Math.floor(dur / 60);
   var seconds = String(dur % 60).padStart(2, '0');
@@ -38,7 +40,7 @@ function MomentCard({
   }}>
       {/* Thumbnail area — tap to open moment detail */}
       <div onClick={function () {
-      window.location.href = `/moments/${clip.id}`;
+      navigate(`/moments/${clip.id}`);
     }} style={{
       height: 140,
       background: `linear-gradient(135deg, ${BURG}55, ${OBS})`,

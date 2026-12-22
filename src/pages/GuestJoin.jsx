@@ -3,7 +3,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Radio, Video, Mic, CheckCircle, Clock, AlertCircle, Wifi } from 'lucide-react';
 import { toast } from 'sonner';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useLocalMedia } from '../hooks/useLocalMedia';
 import { createPageUrl } from '../utils';
 import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
@@ -32,6 +32,7 @@ var CRIMSON = '#800020';
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 
 export default function GuestJoin() {
+  var navigate = useNavigate();
   var urlParams = new URLSearchParams(window.location.search);
   var roomId = urlParams.get('room') || urlParams.get('id');
   var inviteToken = urlParams.get('token');
@@ -141,7 +142,7 @@ export default function GuestJoin() {
             token={inviteToken}
             roomId={roomId}
             onJoin={function() {
-              if (roomId) window.location.href = createPageUrl('LiveRoom') + '?id=' + roomId;
+              if (roomId) navigate(createPageUrl('LiveRoom') + '?id=' + roomId);
             }}
           />
         </div>

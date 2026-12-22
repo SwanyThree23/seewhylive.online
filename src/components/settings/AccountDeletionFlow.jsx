@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Drawer } from 'vaul';
 import { toast } from 'sonner';
 import { Trash2, X } from 'lucide-react';
+import { API_BASE, getToken, ensureMediaToken } from '@/lib/ingestApi';
 
 var T = { fontFamily: 'Barlow Condensed, sans-serif' };
 var DANGER = '#EF4444';
@@ -16,10 +17,39 @@ var REASONS = [
 ];
 
 var OUTCOMES = [
-  'Your profile details and personal data are cleared right away.',
-  'You are signed out immediately and lose access.',
-  'Your account and remaining content are queued for permanent removal.',
+  'Your profile, stream keys, payment handles and personal details are permanently removed right away.',
+  'Your streams, replays (VODs) and history are permanently removed.',
+  'You are signed out on this device and lose access. This cannot be undone.',
 ];
+
+// Deletes the account on the media server (DELETE /api/users/me), the same
+// endpoint the main site uses. 404 means there is no server-side account to
+// remove, which is fine. Returns an error message, or '' on success.
+async function deleteOnServer() {
+  var token = getToken() || await ensureMediaToken();
+  if (!token) return '';
+  try {
+    var r = await fetch(API_BASE + '/users/me', { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+    if (r.status === 401) {
+      // Stale media token: get a fresh one once and retry.
+      try { localStorage.removeItem('sw_media_token'); } catch (e) { void e; }
+      var fresh = await ensureMediaToken();
+      if (!fresh) return 'Please sign in again, then delete your account.';
+      r = await fetch(API_BASE + '/users/me', { method: 'DELETE', headers: { Authorization: 'Bearer ' + fresh } });
+      if (r.status === 401) return 'Please sign in again, then delete your account.';
+    }
+    if (r.ok || r.status === 404) return '';
+    var body = await r.json().catch(function() { return {}; });
+    return (body && body.error) || 'Could not delete your account right now.';
+  } catch (e) {
+    return 'Could not reach the server. Check your connection and try again.';
+  }
+}
+
+function clearLocal() {
+  try { localStorage.clear(); } catch (e) { void e; }
+  try { sessionStorage.clear(); } catch (e) { void e; }
+}
 
 /**
  * Account deletion flow — trigger button plus a two-step confirmation sheet.
@@ -42,6 +72,12 @@ export default function AccountDeletionFlow({ user }) {
   async function handleDelete() {
     if (confirmText !== 'DELETE' || !(user && user.id)) return;
     setIsDeleting(true);
+    var serverErr = await deleteOnServer();
+    if (serverErr) {
+      toast.error(serverErr);
+      setIsDeleting(false);
+      return;
+    }
     try {
       await base44.entities.DeletionRequest.create({
         user_id: user.id,
@@ -58,12 +94,14 @@ export default function AccountDeletionFlow({ user }) {
       } catch {
         /* profile fields left as-is; the deletion request still stands */
       }
-      toast.success('Deletion request submitted. Signing you out…');
-      await base44.auth.logout('/');
+      toast.success('Account deleted. Signing you out…');
     } catch {
-      toast.error('Could not submit your request. Please try again.');
-      setIsDeleting(false);
+      // The server-side account is already gone; the platform record is a
+      // follow-up and must not keep the person signed in.
+      toast.success('Account deleted. Signing you out…');
     }
+    clearLocal();
+    try { await base44.auth.logout('/'); } catch (e) { window.location.replace('/'); }
   }
 
   return (
