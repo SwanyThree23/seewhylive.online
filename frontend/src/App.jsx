@@ -2235,7 +2235,7 @@ export default function App() {
                   <button type="button" data-testid="subnav-toggle" aria-expanded={subnavOpen} aria-controls="sw-subnav-list" onClick={function() { setSubnavOpen(!subnavOpen); }}
                     style={{ width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px', borderRadius: 12, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 14, fontWeight: 700,
                       background: 'var(--card)', color: 'var(--text)', border: '1px solid rgba(var(--ink-rgb),.1)', boxShadow: 'var(--shadow)' }}>
-                    <span aria-hidden="true">{cur.icon}</span>
+                    <Icon name={cur.glyph} size={16} />
                     <span style={{ flex: 1, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cur.label}</span>
                     <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)' }}>{(idx + 1) + ' of ' + tabs.length}</span>
                     <span aria-hidden="true" style={{ transition: 'transform .2s', transform: subnavOpen ? 'rotate(180deg)' : 'none', color: 'var(--muted)' }}>▾</span>
@@ -2249,7 +2249,7 @@ export default function App() {
                             onClick={function() { setActiveTab(tab.id); setSubnavOpen(false); if (tab.id === 'aura') setAuraUnread(0); }}
                             style={{ minHeight: 44, display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px', borderRadius: 10, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 13, textAlign: 'left',
                               background: on ? 'rgba(var(--gold-rgb),.16)' : 'var(--card)', color: on ? 'var(--gold-ink)' : 'var(--text)', fontWeight: on ? 700 : 500, border: '1px solid ' + (on ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.08)') }}>
-                            <span aria-hidden="true">{tab.icon}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tab.label}</span>
+                            <Icon name={tab.glyph} size={16} /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tab.label}</span>
                           </button>
                         );
                       })}
@@ -2266,7 +2266,7 @@ export default function App() {
                     onClick={function() { setActiveTab(tab.id); if (tab.id === 'aura') setAuraUnread(0); }}
                     style={{ position: 'relative', flexShrink: 0, padding: '6px 12px', borderRadius: 10, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 13, whiteSpace: 'nowrap',
                       background: on ? 'rgba(var(--gold-rgb),.16)' : 'transparent', color: on ? 'var(--gold-ink)' : 'var(--muted)', fontWeight: on ? 700 : 500, border: 'none' }}>
-                    <span aria-hidden="true" style={{ marginRight: 5 }}>{tab.icon}</span>{tab.label}
+                    <Icon name={tab.glyph} size={15} style={{ marginRight: 6, display: 'inline-block', verticalAlign: '-2px' }} />{tab.label}
                     {tab.id === 'aura' && auraUnread > 0 && (
                       <span style={{ position: 'absolute', top: 0, right: 0, background: '#FF1A3C', color: '#fff', borderRadius: 999, minWidth: 14, height: 14, fontSize: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {auraUnread > 9 ? '9+' : auraUnread}

@@ -128,7 +128,7 @@ export default function MobileNavBar(props) {
                         border: '1px solid ' + (isActive ? 'rgba(var(--gold-rgb),.5)' : 'rgba(var(--ink-rgb),.08)'),
                         color: TEXT, userSelect: 'none', WebkitUserSelect: 'none',
                       }}>
-                        <span style={{ fontSize: 22 }} aria-hidden="true">{t.icon}</span>
+                        <span style={{ display: 'flex', color: 'var(--gold-ink)' }}><Icon name={t.glyph} size={22} /></span>
                         <span style={{ fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 11, lineHeight: 1.2, color: isActive ? 'var(--gold-ink)' : TEXT, fontWeight: isActive ? 700 : 500, textAlign: 'center' }}>{t.label}</span>
                         {badge > 0 && <span style={{ position: 'absolute', top: 4, right: 6, background: RED, color: '#fff', borderRadius: 999, minWidth: 16, height: 16, fontSize: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{badge > 9 ? '9+' : badge}</span>}
                       </button>
