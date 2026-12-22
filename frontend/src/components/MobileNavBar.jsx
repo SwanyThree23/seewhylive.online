@@ -15,7 +15,7 @@ var CARD   = 'var(--card)';
 
 injectMotion();
 
-var ANIM = '@keyframes navPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}} @keyframes drawerIn{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}} @keyframes goLivePulse{0%,100%{box-shadow:0 -4px 20px rgba(128,0,32,.7),0 0 0 0 rgba(255,26,60,.4)}50%{box-shadow:0 -4px 28px rgba(128,0,32,.9),0 0 0 6px rgba(255,26,60,0)}}';
+var ANIM = '@keyframes navPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}} @keyframes drawerIn{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}} html[data-sw-drawer] [data-fab]{opacity:0;visibility:hidden;pointer-events:none!important;transition:opacity .15s} @keyframes goLivePulse{0%,100%{box-shadow:0 -4px 20px rgba(128,0,32,.7),0 0 0 0 rgba(255,26,60,.4)}50%{box-shadow:0 -4px 28px rgba(128,0,32,.9),0 0 0 6px rgba(255,26,60,0)}}';
 
 // Primary nav: 5 items — hidden when room is active (room has its own bottom bar)
 var PRIMARY = [
@@ -43,6 +43,13 @@ export default function MobileNavBar(props) {
   var [showMore, setShowMore] = useState(false);
   var showMoreRef = useRef(false);
   useEffect(function() { showMoreRef.current = showMore; }, [showMore]);
+  // While the drawer is open, the floating heart and help buttons step aside
+  // so they don't cover its last tiles (CSS in ANIM keys off this flag).
+  useEffect(function() {
+    var root = document.documentElement;
+    if (showMore) root.setAttribute('data-sw-drawer', '1'); else root.removeAttribute('data-sw-drawer');
+    return function() { root.removeAttribute('data-sw-drawer'); };
+  }, [showMore]);
 
   // Push to history when More drawer opens — Android back button dismisses it
   useEffect(function() {

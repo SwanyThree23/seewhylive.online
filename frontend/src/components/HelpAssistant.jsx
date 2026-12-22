@@ -91,6 +91,7 @@ export default function HelpAssistant({ inRoom }) {
       <style>{'@keyframes helpRing{0%,100%{box-shadow:0 0 0 0 rgba(var(--gold-rgb),.6)}50%{box-shadow:0 0 0 10px rgba(var(--gold-rgb),0)}}'}</style>
       <button
         data-testid="help-fab"
+        data-fab="help"
         className={inRoom ? 'sw-hide-sm' : undefined}
         aria-label="Help"
         onClick={function() { setOpen(true); }}
