@@ -306,7 +306,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 64px;
   color: var(--gold);
-  letter-spacing: 4px;
+  letter-spacing: 2px;
   line-height: 1;
   text-shadow:
     0 0 20px rgba(201, 168, 76, 0.5),
@@ -317,7 +317,7 @@ input, select, textarea {
   font-family: var(--font-mono);
   font-size: 12px;
   color: rgba(201, 168, 76, 0.6);
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   text-transform: uppercase;
 }
 
@@ -403,7 +403,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 20px;
   color: var(--gold);
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -427,7 +427,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 11px;
   color: var(--g2);
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   animation: liveBlink 1.4s ease-in-out infinite;
   flex-shrink: 0;
 }
@@ -453,7 +453,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 11px;
   color: rgba(176, 160, 192, 0.4);
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   flex-shrink: 0;
 }
 
@@ -601,7 +601,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 24px;
   color: var(--gold);
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   margin-bottom: 0.5rem;
 }
 
@@ -839,7 +839,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 14px;
   color: var(--gold);
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   padding-bottom: 8px;
   border-bottom: 1px solid rgba(201, 168, 76, 0.2);
   flex-shrink: 0;
@@ -1136,14 +1136,14 @@ input, select, textarea {
   text-shadow:
     0 0 20px var(--gold),
     0 0 40px rgba(201, 168, 76, 0.3);
-  letter-spacing: 4px;
+  letter-spacing: 2px;
 }
 
 .fades-subtitle {
   font-family: var(--font-ui);
   font-size: 14px;
   color: var(--teal);
-  letter-spacing: 3px;
+  letter-spacing: 1.5px;
   text-transform: uppercase;
   margin-top: 4px;
 }
@@ -1200,7 +1200,7 @@ input, select, textarea {
 .fades-team-name {
   font-family: var(--font-display);
   font-size: 20px;
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   color: rgba(208, 192, 224, 0.9);
 }
 
@@ -1224,7 +1224,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 32px;
   color: var(--gold);
-  letter-spacing: 4px;
+  letter-spacing: 2px;
 }
 
 .fades-winner-banner {
@@ -1237,7 +1237,7 @@ input, select, textarea {
   border: 1px solid var(--gold);
   border-radius: var(--radius-sm);
   animation: glitch 0.5s infinite;
-  letter-spacing: 3px;
+  letter-spacing: 1.5px;
 }
 
 .fades-teams-grid {
@@ -1251,7 +1251,7 @@ input, select, textarea {
   font-size: 24px;
   text-align: center;
   margin-bottom: 0.5rem;
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
 }
 
 /* ============================================================
@@ -1266,7 +1266,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 16px;
   color: var(--gold);
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   margin-bottom: 0.75rem;
   text-transform: uppercase;
 }
@@ -1440,7 +1440,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 24px;
   color: rgba(201, 168, 76, 0.4);
-  letter-spacing: 3px;
+  letter-spacing: 1.5px;
 }
 
 .player-offline-sub {
@@ -1506,7 +1506,7 @@ input, select, textarea {
   font-size: 28px;
   color: var(--gold);
   margin-bottom: 8px;
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
 }
 
 .paywall-price {
@@ -1553,7 +1553,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 14px;
   color: var(--gold);
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   margin-bottom: 0.5rem;
   text-transform: uppercase;
 }
@@ -1945,7 +1945,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 11px;
   color: var(--g2);
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   flex-shrink: 0;
   height: 100%;
   margin-right: 8px;
@@ -2275,7 +2275,7 @@ input, select, textarea {
   font-family: var(--font-mono);
   font-size: 11px;
   color: #C9A84C;
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   text-transform: uppercase;
   margin-top: 2px;
 }
@@ -2429,7 +2429,7 @@ input, select, textarea {
   font-family: var(--font-display);
   font-size: 12px;
   color: #C9A84C;
-  letter-spacing: 2px;
+  letter-spacing: 1.2px;
   border-bottom: 1px solid rgba(201,168,76,.1);
   position: sticky;
   top: 0;

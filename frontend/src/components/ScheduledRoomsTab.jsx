@@ -111,7 +111,7 @@ export default function ScheduledRoomsTab({ addToast }) {
 
       {/* Header */}
       <div>
-        <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>SCHEDULED ROOMS</div>
+        <div style={{ fontFamily: fD, fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>SCHEDULED ROOMS</div>
         <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginTop: 3, lineHeight: 1.5 }}>
           RSVP for upcoming live events · get notified the moment they go live
         </div>

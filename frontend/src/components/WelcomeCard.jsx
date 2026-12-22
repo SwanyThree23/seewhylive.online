@@ -62,7 +62,7 @@ export default function WelcomeCard(props) {
       <div style={{ width: '100%', maxWidth: 360, background: 'rgba(var(--surf-rgb),.97)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ textAlign: 'center' }}>
           <div aria-hidden="true" style={{ fontSize: 34 }}>👋</div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 30, color: 'var(--text)', letterSpacing: 3 }}>YOU'RE IN</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 30, color: 'var(--text)', letterSpacing: 1.5 }}>YOU'RE IN</div>
           <div style={{ fontFamily: MONO, fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>Two quick things, both optional.</div>
         </div>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -84,7 +84,7 @@ export default function WelcomeCard(props) {
         )}
         {err ? <div role="alert" style={{ fontFamily: MONO, fontSize: 11, color: '#C01838', textAlign: 'center' }}>{err}</div> : null}
         <button data-testid="welcome-save" onClick={save} disabled={busy}
-          style={{ width: '100%', minHeight: 48, background: 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid #C01838', borderRadius: 9, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 3, cursor: busy ? 'default' : 'pointer' }}>
+          style={{ width: '100%', minHeight: 48, background: 'linear-gradient(135deg,#800020,#C01838)', border: '1px solid #C01838', borderRadius: 9, color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.5, cursor: busy ? 'default' : 'pointer' }}>
           {busy ? 'SAVING…' : "LET'S GO"}
         </button>
         <button data-testid="welcome-skip" onClick={function() { props.onDone(null); }} style={{ background: 'none', border: 'none', color: 'var(--muted)', fontFamily: MONO, fontSize: 11, cursor: 'pointer', textDecoration: 'underline' }}>Skip for now</button>

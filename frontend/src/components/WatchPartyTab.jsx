@@ -1088,7 +1088,7 @@ export default function WatchPartyTab(props) {
       {watchPartyActive && isHost && showFeatured && (
         <div style={{ background: SURF, borderBottom: '1px solid ' + BORDER, padding: '10px 12px', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: TEXT, letterSpacing: 2 }}>🎬 SEEWHY PICKS</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: TEXT, letterSpacing: 1.2 }}>🎬 SEEWHY PICKS</span>
             <button onClick={function() { setShowFeatured(false); }} style={{ background: 'none', border: 'none', color: MUTED, cursor: 'pointer', fontSize: 14, padding: 0 }}>✕</button>
           </div>
           <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
@@ -1145,7 +1145,7 @@ export default function WatchPartyTab(props) {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
             <span style={{ fontSize: 18 }}>📺</span>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 2 }}>WATCH PARTY</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1.2 }}>WATCH PARTY</span>
             {isHost && roomId && <span style={{ marginLeft: 'auto' }}><JoinCodeButton roomId={roomId} kind="party" addToast={addToast} label="INVITE CODE" /></span>}
           </div>
           <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: MUTED, marginBottom: 12, letterSpacing: 1 }}>
@@ -1217,7 +1217,7 @@ export default function WatchPartyTab(props) {
           {sourceType === 'direct' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
               <div style={{ flex: 1, height: 1, background: 'rgba(var(--gold-rgb),.1)' }} />
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: 1 }}>OR</span>
+              <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1 }}>OR</span>
               <div style={{ flex: 1, height: 1, background: 'rgba(var(--gold-rgb),.1)' }} />
             </div>
           )}
@@ -1316,7 +1316,7 @@ export default function WatchPartyTab(props) {
 
           <button
             onClick={handleCreateParty}
-            style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '10px 0', color: '#F3D27A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>
+            style={{ width: '100%', background: 'linear-gradient(135deg,' + BURG + ',#C01838)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '10px 0', color: '#F3D27A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 1.2 }}>
             🎉 START WATCH PARTY
           </button>
         </div>
@@ -1327,7 +1327,7 @@ export default function WatchPartyTab(props) {
         <div style={{ padding: '8px 10px', borderBottom: '1px solid ' + DIM, flexShrink: 0 }}>
           <button
             onClick={handleStartWatchParty}
-            style={{ width: '100%', background: 'linear-gradient(135deg,rgba(128,0,32,.7),rgba(192,24,56,.5))', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '9px 0', color: '#F3D27A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 2 }}>
+            style={{ width: '100%', background: 'linear-gradient(135deg,rgba(128,0,32,.7),rgba(192,24,56,.5))', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 8, padding: '9px 0', color: '#F3D27A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1.2 }}>
             🎉 START WATCH PARTY
           </button>
         </div>
@@ -1465,7 +1465,7 @@ export default function WatchPartyTab(props) {
             ) : (
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '24px 20px' }}>
                 <div style={{ fontSize: 48, opacity: 0.2 }}>📺</div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: MUTED, letterSpacing: 3, textAlign: 'center', lineHeight: 1.3 }}>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: MUTED, letterSpacing: 1.5, textAlign: 'center', lineHeight: 1.3 }}>
                   {isHost ? 'LOAD A VIDEO OR FILE ABOVE TO START' : 'WAITING FOR HOST TO LOAD A VIDEO'}
                 </div>
                 {!isHost && (
@@ -1476,7 +1476,7 @@ export default function WatchPartyTab(props) {
                 {/* Party slots grid */}
                 <div style={{ marginTop: 12, width: '100%', maxWidth: 340 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, padding: '0 4px' }}>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1 }}>PARTY SLOTS</span>
+                    <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1 }}>PARTY SLOTS</span>
                     <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 1 }}>{liveGuests.length}/20</span>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 8 }}>
@@ -1543,7 +1543,7 @@ export default function WatchPartyTab(props) {
                   <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 6px #FF1A3C', animation: 'watchPulse 1.2s ease infinite' }} />
                   <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: TEXT, letterSpacing: 1 }}>{liveGuests.length}</span>
                 </div>
-                <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED, letterSpacing: .5 }}>WATCHING</span>
+                <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: .5 }}>WATCHING</span>
               </div>
               {/* Avatar chips with name */}
               <div style={{ display: 'flex', gap: 6, overflowX: 'auto', flex: 1, alignItems: 'center', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
@@ -1710,7 +1710,7 @@ export default function WatchPartyTab(props) {
           {/* ── VIDEO QUEUE PANEL ── */}
           {showQueue && (
             <div style={{ background: SURF, borderTop: '1px solid ' + BORDER, padding: '10px 12px', flexShrink: 0, maxHeight: 260, overflowY: 'auto' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: TEXT, letterSpacing: 2, marginBottom: 8 }}>VIDEO QUEUE</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: TEXT, letterSpacing: 1.2, marginBottom: 8 }}>VIDEO QUEUE</div>
               {queue.length === 0 ? (
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: DIM, textAlign: 'center', padding: '12px 0' }}>
                   Queue is empty{isHost ? ' — add YouTube URLs above' : ''}
@@ -1774,7 +1774,7 @@ export default function WatchPartyTab(props) {
         {chatOpen && (
           <div style={{ width: 220, background: SURF, borderLeft: '1px solid ' + BORDER, display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
             <div style={{ padding: '10px 12px', borderBottom: '1px solid ' + BORDER, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: TEXT, letterSpacing: 2 }}>PARTY CHAT</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: TEXT, letterSpacing: 1.2 }}>PARTY CHAT</span>
               <button
                 onClick={function() { setChatOpen(false); }}
                 style={{ background: 'none', border: 'none', color: MUTED, cursor: 'pointer', fontSize: 14, padding: 0 }}>

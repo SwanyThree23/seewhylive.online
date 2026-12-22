@@ -34,7 +34,7 @@ export default function LiveSyncTab({ socket, roomId, isLive, addToast }) {
 
   return (
     <div style={{ background: BG, minHeight: '100%', padding: 16 }}>
-      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 4 }}>
+      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 4 }}>
         LIVE SYNC
       </div>
       <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1.5, marginBottom: 20 }}>

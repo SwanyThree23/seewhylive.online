@@ -82,7 +82,7 @@ export default function GiftLayer(props) {
           whiteSpace: 'nowrap',
         }}>
           <span style={{ fontSize: 20 }}>{combo >= 10 ? '🔥' : combo >= 5 ? '💎' : '⚡'}</span>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, letterSpacing: 3, color: combo >= 5 ? GOLD : TEAL }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, letterSpacing: 1.5, color: combo >= 5 ? GOLD : TEAL }}>
             {combo}× COMBO
           </div>
           <span style={{ fontSize: 20 }}>{combo >= 10 ? '🔥' : combo >= 5 ? '💎' : '⚡'}</span>
@@ -90,7 +90,7 @@ export default function GiftLayer(props) {
       )}
 
       {showerActive && combo >= 5 && (
-        <div style={{ position: 'absolute', top: '7%', left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,rgba(128,0,32,.95),rgba(var(--surf-rgb),.9))', border: '2px solid var(--gold)', borderRadius: 999, padding: '9px 26px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 26, letterSpacing: 4, color: 'var(--gold)', animation: 'showerBurst .35s ease', boxShadow: '0 0 36px rgba(var(--gold-rgb),.45)', whiteSpace: 'nowrap', zIndex: 802, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', top: '7%', left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,rgba(128,0,32,.95),rgba(var(--surf-rgb),.9))', border: '2px solid var(--gold)', borderRadius: 999, padding: '9px 26px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 26, letterSpacing: 2, color: 'var(--gold)', animation: 'showerBurst .35s ease', boxShadow: '0 0 36px rgba(var(--gold-rgb),.45)', whiteSpace: 'nowrap', zIndex: 802, pointerEvents: 'none' }}>
           {combo >= 10 ? '🎲 DOMINO RAIN! 🎲' : '🔥 GIFT SHOWER! 🔥'}
         </div>
       )}
@@ -144,13 +144,13 @@ export default function GiftLayer(props) {
             {isLegendary && (
               <span style={{
                 fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 8, color: 'var(--gold-ink)',
-                letterSpacing: 2, borderRadius: 4, padding: '2px 8px', marginTop: 2,
+                letterSpacing: 1.2, borderRadius: 4, padding: '2px 8px', marginTop: 2,
                 background: 'linear-gradient(90deg,rgba(var(--gold-rgb),.2),rgba(var(--gold-rgb),.45),rgba(var(--gold-rgb),.2))',
                 backgroundSize: '200% auto', animation: 'shimmer 1.8s linear infinite',
               }}>LEGENDARY</span>
             )}
             {isLarge && !isLegendary && (
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, letterSpacing: 1.5, marginTop: 1 }}>BIG TIP</span>
+              <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: TEAL, letterSpacing: 1.5, marginTop: 1 }}>BIG TIP</span>
             )}
           </div>
         );

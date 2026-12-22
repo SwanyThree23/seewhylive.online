@@ -33,7 +33,7 @@ export default function ServerSetupCard() {
   return (
     <div data-testid="setup-status" style={{ background: 'var(--surf)', border: '1px solid ' + (data.ready ? 'rgba(46,204,113,.35)' : 'rgba(255,26,60,.35)'), borderRadius: 10, padding: '12px 14px', marginBottom: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: 'var(--text)' }}>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.2, color: 'var(--text)' }}>
           SERVER SETUP · <span data-testid="setup-ready" style={{ color: data.ready ? '#2ECC71' : '#FF1A3C' }}>{data.ready ? 'READY' : 'NEEDS ATTENTION'}</span>
         </div>
         <button onClick={load} style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb),.15)', borderRadius: 6, padding: '4px 8px', fontFamily: MONO, fontSize: 8, color: 'var(--muted)', cursor: 'pointer' }}>↻ CHECK</button>

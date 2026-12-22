@@ -165,7 +165,7 @@ export default function UploadTab({ addToast, isLive }) {
       {/* Header */}
       <div style={{ background: 'linear-gradient(135deg,rgba(255,0,0,.08),rgba(128,0,32,.1))', border: '1px solid rgba(255,0,0,.2)', borderRadius: 10, padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#C0392B', letterSpacing: 3 }}>📤 UPLOAD CENTER</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: '#C0392B', letterSpacing: 1.5 }}>📤 UPLOAD CENTER</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>YouTube · Device · Clips</div>
         </div>
         <div style={{ fontSize: 28 }}>🎬</div>
@@ -233,13 +233,13 @@ export default function UploadTab({ addToast, isLive }) {
                 style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 7, padding: '8px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13 }} />
             </div>
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 3 }}>DESCRIPTION</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>DESCRIPTION</div>
               <textarea value={desc} onChange={function(e) { setDesc(e.target.value); }} placeholder="What's this video about?" rows={3}
                 style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 7, padding: '8px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, resize: 'vertical' }} />
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 3 }}>PRIVACY</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>PRIVACY</div>
                 <SelectSheet
                   label="Privacy"
                   value={privacy}
@@ -248,7 +248,7 @@ export default function UploadTab({ addToast, isLive }) {
                 />
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 3 }}>CATEGORY</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>CATEGORY</div>
                 <SelectSheet
                   label="Category"
                   value={category}
@@ -274,7 +274,7 @@ export default function UploadTab({ addToast, isLive }) {
           {/* API Config */}
           {showApiCfg && (
             <div style={{ background: 'rgba(var(--gold-rgb),.05)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '12px' }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 6 }}>YOUTUBE API CONFIGURATION</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 6 }}>YOUTUBE API CONFIGURATION</div>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 8, lineHeight: 1.6 }}>
                 Requires YouTube Data API v3 key from Google Cloud Console.<br />
                 Enable "YouTube Data API v3" on your project and create OAuth2 credentials.
@@ -291,7 +291,7 @@ export default function UploadTab({ addToast, isLive }) {
           {/* Upload history */}
           {history.length > 0 && (
             <div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 6 }}>UPLOAD HISTORY</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 6 }}>UPLOAD HISTORY</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {history.map(function(h) {
                   return (
@@ -387,7 +387,7 @@ export default function UploadTab({ addToast, isLive }) {
 
           {uploadedFiles.length > 0 && (
             <div style={{ marginTop: 10 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 6, letterSpacing: 2 }}>UPLOADED TO PLATFORM</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 6, letterSpacing: 1.2 }}>UPLOADED TO PLATFORM</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {uploadedFiles.map(function(u) {
                   return (

@@ -91,7 +91,7 @@ export default function SubscriberHealth() {
 
           {d.cohorts.length > 0 && (
             <div style={{ marginTop: 16 }}>
-              <div style={{ fontFamily: MONO, fontSize: 10, color: 'var(--muted)', letterSpacing: 1, marginBottom: 6 }}>STILL SUBSCRIBED, BY THE MONTH THEY JOINED</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 10, color: 'var(--muted)', letterSpacing: 1, marginBottom: 6 }}>STILL SUBSCRIBED, BY THE MONTH THEY JOINED</div>
               <div style={{ display: 'grid', gap: 5 }}>
                 {d.cohorts.map(function(c) {
                   return (
@@ -110,7 +110,7 @@ export default function SubscriberHealth() {
 
           {d.tiers.length > 0 && (
             <div style={{ marginTop: 16 }}>
-              <div style={{ fontFamily: MONO, fontSize: 10, color: 'var(--muted)', letterSpacing: 1, marginBottom: 4 }}>BY TIER</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 10, color: 'var(--muted)', letterSpacing: 1, marginBottom: 4 }}>BY TIER</div>
               {d.tiers.map(function(t) {
                 return (
                   <div key={t.tier} data-testid="tier-row" style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontSize: 15, color: 'var(--text)', padding: '5px 0', borderTop: '1px solid rgba(var(--ink-rgb),.06)' }}>

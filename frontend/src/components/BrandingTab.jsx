@@ -96,7 +96,7 @@ export default function BrandingTab({ branding, setBranding, isLive, streamInfo 
 
       {/* Header */}
       <div style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.1),rgba(128,0,32,.1))', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '10px 14px' }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 3 }}>🎨 BRANDING SYSTEM</div>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>🎨 BRANDING SYSTEM</div>
         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>Washington Classic × Domino Entertainment × VibeN'Bones</div>
       </div>
 
@@ -118,7 +118,7 @@ export default function BrandingTab({ branding, setBranding, isLive, streamInfo 
         <>
           {/* Color presets */}
           <div style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>PRESETS</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 8 }}>PRESETS</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
               {PRESETS.map(function(p) {
                 var isActive = gold === p.gold && burg === p.burg;
@@ -138,7 +138,7 @@ export default function BrandingTab({ branding, setBranding, isLive, streamInfo 
 
           {/* Custom color pickers */}
           <div style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 10 }}>CUSTOM COLORS</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 10 }}>CUSTOM COLORS</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[['gold', 'Primary Gold', gold], ['burg', 'Accent Burgundy', burg]].map(function(row) {
                 return (
@@ -160,7 +160,7 @@ export default function BrandingTab({ branding, setBranding, isLive, streamInfo 
 
           {/* Font selection */}
           <div style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>DISPLAY FONT</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 8 }}>DISPLAY FONT</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
               {FONT_OPTIONS.map(function(fo) {
                 var active = font === fo.id;
@@ -177,7 +177,7 @@ export default function BrandingTab({ branding, setBranding, isLive, streamInfo 
 
           {/* Brand logo upload */}
           <div style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>BRAND LOGO</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 8 }}>BRAND LOGO</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{ width: 64, height: 64, borderRadius: 12, border: '2px dashed ' + (logoUrl ? gold : 'var(--dim)'), background: 'rgba(var(--bg-rgb),.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
                 {logoUrl ? (
@@ -221,7 +221,7 @@ export default function BrandingTab({ branding, setBranding, isLive, streamInfo 
           {/* Overlay opacity */}
           <div style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 1 }}>OVERLAY OPACITY</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1 }}>OVERLAY OPACITY</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: gold }}>{Math.floor((branding.overlayOpacity || 0.85) * 100)}%</div>
             </div>
             <input type="range" min={0} max={100} value={Math.floor((branding.overlayOpacity || 0.85) * 100)}
@@ -238,7 +238,7 @@ export default function BrandingTab({ branding, setBranding, isLive, streamInfo 
           {/* Live badge */}
           {isLive && (
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#FF1A3C', letterSpacing: 2, background: 'rgba(255,26,60,.1)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 6, padding: '3px 8px' }}>● LIVE PREVIEW</span>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#FF1A3C', letterSpacing: 1.2, background: 'rgba(255,26,60,.1)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 6, padding: '3px 8px' }}>● LIVE PREVIEW</span>
             </div>
           )}
           {/* Stream preview card */}
@@ -250,12 +250,12 @@ export default function BrandingTab({ branding, setBranding, isLive, streamInfo 
                   <img src={logoUrl || branding.logoUrl} alt="logo" style={{ width: 22, height: 22, borderRadius: 4, objectFit: 'contain' }} />
                 )}
                 <div>
-                  <span style={{ fontFamily: ff, fontSize: 16, color: gold, letterSpacing: 3 }}>{(streamInfo && streamInfo.title) ? streamInfo.title : 'SeeWhy LIVE'}</span>
+                  <span style={{ fontFamily: ff, fontSize: 16, color: gold, letterSpacing: 1.5 }}>{(streamInfo && streamInfo.title) ? streamInfo.title : 'SeeWhy LIVE'}</span>
                   {isLive && streamInfo && streamInfo.category ? <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1, marginLeft: 6 }}>{streamInfo.category.toUpperCase()}</span> : null}
                 </div>
                 {isLive && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF1A3C', letterSpacing: 1 }}>● LIVE</span>}
               </div>
-              <div style={{ background: burg, borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: gold, letterSpacing: 2 }}>● LIVE</div>
+              <div style={{ background: burg, borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: gold, letterSpacing: 1.2 }}>● LIVE</div>
               {getToggle('showViewers') && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'color-mix(in srgb,' + gold + ' 80%,transparent)' }}>👁 2,847</div>}
             </div>
             {/* Stage area */}
@@ -287,7 +287,7 @@ export default function BrandingTab({ branding, setBranding, isLive, streamInfo 
             {/* Banner */}
             {getToggle('showTimer') && (
               <div style={{ background: 'color-mix(in srgb,' + burg + ' 93%,transparent)', padding: '4px 14px', textAlign: 'center', borderTop: '1px solid ' + 'color-mix(in srgb,' + gold + ' 20%,transparent)' }}>
-                <span style={{ fontFamily: ff, fontSize: 10, color: gold, letterSpacing: 4 }}>STARTING IN 02:47</span>
+                <span style={{ fontFamily: ff, fontSize: 10, color: gold, letterSpacing: 2 }}>STARTING IN 02:47</span>
               </div>
             )}
           </div>
@@ -295,7 +295,7 @@ export default function BrandingTab({ branding, setBranding, isLive, streamInfo 
           {/* Color swatch strip */}
           <div style={{ background: 'rgba(var(--surf-rgb),.7)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>ACTIVE PALETTE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2 }}>ACTIVE PALETTE</div>
               <button onClick={copyCssVars}
                 style={{ background: cssCopied ? 'rgba(var(--gold-rgb),.15)' : 'rgba(18,137,124,.1)', border: '1px solid ' + (cssCopied ? 'rgba(var(--gold-rgb),.4)' : 'rgba(18,137,124,.3)'), borderRadius: 6, padding: '3px 10px', color: cssCopied ? 'var(--gold)' : 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>
                 {cssCopied ? '✓ COPIED' : '&#x7B;&#x7D; CSS VARS'}

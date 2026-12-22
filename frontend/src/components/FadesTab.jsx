@@ -156,16 +156,16 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
         {/* FADES header */}
         <div style={{ background: 'linear-gradient(135deg,rgba(0,255,255,.06),rgba(255,0,64,.06))', border: '1px solid rgba(0,255,255,.2)', borderRadius: 12, padding: '14px', textAlign: 'center' }}>
           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, letterSpacing: 10, background: 'linear-gradient(90deg,#00FFFF,#FF0040)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', lineHeight: 1 }}>⚡ FADES</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 3, marginTop: 2 }}>ONLINE CORRUPTION BATTLE SYSTEM · v33</div>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 1.5, marginTop: 2 }}>ONLINE CORRUPTION BATTLE SYSTEM · v33</div>
           {fadesActive && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 8 }}>
               <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#FF0040', boxShadow: '0 0 10px #FF0040' }} />
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: '#FF0040', letterSpacing: 4 }}>LIVE BATTLE</span>
-              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#00FFFF', letterSpacing: 2 }}>{fmtTime(roundSecs)}</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: '#FF0040', letterSpacing: 2 }}>LIVE BATTLE</span>
+              <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#00FFFF', letterSpacing: 1.2 }}>{fmtTime(roundSecs)}</span>
             </div>
           )}
           {matchWinner && (
-            <div style={{ marginTop: 8, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 4 }}>🏆 {matchWinner} WINS THE MATCH</div>
+            <div style={{ marginTop: 8, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 2 }}>🏆 {matchWinner} WINS THE MATCH</div>
           )}
         </div>
 
@@ -205,21 +205,21 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
 
                 {/* Alpha */}
                 <div style={{ flex: 1, textAlign: 'center' }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#00FFFF', letterSpacing: 4, marginBottom: 6 }}>◈ ALPHA</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#00FFFF', letterSpacing: 2, marginBottom: 6 }}>◈ ALPHA</div>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 72, color: '#00FFFF', lineHeight: 0.85, textShadow: '0 0 30px rgba(0,255,255,.45)' }}>{t1Score}</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 6 }}>{team1.length} players</div>
                 </div>
 
                 {/* VS */}
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '0 14px' }}>
-                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--dim)', letterSpacing: 3 }}>VS</div>
+                  <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--dim)', letterSpacing: 1.5 }}>VS</div>
                   <div style={{ width: 1, height: 50, background: 'linear-gradient(180deg,transparent,var(--dim),transparent)' }} />
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1 }}>{ROUNDS[activeRound]}</div>
                 </div>
 
                 {/* Omega */}
                 <div style={{ flex: 1, textAlign: 'center' }}>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF0040', letterSpacing: 4, marginBottom: 6 }}>◈ OMEGA</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF0040', letterSpacing: 2, marginBottom: 6 }}>◈ OMEGA</div>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 72, color: '#FF0040', lineHeight: 0.85, textShadow: '0 0 30px rgba(255,0,64,.45)' }}>{t2Score}</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', marginTop: 6 }}>{team2.length} players</div>
                 </div>
@@ -241,7 +241,7 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
               <div style={{ display: 'flex', gap: 8 }}>
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <button onClick={function() { scorePoint('team1'); }} disabled={!fadesActive}
-                    style={{ padding: '13px', background: fadesActive ? 'rgba(0,255,255,.14)' : 'rgba(var(--surf-rgb),.4)', border: '1px solid ' + (fadesActive ? 'rgba(0,255,255,.4)' : 'var(--dim)'), borderRadius: 9, color: fadesActive ? '#00FFFF' : 'var(--dim)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: fadesActive ? 'pointer' : 'not-allowed', letterSpacing: 2, textShadow: fadesActive ? '0 0 14px rgba(0,255,255,.6)' : 'none' }}>
+                    style={{ padding: '13px', background: fadesActive ? 'rgba(0,255,255,.14)' : 'rgba(var(--surf-rgb),.4)', border: '1px solid ' + (fadesActive ? 'rgba(0,255,255,.4)' : 'var(--dim)'), borderRadius: 9, color: fadesActive ? '#00FFFF' : 'var(--dim)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: fadesActive ? 'pointer' : 'not-allowed', letterSpacing: 1.2, textShadow: fadesActive ? '0 0 14px rgba(0,255,255,.6)' : 'none' }}>
                     +1 ALPHA
                   </button>
                   <button onClick={function() { deductPoint('team1'); }} disabled={!fadesActive || t1Score === 0}
@@ -251,7 +251,7 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
                 </div>
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <button onClick={function() { scorePoint('team2'); }} disabled={!fadesActive}
-                    style={{ padding: '13px', background: fadesActive ? 'rgba(255,0,64,.14)' : 'rgba(var(--surf-rgb),.4)', border: '1px solid ' + (fadesActive ? 'rgba(255,0,64,.4)' : 'var(--dim)'), borderRadius: 9, color: fadesActive ? '#FF0040' : 'var(--dim)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: fadesActive ? 'pointer' : 'not-allowed', letterSpacing: 2, textShadow: fadesActive ? '0 0 14px rgba(255,0,64,.6)' : 'none' }}>
+                    style={{ padding: '13px', background: fadesActive ? 'rgba(255,0,64,.14)' : 'rgba(var(--surf-rgb),.4)', border: '1px solid ' + (fadesActive ? 'rgba(255,0,64,.4)' : 'var(--dim)'), borderRadius: 9, color: fadesActive ? '#FF0040' : 'var(--dim)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: fadesActive ? 'pointer' : 'not-allowed', letterSpacing: 1.2, textShadow: fadesActive ? '0 0 14px rgba(255,0,64,.6)' : 'none' }}>
                     +1 OMEGA
                   </button>
                   <button onClick={function() { deductPoint('team2'); }} disabled={!fadesActive || t2Score === 0}
@@ -265,7 +265,7 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
             {/* Round winner banner */}
             {roundWinner && !matchWinner && (
               <div style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.15),rgba(128,0,32,.12))', border: '1px solid rgba(var(--gold-rgb),.45)', borderRadius: 10, padding: '12px', textAlign: 'center' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 4 }}>🏆 {roundWinner} WINS THE ROUND</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 2 }}>🏆 {roundWinner} WINS THE ROUND</div>
               </div>
             )}
 
@@ -274,7 +274,7 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
               <div style={{ display: 'flex', gap: 8 }}>
                 {!fadesActive ? (
                   <button onClick={startFades}
-                    style={{ flex: 1, padding: '12px', background: 'linear-gradient(135deg,rgba(0,255,255,.15),rgba(255,0,64,.15))', border: '1px solid rgba(0,255,255,.4)', borderRadius: 10, color: '#00FFFF', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', letterSpacing: 3, textShadow: '0 0 14px rgba(0,255,255,.7)' }}>
+                    style={{ flex: 1, padding: '12px', background: 'linear-gradient(135deg,rgba(0,255,255,.15),rgba(255,0,64,.15))', border: '1px solid rgba(0,255,255,.4)', borderRadius: 10, color: '#00FFFF', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: 'pointer', letterSpacing: 1.5, textShadow: '0 0 14px rgba(0,255,255,.7)' }}>
                     ⚡ INITIATE FADES
                   </button>
                 ) : (
@@ -296,7 +296,7 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
             {(team1.length > 0 || team2.length > 0) && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#00FFFF', letterSpacing: 2, marginBottom: 6, textAlign: 'center' }}>◈ ALPHA</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#00FFFF', letterSpacing: 1.2, marginBottom: 6, textAlign: 'center' }}>◈ ALPHA</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {team1.slice(0, 5).map(function(g) {
                       return (
@@ -309,7 +309,7 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#FF0040', letterSpacing: 2, marginBottom: 6, textAlign: 'center' }}>◈ OMEGA</div>
+                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: '#FF0040', letterSpacing: 1.2, marginBottom: 6, textAlign: 'center' }}>◈ OMEGA</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {team2.slice(0, 5).map(function(g) {
                       return (
@@ -399,7 +399,7 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
 
             {/* Odds header */}
             <div style={{ background: 'rgba(var(--bg-rgb),.95)', border: '1px solid var(--dim)', borderRadius: 14, padding: '14px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 3, textAlign: 'center', marginBottom: 12 }}>LIVE WAGER ODDS</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.5, textAlign: 'center', marginBottom: 12 }}>LIVE WAGER ODDS</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {(function() {
                   var totalW = allWagers.team1Gems + allWagers.team2Gems;
@@ -408,12 +408,12 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
                   return (
                     <>
                       <div style={{ flex: 1, background: 'rgba(0,255,255,.07)', border: '1px solid rgba(0,255,255,.25)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#00FFFF', letterSpacing: 3, marginBottom: 6 }}>◈ ALPHA</div>
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#00FFFF', letterSpacing: 1.5, marginBottom: 6 }}>◈ ALPHA</div>
                         <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#00FFFF', lineHeight: 1, textShadow: '0 0 16px rgba(0,255,255,.5)' }}>💎 {allWagers.team1Gems}</div>
                         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#00FFFF', marginTop: 4, opacity: 0.8 }}>{t1Pct}% of pool</div>
                       </div>
                       <div style={{ flex: 1, background: 'rgba(255,0,64,.07)', border: '1px solid rgba(255,0,64,.25)', borderRadius: 10, padding: '12px 10px', textAlign: 'center' }}>
-                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF0040', letterSpacing: 3, marginBottom: 6 }}>◈ OMEGA</div>
+                        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF0040', letterSpacing: 1.5, marginBottom: 6 }}>◈ OMEGA</div>
                         <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#FF0040', lineHeight: 1, textShadow: '0 0 16px rgba(255,0,64,.5)' }}>💎 {allWagers.team2Gems}</div>
                         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#FF0040', marginTop: 4, opacity: 0.8 }}>{t2Pct}% of pool</div>
                       </div>
@@ -452,8 +452,8 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
             {/* My wager status */}
             {myWager && !wagerResult && (
               <div style={{ background: myWager.team === 'team1' ? 'rgba(0,255,255,.07)' : 'rgba(255,0,64,.07)', border: '1px solid ' + (myWager.team === 'team1' ? 'rgba(0,255,255,.3)' : 'rgba(255,0,64,.3)'), borderRadius: 10, padding: '12px', textAlign: 'center' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 4 }}>YOUR ACTIVE WAGER</div>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: myWager.team === 'team1' ? '#00FFFF' : '#FF0040', letterSpacing: 3 }}>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 4 }}>YOUR ACTIVE WAGER</div>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: myWager.team === 'team1' ? '#00FFFF' : '#FF0040', letterSpacing: 1.5 }}>
                   💎 {myWager.gems} ON {myWager.team === 'team1' ? 'ALPHA' : 'OMEGA'}
                 </div>
                 {(function() {
@@ -472,7 +472,7 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
             {/* Gem balance & amount selector */}
             <div style={{ background: 'rgba(var(--bg-rgb),.95)', border: '1px solid var(--dim)', borderRadius: 12, padding: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>WAGER AMOUNT</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2 }}>WAGER AMOUNT</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)' }}>💎 {gemBalance} balance</div>
               </div>
               <div style={{ display: 'flex', gap: 5 }}>
@@ -507,7 +507,7 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
                         return next;
                       });
                     }}
-                    style={{ flex: 1, padding: '13px 8px', background: canWager ? 'rgba(0,255,255,.14)' : 'rgba(var(--surf-rgb),.4)', border: '1px solid ' + (canWager ? 'rgba(0,255,255,.45)' : 'var(--dim)'), borderRadius: 10, color: canWager ? '#00FFFF' : 'var(--dim)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: canWager ? 'pointer' : 'not-allowed', letterSpacing: 2, textShadow: canWager ? '0 0 14px rgba(0,255,255,.5)' : 'none' }}>
+                    style={{ flex: 1, padding: '13px 8px', background: canWager ? 'rgba(0,255,255,.14)' : 'rgba(var(--surf-rgb),.4)', border: '1px solid ' + (canWager ? 'rgba(0,255,255,.45)' : 'var(--dim)'), borderRadius: 10, color: canWager ? '#00FFFF' : 'var(--dim)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: canWager ? 'pointer' : 'not-allowed', letterSpacing: 1.2, textShadow: canWager ? '0 0 14px rgba(0,255,255,.5)' : 'none' }}>
                     💎 BACK ALPHA
                   </button>
                   <button
@@ -522,7 +522,7 @@ export default function FadesTab({ socket, scores, guests, roomId, isLive, role,
                         return next;
                       });
                     }}
-                    style={{ flex: 1, padding: '13px 8px', background: canWager ? 'rgba(255,0,64,.14)' : 'rgba(var(--surf-rgb),.4)', border: '1px solid ' + (canWager ? 'rgba(255,0,64,.45)' : 'var(--dim)'), borderRadius: 10, color: canWager ? '#FF0040' : 'var(--dim)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: canWager ? 'pointer' : 'not-allowed', letterSpacing: 2, textShadow: canWager ? '0 0 14px rgba(255,0,64,.5)' : 'none' }}>
+                    style={{ flex: 1, padding: '13px 8px', background: canWager ? 'rgba(255,0,64,.14)' : 'rgba(var(--surf-rgb),.4)', border: '1px solid ' + (canWager ? 'rgba(255,0,64,.45)' : 'var(--dim)'), borderRadius: 10, color: canWager ? '#FF0040' : 'var(--dim)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, cursor: canWager ? 'pointer' : 'not-allowed', letterSpacing: 1.2, textShadow: canWager ? '0 0 14px rgba(255,0,64,.5)' : 'none' }}>
                     💎 BACK OMEGA
                   </button>
                 </div>

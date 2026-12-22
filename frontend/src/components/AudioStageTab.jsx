@@ -603,7 +603,7 @@ export default function AudioStageTab(props) {
       {/* ── Header ── */}
       <div style={{ background: SURF, borderBottom: '1px solid ' + BORDER, padding: '10px 14px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 2 }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: TEXT, letterSpacing: 1.2 }}>
             🎙 AUDIO STAGE
             {isHost && handRaisedCount > 0 && (
               <span style={{ marginLeft: 8, background: AMBER, color: BG, borderRadius: 999, padding: '1px 7px', fontSize: 11, fontFamily: "'DM Mono',monospace", verticalAlign: 'middle' }}>
@@ -630,7 +630,7 @@ export default function AudioStageTab(props) {
         {/* ── PINNED YOUTUBE EMBED ── */}
         {isHost && (
           <div style={{ margin: '8px 10px 0', padding: '8px 10px', background: CARD, borderRadius: 10, border: '1px solid ' + BORDER }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1, marginBottom: 6 }}>PIN YOUTUBE TO STAGE</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 6 }}>PIN YOUTUBE TO STAGE</div>
             <div style={{ display: 'flex', gap: 6 }}>
               <input
                 value={pinInput}
@@ -776,7 +776,7 @@ export default function AudioStageTab(props) {
             zIndex: 49, padding: '10px 12px',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>
                 SPEAKER QUEUE ({queued.length})
               </span>
               <button onClick={function() { setShowQueue(false); }}
@@ -836,7 +836,7 @@ export default function AudioStageTab(props) {
           zIndex: 49, padding: '12px 14px',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>AUDIO SETTINGS</span>
+            <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>AUDIO SETTINGS</span>
             <button onClick={function() { setShowSettings(false); }}
               style={{ background: 'transparent', border: 'none', color: MUTED, fontSize: 14, cursor: 'pointer', padding: '0 4px' }}>
               ✕
@@ -874,7 +874,7 @@ export default function AudioStageTab(props) {
           {/* Mic device selector */}
           {micDevices.length > 1 && (
             <div style={{ marginTop: 6 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>MICROPHONE</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, marginBottom: 4 }}>MICROPHONE</div>
               <SwSelect
                 value={selectedMicId}
                 onChange={function(e) { setSelectedMicId(e.target.value); }}

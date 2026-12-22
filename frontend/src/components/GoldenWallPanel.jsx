@@ -64,7 +64,7 @@ export default function GoldenWallPanel(props) {
           fontFamily: "'Bebas Neue',sans-serif",
           fontSize: 15,
           color: 'var(--gold-ink)',
-          letterSpacing: 3,
+          letterSpacing: 1.5,
           marginBottom: 10,
         }
       },

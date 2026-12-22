@@ -181,7 +181,7 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
         justifyContent: 'space-between',
       }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 3 }}>📊 CREATOR ANALYTICS</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>📊 CREATOR ANALYTICS</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED }}>
             {isLive ? 'LIVE · updates every 10s' : 'Stream offline'}
           </div>
@@ -194,7 +194,7 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
             borderRadius: 999, padding: '3px 10px',
           }}>
             <div style={{ width: 6, height: 6, borderRadius: '50%', background: RED }} />
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: RED, letterSpacing: 1 }}>LIVE</span>
+            <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: RED, letterSpacing: 1 }}>LIVE</span>
           </div>
         )}
       </div>
@@ -207,7 +207,7 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
         padding: '10px 12px',
         overflow: 'hidden',
       }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }}>
           VIEWER TREND
         </div>
         <Sparkline data={viewerHistory.length > 0 ? viewerHistory : [0]} />
@@ -235,7 +235,7 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
         borderRadius: 12,
         padding: '10px 12px',
       }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 2, marginBottom: 8 }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1.2, marginBottom: 8 }}>
           CHAT ACTIVITY — LAST 10 MIN
         </div>
         <ChatBucketBars buckets={chatBuckets} />
@@ -253,7 +253,7 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
           borderRadius: 12,
           padding: '10px 14px',
         }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 2, marginBottom: 8 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1.2, marginBottom: 8 }}>
             REVENUE SPLIT
           </div>
           <div style={{ height: 8, borderRadius: 4, overflow: 'hidden', display: 'flex', marginBottom: 8 }}>

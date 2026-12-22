@@ -50,7 +50,7 @@ export default function WaitingForHostCard(props) {
     <div data-testid="waiting-for-host" role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'rgba(var(--gold-rgb),.08)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 12, padding: '10px 14px' }}>
       <div aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>⏳</div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, letterSpacing: 1.5, color: 'var(--gold-ink)' }}>WAITING FOR HOST</div>
+        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, letterSpacing: 1.5, color: 'var(--gold-ink)' }}>WAITING FOR HOST</div>
         <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{show.title || 'Next show'}</div>
         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)' }}>{left > 0 ? 'Starts ' + whenText : 'Was due at ' + whenText + '. Stay here: it starts when the host goes live.'}</div>
       </div>

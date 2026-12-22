@@ -72,7 +72,7 @@ export default function AvatarPortrait({ username, size, isLive, isHost, rank, s
           background: '#FF1A3C',
           borderRadius: 3,
           padding: '1px 5px',
-          fontFamily: "'DM Mono',monospace",
+          fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600,
           fontSize: Math.max(5, Math.floor(sz * 0.1)),
           color: '#fff',
           letterSpacing: 1,

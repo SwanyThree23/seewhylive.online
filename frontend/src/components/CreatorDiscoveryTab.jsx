@@ -125,7 +125,7 @@ export default function CreatorDiscoveryTab({ addToast, isLive, socket, roomId, 
       {isLive && (
         <div style={{ background: 'rgba(255,26,60,.1)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 8, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={liveDotStyle} />
-          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: '#FF6B81', letterSpacing: 2 }}>YOU'RE LIVE</span>
+          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: '#FF6B81', letterSpacing: 1.2 }}>YOU'RE LIVE</span>
           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginLeft: 4 }}>Your stream is active · viewer counts updating live</span>
         </div>
       )}
@@ -133,7 +133,7 @@ export default function CreatorDiscoveryTab({ addToast, isLive, socket, roomId, 
       {/* Header */}
       <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.22)', borderRadius: 10, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 3 }}>🔭 CREATOR DISCOVERY</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>🔭 CREATOR DISCOVERY</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{allCreators.length} creators · {liveCount} live now</div>
         </div>
         <SelectSheet

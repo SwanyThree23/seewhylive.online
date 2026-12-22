@@ -254,7 +254,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
 
       {/* Header */}
       <div style={{ padding: '12px 14px 0 14px', flexShrink: 0 }}>
-        <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 3 }}>COLLAB HUB</div>
+        <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 1.5 }}>COLLAB HUB</div>
         <div style={{ fontFamily: fM, fontSize: 9, color: MUTED, marginTop: 1, marginBottom: 12 }}>Creator-to-creator collaboration system</div>
 
         {/* Tab bar */}
@@ -347,7 +347,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
 
             {/* Config panel */}
             <div style={{ background: FAINT, border: '1px solid ' + BORDER, borderRadius: 12, padding: '14px 16px' }}>
-              <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 3, marginBottom: 10 }}>COLLAB TYPE</div>
+              <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 1.5, marginBottom: 10 }}>COLLAB TYPE</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
                 {INVITE_TYPES.map(function(t) {
                   var isActive = inviteType === t;
@@ -362,7 +362,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                 })}
               </div>
 
-              <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 3, marginBottom: 10 }}>REVENUE SPLIT</div>
+              <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 1.5, marginBottom: 10 }}>REVENUE SPLIT</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
                 {SPLIT_OPTIONS.map(function(s) {
                   var isActive = inviteSplit === s;
@@ -377,7 +377,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
                 })}
               </div>
 
-              <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 3, marginBottom: 8 }}>INVITE MESSAGE</div>
+              <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 1.5, marginBottom: 8 }}>INVITE MESSAGE</div>
               <textarea
                 value={inviteMsg}
                 onChange={function(e) { setInviteMsg(e.target.value); }}
@@ -389,7 +389,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
 
             {/* Direct invite by username */}
             <div style={{ background: FAINT, border: '1px solid ' + BORDER, borderRadius: 12, padding: '14px 16px' }}>
-              <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 3, marginBottom: 10 }}>DIRECT INVITE</div>
+              <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 1.5, marginBottom: 10 }}>DIRECT INVITE</div>
               <div style={{ fontFamily: fM, fontSize: 9, color: MUTED, marginBottom: 10, lineHeight: 1.5 }}>
                 Know the creator's username? Send them a collab invite directly.
               </div>
@@ -410,7 +410,7 @@ export default function CollabTab({ addToast, isLive, userId, username, socket, 
             </div>
 
             {/* Creator search + list */}
-            <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 3, marginBottom: 8 }}>SUGGESTED CREATORS</div>
+            <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 1.5, marginBottom: 8 }}>SUGGESTED CREATORS</div>
             <input
               value={creatorQuery}
               onChange={function(e) { setCreatorQuery(e.target.value); }}

@@ -193,7 +193,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
       {/* Header */}
       <div style={{ padding: '12px 14px', borderBottom: '1px solid ' + BORDER, flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-          <div style={{ fontFamily: fD, fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 3 }}>📡 SOCIAL SHARE</div>
+          <div style={{ fontFamily: fD, fontSize: 20, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>📡 SOCIAL SHARE</div>
           {isLive && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.3)', borderRadius: 999, padding: '3px 10px' }}>
               <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 6px #FF1A3C' }} />
@@ -221,7 +221,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
       {/* ── COMMUNITY VIEW ── */}
       {mainView === 'community' && (
         <div style={{ flex: 1, overflowY: 'auto', padding: '14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, letterSpacing: 2, marginBottom: 2 }}>INVITE TO YOUR STREAM</div>
+          <div style={{ fontFamily: fM, fontSize: 7, color: MUTED, letterSpacing: 1.2, marginBottom: 2 }}>INVITE TO YOUR STREAM</div>
           {communityMembers.length === 0 && (
             <div style={{ padding: '24px 16px', textAlign: 'center', fontFamily: fM, fontSize: 9, color: MUTED }}>No community members found.</div>
           )}
@@ -275,7 +275,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
               });
               if (addToast) addToast('📨 Invites sent to all online members!', 'success');
             }}
-            style={{ marginTop: 4, background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.2),rgba(128,0,32,.12))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 10, padding: '12px 0', color: 'var(--gold)', fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 2, textAlign: 'center' }}>
+            style={{ marginTop: 4, background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.2),rgba(128,0,32,.12))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 10, padding: '12px 0', color: 'var(--gold)', fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1.2, textAlign: 'center' }}>
             📨 INVITE ALL ONLINE
           </button>
         </div>
@@ -286,7 +286,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
 
         {/* Stream link card */}
         <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 12, padding: '12px 14px' }}>
-          <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, letterSpacing: 2, marginBottom: 6 }}>YOUR STREAM LINK</div>
+          <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, letterSpacing: 1.2, marginBottom: 6 }}>YOUR STREAM LINK</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ flex: 1, fontFamily: fM, fontSize: 9, color: 'var(--gold-ink)', background: 'rgba(var(--bg-rgb),.8)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 7, padding: '8px 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {streamUrl}
@@ -301,7 +301,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
 
         {/* Custom message */}
         <div style={{ background: FAINT, border: '1px solid ' + BORDER, borderRadius: 12, padding: '12px 14px' }}>
-          <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, letterSpacing: 2, marginBottom: 6 }}>SHARE MESSAGE</div>
+          <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, letterSpacing: 1.2, marginBottom: 6 }}>SHARE MESSAGE</div>
           <textarea
             value={customMsg}
             onChange={function(e) { setCustomMsg(e.target.value); }}
@@ -321,12 +321,12 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
         {/* Native share (mobile) */}
         <button
           onClick={shareNative}
-          style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.2),rgba(128,0,32,.12))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 10, padding: '13px 0', color: 'var(--gold)', fontFamily: fU, fontWeight: 700, fontSize: 15, cursor: 'pointer', letterSpacing: 2, textAlign: 'center' }}>
+          style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.2),rgba(128,0,32,.12))', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 10, padding: '13px 0', color: 'var(--gold)', fontFamily: fU, fontWeight: 700, fontSize: 15, cursor: 'pointer', letterSpacing: 1.2, textAlign: 'center' }}>
           📤 SHARE NOW (ALL APPS)
         </button>
 
         {/* Platform grid */}
-        <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 3, marginBottom: 2 }}>SHARE TO SPECIFIC PLATFORM</div>
+        <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 1.5, marginBottom: 2 }}>SHARE TO SPECIFIC PLATFORM</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           {SHARE_PLATFORMS.map(function(platform) {
             var textColor = platform.textColor || '#fff';
@@ -353,7 +353,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
         {/* Embed code */}
         <div style={{ background: FAINT, border: '1px solid ' + BORDER, borderRadius: 12, padding: '12px 14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-            <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, letterSpacing: 2 }}>EMBED CODE</div>
+            <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, letterSpacing: 1.2 }}>EMBED CODE</div>
             <button
               onClick={function() {
                 var code = '<iframe src="' + streamUrl + '/embed" width="560" height="315" frameborder="0" allowfullscreen></iframe>';

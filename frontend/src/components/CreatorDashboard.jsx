@@ -140,7 +140,7 @@ export default function CreatorDashboard() {
         { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' } },
         React.createElement(
           'div', null,
-          React.createElement('div', { style: { fontFamily: D.disp, fontSize: 28, color: D.golH, letterSpacing: 2 } }, 'CREATOR HQ'),
+          React.createElement('div', { style: { fontFamily: D.disp, fontSize: 28, color: D.golH, letterSpacing: 1.2 } }, 'CREATOR HQ'),
           React.createElement('div', { style: { fontFamily: D.mono, fontSize: 10, color: D.mut } }, 'BROADCAST CONTROL ROOM')
         ),
         React.createElement(

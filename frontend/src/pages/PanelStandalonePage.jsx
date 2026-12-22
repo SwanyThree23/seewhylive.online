@@ -92,7 +92,7 @@ export default function PanelStandalonePage(props) {
     return (
       <div style={{ background: BG, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         <div style={{ width: '100%', maxWidth: 360, background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 14, padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontFamily: '"Bebas Neue", sans-serif', fontSize: 24, color: 'var(--gold-ink)', letterSpacing: 2, textAlign: 'center' }}>WHAT'S YOUR DISPLAY NAME?</div>
+          <div style={{ fontFamily: '"Bebas Neue", sans-serif', fontSize: 24, color: 'var(--gold-ink)', letterSpacing: 1.2, textAlign: 'center' }}>WHAT'S YOUR DISPLAY NAME?</div>
           <div style={{ color: 'var(--muted)', fontFamily: '"DM Mono", monospace', fontSize: 11, textAlign: 'center' }}>Everyone on a panel shows a name.</div>
           <input data-testid="panel-name-input" autoFocus maxLength={32} value={nameInput} placeholder="Enter your name..."
             onChange={function(e) { setNameInput(e.target.value); if (nameError) setNameError(''); }}
@@ -100,7 +100,7 @@ export default function PanelStandalonePage(props) {
             style={{ background: BG, border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 9, padding: '12px 14px', color: CREAM, fontSize: 17, outline: 'none' }} />
           {nameError ? <div style={{ color: '#FF6B81', fontFamily: '"DM Mono", monospace', fontSize: 11 }}>{nameError}</div> : null}
           <button data-testid="panel-name-join" onClick={submitName} disabled={!nameInput.trim()}
-            style={{ background: nameInput.trim() ? 'linear-gradient(135deg,var(--gold),#A07830)' : 'var(--card2)', border: 'none', borderRadius: 9, padding: 12, color: 'var(--on-gold)', fontFamily: '"Bebas Neue", sans-serif', fontSize: 18, letterSpacing: 2, cursor: nameInput.trim() ? 'pointer' : 'default' }}>
+            style={{ background: nameInput.trim() ? 'linear-gradient(135deg,var(--gold),#A07830)' : 'var(--card2)', border: 'none', borderRadius: 9, padding: 12, color: 'var(--on-gold)', fontFamily: '"Bebas Neue", sans-serif', fontSize: 18, letterSpacing: 1.2, cursor: nameInput.trim() ? 'pointer' : 'default' }}>
             JOIN THE PANEL
           </button>
         </div>
@@ -132,7 +132,7 @@ export default function PanelStandalonePage(props) {
     <div style={{ background: BG, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* Header */}
       <div style={{ padding: '12px 16px', borderBottom: '1px solid #222', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ fontFamily: '"Bebas Neue", sans-serif', fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>SEEWHY</span>
+        <span style={{ fontFamily: '"Bebas Neue", sans-serif', fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>SEEWHY</span>
         {streamInfo && (
           <span style={{ color: CREAM, fontFamily: '"DM Sans", sans-serif', fontSize: 14, fontWeight: 600, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {streamInfo.title || 'Live Panel'}

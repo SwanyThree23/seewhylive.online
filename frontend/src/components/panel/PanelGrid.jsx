@@ -586,7 +586,7 @@ export default function PanelGrid({ socket, roomId, userId, username, isHost, rt
                       borderRadius: 8, padding: '8px 0', minWidth: 180, maxHeight: 220,
                       overflowY: 'auto', boxShadow: '0 4px 16px rgba(0,0,0,.6)',
                     }}>
-                      <div style={{ fontFamily: '"DM Mono",monospace', fontSize: 8, color: 'var(--muted)', letterSpacing: 2, padding: '0 10px 6px' }}>INVITE TO PANEL</div>
+                      <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, padding: '0 10px 6px' }}>INVITE TO PANEL</div>
                       {uninvited.length === 0 && (
                         <div style={{ fontFamily: '"DM Sans",sans-serif', fontSize: 10, color: '#666', textAlign: 'center', padding: '8px 12px' }}>No viewers to invite</div>
                       )}

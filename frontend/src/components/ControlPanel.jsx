@@ -181,8 +181,8 @@ export default function ControlPanel({ socket, role, userId, username, isLive, v
     <div data-testid="control-panel" style={{ minHeight: '100dvh', background: BG, color: TEXT, padding: '12px 12px calc(env(safe-area-inset-bottom, 0px) + 24px)', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 560, margin: '0 auto', width: '100%' }}>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>📱 REMOTE</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: isLive ? RED : 'rgba(93,99,112,.25)', borderRadius: 999, padding: '3px 9px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 2, color: '#fff' }}>
+          <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>📱 REMOTE</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: isLive ? RED : 'rgba(93,99,112,.25)', borderRadius: 999, padding: '3px 9px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, letterSpacing: 1.2, color: '#fff' }}>
             {isLive ? 'LIVE' : 'OFF AIR'}
           </span>
           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: MUTED }}>👁 {viewerCount || 0}</span>

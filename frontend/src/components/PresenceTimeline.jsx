@@ -38,7 +38,7 @@ export default function PresenceTimeline({ socket }) {
   return (
     <div data-testid="presence-timeline" style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-        <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: 'var(--muted)', letterSpacing: 1.5 }}>LAST HOUR</span>
+        <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.5 }}>LAST HOUR</span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--text)' }}>
           <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: JOIN }} />joined {totJ}
         </span>

@@ -307,26 +307,26 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
       {/* LIVE NOW banner */}
       {isLive && (
         <div style={{ background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.35)', borderRadius: 10, padding: '12px', textAlign: 'center' }}>
-          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 20, color: '#FF1A3C', letterSpacing: 3, marginBottom: 4 }}>
+          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 20, color: '#FF1A3C', letterSpacing: 1.5, marginBottom: 4 }}>
             &#x1F534; LIVE NOW
           </div>
           {streamInfo && streamInfo.title ? (
             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--text)', marginBottom: 3, letterSpacing: 0.5 }}>{streamInfo.title}</div>
           ) : null}
           {streamInfo && streamInfo.category ? (
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 4 }}>{streamInfo.category.toUpperCase()}</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 4 }}>{streamInfo.category.toUpperCase()}</div>
           ) : null}
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 4 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 2 }}>
             {formatLiveDuration(countdown)}
           </div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>STREAM DURATION</div>
+          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginTop: 4 }}>STREAM DURATION</div>
         </div>
       )}
 
       {/* Countdown banner */}
       <div style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.1),rgba(128,0,32,.1))', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 10, padding: '12px 16px', textAlign: 'center' }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 4 }}>NEXT EVENT IN</div>
-        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 32, color: nextTime ? 'var(--gold)' : '#444050', letterSpacing: 4, lineHeight: 1 }}>
+        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 4 }}>NEXT EVENT IN</div>
+        <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 32, color: nextTime ? 'var(--gold)' : '#444050', letterSpacing: 2, lineHeight: 1 }}>
           {nextTime ? countdownDisplay : '--:--:--'}
         </div>
         {nextTime && (
@@ -339,7 +339,7 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
       {/* Header */}
       <div style={{ background: 'rgba(128,0,32,.08)', border: '1px solid rgba(128,0,32,.25)', borderRadius: 10, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 3 }}>SCHEDULE MANAGER</div>
+          <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 900, fontSize: 13, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>SCHEDULE MANAGER</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>{schedule.length} events \xB7 {liveCount} live \xB7 {recurCount} recurring</div>
         </div>
         {liveCount > 0 && (
@@ -476,7 +476,7 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
 
       {/* Add new */}
       <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>ADD STREAM</div>
+        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 10 }}>ADD STREAM</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <input
             value={newTitle}

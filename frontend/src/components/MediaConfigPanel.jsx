@@ -183,7 +183,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
         {/* Header */}
         <div style={{ background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.12),rgba(128,0,32,.15))', padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 3 }}>⚙ MEDIA CONFIG</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>⚙ MEDIA CONFIG</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>Camera · Microphone · Quality</div>
           </div>
           <button onClick={onClose} style={{ background: 'rgba(255,26,60,.15)', border: '1px solid rgba(255,26,60,.35)', borderRadius: 8, width: 32, height: 32, color: '#FF6B81', fontFamily: "'DM Mono',monospace", fontSize: 14, cursor: 'pointer' }}>✕</button>
@@ -239,7 +239,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
 
               {/* Camera selector */}
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 4 }}>CAMERA</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 4 }}>CAMERA</div>
                 {cameras.length === 0 ? (
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81' }}>No cameras detected</div>
                 ) : (
@@ -272,7 +272,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
             <>
               {/* Mic selector */}
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 4 }}>MICROPHONE</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 4 }}>MICROPHONE</div>
                 {microphones.length === 0 ? (
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#FF6B81' }}>No microphones detected</div>
                 ) : (
@@ -287,7 +287,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
 
               {/* Mic level meter */}
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 6 }}>MIC LEVEL</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 6 }}>MIC LEVEL</div>
                 <div style={{ background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, height: 20, overflow: 'hidden', position: 'relative' }}>
                   <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: micLevel + '%', background: 'linear-gradient(90deg,' + 'color-mix(in srgb,' + levelColor + ' 53%,transparent),' + levelColor + ')', borderRadius: 6, transition: 'width 60ms' }} />
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--text)' }}>{micLevel}%</div>
@@ -298,7 +298,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
               {/* Speaker selector */}
               {speakers.length > 0 && (
                 <div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginBottom: 4 }}>SPEAKER OUTPUT</div>
+                  <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 4 }}>SPEAKER OUTPUT</div>
                   <SelectSheet
                 value={speakerId}
                 options={speakers.map(function(s, i) { return { value: s.deviceId, label: s.label || 'Speaker ' + (i + 1) }; })}
@@ -365,7 +365,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
           {/* QUALITY TAB */}
           {tab === 'quality' && (
             <>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>VIDEO QUALITY PRESET</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>VIDEO QUALITY PRESET</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {QUALITY_PRESETS.map(function(p) {
                   var active = quality === p.id;
@@ -388,7 +388,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
 
               {/* Bandwidth advisory */}
               <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '8px 12px' }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--gold-ink)', marginBottom: 4 }}>BANDWIDTH GUIDE</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', marginBottom: 4 }}>BANDWIDTH GUIDE</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', lineHeight: 1.6 }}>
                   360p → 1 Mbps upload<br />
                   480p → 2 Mbps upload<br />
@@ -403,7 +403,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
           {/* BACKGROUND TAB */}
           {tab === 'background' && (
             <>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>VIRTUAL BACKGROUND</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>VIRTUAL BACKGROUND</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {[['none','None'],['blur','Blur']].map(function(o) {
                   var active = bgMode === o[0];
@@ -415,7 +415,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
                   );
                 })}
               </div>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', marginTop: 4 }}>CUSTOM IMAGE URL</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginTop: 4 }}>CUSTOM IMAGE URL</div>
               <input
                 type="text"
                 value={bgImageUrl}

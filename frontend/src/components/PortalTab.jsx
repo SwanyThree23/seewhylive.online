@@ -177,7 +177,7 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
             style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '6px 12px', color: TEXT, fontFamily: fU, fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
             ← BACK
           </button>
-          <div style={{ flex: 1, fontFamily: fD, fontSize: 18, color: TEXT, letterSpacing: 2 }}>{active.avatar} {active.name}</div>
+          <div style={{ flex: 1, fontFamily: fD, fontSize: 18, color: TEXT, letterSpacing: 1.2 }}>{active.avatar} {active.name}</div>
           <button
             onClick={handleFeature}
             style={{ background: 'linear-gradient(135deg,' + BURG + ',' + BURG_H + ')', border: 'none', borderRadius: 8, padding: '7px 18px', color: GOLD_H, fontFamily: fU, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
@@ -188,11 +188,11 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
         {/* Simulated embed area */}
         <div style={{ height: 200, background: 'radial-gradient(ellipse at center, ' + 'color-mix(in srgb,' + active.color + ' 13%,transparent) 0%, var(--bg) 70%)', border: '1px solid ' + 'color-mix(in srgb,' + active.color + ' 27%,transparent)', margin: '14px 14px 0 14px', borderRadius: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, position: 'relative', flexShrink: 0 }}>
           <AvatarPortrait username={active.name} size={64} isLive={active.live} />
-          <div style={{ fontFamily: fD, fontSize: 15, color: TEXT, letterSpacing: 2, textAlign: 'center', padding: '0 20px' }}>{active.latestEp}</div>
+          <div style={{ fontFamily: fD, fontSize: 15, color: TEXT, letterSpacing: 1.2, textAlign: 'center', padding: '0 20px' }}>{active.latestEp}</div>
           {active.live && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(192,24,56,.18)', border: '1px solid rgba(192,24,56,.5)', borderRadius: 999, padding: '4px 12px' }}>
               <div style={{ width: 7, height: 7, borderRadius: '50%', background: BURG_H, boxShadow: '0 0 8px ' + BURG_H }} />
-              <span style={{ fontFamily: fU, fontWeight: 700, fontSize: 11, color: '#FF6680', letterSpacing: 2 }}>LIVE · {fmtN(activeViewers)} viewers</span>
+              <span style={{ fontFamily: fU, fontWeight: 700, fontSize: 11, color: '#FF6680', letterSpacing: 1.2 }}>LIVE · {fmtN(activeViewers)} viewers</span>
             </div>
           )}
           <div style={{ position: 'absolute', inset: 0, borderRadius: 12, background: 'repeating-linear-gradient(0deg,rgba(0,0,0,.04) 0px,rgba(0,0,0,.04) 1px,transparent 1px,transparent 4px)', pointerEvents: 'none' }} />
@@ -237,7 +237,7 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
           <div style={{ margin: '8px 14px 0 14px' }}>
             <button
               onClick={function() { window.location.href = window.location.origin + '?room=' + encodeURIComponent(active.roomId); }}
-              style={{ width: '100%', background: 'linear-gradient(135deg,rgba(192,24,56,.3),rgba(192,24,56,.15))', border: '1px solid rgba(192,24,56,.55)', borderRadius: 9, padding: '11px 0', color: '#FF6680', fontFamily: fU, fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              style={{ width: '100%', background: 'linear-gradient(135deg,rgba(192,24,56,.3),rgba(192,24,56,.15))', border: '1px solid rgba(192,24,56,.55)', borderRadius: 9, padding: '11px 0', color: '#FF6680', fontFamily: fU, fontWeight: 700, fontSize: 14, cursor: 'pointer', letterSpacing: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#C01838', display: 'inline-block', flexShrink: 0 }} />
               JOIN LIVE
             </button>
@@ -246,7 +246,7 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
 
         {/* Other channels */}
         <div style={{ margin: '18px 14px 0 14px', flexShrink: 0 }}>
-          <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 3, marginBottom: 10 }}>MORE PARTNER CHANNELS</div>
+          <div style={{ fontFamily: fD, fontSize: 13, color: MUTED, letterSpacing: 1.5, marginBottom: 10 }}>MORE PARTNER CHANNELS</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {others.map(function(ch) {
               return (
@@ -286,7 +286,7 @@ export default function PortalTab({ addToast, isLive, socket, roomId }) {
       {/* Top bar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderBottom: '1px solid ' + BORDER, flexShrink: 0 }}>
         <div>
-          <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 3 }}>PARTNER PORTAL</div>
+          <div style={{ fontFamily: fD, fontSize: 20, color: TEXT, letterSpacing: 1.5 }}>PARTNER PORTAL</div>
           <div style={{ fontFamily: fM, fontSize: 9, color: MUTED, marginTop: 1 }}>Embed & feature Techmunity partner channels</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

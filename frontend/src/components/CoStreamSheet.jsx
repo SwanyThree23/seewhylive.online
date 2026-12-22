@@ -170,7 +170,7 @@ export default function CoStreamSheet(props) {
   };
 
   var input = { width: '100%', boxSizing: 'border-box', minHeight: 44, background: BG, border: '1px solid ' + BORDER, borderRadius: 8, color: TEXT, padding: '0 12px', fontFamily: "'DM Mono',monospace", fontSize: 13, outline: 'none' };
-  var bigBtn = { minHeight: 48, width: '100%', background: GOLD, border: 'none', borderRadius: 10, color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 2, cursor: 'pointer' };
+  var bigBtn = { minHeight: 48, width: '100%', background: GOLD, border: 'none', borderRadius: 10, color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 1.2, cursor: 'pointer' };
   var smallBtn = { minHeight: 36, minWidth: 44, padding: '0 10px', background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 8, color: RED, fontFamily: "'DM Mono',monospace", fontSize: 11, fontWeight: 700, cursor: 'pointer' };
 
   var feedLine = (function() {
@@ -200,7 +200,7 @@ export default function CoStreamSheet(props) {
         style={{ width: '100%', maxWidth: 560, maxHeight: '88vh', overflowY: 'auto', background: SURF, borderTop: '1px solid ' + BORDER, borderRadius: '16px 16px 0 0', padding: '16px 16px calc(env(safe-area-inset-bottom, 0px) + 18px)', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 2 }}>📡 MY CHANNELS</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>📡 MY CHANNELS</div>
             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: MUTED }}>Bring this show to your own audience — at the same time.</div>
           </div>
           <button aria-label="Close" onClick={props.onClose} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 22, cursor: 'pointer', minWidth: 44, minHeight: 44 }}>×</button>

@@ -68,7 +68,7 @@ export default function ReportSheet(props) {
         <textarea value={details} onChange={function(e) { setDetails(e.target.value.slice(0, 1000)); }} placeholder="What happened? (optional)"
           style={{ width: '100%', boxSizing: 'border-box', minHeight: 64, background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: 10, color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, outline: 'none', marginBottom: 10 }} />
         <button data-testid="report-send" onClick={send} disabled={!cat || busy}
-          style={{ width: '100%', background: cat ? 'linear-gradient(135deg,#800020,#C01838)' : 'var(--card2)', border: 'none', borderRadius: 12, padding: 13, color: 'var(--text)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: cat ? 'pointer' : 'default' }}>
+          style={{ width: '100%', background: cat ? 'linear-gradient(135deg,#800020,#C01838)' : 'var(--card2)', border: 'none', borderRadius: 12, padding: 13, color: 'var(--text)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.2, cursor: cat ? 'pointer' : 'default' }}>
           {busy ? 'SENDING…' : 'SEND REPORT'}
         </button>
         {props.canFlag ? (

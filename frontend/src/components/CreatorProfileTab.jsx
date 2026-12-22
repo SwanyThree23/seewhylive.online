@@ -389,7 +389,7 @@ export default function CreatorProfileTab(props) {
                   fontFamily: "'Bebas Neue',sans-serif",
                   fontSize: 18,
                   color: accentColor,
-                  letterSpacing: 2,
+                  letterSpacing: 1.2,
                 }
               },
               tier.name.toUpperCase()

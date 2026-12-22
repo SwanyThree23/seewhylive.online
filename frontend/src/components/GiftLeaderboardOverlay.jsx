@@ -88,7 +88,7 @@ export default function GiftLeaderboardOverlay(props) {
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(var(--bg-rgb),.92)', border: '1px solid ' + BORDER, borderRadius: expanded ? '8px 8px 0 0' : 8, padding: '5px 10px', cursor: 'pointer', backdropFilter: 'blur(8px)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontSize: 13, animation: 'crownSpin 3s ease infinite' }}>👑</span>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1 }}>TOP GIFTERS</span>
+          <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>TOP GIFTERS</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, color: TEXT }}>{leaders.length}</span>

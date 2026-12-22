@@ -291,17 +291,17 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
       <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ width: 38, height: 38, borderRadius: 8, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>🤖</div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 3 }}>SWANYBOT ENGINE</div>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>SWANYBOT ENGINE</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)' }}>Real-time event automation · SeeWhy LIVE v33</div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--gold-ink)', lineHeight: 1 }}>{activeCount}</div>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1 }}>ACTIVE</div>
+          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1 }}>ACTIVE</div>
         </div>
         {isLive && (
           <div style={{ textAlign: 'right', marginLeft: 'auto' }}>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', lineHeight: 1 }}>{eventsPerMin}</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 1 }}>EVT/MIN</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1 }}>EVT/MIN</div>
           </div>
         )}
       </div>
@@ -347,7 +347,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
 
           {/* Manual message sender */}
           <div style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px', marginTop: 4 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 7, letterSpacing: 2 }}>MANUAL BOT MESSAGE</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 7, letterSpacing: 1.2 }}>MANUAL BOT MESSAGE</div>
             <div style={{ display: 'flex', gap: 6 }}>
               <input
                 value={manualMsg}
@@ -410,7 +410,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
 
           {showTplPicker && (
             <div style={{ background: 'rgba(var(--gold-rgb),.04)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 2 }}>TRIGGER TEMPLATES — click to add</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 2 }}>TRIGGER TEMPLATES — click to add</div>
               {TRIGGER_TEMPLATES.map(function(tpl) {
                 var alreadyAdded = triggers.some(function(t) { return t.keyword === tpl.keyword; });
                 return (
@@ -437,7 +437,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
 
           {showAddTrig && (
             <div style={{ background: 'rgba(200,255,0,.04)', border: '1px solid rgba(200,255,0,.15)', borderRadius: 10, padding: '12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 2 }}>NEW KEYWORD TRIGGER</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 2 }}>NEW KEYWORD TRIGGER</div>
               <div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 3 }}>KEYWORD (starts with !)</div>
                 <input
@@ -449,7 +449,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
                 />
               </div>
               <div>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', marginBottom: 3 }}>RESPONSE</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>RESPONSE</div>
                 <textarea
                   id="sw-new-resp"
                   value={newResp}
@@ -479,7 +479,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#FF1A3C', boxShadow: '0 0 6px #FF1A3C' }} />
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>LIVE POLL</span>
+                  <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>LIVE POLL</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: pollTimer <= 10 ? '#FF1A3C' : 'var(--gold)', lineHeight: 1 }}>{pollTimer}s</span>
@@ -514,7 +514,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
           {/* Poll results after ended */}
           {activePoll && pollEnded && (
             <div style={{ background: 'rgba(var(--gold-rgb),.05)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 12, padding: '12px 14px' }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>POLL RESULTS</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }}>POLL RESULTS</div>
               <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--text)', marginBottom: 10 }}>{activePoll.question}</div>
               {(function() {
                 var total = Object.values(pollVotes).reduce(function(s, v) { return s + v; }, 0);
@@ -546,7 +546,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
           {/* Poll creator */}
           {!activePoll && (
             <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>CREATE POLL</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2 }}>CREATE POLL</div>
               <input
                 value={pollQuestion}
                 onChange={function(e) { setPollQuestion(e.target.value); }}
@@ -573,7 +573,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
               </div>
               {/* Duration selector */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 1, flexShrink: 0 }}>DURATION</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1, flexShrink: 0 }}>DURATION</div>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {[30, 60, 90, 120, 300].map(function(dur) {
                     return (
@@ -601,7 +601,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
           {/* Past polls */}
           {pastPolls.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>PAST POLLS</div>
+              <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2 }}>PAST POLLS</div>
               {pastPolls.slice(0, 3).map(function(p, pi) {
                 var total = Object.values(p.votes).reduce(function(s, v) { return s + v; }, 0);
                 var maxVotes = Math.max.apply(null, Object.values(p.votes).concat([0]));
@@ -633,7 +633,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
       {/* ── COMMANDS ── */}
       {section === 'cmds' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 1.2 }}>
             BUILT-IN CHAT COMMANDS — type these in chat
           </div>
 
@@ -650,7 +650,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
           })}
 
           <div style={{ background: 'rgba(128,0,32,.06)', border: '1px solid rgba(128,0,32,.2)', borderRadius: 10, padding: '10px 12px', marginTop: 4 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 5 }}>CUSTOM TRIGGERS</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 5 }}>CUSTOM TRIGGERS</div>
             <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontSize: 11, color: 'var(--muted)', lineHeight: 1.5 }}>
               Add your own keyword → response pairs in the <span style={{ color: 'var(--gold-ink)' }}>⚡ TRIGGERS</span> tab. Custom triggers are managed in SwanyBot and fire alongside these built-ins.
             </div>
@@ -661,7 +661,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
       {/* ── SCHEDULED ── */}
       {section === 'sched' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 1.2 }}>
             SCHEDULED BOT MESSAGES — fire a message after a delay
           </div>
 
@@ -697,7 +697,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
 
           {showSchedForm && (
             <div style={{ background: 'rgba(var(--gold-rgb),.04)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: '12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 2 }}>NEW SCHEDULED MESSAGE</div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 11, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>NEW SCHEDULED MESSAGE</div>
               <textarea
                 value={schedMsg}
                 onChange={function(e) { setSchedMsg(e.target.value); }}
@@ -706,7 +706,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
                 style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12, resize: 'vertical', boxSizing: 'border-box' }}
               />
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', flexShrink: 0 }}>DELAY</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', flexShrink: 0 }}>DELAY</div>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {[1, 2, 5, 10, 15, 30].map(function(m) {
                     return (
@@ -731,7 +731,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
       {section === 'log' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2 }}>EVENT LOG</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2 }}>EVENT LOG</div>
             {isLive && botLogs.length === 0 && (
               <div style={{ background: 'rgba(200,255,0,.08)', border: '1px solid rgba(200,255,0,.2)', borderRadius: 999, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold)', letterSpacing: 1 }}>● SIM</div>
             )}
@@ -759,7 +759,7 @@ export default function SwanyBotTab({ socket, botLogs, roomId, addToast, isLive 
 
           {/* Aura AI stat strip */}
           <div style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8 }}>SWANYBOT AI STATUS</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 8 }}>SWANYBOT AI STATUS</div>
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {[
                 ['MODEL',    'sonnet-4'],

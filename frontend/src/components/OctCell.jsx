@@ -597,7 +597,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         {online && isCamOff && isOwnCell && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', gap: 4 }}>
             <div style={{ fontSize: 28 }}>🚫</div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)' }}>CAM OFF</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>CAM OFF</div>
           </div>
         )}
         {/* Mic only — own cell has no camera (none found, blocked or busy) */}
@@ -620,7 +620,7 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
             <div style={{ width: avatarSz, height: avatarSz, borderRadius: '50%', background: 'linear-gradient(135deg,' + 'color-mix(in srgb,' + color + ' 13%,transparent),' + 'color-mix(in srgb,' + color + ' 7%,transparent))', border: '2px solid ' + 'color-mix(in srgb,' + color + ' 20%,transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {guest && guest.avatar ? <span data-testid="tile-avatar" aria-hidden="true" style={{ fontSize: avatarFs, lineHeight: 1 }}>{guest.avatar}</span> : <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: avatarFs, color: 'color-mix(in srgb,' + color + ' 53%,transparent)', lineHeight: 1 }}>{guestName ? guestName.charAt(0).toUpperCase() : '?'}</span>}
             </div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>CAM OFF</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)' }}>CAM OFF</div>
           </div>
         )}
 

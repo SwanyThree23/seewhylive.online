@@ -30,7 +30,7 @@ export function RolesLegend(props) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span aria-hidden="true">{info.icon}</span>
                   <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>{info.label}</span>
-                  {me && <span style={{ marginLeft: 'auto', fontFamily: MONO, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>YOU</span>}
+                  {me && <span style={{ marginLeft: 'auto', fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>YOU</span>}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 4 }}>{info.blurb}</div>
                 <ul style={{ margin: 0, paddingLeft: 16, fontSize: 12, color: 'var(--text)', lineHeight: 1.45 }}>
@@ -63,7 +63,7 @@ export function HandoffSheet(props) {
       onClick={function(e) { if (e.target === e.currentTarget) props.onCancel(); }}
       style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
       <div style={{ width: '100%', maxWidth: 440, background: 'var(--surf)', borderRadius: '16px 16px 0 0', padding: '18px 18px calc(18px + env(safe-area-inset-bottom))', boxShadow: '0 -8px 30px rgba(0,0,0,.25)' }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, letterSpacing: 2, color: 'var(--text)' }}>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, letterSpacing: 1.2, color: 'var(--text)' }}>
           {up ? 'MAKE ' + props.name.toUpperCase() + ' A CO-HOST?' : 'REMOVE ' + props.name.toUpperCase() + ' AS CO-HOST?'}
         </div>
         <div style={{ marginTop: 10 }}>
@@ -76,7 +76,7 @@ export function HandoffSheet(props) {
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
           <button data-testid="handoff-cancel" onClick={props.onCancel} style={{ flex: 1, minHeight: 46, borderRadius: 10, border: '1px solid rgba(var(--ink-rgb),.2)', background: 'transparent', color: 'var(--text)', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Cancel</button>
-          <button data-testid="handoff-confirm" onClick={props.onConfirm} style={{ flex: 2, minHeight: 46, borderRadius: 10, border: '1px solid #C01838', background: 'linear-gradient(135deg,#800020,#C01838)', color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, cursor: 'pointer' }}>{up ? 'MAKE CO-HOST' : 'REMOVE CO-HOST'}</button>
+          <button data-testid="handoff-confirm" onClick={props.onConfirm} style={{ flex: 2, minHeight: 46, borderRadius: 10, border: '1px solid #C01838', background: 'linear-gradient(135deg,#800020,#C01838)', color: 'var(--gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.2, cursor: 'pointer' }}>{up ? 'MAKE CO-HOST' : 'REMOVE CO-HOST'}</button>
         </div>
       </div>
     </div>
@@ -100,7 +100,7 @@ export function RoleAuditStrip(props) {
   var shown = entries.slice().reverse();
   return (
     <div data-testid="role-audit-strip" aria-label="Role changes" style={{ display: 'flex', alignItems: 'center', gap: 8, overflowX: 'auto', padding: '6px 2px', marginBottom: 8, scrollbarWidth: 'none' }}>
-      <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: 1, color: 'var(--muted)', flexShrink: 0 }}>ROLE CHANGES</span>
+      <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, letterSpacing: 1, color: 'var(--muted)', flexShrink: 0 }}>ROLE CHANGES</span>
       {shown.map(function(e) {
         return (
           <span key={e.id} data-testid="role-audit-entry" title={new Date(e.at).toLocaleTimeString()}

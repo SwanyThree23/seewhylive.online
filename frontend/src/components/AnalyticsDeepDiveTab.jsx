@@ -164,7 +164,7 @@ export default function AnalyticsDeepDiveTab({ viewerCount, gifts, isLive, addTo
       {/* Session summary */}
       <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '12px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>PERIOD SUMMARY</span>
+          <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>PERIOD SUMMARY</span>
           <button
             onClick={exportCSV}
             style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 4, padding: '3px 10px', color: 'var(--gold)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer' }}>
@@ -209,7 +209,7 @@ export default function AnalyticsDeepDiveTab({ viewerCount, gifts, isLive, addTo
       {/* Revenue breakdown by type */}
       {apiData && (
         <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px' }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>REVENUE BY TYPE</div>
+          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 10 }}>REVENUE BY TYPE</div>
           {['tip', 'subscription', 'gift', 'paywall'].map(function(t) {
             var val = byType[t] || 0;
             var total = apiData.totalEarningsCents || 1;
@@ -232,7 +232,7 @@ export default function AnalyticsDeepDiveTab({ viewerCount, gifts, isLive, addTo
 
       {/* Engagement chart */}
       <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px' }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2, marginBottom: 8, display: 'flex', alignItems: 'center' }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 1.2, marginBottom: 8, display: 'flex', alignItems: 'center' }}>
           ENGAGEMENT — LAST 12 MIN
           {isLive && (
             <span style={{ background: 'rgba(255,26,60,.15)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 999, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#FF6B81', marginLeft: 6 }}>● LIVE</span>
@@ -254,7 +254,7 @@ export default function AnalyticsDeepDiveTab({ viewerCount, gifts, isLive, addTo
 
       {/* Revenue trend */}
       <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px' }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>REVENUE TREND</div>
+        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }}>REVENUE TREND</div>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 44 }}>
           {revData.map(function(v, i) {
             return (
@@ -267,7 +267,7 @@ export default function AnalyticsDeepDiveTab({ viewerCount, gifts, isLive, addTo
 
       {/* 90/10 split */}
       <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '12px' }}>
-        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 8 }}>90/10 SPLIT</div>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 8 }}>90/10 SPLIT</div>
         <div style={{ display: 'flex', height: 8, borderRadius: 4, overflow: 'hidden', marginBottom: 6 }}>
           <div style={{ width: '90%', background: 'linear-gradient(90deg,#800020,var(--gold))' }} />
           <div style={{ flex: 1, background: 'var(--dim)' }} />
@@ -281,7 +281,7 @@ export default function AnalyticsDeepDiveTab({ viewerCount, gifts, isLive, addTo
       {/* Top Supporters (real DB) / Top Creators (leaderboard fallback) */}
       <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2 }}>
+          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>
             {topSupporters.length > 0 ? 'TOP SUPPORTERS' : (leaderboard.length > 0 ? 'TOP CREATORS' : 'TOP SUPPORTERS')}
           </div>
           {apiData && <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1 }}>● LIVE DB</div>}
@@ -332,7 +332,7 @@ export default function AnalyticsDeepDiveTab({ viewerCount, gifts, isLive, addTo
       {/* Transaction Ledger */}
       <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', letterSpacing: 2 }}>TRANSACTION LEDGER</div>
+          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', letterSpacing: 1.2 }}>TRANSACTION LEDGER</div>
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>{visibleTxns.length} shown</div>
         </div>
         <div style={{ display: 'flex', gap: 4, overflowX: 'auto', marginBottom: 8, paddingBottom: 2 }}>

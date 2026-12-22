@@ -119,7 +119,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
           color: hostOpen ? GOLD : MUTED,
           fontFamily: "'Bebas Neue',sans-serif",
           fontSize: 13,
-          letterSpacing: 2,
+          letterSpacing: 1.2,
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
@@ -144,7 +144,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
         }}>
           <UpgradeGate feature="polls">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>
                 {activePoll ? 'POLL IN PROGRESS' : 'CREATE POLL'}
               </div>
 
@@ -166,7 +166,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
                       color: RED,
                       fontFamily: "'Bebas Neue',sans-serif",
                       fontSize: 13,
-                      letterSpacing: 2,
+                      letterSpacing: 1.2,
                       cursor: 'pointer',
                     }}
                   >
@@ -222,7 +222,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
                     );
                   })}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, flexShrink: 0 }}>DURATION</span>
+                    <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, flexShrink: 0 }}>DURATION</span>
                     <SelectSheet
                       label="Duration"
                       value={String(hostDraft.duration)}
@@ -245,7 +245,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
                       color: '#F3D27A',
                       fontFamily: "'Bebas Neue',sans-serif",
                       fontSize: 14,
-                      letterSpacing: 2,
+                      letterSpacing: 1.2,
                       cursor: 'pointer',
                     }}
                   >

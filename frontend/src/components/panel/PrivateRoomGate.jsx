@@ -76,7 +76,7 @@ export default function PrivateRoomGate({ socket, roomId, userId, gatingMode, on
             maxLength={8}
             style={{
               width: '100%', padding: 10, borderRadius: 8, border: '1px solid ' + GOLD,
-              background: 'transparent', color: CREAM, textAlign: 'center', letterSpacing: 4,
+              background: 'transparent', color: CREAM, textAlign: 'center', letterSpacing: 2,
               marginBottom: 12, textTransform: 'uppercase', fontSize: 18, fontFamily: 'monospace',
               boxSizing: 'border-box',
             }}

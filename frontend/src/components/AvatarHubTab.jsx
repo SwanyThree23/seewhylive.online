@@ -161,7 +161,7 @@ export default function AvatarHubTab({ addToast, isLive }) {
           </div>
         )}
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 2 }}>
+          <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>
             {equipped ? equipped.name : 'NO AVATAR'}
           </div>
           {equipped && (
@@ -200,7 +200,7 @@ export default function AvatarHubTab({ addToast, isLive }) {
 
       {isLive && liveViewerAvatars.length > 0 && (
         <div style={{ background: 'rgba(var(--gold-rgb),.07)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 10, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 2, flexShrink: 0 }}>WATCHING LIVE</div>
+          <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, flexShrink: 0 }}>WATCHING LIVE</div>
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             {liveViewerAvatars.map(function(v) {
               return (
@@ -237,7 +237,7 @@ export default function AvatarHubTab({ addToast, isLive }) {
               key={a.id}
               style={{ background: a.equipped ? 'rgba(var(--gold-rgb),.1)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (a.equipped ? 'color-mix(in srgb,var(--gold) 33%,transparent)' : a.owned ? 'color-mix(in srgb,' + rc + ' 20%,transparent)' : 'var(--dim)'), borderRadius: 10, padding: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, position: 'relative', boxShadow: cardShadow }}>
               {a.equipped && (
-                <div style={{ position: 'absolute', top: 7, right: 7, background: 'var(--gold)', borderRadius: 3, padding: '1px 5px', fontFamily: "'DM Mono',monospace", fontSize: 6, color: 'var(--on-gold)', letterSpacing: 1 }}>ON</div>
+                <div style={{ position: 'absolute', top: 7, right: 7, background: 'var(--gold)', borderRadius: 3, padding: '1px 5px', fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--on-gold)', letterSpacing: 1 }}>ON</div>
               )}
               {a.equipped && isLive && (
                 <div style={{ position: 'absolute', top: 7, left: 7, background: '#FF1A3C', borderRadius: 3, padding: '1px 5px', fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#fff', letterSpacing: 1 }}>🔴 LIVE</div>
@@ -266,7 +266,7 @@ export default function AvatarHubTab({ addToast, isLive }) {
       </div>
 
       <div style={{ background: 'rgba(var(--surf-rgb),.6)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px' }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 8 }}>AVATAR FRAMES</div>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 8 }}>AVATAR FRAMES</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {frames.map(function(f) {
             var accentColor = FRAME_ACCENT_COLORS[f.id] || 'var(--muted)';
@@ -279,7 +279,7 @@ export default function AvatarHubTab({ addToast, isLive }) {
                 <div style={{ flex: 1 }}>
                   <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, color: isEquipped ? accentColor : 'var(--text)' }}>{f.name}</div>
                   {isEquipped && (
-                    <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: accentColor, letterSpacing: 1 }}>EQUIPPED</div>
+                    <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: accentColor, letterSpacing: 1 }}>EQUIPPED</div>
                   )}
                 </div>
                 {f.owned ? (
@@ -303,7 +303,7 @@ export default function AvatarHubTab({ addToast, isLive }) {
       </div>
 
       <div style={{ background: 'rgba(var(--surf-rgb),.6)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px' }}>
-        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 3, marginBottom: 8 }}>ACHIEVEMENT BADGES</div>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 1.5, marginBottom: 8 }}>ACHIEVEMENT BADGES</div>
         <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
           {BADGES.map(function(b) {
             var pct = (b.progress !== null && b.total) ? Math.floor((b.progress / b.total) * 100) : 0;
@@ -322,7 +322,7 @@ export default function AvatarHubTab({ addToast, isLive }) {
                   </div>
                 )}
                 {!b.unlocked && b.progress === null && (
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: '#3A2F4A', textTransform: 'uppercase', letterSpacing: 0.5 }}>LOCKED</span>
+                  <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: '#3A2F4A', textTransform: 'uppercase', letterSpacing: 0.5 }}>LOCKED</span>
                 )}
               </div>
             );

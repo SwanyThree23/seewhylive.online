@@ -86,7 +86,7 @@ export default function TTSSuperChatModal({ socket, roomId, userId, username, on
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
           <div>
-            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 3 }}>🚀 VOICE SUPERCHAT</div>
+            <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1.5 }}>🚀 VOICE SUPERCHAT</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7.5, color: MUTED, letterSpacing: 1 }}>Pick a voice · write a message · blast it to the whole room</div>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', color: MUTED, fontSize: 22, cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>✕</button>
@@ -106,7 +106,7 @@ export default function TTSSuperChatModal({ socket, roomId, userId, username, on
         {/* ── STEP 1: Amount ── */}
         {step === 'amount' && (
           <div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1.5, marginBottom: 10 }}>STEP 1 · PICK YOUR AMOUNT</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1.5, marginBottom: 10 }}>STEP 1 · PICK YOUR AMOUNT</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8 }}>
               {TIERS.map(function(tier) {
                 var active = selectedTier && selectedTier.cents === tier.cents;
@@ -128,7 +128,7 @@ export default function TTSSuperChatModal({ socket, roomId, userId, username, on
             </div>
             <button
               onClick={function() { if (selectedTier) setStep('voice'); }}
-              style={{ width: '100%', marginTop: 16, padding: '13px 0', background: selectedTier ? GOLD : 'rgba(var(--gold-rgb),.15)', border: 'none', borderRadius: 12, color: selectedTier ? BG : MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, cursor: selectedTier ? 'pointer' : 'default', letterSpacing: 2 }}
+              style={{ width: '100%', marginTop: 16, padding: '13px 0', background: selectedTier ? GOLD : 'rgba(var(--gold-rgb),.15)', border: 'none', borderRadius: 12, color: selectedTier ? BG : MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 17, cursor: selectedTier ? 'pointer' : 'default', letterSpacing: 1.2 }}
             >
               NEXT — PICK A VOICE →
             </button>
@@ -138,7 +138,7 @@ export default function TTSSuperChatModal({ socket, roomId, userId, username, on
         {/* ── STEP 2: Voice ── */}
         {step === 'voice' && (
           <div>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, letterSpacing: 1.5, marginBottom: 10 }}>STEP 2 · PICK A CHARACTER VOICE</div>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1.5, marginBottom: 10 }}>STEP 2 · PICK A CHARACTER VOICE</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {VOICES.map(function(v) {
                 var active = selectedVoice && selectedVoice.id === v.id;
@@ -227,7 +227,7 @@ export default function TTSSuperChatModal({ socket, roomId, userId, username, on
               <button
                 onClick={handleSend}
                 disabled={!canSend}
-                style={{ flex: 2, padding: '13px 0', background: canSend ? RED : 'rgba(255,26,60,.18)', border: 'none', borderRadius: 12, color: canSend ? TEXT : MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: canSend ? 'pointer' : 'default', letterSpacing: 2 }}
+                style={{ flex: 2, padding: '13px 0', background: canSend ? RED : 'rgba(255,26,60,.18)', border: 'none', borderRadius: 12, color: canSend ? TEXT : MUTED, fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, cursor: canSend ? 'pointer' : 'default', letterSpacing: 1.2 }}
               >
                 🚀 BLAST OFF {selectedTier ? selectedTier.label : ''}
               </button>

@@ -153,7 +153,7 @@ export default function MCPTab({ addToast, isLive }) {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ fontFamily: fD, fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 2, lineHeight: 1 }}>
+              <div style={{ fontFamily: fD, fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1.2, lineHeight: 1 }}>
                 MCP SERVER STATUS
               </div>
               {isLive && (

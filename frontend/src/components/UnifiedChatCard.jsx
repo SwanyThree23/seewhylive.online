@@ -9,7 +9,7 @@ import SwSelect from './SwSelect.jsx';
 var GOLD = 'var(--gold)', TEXT = 'var(--text)', MUTED = 'var(--muted)', RED = '#FF1A3C';
 var lbl = { fontFamily: "'DM Mono',monospace", fontSize: 11, color: MUTED, letterSpacing: .4 };
 var inp = { fontFamily: "'DM Mono',monospace", fontSize: 12, color: TEXT, background: 'rgba(0,0,0,.35)', border: '1px solid rgba(var(--ink-rgb),.12)', borderRadius: 6, padding: '8px 10px', outline: 'none' };
-var btn = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 2, border: 'none', borderRadius: 6, padding: '9px 16px', cursor: 'pointer' };
+var btn = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 1.2, border: 'none', borderRadius: 6, padding: '9px 16px', cursor: 'pointer' };
 var gold = Object.assign({}, btn, { color: 'var(--bg)', background: GOLD });
 var ghost = Object.assign({}, btn, { color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.35)' });
 var danger = Object.assign({}, btn, { color: RED, background: 'transparent', border: '1px solid rgba(255,26,60,.4)' });
@@ -115,7 +115,7 @@ export default function UnifiedChatCard({ roomId }) {
 
   var st = info && info.status;
   var counts = st && st.counts ? Object.keys(st.counts).map(function(k) { return sourceInfo(k).label + ' ' + st.counts[k]; }).join(' · ') : '';
-  var h3 = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 2, color: TEXT, margin: '0 0 4px 0' };
+  var h3 = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.2, color: TEXT, margin: '0 0 4px 0' };
   var h4 = { fontFamily: "'Bebas Neue',sans-serif", fontSize: 15, letterSpacing: 1.5, color: 'var(--gold-ink)', margin: '16px 0 6px 0' };
 
   return (
