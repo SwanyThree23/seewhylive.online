@@ -80,7 +80,7 @@ test('badges follow the relay state: sending, reconnecting, stopped, sending', a
   r.relayEvent('fanout-failed');
   assert.deepEqual(seen, ['recovering', 'stopped', 'ok']);
   assert.equal(r.RELAY_LIGHT.ok.color, '#6DBF7E');
-  assert.equal(r.RELAY_LIGHT.recovering.color, '#D4854A');
+  assert.equal(r.RELAY_LIGHT.recovering.color, '#D97706');
   ['ok', 'recovering', 'stopped'].forEach(function(k) { assert.doesNotMatch(r.RELAY_LIGHT[k].label, /fanout|relay|bridge/i); });
   r.resetRelayStatus();
 });

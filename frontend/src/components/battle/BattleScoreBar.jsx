@@ -34,7 +34,7 @@ var BattleScoreBar = function (props) {
 
   var opponentStyle = {
     width: opponentPct + '%',
-    backgroundColor: opponentLeading ? 'var(--gold)' : '#CC7755',
+    backgroundColor: opponentLeading ? 'var(--gold)' : '#12897C',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'flex-end',

@@ -8,7 +8,7 @@ var RANKINGS = [];
 
 var REGION_COLORS = {
   West:      'var(--gold)',
-  Southwest: '#D4854A',
+  Southwest: '#12897C',
   Southeast: 'var(--gold)',
   Northeast: 'var(--gold)',
   Midwest:   'var(--gold)',

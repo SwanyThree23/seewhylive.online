@@ -15,7 +15,7 @@ var DIM   = 'var(--card2)';
 var BORD  = 'rgba(var(--ink-rgb),.06)';
 var BLUE  = 'var(--gold)';
 var PURP  = 'var(--gold)';
-var AMBER = '#D4854A';
+var AMBER = '#D97706';
 
 // ─── Animations ────────────────────────────────────────────────────────────
 var ANIM = [
@@ -47,15 +47,15 @@ var GEN_STEPS = [
 var COVER_GRADIENTS = [
   'linear-gradient(135deg,#800020,#C01838)',
   'linear-gradient(135deg,#3D1A00,var(--gold))',
-  'linear-gradient(135deg,#1A0F00,#D4854A)',
-  'linear-gradient(135deg,#2A1200,#D4854A)',
+  'linear-gradient(135deg,#1A0F00,#12897C)',
+  'linear-gradient(135deg,#2A1200,#12897C)',
   'linear-gradient(135deg,#2d1b00,var(--gold))',
   'linear-gradient(135deg,#1a0000,#800020)',
   'linear-gradient(135deg,#2d0a0a,#FF1A3C)',
   'linear-gradient(135deg,#1a1000,var(--gold))',
-  'linear-gradient(135deg,#1a1000,#D4854A)',
+  'linear-gradient(135deg,#1a1000,#12897C)',
   'linear-gradient(135deg,#1a0a00,#800020)',
-  'linear-gradient(135deg,#1a0a00,#D4854A)',
+  'linear-gradient(135deg,#1a0a00,#12897C)',
   'linear-gradient(135deg,#1a0000,#FF1A3C)',
 ];
 var COVER_EMOJIS = ['🎵','🎸','🎹','🎺','🎻','🥁','🎙','🎤','🎼','🎧','💿','🔊','🎶','👑','🔥'];
@@ -130,7 +130,7 @@ var PADS = [
   { id: 'clap',  label: '👏 Clap',  color: 'var(--gold-ink)'      },
   { id: 'hihat', label: '🔔 Hi-Hat',color: 'var(--gold-ink)'      },
   { id: 'bass',  label: '🎸 Bass',  color: 'var(--gold-ink)'      },
-  { id: 'chord', label: '🎹 Chord', color: '#D4854A' },
+  { id: 'chord', label: '🎹 Chord', color: '#12897C' },
   { id: 'lead',  label: '🎺 Lead',  color: 'var(--gold-ink)' },
   { id: 'fx',    label: '✨ FX',    color: '#FF1493' },
 ];
@@ -157,8 +157,8 @@ var VOCAL_STYLES = [
   { id: 'melodic-trap',  label: 'Melodic Trap',  desc: 'Auto-tuned hooks, emo ad-libs',     color: BURG,         emoji: '🎯' },
   { id: 'rnb-silk',      label: 'R&B Silk',       desc: 'Silky runs, whisper falsettos',     color: 'var(--gold-ink)',         emoji: '✨' },
   { id: 'lyrical-rap',   label: 'Lyrical Rap',    desc: 'Complex flows, internal rhymes',    color: 'var(--gold-ink)',         emoji: '🎤' },
-  { id: 'soul-church',   label: 'Soul / Church',  desc: 'Full range, powerful gospel belts', color: '#D4854A',    emoji: '🙏' },
-  { id: 'afro-flow',     label: 'Afro Flow',      desc: 'Percussive cadence, diaspora vibe', color: '#D4854A',    emoji: '🌍' },
+  { id: 'soul-church',   label: 'Soul / Church',  desc: 'Full range, powerful gospel belts', color: '#12897C',    emoji: '🙏' },
+  { id: 'afro-flow',     label: 'Afro Flow',      desc: 'Percussive cadence, diaspora vibe', color: '#12897C',    emoji: '🌍' },
   { id: 'pop-radio',     label: 'Pop Radio',      desc: 'Catchy hooks, clean delivery',      color: 'var(--gold-ink)',         emoji: '📻' },
   { id: 'drill-cadence', label: 'Drill Cadence',  desc: 'Menacing flow, UK/Chicago style',   color: RED,          emoji: '🔱' },
   { id: 'lo-fi-chill',   label: 'Lo-Fi Chill',    desc: 'Breathy, intimate, bedroom pop',    color: 'var(--gold-ink)',         emoji: '🎧' },
@@ -184,7 +184,7 @@ var CREATOR_TOOLS = [
   { id: 'hashtags', label: 'Hashtag Pack',      emoji: '#️⃣', color: 'var(--gold-ink)',
     placeholder: 'Your genre, mood, topics in the song, target audience, any relevant cultural references...',
     prompt: 'Generate a hashtag pack with 30 hashtags across three tiers: 8 mega (1M+ posts), 12 mid (100K–1M), 10 niche (under 100K). Format each tier on its own line. Focus on discoverability and relevance.' },
-  { id: 'press',    label: 'Press Release',     emoji: '📰', color: '#D4854A',
+  { id: 'press',    label: 'Press Release',     emoji: '📰', color: '#12897C',
     placeholder: 'Event or release name, date, venue or platform, key highlights, artist quote, contact info...',
     prompt: 'Write a professional press release. Include: headline, dateline, lead paragraph with the who/what/when/where/why, artist quote, boilerplate About section, and media contact. Use AP style.' },
   { id: 'epk',      label: 'EPK Snippet',       emoji: '📋', color: 'var(--gold-ink)',
@@ -1004,7 +1004,7 @@ export default function MusicStudioTab(props) {
                   : '🤖 AI BEAT'}
               </button>
               <button onClick={randomizeBeat}
-                style={{ flex: 1, background: 'rgba(212,133,74,.1)', border: '1px solid rgba(212,133,74,.3)', borderRadius: 8, padding: '9px', color: AMBER, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
+                style={{ flex: 1, background: 'rgba(217,119,6,.1)', border: '1px solid rgba(217,119,6,.3)', borderRadius: 8, padding: '9px', color: AMBER, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', letterSpacing: 1 }}>
                 🎲 RANDOM
               </button>
               <button onClick={clearBeat}
@@ -1420,7 +1420,7 @@ export default function MusicStudioTab(props) {
                   var active = vocalFX.indexOf(fx) >= 0;
                   return (
                     <button key={fx} onClick={function() { toggleTag(vocalFX, setVocalFX, fx); }}
-                      style={{ padding: '5px 12px', background: active ? 'rgba(212,133,74,.18)' : CARD2, border: '1px solid ' + (active ? 'rgba(212,133,74,.5)' : DIM), borderRadius: 999, color: active ? BLUE : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 10, cursor: 'pointer', transition: 'all .15s' }}>
+                      style={{ padding: '5px 12px', background: active ? 'rgba(217,119,6,.18)' : CARD2, border: '1px solid ' + (active ? 'rgba(217,119,6,.5)' : DIM), borderRadius: 999, color: active ? BLUE : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 10, cursor: 'pointer', transition: 'all .15s' }}>
                       {fx}
                     </button>
                   );

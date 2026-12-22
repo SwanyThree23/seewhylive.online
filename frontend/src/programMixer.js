@@ -13,7 +13,7 @@ var H = 720;
 var FPS = 30;
 var GOLD = '#C9A84C';
 var BG = '#0E0C09';
-var TEXT = '#F0E8D4';
+var TEXT = '#EEF0F3';
 var RED = '#FF1A3C';
 var MUTED = '#8A7A62';
 

@@ -212,7 +212,7 @@ export default function InsForgeTab({ addToast, isLive }) {
     { id: 'nginxtest',   label: 'TEST NGINX CFG',  icon: '⚡', cmd: 'nginx -t',                         color: 'var(--gold-ink)' },
     { id: 'nginxreload', label: 'RELOAD NGINX',    icon: '🔃', cmd: 'nginx -s reload',                  color: 'var(--gold-ink)' },
     { id: 'diskcheck',   label: 'DISK USAGE',      icon: '💾', cmd: 'df -h /opt/seewhy',                color: 'var(--gold-ink)' },
-    { id: 'memcheck',    label: 'MEMORY',          icon: '🧠', cmd: 'free -h',                          color: '#D4854A' },
+    { id: 'memcheck',    label: 'MEMORY',          icon: '🧠', cmd: 'free -h',                          color: '#12897C' },
     { id: 'dbbackup',    label: 'BACKUP DB',       icon: '🗄', cmd: 'cp seewhy.db seewhy.db.bak',        color: '#FF1A3C' },
     { id: 'sslcheck',    label: 'SSL STATUS',      icon: '🔒', cmd: 'certbot certificates',             color: 'var(--gold-ink)' },
   ];
@@ -416,7 +416,7 @@ export default function InsForgeTab({ addToast, isLive }) {
           )}
 
           <div style={{ background: 'rgba(255,107,53,.06)', border: '1px solid rgba(255,107,53,.2)', borderRadius: 8, padding: '8px 12px' }}>
-            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#D4854A', letterSpacing: 1 }}>⚠ Admin only. These actions run real commands on the VPS. Use with care.</div>
+            <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#12897C', letterSpacing: 1 }}>⚠ Admin only. These actions run real commands on the VPS. Use with care.</div>
           </div>
         </div>
       )}

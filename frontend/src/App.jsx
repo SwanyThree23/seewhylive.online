@@ -2804,8 +2804,8 @@ export default function App() {
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#FF6B81', letterSpacing: 1 }}>{streamRecap.peakViewers >= 1000 ? (Math.floor(streamRecap.peakViewers / 100) / 10).toFixed(1) + 'K' : streamRecap.peakViewers}</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', letterSpacing: 1, marginTop: 2 }}>PEAK VIEWERS</div>
               </div>
-              <div style={{ background: 'rgba(212,133,74,.08)', border: '1px solid rgba(212,133,74,.2)', borderRadius: 10, padding: '12px 8px' }}>
-                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#D4854A', letterSpacing: 1 }}>
+              <div style={{ background: 'rgba(18,137,124,.08)', border: '1px solid rgba(18,137,124,.2)', borderRadius: 10, padding: '12px 8px' }}>
+                <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 28, color: '#12897C', letterSpacing: 1 }}>
                   {streamRecap.durationSecs >= 3600
                     ? Math.floor(streamRecap.durationSecs / 3600) + 'h ' + Math.floor((streamRecap.durationSecs % 3600) / 60) + 'm'
                     : Math.floor(streamRecap.durationSecs / 60) + 'm ' + (streamRecap.durationSecs % 60) + 's'}
@@ -3069,7 +3069,7 @@ function PpvCardForm(props) {
 
 // Followers-only room: follow the host, then the join is sent again.
 function FollowGateScreen({ hostId, onFollowed, onSignIn, addToast }) {
-  var TEXT = 'var(--text)'; var MUTED = 'var(--muted)'; var TEAL = '#D4854A';
+  var TEXT = 'var(--text)'; var MUTED = 'var(--muted)'; var TEAL = '#12897C';
   var [busy, setBusy] = useState(false);
   var [problem, setProblem] = useState('');
   var signedIn = false;
@@ -3106,7 +3106,7 @@ function FollowGateScreen({ hostId, onFollowed, onSignIn, addToast }) {
 }
 
 function PaywallScreen({ priceCents, onUnlock, addToast }) {
-  var BG = 'var(--bg)'; var GOLD = 'var(--gold)'; var TEAL = '#D4854A'; var MUTED = 'var(--muted)'; var TEXT = 'var(--text)';
+  var BG = 'var(--bg)'; var GOLD = 'var(--gold)'; var TEAL = '#12897C'; var MUTED = 'var(--muted)'; var TEXT = 'var(--text)';
   var [intent,   setIntent]   = useState(null);   // { clientSecret, paymentIntentId }
   var [starting, setStarting] = useState(false);
   var [problem,  setProblem]  = useState('');

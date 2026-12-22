@@ -14,7 +14,7 @@ var CARD   = 'var(--card)';
 var CARD2  = 'var(--card2)';
 var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
-var AMBER  = '#D4854A';
+var AMBER  = '#D97706';
 var RED    = '#FF1A3C';
 var TEXT   = 'var(--text)';
 var MUTED  = 'var(--muted)';
@@ -1033,7 +1033,7 @@ export default function WatchPartyTab(props) {
             <button
               onClick={function() { if (!uploadingMedia && fileInputRef.current) fileInputRef.current.click(); }}
               disabled={uploadingMedia}
-              style={{ background: uploadingMedia ? 'rgba(212,133,74,.05)' : 'rgba(212,133,74,.1)', border: '1px solid rgba(212,133,74,.3)', borderRadius: 6, padding: '6px 8px', color: uploadingMedia ? MUTED : AMBER, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: uploadingMedia ? 'default' : 'pointer', flexShrink: 0, letterSpacing: .5 }}>
+              style={{ background: uploadingMedia ? 'rgba(217,119,6,.05)' : 'rgba(217,119,6,.1)', border: '1px solid rgba(217,119,6,.3)', borderRadius: 6, padding: '6px 8px', color: uploadingMedia ? MUTED : AMBER, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: uploadingMedia ? 'default' : 'pointer', flexShrink: 0, letterSpacing: .5 }}>
               {uploadingMedia ? (uploadMediaPct > 0 ? uploadMediaPct + '%' : '⏳') : '📂 UPLOAD'}
             </button>
           )}
@@ -1234,7 +1234,7 @@ export default function WatchPartyTab(props) {
               <button
                 onClick={function() { if (!uploadingMedia && fileInputRef.current) fileInputRef.current.click(); }}
                 disabled={uploadingMedia}
-                style={{ width: '100%', background: uploadingMedia ? 'rgba(212,133,74,.04)' : 'rgba(212,133,74,.08)', border: '1px dashed rgba(212,133,74,.4)', borderRadius: 7, padding: '10px', color: uploadingMedia ? MUTED : AMBER, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: uploadingMedia ? 'default' : 'pointer', letterSpacing: 1, marginBottom: 8 }}>
+                style={{ width: '100%', background: uploadingMedia ? 'rgba(217,119,6,.04)' : 'rgba(217,119,6,.08)', border: '1px dashed rgba(217,119,6,.4)', borderRadius: 7, padding: '10px', color: uploadingMedia ? MUTED : AMBER, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: uploadingMedia ? 'default' : 'pointer', letterSpacing: 1, marginBottom: 8 }}>
                 {uploadingMedia ? ('⏳ UPLOADING' + (uploadMediaPct > 0 ? ' ' + uploadMediaPct + '%' : '…')) : '📂 UPLOAD FROM DEVICE'}
               </button>
               {uploadMediaErr && (
@@ -1445,7 +1445,7 @@ export default function WatchPartyTab(props) {
                   }}
                 />
                 {localFileUrl && directUrl === localFileUrl && (
-                  <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(212,133,74,.85)', borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: BG, letterSpacing: 1 }}>
+                  <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(217,119,6,.85)', borderRadius: 4, padding: '2px 8px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: BG, letterSpacing: 1 }}>
                     📂 LOCAL FILE
                   </div>
                 )}
@@ -1505,7 +1505,7 @@ export default function WatchPartyTab(props) {
                 position: 'absolute', top: 8,
                 right: is4K && isHost ? 50 : 8,
                 background: 'rgba(var(--bg-rgb),.82)',
-                border: '1px solid ' + (syncMs === null ? BORDER : syncMs < 100 ? 'rgba(80,200,80,.5)' : syncMs < 500 ? 'rgba(212,133,74,.5)' : 'rgba(255,26,60,.5)'),
+                border: '1px solid ' + (syncMs === null ? BORDER : syncMs < 100 ? 'rgba(80,200,80,.5)' : syncMs < 500 ? 'rgba(217,119,6,.5)' : 'rgba(255,26,60,.5)'),
                 borderRadius: 999, padding: '3px 10px',
                 fontFamily: "'DM Mono',monospace", fontSize: 8,
                 color: syncMs === null ? MUTED : syncMs < 100 ? '#50C850' : syncMs < 500 ? AMBER : RED,
@@ -1680,7 +1680,7 @@ export default function WatchPartyTab(props) {
               {isHost && (videoId || directUrl || twitchChannel) && (
                 <button
                   onClick={handleSyncAll}
-                  style={{ background: 'rgba(212,133,74,.12)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 6, padding: '5px 8px', color: AMBER, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
+                  style={{ background: 'rgba(217,119,6,.12)', border: '1px solid rgba(217,119,6,.35)', borderRadius: 6, padding: '5px 8px', color: AMBER, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                   ⟳ SYNC ALL
                 </button>
               )}
@@ -1688,7 +1688,7 @@ export default function WatchPartyTab(props) {
               {/* Sync toggle */}
               <button
                 onClick={function() { setSynced(function(s) { return !s; }); }}
-                style={{ background: synced ? 'rgba(212,133,74,.12)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (synced ? 'rgba(212,133,74,.4)' : DIM), borderRadius: 6, padding: '5px 8px', color: synced ? AMBER : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
+                style={{ background: synced ? 'rgba(217,119,6,.12)' : 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + (synced ? 'rgba(217,119,6,.4)' : DIM), borderRadius: 6, padding: '5px 8px', color: synced ? AMBER : MUTED, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
                 {synced ? '🔗 SYNCED' : '⛓ SYNC'}
               </button>
 
@@ -1739,7 +1739,7 @@ export default function WatchPartyTab(props) {
                           <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                             <button
                               onClick={function() { handlePlayFromQueue(idx); }}
-                              style={{ background: 'rgba(212,133,74,.15)', border: '1px solid rgba(212,133,74,.3)', borderRadius: 5, padding: '3px 8px', color: AMBER, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
+                              style={{ background: 'rgba(217,119,6,.15)', border: '1px solid rgba(217,119,6,.3)', borderRadius: 5, padding: '3px 8px', color: AMBER, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer' }}>
                               ▶
                             </button>
                             <button

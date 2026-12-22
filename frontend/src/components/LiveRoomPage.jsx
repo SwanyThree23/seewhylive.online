@@ -65,7 +65,7 @@ var CARD2   = 'var(--card2)';
 var BORDER  = 'rgba(var(--gold-rgb),.12)';
 var GOLD    = 'var(--gold)';
 var BURG    = '#800020';
-var TEAL    = '#D4854A';
+var TEAL    = '#12897C';
 var RED     = '#FF1A3C';
 var TEXT    = 'var(--text)';
 var MUTED   = 'var(--muted)';
@@ -150,7 +150,7 @@ function RolePill({ role }) {
   var cfg = {
     host:   { bg: 'rgba(var(--gold-rgb),.18)',  color: 'var(--gold-ink)',    label: 'HOST'    },
     cohost: { bg: 'rgba(var(--gold-rgb),.12)',   color: TEAL,    label: 'CO-HOST' },
-    guest:  { bg: 'rgba(212,133,74,.14)',  color: '#D4854A', label: 'GUEST'  },
+    guest:  { bg: 'rgba(18,137,124,.14)',  color: '#12897C', label: 'GUEST'  },
     viewer: { bg: 'rgba(var(--surf-rgb),.7)',     color: MUTED,   label: 'VIEWER'  },
   };
   var s = cfg[role] || cfg.viewer;
@@ -352,7 +352,7 @@ function SignalBars({ quality }) {
           <div key={i} style={{
             width: 3,
             height: 2 + 2 * i,
-            background: i <= bars ? color : 'rgba(138,122,98,.25)',
+            background: i <= bars ? color : 'rgba(93,99,112,.25)',
             borderRadius: 1,
           }} />
         );
@@ -3629,7 +3629,7 @@ export default function LiveRoomPage({
 
       {/* ── Stage join announcement banner ── */}
       {stageAnnounce && (
-        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, pointerEvents: 'none', animation: 'announceIn .3s ease', display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(var(--surf-rgb),.95)', border: '1px solid rgba(212,133,74,.5)', borderRadius: 20, padding: '7px 16px', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', boxShadow: '0 4px 20px rgba(0,0,0,.55)', whiteSpace: 'nowrap' }}>
+        <div style={{ position: 'absolute', top: 52, left: '50%', transform: 'translateX(-50%)', zIndex: 60, pointerEvents: 'none', animation: 'announceIn .3s ease', display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(var(--surf-rgb),.95)', border: '1px solid rgba(18,137,124,.5)', borderRadius: 20, padding: '7px 16px', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', boxShadow: '0 4px 20px rgba(0,0,0,.55)', whiteSpace: 'nowrap' }}>
           <span style={{ fontSize: 14, lineHeight: 1 }}>🎤</span>
           <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 13, color: TEXT, letterSpacing: .5 }}>{stageAnnounce.username}</span>
           <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: .3 }}>joined the stage</span>
@@ -4037,7 +4037,7 @@ export default function LiveRoomPage({
           {isStageDisplay && (
             <div data-testid="stage-display-badge" style={{ position: 'absolute', top: 'calc(env(safe-area-inset-top, 0px) + 12px)', left: 16, right: 16, zIndex: 5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, pointerEvents: 'none', opacity: cursorIdle ? 0.7 : 1, transition: 'opacity .4s' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: isLive ? RED : 'rgba(138,122,98,.35)', borderRadius: 999, padding: '4px 12px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(13px, 1.4vw, 20px)', color: '#fff', letterSpacing: 2 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: isLive ? RED : 'rgba(93,99,112,.35)', borderRadius: 999, padding: '4px 12px', fontFamily: "'Bebas Neue',sans-serif", fontSize: 'clamp(13px, 1.4vw, 20px)', color: '#fff', letterSpacing: 2 }}>
                   {isLive && <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#fff', animation: 'livePulse 1.2s infinite' }} />}
                   {isLive ? 'LIVE' : 'OFF AIR'}
                 </span>
@@ -4482,7 +4482,7 @@ export default function LiveRoomPage({
                 <button
                   onClick={function() { setShowCellStats(function(v) { return !v; }); }}
                   title={showCellStats ? 'Hide per-cell speaking stats' : 'Show per-cell speaking time'}
-                  style={{ background: showCellStats ? 'rgba(212,133,74,.18)' : CARD, border: '1px solid ' + (showCellStats ? 'rgba(212,133,74,.5)' : BORDER), borderRadius: 6, padding: '4px 7px', fontSize: 9, color: showCellStats ? TEAL : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .3, whiteSpace: 'nowrap', transition: 'all .15s' }}>
+                  style={{ background: showCellStats ? 'rgba(18,137,124,.18)' : CARD, border: '1px solid ' + (showCellStats ? 'rgba(18,137,124,.5)' : BORDER), borderRadius: 6, padding: '4px 7px', fontSize: 9, color: showCellStats ? TEAL : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .3, whiteSpace: 'nowrap', transition: 'all .15s' }}>
                   ⏱ STATS
                 </button>
               )}
@@ -4805,7 +4805,7 @@ export default function LiveRoomPage({
                           <button
                             onClick={function(e) { e.stopPropagation(); if (socket) socket.emit('stage-invite', { roomId: roomId, guestId: gid }); }}
                             title="Invite to stage"
-                            style={{ padding: '4px 8px', background: 'rgba(255,140,0,.18)', border: '1px solid rgba(255,140,0,.4)', borderRadius: 7, color: '#D4854A', cursor: 'pointer', fontSize: 10, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, letterSpacing: .5 }}>
+                            style={{ padding: '4px 8px', background: 'rgba(255,140,0,.18)', border: '1px solid rgba(255,140,0,.4)', borderRadius: 7, color: '#12897C', cursor: 'pointer', fontSize: 10, fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, letterSpacing: .5 }}>
                             + STAGE
                           </button>
                         )}
@@ -4979,7 +4979,7 @@ export default function LiveRoomPage({
                         <div style={{ background: 'rgba(var(--gold-rgb),.92)', borderRadius: 999, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--bg)' }}>📌</div>
                       )}
                       {isSp && (
-                        <div style={{ background: 'rgba(212,133,74,.85)', borderRadius: 999, padding: '1px 5px', display: 'flex', alignItems: 'center' }}>
+                        <div style={{ background: 'rgba(18,137,124,.85)', borderRadius: 999, padding: '1px 5px', display: 'flex', alignItems: 'center' }}>
                           <SpeakBars color='#fff' small />
                         </div>
                       )}
@@ -5460,7 +5460,7 @@ export default function LiveRoomPage({
                         <button
                           onClick={function(e) { e.stopPropagation(); raiseHand(); }}
                           title={handRaised ? 'Lower hand' : 'Ask to speak'}
-                          style={{ background: handRaised ? 'rgba(255,140,0,.2)' : 'rgba(var(--gold-rgb),.08)', border: '1px solid ' + (handRaised ? 'rgba(255,140,0,.55)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 6, padding: '2px 4px', fontSize: 8, cursor: 'pointer', color: handRaised ? '#D4854A' : GOLD, fontFamily: "'DM Mono',monospace", letterSpacing: .3, flexShrink: 0, lineHeight: 1, animation: handRaised ? 'handBadgePulse 1.2s ease-in-out infinite' : 'none' }}>
+                          style={{ background: handRaised ? 'rgba(255,140,0,.2)' : 'rgba(var(--gold-rgb),.08)', border: '1px solid ' + (handRaised ? 'rgba(255,140,0,.55)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 6, padding: '2px 4px', fontSize: 8, cursor: 'pointer', color: handRaised ? '#12897C' : GOLD, fontFamily: "'DM Mono',monospace", letterSpacing: .3, flexShrink: 0, lineHeight: 1, animation: handRaised ? 'handBadgePulse 1.2s ease-in-out infinite' : 'none' }}>
                           {handRaised ? '✋' : '🎙'}
                         </button>
                       )}
@@ -5543,7 +5543,7 @@ export default function LiveRoomPage({
                           {gid === topGifterId && topGiftMax > 0 && <div style={{ background: 'rgba(100,200,120,.9)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center', gap: 2 }}><span style={{ fontSize: 7, lineHeight: 1 }}>🏆</span></div>}
                           {isHand && <div style={{ background: 'rgba(255,140,0,.92)', borderRadius: 999, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#fff', animation: 'handBadgePulse 1.2s ease-in-out infinite' }}>✋{handPos > 0 ? ' #' + handPos : ''}</div>}
                           {isPinned && <div style={{ background: 'rgba(var(--gold-rgb),.92)', borderRadius: 999, padding: '2px 6px', fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--bg)' }}>📌</div>}
-                          {isSp && <div style={{ background: 'rgba(212,133,74,.85)', borderRadius: 999, padding: '1px 5px', display: 'flex', alignItems: 'center' }}><SpeakBars color='#fff' small /></div>}
+                          {isSp && <div style={{ background: 'rgba(18,137,124,.85)', borderRadius: 999, padding: '1px 5px', display: 'flex', alignItems: 'center' }}><SpeakBars color='#fff' small /></div>}
                           {!isOwn && g.producerId && (producerQuality[g.producerId] === 'red' || producerQuality[g.producerId] === 'yellow') && (
                             <div style={{ background: producerQuality[g.producerId] === 'red' ? 'rgba(255,26,60,.88)' : 'rgba(240,165,0,.88)', borderRadius: 999, padding: '2px 5px', display: 'flex', alignItems: 'center', gap: 2 }}>
                               <div style={{ width: 4, height: 4, borderRadius: '50%', background: '#fff', flexShrink: 0 }} />
@@ -5852,7 +5852,7 @@ export default function LiveRoomPage({
         {(role === 'host' || role === 'cohost') && handQueue.length > 0 && (
           <div style={{ margin: '0 14px 10px', background: 'rgba(255,140,0,.06)', border: '1px solid rgba(255,140,0,.28)', borderRadius: 12, padding: '10px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 1.5, color: '#D4854A' }}>✋ STAGE QUEUE</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, letterSpacing: 1.5, color: '#12897C' }}>✋ STAGE QUEUE</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>{handQueue.length} waiting</span>
                 {onStage.length < MAX_STAGE && handQueue.length > 0 && (
@@ -5875,7 +5875,7 @@ export default function LiveRoomPage({
                     if (socket) socket.emit('lower-all-hands', { roomId: roomId });
                   }}
                   title="Lower all raised hands"
-                  style={{ background: 'none', border: '1px solid rgba(255,140,0,.35)', borderRadius: 5, padding: '2px 7px', fontSize: 7, color: '#D4854A', cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .5 }}>
+                  style={{ background: 'none', border: '1px solid rgba(255,140,0,.35)', borderRadius: 5, padding: '2px 7px', fontSize: 7, color: '#12897C', cursor: 'pointer', fontFamily: "'DM Mono',monospace", letterSpacing: .5 }}>
                   CLEAR ALL
                 </button>
               </div>
@@ -5886,8 +5886,8 @@ export default function LiveRoomPage({
               var canInvite = onStage.length < MAX_STAGE;
               return (
                 <div key={gid} data-testid="raised-hand-row" data-compact={isPhone ? '1' : '0'} style={{ display: 'flex', alignItems: 'center', gap: isPhone ? 6 : 8, padding: isPhone ? '3px 0' : '5px 0', borderBottom: idx < handQueue.length - 1 ? '1px solid rgba(255,140,0,.1)' : 'none' }}>
-                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: isPhone ? 9 : 10, color: '#D4854A', minWidth: isPhone ? 14 : 18, textAlign: 'right' }}>{isPhone ? idx + 1 : '#' + (idx + 1)}</span>
-                  <div style={{ width: isPhone ? 22 : 26, height: isPhone ? 22 : 26, borderRadius: '50%', background: 'linear-gradient(135deg,rgba(212,133,74,.3),rgba(var(--bg-rgb),.8))', border: '1px solid rgba(255,140,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <span style={{ fontFamily: "'DM Mono',monospace", fontSize: isPhone ? 9 : 10, color: '#12897C', minWidth: isPhone ? 14 : 18, textAlign: 'right' }}>{isPhone ? idx + 1 : '#' + (idx + 1)}</span>
+                  <div style={{ width: isPhone ? 22 : 26, height: isPhone ? 22 : 26, borderRadius: '50%', background: 'linear-gradient(135deg,rgba(18,137,124,.3),rgba(var(--bg-rgb),.8))', border: '1px solid rgba(255,140,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)' }}>{uname.charAt(0).toUpperCase()}</span>
                   </div>
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: isPhone ? 'row' : 'column', alignItems: isPhone ? 'center' : 'stretch', gap: isPhone ? 6 : 2 }}>
@@ -5927,7 +5927,7 @@ export default function LiveRoomPage({
               style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 16px', borderRadius: 14, cursor: 'pointer', border: 'none', background: handRaised ? 'rgba(255,140,0,.18)' : 'rgba(var(--gold-rgb),.12)', outline: '1.5px solid ' + (handRaised ? 'rgba(255,140,0,.55)' : 'rgba(var(--gold-rgb),.4)'), animation: handRaised ? 'handBadgePulse 1.4s ease-in-out infinite' : 'none' }}>
               <span style={{ fontSize: 20, lineHeight: 1 }}>{handRaised ? '✋' : '🎙'}</span>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
-                <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: handRaised ? '#D4854A' : GOLD, letterSpacing: 1.5, lineHeight: 1 }}>{handRaised ? 'Hand Raised — Waiting for Host' : 'Ask to Speak'}</span>
+                <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: handRaised ? '#12897C' : GOLD, letterSpacing: 1.5, lineHeight: 1 }}>{handRaised ? 'Hand Raised — Waiting for Host' : 'Ask to Speak'}</span>
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, letterSpacing: .5 }}>{handRaised ? 'tap to lower' : 'Request mic access from the host'}</span>
               </div>
             </button>
@@ -5948,7 +5948,7 @@ export default function LiveRoomPage({
                   </span>
                 )}
                 {handQueue.length > 0 && (
-                  <span style={{ background: 'rgba(255,140,0,.18)', border: '1px solid rgba(255,140,0,.4)', borderRadius: 999, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#D4854A', animation: 'handBadgePulse 1.2s ease-in-out infinite' }}>
+                  <span style={{ background: 'rgba(255,140,0,.18)', border: '1px solid rgba(255,140,0,.4)', borderRadius: 999, padding: '1px 7px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#12897C', animation: 'handBadgePulse 1.2s ease-in-out infinite' }}>
                     ✋ {handQueue.length} in queue
                   </span>
                 )}
@@ -5961,7 +5961,7 @@ export default function LiveRoomPage({
                       if (addToast) addToast('Stage invite sent to all (' + audienceList.length + ')', 'success');
                     }}
                     title="Invite everyone in the audience to stage"
-                    style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, background: 'rgba(212,133,74,.12)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 5, padding: '3px 8px', cursor: 'pointer', letterSpacing: .5, flexShrink: 0 }}>
+                    style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: TEAL, background: 'rgba(18,137,124,.12)', border: '1px solid rgba(18,137,124,.35)', borderRadius: 5, padding: '3px 8px', cursor: 'pointer', letterSpacing: .5, flexShrink: 0 }}>
                     + INVITE ALL
                   </button>
                 )}
@@ -7265,7 +7265,7 @@ export default function LiveRoomPage({
         if (!myPos) return null;
         return (
           <div style={{ position: 'absolute', bottom: 62, left: '50%', transform: 'translateX(-50%)', zIndex: 41, pointerEvents: 'none' }}>
-            <div style={{ background: 'rgba(var(--bg-rgb),.9)', border: '1px solid rgba(255,140,0,.5)', borderRadius: 999, padding: '4px 14px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#D4854A', whiteSpace: 'nowrap', animation: 'handBadgePulse 1.2s ease-in-out infinite' }}>
+            <div style={{ background: 'rgba(var(--bg-rgb),.9)', border: '1px solid rgba(255,140,0,.5)', borderRadius: 999, padding: '4px 14px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: '#12897C', whiteSpace: 'nowrap', animation: 'handBadgePulse 1.2s ease-in-out infinite' }}>
               ✋ You are #{myPos} in queue
             </div>
           </div>
@@ -7898,8 +7898,8 @@ export default function LiveRoomPage({
               socket.emit('vs-vote', { roomId: roomId, side: 'A' });
               setVsVoted('A');
             }} style={{
-              flex: 1, background: vsVoted === 'A' ? 'rgba(212,133,74,.22)' : 'rgba(212,133,74,.07)',
-              border: '1.5px solid ' + (vsVoted === 'A' ? 'var(--gold)' : 'rgba(212,133,74,.28)'),
+              flex: 1, background: vsVoted === 'A' ? 'rgba(18,137,124,.22)' : 'rgba(18,137,124,.07)',
+              border: '1.5px solid ' + (vsVoted === 'A' ? 'var(--gold)' : 'rgba(18,137,124,.28)'),
               borderRadius: 10, padding: '8px 6px',
               cursor: (vsPoll.active && !vsVoted) ? 'pointer' : 'default',
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, transition: 'background .2s, border-color .2s',
@@ -8066,7 +8066,7 @@ export default function LiveRoomPage({
                 <input value={vsDraft.sideA}
                   onChange={function(e) { var v = e.target.value; setVsDraft(function(d) { return { sideA: v, sideB: d.sideB, duration: d.duration }; }); }}
                   placeholder="Side A (e.g. Player 1)"
-                  style={{ flex: 1, background: 'rgba(212,133,74,.08)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 8, padding: '8px 10px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none' }} />
+                  style={{ flex: 1, background: 'rgba(18,137,124,.08)', border: '1px solid rgba(18,137,124,.35)', borderRadius: 8, padding: '8px 10px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 13, outline: 'none' }} />
                 <div style={{ display: 'flex', alignItems: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: 'var(--gold-ink)', padding: '0 2px' }}>VS</div>
                 <input value={vsDraft.sideB}
                   onChange={function(e) { var v = e.target.value; setVsDraft(function(d) { return { sideA: d.sideA, sideB: v, duration: d.duration }; }); }}
@@ -8080,7 +8080,7 @@ export default function LiveRoomPage({
                   style={{ width: 70, background: CARD2, border: '1px solid ' + DIM, borderRadius: 6, padding: '6px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 12, outline: 'none', textAlign: 'center' }} />
                 <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED }}>10–300s</span>
               </div>
-              <button onClick={startVs} style={{ width: '100%', background: 'linear-gradient(90deg,rgba(212,133,74,.8),rgba(255,26,60,.8))', border: 'none', borderRadius: 8, padding: '9px', color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>LAUNCH VS POLL</button>
+              <button onClick={startVs} style={{ width: '100%', background: 'linear-gradient(90deg,rgba(18,137,124,.8),rgba(255,26,60,.8))', border: 'none', borderRadius: 8, padding: '9px', color: '#fff', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, cursor: 'pointer', letterSpacing: 2 }}>LAUNCH VS POLL</button>
             </div>
           )}
 

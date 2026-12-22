@@ -17,7 +17,7 @@ var listeners = new Set();
 // The readiness light for platform badges (docs/DESIGN_SPEC_LIVE.md).
 export var RELAY_LIGHT = {
   ok: { color: '#6DBF7E', label: 'sending' },
-  recovering: { color: '#D4854A', label: 'reconnecting' },
+  recovering: { color: '#D97706', label: 'reconnecting' },
   stopped: { color: 'rgba(128,128,128,0.7)', label: 'stopped' },
 };
 

@@ -81,7 +81,7 @@ var Leaderboard = function (props) {
   };
 
   var titleStyle = {
-    color: '#F5F5DC',
+    color: '#EEF0F3',
     fontFamily: '"Bebas Neue", sans-serif',
     fontSize: '28px',
     letterSpacing: '1px',
@@ -99,7 +99,7 @@ var Leaderboard = function (props) {
       borderRadius: '20px',
       border: '2px solid #800020',
       backgroundColor: activeTab === tabName ? '#800020' : 'transparent',
-      color: '#F5F5DC',
+      color: '#EEF0F3',
       fontFamily: '"Barlow Condensed", sans-serif',
       fontWeight: 'bold',
     };
@@ -128,7 +128,7 @@ var Leaderboard = function (props) {
       </div>
 
       {myStanding ? (
-        <div style={{ color: '#CC7755', fontFamily: '"DM Mono", monospace', fontSize: '13px' }}>
+        <div style={{ color: '#12897C', fontFamily: '"DM Mono", monospace', fontSize: '13px' }}>
           {'Your rank: #' + (myStanding.rank || '-') + '  \u00B7  ' + (myStanding.total_points || 0) + ' pts'}
         </div>
       ) : null}

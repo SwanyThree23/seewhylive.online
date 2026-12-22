@@ -8,7 +8,7 @@ var CARD   = 'var(--card)';
 var CARD2  = 'var(--card2)';
 var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
-var AMBER  = '#D4854A';
+var AMBER  = '#D97706';
 var RED    = '#FF1A3C';
 var TEXT   = 'var(--text)';
 var MUTED  = 'var(--muted)';
@@ -929,11 +929,11 @@ export default function AudioStageTab(props) {
             disabled={stageLocked}
             style={{
               flex: 1,
-              background: stageLocked ? 'rgba(var(--ink-rgb),.03)' : myHandRaised ? 'rgba(212,133,74,.2)' : 'rgba(var(--ink-rgb),.05)',
-              border: '1px solid ' + (stageLocked ? 'rgba(138,122,98,.25)' : myHandRaised ? AMBER : MUTED),
+              background: stageLocked ? 'rgba(var(--ink-rgb),.03)' : myHandRaised ? 'rgba(217,119,6,.2)' : 'rgba(var(--ink-rgb),.05)',
+              border: '1px solid ' + (stageLocked ? 'rgba(93,99,112,.25)' : myHandRaised ? AMBER : MUTED),
               borderRadius: 8,
               padding: '9px 0',
-              color: stageLocked ? 'rgba(138,122,98,.4)' : myHandRaised ? AMBER : MUTED,
+              color: stageLocked ? 'rgba(93,99,112,.4)' : myHandRaised ? AMBER : MUTED,
               fontFamily: "'Barlow Condensed',sans-serif",
               fontWeight: 700,
               fontSize: 13,

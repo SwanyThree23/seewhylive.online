@@ -9,7 +9,7 @@ var CARD  = 'var(--card)';
 var CARD2 = 'var(--card2)';
 var GOLD  = 'var(--gold)';
 var BURG  = '#800020';
-var AMBER = '#D4854A';
+var AMBER = '#D97706';
 var RED   = '#FF1A3C';
 var TEXT  = 'var(--text)';
 var MUTED = 'var(--muted)';
@@ -339,7 +339,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
                   var active = tipAmt === amt;
                   return (
                     <button key={amt} onClick={function() { setTipAmt(active ? null : amt); }}
-                      style={{ background: active ? 'rgba(212,133,74,.2)' : CARD, border: '1px solid ' + (active ? AMBER : BORDER), borderRadius: 8, padding: '7px 14px', color: active ? AMBER : TEXT, fontFamily: fD, fontSize: 16, cursor: 'pointer' }}>
+                      style={{ background: active ? 'rgba(217,119,6,.2)' : CARD, border: '1px solid ' + (active ? AMBER : BORDER), borderRadius: 8, padding: '7px 14px', color: active ? AMBER : TEXT, fontFamily: fD, fontSize: 16, cursor: 'pointer' }}>
                       ${amt}
                     </button>
                   );

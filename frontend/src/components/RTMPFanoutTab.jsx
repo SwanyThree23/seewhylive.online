@@ -308,7 +308,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
           {pingingServer ? '⟳ PINGING...' : '📡 PING SERVER'}
         </button>
         {pingMs !== null && (
-          <div style={{ background: pingMs < 150 ? 'rgba(var(--gold-rgb),.12)' : 'rgba(255,107,0,.12)', border: '1px solid ' + (pingMs < 150 ? 'rgba(var(--gold-rgb),.4)' : 'rgba(255,107,0,.4)'), borderRadius: 6, padding: '4px 10px', fontFamily: "'DM Mono',monospace", fontSize: 10, color: pingMs < 150 ? 'var(--gold)' : '#D4854A', flexShrink: 0 }}>
+          <div style={{ background: pingMs < 150 ? 'rgba(var(--gold-rgb),.12)' : 'rgba(255,107,0,.12)', border: '1px solid ' + (pingMs < 150 ? 'rgba(var(--gold-rgb),.4)' : 'rgba(255,107,0,.4)'), borderRadius: 6, padding: '4px 10px', fontFamily: "'DM Mono',monospace", fontSize: 10, color: pingMs < 150 ? 'var(--gold)' : '#12897C', flexShrink: 0 }}>
             {'● ' + pingMs + 'ms'}
           </div>
         )}
@@ -468,9 +468,9 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
         var isOn    = Boolean(customEnabled[cid]);
         var stableKey = dest.id || cid;
         return (
-          <div key={stableKey} style={{ background: isOn ? 'rgba(212,133,74,.06)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (isOn ? 'rgba(212,133,74,.4)' : 'rgba(var(--surf-rgb),1)'), borderRadius: 10, padding: '10px 12px' }}>
+          <div key={stableKey} style={{ background: isOn ? 'rgba(18,137,124,.06)' : 'rgba(var(--surf-rgb),.5)', border: '1px solid ' + (isOn ? 'rgba(18,137,124,.4)' : 'rgba(var(--surf-rgb),1)'), borderRadius: 10, padding: '10px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <div style={{ width: 28, height: 28, borderRadius: 6, background: 'rgba(212,133,74,.15)', border: '1px solid rgba(212,133,74,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, flexShrink: 0, color: 'var(--gold)' }}>
+              <div style={{ width: 28, height: 28, borderRadius: 6, background: 'rgba(18,137,124,.15)', border: '1px solid rgba(18,137,124,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, flexShrink: 0, color: 'var(--gold)' }}>
                 📡
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -535,12 +535,12 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
       <div>
         <button
           onClick={function() { setShowAddCustom(function(v) { return !v; }); }}
-          style={{ width: '100%', padding: '9px', background: showAddCustom ? 'rgba(212,133,74,.12)' : 'rgba(var(--surf-rgb),.7)', border: '1px dashed ' + (showAddCustom ? 'rgba(212,133,74,.5)' : 'rgba(212,133,74,.25)'), borderRadius: 8, color: showAddCustom ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
+          style={{ width: '100%', padding: '9px', background: showAddCustom ? 'rgba(18,137,124,.12)' : 'rgba(var(--surf-rgb),.7)', border: '1px dashed ' + (showAddCustom ? 'rgba(18,137,124,.5)' : 'rgba(18,137,124,.25)'), borderRadius: 8, color: showAddCustom ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
           {showAddCustom ? '✕ CANCEL' : '+ ADD CUSTOM RTMP'}
         </button>
 
         {showAddCustom && (
-          <div style={{ marginTop: 8, background: 'rgba(212,133,74,.05)', border: '1px solid rgba(212,133,74,.2)', borderRadius: 10, padding: '12px' }}>
+          <div style={{ marginTop: 8, background: 'rgba(18,137,124,.05)', border: '1px solid rgba(18,137,124,.2)', borderRadius: 10, padding: '12px' }}>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 10 }}>CUSTOM RTMP DESTINATION</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div>
@@ -583,7 +583,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
                     setShowAddCustom(false);
                     addToast('Custom RTMP destination added', 'success');
                   }}
-                  style={{ flex: 2, padding: '8px', background: 'rgba(212,133,74,.15)', border: '1px solid rgba(212,133,74,.4)', borderRadius: 7, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                  style={{ flex: 2, padding: '8px', background: 'rgba(18,137,124,.15)', border: '1px solid rgba(18,137,124,.4)', borderRadius: 7, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                   ✓ ADD DESTINATION
                 </button>
                 <button

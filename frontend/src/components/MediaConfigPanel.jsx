@@ -174,7 +174,7 @@ export default function MediaConfigPanel({ onClose, onApply, addToast }) {
     if (onClose) onClose();
   }
 
-  var levelColor = micLevel > 70 ? '#FF1A3C' : micLevel > 40 ? '#D4854A' : 'var(--gold)';
+  var levelColor = micLevel > 70 ? '#FF1A3C' : micLevel > 40 ? '#12897C' : 'var(--gold)';
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(var(--bg-rgb),.92)', zIndex: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>

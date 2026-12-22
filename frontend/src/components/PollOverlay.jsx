@@ -334,7 +334,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
                         top: 0,
                         bottom: 0,
                         width: pct + '%',
-                        background: isWin ? 'rgba(var(--gold-rgb),.2)' : 'rgba(138,122,98,.12)',
+                        background: isWin ? 'rgba(var(--gold-rgb),.2)' : 'rgba(93,99,112,.12)',
                         transition: 'width .5s ease',
                         borderRadius: 8,
                       }} />

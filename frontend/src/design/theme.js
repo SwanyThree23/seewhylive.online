@@ -18,7 +18,7 @@ export var T = {
 
   red:     '#FF1A3C',
   burg:    '#800020',
-  teal:    '#D4854A',
+  teal:    '#12897C',
   green:   '#00C264',
   cyan:    '#00C2D4',
 

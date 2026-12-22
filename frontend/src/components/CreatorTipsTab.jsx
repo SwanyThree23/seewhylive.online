@@ -25,7 +25,7 @@ var CAT_COLORS = {
   'COMMUNITY': '#4DA6FF',
   'ANALYTICS': '#E8FF47',
   'AI':        'var(--gold)',
-  'TECH':      '#D4854A',
+  'TECH':      '#12897C',
 };
 
 var TIPS = [

@@ -264,7 +264,7 @@ export default function OverlayTab({ overlayConfig, setOverlayConfig, socket, ro
                   return (
                     <button key={pos}
                       onClick={function() { setDraftBanner(function(d) { return Object.assign({}, d, { position: pos }); }); }}
-                      style={{ flex: 1, padding: '6px', background: active ? 'rgba(212,133,74,.2)' : 'rgba(var(--surf-rgb),.4)', border: '1px solid ' + (active ? 'rgba(212,133,74,.5)' : 'var(--dim)'), borderRadius: 5, color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
+                      style={{ flex: 1, padding: '6px', background: active ? 'rgba(18,137,124,.2)' : 'rgba(var(--surf-rgb),.4)', border: '1px solid ' + (active ? 'rgba(18,137,124,.5)' : 'var(--dim)'), borderRadius: 5, color: active ? 'var(--gold)' : 'var(--muted)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer' }}>
                       {pos.toUpperCase()}
                     </button>
                   );

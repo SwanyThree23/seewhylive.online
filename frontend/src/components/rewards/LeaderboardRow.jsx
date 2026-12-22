@@ -25,7 +25,7 @@ var LeaderboardRow = function (props) {
     textAlign: 'center',
     fontFamily: '"Bebas Neue", sans-serif',
     fontSize: '20px',
-    color: isTopThree ? 'var(--gold)' : '#CC7755',
+    color: isTopThree ? 'var(--gold)' : '#12897C',
   };
 
   var nameStyle = {

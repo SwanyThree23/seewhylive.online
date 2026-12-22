@@ -7,7 +7,7 @@ var PLATFORM = 0.10;
 
 function fmtC(c) { return '$' + (Math.floor(c || 0) / 100).toFixed(2); }
 
-var TYPE_COLORS = { tip: 'var(--gold)', subscription: '#C0C0C0', fades_boost: '#FF1A3C', direct_pay: '#800020', gift: '#D4854A', paywall: '#800020' };
+var TYPE_COLORS = { tip: 'var(--gold)', subscription: '#C0C0C0', fades_boost: '#FF1A3C', direct_pay: '#800020', gift: '#12897C', paywall: '#800020' };
 
 var VALID_PERIODS = ['today', 'week', 'month'];
 

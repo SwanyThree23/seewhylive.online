@@ -12,13 +12,13 @@ var ROLE_COLORS = {
   cohost:  'var(--gold)',
   'co-host': 'var(--gold)',
   guest:   'var(--gold)',
-  viewer:  'rgba(138,122,98,.5)'
+  viewer:  'rgba(93,99,112,.5)'
 };
 var ROLE_BG = {
   host:    'rgba(var(--gold-rgb),.18)',
   cohost:  'rgba(var(--gold-rgb),.15)',
   'co-host': 'rgba(var(--gold-rgb),.15)',
-  guest:   'rgba(212,133,74,.15)',
+  guest:   'rgba(18,137,124,.15)',
   viewer:  'rgba(var(--surf-rgb),.6)'
 };
 
@@ -346,7 +346,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
       {(audioOnly || privateRoom || paywallOn) && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {audioOnly && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(212,133,74,.12)', border: '1px solid rgba(212,133,74,.3)', borderRadius: 999, padding: '3px 10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(18,137,124,.12)', border: '1px solid rgba(18,137,124,.3)', borderRadius: 999, padding: '3px 10px' }}>
               <span style={{ fontSize: 10 }}>🎙️</span>
               <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>AUDIO ONLY</span>
             </div>
@@ -479,7 +479,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                       <button
                         onClick={function() { isOnStage ? removeFromStage(id) : inviteToStage(id); }}
                         title={isOnStage ? 'Remove from stage' : 'Add to stage'}
-                        style={{ width: 44, height: 44, borderRadius: 8, background: isOnStage ? 'rgba(255,107,53,.15)' : 'rgba(212,133,74,.15)', border: '1px solid ' + (isOnStage ? 'rgba(255,107,53,.4)' : 'rgba(212,133,74,.4)'), color: isOnStage ? '#D4854A' : 'var(--gold)', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'monospace' }}>
+                        style={{ width: 44, height: 44, borderRadius: 8, background: isOnStage ? 'rgba(255,107,53,.15)' : 'rgba(18,137,124,.15)', border: '1px solid ' + (isOnStage ? 'rgba(255,107,53,.4)' : 'rgba(18,137,124,.4)'), color: isOnStage ? '#12897C' : 'var(--gold)', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'monospace' }}>
                         {isOnStage ? '↓' : '↑'}
                       </button>
                       <button
@@ -629,7 +629,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
                       <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)', flex: 1 }}>{g.username || id}</span>
                       <button
                         onClick={function() { inviteToStage(id); }}
-                        style={{ background: 'rgba(212,133,74,.15)', border: '1px solid rgba(212,133,74,.4)', borderRadius: 5, padding: '3px 10px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
+                        style={{ background: 'rgba(18,137,124,.15)', border: '1px solid rgba(18,137,124,.4)', borderRadius: 5, padding: '3px 10px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>
                         + STAGE
                       </button>
                     </div>
@@ -654,7 +654,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: 2, marginBottom: 12 }}>GUARDIAN AI THRESHOLDS</div>
             {[
               ['FLAG (review)',  50, 'var(--gold)'],
-              ['MUTE (enforce)', 75, '#D4854A'],
+              ['MUTE (enforce)', 75, '#12897C'],
               ['BAN (enforce)',  95, '#FF1A3C'],
             ].map(function(row) {
               return (
@@ -970,7 +970,7 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)', letterSpacing: 2, marginBottom: -4 }}>ROOM MODE CONTROLS</div>
 
           {/* Audio-Only Toggle */}
-          <div style={{ background: audioOnly ? 'rgba(212,133,74,.08)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (audioOnly ? 'rgba(212,133,74,.4)' : 'var(--dim)'), borderRadius: 12, padding: '14px 16px', transition: 'border-color .2s' }}>
+          <div style={{ background: audioOnly ? 'rgba(18,137,124,.08)' : 'rgba(var(--surf-rgb),.8)', border: '1px solid ' + (audioOnly ? 'rgba(18,137,124,.4)' : 'var(--dim)'), borderRadius: 12, padding: '14px 16px', transition: 'border-color .2s' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
@@ -990,10 +990,10 @@ export default function GreenRoomTab({ guests, addToast, socket, roomId, userId,
               </button>
             </div>
             {audioOnly && (
-              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(212,133,74,.2)', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(18,137,124,.2)', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {['🎵 Chill stream', '🎙️ Talk show', '📻 Radio vibe', '🎧 DJ session'].map(function(tag) {
                   return (
-                    <span key={tag} style={{ background: 'rgba(212,133,74,.12)', border: '1px solid rgba(212,133,74,.25)', borderRadius: 999, padding: '2px 8px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold)' }}>
+                    <span key={tag} style={{ background: 'rgba(18,137,124,.12)', border: '1px solid rgba(18,137,124,.25)', borderRadius: 999, padding: '2px 8px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold)' }}>
                       {tag}
                     </span>
                   );

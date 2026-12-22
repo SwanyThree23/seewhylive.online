@@ -31,7 +31,7 @@ var LEADERBOARD = [];
 
 var PLAYER_STATS = [];
 
-var STATUS_COLORS = { LIVE: '#FF1A3C', NEXT: '#D4854A', DONE: 'var(--muted)' };
+var STATUS_COLORS = { LIVE: '#FF1A3C', NEXT: '#12897C', DONE: 'var(--muted)' };
 
 var PRIZE_POOL = [
   { place: 1,    label: '1ST',         prize: 50000, color: 'var(--gold-ink)', icon: '&#x1F947;' },
@@ -256,11 +256,11 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
           <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
             {isHost && (
               <button onClick={function() { setEditMode(function(v) { return !v; }); }}
-                style={{ background: editMode ? 'rgba(212,133,74,.2)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (editMode ? 'rgba(212,133,74,.5)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 6, padding: '5px 10px', color: editMode ? '#D4854A' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
+                style={{ background: editMode ? 'rgba(18,137,124,.2)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (editMode ? 'rgba(18,137,124,.5)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 6, padding: '5px 10px', color: editMode ? '#12897C' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
                 {editMode ? '✓ DONE' : '📝 EDIT'}
               </button>
             )}
-            <button onClick={shareBracket} style={{ background: bracketCopied ? 'rgba(212,133,74,.15)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (bracketCopied ? 'rgba(212,133,74,.4)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 6, padding: '5px 10px', color: bracketCopied ? '#D4854A' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
+            <button onClick={shareBracket} style={{ background: bracketCopied ? 'rgba(18,137,124,.15)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (bracketCopied ? 'rgba(18,137,124,.4)' : 'rgba(var(--gold-rgb),.3)'), borderRadius: 6, padding: '5px 10px', color: bracketCopied ? '#12897C' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
               {bracketCopied ? '✓ COPIED' : '📤 SHARE'}
             </button>
           </div>
@@ -288,7 +288,7 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
               <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)' }}>{liveMatchForOverlay.p1}</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: 'var(--gold-ink)', lineHeight: 1 }}>{liveScores.p1score}</div>
               {possession === 0 && (
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#D4854A' }}>&#x25B6; POSSESSION</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#12897C' }}>&#x25B6; POSSESSION</div>
               )}
             </div>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, color: 'var(--muted)', padding: '0 10px' }}>VS</div>
@@ -297,7 +297,7 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
               <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--text)' }}>{liveMatchForOverlay.p2}</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 36, color: 'var(--gold-ink)', lineHeight: 1 }}>{liveScores.p2score}</div>
               {possession === 1 && (
-                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#D4854A' }}>&#x25B6; POSSESSION</div>
+                <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#12897C' }}>&#x25B6; POSSESSION</div>
               )}
             </div>
           </div>
@@ -485,29 +485,29 @@ export default function WashingtonClassicTab({ addToast, isLive, socket, roomId,
                     </div>
                   )}
                   {editMode && isHost && (
-                    <div style={{ marginTop: 8, padding: '8px', background: 'rgba(212,133,74,.06)', border: '1px solid rgba(212,133,74,.2)', borderRadius: 7, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#D4854A', letterSpacing: 1 }}>📝 EDIT SCORE</div>
+                    <div style={{ marginTop: 8, padding: '8px', background: 'rgba(18,137,124,.06)', border: '1px solid rgba(18,137,124,.2)', borderRadius: 7, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6.5, color: '#12897C', letterSpacing: 1 }}>📝 EDIT SCORE</div>
                       <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                         <input
                           value={getEditVal(b.id, 'score', b.score)}
                           onChange={function(e) { setEditVal(b.id, 'score', e.target.value); }}
                           placeholder="e.g. 3-2"
-                          style={{ background: 'var(--card)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 5, padding: '4px 7px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, width: 60, outline: 'none' }}
+                          style={{ background: 'var(--card)', border: '1px solid rgba(18,137,124,.35)', borderRadius: 5, padding: '4px 7px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, width: 60, outline: 'none' }}
                         />
                         <SelectSheet
                     value={getEditVal(b.id, 'status', b.status)}
                     options={[{ value: 'NEXT', label: 'NEXT' }, { value: 'LIVE', label: 'LIVE' }, { value: 'DONE', label: 'DONE' }]}
                     onChange={function(v) { setEditVal(b.id, 'status', v); }}
-                    style={{ background: 'var(--card)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 5, minHeight: 32 }}
+                    style={{ background: 'var(--card)', border: '1px solid rgba(18,137,124,.35)', borderRadius: 5, minHeight: 32 }}
                   />
                         <input
                           value={getEditVal(b.id, 'winner', b.winner || '')}
                           onChange={function(e) { setEditVal(b.id, 'winner', e.target.value); }}
                           placeholder="Winner name"
-                          style={{ background: 'var(--card)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 5, padding: '4px 7px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, width: 90, outline: 'none' }}
+                          style={{ background: 'var(--card)', border: '1px solid rgba(18,137,124,.35)', borderRadius: 5, padding: '4px 7px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 9, width: 90, outline: 'none' }}
                         />
                         <button onClick={function() { saveEditedMatch(round, b); }}
-                          style={{ background: 'rgba(212,133,74,.2)', border: '1px solid rgba(212,133,74,.4)', borderRadius: 5, padding: '4px 10px', color: '#D4854A', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
+                          style={{ background: 'rgba(18,137,124,.2)', border: '1px solid rgba(18,137,124,.4)', borderRadius: 5, padding: '4px 10px', color: '#12897C', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 9, cursor: 'pointer', letterSpacing: 1 }}>
                           SAVE
                         </button>
                       </div>
