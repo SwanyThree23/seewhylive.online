@@ -61,8 +61,8 @@ var cardStyle = {
 function AppearancePanel() {
   var pair = useTheme(), theme = pair[0], setTheme = pair[1];
   var opts = [
-    { id: 'light', label: 'Light', desc: 'Bright and airy. The default.', bg: '#FBF7F0', card: '#FFFFFF', ink: '#2A2118', gold: '#B8902F' },
-    { id: 'dark',  label: 'Dark',  desc: 'Warm cocoa, easy on the eyes at night.', bg: '#2B241C', card: '#3A3026', ink: '#F7F0E1', gold: '#D9B45A' },
+    { id: 'light', label: 'Light', desc: 'Clean and bright. The default.', bg: '#F4F5F7', card: '#FFFFFF', ink: '#121318', gold: '#A97A10' },
+    { id: 'dark',  label: 'Dark',  desc: 'Charcoal, easy on the eyes at night.', bg: '#121317', card: '#1F2128', ink: '#F2F3F5', gold: '#E3B341' },
   ];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

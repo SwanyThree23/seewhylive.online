@@ -1,53 +1,56 @@
-/* SeeWhy LIVE colour themes.
-   Light is the default. "dark" is a warm cocoa dark, lighter than the old near-black.
+/* SeeWhy LIVE colour themes (design refresh, step 1).
+   Light is the default: cool, clean neutrals with near-black ink. "dark" is a
+   neutral charcoal. Gold stays the brand accent; --gold-ink is the darker
+   gold for text. Every text pair here meets WCAG AA (4.5:1) on bg, surf,
+   card and card2; gold as a fill meets 3:1 against the page.
    .sw-stage (and data-theme="stage") keep video surfaces and broadcast output dark
    whatever the viewer picked, so the picture always sits on black. */
 :root {
   color-scheme: light;
-  --bg: #FBF7F0;  --bg-rgb: 251,247,240;
-  --surf: #F4EEE3; --surf-rgb: 244,238,227;
+  --bg: #F4F5F7;  --bg-rgb: 244,245,247;
+  --surf: #ECEEF2; --surf-rgb: 236,238,242;
   --card: #FFFFFF;
-  --card2: #F3ECDF;
-  --dim: #DDD1BC;
-  --text: #2A2118;
-  --muted: #7A6A55;
-  --ink-rgb: 42,33,24;
-  --gold: #B8902F; --gold-rgb: 184,144,47;
-  --gold-hi: #CFA640;
-  --gold-ink: #8A6A1C;
-  --on-gold: #1A140C;
-  --shadow: 0 1px 2px rgba(42,33,24,.06), 0 4px 16px rgba(42,33,24,.06);
+  --card2: #E8EBF0;
+  --dim: #CDD2DA;
+  --text: #121318;
+  --muted: #5A6070;
+  --ink-rgb: 18,19,24;
+  --gold: #A97A10; --gold-rgb: 169,122,16;
+  --gold-hi: #C2901C;
+  --gold-ink: #7E5C0A;
+  --on-gold: #121318;
+  --shadow: 0 1px 2px rgba(18,19,24,.06), 0 4px 16px rgba(18,19,24,.07);
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #2B241C;  --bg-rgb: 43,36,28;
-  --surf: #332B22; --surf-rgb: 51,43,34;
-  --card: #3A3026;
-  --card2: #45392C;
-  --dim: #5C4C3A;
-  --text: #F7F0E1;
-  --muted: #B7A688;
+  --bg: #121317;  --bg-rgb: 18,19,23;
+  --surf: #181A1F; --surf-rgb: 24,26,31;
+  --card: #1F2128;
+  --card2: #282B33;
+  --dim: #3A3E48;
+  --text: #F2F3F5;
+  --muted: #9CA2AE;
   --ink-rgb: 255,255,255;
-  --gold: #D9B45A; --gold-rgb: 217,180,90;
-  --gold-hi: #E8C46A;
-  --gold-ink: #E2BF66;
-  --on-gold: #1A140C;
+  --gold: #E3B341; --gold-rgb: 227,179,65;
+  --gold-hi: #EEC35A;
+  --gold-ink: #E8BE55;
+  --on-gold: #121318;
   --shadow: 0 1px 2px rgba(0,0,0,.25), 0 6px 20px rgba(0,0,0,.25);
 }
 [data-theme="stage"], .sw-stage {
   color-scheme: dark;
-  --bg: #0E0C09;  --bg-rgb: 14,12,9;
-  --surf: #1A1510; --surf-rgb: 26,21,16;
-  --card: #241C12;
-  --card2: #2E2318;
-  --dim: #3D3020;
-  --text: #F0E8D4;
-  --muted: #A8977C;
+  --bg: #0B0C0F;  --bg-rgb: 11,12,15;
+  --surf: #15171C; --surf-rgb: 21,23,28;
+  --card: #1C1F25;
+  --card2: #252830;
+  --dim: #343844;
+  --text: #EEF0F3;
+  --muted: #9CA2AE;
   --ink-rgb: 255,255,255;
-  --gold: #C9A84C; --gold-rgb: 201,168,76;
-  --gold-hi: #E8C46A;
-  --gold-ink: #D9B45A;
-  --on-gold: #0E0C09;
+  --gold: #E3B341; --gold-rgb: 227,179,65;
+  --gold-hi: #EEC35A;
+  --gold-ink: #E8BE55;
+  --on-gold: #0B0C0F;
 }
 html, body { background: var(--bg); color: var(--text); }
 body { margin: 0; -webkit-font-smoothing: antialiased; }

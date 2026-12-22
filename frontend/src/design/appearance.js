@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 var KEY = 'sw_theme';
-var META = { light: '#FBF7F0', dark: '#2B241C' };
+var META = { light: '#F4F5F7', dark: '#121317' };
 
 export function getTheme() {
   try {
