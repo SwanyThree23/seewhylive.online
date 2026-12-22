@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import ReplayPlayer from './ReplayPlayer.jsx';
 import ClipFeed from './ClipFeed.jsx';
 import { listClips, loadClip, deleteClip } from '../clipStore.js';
+
+// Loaded only when opened: the reel editor and its renderer.
+var ReelMaker = React.lazy(function() { return import('./ReelMaker.jsx'); });
 
 var BG    = 'var(--bg)';
 var SURF  = 'var(--surf)';
@@ -65,6 +68,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
   var [shareClip,     setShareClip]     = useState(null);  // clip meta for branded share modal
   var [confirmDelete, setConfirmDelete] = useState(null);  // clip id
   var [shareCopied,   setShareCopied]   = useState(false);
+  var [reelOpen,      setReelOpen]      = useState(false);
   var [channels,    setChannels]    = useState(CHANNELS);
   var [publicVods,  setPublicVods]  = useState([]);
   var [playingVod,  setPlayingVod]  = useState(null);
@@ -236,6 +240,15 @@ export default function VODLibraryTab({ addToast, isLive }) {
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <button type="button" data-testid="open-reel-maker" onClick={function() { setReelOpen(true); }}
+                style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', background: 'linear-gradient(135deg,rgba(var(--gold-rgb),.16),rgba(var(--gold-rgb),.04))', border: '1px solid rgba(var(--gold-rgb),.35)', borderRadius: 14, padding: '14px 16px', cursor: 'pointer', color: TEXT }}>
+                <span aria-hidden="true" style={{ fontSize: 26 }}>🎞</span>
+                <span style={{ flex: 1 }}>
+                  <span style={{ display: 'block', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 17 }}>Make a reel</span>
+                  <span style={{ display: 'block', fontFamily: "'DM Mono',monospace", fontSize: 11, color: MUTED, marginTop: 2 }}>Turn your clips into one short video: cuts on the beat, your colours, title and end card.</span>
+                </span>
+                <span aria-hidden="true" style={{ color: GOLD, fontSize: 18 }}>›</span>
+              </button>
               {clips.map(function(meta) {
                 var isLoading = loadingId === meta.id;
                 return (
@@ -514,6 +527,12 @@ export default function VODLibraryTab({ addToast, isLive }) {
             </div>
           </div>
         </div>
+      )}
+
+      {reelOpen && (
+        <Suspense fallback={null}>
+          <ReelMaker clips={clips} addToast={addToast} onClose={function() { setReelOpen(false); }} onSaved={function() { setClips(listClips()); }} />
+        </Suspense>
       )}
     </div>
   );
