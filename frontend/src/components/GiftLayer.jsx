@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 
 var GOLD = 'var(--gold)';
-var TEAL = '#D4854A';
+var TEAL = '#12897C';
 
 var ANIM =
   '@keyframes giftRise{0%{transform:translateY(0);opacity:1}85%{opacity:1}100%{transform:translateY(-200px);opacity:0}}' +

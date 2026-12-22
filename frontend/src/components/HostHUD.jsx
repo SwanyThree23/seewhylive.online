@@ -6,7 +6,7 @@ var CREATOR_SPLIT = 0.90;
 
 var CARD   = 'var(--card)';
 var GOLD   = 'var(--gold)';
-var AMBER  = '#D4854A';
+var AMBER  = '#12897C';
 var RED    = '#FF1A3C';
 var MUTED  = 'var(--muted)';
 var BORDER = 'rgba(var(--gold-rgb),.12)';
@@ -262,7 +262,7 @@ export default function HostHUD(props) {
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>YOU (90%)</div>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: 'var(--gold-ink)' }}>${(creatorCents / 100).toFixed(2)}</div>
               </div>
-              <div style={{ flex: 1, background: 'rgba(138,122,98,.06)', borderRadius: 5, padding: '4px 6px' }}>
+              <div style={{ flex: 1, background: 'rgba(93,99,112,.06)', borderRadius: 5, padding: '4px 6px' }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>PLATFORM (10%)</div>
                 <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, color: MUTED }}>${(platformCents / 100).toFixed(2)}</div>
               </div>
@@ -283,7 +283,7 @@ export default function HostHUD(props) {
                 </svg>
               )}
             </div>
-            <div style={{ flex: 1, background: CARD, borderRadius: 7, padding: '6px 8px', border: '1px solid rgba(212,133,74,.12)' }}>
+            <div style={{ flex: 1, background: CARD, borderRadius: 7, padding: '6px 8px', border: '1px solid rgba(18,137,124,.12)' }}>
               <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 6, color: MUTED }}>DURATION</div>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, color: AMBER, marginTop: 2 }}>{fmtTime(elapsed)}</div>
             </div>

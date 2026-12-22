@@ -62,7 +62,7 @@ export default function WhatsNew(props) {
           <button onClick={close} aria-label="Close" style={{ background: 'none', border: 'none', color: MUTED, fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>✕</button>
         </div>
 
-        <div aria-hidden="true" style={{ marginTop: 14, height: 150, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, color: 'var(--gold-ink)', background: 'radial-gradient(ellipse at 50% 40%, rgba(var(--gold-rgb),.22), rgba(var(--bg-rgb),.9) 70%)', border: '1px solid rgba(var(--gold-rgb),.15)' }}>
+        <div aria-hidden="true" style={{ marginTop: 14, height: 150, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, color: 'var(--gold-ink)', background: 'radial-gradient(ellipse at 50% 40%, rgba(var(--gold-rgb),.14), var(--card) 70%)', border: '1px solid rgba(var(--gold-rgb),.15)' }}>
           {slide.art}
         </div>
 
@@ -81,7 +81,7 @@ export default function WhatsNew(props) {
             {i === 0 ? 'Close' : 'Back'}
           </button>
           <button onClick={last ? close : function() { setI(i + 1); }}
-            style={{ flex: 1, padding: '13px 0', borderRadius: 14, border: '1px solid rgba(var(--gold-rgb),.6)', background: 'rgba(var(--gold-rgb),.16)', color: 'var(--gold-ink)', fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: 'pointer' }}>
+            style={{ flex: 1, padding: '13px 0', borderRadius: 14, border: '1px solid var(--gold)', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontSize: 17, fontWeight: 700, cursor: 'pointer' }}>
             {last ? 'Finish' : 'Next'}
           </button>
         </div>

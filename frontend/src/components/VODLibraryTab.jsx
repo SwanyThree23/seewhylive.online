@@ -12,7 +12,7 @@ var SURF  = 'var(--surf)';
 var CARD  = 'var(--card)';
 var CARD2 = 'var(--card2)';
 var GOLD  = 'var(--gold)';
-var TEAL  = '#D4854A';
+var TEAL  = '#12897C';
 var RED   = '#FF1A3C';
 var TEXT  = 'var(--text)';
 var MUTED = 'var(--muted)';
@@ -255,7 +255,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
                   <div key={meta.id} style={{ background: CARD, border: '1px solid ' + BORDER, borderRadius: 14, overflow: 'hidden' }}>
                     {/* Clip thumbnail area */}
                     <div onClick={function() { if (!isLoading) openClip(meta); }} style={{ background: 'linear-gradient(135deg,var(--surf),var(--bg))', padding: '18px 16px', display: 'flex', alignItems: 'center', gap: 14, cursor: 'pointer' }}>
-                      <div style={{ width: 52, height: 52, borderRadius: 10, background: 'rgba(212,133,74,.1)', border: '1.5px solid rgba(212,133,74,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>
+                      <div style={{ width: 52, height: 52, borderRadius: 10, background: 'rgba(18,137,124,.1)', border: '1.5px solid rgba(18,137,124,.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>
                         {isLoading ? '⏳' : '▶'}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -316,7 +316,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
                 return (
                   <div key={vod.id} onClick={function() { setPlayingVod(isPlaying ? null : vod); }}
                     style={{ background: isPlaying ? CARD2 : CARD, border: '1px solid ' + (isPlaying ? 'rgba(var(--gold-rgb),.4)' : BORDER), borderRadius: 14, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14, cursor: 'pointer' }}>
-                    <div style={{ width: 48, height: 48, borderRadius: 10, background: isPlaying ? 'rgba(var(--gold-rgb),.18)' : 'rgba(212,133,74,.1)', border: '1.5px solid ' + (isPlaying ? 'rgba(var(--gold-rgb),.5)' : 'rgba(212,133,74,.3)'), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
+                    <div style={{ width: 48, height: 48, borderRadius: 10, background: isPlaying ? 'rgba(var(--gold-rgb),.18)' : 'rgba(18,137,124,.1)', border: '1.5px solid ' + (isPlaying ? 'rgba(var(--gold-rgb),.5)' : 'rgba(18,137,124,.3)'), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
                       {isPlaying ? '⏸' : '▶'}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -403,7 +403,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
                   💾 SAVE
                 </a>
                 <button onClick={function() { setShareClip(playingClip.meta); }}
-                  style={{ flex: 1, background: 'rgba(212,133,74,.12)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 10, padding: '10px', color: TEAL, fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
+                  style={{ flex: 1, background: 'rgba(18,137,124,.12)', border: '1px solid rgba(18,137,124,.35)', borderRadius: 10, padding: '10px', color: TEAL, fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, cursor: 'pointer', letterSpacing: 1 }}>
                   📤 SHARE
                 </button>
               </div>
@@ -477,7 +477,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
             {/* Branded clip preview card */}
             <div style={{ background: 'linear-gradient(135deg,rgba(128,0,32,.3),rgba(var(--gold-rgb),.08))', padding: '18px 16px', borderBottom: '1px solid ' + BORDER }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ width: 44, height: 44, borderRadius: 10, background: 'rgba(212,133,74,.15)', border: '1.5px solid rgba(212,133,74,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>▶</div>
+                <div style={{ width: 44, height: 44, borderRadius: 10, background: 'rgba(18,137,124,.15)', border: '1.5px solid rgba(18,137,124,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>▶</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 16, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: 1 }}>{shareClip.title || 'Untitled Clip'}</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', letterSpacing: 1, marginTop: 2 }}>SeeWhy LIVE · {fmtDur(shareClip.duration)} · {fmtDate(shareClip.ts)}</div>
@@ -516,7 +516,7 @@ export default function VODLibraryTab({ addToast, isLive }) {
 
               {/* Download */}
               <button onClick={function() { downloadShareClip(shareClip); }}
-                style={{ width: '100%', background: 'rgba(212,133,74,.1)', border: '1px solid rgba(212,133,74,.3)', borderRadius: 10, padding: '10px', color: TEAL, fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, cursor: 'pointer', letterSpacing: 1, marginBottom: 10 }}>
+                style={{ width: '100%', background: 'rgba(18,137,124,.1)', border: '1px solid rgba(18,137,124,.3)', borderRadius: 10, padding: '10px', color: TEAL, fontFamily: "'Bebas Neue',sans-serif", fontSize: 13, cursor: 'pointer', letterSpacing: 1, marginBottom: 10 }}>
                 💾 DOWNLOAD CLIP
               </button>
 

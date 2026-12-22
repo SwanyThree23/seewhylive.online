@@ -16,7 +16,7 @@ var SURF  = 'var(--surf)';
 var CARD  = 'var(--card)';
 var GOLD  = 'var(--gold)';
 var BURG  = '#800020';
-var AMBER = '#D4854A';
+var AMBER = '#12897C';
 var TEXT  = 'var(--text)';
 var MUTED = 'var(--muted)';
 
@@ -850,7 +850,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
       <div style={{ marginBottom: 16 }}>
         <div style={{ display: 'flex', height: 8, borderRadius: 6, overflow: 'hidden', background: 'rgba(var(--ink-rgb),.06)' }}>
           <div style={{ width: cPct + '%', background: 'linear-gradient(90deg,#800020,#C01838)', transition: 'width .4s ease' }} />
-          <div style={{ width: dPct + '%', background: 'linear-gradient(90deg,var(--gold),#D4854A)', transition: 'width .4s ease' }} />
+          <div style={{ width: dPct + '%', background: 'linear-gradient(90deg,var(--gold),#12897C)', transition: 'width .4s ease' }} />
         </div>
         {myVote === null && (
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--muted)', textAlign: 'center', marginTop: 6, letterSpacing: 1 }}>TAP A CARD TO VOTE</div>
@@ -1001,7 +1001,7 @@ export default function PKBattleTab({ socket, roomId, role, isLive, addToast, vi
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>vs</span>
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', minWidth: 30 }}>{dPct}%</span>
             <div style={{ flex: 1, height: 4, borderRadius: 2, background: 'rgba(var(--ink-rgb),.06)', overflow: 'hidden' }}>
-              <div style={{ height: 4, width: dPct + '%', background: 'linear-gradient(90deg,var(--gold),#D4854A)', borderRadius: 2, transition: 'width .4s ease' }} />
+              <div style={{ height: 4, width: dPct + '%', background: 'linear-gradient(90deg,var(--gold),#12897C)', borderRadius: 2, transition: 'width .4s ease' }} />
             </div>
           </div>
         </div>

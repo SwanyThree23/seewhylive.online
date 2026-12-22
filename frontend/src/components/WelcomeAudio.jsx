@@ -351,7 +351,7 @@ export default function WelcomeAudio(props) {
                 {hasAudio && (
                   <button
                     onClick={handleTogglePause}
-                    style={{ flex: 1, padding: '9px 4px', background: 'rgba(212,133,74,.1)', border: '1px solid rgba(212,133,74,.25)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
+                    style={{ flex: 1, padding: '9px 4px', background: 'rgba(18,137,124,.1)', border: '1px solid rgba(18,137,124,.25)', borderRadius: 8, color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 12, cursor: 'pointer', letterSpacing: 1 }}>
                     {playing ? '⏸ PAUSE' : '▶ RESUME'}
                   </button>
                 )}

@@ -106,7 +106,7 @@ var PKBattleArena = function (props) {
   }, [battleId, socket]);
 
   if (!battle) {
-    return <div style={{ color: '#F5F5DC', padding: '24px', fontFamily: '"Barlow Condensed", sans-serif' }}>Loading battle...</div>;
+    return <div style={{ color: '#EEF0F3', padding: '24px', fontFamily: '"Barlow Condensed", sans-serif' }}>Loading battle...</div>;
   }
 
   if (battleError) {
@@ -174,7 +174,7 @@ var PKBattleArena = function (props) {
     fontFamily: '"Barlow Condensed", sans-serif',
     fontSize: '13px',
     fontWeight: 700,
-    color: '#F5F5DC',
+    color: '#EEF0F3',
     textAlign: 'center',
     letterSpacing: '0.5px',
     pointerEvents: 'none',

@@ -43,7 +43,7 @@ var ChallengeCard = function (props) {
   };
 
   var descStyle = {
-    color: '#CC7755',
+    color: '#12897C',
     fontFamily: '"Barlow Condensed", sans-serif',
     fontSize: '14px',
   };

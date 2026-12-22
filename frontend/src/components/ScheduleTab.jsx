@@ -9,7 +9,7 @@ var CATS = ['Domino', 'Tournament', 'Podcast', 'Music', 'Education', 'Sports', '
 
 var CAT_COLORS = {
   Domino: 'var(--gold)', Tournament: '#FF1A3C', Podcast: '#800020',
-  Music: 'var(--gold)', Education: 'var(--gold)', Sports: '#D4854A',
+  Music: 'var(--gold)', Education: 'var(--gold)', Sports: '#12897C',
   Tech: 'var(--gold)', Gaming: 'var(--gold)',
 };
 

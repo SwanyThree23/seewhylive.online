@@ -22,8 +22,8 @@ var LAYOUTS = [
 ];
 
 function RolePill({ role }) {
-  var colors = { host: 'var(--gold)', cohost: '#D4854A', guest: 'var(--gold)', viewer: 'rgba(138,122,98,.5)' };
-  var bg     = { host: 'rgba(var(--gold-rgb),.18)', cohost: 'rgba(212,133,74,.15)', guest: 'rgba(var(--gold-rgb),.12)', viewer: 'rgba(61,48,32,.6)' };
+  var colors = { host: 'var(--gold)', cohost: '#12897C', guest: 'var(--gold)', viewer: 'rgba(93,99,112,.5)' };
+  var bg     = { host: 'rgba(var(--gold-rgb),.18)', cohost: 'rgba(18,137,124,.15)', guest: 'rgba(var(--gold-rgb),.12)', viewer: 'rgba(61,48,32,.6)' };
   var r      = role || 'viewer';
   return (
     <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, letterSpacing: 1, textTransform: 'uppercase', padding: '2px 5px', borderRadius: 3, background: bg[r] || bg.viewer, color: colors[r] || colors.viewer, flexShrink: 0 }}>
@@ -816,12 +816,12 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                     <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
                       {role === 'host' && (g.role !== 'cohost' ? (
                         <button onClick={function() { promoteGuest(gid, 'cohost'); }}
-                          style={{ background: 'rgba(212,133,74,.1)', border: '1px solid rgba(212,133,74,.35)', borderRadius: 6, padding: '4px 7px', color: '#D4854A', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: 0.5 }}>
+                          style={{ background: 'rgba(18,137,124,.1)', border: '1px solid rgba(18,137,124,.35)', borderRadius: 6, padding: '4px 7px', color: '#12897C', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: 0.5 }}>
                           MOD
                         </button>
                       ) : (
                         <button onClick={function() { promoteGuest(gid, 'viewer'); }}
-                          style={{ background: 'rgba(138,122,98,.1)', border: '1px solid rgba(138,122,98,.3)', borderRadius: 6, padding: '4px 7px', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: 0.5 }}>
+                          style={{ background: 'rgba(93,99,112,.1)', border: '1px solid rgba(93,99,112,.3)', borderRadius: 6, padding: '4px 7px', color: 'var(--muted)', fontFamily: "'DM Mono',monospace", fontSize: 7, cursor: 'pointer', letterSpacing: 0.5 }}>
                           UNMOD
                         </button>
                       ))}
@@ -1755,9 +1755,9 @@ export default function RoomTab({ socket, guests, chat, isLive, setIsLive, userI
                           </div>
                         )}
                         {msgBadge ? <span style={{ fontSize: 10, marginRight: 2 }} title={'Gifter rank'}>{msgBadge}</span> : null}
-                        <span style={{ color: msg.isBot ? '#D4854A' : 'var(--gold)', fontWeight: 700, marginRight: 4 }}>{msg.username || 'anon'}</span>
+                        <span style={{ color: msg.isBot ? '#12897C' : 'var(--gold)', fontWeight: 700, marginRight: 4 }}>{msg.username || 'anon'}</span>
                         {isNonEn && <span style={{ marginRight: 4, fontSize: 11 }} title={LANG_NAMES[msgLang] || msgLang}>{LANG_FLAGS[msgLang] || '🌐'}</span>}
-                        <span style={{ color: msg.isBot ? '#D4854A' : 'var(--text)' }}>{msg.message}</span>
+                        <span style={{ color: msg.isBot ? '#12897C' : 'var(--text)' }}>{msg.message}</span>
                       </div>
                       {msg.id && !msg.isBot && !msg.isSystem && (
                         <button data-testid="chat-reply" onClick={function() {

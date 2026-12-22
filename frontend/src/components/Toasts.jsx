@@ -6,7 +6,7 @@ var _toastStyleInjected = false;
 var TYPE_MAP = {
   success: { bg: 'rgba(var(--gold-rgb),.16)',   border: 'rgba(var(--gold-rgb),.45)',   color: 'var(--gold-ink)' },
   error:   { bg: 'rgba(255,26,60,.16)',   border: 'rgba(255,26,60,.5)',    color: '#FF6B81' },
-  info:    { bg: 'rgba(212,133,74,.13)',  border: 'rgba(212,133,74,.35)',  color: '#D4854A' },
+  info:    { bg: 'rgba(18,137,124,.13)',  border: 'rgba(18,137,124,.35)',  color: '#12897C' },
   warn:    { bg: 'rgba(var(--gold-rgb),.15)',  border: 'rgba(var(--gold-rgb),.4)',   color: 'var(--gold-ink)' },
   gift:    { bg: 'rgba(var(--gold-rgb),.18)',  border: 'rgba(232,196,106,.5)',  color: 'var(--gold-hi)' },
   sub:     { bg: 'rgba(var(--gold-rgb),.14)', border: 'rgba(var(--gold-rgb),.4)', color: 'var(--gold-ink)' },

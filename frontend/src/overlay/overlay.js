@@ -93,7 +93,7 @@ function confetti(big) {
   if (!confettiOn) return;
   if (!cv) { cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5'; document.body.appendChild(cv); }
   var W = cv.width = innerWidth, H = cv.height = innerHeight, ctx = cv.getContext('2d');
-  var colors = ['#C9A84C', '#F0E8D4', '#FF1A3C', '#E8C46A', '#ffffff'];
+  var colors = ['#C9A84C', '#EEF0F3', '#FF1A3C', '#E8C46A', '#ffffff'];
   var bits = [];
   for (var i = 0; i < (big ? 160 : 80); i++) bits.push({ x: W / 2, y: H / 2, vx: (Math.random() - .5) * 16, vy: -Math.random() * 14 - 4, r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, s: 5 + Math.random() * 6, c: colors[i % colors.length] });
   var start = performance.now();

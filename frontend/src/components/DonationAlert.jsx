@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 
 var GOLD   = 'var(--gold)';
 var BURG   = '#800020';
-var AMBER  = '#D4854A';
+var AMBER  = '#12897C';
 var RED    = '#FF1A3C';
 var TEXT   = 'var(--text)';
 var MUTED  = 'var(--muted)';
@@ -33,7 +33,7 @@ var STYLE_TAG =
 // Alert tiers based on amount
 var TIERS = [
   { min: 5000, label: 'LEGENDARY',  bg: 'linear-gradient(135deg,#8B0000,var(--gold),#8B0000)', border: 'var(--gold)', emoji: '💎', confetti: 12 },
-  { min: 2000, label: 'EPIC',       bg: 'linear-gradient(135deg,#4B0082,#800020,var(--gold))', border: '#D4854A', emoji: '🔥', confetti: 8  },
+  { min: 2000, label: 'EPIC',       bg: 'linear-gradient(135deg,#4B0082,#800020,var(--gold))', border: '#12897C', emoji: '🔥', confetti: 8  },
   { min: 1000, label: 'RARE',       bg: 'linear-gradient(135deg,#800020,#C01838)',           border: '#FF1A3C', emoji: '⭐', confetti: 5  },
   { min: 500,  label: 'SUPER',      bg: 'linear-gradient(135deg,var(--surf),var(--card2))',           border: 'var(--gold)', emoji: '🎉', confetti: 3  },
   { min: 100,  label: '',           bg: 'linear-gradient(135deg,var(--surf),var(--card))',           border: 'rgba(var(--gold-rgb),.4)', emoji: '♥', confetti: 0 },

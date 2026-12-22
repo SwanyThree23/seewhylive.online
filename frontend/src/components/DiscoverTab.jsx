@@ -17,7 +17,7 @@ var GENRE_COLORS = {
   Podcast: '#7B5DA6',
   Lifestyle: '#4A8A7A',
   Tech: 'var(--gold)',
-  Talk: '#D4854A',
+  Talk: '#12897C',
 };
 
 var CATEGORIES = ['ALL', 'MUSIC', 'GAMING', 'TECH', 'EDUCATION', 'BUSINESS', 'SPORTS', 'LIFESTYLE'];
@@ -294,7 +294,7 @@ export default function DiscoverTab(props) {
       .then(function(r) { return r.json(); })
       .then(function(d) {
         if (!d || !Array.isArray(d.creators) || d.creators.length === 0) return;
-        var CHANNEL_COLORS = ['var(--gold)', '#FF6B9D', '#7B5DA6', '#4A8A7A', '#D4854A', '#C0392B'];
+        var CHANNEL_COLORS = ['var(--gold)', '#FF6B9D', '#7B5DA6', '#4A8A7A', '#12897C', '#C0392B'];
         var CHANNEL_EMOJIS = ['🎙', '📡', '🎲', '🎬', '🎵', '🏆', '📖', '💡'];
         var mapped = d.creators.slice(0, 10).map(function(c, i) {
           return {
@@ -414,7 +414,7 @@ export default function DiscoverTab(props) {
       'span',
       {
         style: {
-          background: 'rgba(138,122,98,.12)',
+          background: 'rgba(93,99,112,.12)',
           border: '1px solid rgba(61,48,32,.3)',
           borderRadius: 4,
           padding: '1px 6px',
@@ -1086,7 +1086,7 @@ export default function DiscoverTab(props) {
           'span',
           {
             style: {
-              background: 'rgba(138,122,98,.1)',
+              background: 'rgba(93,99,112,.1)',
               border: '1px solid rgba(61,48,32,.25)',
               borderRadius: 6,
               padding: '4px 12px',
@@ -1103,7 +1103,7 @@ export default function DiscoverTab(props) {
           'span',
           {
             style: {
-              background: 'rgba(138,122,98,.1)',
+              background: 'rgba(93,99,112,.1)',
               border: '1px solid rgba(61,48,32,.25)',
               borderRadius: 6,
               padding: '4px 12px',

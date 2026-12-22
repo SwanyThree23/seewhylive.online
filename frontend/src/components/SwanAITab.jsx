@@ -13,7 +13,7 @@ var TEXT  = 'var(--text)';
 var MUTED = 'var(--muted)';
 var DIM   = 'var(--card2)';
 var BORD  = 'rgba(var(--ink-rgb),.06)';
-var ORG   = '#D4854A';
+var ORG   = '#12897C';
 
 var ANIM = [
   '@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}',

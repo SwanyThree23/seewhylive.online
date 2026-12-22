@@ -29,7 +29,7 @@ var BattleVoteButton = function (props) {
     padding: '10px 20px',
     borderRadius: '24px',
     border: 'none',
-    backgroundColor: side === 'challenger' ? '#800020' : '#CC7755',
+    backgroundColor: side === 'challenger' ? '#800020' : '#12897C',
     color: 'var(--text)',
     fontFamily: '"Barlow Condensed", sans-serif',
     fontSize: '16px',

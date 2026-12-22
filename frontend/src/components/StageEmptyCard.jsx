@@ -20,7 +20,7 @@ export default function StageEmptyCard(props) {
     <div data-testid="stage-empty-card" style={{ position: 'relative', display: 'flex', gap: 12, alignItems: 'center', background: 'rgba(var(--gold-rgb),.06)', border: '1px dashed rgba(var(--gold-rgb),.4)', borderRadius: 12, padding: props.onDismiss ? '10px 30px 10px 12px' : '10px 12px' }}>
       <svg aria-hidden="true" width="56" height="44" viewBox="0 0 56 44" style={{ flexShrink: 0 }}>
         <path d="M4 36 H52" stroke="currentColor" strokeOpacity=".35" strokeWidth="2" strokeLinecap="round" />
-        <path d="M8 36 L12 8 H44 L48 36" fill="rgba(212,133,74,.08)" stroke="currentColor" strokeOpacity=".25" strokeWidth="1.5" />
+        <path d="M8 36 L12 8 H44 L48 36" fill="rgba(18,137,124,.08)" stroke="currentColor" strokeOpacity=".25" strokeWidth="1.5" />
         <circle cx="21" cy="21" r="4" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="2 2" />
         <path d="M15 33 q6 -8 12 0" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="2 2" />
         <circle cx="35" cy="21" r="4" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.5" strokeDasharray="2 2" />
