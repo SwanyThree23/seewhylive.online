@@ -28,6 +28,7 @@ export var NAV_GROUPS = [
     { id: 'vod', icon: '🎬', glyph: 'clapperboard', label: 'Videos' },
     { id: 'upload', icon: '📤', glyph: 'upload', label: 'Upload' },
     { id: 'promote', icon: '📣', glyph: 'megaphone', label: 'Promote' },
+    { id: 'newsletter', icon: '✉️', glyph: 'mail', label: 'Newsletter' },
     { id: 'fanout', icon: '📡', glyph: 'radio-tower', label: 'Multistream' },
     { id: 'push', icon: '📺', glyph: 'tv', label: 'Push to TV' },
     { id: 'share', icon: '🔗', glyph: 'share-2', label: 'Share' },
