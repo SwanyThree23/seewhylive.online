@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 // "What's new" carousel — shown once per release. Bump WHATS_NEW_VERSION and
 // edit SLIDES when shipping new features worth announcing.
 
-export var WHATS_NEW_VERSION = '2026-12-songs-newsletter';
+export var WHATS_NEW_VERSION = '2026-12-replays-notebooks';
 var STORAGE_KEY = 'sw_whats_new_seen';
 
 var GOLD = 'var(--gold)';
@@ -13,6 +13,21 @@ var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 
 export var SLIDES = [
+  { art: '🎬', title: 'Sell your replays',
+    body: 'In your room, open 📡 and tap Record under Sellable replay. When the show ends, set a price under Earn \u2192 Sell replays. Fans get a 1-minute preview, and you keep 90%.',
+    cta: 'Open Sell replays', tab: 'replaysales' },
+  { art: '✅', title: 'Nothing sells without your OK',
+    body: 'Being on stage means you agree to be recorded, not to have the replay sold. A replay only goes on sale when everyone on it taps Allow selling, and you can change your mind any time under Sell replays \u2192 Replays I\u2019m in.',
+    cta: null },
+  { art: '📓', title: 'Notebooks and auto-remix',
+    body: 'Put shows and notes in a notebook and ask questions with sources, or make a briefing, FAQ, timeline or podcast from them. Turn on auto-remix and every saved show becomes a podcast, song or mini drama on its own.',
+    cta: 'Open Remix Studio', tab: 'remix' },
+  { art: '🎙', title: 'Voice typing',
+    body: 'Tap the mic next to a box and talk. Your words are typed in, with the ums and repeats taken out.',
+    cta: null },
+  { art: '🧩', title: 'Templates',
+    body: 'Pick the kind of show you make and get the tools, a show to schedule, a newsletter, a go-live post and polls ready to use. Templates also sit right inside the forms where you write.',
+    cta: 'Open Templates', tab: 'templates' },
   { art: '💿', title: 'Sell your songs',
     body: 'Put a song from your show up for sale as an MP3, from $0.99 to $50. Fans hear a 30-second preview first, and you keep 90% of every sale. Add the story behind the song if you like.',
     cta: 'Open Remix Studio', tab: 'remix' },

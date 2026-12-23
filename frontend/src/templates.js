@@ -5,7 +5,7 @@
 
 export var KITS = [
   { id: 'podcast', emoji: '🎙', label: 'Podcast or talk show', blurb: 'Talk with guests, take calls, turn it into episodes.',
-    tools: ['room', 'stage', 'green', 'schedule', 'replay', 'clips', 'remix', 'newsletter', 'share', 'money'],
+    tools: ['room', 'stage', 'green', 'schedule', 'replay', 'replaysales', 'clips', 'remix', 'newsletter', 'share', 'money'],
     show: { title: '[Show name] · Episode [number]: [topic]', desc: 'This week we talk about [topic] with [guest]. Bring your questions: we take them live from chat and on stage.', cat: 'Podcast', recur: 'weekly' },
     newsletter: { subject: 'New episode: [topic]', body: 'Hi everyone,\n\nThis week on [show name] we talked about [topic] with [guest].\n\nThe best moment: [one line].\n\nWatch the replay on my page, and tell me what we should cover next.\n\nSee you live on [day] at [time],\n[your name]' },
     post: '🎙 Live now: [show name] with [guest]. We\u2019re talking [topic]. Come ask your questions 👇' },

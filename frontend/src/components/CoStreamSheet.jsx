@@ -1,4 +1,5 @@
 import ObsWhipCard from './ObsWhipCard.jsx';
+import { ReplayRecordCard } from './ReplaySale.jsx';
 import IsoRecordCard from './IsoRecordCard.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 
@@ -389,6 +390,7 @@ export default function CoStreamSheet(props) {
 
         {isHost && props.roomId && <ObsWhipCard roomId={props.roomId} addToast={addToast} />}
         {isHost && props.roomId && <IsoRecordCard socket={socket} roomId={props.roomId} addToast={addToast} recording={props.isoRecording} />}
+        {isHost && props.roomId && <ReplayRecordCard socket={socket} addToast={addToast} state={props.replayRecording} />}
       </div>
     </div>
   );

@@ -476,6 +476,29 @@ async function processEvent(event, stripe, db) {
           logger.error('[stripe] song sale recording failed', { sessionId: session.id, err: sgErr.message });
         }
       }
+    } else if (sessionType === 'replay') {
+      // Replay shop (lib/replayShop.js): a replay sale, 90% already sent to the
+      // creator by Stripe. Recorded once; a redelivered event is a no-op.
+      var rp = session.metadata || {};
+      var rpCents = parseInt(session.amount_total, 10);
+      if (rp.creatorId && rp.replayId && session.payment_status === 'paid' && Number.isFinite(rpCents) && rpCents > 0) {
+        try {
+          var rpAnalytics = require('./analytics');
+          var rpNew = rpAnalytics.recordEarning(rp.creatorId, null, 'replay', rpCents, 'Replay sale: ' + String(rp.title || '').slice(0, 80), 'cs:' + session.id);
+          var rpPi = typeof session.payment_intent === 'string' ? session.payment_intent : (session.payment_intent && session.payment_intent.id);
+          if (rpPi) rpAnalytics.linkPayment(rpPi, 'cs:' + session.id);
+          if (rpNew) {
+            _replaySaleHooks.forEach(function(fn) {
+              // buyerEmail is passed on only so a receipt can be sent; it is never stored or logged.
+              try { fn({ creatorId: rp.creatorId, replayId: rp.replayId, title: rp.title || '', amountCents: rpCents, sessionId: session.id,
+                buyerEmail: (session.customer_details && session.customer_details.email) || session.customer_email || '' }); }
+              catch (hookErr) { logger.warn('[stripe] replay sale hook failed', { err: hookErr.message }); }
+            });
+          }
+        } catch (rpErr) {
+          logger.error('[stripe] replay sale recording failed', { sessionId: session.id, err: rpErr.message });
+        }
+      }
     } else if (sessionType === 'tipjar') {
       // Tip jar (routes/tipJar.js): a one-off tip, 90% already sent to the
       // creator by Stripe. Record it once; the earning's source id makes a
@@ -695,6 +718,8 @@ function onPaidEntry(fn) { if (typeof fn === 'function') _paidEntryHooks.push(fn
 var _tipJarHooks = [];
 var _songSaleHooks = [];
 function onSongSale(fn) { if (typeof fn === 'function') _songSaleHooks.push(fn); }
+var _replaySaleHooks = [];
+function onReplaySale(fn) { if (typeof fn === 'function') _replaySaleHooks.push(fn); }
 function onTipJarTip(fn) { if (typeof fn === 'function') _tipJarHooks.push(fn); }
 
 var _unclaimedHooks = [];
@@ -758,6 +783,7 @@ module.exports = {
   onCreatorSubscription: onCreatorSubscription,
   onTipJarTip: onTipJarTip,
   onSongSale: onSongSale,
+  onReplaySale: onReplaySale,
   onPaidEntry: onPaidEntry,
   createPanelTipIntent: createPanelTipIntent,
   registerIdentityHandler: registerIdentityHandler,

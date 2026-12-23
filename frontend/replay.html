@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Replay · SeeWhy LIVE</title>
+  <style>
+    :root{--bg:#0E0C09;--card:#17140F;--text:#F0E8D4;--muted:#8A7A62;--line:rgba(201,168,76,.25);--gold:#C9A84C;--on-gold:#0E0C09;--err:#FF6B6B}
+    html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{box-sizing:border-box;max-width:460px;margin:0 auto;padding:28px 16px;display:flex;flex-direction:column;gap:14px}
+    [hidden]{display:none!important}
+    .art{aspect-ratio:1/1;border-radius:16px;border:1px solid var(--line);background:radial-gradient(circle at 30% 25%,rgba(201,168,76,.45),transparent 55%),radial-gradient(circle at 75% 80%,rgba(201,168,76,.18),transparent 50%),var(--card);display:flex;align-items:center;justify-content:center;font-size:72px}
+    h1{margin:0;font-size:24px;line-height:1.2}
+    .by{font-size:14px;color:var(--muted)}
+    audio{width:100%}
+    .note{font-size:12px;color:var(--muted);line-height:1.5}
+    button,.dl{font:800 16px system-ui,sans-serif;letter-spacing:.3px;padding:14px;border-radius:12px;border:0;background:var(--gold);color:var(--on-gold);cursor:pointer;min-height:50px;text-align:center;text-decoration:none;display:block}
+    button:disabled{opacity:.5;cursor:default}
+    button:focus-visible,.dl:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+    #msg{font-size:13px;color:var(--err)}
+    #msg:empty{display:none}
+    .card{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:flex;flex-direction:column;gap:10px}
+    a{color:var(--gold)}
+    .dl{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
+    footer{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+    @keyframes flip{0%{transform:perspective(900px) rotateY(-90deg);opacity:0}100%{transform:perspective(900px) rotateY(0);opacity:1}}
+    @keyframes burst{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+    @keyframes check{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+    #paid:not([hidden]){animation:flip .55s cubic-bezier(.2,.8,.2,1) both}
+    .ok{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--on-gold);font-size:22px;font-weight:800;animation:check .45s .2s cubic-bezier(.2,.8,.2,1) both;align-self:center}
+    .ok::before{content:"";position:absolute;inset:-12px;border-radius:50%;background:repeating-conic-gradient(rgba(201,168,76,.55) 0 6deg,transparent 6deg 30deg);animation:burst .7s ease-out .3s both;z-index:-1}
+    @media (prefers-reduced-motion: reduce){#paid:not([hidden]),.ok{animation:none}.ok::before{display:none}}
+  </style>
+</head>
+<body>
+  <main aria-live="polite">
+    <div id="loading" class="note">Loading…</div>
+    <div id="none" class="card" hidden><h1>This replay isn’t for sale</h1><div class="note">The link may be wrong, or the creator stopped selling it.</div></div>
+    <div id="replay" hidden>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div><div class="by" id="meta" data-testid="replay-meta"></div><h1 id="title" data-testid="replay-title"></h1><div class="by" id="by"></div></div>
+        <div>
+          <video id="preview" controls playsinline preload="metadata" data-testid="replay-preview" style="width:100%;border-radius:12px;background:#000;aspect-ratio:16/9"></video>
+          <div class="note">1-minute preview</div>
+        </div>
+        <div id="paid" class="card" data-testid="replay-paid" hidden>
+          <span class="ok" aria-hidden="true">✓</span>
+          <strong style="text-align:center">Thanks for buying!</strong>
+          <a id="dl" class="dl" data-testid="replay-download">Download the replay (MP4)</a>
+          <div class="note">This link works 5 times for 30 days. We’ve also emailed it to you with your receipt.</div>
+        </div>
+        <button id="buy" data-testid="replay-buy" type="button" disabled>Buy</button>
+        <div id="msg" role="alert"></div>
+        <div class="note" id="closed" hidden>This creator can’t take payments yet.</div>
+        <div class="note">Secure payment by Stripe. You get the full show as an MP4 download. 90% goes to the creator. Everyone on stage in this show agreed to it being sold.</div>
+      </div>
+    </div>
+    <footer>Recorded live on <a href="/" target="_top">SeeWhy LIVE</a></footer>
+  </main>
+  <script type="module" src="/src/replay/main.js"></script>
+</body>
+</html>

@@ -99,6 +99,7 @@ var SettingsTab         = React.lazy(function() { return import('./components/Se
 var PKBattleTab         = React.lazy(function() { return import('./components/PKBattleTab.jsx'); });
 var VODLibraryTab       = React.lazy(function() { return import('./components/VODLibraryTab.jsx'); });
 var TemplatesTab        = React.lazy(function() { return import('./components/TemplatesTab.jsx'); });
+var ReplaySalesTab      = React.lazy(function() { return import('./components/ReplaySalesTab.jsx'); });
 var CreatorTipsTab      = React.lazy(function() { return import('./components/CreatorTipsTab.jsx'); });
 var LiveStreamHubTab    = React.lazy(function() { return import('./components/LiveStreamHubTab.jsx'); });
 var AudioStageTab       = React.lazy(function() { return import('./components/AudioStageTab.jsx'); });
@@ -170,6 +171,7 @@ var TABS = [
   { id: 'n8n',       label: '⚙ N8N' },
   { id: 'merch',     label: '👕 MERCH' },
   { id: 'replay',    label: '▶ REPLAY' },
+  { id: 'replaysales', label: '🎬 SELL REPLAYS' },
   { id: 'mcp',       label: '🔌 MCP' },
   { id: 'guardian',  label: '🛡 GUARDIAN' },
   { id: 'share',     label: '📡 SHARE' },
@@ -2679,6 +2681,9 @@ export default function App() {
         )}
         {activeTab === 'merch' && (
           <MerchTab addToast={addToast} isLive={isLive} socket={socketRef.current} roomId={APP_ID} username={username} />
+        )}
+        {activeTab === 'replaysales' && (
+          <ReplaySalesTab addToast={addToast} />
         )}
         {activeTab === 'replay' && (
           <ReplayTab addToast={addToast} isLive={isLive} socket={socket} roomId={roomId} />
