@@ -51,6 +51,19 @@ export default function ServerSetupCard() {
           </div>
         );
       })}
+      {data.ai && data.ai.on && (
+        <div data-testid="setup-ai" style={{ borderTop: '1px solid rgba(var(--ink-rgb),.06)', padding: '6px 0' }}>
+          <div style={{ fontSize: 13, color: 'var(--text)' }}>
+            AI models: quick <code>{data.ai.fast}</code> · main <code>{data.ai.smart}</code>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>
+            {data.ai.backups.length
+              ? 'Backups when a model is busy or down: ' + data.ai.backups.join(', ') + '. Since restart: ' + data.ai.calls + ' calls, ' + data.ai.fallbacks + ' answered by a backup' + (data.ai.lastFallbackAt ? ' (last ' + ago(data.ai.lastFallbackAt) + ')' : '') + ', ' + data.ai.failures + ' failed.'
+              : 'No backup models. Add OPENROUTER_FALLBACK_MODELS (e.g. openrouter/free) so AURA and help keep working when a model is rate-limited. Private transcripts never use free models.'}
+            {' '}Swap models with OPENROUTER_MODEL_FAST / OPENROUTER_MODEL_SMART.
+          </div>
+        </div>
+      )}
       <div data-testid="setup-stripe-events" style={{ borderTop: '1px solid rgba(var(--ink-rgb),.06)', paddingTop: 6, marginTop: 2 }}>
         <div style={{ fontSize: 13, color: 'var(--text)' }}>
           Stripe events since restart ({ago(ev.since)}):{' '}

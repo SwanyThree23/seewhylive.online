@@ -2625,7 +2625,7 @@ var _chapterAiCalls = [];
 var chapterTitles = require('./lib/chapterTitles').create({
   ask: process.env.OPENROUTER_API_KEY ? function(system, user) {
     return require('./llm').getClient().messages.create({
-      model: 'anthropic/claude-haiku-4.5', max_tokens: 300, system: system,
+      model: 'anthropic/claude-haiku-4.5', max_tokens: 300, system: system, allowFree: true, // public chat text
       messages: [{ role: 'user', content: user }]
     }).then(function(r) { return r.content && r.content[0] ? r.content[0].text : ''; });
   } : null,
@@ -4141,7 +4141,7 @@ var VPS_ACTION_MAP = {
 app.get('/api/admin/setup-status', requireAuth, function(req, res) {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   res.set('Cache-Control', 'no-store');
-  res.json(require('./lib/setupStatus').status(process.env, { pgUp: pgDb.isPgUp(), nodeVersion: process.version }));
+  res.json(Object.assign(require('./lib/setupStatus').status(process.env, { pgUp: pgDb.isPgUp(), nodeVersion: process.version }), { ai: require('./llm').status() }));
 });
 
 app.get('/api/admin/ingest/paths', requireAuth, function(req, res) {
@@ -4450,6 +4450,7 @@ app.post('/api/help/ask', helpAskRateLimit, function(req, res) {
   require('./llm').getClient().messages.create({
     model: 'anthropic/claude-haiku-4.5',
     max_tokens: 200,
+    allowFree: true, // a how-to question about the app
     system: helpAssistant.systemPrompt(),
     messages: [{ role: 'user', content: question }]
   }).then(function(r) {
@@ -4543,6 +4544,7 @@ app.post('/api/summarize-chat', requireAuth, function(req, res) {
     client.messages.create({
       model: 'anthropic/claude-haiku-4.5',
       max_tokens: 200,
+      allowFree: true, // public room chat
       messages: [{ role: 'user', content: 'Summarize this live stream chat in 2-3 sentences, highlighting key topics and viewer sentiment:\n\n' + messages }]
     }).then(function(resp) {
       var text = (resp.content && resp.content[0] && resp.content[0].text) ? resp.content[0].text : 'No summary.';

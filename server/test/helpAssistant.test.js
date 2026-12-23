@@ -10,6 +10,7 @@ test('keyword match picks the right topic', function() {
   assert.strictEqual(h.matchTopic('where are old replays').id, 'replays');
   assert.strictEqual(h.matchTopic('how to unmute my mic').id, 'mute');
   assert.strictEqual(h.matchTopic('can I raise hand to join stage').id, 'hand');
+  ['How do I sell a replay?', 'can I sell my show', 'selling replays', 'charge for replays'].forEach(function(q) { assert.strictEqual(h.matchTopic(q).id, 'sellreplay', q); });
   assert.strictEqual(h.matchTopic('qwerty zzz'), null);
 });
 
