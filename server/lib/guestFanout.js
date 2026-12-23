@@ -51,7 +51,7 @@ function resolveDest(d, opts) {
   if (!p) return { ok: false, error: 'unknown-platform' };
   var key = String(d.streamKey || '').trim();
   if (!KEY_RE.test(key)) return { ok: false, error: 'bad-key' };
-  if (d.platform !== 'custom') return { ok: true, url: p.base + '/' + key, label: p.label, host: null };
+  if (d.platform !== 'custom') return { ok: true, url: p.base + '/' + key, ingest: p.base, label: p.label, host: null };
   var raw = String(d.rtmpUrl || '').trim().replace(/\/+$/, '');
   var u;
   try { u = new URL(raw); } catch (e) { return { ok: false, error: 'bad-url' }; }
@@ -61,7 +61,7 @@ function resolveDest(d, opts) {
   if (!/^rtmps?:$/i.test(u.protocol) || !host || host.indexOf(':') !== -1 || (PRIVATE_RE.test(host) && !(opts && opts.allowHosts && opts.allowHosts.indexOf(host) !== -1)) || u.username || u.password) {
     return { ok: false, error: 'bad-url' };
   }
-  return { ok: true, url: raw + '/' + key, label: 'Custom · ' + host.slice(0, 40), host: host };
+  return { ok: true, url: raw + '/' + key, ingest: raw, label: 'Custom · ' + host.slice(0, 40), host: host };
 }
 
 // Every address a custom host resolves to must be public (no SSRF into the VPS).
@@ -143,7 +143,9 @@ function create(deps) {
   }
 
   function publicView(s) {
-    return { id: s.id, userId: s.userId, username: s.username, label: s.label, platform: s.platform, status: s.status, restarts: s.restarts, startedAt: s.startedAt, liveAt: s.liveAt || null, lastError: s.lastError || null };
+    // ingest: the server address only (never the key); sealed: the key is kept encrypted in the vault.
+    return { id: s.id, userId: s.userId, username: s.username, label: s.label, platform: s.platform, status: s.status, restarts: s.restarts, startedAt: s.startedAt, liveAt: s.liveAt || null, lastError: s.lastError || null,
+      ingest: s.ingest || null, sealed: !!s.sealed };
   }
 
   function spawnFor(s) {
@@ -237,7 +239,7 @@ function create(deps) {
       if (dupe) return { ok: false, error: 'already-streaming' };
       var started = [];
       resolved.forEach(function(r) {
-        var s = { id: uuid(), roomId: roomId, userId: userId, username: String(username || 'Guest').slice(0, 40), platform: r.platform, label: r.label, url: r.url, status: 'starting', restarts: 0, startedAt: now(), proc: null, stopped: false };
+        var s = { id: uuid(), roomId: roomId, userId: userId, username: String(username || 'Guest').slice(0, 40), platform: r.platform, label: r.label, url: r.url, ingest: r.ingest || null, sealed: !!r.sealed, status: 'starting', restarts: 0, startedAt: now(), proc: null, stopped: false };
         m.set(s.id, s);
         if (qInsert) { try { qInsert.run(s.id, roomId, userId, s.label, s.status, s.startedAt); } catch (e) {} }
         log.info('[costream] start', { roomId: roomId, userId: userId, dest: s.label, url: redact(s.url) });

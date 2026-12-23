@@ -1234,7 +1234,8 @@ function emitCoStream(roomId, userId) {
     io.to('user:' + userId).emit('costream:update', { roomId: roomId, sessions: all.filter(function(x) { return x.userId === userId; }) });
   }
   io.sockets.sockets.forEach(function(s) {
-    if (s.data.roomId === roomId && HOST_ROLES[s.data.role]) s.emit('costream:room', { roomId: roomId, sessions: all });
+    // Hosts see each guest's channels and seal, not their ingest server (that's the guest's own).
+    if (s.data.roomId === roomId && HOST_ROLES[s.data.role]) s.emit('costream:room', { roomId: roomId, sessions: all.map(function(x) { return String(s.data.userId) === x.userId ? x : Object.assign({}, x, { ingest: null }); }) });
   });
 }
 
@@ -6854,7 +6855,7 @@ io.on('connection', function(socket) {
       programSource: bridge.isBridged(roomId) ? (room ? (room.programSource || null) : null) : (_programFeedOn(roomId) ? 'encoder' : null),
       allowed: cs !== false,
       saved: saved,
-      sessions: HOST_ROLES[socket.data.role] ? guestFanout.list(roomId) : guestFanout.list(roomId, uid),
+      sessions: (HOST_ROLES[socket.data.role] ? guestFanout.list(roomId) : guestFanout.list(roomId, uid)).map(function(x) { return x.userId === uid ? x : Object.assign({}, x, { ingest: null }); }),
       limits: { perGuest: guestFanout.MAX_PER_GUEST, perRoom: guestFanout.MAX_PER_ROOM }
     });
   });
@@ -6897,11 +6898,12 @@ io.on('connection', function(socket) {
       if (r.host && COSTREAM_TEST_HOSTS.indexOf(r.host) === -1 && !(await require('./lib/guestFanout').isPublicHost(r.host))) {
         return done({ ok: false, error: 'bad-url', platform: platform });
       }
+      var sealed = !!d.useSaved;
       if (d.remember && !d.useSaved) {
-        try { vault.saveKey(uid, vaultId, platform === 'custom' ? JSON.stringify({ url: dest.rtmpUrl, key: dest.streamKey }) : String(dest.streamKey)); }
+        try { vault.saveKey(uid, vaultId, platform === 'custom' ? JSON.stringify({ url: dest.rtmpUrl, key: dest.streamKey }) : String(dest.streamKey)); sealed = true; }
         catch (e) { logger.warn('[costream] could not save key to vault: ' + e.message); }
       }
-      resolved.push({ platform: platform, url: r.url, label: r.label });
+      resolved.push({ platform: platform, url: r.url, ingest: r.ingest, label: r.label, sealed: sealed });
     }
     // Room may have ended while we awaited DNS.
     if (!rooms.has(roomId) || !rooms.get(roomId).isLive) return done({ ok: false, error: 'not-live' });
