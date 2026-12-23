@@ -283,6 +283,7 @@ function callAura(streamId, userPrompt, mode) {
   var systemPrompt = MODES[mode] || MODES['hype'];
   return getClient().messages.create({
     model: MODEL,
+    allowFree: true, // AURA's lines are said in the public room
     max_tokens: 128,
     system: systemPrompt,
     messages: [
@@ -373,6 +374,7 @@ function generateGreeting(username) {
   var systemPrompt = MODES[getMode()] || MODES['hype'];
   return getClient().messages.create({
     model: MODEL,
+    allowFree: true, // AURA's lines are said in the public room
     max_tokens: 128,
     system: systemPrompt,
     messages: [
@@ -417,6 +419,7 @@ function generateHype(giftName, giftValue, username) {
   }
   return getClient().messages.create({
     model: MODEL,
+    allowFree: true, // AURA's lines are said in the public room
     max_tokens: 128,
     system: systemPrompt,
     messages: [
@@ -442,6 +445,7 @@ function generateShoutout(username, tier) {
   var systemPrompt = MODES[getMode()] || MODES['hype'];
   return getClient().messages.create({
     model: MODEL,
+    allowFree: true, // AURA's lines are said in the public room
     max_tokens: 128,
     system: systemPrompt,
     messages: [

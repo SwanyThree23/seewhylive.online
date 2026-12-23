@@ -18,7 +18,7 @@ var TOPICS = [
     answer: 'Open MORE, then VOD. Replays have a timeline that shows the busiest parts, and the MOMENTS tab plays the highlights.',
     targets: ['nav-vod', 'nav-__more__'] },
   { id: 'sellreplay', title: 'Sell a replay',
-    keywords: ['sell replay', 'sell my replay', 'sell the show', 'allow selling', 'replay for sale', 'paid replay'],
+    keywords: ['sell replay', 'selling replay', 'sell a replay', 'sell my replay', 'sell replays', 'sell the show', 'sell my show', 'allow selling', 'replay for sale', 'paid replay', 'charge for replay'],
     answer: 'In your live room open 📡 and tap Record under Sellable replay. After the show, open EARN, then Sell replays, set a price and put it on sale. Everyone who was on stage has to tap Allow selling first.',
     targets: ['nav-earn'] },
   { id: 'earn', title: 'Earnings and payouts',
