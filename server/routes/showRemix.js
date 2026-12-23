@@ -33,6 +33,28 @@ module.exports = function(remix, opts) {
     };
   };
 
+  // Auto-remix settings: what's made after every show (lib/showRemix.js).
+  router.get('/auto', wrap(function(req, res) { res.json(remix.getAuto(uid(req))); }));
+  router.put('/auto', planGate, wrap(function(req, res) { res.json(remix.setAuto(uid(req), req.body || {})); }));
+
+  // Show notebooks (lib/showNotebook.js): several shows and notes as one set of sources.
+  var nb = o.notebook;
+  if (nb) {
+    router.get('/notebooks', wrap(function(req, res) { res.json(Object.assign({ notebooks: nb.list(uid(req)) }, nb.status())); }));
+    router.post('/notebooks', wrap(function(req, res) { res.json(nb.create(uid(req), req.body || {})); }));
+    router.get('/notebooks/:nb', wrap(function(req, res) { res.json(nb.get(uid(req), req.params.nb)); }));
+    router.patch('/notebooks/:nb', wrap(function(req, res) { res.json(nb.rename(uid(req), req.params.nb, req.body && req.body.title)); }));
+    router.delete('/notebooks/:nb', wrap(function(req, res) { nb.remove(uid(req), req.params.nb); res.json({ ok: true }); }));
+    router.post('/notebooks/:nb/shows', wrap(function(req, res) { res.json(nb.addShow(uid(req), req.params.nb, String((req.body && req.body.showId) || ''))); }));
+    router.post('/notebooks/:nb/notes', wrap(function(req, res) { res.json(nb.addNote(uid(req), req.params.nb, req.body || {})); }));
+    router.delete('/notebooks/:nb/sources/:sid', wrap(function(req, res) { res.json(nb.removeSource(uid(req), req.params.nb, req.params.sid)); }));
+    router.post('/notebooks/:nb/make', planGate, aiLimit, wrap(async function(req, res) { res.json(await nb.make(uid(req), req.params.nb, String((req.body && req.body.kind) || ''))); }));
+    router.post('/notebooks/:nb/ask', planGate, aiLimit, wrap(async function(req, res) { res.json({ answer: await nb.question(uid(req), req.params.nb, req.body && req.body.question) }); }));
+    router.post('/notebook-outputs/:oid/audio', planGate, aiLimit, wrap(async function(req, res) { res.json(await nb.podcastAudio(uid(req), req.params.oid)); }));
+    router.get('/notebook-outputs/:oid/audio', wrap(function(req, res) { res.type('audio/mpeg').sendFile(nb.audioPath(uid(req), req.params.oid)); }));
+    router.delete('/notebook-outputs/:oid', wrap(function(req, res) { nb.removeOutput(uid(req), req.params.oid); res.json({ ok: true }); }));
+  }
+
   router.get('/', wrap(function(req, res) { res.json(Object.assign({ shows: remix.list(uid(req)), usedToday: remix.usedToday(uid(req)) }, remix.status())); }));
   router.get('/:id', wrap(function(req, res) { res.json(remix.get(uid(req), req.params.id)); }));
   router.delete('/:id', wrap(function(req, res) { remix.remove(uid(req), req.params.id); res.json({ ok: true }); }));

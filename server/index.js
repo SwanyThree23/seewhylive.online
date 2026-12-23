@@ -819,8 +819,13 @@ var showRemix = require('./lib/showRemix').create({
   dataDir: require('path').dirname(DB_PATH),
   tts: process.env.OPENAI_API_KEY ? _remixTts : null,
   music: process.env.ELEVENLABS_API_KEY ? _remixMusic : null,
+  // Auto-remix only for plans with AI remixes.
+  canAuto: function(u) { try { return !billing || billing.can(u, 'aiRemix'); } catch (e) { return false; } },
+  onPurge: function(u) { try { showNotebook.purgeUser(u); } catch (e) { logger.warn('[account-delete] notebooks: ' + e.message); } },
 });
-app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; } }));
+// Show notebooks: several shows and notes as one notebook (lib/showNotebook.js).
+var showNotebook = require('./lib/showNotebook').create({ db: db, remix: showRemix, logger: logger });
+app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; }, notebook: showNotebook }));
 // Encoder (OBS) shows have no browser doing speech recognition: transcribe
 // their feed on the server instead (lib/ingestTranscriber.js), unless the
 // host's browser is already sending lines. Needs OPENAI_API_KEY; set

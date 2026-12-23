@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ensureMotion, shake } from '../motion.js';
+import ShowNotebook from './ShowNotebook.jsx';
 
 // Remix Studio: every show you host is transcribed automatically and saved
 // here (only you can see it). Turn a show into a podcast episode you can
@@ -15,6 +16,41 @@ var KINDS = [
   { id: 'posts', icon: '📣', label: 'Social posts', blurb: 'Posts for X, Bluesky, Instagram and YouTube, plus clip ideas.' },
   { id: 'clean', icon: '🧹', label: 'Clean transcript', blurb: 'No filler words, proper punctuation, paragraphs.' },
 ];
+
+// After every show: what's made automatically (PUT /api/remix/auto).
+function AutoRemix(props) {
+  var [cfg, setCfg] = useState(null);
+  var [saving, setSaving] = useState(false);
+  useEffect(function () { api('/auto').then(setCfg).catch(function () {}); }, []);
+  if (!cfg) return null;
+  var save = function (next) {
+    setSaving(true);
+    api('/auto', { method: 'PUT', body: next }).then(function (j) { setCfg(j); props.addToast(j.kinds.length ? 'Saved. After each show we\u2019ll make: ' + j.kinds.map(function (k) { return (KINDS.filter(function (x) { return x.id === k; })[0] || {}).label; }).join(', ') : 'Auto-remix is off', 'success'); })
+      .catch(function (e) { props.addToast(e.message, 'error'); }).then(function () { setSaving(false); });
+  };
+  var toggle = function (id) {
+    var on = cfg.kinds.indexOf(id) !== -1;
+    if (!on && cfg.kinds.length >= 4) { props.addToast('Pick up to 4', 'info'); return; }
+    save({ kinds: on ? cfg.kinds.filter(function (k) { return k !== id; }) : cfg.kinds.concat([id]), audio: cfg.audio });
+  };
+  return (
+    <div data-testid="remix-auto-make" style={{ background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, opacity: saving ? .7 : 1 }}>
+      <strong style={{ fontSize: 14 }}>After every show, make these automatically</strong>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {KINDS.map(function (k) {
+          var on = cfg.kinds.indexOf(k.id) !== -1;
+          return <button key={k.id} data-testid={'auto-' + k.id} aria-pressed={on} disabled={saving || !props.ai} onClick={function () { toggle(k.id); }}
+            style={{ minHeight: 36, padding: '0 12px', borderRadius: 999, cursor: 'pointer', fontFamily: FONT, fontSize: 13, fontWeight: 600, border: '1px solid ' + (on ? 'var(--gold)' : 'rgba(var(--gold-rgb),.3)'), background: on ? 'var(--gold)' : 'transparent', color: on ? 'var(--on-gold)' : 'var(--text)' }}>{k.icon} {k.label}</button>;
+        })}
+      </div>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
+        <input type="checkbox" data-testid="auto-audio" checked={cfg.audio} disabled={saving || !cfg.kinds.length} onChange={function (e) { save({ kinds: cfg.kinds, audio: e.target.checked }); }} />
+        Make the audio too (podcast and drama voices{props.music ? ', and the sung song' : ''})
+      </label>
+      <span style={{ fontSize: 12, color: 'var(--muted)' }}>Ready a minute or two after you end. Counts toward your {props.dailyLimit || 30} AI makes a day.</span>
+    </div>
+  );
+}
 
 function api(path, opts) {
   var o = opts || {};
@@ -248,6 +284,7 @@ export default function RemixStudioTab(props) {
   var [showText, setShowText] = useState(false);
   var [auto, setAuto] = useState(function () { try { return localStorage.getItem('sw_auto_transcribe') !== '0'; } catch (e) { return true; } });
   var openRef = useRef(null);
+  var [view, setView] = useState('shows'); // shows | notebooks
 
   var load = function () {
     api('/').then(function (j) { setInfo(j); setError(''); }).catch(function (e) { setError(e.message); });
@@ -307,12 +344,25 @@ export default function RemixStudioTab(props) {
           <span style={{ color: 'var(--muted)', fontSize: 13 }}>Uses your browser&rsquo;s speech recognition while you&rsquo;re live (best in Chrome or Edge). Viewers only see captions if you turn CC on. Shows sent from OBS or other streaming software are transcribed on the server.</span></span>
       </label>
 
+      {info && <AutoRemix ai={info.ai} music={info.music} dailyLimit={info.dailyLimit} addToast={addToast} />}
+
+      {!openId && (
+        <div role="tablist" aria-label="Remix Studio" style={{ display: 'flex', gap: 6 }}>
+          {[['shows', '🎙 Shows'], ['notebooks', '📚 Notebooks']].map(function (v) {
+            var on = view === v[0];
+            return <button key={v[0]} role="tab" aria-selected={on} data-testid={'remix-view-' + v[0]} onClick={function () { setView(v[0]); }}
+              style={{ minHeight: 40, padding: '0 14px', borderRadius: 999, cursor: 'pointer', fontFamily: FONT, fontSize: 14, fontWeight: 600, border: '1px solid ' + (on ? 'var(--gold)' : 'rgba(var(--gold-rgb),.3)'), background: on ? 'rgba(var(--gold-rgb),.16)' : 'transparent', color: on ? 'var(--gold-ink)' : 'var(--text)' }}>{v[1]}</button>;
+          })}
+        </div>
+      )}
+      {!openId && view === 'notebooks' && info && <ShowNotebook shows={info.shows} ai={info.ai} voices={info.voices} addToast={addToast} />}
+
       {info && !info.ai && (
         <div role="status" style={{ fontSize: 13, color: 'var(--gold-ink)' }}>AI remixes are not switched on for this server yet. Transcripts are still saved.</div>
       )}
       {error && <div role="alert" style={{ color: '#FF1A3C', fontSize: 14 }}>{error}</div>}
 
-      {!openId && info && (
+      {!openId && view === 'shows' && info && (
         info.shows.length === 0
           ? <div data-testid="remix-empty" style={{ background: 'var(--card)', borderRadius: 12, padding: 18, fontSize: 14, color: 'var(--muted)', lineHeight: 1.5 }}>
               No shows yet. Go live and talk for a minute or more. When you end the show, its transcript appears here.

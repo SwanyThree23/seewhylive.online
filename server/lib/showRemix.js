@@ -79,6 +79,8 @@ function ensureTables(db) {
     'CREATE INDEX IF NOT EXISTS idx_show_remixes_t ON show_remixes(transcript_id, created_at);'
   );
   try { db.exec('ALTER TABLE show_remixes ADD COLUMN audio_at INTEGER'); } catch (e) { /* already there */ }
+  // Auto-remix: what to make, unasked, after every show the host saves.
+  db.exec('CREATE TABLE IF NOT EXISTS remix_auto (host_user_id TEXT PRIMARY KEY, kinds TEXT NOT NULL, audio INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)');
 }
 
 function wordCount(lines) {
@@ -177,7 +179,50 @@ function create(deps) {
     db.prepare('INSERT INTO show_transcripts (id, room_id, host_user_id, title, lang, started_at, ended_at, words, lines) VALUES (?,?,?,?,?,?,?,?,?)')
       .run(id, String(o.roomId), String(o.hostUserId), String(o.title || '').slice(0, 120) || null, o.lang || null,
         o.startedAt || lines[0].ts, now(), words, JSON.stringify(lines));
+    autoAfterSave(String(o.hostUserId), id);
     return id;
+  }
+
+  // ── Auto-remix ──────────────────────────────────────────────────────────
+  function getAuto(userId) {
+    var r = db.prepare('SELECT * FROM remix_auto WHERE host_user_id = ?').get(String(userId));
+    var kinds = [];
+    try { kinds = r ? JSON.parse(r.kinds) : []; } catch (e) { kinds = []; }
+    return { kinds: kinds.filter(function(k) { return KINDS[k]; }), audio: !!(r && r.audio) };
+  }
+  function setAuto(userId, o) {
+    var kinds = (Array.isArray(o && o.kinds) ? o.kinds : []).map(String).filter(function(k, i, a) { return KINDS[k] && a.indexOf(k) === i; });
+    if (kinds.length > 4) throw err(400, 'Pick up to 4 things to make after each show.');
+    if (!kinds.length) db.prepare('DELETE FROM remix_auto WHERE host_user_id = ?').run(String(userId));
+    else db.prepare('INSERT INTO remix_auto (host_user_id, kinds, audio, updated_at) VALUES (?,?,?,?) ON CONFLICT(host_user_id) DO UPDATE SET kinds = excluded.kinds, audio = excluded.audio, updated_at = excluded.updated_at')
+      .run(String(userId), JSON.stringify(kinds), o && o.audio ? 1 : 0, now());
+    return getAuto(userId);
+  }
+  // In the background after a show is saved: each chosen kind in turn, then
+  // its audio (podcast, drama; songs only when music is on). Stops at the
+  // daily limit. Errors are logged, never thrown at the room-end path.
+  var autoRuns = [];
+  function autoAfterSave(userId, transcriptId) {
+    var a = getAuto(userId);
+    if (!a.kinds.length || !aiReady()) return;
+    if (deps.canAuto && !deps.canAuto(userId)) return;
+    var run = (async function() {
+      var made = [];
+      for (var i = 0; i < a.kinds.length; i++) {
+        if (usedToday(userId) >= DAILY_LIMIT) break;
+        try {
+          var r = await remix(userId, transcriptId, a.kinds[i]);
+          made.push(r.kind);
+          var wantsAudio = a.audio && ((r.kind === 'podcast' || r.kind === 'drama') ? !!deps.tts : r.kind === 'song' ? !!deps.music : false);
+          if (wantsAudio) await makeAudio(userId, r.id).catch(function(e) { logger.warn('[remix] auto audio: ' + e.message); });
+        } catch (e) { logger.warn('[remix] auto ' + a.kinds[i] + ': ' + e.message); }
+      }
+      if (made.length) logger.info('[remix] auto-made ' + made.join(',') + ' for ' + transcriptId.slice(0, 8));
+      if (made.length && deps.onAutoDone) { try { deps.onAutoDone(userId, transcriptId, made); } catch (e) { /* notify only */ } }
+      return made;
+    })();
+    autoRuns.push(run);
+    run.finally(function() { autoRuns.splice(autoRuns.indexOf(run), 1); });
   }
 
   function own(userId, id) {
@@ -212,6 +257,8 @@ function create(deps) {
       try { fs.unlinkSync(path.join(audioDir, r.audio_file)); } catch (e) { /* gone */ }
     });
     db.prepare('DELETE FROM show_remixes WHERE host_user_id = ?').run(String(userId));
+    db.prepare('DELETE FROM remix_auto WHERE host_user_id = ?').run(String(userId));
+    if (deps.onPurge) deps.onPurge(userId);
     return ids.length;
   }
 
@@ -224,8 +271,12 @@ function create(deps) {
     db.prepare('DELETE FROM show_transcripts WHERE id = ?').run(row.id);
   }
 
+  // Remixes plus anything else that counts toward the same daily AI limit (notebooks).
+  var extraUse = [];
   function usedToday(userId) {
-    return db.prepare('SELECT COUNT(*) AS n FROM show_remixes WHERE host_user_id = ? AND created_at > ?').get(String(userId), now() - 86400000).n;
+    var n = db.prepare('SELECT COUNT(*) AS n FROM show_remixes WHERE host_user_id = ? AND created_at > ?').get(String(userId), now() - 86400000).n;
+    extraUse.forEach(function(f) { n += f(String(userId), now() - 86400000) || 0; });
+    return n;
   }
 
   function aiReady() { return !!(llm && process.env.OPENROUTER_API_KEY); }
@@ -357,7 +408,11 @@ function create(deps) {
   }
 
   return { saveShow: saveShow, purgeUser: purgeUser, list: list, get: get, remove: remove, remix: remix, question: question,
-    podcastAudio: podcastAudio, songAudio: songAudio, makeAudio: makeAudio, audioPath: audioPath, songFile: songFile, status: status, usedToday: usedToday };
+    podcastAudio: podcastAudio, songAudio: songAudio, makeAudio: makeAudio, audioPath: audioPath, songFile: songFile, status: status, usedToday: usedToday,
+    getAuto: getAuto, setAuto: setAuto, idle: function() { return Promise.all(autoRuns.slice()); },
+    // For lib/showNotebook.js: the same AI, ownership check and daily limit.
+    ask: ask, ownShow: own, aiReady: aiReady, addUse: function(f) { extraUse.push(f); }, tts: deps.tts || null, now: now, uuid: uuid, audioDir: audioDir,
+    SYSTEM: SYSTEM, DAILY_LIMIT: DAILY_LIMIT };
 }
 
 module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, dramaTurns: dramaTurns, dramaTitle: dramaTitle, songParts: songParts, songPrompt: songPrompt, asText: asText, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };
