@@ -756,6 +756,11 @@ app.use('/api/guests', guestRoutes);
 app.use('/api/guest-auth', require('./routes/guestAuth'));
 app.use('/api/rtmp', require('./rtmpFanoutRoutes'));
 app.use('/api/live-destinations', require('./liveRelayRoutes'));
+var bluesky = require('./lib/bluesky').create({
+  db: db, vault: vault, logger: logger,
+  appUrl: (process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim()).replace(/\/+$/, ''),
+});
+app.use('/api/bluesky', require('./routes/bluesky')(bluesky));
 app.use('/api/ai-backgrounds', require('./aiBackgroundRoutes'));
 app.use('/api/invites', inviteRoutes);
 app.use('/api/rooms', panelRoomRoutes);
@@ -10167,6 +10172,11 @@ io.on('connection', function(socket) {
       try {
         broadcastStats.start(roomId, { hostId: room.hostUserId || socket.data.userId, title: room.streamTitle, source: 'browser' });
       } catch (bsErr) { logger.warn('[go-live] broadcast stats failed: ' + bsErr.message); }
+      // Bluesky: a "live now" post with a link back, if the host turned it on.
+      if (socket.data.userId) {
+        var _bskyBase = (process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim()).replace(/\/+$/, '');
+        bluesky.onLiveStart(socket.data.userId, { title: room.streamTitle, url: _bskyBase + '/?room=' + encodeURIComponent(roomId) });
+      }
     }
 
     if (ack) ack({ started: true });
