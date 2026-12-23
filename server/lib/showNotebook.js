@@ -158,12 +158,13 @@ function create(deps) {
       var label = 'S' + (i + 1);
       if (s.kind === 'note') return { label: label, title: s.title, text: s.body };
       var row = db.prepare('SELECT * FROM show_transcripts WHERE id = ? AND host_user_id = ?').get(s.transcript_id, String(userId));
-      return row ? { label: label, title: row.title || 'Untitled show', text: showRemixLib.asText(row) } : null;
+      return row ? { label: label, title: row.title || 'Untitled show', row: row } : null;
     }).filter(Boolean);
     if (!srcs.length) throw err(400, 'Add a show or some notes first.');
     var each = Math.floor(INPUT_BUDGET / srcs.length);
     return srcs.map(function(s) {
-      var t = s.text.length > each ? s.text.slice(0, each) + '\n[cut for length]' : s.text;
+      // Shows are squeezed to their share (the whole show, fewer tokens); notes are the creator's own words, kept as typed.
+      var t = s.row ? showRemixLib.forAI(s.row, each).text : (s.text.length > each ? s.text.slice(0, each) + '\n[cut for length]' : s.text);
       return '<source id="' + s.label + '" title="' + String(s.title).replace(/"/g, "'") + '">\n' + t + '\n</source>';
     }).join('\n\n');
   }
