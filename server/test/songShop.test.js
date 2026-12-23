@@ -194,3 +194,36 @@ test('mini drama episodes: series, episode order, free episodes, songs never fre
   await assert.rejects(shop.download(e2.id, undefined), /Bad download link/, 'paid episodes still need a paid session');
   assert.strictEqual((await shop.publicInfo(e1.id)).open, true);
 });
+
+test('buyer receipt: download link for that session, escaped, from the listing', async () => {
+  const { shop } = setup();
+  const l = await shop.list(HOST, 'remix-1', { price: '1.29', rights: true, title: 'Night <Drive>' });
+  const m = await shop.receipt(l.id, 'cs_test_abcdefghij123', 129);
+  assert.strictEqual(m.subject, 'Your song: Night <Drive>');
+  assert.ok(m.html.includes('Night &lt;Drive&gt;') && !m.html.includes('<Drive>'));
+  assert.ok(m.html.includes('https://seewhylive.online/song.html?id=' + l.id + '&amp;song_session=cs_test_abcdefghij123'));
+  assert.ok(m.html.includes('$1.29') && m.html.includes('5 downloads within 30 days'));
+  assert.strictEqual(await shop.receipt(l.id, 'not-a-session', 129), null);
+  assert.strictEqual(await shop.receipt('nope', 'cs_test_abcdefghij123', 129), null);
+});
+
+test('wiring: the sale hook gets the buyer email for the receipt, and it is never logged', () => {
+  const st = fs.readFileSync(path.join(__dirname, '..', 'stripe.js'), 'utf8');
+  assert.match(st, /buyerEmail: \(session\.customer_details && session\.customer_details\.email\)/);
+  const idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  const hook = idx.slice(idx.indexOf('stripeModule.onSongSale('), idx.indexOf('var TIPJAR_HTML'));
+  assert.match(hook, /songShop\.receipt\(s\.listingId, s\.sessionId, s\.amountCents\)/);
+  assert.match(hook, /notifications\.sendEmail\(s\.buyerEmail/);
+  assert.doesNotMatch(hook, /logger\.\w+\([^)]*buyerEmail/);
+});
+
+test('receipt says episode for a mini drama', async () => {
+  const { shop, songs } = setup();
+  songs['d9'] = { host: HOST, title: 'Pilot', file: songs['remix-1'].file, kind: 'drama' };
+  const e = await shop.list(HOST, 'd9', { price: '0.99', rights: true, series: 'Night Shift', episode: 1 });
+  const m = await shop.receipt(e.id, 'cs_test_abcdefghij123', 99);
+  assert.strictEqual(m.subject, 'Your episode: Pilot');
+  assert.ok(m.html.includes('you bought an episode on SeeWhy LIVE'));
+  const song = await shop.receipt((await shop.list(HOST, 'remix-1', { price: '1.29', rights: true })).id, 'cs_test_abcdefghij123', 129);
+  assert.ok(song.subject.startsWith('Your song: ') && song.html.includes('you bought a song on'));
+});
