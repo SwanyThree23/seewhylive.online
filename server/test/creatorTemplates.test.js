@@ -44,3 +44,22 @@ test('inline pickers: Newsletter, Schedule and the song/episode story box use th
   assert.match(c('RemixStudioTab.jsx'), /<TemplatePicker use="story" kind=\{props\.kind\}/);
   assert.match(c('TemplatePicker.jsx'), /window\.confirm\('Replace what you/);
 });
+
+test('room poll and head-to-head templates fit the room limits and are wired in', async () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'templates.js'), 'utf8');
+  const mod = await import('data:text/javascript,' + encodeURIComponent(src));
+  const kits = mod.KITS.map(k => k.id).concat('any');
+  assert.ok(mod.POLLS.length >= 12 && mod.VERSUS.length >= 4);
+  mod.POLLS.forEach(p => {
+    assert.ok(kits.includes(p.kit), p.id);
+    assert.ok(p.q.length <= 200 && p.opts.length >= 2 && p.opts.length <= 4, p.id);
+    p.opts.forEach(o => assert.ok(o.length <= 80));
+  });
+  mod.VERSUS.forEach(v => assert.ok(kits.includes(v.kit) && v.sec >= 10 && v.sec <= 300, v.id));
+  assert.deepStrictEqual(new Set(mod.POLLS.map(p => p.id)).size, mod.POLLS.length);
+  assert.strictEqual(mod.forKit(mod.POLLS, 'music')[0].kit, 'music');
+  const room = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'components', 'LiveRoomPage.jsx'), 'utf8');
+  assert.match(room, /<PollStarters onPick=\{setPollDraft\} \/>/);
+  assert.match(room, /<VersusStarters onPick=\{setVsDraft\} \/>/);
+});

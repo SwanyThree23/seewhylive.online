@@ -104,3 +104,41 @@ export function focusFilter(tabs, focus, keepId) {
   var out = tabs.filter(function (t) { return t.id === 'templates' || t.id === keepId || focus.tools.indexOf(t.id) !== -1; });
   return out.length ? out : tabs;
 }
+
+// Ready polls for the live room, by kind of show ('any' fits every show).
+// Up to 4 options, matching the room's poll limits (question 200, option 80).
+export var POLLS = [
+  { id: 'p-next', kit: 'any', q: 'What should we do next?', opts: ['Keep going', 'Switch it up', 'Take questions', 'Wrap up'] },
+  { id: 'p-where', kit: 'any', q: 'Where are you watching from?', opts: ['Phone', 'Computer', 'TV', 'Tablet'] },
+  { id: 'p-rate', kit: 'any', q: 'How\u2019s the show so far?', opts: ['🔥 Love it', '👍 Good', '😐 Okay', '💤 Not for me'] },
+  { id: 'p-when', kit: 'any', q: 'When should the next show be?', opts: ['Weekday evening', 'Weekend afternoon', 'Weekend night', 'Same time next week'] },
+  { id: 'p-topic', kit: 'podcast', q: 'Next episode topic?', opts: ['[topic 1]', '[topic 2]', '[topic 3]', 'Your pick in chat'] },
+  { id: 'p-guest', kit: 'podcast', q: 'Do you agree with our guest?', opts: ['Yes', 'No', 'Partly', 'Still deciding'] },
+  { id: 'p-song', kit: 'music', q: 'Which song next?', opts: ['[song 1]', '[song 2]', '[song 3]', 'Request in chat'] },
+  { id: 'p-vibe', kit: 'music', q: 'What\u2019s the vibe?', opts: ['Slow it down', 'Keep it steady', 'Turn it up', 'Throwbacks'] },
+  { id: 'p-qa', kit: 'qa', q: 'Which question first?', opts: ['[question 1]', '[question 2]', '[question 3]', 'Surprise me'] },
+  { id: 'p-gamemode', kit: 'gaming', q: 'What do I play next?', opts: ['[game 1]', '[game 2]', 'Same game, harder', 'Chat picks'] },
+  { id: 'p-win', kit: 'gaming', q: 'Do I win this round?', opts: ['Easy win', 'Close one', 'Nope', 'Rage quit'] },
+  { id: 'p-check', kit: 'class', q: 'Quick check: does this make sense?', opts: ['Got it', 'Mostly', 'Go over it again', 'Lost me'] },
+  { id: 'p-pace', kit: 'class', q: 'How\u2019s the pace?', opts: ['Too slow', 'Just right', 'Too fast'] },
+  { id: 'p-movie', kit: 'watchparty', q: 'What do we watch next time?', opts: ['[pick 1]', '[pick 2]', '[pick 3]', 'Ideas in chat'] },
+  { id: 'p-twist', kit: 'story', q: 'What happens next?', opts: ['[choice 1]', '[choice 2]', '[choice 3]'] },
+  { id: 'p-ending', kit: 'story', q: 'How should this episode end?', opts: ['Happy ending', 'Cliffhanger', 'Big twist'] }
+];
+
+// Ready head-to-heads for the VS poll.
+export var VERSUS = [
+  { id: 'v-battle', kit: 'battle', a: '[Name A]', b: '[Name B]', sec: 60 },
+  { id: 'v-round', kit: 'battle', a: 'Round to the left', b: 'Round to the right', sec: 30 },
+  { id: 'v-songs', kit: 'music', a: '[Song A]', b: '[Song B]', sec: 60 },
+  { id: 'v-teams', kit: 'gaming', a: 'Team Red', b: 'Team Blue', sec: 90 },
+  { id: 'v-debate', kit: 'podcast', a: 'For', b: 'Against', sec: 120 },
+  { id: 'v-thisthat', kit: 'any', a: 'This', b: 'That', sec: 30 }
+];
+
+// The kit's own templates first, then the ones that fit any show.
+export function forKit(list, kitId) {
+  return list.filter(function (x) { return kitId && x.kit === kitId; })
+    .concat(list.filter(function (x) { return x.kit === 'any'; }))
+    .concat(list.filter(function (x) { return x.kit !== 'any' && x.kit !== kitId; }));
+}
