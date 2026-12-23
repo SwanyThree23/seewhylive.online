@@ -149,3 +149,17 @@ test('index.js wiring: host-only start, program feed required, consent socket, p
   var st = fs.readFileSync(path.join(__dirname, '..', 'stripe.js'), 'utf8');
   assert.match(st, /sessionType === 'replay'/);
 });
+
+test('the profile shelf lists only replays that are selling, without guest details', async function() {
+  var h = harness();
+  var id = await recorded(h);
+  assert.deepStrictEqual(h.shop.byHost(HOST), []);
+  h.shop.consent(G1, id, true); h.shop.consent(G2, id, true);
+  h.shop.list(HOST, id, { price: 5, rights: true });
+  var shelf = h.shop.byHost(HOST);
+  assert.deepStrictEqual(shelf.map(function(x) { return [x.id, x.priceCents]; }), [[id, 500]]);
+  assert.ok(JSON.stringify(shelf).indexOf(G1) === -1 && JSON.stringify(shelf).indexOf('Dee') === -1);
+  h.shop.consent(G1, id, false);
+  assert.deepStrictEqual(h.shop.byHost(HOST), [], 'a withdrawn replay leaves the shelf');
+  assert.deepStrictEqual(h.shop.byHost('../x'), []);
+});

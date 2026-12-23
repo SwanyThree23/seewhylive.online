@@ -242,11 +242,13 @@ router.post('/aura/mode', requireAuth, function(req, res) {
     return res.status(403).json({ success: false, error: 'forbidden' });
   }
   try {
-    var VALID_MODES = ['hype', 'chill', 'professional', 'comedy'];
-    var mode = VALID_MODES.includes(req.body.mode) ? req.body.mode : 'hype';
-    if (aura) {
-      aura.setMode(req.tenantId, mode);
-    }
+    // AURA's own personalities (aura.js MODES); anything else is refused, not
+    // silently turned into hype. Saved per host, so hosts don't change each other's.
+    var VALID_MODES = ['hype', 'sassy', 'calm', 'kind'];
+    var mode = String((req.body && req.body.mode) || '');
+    if (VALID_MODES.indexOf(mode) === -1) return res.status(400).json({ success: false, error: 'Pick hype, sassy, calm or kind.' });
+    var uid = String(req.user.userId || req.user.id || '');
+    if (aura && uid) aura.setMode('user:' + uid, mode);
     return res.json({ mode: mode, success: true });
   } catch (err) {
     return res.status(500).json({ success: false, error: 'Internal server error' });
@@ -276,6 +278,8 @@ router.post('/aura/trigger', requireAuth, auraTriggerRateLimit, async function(r
     }
 
     var triggerFn = null;
+    // Lines in this host's chosen personality (POST /aura/mode).
+    var _modeKey = 'user:' + String(req.user.userId || req.user.id || '');
 
     var _vn  = String(data.viewerName  || 'Viewer').slice(0, 80);
     var _st  = String(data.streamTitle || 'SeeWhy LIVE').slice(0, 120);
@@ -288,23 +292,23 @@ router.post('/aura/trigger', requireAuth, auraTriggerRateLimit, async function(r
 
     if (type === 'stream_start') {
       triggerFn = function(cb) {
-        aura.triggerStreamStart(streamId, _st, _vc, cb);
+        aura.triggerStreamStart(streamId, _st, _vc, cb, _modeKey);
       };
     } else if (type === 'tip_received') {
       triggerFn = function(cb) {
-        aura.triggerTip(streamId, _vn, _ac || 500, _nt, cb);
+        aura.triggerTip(streamId, _vn, _ac || 500, _nt, cb, _modeKey);
       };
     } else if (type === 'gift_received') {
       triggerFn = function(cb) {
-        aura.triggerGift(streamId, _vn, _gn, _ac || 100, cb);
+        aura.triggerGift(streamId, _vn, _gn, _ac || 100, cb, _modeKey);
       };
     } else if (type === 'new_viewer') {
       triggerFn = function(cb) {
-        aura.triggerNewViewer(streamId, _vn, data.isReturning || false, cb);
+        aura.triggerNewViewer(streamId, _vn, data.isReturning || false, cb, _modeKey);
       };
     } else if (type === 'stream_end') {
       triggerFn = function(cb) {
-        aura.triggerStreamEnd(streamId, _pv, _tec, cb);
+        aura.triggerStreamEnd(streamId, _pv, _tec, cb, _modeKey);
       };
     }
 
@@ -313,7 +317,7 @@ router.post('/aura/trigger', requireAuth, auraTriggerRateLimit, async function(r
     }
 
     triggerFn(function(err, text) {
-      res.json({ success: true, text: text || 'AURA response', mode: mode });
+      res.json({ success: true, text: text || 'AURA response', mode: aura.getMode(_modeKey) });
     });
   } catch (err) {
     return res.status(500).json({ success: false, error: 'Internal server error' });

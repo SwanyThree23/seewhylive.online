@@ -5,6 +5,7 @@ import SignalBars from './SignalBars';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import { optimistic } from '../optimistic.js';
 import MusicShelf from './MusicShelf.jsx';
+import ReplayShelf from './ReplayShelf.jsx';
 
 
 function formatJoinDate(dateStr) {
@@ -698,9 +699,11 @@ export default function CreatorProfileTab(props) {
       renderSectionTab('ABOUT', 'about'),
       renderSectionTab('STREAMS', 'streams'),
       renderSectionTab('MUSIC', 'music'),
+      renderSectionTab('REPLAYS', 'replays'),
       renderSectionTab('SUBSCRIBE', 'subscribe')
     ),
     activeSection === 'music' ? React.createElement(MusicShelf, { creatorId: profile && profile.id, isOwner: !!props.isOwner }) : null,
+    activeSection === 'replays' ? React.createElement(ReplayShelf, { creatorId: profile && profile.id, isOwner: !!props.isOwner }) : null,
     activeSection === 'about' ? renderAboutSection() : null,
     activeSection === 'streams' ? renderStreamsSection() : null,
     activeSection === 'subscribe' ? renderSubscribeSection() : null
