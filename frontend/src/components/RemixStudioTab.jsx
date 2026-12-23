@@ -50,6 +50,84 @@ function PodcastPlayer(props) {
   );
 }
 
+function songsApi(remixId, opts) {
+  var o = opts || {};
+  var tok = '';
+  try { tok = localStorage.getItem('sw_token') || ''; } catch (e) { tok = ''; }
+  var headers = { Authorization: 'Bearer ' + tok };
+  if (o.body) headers['Content-Type'] = 'application/json';
+  return fetch('/api/songs/mine/' + remixId, { method: o.method || 'GET', headers: headers, body: o.body ? JSON.stringify(o.body) : undefined })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; }); });
+}
+
+// Sell a finished song as an MP3 from its own page. 90% goes to the host.
+function SellSong(props) {
+  var [listing, setListing] = useState(undefined);
+  var [price, setPrice] = useState('1.29');
+  var [rights, setRights] = useState(false);
+  var [busy, setBusy] = useState(false);
+  useEffect(function () {
+    songsApi(props.remixId).then(function (j) {
+      setListing(j.listing);
+      if (j.listing) setPrice((j.listing.priceCents / 100).toFixed(2));
+    }).catch(function () { setListing(null); });
+  }, [props.remixId]);
+  var save = function () {
+    setBusy(true);
+    songsApi(props.remixId, { method: 'POST', body: { price: price, rights: rights } })
+      .then(function (j) { setListing(j.listing); setRights(false); props.addToast('Your song is for sale', 'success'); })
+      .catch(function (e) { props.addToast(e.message, 'error'); }).then(function () { setBusy(false); });
+  };
+  var stop = function () {
+    setBusy(true);
+    songsApi(props.remixId, { method: 'DELETE' }).then(function (j) { setListing(j.listing); props.addToast('Stopped selling', 'info'); })
+      .catch(function (e) { props.addToast(e.message, 'error'); }).then(function () { setBusy(false); });
+  };
+  var copyLink = function () {
+    try { navigator.clipboard.writeText(listing.url); props.addToast('Song link copied', 'success'); } catch (e) { /* ignore */ }
+  };
+  if (listing === undefined) return null;
+  var selling = listing && listing.active;
+  var btn = { minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontSize: 13, cursor: 'pointer' };
+  return (
+    <div data-testid="remix-sell" style={{ border: '1px dashed rgba(var(--gold-rgb),.35)', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <strong style={{ fontFamily: FONT, fontSize: 14, color: 'var(--text)' }}>💿 Sell this song</strong>
+      {selling ? (
+        <>
+          <div style={{ fontSize: 13, color: 'var(--text)' }} data-testid="remix-sell-live">
+            For sale at ${(listing.priceCents / 100).toFixed(2)} · {listing.sales} sold
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button data-testid="remix-sell-copy" onClick={copyLink} style={btn}>Copy song link</button>
+            <a href={listing.url} target="_blank" rel="noopener noreferrer" style={Object.assign({}, btn, { display: 'inline-flex', alignItems: 'center', textDecoration: 'none' })}>Open page</a>
+            <button data-testid="remix-sell-stop" disabled={busy} onClick={stop} style={btn}>Stop selling</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>
+            Fans hear a 30-second preview and buy the MP3 from the song&rsquo;s own page. You keep 90%. Payouts go to your connected Stripe account.
+          </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text)' }}>
+            Price $
+            <input data-testid="remix-sell-price" inputMode="decimal" value={price} onChange={function (e) { setPrice(e.target.value); }}
+              style={{ width: 80, minHeight: 34, padding: '0 8px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'var(--surf)', color: 'var(--text)', fontSize: 14 }} />
+            <span style={{ fontSize: 11, color: 'var(--muted)' }}>$0.99 to $50</span>
+          </label>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: 'var(--text)', lineHeight: 1.45 }}>
+            <input type="checkbox" data-testid="remix-sell-rights" checked={rights} onChange={function (e) { setRights(e.target.checked); }} style={{ marginTop: 2 }} />
+            <span>This song is mine to sell. If guests&rsquo; words are in the lyrics, they agreed to it being sold.</span>
+          </label>
+          <button data-testid="remix-sell-go" disabled={busy || !rights} onClick={save}
+            style={{ alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: busy || !rights ? 'default' : 'pointer', opacity: busy || !rights ? 0.55 : 1 }}>
+            {busy ? 'Making the preview…' : listing ? 'Sell again' : 'Put it up for sale'}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 function RemixCard(props) {
   var r = props.remix;
   var [busy, setBusy] = useState(false);
@@ -90,7 +168,7 @@ function RemixCard(props) {
       {r.kind === 'song' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {r.hasAudio
-            ? <PodcastPlayer remixId={r.id} name="song" />
+            ? <><PodcastPlayer remixId={r.id} name="song" /><SellSong remixId={r.id} addToast={props.addToast} /></>
             : props.music && (
               <button data-testid="remix-song-audio" disabled={busy} onClick={makeAudio}
                 style={{ alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? .5 : 1 }}>

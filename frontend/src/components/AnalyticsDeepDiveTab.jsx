@@ -210,7 +210,7 @@ export default function AnalyticsDeepDiveTab({ viewerCount, gifts, isLive, addTo
       {apiData && (
         <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px' }}>
           <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 10 }}>REVENUE BY TYPE</div>
-          {['tip', 'subscription', 'gift', 'paywall'].map(function(t) {
+          {['tip', 'subscription', 'gift', 'paywall', 'song'].map(function(t) {
             var val = byType[t] || 0;
             var total = apiData.totalEarningsCents || 1;
             var pct = Math.min(100, Math.floor((val / total) * 100));

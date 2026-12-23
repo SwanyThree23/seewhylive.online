@@ -290,6 +290,14 @@ function create(deps) {
     return Promise.reject(err(400, 'Only podcasts and songs have audio.'));
   }
 
+  // A song of this host's that has its audio made: what the song shop sells.
+  function songFile(userId, remixId) {
+    var r = ownRemix(userId, remixId);
+    if (r.kind !== 'song') throw err(400, 'Only songs can be sold.');
+    if (!r.audio_file) throw err(400, 'Make the song first, then you can sell it.');
+    return { title: songParts(r.output).title || 'Untitled song', file: path.join(audioDir, r.audio_file) };
+  }
+
   function audioPath(userId, remixId) {
     var r = ownRemix(userId, remixId);
     if (!r.audio_file) throw err(404, 'No audio yet.');
@@ -301,7 +309,7 @@ function create(deps) {
   }
 
   return { saveShow: saveShow, purgeUser: purgeUser, list: list, get: get, remove: remove, remix: remix, question: question,
-    podcastAudio: podcastAudio, songAudio: songAudio, makeAudio: makeAudio, audioPath: audioPath, status: status, usedToday: usedToday };
+    podcastAudio: podcastAudio, songAudio: songAudio, makeAudio: makeAudio, audioPath: audioPath, songFile: songFile, status: status, usedToday: usedToday };
 }
 
 module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, songParts: songParts, songPrompt: songPrompt, asText: asText, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };

@@ -453,6 +453,27 @@ async function processEvent(event, stripe, db) {
           logger.error('[stripe] creator_subscription activation failed', { err: subErr.message });
         }
       }
+    } else if (sessionType === 'song') {
+      // Song shop (lib/songShop.js): an MP3 sale, 90% already sent to the
+      // creator by Stripe. Record it once; a redelivered event is a no-op.
+      var sg = session.metadata || {};
+      var sgCents = parseInt(session.amount_total, 10);
+      if (sg.creatorId && sg.listingId && session.payment_status === 'paid' && Number.isFinite(sgCents) && sgCents > 0) {
+        try {
+          var sgAnalytics = require('./analytics');
+          var sgNew = sgAnalytics.recordEarning(sg.creatorId, null, 'song', sgCents, 'Song sale: ' + String(sg.title || '').slice(0, 80), 'cs:' + session.id);
+          var sgPi = typeof session.payment_intent === 'string' ? session.payment_intent : (session.payment_intent && session.payment_intent.id);
+          if (sgPi) sgAnalytics.linkPayment(sgPi, 'cs:' + session.id);
+          if (sgNew) {
+            _songSaleHooks.forEach(function(fn) {
+              try { fn({ creatorId: sg.creatorId, listingId: sg.listingId, title: sg.title || '', amountCents: sgCents }); }
+              catch (hookErr) { logger.warn('[stripe] song sale hook failed', { err: hookErr.message }); }
+            });
+          }
+        } catch (sgErr) {
+          logger.error('[stripe] song sale recording failed', { sessionId: session.id, err: sgErr.message });
+        }
+      }
     } else if (sessionType === 'tipjar') {
       // Tip jar (routes/tipJar.js): a one-off tip, 90% already sent to the
       // creator by Stripe. Record it once; the earning's source id makes a
@@ -670,6 +691,8 @@ function onCreatorSubscription(fn) { if (typeof fn === 'function') _creatorSubHo
 var _paidEntryHooks = [];
 function onPaidEntry(fn) { if (typeof fn === 'function') _paidEntryHooks.push(fn); }
 var _tipJarHooks = [];
+var _songSaleHooks = [];
+function onSongSale(fn) { if (typeof fn === 'function') _songSaleHooks.push(fn); }
 function onTipJarTip(fn) { if (typeof fn === 'function') _tipJarHooks.push(fn); }
 
 var _unclaimedHooks = [];
@@ -732,6 +755,7 @@ module.exports = {
   onUnclaimedPayment: onUnclaimedPayment,
   onCreatorSubscription: onCreatorSubscription,
   onTipJarTip: onTipJarTip,
+  onSongSale: onSongSale,
   onPaidEntry: onPaidEntry,
   createPanelTipIntent: createPanelTipIntent,
   registerIdentityHandler: registerIdentityHandler,
