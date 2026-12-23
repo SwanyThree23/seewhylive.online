@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 import { takeTemplate } from '../templates.js';
 import SelectSheet from './SelectSheet.jsx';
 
@@ -495,6 +496,9 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
             placeholder="Stream title..."
             style={{ background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontFamily: "'Barlow Condensed',sans-serif", fontSize: 12 }}
           />
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <VoiceTypeButton testid="schedule-voice" addToast={addToast} onText={function(t) { setNewDesc(function(d) { return appendText(d, t).slice(0, 400); }); }} style={{ minHeight: 32, minWidth: 32 }} />
+          </div>
           <textarea
             value={newDesc}
             onChange={function(e) { setNewDesc(e.target.value); }}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 import { ensureMotion, shake } from '../motion.js';
 
 // Remix Studio: every show you host is transcribed automatically and saved
@@ -357,6 +358,7 @@ export default function RemixStudioTab(props) {
               </div>
 
               <div style={{ display: 'flex', gap: 8 }}>
+                <VoiceTypeButton testid="remix-voice" addToast={addToast} onText={function (t) { setQuestion(function (q) { return appendText(q, t).slice(0, 500); }); }} />
                 <input data-testid="remix-question" value={question} onChange={function (e) { setQuestion(e.target.value); }}
                   onKeyDown={function (e) { if (e.key === 'Enter') ask(); }} maxLength={500} aria-label="Ask your show a question"
                   placeholder="Ask your show: what did we say about…?"
