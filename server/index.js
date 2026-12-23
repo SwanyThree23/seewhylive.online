@@ -1593,11 +1593,20 @@ function seedEphemeralState(socketId, roomId) {
 
 
 // Helper: auto-trigger AURA and broadcast to room
-function autoAura(roomId, triggerFn) {
+// AURA speaks only while the room is live (never to a replay or an empty,
+// ended room; the end-of-stream recap passes atEnd) and only for hosts whose
+// plan includes the AI co-host (Pro and Studio, once PLAN_ENFORCEMENT is on;
+// until then everyone keeps it, as with every other plan feature).
+function autoAura(roomId, triggerFn, opts) {
+  var _ar = rooms.get(roomId);
+  if (!_ar) return;
+  if (!_ar.isLive && !(opts && opts.atEnd)) return;
+  var _arHost = _ar.hostUserId;
+  if (_arHost && !billing.can(_arHost, 'aiCohost')) return;
   try {
     triggerFn(function(err, text) {
       if (err || !text) return;
-      io.to(roomId).emit('aura-message', { text: text, mode: aura.getMode(), ts: Math.floor(Date.now() / 1000), auto: true });
+      io.to(roomId).emit('aura-message', { text: text, mode: aura.getMode(), ts: Math.floor(Date.now() / 1000), auto: !(opts && opts.manual) });
     });
   } catch(e) {
     logger.warn('[autoAura] ' + e.message);
@@ -10842,7 +10851,9 @@ io.on('connection', function(socket) {
 
     // Auto-trigger AURA stream end wrap-up
     var peak = peakViewers.get(roomId) || 0;
-    autoAura(roomId, function(cb) { aura.triggerStreamEnd(roomId, peak, 0, cb); });
+    // The recap names the session's earnings (gross tips and gifts, in cents).
+    var _endRevenue = sessionRevenue.get(roomId) || 0;
+    autoAura(roomId, function(cb) { aura.triggerStreamEnd(roomId, peak, _endRevenue, cb); }, { atEnd: true });
     peakViewers.delete(roomId);
     milestonesSeen.delete(roomId);
     sessionRevenue.delete(roomId);
@@ -11045,11 +11056,8 @@ io.on('connection', function(socket) {
     if (data.type === 'new_viewer') triggerFn = function(cb) { aura.triggerNewViewer(sId, _at_vn || 'Viewer', data.isReturning || false, cb); };
     if (data.type === 'stream_end') triggerFn = function(cb) { aura.triggerStreamEnd(sId, _at_pv, _at_tec, cb); };
     if (!triggerFn) return;
-    triggerFn(function(err, text) {
-      if (text) {
-        io.to(sId).emit('aura-message', { text: text, mode: aura.getMode(), ts: Math.floor(Date.now() / 1000) });
-      }
-    });
+    // Same rules as the automatic lines: live rooms only, and the plan's AI co-host.
+    autoAura(sId, triggerFn, { atEnd: data.type === 'stream_end', manual: true });
   });
 
   // ── mute-user ──────────────────────────────────────────────────────────

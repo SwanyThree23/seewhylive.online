@@ -13,6 +13,7 @@ var FEATURE_ROWS = [
   ['Custom branding', function (p) { return p.features.customBranding; }],
   ['Ad-free rooms', function (p) { return p.features.adFree; }],
   ['Per-guest ISO recording', function (p) { return p.features.isoRecording; }],
+  ['AI co-host in your live chat', function (p) { return !!p.features.aiCohost; }],
   ['API and MCP access', function (p) { return p.features.apiAccess; }],
   ['White-label embeds', function (p) { return !!p.features.whiteLabel; }],
   ['Priority support', function (p) { return p.features.prioritySupport; }],
