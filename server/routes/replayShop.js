@@ -43,6 +43,11 @@ module.exports = function(shop) {
     res.json({ replay: shop.consent(uid(req), req.params.id, b.allow) });
   }));
 
+  // A creator's replays for sale (public): the replay shelf on their profile.
+  router.get('/by/:hostId', readLimit, wrap(function(req, res) {
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({ replays: shop.byHost(req.params.hostId) });
+  }));
   router.get('/:id', readLimit, wrap(async function(req, res) { res.set('Cache-Control', 'no-store'); res.json(await shop.publicInfo(req.params.id)); }));
   router.get('/:id/preview', readLimit, wrap(function(req, res) {
     res.set('Cache-Control', 'private, max-age=60');

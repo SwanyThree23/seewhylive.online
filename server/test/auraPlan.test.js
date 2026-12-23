@@ -31,7 +31,7 @@ test('index.js gates every AURA line on a live room and the plan', () => {
   const fn = src.slice(src.indexOf('function autoAura('), src.indexOf('function checkHostAlerts('));
   assert.match(fn, /!_ar\.isLive && !\(opts && opts\.atEnd\)/);
   assert.match(fn, /billing\.can\(_arHost, 'aiCohost'\)/);
-  assert.match(src, /aura\.triggerStreamEnd\(roomId, peak, _endRevenue, cb\)/, 'the recap names the earnings');
+  assert.match(src, /aura\.triggerStreamEnd\(roomId, peak, _endRevenue, cb, k\)/, 'the recap names the earnings');
   const manual = src.slice(src.indexOf("socket.on('aura-trigger'"), src.indexOf("socket.on('mute-user'"));
   assert.doesNotMatch(manual, /io\.to\(sId\)\.emit\('aura-message'/, 'the manual button goes through the same gate');
 });

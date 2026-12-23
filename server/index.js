@@ -1741,11 +1741,13 @@ function autoAura(roomId, triggerFn, opts) {
   if (!_ar.isLive && !(opts && opts.atEnd)) return;
   var _arHost = _ar.hostUserId;
   if (_arHost && !billing.can(_arHost, 'aiCohost')) return;
+  // The host's chosen personality (keyed by the host, set in the AURA tab).
+  var _arKey = _arHost ? 'user:' + _arHost : undefined;
   try {
     triggerFn(function(err, text) {
       if (err || !text) return;
-      io.to(roomId).emit('aura-message', { text: text, mode: aura.getMode(), ts: Math.floor(Date.now() / 1000), auto: !(opts && opts.manual) });
-    });
+      io.to(roomId).emit('aura-message', { text: text, mode: aura.getMode(_arKey), ts: Math.floor(Date.now() / 1000), auto: !(opts && opts.manual) });
+    }, _arKey);
   } catch(e) {
     logger.warn('[autoAura] ' + e.message);
   }
@@ -5447,7 +5449,7 @@ function _announceCreatorSubscription(ev) {
   targets.forEach(function(roomId) {
     _overlayAlert(roomId, { kind: 'sub', username: name, amountCents: cents, detail: label, message: label + ' subscriber', ts: ts });
     io.to(roomId).emit('new-subscription', { username: name, tier: ev.tier, price_cents: cents, creator_cents: creatorCents, platform_cents: cents - creatorCents, ts: ts });
-    autoAura(roomId, function(cb) { aura.triggerTip(roomId, name, cents, label + ' subscriber — welcome to the family!', cb); });
+    autoAura(roomId, function(cb, k) { aura.triggerTip(roomId, name, cents, label + ' subscriber — welcome to the family!', cb, k); });
   });
   io.to('user:' + ev.creatorId).emit('notification', { type: 'subscription', message: '⭐ ' + name + ' subscribed at ' + label + '!', ts: ts * 1000 });
 }
@@ -8468,7 +8470,7 @@ io.on('connection', function(socket) {
       }
 
       if (valueCents >= 100) {
-        autoAura(roomId, function(cb) { aura.triggerGift(roomId, fromUser, name, valueCents, cb); });
+        autoAura(roomId, function(cb, k) { aura.triggerGift(roomId, fromUser, name, valueCents, cb, k); });
       }
     }
 
@@ -8626,7 +8628,7 @@ io.on('connection', function(socket) {
       }
 
       if (priceCents >= 100) {
-        autoAura(roomId, function(cb) { aura.triggerGift(roomId, buyerUser, itemName, priceCents, cb); });
+        autoAura(roomId, function(cb, k) { aura.triggerGift(roomId, buyerUser, itemName, priceCents, cb, k); });
       }
     }
 
@@ -9928,7 +9930,7 @@ io.on('connection', function(socket) {
         ts:           ts
       });
 
-      autoAura(roomId, function(cb) { aura.triggerTip(roomId, username, amountCents, message, cb); });
+      autoAura(roomId, function(cb, k) { aura.triggerTip(roomId, username, amountCents, message, cb, k); });
 
       // Update session revenue first so earnings-update carries the new total
       var prevScRev = sessionRevenue.get(roomId) || 0;
@@ -10055,7 +10057,7 @@ io.on('connection', function(socket) {
         voice:        voice,
       });
 
-      autoAura(roomId, function(cb) { aura.triggerTip(roomId, username, amountCents, message, cb); });
+      autoAura(roomId, function(cb, k) { aura.triggerTip(roomId, username, amountCents, message, cb, k); });
 
       // Update session revenue first so earnings-update carries the new total
       var prevTtsRev = sessionRevenue.get(roomId) || 0;
@@ -10546,7 +10548,7 @@ io.on('connection', function(socket) {
       swanybot.onStreamStart(roomId);
       var streamTitle = room.streamTitle || 'SeeWhy LIVE';
       var vcNow = room.viewers ? room.viewers.size : 0;
-      autoAura(roomId, function(cb) { aura.triggerStreamStart(roomId, streamTitle, vcNow, cb); });
+      autoAura(roomId, function(cb, k) { aura.triggerStreamStart(roomId, streamTitle, vcNow, cb, k); });
 
       try {
         analytics.recordStreamEvent(roomId, socket.data.userId || socket.id, 'start', room.viewers ? room.viewers.size : 0, 0);
@@ -11229,7 +11231,7 @@ io.on('connection', function(socket) {
     var peak = peakViewers.get(roomId) || 0;
     // The recap names the session's earnings (gross tips and gifts, in cents).
     var _endRevenue = sessionRevenue.get(roomId) || 0;
-    autoAura(roomId, function(cb) { aura.triggerStreamEnd(roomId, peak, _endRevenue, cb); }, { atEnd: true });
+    autoAura(roomId, function(cb, k) { aura.triggerStreamEnd(roomId, peak, _endRevenue, cb, k); }, { atEnd: true });
     peakViewers.delete(roomId);
     milestonesSeen.delete(roomId);
     sessionRevenue.delete(roomId);
@@ -11428,11 +11430,11 @@ io.on('connection', function(socket) {
     var _at_ac  = Math.min(Math.max(Math.floor(Number(data.amountCents)        || 0), 0), 5000000);
     var _at_pv  = Math.min(Math.max(Math.floor(Number(data.peakViewers)        || 0), 0), 1000000);
     var _at_tec = Math.min(Math.max(Math.floor(Number(data.totalEarningsCents) || 0), 0), 5000000);
-    if (data.type === 'stream_start') triggerFn = function(cb) { aura.triggerStreamStart(sId, _at_st || 'SeeWhy LIVE', _at_vc, cb); };
-    if (data.type === 'tip_received') triggerFn = function(cb) { aura.triggerTip(sId, _at_vn || 'Viewer', _at_ac || 500, _at_nt, cb); };
-    if (data.type === 'gift_received') triggerFn = function(cb) { aura.triggerGift(sId, _at_vn || 'Viewer', _at_gn || 'Gift', _at_ac || 100, cb); };
-    if (data.type === 'new_viewer') triggerFn = function(cb) { aura.triggerNewViewer(sId, _at_vn || 'Viewer', data.isReturning || false, cb); };
-    if (data.type === 'stream_end') triggerFn = function(cb) { aura.triggerStreamEnd(sId, _at_pv, _at_tec, cb); };
+    if (data.type === 'stream_start') triggerFn = function(cb, k) { aura.triggerStreamStart(sId, _at_st || 'SeeWhy LIVE', _at_vc, cb, k); };
+    if (data.type === 'tip_received') triggerFn = function(cb, k) { aura.triggerTip(sId, _at_vn || 'Viewer', _at_ac || 500, _at_nt, cb, k); };
+    if (data.type === 'gift_received') triggerFn = function(cb, k) { aura.triggerGift(sId, _at_vn || 'Viewer', _at_gn || 'Gift', _at_ac || 100, cb, k); };
+    if (data.type === 'new_viewer') triggerFn = function(cb, k) { aura.triggerNewViewer(sId, _at_vn || 'Viewer', data.isReturning || false, cb, k); };
+    if (data.type === 'stream_end') triggerFn = function(cb, k) { aura.triggerStreamEnd(sId, _at_pv, _at_tec, cb, k); };
     if (!triggerFn) return;
     // Same rules as the automatic lines: live rooms only, and the plan's AI co-host.
     autoAura(sId, triggerFn, { atEnd: data.type === 'stream_end', manual: true });
@@ -11886,8 +11888,8 @@ io.on('connection', function(socket) {
         if (viewerCount >= m && !seen.has(m)) {
           seen.add(m);
           (function(milestone) {
-            autoAura(roomId, function(cb) {
-              aura.triggerNewViewer(roomId, milestone.toLocaleString() + ' VIEWERS', false, cb);
+            autoAura(roomId, function(cb, k) {
+              aura.triggerNewViewer(roomId, milestone.toLocaleString() + ' VIEWERS', false, cb, k);
             });
             io.to(roomId).emit('viewer-milestone', { count: milestone, ts: Math.floor(Date.now() / 1000) });
           })(m);

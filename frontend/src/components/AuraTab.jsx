@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { PersonalityPreview, AuraFeed } from './AuraVoice.jsx';
 
 var SYSTEM_PROMPT = 'You are AURA, the AI co-host for SeeWhy LIVE Washington Classic stream. You are energetic, hype, and supportive of domino culture. Keep responses under 2 sentences. Match the energy of the room.';
 
@@ -65,6 +66,11 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
   useEffect(function() {
     try { localStorage.setItem('sw_aura_mode', auraMode); } catch(e) {}
   }, [auraMode]);
+  // The server keeps the mode in memory: send the saved one again on open so a
+  // restart never quietly puts AURA back on hype.
+  useEffect(function() {
+    fetch('/api/aura/mode', { method: 'POST', headers: _authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ mode: auraMode }) }).catch(function() {});
+  }, []);
 
   // Merge server-pushed auto-AURA messages (from go-live, gifts, subs, milestones)
   useEffect(function() {
@@ -242,6 +248,9 @@ export default function AuraTab({ isLive, viewerCount, addToast, socket, roomId,
           );
         })}
       </div>
+
+      <PersonalityPreview mode={auraMode} />
+      <AuraFeed messages={incomingMessages} addToast={addToast} />
 
       {/* TRIGGER BUTTONS */}
       <div>

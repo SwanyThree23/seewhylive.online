@@ -283,6 +283,17 @@ function create(deps) {
     return { id: r.id, title: r.title, priceCents: r.price_cents, creatorName: (c && c.name) || 'Creator', minutes: mins,
       date: new Date(r.started_at).toISOString().slice(0, 10), people: people(r.id).length, open: !!(c && await accountReady(c.acct)) };
   }
+  // A creator's replays on sale (public), newest first: the profile's replay shelf.
+  // Only what sellable() allows, so a replay someone withdrew from never shows.
+  function byHost(hostId) {
+    if (!USER_RE.test(String(hostId || ''))) return [];
+    return db.prepare("SELECT id FROM replay_recordings WHERE host_id = ? AND active = 1 AND status = 'ready' ORDER BY started_at DESC LIMIT 60").all(String(hostId))
+      .map(function(x) { return sellable(x.id); }).filter(Boolean).slice(0, 24)
+      .map(function(r) {
+        return { id: r.id, title: r.title, priceCents: r.price_cents, sales: r.sales, date: new Date(r.started_at).toISOString().slice(0, 10),
+          minutes: r.ended_at ? Math.max(1, Math.round((r.ended_at - r.started_at) / 60000)) : 0, url: String(deps.origin || '') + '/replay.html?id=' + r.id };
+      });
+  }
   function previewPath(id) {
     var r = sellable(id);
     var f = fileOf(r, 'preview_file');
@@ -355,7 +366,7 @@ function create(deps) {
   function idle() { return active.size === 0; }
 
   return { start: start, stop: stop, state: state, onAir: onAir, roomConsent: roomConsent, roomChoiceOf: roomChoiceOf, consent: consent,
-    mine: mine, imIn: imIn, list: list, unlist: unlist, remove: remove, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
+    mine: mine, imIn: imIn, byHost: byHost, list: list, unlist: unlist, remove: remove, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
     download: download, recordSale: recordSale, receipt: receipt, purgeUser: purgeUser, idle: idle };
 }
 
