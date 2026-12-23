@@ -462,6 +462,7 @@ export default function LiveRoomPage({
   var [rtcReady,      setRtcReady]      = useState(false);
   var [isMuted,       setIsMuted]       = useState(false);
   var [isoRec,        setIsoRec]        = useState(false);   // per-guest recording running (everyone is told)
+  var [transcribing,  setTranscribing]  = useState(false);   // what's said is transcribed for the host (everyone is told)
   var [micLevel,      setMicLevel]      = useState(0);
   var [isCamOff,      setIsCamOff]      = useState(false);
   var [chatOpen,      setChatOpen]      = useState(false);
@@ -1078,6 +1079,7 @@ export default function LiveRoomPage({
         if (addToastRef.current) addToastRef.current((data && data.error) || 'Room connect failed', 'error');
         return;
       }
+      if (data.transcribing) setTranscribing(true);
       // Pre-load chat history and room state.
       // On reconnect, merge server history so messages missed during the disconnect
       // gap appear rather than being silently lost.
@@ -1336,6 +1338,14 @@ export default function LiveRoomPage({
       });
     };
     socket.on('iso-recording', _onIsoRec);
+    var _onTranscribing = function(d) {
+      if (!d || !d.on) return;
+      setTranscribing(function(prev) {
+        if (!prev && role !== 'host' && addToastRef.current) addToastRef.current('📝 What\u2019s said in this room is transcribed for the host', 'info');
+        return true;
+      });
+    };
+    socket.on('transcribing', _onTranscribing);
     socket.on('guest-muted', _onSelfMuted);
     socket.on('device-muted', _onDeviceMuted);
     // The crew's line to every lounge table, shown to everyone in the room.
@@ -1884,6 +1894,7 @@ export default function LiveRoomPage({
       socket.off('lounge:announce', _onLoungeAnn);
       socket.off('mix-volumes', _onMixVolumes);
       socket.off('iso-recording', _onIsoRec);
+      socket.off('transcribing', _onTranscribing);
       socket.off('guest-unmuted', _onSelfUnmuted);
       socket.off('host-mute-locked', _onMuteLocked);
       socket.off('please-reconnect');
@@ -3706,6 +3717,12 @@ export default function LiveRoomPage({
             )}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginTop: 2 }}>
+            {transcribing && (
+              <div data-testid="transcribing-badge" role="status" title="What's said in this room is transcribed for the host's Remix Studio. Only the host can see the transcript."
+                style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.45)', borderRadius: 999, padding: '3px 8px', fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1 }}>
+                📝 TRANSCRIBED
+              </div>
+            )}
             {isoRec && (
               <div data-testid="iso-rec-badge" title="Each person on stage is being recorded"
                 style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,26,60,.14)', border: '1px solid rgba(255,26,60,.5)', borderRadius: 999, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: RED, letterSpacing: .5 }}>

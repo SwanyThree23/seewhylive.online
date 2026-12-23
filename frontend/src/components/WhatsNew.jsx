@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 // "What's new" carousel — shown once per release. Bump WHATS_NEW_VERSION and
 // edit SLIDES when shipping new features worth announcing.
 
-export var WHATS_NEW_VERSION = '2026-12-stage-replays-voice';
+export var WHATS_NEW_VERSION = '2026-12-remix-studio';
 var STORAGE_KEY = 'sw_whats_new_seen';
 
 var GOLD = 'var(--gold)';
@@ -13,6 +13,21 @@ var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 
 export var SLIDES = [
+  { art: '🪄', title: 'Remix Studio',
+    body: 'Every show you host is transcribed and saved for you alone. Turn it into a podcast you can listen to, a song, a mini drama, a study guide or social posts, or ask it questions.',
+    cta: 'Open Remix Studio', tab: 'remix' },
+  { art: '🎵', title: 'Songs from your show',
+    body: 'Make the song turns your show\u2019s lyrics into a track you can play and download. Copy for Suno sends the same style and lyrics to Suno in one tap.',
+    cta: null },
+  { art: '📡', title: 'Check your channel before you go live',
+    body: 'Guests can test their YouTube, Twitch, Facebook or custom channel first. Nothing is broadcast during the check, so no surprise live post.',
+    cta: null },
+  { art: '🦋', title: 'Bluesky',
+    body: 'Link Bluesky with an app password and post your room link, or let it post for you the moment you go live. Find it under Share.',
+    cta: 'Open Share', tab: 'share' },
+  { art: '📝', title: 'You\u2019ll always know',
+    body: 'Rooms show TRANSCRIBED when what\u2019s said is saved for the host, and REC when people on stage are recorded. Only the host sees the transcript.',
+    cta: null },
   { art: '🟢', title: 'See who’s live — and who’s talking',
     body: 'Discover now shows live room cards: who is on stage, who is speaking, and how many people are there. One tap to Enter Room.',
     cta: 'Open Discover', tab: 'discover' },

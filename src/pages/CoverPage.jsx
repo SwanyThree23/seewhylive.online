@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Radio, Play, Bell, Plus } from 'lucide-react';
+import { Radio, Play, Bell, Plus, Sparkles, Music, Share2, Captions, ShieldCheck, Bot } from 'lucide-react';
 import { motion } from 'framer-motion';
 import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
 import SpotlightBanner from '../components/community/SpotlightBanner';
@@ -19,6 +19,17 @@ var API_BASE = (import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_SOCKET_U
 function getToken() {
   return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
 }
+
+// What the platform does today: each line matches a shipped feature.
+var FEATURES = [
+  { icon: Radio, title: 'Go live, everywhere', body: 'Bring guests on stage and stream to YouTube, Twitch, TikTok, Facebook and more at once. Guests can carry the show to their own channels too.' },
+  { icon: Sparkles, title: 'Remix Studio', body: 'Every show is transcribed and saved for you alone. Turn it into a podcast, a mini drama, a study guide or social posts, or ask it questions.' },
+  { icon: Music, title: 'Songs from your show', body: 'Lyrics and a style from your show\u2019s best moments, made into a track you can play, or sent to Suno in one tap.' },
+  { icon: Bot, title: 'AI co-host', body: 'AURA greets viewers, thanks supporters and recaps the show while you\u2019re live, in the mood you pick.' },
+  { icon: Captions, title: 'Captions in 34 languages', body: 'Live captions so more people can follow along, with translation for viewers where it\u2019s switched on.' },
+  { icon: Share2, title: 'Post when you go live', body: 'Link Bluesky and your room link goes out the moment you start.' },
+  { icon: ShieldCheck, title: 'Safe by design', body: '18+ rooms, clear REC and TRANSCRIBED notices, reports and moderation, and stream keys that are encrypted and never shown again.' },
+];
 
 export default function CoverPage() {
   var navigate = useNavigate();
@@ -144,7 +155,7 @@ export default function CoverPage() {
           </h1>
 
           <p className="text-white/60 text-base md:text-lg max-w-2xl mx-auto mb-8">
-            Stream, Connect, Engage. The ultimate platform for professional creators and their communities.
+            Go live with guests, stream to every platform, and turn each show into podcasts, songs and posts with AI. You keep 90% of every tip, gift, subscription and sale.
           </p>
 
           {/* CTAs */}
@@ -181,8 +192,8 @@ export default function CoverPage() {
           className="grid grid-cols-3 gap-4 max-w-md mx-auto mb-12"
         >
           <div>
-            <p className="text-2xl font-black text-[#d4af37]">10K+</p>
-            <p className="text-[10px] text-white/40 uppercase tracking-widest">Creators</p>
+            <p className="text-2xl font-black text-[#d4af37]">34</p>
+            <p className="text-[10px] text-white/40 uppercase tracking-widest">Caption languages</p>
           </div>
           <div>
             <p className="text-2xl font-black text-[#d4af37]">{liveCount}</p>
@@ -193,6 +204,21 @@ export default function CoverPage() {
             <p className="text-[10px] text-white/40 uppercase tracking-widest">Creator Cut</p>
           </div>
         </motion.div>
+        {/* Features */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto text-left" data-testid="cover-features">
+          {FEATURES.map(function(f) {
+            var Icon = f.icon;
+            return (
+              <div key={f.title} className="rounded-2xl p-4" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.15)' }}>
+                <div className="flex items-center gap-2 mb-1.5">
+                  <Icon className="w-4 h-4 text-[#d4af37]" aria-hidden="true" />
+                  <h2 className="text-base font-bold text-white">{f.title}</h2>
+                </div>
+                <p className="text-sm text-white/60 leading-relaxed">{f.body}</p>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       {/* Bottom Nav */}
@@ -201,7 +227,7 @@ export default function CoverPage() {
           <span>SeeWhy</span>
           <span className="flex items-center gap-1">
             <div className="w-1 h-1 rounded-full bg-[#C0392B]" />
-            3 LIVE
+            {liveCount} LIVE
           </span>
           <span>Multi-streaming</span>
           <span>90% Payout</span>
