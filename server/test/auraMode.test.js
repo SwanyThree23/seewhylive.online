@@ -3,6 +3,8 @@ var test = require('node:test');
 var assert = require('node:assert');
 var fs = require('fs');
 var path = require('path');
+// aura.js loads the file logger; keep its files in a temp folder (CI can't write /var/log).
+process.env.LOG_DIR = process.env.LOG_DIR || require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'aura-log-'));
 var aura = require('../aura');
 
 test('AURA personality is kept per host, not shared', function() {
