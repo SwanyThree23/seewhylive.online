@@ -167,3 +167,25 @@ test('song stories and the public music shelf', async () => {
   assert.deepStrictEqual(shop.byHost(HOST), [], 'unlisted and deleted songs leave the shelf');
   assert.deepStrictEqual(shop.byHost("x' OR 1=1 --"), []);
 });
+
+test('buyer receipt: download link for that session, escaped, from the listing', async () => {
+  const { shop } = setup();
+  const l = await shop.list(HOST, 'remix-1', { price: '1.29', rights: true, title: 'Night <Drive>' });
+  const m = await shop.receipt(l.id, 'cs_test_abcdefghij123', 129);
+  assert.strictEqual(m.subject, 'Your song: Night <Drive>');
+  assert.ok(m.html.includes('Night &lt;Drive&gt;') && !m.html.includes('<Drive>'));
+  assert.ok(m.html.includes('https://seewhylive.online/song.html?id=' + l.id + '&amp;song_session=cs_test_abcdefghij123'));
+  assert.ok(m.html.includes('$1.29') && m.html.includes('5 downloads within 30 days'));
+  assert.strictEqual(await shop.receipt(l.id, 'not-a-session', 129), null);
+  assert.strictEqual(await shop.receipt('nope', 'cs_test_abcdefghij123', 129), null);
+});
+
+test('wiring: the sale hook gets the buyer email for the receipt, and it is never logged', () => {
+  const st = fs.readFileSync(path.join(__dirname, '..', 'stripe.js'), 'utf8');
+  assert.match(st, /buyerEmail: \(session\.customer_details && session\.customer_details\.email\)/);
+  const idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  const hook = idx.slice(idx.indexOf('stripeModule.onSongSale('), idx.indexOf('var TIPJAR_HTML'));
+  assert.match(hook, /songShop\.receipt\(s\.listingId, s\.sessionId, s\.amountCents\)/);
+  assert.match(hook, /notifications\.sendEmail\(s\.buyerEmail/);
+  assert.doesNotMatch(hook, /logger\.\w+\([^)]*buyerEmail/);
+});

@@ -5447,6 +5447,12 @@ app.use('/api/newsletter', require('./routes/newsletter')(newsletter, {
 stripeModule.onSongSale(function(s) {
   try { songShop.recordSale(s.listingId); } catch (e) { logger.warn('[songShop] sale count: ' + e.message); }
   io.to('user:' + s.creatorId).emit('notification', { type: 'sale', message: '🎵 Someone bought "' + s.title + '" for $' + (s.amountCents / 100).toFixed(2), ts: Date.now() });
+  // The buyer's receipt with their download link. The address is used only here: never stored or logged.
+  if (s.buyerEmail && /@/.test(s.buyerEmail)) {
+    songShop.receipt(s.listingId, s.sessionId, s.amountCents).then(function(m) {
+      if (m) return notifications.sendEmail(s.buyerEmail, m.subject, m.html);
+    }).catch(function(e) { logger.warn('[songShop] receipt not sent: ' + e.message); });
+  }
 });
 var TIPJAR_HTML = path.join(__dirname, '..', 'frontend', 'dist', 'tipjar.html');
 app.get('/tipjar/:username', function(req, res) {

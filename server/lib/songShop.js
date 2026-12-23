@@ -60,6 +60,22 @@ function ffmpegPreview(src, dst) {
  * lookupCreator(hostId) → Promise<{ name, acct } | null>, origin, dataDir,
  * makePreview(src, dst) → Promise (default FFmpeg), now, logger
  */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+}
+function receiptEmail(o) {
+  var t = esc(o.title), by = esc(o.creatorName), price = '$' + (o.cents / 100).toFixed(2);
+  return {
+    subject: 'Your song: ' + String(o.title).slice(0, 80),
+    html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1a140c">' +
+      '<h1 style="font-size:22px;margin:0 0 6px">Thanks for buying \u201c' + t + '\u201d</h1>' +
+      '<p style="font-size:15px;margin:0 0 18px;color:#4a3f2e">by ' + by + ' \u00b7 ' + price + ' \u00b7 90% goes to the creator</p>' +
+      '<p><a href="' + esc(o.url) + '" style="background:#b8902f;color:#1a140c;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">Download your MP3</a></p>' +
+      '<p style="font-size:13px;color:#6b5d48;line-height:1.5">The link works for ' + o.maxDownloads + ' downloads within ' + o.days + ' days of buying, on any device. Keep this email so you can come back to it, and don\u2019t share the link: anyone with it can use your downloads.</p>' +
+      '<p style="font-size:12px;color:#6b5d48;margin-top:24px">You got this receipt because you bought a song on SeeWhy LIVE. Your card statement shows the charge from Stripe.</p></div>',
+  };
+}
+
 function create(deps) {
   var db = deps.db;
   var now = deps.now || Date.now;
@@ -147,6 +163,17 @@ function create(deps) {
     return { id: l.id, title: l.title, priceCents: l.price_cents, story: l.story || '', creatorName: (c && c.name) || 'Creator', open: !!(c && await accountReady(c.acct)) };
   }
 
+  // The buyer's receipt: what they bought and a link back to their download
+  // (the same paid page, 5 downloads within 30 days). Built from the listing,
+  // never from anything the buyer typed.
+  async function receipt(listingId, sessionId, amountCents) {
+    var l = db.prepare('SELECT * FROM song_listings WHERE id = ?').get(String(listingId || ''));
+    if (!l || !SESSION_RE.test(String(sessionId || ''))) return null;
+    var c = await Promise.resolve(deps.lookupCreator(l.host_user_id)).catch(function() { return null; });
+    return receiptEmail({ title: l.title, creatorName: (c && c.name) || 'the creator', cents: amountCents || l.price_cents,
+      url: String(deps.origin || '') + '/song.html?id=' + l.id + '&song_session=' + encodeURIComponent(sessionId), maxDownloads: DOWNLOADS, days: DOWNLOAD_DAYS });
+  }
+
   // A creator's songs for sale, newest first, for their profile's music shelf.
   function byHost(hostId) {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(String(hostId || ''))) return [];
@@ -216,9 +243,9 @@ function create(deps) {
     return rows.length;
   }
 
-  return { list: list, unlist: unlist, byRemix: byRemix, byHost: byHost, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
+  return { list: list, unlist: unlist, byRemix: byRemix, byHost: byHost, receipt: receipt, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
     download: download, recordSale: recordSale, purgeUser: purgeUser };
 }
 
-module.exports = { create: create, priceCents: priceCents, split: split, ffmpegPreview: ffmpegPreview, ID_RE: ID_RE,
+module.exports = { create: create, receiptEmail: receiptEmail, priceCents: priceCents, split: split, ffmpegPreview: ffmpegPreview, ID_RE: ID_RE,
   DOWNLOADS: DOWNLOADS, DOWNLOAD_DAYS: DOWNLOAD_DAYS, MIN_CENTS: MIN_CENTS, MAX_CENTS: MAX_CENTS };

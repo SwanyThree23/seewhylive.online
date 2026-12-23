@@ -466,7 +466,9 @@ async function processEvent(event, stripe, db) {
           if (sgPi) sgAnalytics.linkPayment(sgPi, 'cs:' + session.id);
           if (sgNew) {
             _songSaleHooks.forEach(function(fn) {
-              try { fn({ creatorId: sg.creatorId, listingId: sg.listingId, title: sg.title || '', amountCents: sgCents }); }
+              // buyerEmail is passed on only so a receipt can be sent; it is never stored or logged.
+              try { fn({ creatorId: sg.creatorId, listingId: sg.listingId, title: sg.title || '', amountCents: sgCents, sessionId: session.id,
+                buyerEmail: (session.customer_details && session.customer_details.email) || session.customer_email || '' }); }
               catch (hookErr) { logger.warn('[stripe] song sale hook failed', { err: hookErr.message }); }
             });
           }
