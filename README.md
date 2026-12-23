@@ -1,39 +1,67 @@
-**Welcome to your Base44 project** 
+# SeeWhy LIVE
 
-**About**
+Live streaming studio for creators: live rooms with guests on stage, OBS/RTMP
+and WHIP ingest, co-streaming to other platforms, replays and clips, and
+creator payouts (creators keep 90%).
 
-View and Edit  your app on [Base44.com](http://Base44.com) 
+Live site: https://seewhylive.online · API: https://api.seewhylive.online
 
-This project contains everything you need to run your app locally.
+## What's in this repo
 
-**Edit the code in your local development environment**
+| Folder | What it is |
+|---|---|
+| `frontend/` | The main website (React + Vite). Built into `frontend/dist` and served by the server. |
+| `server/` | Node 22 API and media server: Express, Socket.IO, mediasoup (WebRTC), RTMP ingest, Stripe, Postgres (Supabase) with a SQLite fallback. |
+| `src/` (repo root) | The second app, built with Base44 (React Router + Tailwind). Changes pushed here sync to the Base44 Builder. |
+| `base44/` | Base44 entities, functions and agents for the second app. |
+| `supabase/migrations/` | Database migrations for the Supabase project. |
+| `scripts/` | Server helpers, including `go-live.sh` (guided production setup). |
+| `deploy/`, `nginx/`, `ecosystem.config.cjs` | Production config (MediaMTX, nginx, pm2). |
+| `docs/` | Feature and architecture notes. |
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+## Run it locally
 
-**Prerequisites:** 
+Requires Node 22.
 
-1. Clone the repository using the project's Git URL 
-2. Navigate to the project directory
-3. Install dependencies: `npm install`
-4. Create an `.env.local` file and set the right environment variables
+```bash
+# API + media server (http://localhost:3001)
+cd server && npm install && cp .env.example .env   # fill in what you need
+npm run dev
 
+# Main website (Vite dev server)
+cd frontend && npm install && npm run dev
+
+# Second app (Base44)
+npm install && npm run dev
 ```
-VITE_BASE44_APP_ID=your_app_id
-VITE_BASE44_APP_BASE_URL=your_backend_url
 
-e.g.
-VITE_BASE44_APP_ID=cbef744a8545c389ef439ea6
-VITE_BASE44_APP_BASE_URL=https://my-to-do-list-81bfaad7.base44.app
+Every setting the server reads is listed, without values, in
+`server/.env.example`. Never commit real keys. `VITE_*` variables end up in the
+browser, so no secret may go in one.
+
+## Tests and checks
+
+```bash
+cd server && npm test     # server suite (node --test)
+npm run lint              # second app: eslint
+npm run build             # second app: vite build
+cd frontend && npm run build
 ```
 
-Run the app: `npm run dev`
+The same checks run on every pull request (`.github/workflows/ci.yml`).
 
-**Publish your changes**
+## Deploys
 
-Open [Base44.com](http://Base44.com) and click on Publish.
+A merge to `main` runs `.github/workflows/deploy.yml`. It builds the frontend,
+calls the server's deploy webhook (authenticated with the `DEPLOY_TOKEN`
+secret, which must match `DEPLOY_TOKEN` in the server's `.env`), and waits
+until `/api/health` reports the new commit.
 
-**Docs & Support**
+First-time or repair setup on the server: `bash scripts/go-live.sh`. It
+checks the database connection, the deploy token, media settings and Node,
+then updates and restarts the server.
 
-Documentation: [https://docs.base44.com/Integrations/Using-GitHub](https://docs.base44.com/Integrations/Using-GitHub)
+## Base44 (second app)
 
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+The second app can also be edited in the Base44 Builder; changes pushed to
+this repo appear there. Docs: https://docs.base44.com/Integrations/Using-GitHub
