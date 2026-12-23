@@ -68,6 +68,51 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
     fetch('/api/clips/looks').then(function(r) { return r.ok ? r.json() : { looks: [] }; }).then(function(d) { setLooks(d.looks || []); }, function() {});
   }, []);
   useEffect(function() { setStyled([]); }, [renderedClipId]);
+  // AI styles (lib/aiClipStyles.js): engines the site has switched on, the creator's pick.
+  var [aiOpts, setAiOpts] = useState(null);
+  var [aiStyle, setAiStyle] = useState('');
+  var [aiPrompt, setAiPrompt] = useState('');
+  var [aiEngine, setAiEngine] = useState('');
+  var [aiJobs, setAiJobs] = useState([]);
+  var [aiBusy, setAiBusy] = useState(false);
+  var aiHeaders = function(json) { var tok = _replayAuthToken(); return Object.assign(json ? { 'Content-Type': 'application/json' } : {}, tok ? { 'Authorization': 'Bearer ' + tok } : {}); };
+  var loadAi = function() {
+    fetch('/api/clips/ai/options', { headers: aiHeaders() }).then(function(r) { return r.ok ? r.json() : null; }).then(function(d) {
+      if (!d) return; setAiOpts(d);
+      setAiEngine(function(cur) { return cur || ((d.engines.filter(function(e) { return e.default; })[0] || {}).id || ''); });
+    }, function() {});
+  };
+  useEffect(loadAi, []);
+  useEffect(function() {
+    setAiJobs([]);
+    if (!renderedClipId) return;
+    fetch('/api/clips/' + renderedClipId + '/ai', { headers: aiHeaders() }).then(function(r) { return r.ok ? r.json() : { jobs: [] }; }).then(function(d) { setAiJobs(d.jobs || []); }, function() {});
+  }, [renderedClipId]);
+  // Check running jobs every 5 s until they finish.
+  var aiRunning = aiJobs.some(function(j) { return j.status === 'queued' || j.status === 'running'; });
+  useEffect(function() {
+    if (!aiRunning) return;
+    var t = setInterval(function() {
+      aiJobs.filter(function(j) { return j.status === 'queued' || j.status === 'running'; }).forEach(function(j) {
+        fetch('/api/clips/ai/jobs/' + j.id, { headers: aiHeaders() }).then(function(r) { return r.ok ? r.json() : null; }).then(function(d) {
+          if (!d || !d.job) return;
+          setAiJobs(function(list) { return list.map(function(x) { return x.id === d.job.id ? d.job : x; }); });
+          if (d.job.status === 'done') { addToast(d.job.styleLabel + ' clip ready', 'success'); loadAi(); }
+          if (d.job.status === 'failed') { addToast(d.job.error || 'The AI style did not work', 'error'); loadAi(); }
+        }, function() {});
+      });
+    }, 5000);
+    return function() { clearInterval(t); };
+  }, [aiRunning, aiJobs]);
+  var makeAi = function() {
+    if (!renderedClipId || aiBusy || (!aiStyle && !aiPrompt.trim())) return;
+    setAiBusy(true);
+    fetch('/api/clips/' + renderedClipId + '/ai', { method: 'POST', headers: aiHeaders(true), body: JSON.stringify({ style: aiStyle, prompt: aiPrompt.trim(), engine: aiEngine }) })
+      .then(function(r) { return r.json().catch(function() { return {}; }).then(function(j) { if (!r.ok) throw new Error(j.error || 'Could not start'); return j; }); })
+      .then(function(j) { setAiJobs(function(list) { return [j.job].concat(list); }); addToast('Making your AI style. This takes a few minutes; you can keep working.', 'success'); loadAi(); })
+      .catch(function(e) { addToast(e.message, 'error'); })
+      .finally(function() { setAiBusy(false); });
+  };
   var playRef                     = useRef(null);
   var recRef                      = useRef(null);
   var clipTimerRef                = useRef(null);
@@ -606,6 +651,53 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
                           : <button key={lk.id} data-testid={'clip-look-' + lk.id} disabled={!!lookBusy} onClick={function() { makeLook(lk); }}
                               style={{ background: 'transparent', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 10px', color: 'var(--text)', fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: lookBusy ? 'wait' : 'pointer', opacity: lookBusy && lookBusy !== lk.id ? .5 : 1 }}>
                               {lookBusy === lk.id ? '⏳ ' + lk.label.toUpperCase() + '…' : lk.label.toUpperCase()}</button>;
+                      })}
+                    </div>
+                  )}
+                  {renderedClipId && selected === clip.id && aiOpts && aiOpts.engines.length > 0 && (
+                    <div data-testid="clip-ai" style={{ flexBasis: '100%', display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6, padding: 8, border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span style={{ fontFamily: fU, fontWeight: 700, fontSize: 9, color: MUTED, letterSpacing: 1 }}>🤖 AI STYLE</span>
+                        <span style={{ fontSize: 10, color: MUTED }}>{aiOpts.usedToday}/{aiOpts.dailyLimit} today</span>
+                      </div>
+                      {!aiOpts.planOk ? (
+                        <div style={{ fontSize: 11, color: MUTED }}>AI styles come with the Creator plan and up.</div>
+                      ) : (
+                        <>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                            {aiOpts.styles.map(function(st) {
+                              var on = aiStyle === st.id && !aiPrompt.trim();
+                              return <button key={st.id} data-testid={'clip-ai-style-' + st.id} aria-pressed={on} onClick={function() { setAiStyle(st.id); setAiPrompt(''); }}
+                                style={{ background: on ? 'var(--gold)' : 'transparent', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 6, padding: '5px 10px', color: on ? 'var(--on-gold)' : 'var(--text)', fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>{st.label.toUpperCase()}</button>;
+                            })}
+                          </div>
+                          <input data-testid="clip-ai-prompt" value={aiPrompt} maxLength={300} onChange={function(e) { setAiPrompt(e.target.value); }}
+                            placeholder="Or describe your own style, e.g. a pastel storybook"
+                            style={{ background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 6, padding: '6px 8px', color: 'var(--text)', fontSize: 12 }} />
+                          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                            {aiOpts.engines.length > 1 && (
+                              <select data-testid="clip-ai-engine" value={aiEngine} onChange={function(e) { setAiEngine(e.target.value); }} aria-label="AI engine"
+                                style={{ background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 6, padding: '5px 6px', color: 'var(--text)', fontSize: 11 }}>
+                                {aiOpts.engines.map(function(en) { return <option key={en.id} value={en.id}>{en.label} · {en.note}</option>; })}
+                              </select>
+                            )}
+                            {aiOpts.engines.length === 1 && <span style={{ fontSize: 10, color: MUTED }}>{aiOpts.engines[0].label} · {aiOpts.engines[0].note}</span>}
+                            <button data-testid="clip-ai-make" onClick={makeAi} disabled={aiBusy || aiRunning || (!aiStyle && !aiPrompt.trim()) || aiOpts.usedToday >= aiOpts.dailyLimit}
+                              style={{ background: 'var(--gold)', border: 'none', borderRadius: 6, padding: '6px 12px', color: 'var(--on-gold)', fontFamily: fU, fontWeight: 800, fontSize: 10, cursor: 'pointer', opacity: (aiBusy || aiRunning || (!aiStyle && !aiPrompt.trim())) ? .5 : 1 }}>
+                              {aiBusy ? 'STARTING…' : aiRunning ? 'MAKING…' : '✨ MAKE IT'}</button>
+                          </div>
+                        </>
+                      )}
+                      {aiJobs.map(function(j) {
+                        return (
+                          <div key={j.id} data-testid={'clip-ai-job-' + j.status} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: 'var(--text)' }}>
+                            <span>{j.styleLabel} · {j.engineLabel}</span>
+                            {(j.status === 'queued' || j.status === 'running') && <span style={{ color: MUTED }}>⏳ making… (a few minutes)</span>}
+                            {j.status === 'failed' && <span style={{ color: '#c0392b' }}>{j.error || 'Did not work'}</span>}
+                            {j.status === 'done' && j.resultClipId && <button data-testid="clip-ai-dl" onClick={function() { downloadClip(j.resultClipId); }}
+                              style={{ background: 'rgba(var(--gold-rgb),.18)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 6, padding: '5px 10px', color: 'var(--gold-ink)', fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>⬇ DOWNLOAD</button>}
+                          </div>
+                        );
                       })}
                     </div>
                   )}
