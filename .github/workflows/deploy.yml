@@ -80,5 +80,5 @@ jobs:
             echo "waiting: production reports '${commit:-no answer}' (want ${want:0:8})"
             sleep 15
           done
-          echo "::error::Production did not come up on ${want:0:8} within 10 minutes. Check 'pm2 status' and the error log on the server."
+          echo "::error::Production did not come up on ${want:0:8} within 10 minutes. If the new version failed its health check, the server went back to the previous version by itself. Details on the server: tail -50 /opt/seewhy/logs/deploy.log"
           exit 1

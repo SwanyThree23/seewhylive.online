@@ -66,3 +66,7 @@ frontend/dist/
 mediamtx.yml
 data/seewhy.db
 media/
+
+# Server deploy log and state (scripts/deploy-release.sh)
+/logs/
+/.deploy-last-good

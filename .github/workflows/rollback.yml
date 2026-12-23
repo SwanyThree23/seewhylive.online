@@ -1,0 +1,63 @@
+name: Roll back production
+# Puts an earlier version of main back on the live server. Run it from the
+# Actions tab: "Roll back production" → Run workflow. Leave "commit" empty to
+# go back one merge, or paste a commit id from main's history. The next merge
+# to main deploys as usual and replaces it.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit of main to go back to (empty = the merge before the current one)'
+        required: false
+        default: ''
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Pick the version
+        id: pick
+        env:
+          INPUT: ${{ github.event.inputs.commit }}
+        run: |
+          if [ -z "$INPUT" ]; then
+            ref=$(git rev-parse HEAD~1)
+          else
+            case "$INPUT" in *[!0-9a-fA-F]*) echo "::error::'$INPUT' is not a commit id"; exit 1;; esac
+            ref=$(git rev-parse --verify -q "$INPUT^{commit}") || { echo "::error::No commit $INPUT"; exit 1; }
+          fi
+          git merge-base --is-ancestor "$ref" origin/main || { echo "::error::${ref:0:8} is not on main"; exit 1; }
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "Rolling back to ${ref:0:8}: $(git log -1 --format=%s "$ref")"
+      - name: Ask the server to deploy it
+        env:
+          REF: ${{ steps.pick.outputs.ref }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          HTTP=$(curl -s -o /tmp/resp.txt -w "%{http_code}" -X POST https://api.seewhylive.online/api/webhooks/deploy \
+            -H "x-deploy-token: $DEPLOY_TOKEN" -H "Content-Type: application/json" \
+            --data "{\"ref\":\"$REF\"}" --max-time 30 || true)
+          echo "Webhook status: $HTTP"; cat /tmp/resp.txt || true; echo
+          [ "$HTTP" = "200" ] || { echo "::error::The server refused the rollback (HTTP ${HTTP:-none})."; exit 1; }
+      - name: Check production is on that version
+        env:
+          REF: ${{ steps.pick.outputs.ref }}
+        run: |
+          for i in $(seq 1 40); do
+            commit=$(curl -s --max-time 10 https://api.seewhylive.online/api/health | jq -r '.commit // empty' 2>/dev/null || true)
+            if [ "$commit" = "$REF" ]; then echo "✅ production is back on ${REF:0:8}"; exit 0; fi
+            echo "waiting: production reports '${commit:-no answer}' (want ${REF:0:8})"
+            sleep 15
+          done
+          echo "::error::Production did not switch to ${REF:0:8} within 10 minutes. On the server: tail -50 /opt/seewhy/logs/deploy.log"
+          exit 1

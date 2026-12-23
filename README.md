@@ -57,6 +57,15 @@ calls the server's deploy webhook (authenticated with the `DEPLOY_TOKEN`
 secret, which must match `DEPLOY_TOKEN` in the server's `.env`), and waits
 until `/api/health` reports the new commit.
 
+On the server the webhook runs `scripts/deploy-release.sh`: install, build,
+reload, then wait for `/api/health` to report the new commit. If it doesn't,
+the script **rolls back to the previous version by itself**. Log:
+`/opt/seewhy/logs/deploy.log`.
+
+To go back on purpose, run **Actions → Roll back production → Run workflow**
+(empty = the merge before the current one, or paste a commit of main). Only
+commits that are on main can be deployed. The next merge deploys as usual.
+
 First-time or repair setup on the server: `bash scripts/go-live.sh`. It
 checks the database connection, the deploy token, media settings and Node,
 then updates and restarts the server.
