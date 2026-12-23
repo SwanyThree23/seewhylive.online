@@ -2680,6 +2680,7 @@ export default function App() {
           <CreatorProfileTab
             addToast={addToast}
             creatorUsername={username}
+            isOwner={true}
             isLive={isLive}
             viewerCount={viewerCount}
             streamTitle={streamInfo.title}

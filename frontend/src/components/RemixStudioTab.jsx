@@ -66,6 +66,7 @@ function SellSong(props) {
   var [listing, setListing] = useState(undefined);
   var [price, setPrice] = useState('1.29');
   var [rights, setRights] = useState(false);
+  var [story, setStory] = useState('');
   var [busy, setBusy] = useState(false);
   var [justListed, setJustListed] = useState(false);
   var priceRef = useRef(null);
@@ -73,14 +74,14 @@ function SellSong(props) {
   useEffect(function () {
     songsApi(props.remixId).then(function (j) {
       setListing(j.listing);
-      if (j.listing) setPrice((j.listing.priceCents / 100).toFixed(2));
+      if (j.listing) { setPrice((j.listing.priceCents / 100).toFixed(2)); setStory(j.listing.story || ''); }
     }).catch(function () { setListing(null); });
   }, [props.remixId]);
   var save = function () {
     var n = Number(String(price).replace(/^\$/, ''));
     if (!(n >= 0.99 && n <= 50)) { shake(priceRef.current); props.addToast('Pick a price from $0.99 to $50.', 'error'); return; }
     setBusy(true);
-    songsApi(props.remixId, { method: 'POST', body: { price: price, rights: rights } })
+    songsApi(props.remixId, { method: 'POST', body: { price: price, story: story, rights: rights } })
       .then(function (j) { setListing(j.listing); setRights(false); setJustListed(true); props.addToast('Your song is for sale', 'success'); })
       .catch(function (e) { if (/price/i.test(e.message)) shake(priceRef.current); props.addToast(e.message, 'error'); }).then(function () { setBusy(false); });
   };
@@ -120,6 +121,13 @@ function SellSong(props) {
             <input ref={priceRef} data-testid="remix-sell-price" inputMode="decimal" value={price} onChange={function (e) { setPrice(e.target.value); }}
               style={{ width: 80, minHeight: 34, padding: '0 8px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'var(--surf)', color: 'var(--text)', fontSize: 14 }} />
             <span style={{ fontSize: 11, color: 'var(--muted)' }}>$0.99 to $50</span>
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--muted)' }}>
+            The story behind the song (optional)
+            <textarea data-testid="remix-sell-story" rows={3} maxLength={600} value={story} onChange={function (e) { setStory(e.target.value); }}
+              placeholder="Where it came from, who was in the room, what it means to you."
+              style={{ minHeight: 64, padding: 8, borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'var(--surf)', color: 'var(--text)', fontFamily: FONT, fontSize: 13, lineHeight: 1.45, resize: 'vertical' }} />
+            <span style={{ alignSelf: 'flex-end', fontSize: 11 }}>{story.length}/600 · shown on the song&rsquo;s page and your profile</span>
           </label>
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: 'var(--text)', lineHeight: 1.45 }}>
             <input type="checkbox" data-testid="remix-sell-rights" checked={rights} onChange={function (e) { setRights(e.target.checked); }} style={{ marginTop: 2 }} />
