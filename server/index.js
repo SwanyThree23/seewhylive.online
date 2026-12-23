@@ -787,6 +787,40 @@ var showRemix = require('./lib/showRemix').create({
   tts: process.env.OPENAI_API_KEY ? _remixTts : null,
 });
 app.use('/api/remix', require('./routes/showRemix')(showRemix));
+// Encoder (OBS) shows have no browser doing speech recognition: transcribe
+// their feed on the server instead (lib/ingestTranscriber.js), unless the
+// host's browser is already sending lines. Needs OPENAI_API_KEY; set
+// TRANSCRIBE_OBS=off to switch it off.
+var _hostCaptionAt = new Map(); // roomId → last line from the host's browser
+var ingestTranscriber = require('./lib/ingestTranscriber').create({
+  spawn: function(cmd, args, o) { return childReaper.spawn(cmd, args, o); },
+  inputUrl: function(roomId) { return 'rtmp://127.0.0.1:1935/live/' + roomId; },
+  transcribe: require('./lib/ingestTranscriber').openaiTranscribe,
+  onText: function(roomId, text, ts) {
+    if (!rooms.has(roomId)) return; // the show already ended and was saved
+    // Caption lines hold up to 300 characters: split a 30-second piece by sentence.
+    var parts = String(text).match(/[^.!?]+[.!?]*\s*/g) || [String(text)];
+    var cur = '';
+    var lines = [];
+    parts.forEach(function(p) { if ((cur + p).length > 280 && cur) { lines.push(cur); cur = ''; } cur += p; });
+    if (cur.trim()) lines.push(cur);
+    lines.forEach(function(l) { captionLog.add(roomId, { text: l.slice(0, 300), silent: true, ts: ts }); });
+  },
+  logger: logger,
+});
+setInterval(function() {
+  if (!process.env.OPENAI_API_KEY || process.env.TRANSCRIBE_OBS === 'off') return ingestTranscriber.sync([]);
+  var want = [];
+  var t = Date.now();
+  rooms.forEach(function(room, id) {
+    if (!room || !room.isLive) return;
+    var ing = require('./lib/ingestStatus').read(id);
+    if (!ing.connected || ing.stale || ing.source !== 'encoder') return;
+    if (t - (_hostCaptionAt.get(id) || 0) < 120000) return; // browser is transcribing
+    want.push(id);
+  });
+  ingestTranscriber.sync(want);
+}, 15000).unref();
 // When a live room ends, keep its transcript for the host (Remix Studio).
 function _saveShowTranscript(roomId, room) {
   try {
@@ -9864,6 +9898,7 @@ io.on('connection', function(socket) {
     streamCaptionThrottle.set(socket.id, _scCNow);
     var _scLine = captionLog.add(roomId, { text: data.text, lang: data.lang, silent: !!data.silent });
     if (!_scLine) return;
+    _hostCaptionAt.set(roomId, Date.now());
     // Auto-transcribe with captions off: kept for the host's transcript only.
     if (data.silent) return;
     socket.to(roomId).emit('stream-caption', { text: _scLine.text, lang: _scLine.lang, ts: _scLine.ts });
@@ -10977,6 +11012,7 @@ io.on('connection', function(socket) {
     roomState.drop(roomId);
     captionLog.drop(roomId);
     captionTranslate.drop(roomId);
+    _hostCaptionAt.delete(roomId);
     swanybot.cleanupRoom && swanybot.cleanupRoom(roomId);
 
     // Remove stale HLS segments left on disk by nginx-rtmp
@@ -11619,6 +11655,7 @@ function _dropRoomIfEmpty(roomId, room) {
   _saveShowTranscript(roomId, room);
   captionLog.drop(roomId);
   captionTranslate.drop(roomId);
+  _hostCaptionAt.delete(roomId);
   try { broadcastStats.drop(roomId); } catch (bsErr) { logger.warn('[room-drop] broadcast stats failed: ' + bsErr.message); }
   chatBridge.stop(roomId);
   return true;
