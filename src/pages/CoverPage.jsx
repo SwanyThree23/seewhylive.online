@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Radio, Play, Bell, Plus, Sparkles, Music, Share2, Captions, ShieldCheck, Bot } from 'lucide-react';
+import { Radio, Play, Bell, Plus, Sparkles, Music, Share2, Captions, ShieldCheck, Bot, ShoppingBag, Mail } from 'lucide-react';
 import { motion } from 'framer-motion';
 import OnlineUsersGrid from '../components/presence/OnlineUsersGrid';
 import SpotlightBanner from '../components/community/SpotlightBanner';
@@ -25,9 +25,11 @@ var FEATURES = [
   { icon: Radio, title: 'Go live, everywhere', body: 'Bring guests on stage and stream to YouTube, Twitch, TikTok, Facebook and more at once. Guests can carry the show to their own channels too.' },
   { icon: Sparkles, title: 'Remix Studio', body: 'Every show is transcribed and saved for you alone. Turn it into a podcast, a mini drama, a study guide or social posts, or ask it questions.' },
   { icon: Music, title: 'Songs from your show', body: 'Lyrics and a style from your show\u2019s best moments, made into a track you can play, or sent to Suno in one tap.' },
+  { icon: ShoppingBag, title: 'Sell your music', body: 'Sell songs from your shows as MP3s with a 30-second preview, and show them on a music shelf on your profile. You keep 90% of every sale.' },
+  { icon: Mail, title: 'Your own newsletter', body: 'Fans sign up in your room and you send them updates. You never see their addresses, and every email has an unsubscribe link.' },
   { icon: Bot, title: 'AI co-host', body: 'AURA greets viewers, thanks supporters and recaps the show while you\u2019re live, in the mood you pick.' },
   { icon: Captions, title: 'Captions in 34 languages', body: 'Live captions so more people can follow along, with translation for viewers where it\u2019s switched on.' },
-  { icon: Share2, title: 'Post when you go live', body: 'Link Bluesky and your room link goes out the moment you start.' },
+  { icon: Share2, title: 'Post when you go live', body: 'Link Bluesky and your room link goes out the moment you start. Add pictures, schedule posts and see each post\u2019s reach.' },
   { icon: ShieldCheck, title: 'Safe by design', body: '18+ rooms, clear REC and TRANSCRIBED notices, reports and moderation, and stream keys that are encrypted and never shown again.' },
 ];
 

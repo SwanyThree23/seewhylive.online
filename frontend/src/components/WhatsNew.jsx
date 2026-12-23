@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 // "What's new" carousel — shown once per release. Bump WHATS_NEW_VERSION and
 // edit SLIDES when shipping new features worth announcing.
 
-export var WHATS_NEW_VERSION = '2026-12-remix-studio';
+export var WHATS_NEW_VERSION = '2026-12-songs-newsletter';
 var STORAGE_KEY = 'sw_whats_new_seen';
 
 var GOLD = 'var(--gold)';
@@ -13,6 +13,15 @@ var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 
 export var SLIDES = [
+  { art: '💿', title: 'Sell your songs',
+    body: 'Put a song from your show up for sale as an MP3, from $0.99 to $50. Fans hear a 30-second preview first, and you keep 90% of every sale. Add the story behind the song if you like.',
+    cta: 'Open Remix Studio', tab: 'remix' },
+  { art: '🎶', title: 'A music shelf on your profile',
+    body: 'Your songs for sale now sit in a MUSIC section on your profile. Fans can play the preview right there and buy when they\u2019re ready.',
+    cta: 'Open Profile', tab: 'profile' },
+  { art: '✉️', title: 'Your own newsletter',
+    body: 'Fans sign up from your live room, then you write and send them updates from Grow \u2192 Newsletter. You see how many signed up, never their addresses, and every email has an unsubscribe link.',
+    cta: 'Open Newsletter', tab: 'newsletter' },
   { art: '🪄', title: 'Remix Studio',
     body: 'Every show you host is transcribed and saved for you alone. Turn it into a podcast you can listen to, a song, a mini drama, a study guide or social posts, or ask it questions.',
     cta: 'Open Remix Studio', tab: 'remix' },
@@ -40,12 +49,6 @@ export var SLIDES = [
   { art: '✂️', title: 'Moments',
     body: 'Type !clip in chat to mark a moment. It shows up in the Moments feed once the replay is published — with a Full replay button.',
     cta: 'See Moments', tab: 'vod' },
-  { art: '🎭', title: 'Voice changer',
-    body: 'Robot, Deep, Chipmunk, Monster, Ghost, Cave, Underwater, Radio — switch in one tap, no reconnect. Hit Hear myself to check before you scare anyone. On stage: tap 🎭 VOICE.',
-    cta: null },
-  { art: '🔇', title: 'Know who’s muted',
-    body: 'Stage tiles now show a mic-off badge and each person’s role, so everyone can see who’s talking and who’s on mute.',
-    cta: null },
 ];
 
 export function shouldShowWhatsNew(storage) {
