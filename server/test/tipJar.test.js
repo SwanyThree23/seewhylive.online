@@ -67,8 +67,8 @@ test('checkout: 90/10 destination charge to the looked-up account, back to the t
   assert.strictEqual(s.metadata.tenantId, 'tenant-1');
   assert.strictEqual(s.metadata.senderName, 'Ana');
   assert.strictEqual(s.metadata.message, 'great show');
-  assert.strictEqual(s.success_url, 'https://seewhylive.online/tipjar/sam?tip_session={CHECKOUT_SESSION_ID}');
-  assert.strictEqual(s.cancel_url, 'https://seewhylive.online/tipjar/sam?tip=cancel');
+  assert.strictEqual(s.success_url, 'https://seewhylive.online/tipjar.html?u=sam&tip_session={CHECKOUT_SESSION_ID}');
+  assert.strictEqual(s.cancel_url, 'https://seewhylive.online/tipjar.html?u=sam&tip=cancel');
 });
 
 test('checkout refused: bad amounts, tips not open, unknown creator', async function () {
@@ -97,7 +97,7 @@ test('session status: tip jar sessions only, no payer details', async function (
 test('me/link: signed-in creator gets their link', async function () {
   assert.strictEqual((await fetch(base + '/me/link').then(j))._status, 401);
   var r = await fetch(base + '/me/link', { headers: { Authorization: 'Bearer ok' } }).then(j);
-  assert.deepStrictEqual([r.username, r.url, r.open], ['sam', 'https://seewhylive.online/tipjar/sam', true]);
+  assert.deepStrictEqual([r.username, r.url, r.open], ['sam', 'https://seewhylive.online/tipjar.html?u=sam', true]);
 });
 
 test('page options and amount parsing', async function () {

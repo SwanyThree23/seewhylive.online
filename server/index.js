@@ -828,6 +828,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     if (res.statusCode !== 200 || !uid || uid === 'anon') return;
     try { var n = showRemix.purgeUser(uid); if (n) logger.info('[account-delete] removed ' + n + ' saved show(s)'); } catch (e) { logger.warn('[account-delete] remix purge: ' + e.message); }
     try { bluesky.unlink(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
+    try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
   });
   next();
 });
@@ -5392,6 +5393,26 @@ app.use('/api/tipjar', require('./routes/tipJar').create({
     });
   },
 }));
+// ─── Song shop (lib/songShop.js): sell a Remix Studio song as an MP3 ──────────
+var songShop = require('./lib/songShop').create({
+  db: db, remix: showRemix, getStripe: stripeModule.getStripe, logger: logger,
+  dataDir: path.join(__dirname, 'data'),
+  origin: String(process.env.PUBLIC_APP_URL || process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').replace(/\/+$/, ''),
+  lookupCreator: function(hostId) {
+    return pgDb.query('SELECT username, display_name FROM users WHERE id::text = $1 AND deleted_at IS NULL LIMIT 1', [String(hostId)]).then(function(r) {
+      var u = r.rows[0];
+      if (!u) return null;
+      var p = null;
+      try { p = db.prepare('SELECT display_name, stripe_account_id FROM user_profiles WHERE user_id = ?').get(String(hostId)); } catch (e) {}
+      return { name: String((p && p.display_name) || u.display_name || u.username).slice(0, 40), acct: (p && p.stripe_account_id) || '' };
+    });
+  },
+});
+app.use('/api/songs', require('./routes/songShop')(songShop));
+stripeModule.onSongSale(function(s) {
+  try { songShop.recordSale(s.listingId); } catch (e) { logger.warn('[songShop] sale count: ' + e.message); }
+  io.to('user:' + s.creatorId).emit('notification', { type: 'sale', message: '🎵 Someone bought "' + s.title + '" for $' + (s.amountCents / 100).toFixed(2), ts: Date.now() });
+});
 var TIPJAR_HTML = path.join(__dirname, '..', 'frontend', 'dist', 'tipjar.html');
 app.get('/tipjar/:username', function(req, res) {
   if (!require('./routes/tipJar').USERNAME_RE.test(String(req.params.username || ''))) return res.status(400).type('text/plain').send('bad name');

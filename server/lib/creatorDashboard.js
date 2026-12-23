@@ -3,7 +3,7 @@
 // type, per day) from creator_earnings, and what Stripe has paid out to
 // your connected account. All amounts in cents.
 
-var TYPES = ['tip', 'gift', 'subscription', 'paywall'];
+var TYPES = ['tip', 'gift', 'subscription', 'paywall', 'song'];
 var DAY = 86400000;
 
 // rooms times are seconds in some rows, ms in others.

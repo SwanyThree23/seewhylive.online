@@ -34,7 +34,7 @@ test('totals, types and per-stream rows add up; payouts and other creators are e
   db.add('me', 'old', 'tip', 700, NOW - 40 * DAY);
   var e = cd.earnings(db, 'me', { now: NOW, days: 30 });
   assert.deepStrictEqual(e.totals, { count: 4, grossCents: 2799, creatorCents: 450 + 900 + 270 + 899, platformCents: 50 + 100 + 30 + 100 });
-  assert.deepStrictEqual(e.byType, { tip: 450, gift: 900, subscription: 899, paywall: 270 });
+  assert.deepStrictEqual(e.byType, { tip: 450, gift: 900, subscription: 899, paywall: 270, song: 0 });
   assert.deepStrictEqual(e.streams.map(function(s) { return s.streamId; }), ['r2', 'r1', null], 'newest first, unattributed kept');
   var r1 = e.streams[1];
   assert.deepStrictEqual([r1.grossCents, r1.creatorCents, r1.platformCents, r1.count], [1500, 1350, 150, 2]);

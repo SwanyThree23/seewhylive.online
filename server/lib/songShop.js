@@ -1,0 +1,211 @@
+'use strict';
+/*
+ * Song shop: a host sells a song they made in Remix Studio as an MP3.
+ *
+ * - Listing needs the song's audio made and the host's confirmation that the
+ *   song is theirs to sell (guests' words can be in the lyrics, so they must
+ *   have agreed). The server refuses a listing without it and keeps the time.
+ * - Anyone can open the song page and hear a 30-second preview. The full file
+ *   is never public: it is sent only to a paid Stripe Checkout Session for
+ *   this song, at most DOWNLOADS times within DOWNLOAD_DAYS.
+ * - Checkout is a Connect destination charge like the tip jar: 90% to the
+ *   creator's connected account, a 10% application fee. The creator's
+ *   account is looked up here, never taken from the page.
+ * - Nothing about the buyer's card or email leaves Stripe.
+ */
+var crypto = require('crypto');
+var fs = require('fs');
+var path = require('path');
+
+var CREATOR_SPLIT = 0.90;
+var MIN_CENTS = 99;
+var MAX_CENTS = 5000;
+var DOWNLOADS = 5;
+var DOWNLOAD_DAYS = 30;
+var PREVIEW_SECONDS = 30;
+var ID_RE = /^[A-Za-z0-9_-]{12}$/;
+var SESSION_RE = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
+var ACCT_RE = /^acct_[A-Za-z0-9]{8,32}$/;
+
+function clean(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function split(cents) {
+  var creator = Math.floor(cents * CREATOR_SPLIT);
+  return { creatorCents: creator, platformCents: cents - creator };
+}
+
+// "1.29" or 129 → cents, or 0 when out of range.
+function priceCents(v) {
+  var n = typeof v === 'number' ? v : Number(String(v || '').replace(/^\$/, ''));
+  if (!Number.isFinite(n)) return 0;
+  var c = Math.round(n * 100);
+  return c >= MIN_CENTS && c <= MAX_CENTS ? c : 0;
+}
+
+// FFmpeg: the first 30 seconds with a 3-second fade out, smaller bitrate.
+function ffmpegPreview(src, dst) {
+  return new Promise(function(resolve, reject) {
+    var p = require('child_process').spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-t', String(PREVIEW_SECONDS),
+      '-af', 'afade=t=out:st=' + (PREVIEW_SECONDS - 3) + ':d=3', '-b:a', '96k', dst], { stdio: 'ignore' });
+    var t = setTimeout(function() { p.kill('SIGKILL'); }, 60000);
+    p.on('error', function(e) { clearTimeout(t); reject(e); });
+    p.on('close', function(code) { clearTimeout(t); code === 0 ? resolve() : reject(new Error('ffmpeg exit ' + code)); });
+  });
+}
+
+/*
+ * deps: db (better-sqlite3), remix (lib/showRemix instance), getStripe(),
+ * lookupCreator(hostId) → Promise<{ name, acct } | null>, origin, dataDir,
+ * makePreview(src, dst) → Promise (default FFmpeg), now, logger
+ */
+function create(deps) {
+  var db = deps.db;
+  var now = deps.now || Date.now;
+  var logger = deps.logger || { warn: function() {}, info: function() {} };
+  var dir = path.join(deps.dataDir || path.join(__dirname, '..', 'data'), 'song-previews');
+  var makePreview = deps.makePreview || ffmpegPreview;
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS song_listings (' +
+    '  id TEXT PRIMARY KEY, remix_id TEXT NOT NULL UNIQUE, host_user_id TEXT NOT NULL, title TEXT NOT NULL,' +
+    '  price_cents INTEGER NOT NULL, preview_file TEXT, active INTEGER NOT NULL DEFAULT 1,' +
+    '  rights_confirmed_at INTEGER NOT NULL, sales INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);' +
+    'CREATE INDEX IF NOT EXISTS idx_song_listings_host ON song_listings(host_user_id);' +
+    'CREATE TABLE IF NOT EXISTS song_downloads (' +
+    '  session_id TEXT PRIMARY KEY, listing_id TEXT NOT NULL, count INTEGER NOT NULL, first_at INTEGER NOT NULL);'
+  );
+
+  function err(status, message) { var e = new Error(message); e.status = status; return e; }
+
+  function view(l) {
+    return { id: l.id, remixId: l.remix_id, title: l.title, priceCents: l.price_cents, active: !!l.active, sales: l.sales,
+      url: String(deps.origin || '') + '/song.html?id=' + l.id };
+  }
+
+  function byRemix(hostId, remixId) {
+    var l = db.prepare('SELECT * FROM song_listings WHERE remix_id = ? AND host_user_id = ?').get(String(remixId), String(hostId));
+    return l ? view(l) : null;
+  }
+
+  // Put a song up for sale, or change its price/title. Needs the rights confirmation every time.
+  async function list(hostId, remixId, o) {
+    var opts = o || {};
+    if (opts.rights !== true) throw err(400, 'Confirm the song is yours to sell first.');
+    var cents = priceCents(opts.price);
+    if (!cents) throw err(400, 'Pick a price from $0.99 to $50.');
+    var song = deps.remix.songFile(hostId, remixId); // owner + kind + audio checks
+    var title = clean(opts.title, 80) || song.title;
+    var existing = db.prepare('SELECT * FROM song_listings WHERE remix_id = ?').get(String(remixId));
+    if (existing && existing.host_user_id !== String(hostId)) throw err(404, 'Song not found.');
+    var id = existing ? existing.id : crypto.randomBytes(9).toString('base64url');
+    var file = id + '.mp3';
+    if (!existing || !existing.preview_file || !fs.existsSync(path.join(dir, existing.preview_file))) {
+      fs.mkdirSync(dir, { recursive: true });
+      try { await makePreview(song.file, path.join(dir, file)); }
+      catch (e) { logger.warn('[songShop] preview: ' + e.message); throw err(500, 'Could not make the preview. Try again.'); }
+    }
+    if (existing) {
+      db.prepare('UPDATE song_listings SET title = ?, price_cents = ?, active = 1, rights_confirmed_at = ?, preview_file = ? WHERE id = ?')
+        .run(title, cents, now(), file, id);
+    } else {
+      db.prepare('INSERT INTO song_listings (id, remix_id, host_user_id, title, price_cents, preview_file, active, rights_confirmed_at, created_at) VALUES (?,?,?,?,?,?,1,?,?)')
+        .run(id, String(remixId), String(hostId), title, cents, file, now(), now());
+    }
+    return byRemix(hostId, remixId);
+  }
+
+  function unlist(hostId, remixId) {
+    db.prepare('UPDATE song_listings SET active = 0 WHERE remix_id = ? AND host_user_id = ?').run(String(remixId), String(hostId));
+    return byRemix(hostId, remixId);
+  }
+
+  // A listing anyone may see: active, and the song's audio still exists.
+  function liveListing(id) {
+    if (!ID_RE.test(String(id || ''))) return null;
+    var l = db.prepare('SELECT * FROM song_listings WHERE id = ? AND active = 1').get(String(id));
+    if (!l) return null;
+    try { deps.remix.songFile(l.host_user_id, l.remix_id); } catch (e) { return null; }
+    return l;
+  }
+
+  function accountReady(acct) {
+    if (!ACCT_RE.test(String(acct || ''))) return Promise.resolve(false);
+    var stripe;
+    try { stripe = deps.getStripe(); } catch (e) { return Promise.resolve(false); }
+    return stripe.accounts.retrieve(acct).then(function(a) { return !!(a && a.charges_enabled); }, function() { return false; });
+  }
+
+  async function publicInfo(id) {
+    var l = liveListing(id);
+    if (!l) throw err(404, 'This song isn\u2019t for sale.');
+    var c = await Promise.resolve(deps.lookupCreator(l.host_user_id)).catch(function() { return null; });
+    return { id: l.id, title: l.title, priceCents: l.price_cents, creatorName: (c && c.name) || 'Creator', open: !!(c && await accountReady(c.acct)) };
+  }
+
+  function previewPath(id) {
+    var l = liveListing(id);
+    if (!l || !l.preview_file) throw err(404, 'No preview.');
+    return path.join(dir, l.preview_file);
+  }
+
+  async function checkout(id) {
+    var l = liveListing(id);
+    if (!l) throw err(404, 'This song isn\u2019t for sale.');
+    var c = await Promise.resolve(deps.lookupCreator(l.host_user_id)).catch(function() { return null; });
+    if (!c || !(await accountReady(c.acct))) throw err(409, 'This creator can\u2019t take payments yet. Nothing was charged.');
+    var s = split(l.price_cents);
+    var metadata = { type: 'song', listingId: l.id, creatorId: l.host_user_id, title: l.title.slice(0, 80),
+      creatorCents: String(s.creatorCents), platformCents: String(s.platformCents) };
+    var back = String(deps.origin || '') + '/song.html?id=' + l.id;
+    var session = await deps.getStripe().checkout.sessions.create({
+      mode: 'payment',
+      line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: l.price_cents, product_data: { name: l.title + ' (MP3)', description: 'by ' + clean(c.name, 40) } } }],
+      payment_intent_data: { application_fee_amount: s.platformCents, transfer_data: { destination: c.acct }, metadata: metadata },
+      metadata: metadata,
+      success_url: back + '&song_session={CHECKOUT_SESSION_ID}',
+      cancel_url: back,
+    });
+    return { url: session.url };
+  }
+
+  // The full MP3 for a paid session of this song. Counts each download.
+  async function download(id, sessionId) {
+    var l = liveListing(id);
+    if (!l) throw err(404, 'This song isn\u2019t available any more.');
+    if (!SESSION_RE.test(String(sessionId || ''))) throw err(400, 'Bad download link.');
+    var s = await deps.getStripe().checkout.sessions.retrieve(String(sessionId)).catch(function() { return null; });
+    var m = (s && s.metadata) || {};
+    if (!s || m.type !== 'song' || m.listingId !== l.id || s.payment_status !== 'paid') throw err(403, 'This download link isn\u2019t paid for.');
+    var row = db.prepare('SELECT * FROM song_downloads WHERE session_id = ?').get(s.id);
+    if (row && row.listing_id !== l.id) throw err(403, 'This download link isn\u2019t paid for.');
+    if (row && now() - row.first_at > DOWNLOAD_DAYS * 86400000) throw err(410, 'This download link has expired.');
+    if (row && row.count >= DOWNLOADS) throw err(410, 'This link has been used ' + DOWNLOADS + ' times.');
+    if (row) db.prepare('UPDATE song_downloads SET count = count + 1 WHERE session_id = ?').run(s.id);
+    else db.prepare('INSERT INTO song_downloads (session_id, listing_id, count, first_at) VALUES (?,?,1,?)').run(s.id, l.id, now());
+    var song = deps.remix.songFile(l.host_user_id, l.remix_id);
+    return { file: song.file, name: l.title.replace(/[^A-Za-z0-9 ._-]+/g, '').trim().slice(0, 60) || 'song' };
+  }
+
+  // Stripe webhook saw a paid song session (once per session).
+  function recordSale(listingId) {
+    db.prepare('UPDATE song_listings SET sales = sales + 1 WHERE id = ?').run(String(listingId));
+  }
+
+  // Account deleted: listings, previews and download counters of this host.
+  function purgeUser(hostId) {
+    var rows = db.prepare('SELECT id, preview_file FROM song_listings WHERE host_user_id = ?').all(String(hostId));
+    rows.forEach(function(r) {
+      if (r.preview_file) { try { fs.unlinkSync(path.join(dir, r.preview_file)); } catch (e) { /* gone */ } }
+      db.prepare('DELETE FROM song_downloads WHERE listing_id = ?').run(r.id);
+    });
+    db.prepare('DELETE FROM song_listings WHERE host_user_id = ?').run(String(hostId));
+    return rows.length;
+  }
+
+  return { list: list, unlist: unlist, byRemix: byRemix, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
+    download: download, recordSale: recordSale, purgeUser: purgeUser };
+}
+
+module.exports = { create: create, priceCents: priceCents, split: split, ffmpegPreview: ffmpegPreview, ID_RE: ID_RE,
+  DOWNLOADS: DOWNLOADS, DOWNLOAD_DAYS: DOWNLOAD_DAYS, MIN_CENTS: MIN_CENTS, MAX_CENTS: MAX_CENTS };

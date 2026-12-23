@@ -95,7 +95,7 @@ export function tipJarCode(url, o) {
   if (o.theme === 'light') q.push('theme=light');
   if (o.compact) q.push('compact=1');
   if (o.amounts) q.push('amounts=' + encodeURIComponent(o.amounts));
-  var src = url + (q.length ? '?' + q.join('&') : '');
+  var src = url + (q.length ? (url.indexOf('?') >= 0 ? '&' : '?') + q.join('&') : '');
   return '<iframe src="' + src + '" width="380" height="' + (o.compact ? 250 : 440) + '" frameborder="0" title="Tip jar" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>';
 }
 
@@ -141,7 +141,7 @@ export function TipJarCard() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button data-testid="tipjar-copy-code" style={btn} onClick={function() { copy('code', code); }}>{copied === 'code' ? 'COPIED ✓' : 'COPY EMBED CODE'}</button>
             <button data-testid="tipjar-copy-link" style={btn} onClick={function() { copy('link', info.url); }}>{copied === 'link' ? 'COPIED ✓' : 'COPY LINK'}</button>
-            <a data-testid="tipjar-preview" href={info.url + (theme === 'light' ? '?theme=light' : '')} target="_blank" rel="noopener noreferrer" style={Object.assign({}, btn, { textDecoration: 'none', display: 'inline-flex', alignItems: 'center' })}>PREVIEW ↗</a>
+            <a data-testid="tipjar-preview" href={info.url + (theme === 'light' ? (info.url.indexOf('?') >= 0 ? '&' : '?') + 'theme=light' : '')} target="_blank" rel="noopener noreferrer" style={Object.assign({}, btn, { textDecoration: 'none', display: 'inline-flex', alignItems: 'center' })}>PREVIEW ↗</a>
           </div>
         </div>
       )}

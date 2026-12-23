@@ -54,14 +54,16 @@ function sessionParams(o) {
     senderName: clean(o.name, 40) || 'Someone', message: clean(o.message, 200),
     creatorCents: String(s.creatorCents), platformCents: String(s.platformCents),
   };
-  var back = o.origin + '/tipjar/' + encodeURIComponent(o.username);
+  // The static page (tipjar.html?u=) works behind any web server; the
+  // pretty /tipjar/<name> path only where the API server serves the site.
+  var back = o.origin + '/tipjar.html?u=' + encodeURIComponent(o.username);
   return {
     mode: 'payment',
     line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: o.amountCents, product_data: { name: 'Tip for ' + (metadata.creatorName || 'creator') } } }],
     payment_intent_data: { application_fee_amount: s.platformCents, transfer_data: { destination: o.creator.acct }, metadata: metadata },
     metadata: metadata,
-    success_url: back + '?tip_session={CHECKOUT_SESSION_ID}',
-    cancel_url: back + '?tip=cancel',
+    success_url: back + '&tip_session={CHECKOUT_SESSION_ID}',
+    cancel_url: back + '&tip=cancel',
   };
 }
 
@@ -103,7 +105,7 @@ function create(d) {
     Promise.resolve(d.lookupSelf(req.user && req.user.id, req.tenantId || '')).then(function (c) {
       if (!c || !USERNAME_RE.test(String(c.username || ''))) return res.json({ username: null, open: false });
       return accountReady(c.acct).then(function (open) {
-        res.json({ username: c.username, url: d.origin + '/tipjar/' + encodeURIComponent(c.username), open: open });
+        res.json({ username: c.username, url: d.origin + '/tipjar.html?u=' + encodeURIComponent(c.username), open: open });
       });
     }).catch(function () { if (!res.headersSent) res.status(500).json({ error: 'Something went wrong.' }); });
   });
