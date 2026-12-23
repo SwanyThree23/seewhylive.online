@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { KITS, TEXT, handTemplate, splitSubject, fillName, getFocus, setFocus } from '../templates.js';
+import { POLLS, forKit, KITS, TEXT, handTemplate, splitSubject, fillName, getFocus, setFocus } from '../templates.js';
 import { NAV_GROUPS } from '../design/navGroups.js';
 import { savedName } from '../displayName.js';
 
@@ -117,6 +117,15 @@ export default function TemplatesTab(props) {
               <button data-testid="kit-post-copy" style={btn(false)} onClick={function () { copy(kit.post, addToast); }}>Copy go-live post</button>
               <button data-testid="kit-newsletter" style={btn(true)} onClick={function () { newsletter(kit.newsletter); }}>Draft the newsletter</button>
             </div>
+          </div>
+          <div>
+            <h3 style={{ margin: 0, fontSize: 15 }}>5. Polls ready in the room</h3>
+            <ul data-testid="kit-polls" style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
+              {forKit(POLLS, kit.id).filter(function (p) { return p.kit === kit.id || p.kit === 'any'; }).slice(0, 4).map(function (p) {
+                return <li key={p.id}><Marked text={p.q} /> <span style={{ color: 'var(--muted)' }}>({p.opts.join(' · ')})</span></li>;
+              })}
+            </ul>
+            <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>In your live room, open polls: these show as one-tap starters.</div>
           </div>
         </section>
       )}

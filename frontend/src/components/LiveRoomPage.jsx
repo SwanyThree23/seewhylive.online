@@ -55,6 +55,7 @@ import { createLookPipeline, lookFilter, drawOverlays, isNeutral, loadLook, save
 import { startSubscribeCheckout, checkoutResult, priceLabel } from '../subscribeCheckout.js';
 import { inviteLink } from '../roomInvite.js';
 import SwSelect from './SwSelect.jsx';
+import { PollStarters, VersusStarters } from './RoomTemplates.jsx';
 
 var MAX_STAGE = 20;
 
@@ -8105,6 +8106,7 @@ export default function LiveRoomPage({
           {/* Poll creator (host/cohost) */}
           {showPollCreate && (role === 'host' || role === 'cohost') && (
             <div style={{ padding: '12px 14px', borderBottom: '1px solid ' + BORDER, background: CARD, flexShrink: 0 }}>
+              <PollStarters onPick={setPollDraft} />
               <input value={pollDraft.q} onChange={function(e) { setPollDraft(function(d) { return { q: e.target.value, opts: d.opts }; }); }}
                 placeholder="Poll question..."
                 style={{ width: '100%', boxSizing: 'border-box', background: CARD2, border: '1px solid ' + DIM, borderRadius: 8, padding: '8px 12px', color: TEXT, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, outline: 'none', marginBottom: 8 }} />
@@ -8126,6 +8128,7 @@ export default function LiveRoomPage({
           {showVsCreate && (role === 'host' || role === 'cohost') && (
             <div style={{ padding: '12px 14px', borderBottom: '1px solid ' + BORDER, background: CARD, flexShrink: 0 }}>
               <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, color: RED, letterSpacing: 1.2, marginBottom: 8 }}>HEAD-TO-HEAD VS POLL</div>
+              <VersusStarters onPick={setVsDraft} />
               <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                 <input value={vsDraft.sideA}
                   onChange={function(e) { var v = e.target.value; setVsDraft(function(d) { return { sideA: v, sideB: d.sideB, duration: d.duration }; }); }}
