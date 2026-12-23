@@ -524,6 +524,7 @@ export default function LiveRoomPage({
   var [programSource, setProgramSource] = useState(null);   // 'program' | 'camera' | null
   var [programOn,     setProgramOn]     = useState(function() { try { return localStorage.getItem('sw_program') !== 'off'; } catch (e) { return true; } });
   var [myCoStreams,   setMyCoStreams]   = useState(0);
+  var [roomCoStreams, setRoomCoStreams] = useState({}); // userId → live channels (hosts see everyone's)
   var programCtxRef = useRef({});
   programCtxRef.current = {
     volumes: guestVolumes,
@@ -583,11 +584,37 @@ export default function LiveRoomPage({
       var list = (d && d.sessions) || [];
       setMyCoStreams(list.filter(function(x) { return x.status === 'live' || x.status === 'starting' || x.status === 'restarting'; }).length);
     };
+    var onRoom = function(d) {
+      var m = {};
+      ((d && d.sessions) || []).forEach(function(x) { if (x.status === 'live' || x.status === 'starting' || x.status === 'restarting') m[x.userId] = (m[x.userId] || 0) + 1; });
+      setRoomCoStreams(m);
+    };
     socket.on('program-feed', onFeed);
     socket.on('costream:update', onMine);
-    return function() { socket.off('program-feed', onFeed); socket.off('costream:update', onMine); };
+    socket.on('costream:room', onRoom);
+    return function() { socket.off('program-feed', onFeed); socket.off('costream:update', onMine); socket.off('costream:room', onRoom); };
   }, [socket]);
-  useEffect(function() { if (!isLive) { setProgramSource(null); setMyCoStreams(0); } }, [isLive]);
+  useEffect(function() { if (!isLive) { setProgramSource(null); setMyCoStreams(0); setRoomCoStreams({}); } }, [isLive]);
+  // The 📡 on a panel box: your own tile (to broadcast to your channels), or, for
+  // hosts, a guest who is live on their channels.
+  var tileRadio = function(g) {
+    var gid = g && (g.guestId || g.userId);
+    if (!gid || !isLive || isStageDisplay) return null;
+    if (gid === userId) return role && role !== 'viewer' ? { count: myCoStreams, mine: true } : null;
+    var n = roomCoStreams[gid] || 0;
+    return (role === 'host' || role === 'cohost') && n ? { count: n, mine: false } : null;
+  };
+  var openCoStream = function() { setCostreamOpen(true); };
+  // Hosts joining mid-show: fetch who is already co-streaming for the tile badges.
+  useEffect(function() {
+    if (!socket || !isLive || (role !== 'host' && role !== 'cohost')) return;
+    socket.emit('costream:list', {}, function(r) {
+      if (!r || !r.ok) return;
+      var m = {};
+      (r.sessions || []).forEach(function(x) { if (x.status === 'live' || x.status === 'starting' || x.status === 'restarting') m[x.userId] = (m[x.userId] || 0) + 1; });
+      setRoomCoStreams(m);
+    });
+  }, [socket, isLive, role]);
 
   // Stage display opened as a silent preview (green room, ?view=stage&muted=1):
   // keep every media element muted so it never feeds back into a guest's mic.
@@ -4016,6 +4043,8 @@ export default function LiveRoomPage({
                     <div style={{ width: 150, height: 112, borderRadius: 10, overflow: 'hidden', background: BG, border: '1px solid ' + BORDER }}>
                       <OctCell
                         guest={g}
+                        radio={tileRadio(g)}
+                        onRadio={openCoStream}
                         fill={true}
                         isHost={role === 'host'}
                         crew={role === 'host' || role === 'cohost'}
@@ -4940,6 +4969,8 @@ export default function LiveRoomPage({
                         ) : (
                           <OctCell
                             guest={g}
+                            radio={tileRadio(g)}
+                            onRadio={openCoStream}
                             fill={true}
                             isHost={role === 'host'}
                             crew={role === 'host' || role === 'cohost'}
@@ -5534,6 +5565,8 @@ export default function LiveRoomPage({
                             ) : (
                               <OctCell
                                 guest={g}
+                                radio={tileRadio(g)}
+                                onRadio={openCoStream}
                                 fill={true}
                                 isHost={role === 'host'}
                                 crew={role === 'host' || role === 'cohost'}
@@ -5658,6 +5691,8 @@ export default function LiveRoomPage({
                     <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
                       <OctCell
                         guest={featuredGuest}
+                        radio={tileRadio(featuredGuest)}
+                        onRadio={openCoStream}
                         sz={0}
                         fill={true}
                         isHost={role === 'host'}
@@ -5713,6 +5748,8 @@ export default function LiveRoomPage({
                 <div style={{ position: 'relative' }}>
                   <OctCell
                     guest={featuredGuest}
+                    radio={tileRadio(featuredGuest)}
+                    onRadio={openCoStream}
                     sz={300}
                     isHost={role === 'host'}
                     crew={role === 'host' || role === 'cohost'}
@@ -5806,6 +5843,8 @@ export default function LiveRoomPage({
                         )}
                         <OctCell
                           guest={g}
+                          radio={tileRadio(g)}
+                          onRadio={openCoStream}
                           sz={90}
                           isHost={role === 'host'}
                           crew={role === 'host' || role === 'cohost'}
@@ -8357,6 +8396,8 @@ export default function LiveRoomPage({
                 <div style={{ width: '100%', maxWidth: 380, borderRadius: 20, overflow: 'hidden', border: '2px solid ' + (isSp ? 'color-mix(in srgb,' + TEAL + ' 53%,transparent)' : BORDER), boxShadow: isSp ? ('0 0 40px ' + 'color-mix(in srgb,' + TEAL + ' 20%,transparent)') : 'none' }}>
                   <OctCell
                     guest={g}
+                    radio={tileRadio(g)}
+                    onRadio={openCoStream}
                     sz={380}
                     isHost={role === 'host'}
                     crew={role === 'host' || role === 'cohost'}

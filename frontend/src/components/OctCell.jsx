@@ -22,7 +22,7 @@ export function stageRoleLabel(isHost, role) {
   return 'Guest';
 }
 
-function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onTap, socket, roomId, userId, rtcManager, mediaConfig, isMuted, isCamOff, onMuteToggle, onCamToggle, onCameraTrack, giftTotal, activeEffect, onPowerPlay, isScreenSharing, remoteQuality, mirrorOverride, remoteVolume, crew }) {
+function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onTap, socket, roomId, userId, rtcManager, mediaConfig, isMuted, isCamOff, onMuteToggle, onCamToggle, onCameraTrack, giftTotal, activeEffect, onPowerPlay, isScreenSharing, remoteQuality, mirrorOverride, remoteVolume, crew, radio, onRadio }) {
   var videoRef       = useRef(null);
   var analyserRef    = useRef(null);
   var animRef        = useRef(null);
@@ -871,6 +871,19 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
         </div>
       )}
 
+      {/* Guest radio: this panelist's own channels (Guest Destinations). Tap opens the co-stream sheet. */}
+      {radio && onRadio && (
+        <button type="button" data-testid="tile-radio" data-live={radio.count || 0}
+          aria-label={radio.mine ? (radio.count ? 'Your channels: ' + radio.count + ' live' : 'Broadcast to my channels') : (radio.count + ' channel' + (radio.count === 1 ? '' : 's') + ' live')}
+          title={radio.mine ? 'Broadcast my stream to my own channels' : 'This guest is live on their own channels'}
+          onClick={function(e) { e.stopPropagation(); onRadio(); }}
+          style={{ position: 'absolute', top: isScreenSharing ? 22 : 16, left: 4, zIndex: 10, minWidth: 28, height: 24, padding: '0 6px', borderRadius: 999, cursor: 'pointer',
+            display: 'inline-flex', alignItems: 'center', gap: 3, fontFamily: "'DM Mono',monospace", fontSize: 9, fontWeight: 700,
+            background: radio.count ? 'rgba(255,26,60,.92)' : 'rgba(var(--bg-rgb),.78)', color: radio.count ? '#fff' : 'var(--gold-ink)', border: '1px solid ' + (radio.count ? 'rgba(255,26,60,1)' : 'rgba(var(--gold-rgb),.5)') }}>
+          📡{radio.count ? ' ' + radio.count : ''}
+        </button>
+      )}
+
       {/* Remote tile controls: crew mutes the guest for everyone, anyone can silence on this device */}
       {!isOwnCell && guest && guestId && (
         <div data-testid="tile-remote-controls" style={{ position: 'absolute', top: isScreenSharing ? 22 : 16, right: 4, display: 'flex', flexDirection: 'column', gap: 3, zIndex: 10 }}>
@@ -959,6 +972,8 @@ function areOctCellPropsEqual(prev, next) {
     prev.isCamOff       === next.isCamOff      &&
     prev.giftTotal      === next.giftTotal     &&
     prev.handRaised     === next.handRaised    &&
+    (prev.radio ? prev.radio.count + ':' + prev.radio.mine : '') === (next.radio ? next.radio.count + ':' + next.radio.mine : '') &&
+    !!prev.onRadio      === !!next.onRadio     &&
     prev.isHost         === next.isHost        &&
     prev.fadesMode      === next.fadesMode     &&
     prev.branding       === next.branding      &&

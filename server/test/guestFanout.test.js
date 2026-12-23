@@ -246,3 +246,22 @@ test('index.js wires costream:check to the module (not the running instance)', (
   assert.match(h, /require\('\.\/lib\/guestFanout'\)\.checkDest\(/);
   assert.match(h, /catch \(e\)/, 'always answers');
 });
+
+test('rows carry the ingest server (never the key) and whether the key is sealed', function() {
+  var h = harness();
+  var yt = dest('youtube', 'yt-key-9'); yt.sealed = true;
+  var cu = gf.resolveDest({ platform: 'custom', rtmpUrl: 'rtmp://live.example.com/app', streamKey: 'cu-key-9' }, { allowHosts: ['live.example.com'] }); cu.platform = 'custom';
+  assert.strictEqual(yt.ingest, 'rtmp://a.rtmp.youtube.com/live2');
+  assert.strictEqual(cu.ingest, 'rtmp://live.example.com/app');
+  var r = h.fanout.start(ROOM, 'u1', 'Alice', [yt, cu]);
+  assert.deepStrictEqual(r.sessions.map(function(s) { return [s.ingest, s.sealed]; }), [['rtmp://a.rtmp.youtube.com/live2', true], ['rtmp://live.example.com/app', false]]);
+  var all = JSON.stringify(h.fanout.list(ROOM));
+  assert.ok(all.indexOf('yt-key-9') === -1 && all.indexOf('cu-key-9') === -1, 'keys never in the rows');
+});
+
+test('index.js: hosts get guests\u2019 rows without their ingest server; sealed set from the vault', function() {
+  var idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  assert.match(idx, /emit\('costream:room', \{ roomId: roomId, sessions: all\.map\(function\(x\) \{ return String\(s\.data\.userId\) === x\.userId \? x : Object\.assign\(\{\}, x, \{ ingest: null \}\)/);
+  assert.match(idx, /x\.userId === uid \? x : Object\.assign\(\{\}, x, \{ ingest: null \}\)/);
+  assert.match(idx, /var sealed = !!d\.useSaved;[\s\S]{0,400}sealed = true;/);
+});

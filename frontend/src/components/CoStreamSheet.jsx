@@ -76,6 +76,20 @@ var StatusChip = function(props) {
   );
 };
 
+// Per-row seal: the stream key never comes back to the browser. "Vault" = kept
+// encrypted for next time; "This show" = held in server memory for this show only.
+export function SealBadge(props) {
+  var v = !!props.sealed;
+  var tip = v ? 'Key sealed in your encrypted vault. Never shown, never logged.' : 'Key held in server memory for this show only. Never shown, never logged.';
+  return (
+    <span data-testid="costream-seal" data-sealed={v ? 'vault' : 'show'} title={tip} aria-label={tip}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 3, padding: '2px 7px', borderRadius: 999, whiteSpace: 'nowrap', fontFamily: "'DM Mono',monospace", fontSize: 9, fontWeight: 700, letterSpacing: .4,
+        color: v ? '#2E8B57' : 'var(--muted)', background: v ? 'rgba(46,139,87,.12)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (v ? 'rgba(46,139,87,.4)' : 'rgba(var(--ink-rgb),.15)') }}>
+      🔒 {v ? 'VAULT' : 'THIS SHOW'}
+    </span>
+  );
+}
+
 export default function CoStreamSheet(props) {
   var socket = props.socket;
   var isHost = !!props.isHost;
@@ -192,6 +206,10 @@ export default function CoStreamSheet(props) {
 
   var input = { width: '100%', boxSizing: 'border-box', minHeight: 44, background: BG, border: '1px solid ' + BORDER, borderRadius: 8, color: TEXT, padding: '0 12px', fontFamily: "'DM Mono',monospace", fontSize: 13, outline: 'none' };
   var bigBtn = { minHeight: 48, width: '100%', background: GOLD, border: 'none', borderRadius: 10, color: 'var(--on-gold)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 1.2, cursor: 'pointer' };
+  var copyIngest = function(u) {
+    try { navigator.clipboard.writeText(u).then(function() { addToast('Ingest URL copied (no key)', 'success'); }, function() { addToast('Could not copy', 'error'); }); }
+    catch (e) { addToast('Could not copy', 'error'); }
+  };
   var smallBtn = { minHeight: 36, minWidth: 44, padding: '0 10px', background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 8, color: RED, fontFamily: "'DM Mono',monospace", fontSize: 11, fontWeight: 700, cursor: 'pointer' };
 
   var feedLine = (function() {
@@ -247,7 +265,11 @@ export default function CoStreamSheet(props) {
                       {s.status === 'live' ? 'on air ' + since(s.liveAt) : s.status === 'restarting' ? 'retry ' + s.restarts + '/5' : s.status === 'failed' ? (s.lastError || 'could not connect') : 'connecting…'}
                     </div>
                   </div>
+                  <SealBadge sealed={s.sealed} />
                   <StatusChip status={s.status} />
+                  {s.ingest && <button data-testid="costream-copy-ingest" title={'Copy the server address (not your key): ' + s.ingest} aria-label="Copy ingest URL"
+                    style={Object.assign({}, smallBtn, { background: 'transparent', border: '1px solid ' + BORDER, color: TEXT })}
+                    onClick={function() { copyIngest(s.ingest); }}>⧉ URL</button>}
                   <button data-testid="costream-stop" style={smallBtn} onClick={function() { stop(s, false); }}>{s.status === 'failed' ? 'CLEAR' : 'STOP'}</button>
                 </div>
               );
@@ -353,6 +375,7 @@ export default function CoStreamSheet(props) {
                       <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 16 }}>{platformOf(s.platform).icon}</span>
                         <span style={{ flex: 1, fontFamily: "'DM Mono',monospace", fontSize: 11, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.label}{s.status === 'live' ? ' · ' + since(s.liveAt) : ''}</span>
+                        <SealBadge sealed={s.sealed} />
                         <StatusChip status={s.status} />
                         {s.status !== 'failed' && <button data-testid="costream-host-stop" style={smallBtn} onClick={function() { stop(s, true); }}>STOP</button>}
                       </div>
