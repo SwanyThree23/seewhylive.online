@@ -22,25 +22,25 @@ var PLANS = {
     id: 'free', name: 'Free', rank: 0, monthlyCents: 0, yearlyCents: 0,
     tagline: 'Go live and start earning today',
     limits: { stageGuests: 4, panels: 2, destinations: 1, boostCredits: 0, vodHours: 5, teamSeats: 1 },
-    features: { earn: true, analytics: 'basic', multistream: false, customBranding: false, adFree: false, apiAccess: false, prioritySupport: false, isoRecording: false },
+    features: { earn: true, analytics: 'basic', multistream: false, customBranding: false, adFree: false, apiAccess: false, prioritySupport: false, isoRecording: false, aiCohost: false },
   },
   creator: {
     id: 'creator', name: 'Creator', rank: 1, monthlyCents: 1900, yearlyCents: 19000,
     tagline: 'For creators going live every week',
     limits: { stageGuests: 8, panels: 5, destinations: 3, boostCredits: 1, vodHours: 50, teamSeats: 3 },
-    features: { earn: true, analytics: 'full', multistream: true, customBranding: true, adFree: false, apiAccess: false, prioritySupport: false, isoRecording: false },
+    features: { earn: true, analytics: 'full', multistream: true, customBranding: true, adFree: false, apiAccess: false, prioritySupport: false, isoRecording: false, aiCohost: false },
   },
   pro: {
     id: 'pro', name: 'Pro', rank: 2, monthlyCents: 4900, yearlyCents: 49000, popular: true,
     tagline: 'Shows, panels and battles at full power',
     limits: { stageGuests: 12, panels: 10, destinations: 6, boostCredits: 3, vodHours: 200, teamSeats: 8 },
-    features: { earn: true, analytics: 'full', multistream: true, customBranding: true, adFree: true, apiAccess: true, prioritySupport: false, isoRecording: true },
+    features: { earn: true, analytics: 'full', multistream: true, customBranding: true, adFree: true, apiAccess: true, prioritySupport: false, isoRecording: true, aiCohost: true },
   },
   studio: {
     id: 'studio', name: 'Studio', rank: 3, monthlyCents: 14900, yearlyCents: 149000,
     tagline: 'Networks, teams and white-label embeds',
     limits: { stageGuests: 20, panels: 20, destinations: 12, boostCredits: 10, vodHours: 1000, teamSeats: 25 },
-    features: { earn: true, analytics: 'full', multistream: true, customBranding: true, adFree: true, apiAccess: true, prioritySupport: true, isoRecording: true, whiteLabel: true },
+    features: { earn: true, analytics: 'full', multistream: true, customBranding: true, adFree: true, apiAccess: true, prioritySupport: true, isoRecording: true, whiteLabel: true, aiCohost: true },
   },
 };
 var PAID = ['creator', 'pro', 'studio'];
