@@ -107,6 +107,32 @@ function podcastTurns(script) {
   }).filter(Boolean);
 }
 
+// A mini drama script → spoken parts: scene headings by a narrator, each
+// character's lines in their own voice (assigned in order of appearance).
+var DRAMA_NARRATOR = 'fable';
+var DRAMA_VOICES = ['nova', 'onyx', 'shimmer', 'echo', 'alloy'];
+function dramaTurns(script) {
+  var cast = new Map();
+  var out = [];
+  String(script || '').split('\n').forEach(function(raw) {
+    var l = raw.replace(/[*_#]+/g, '').trim();
+    if (!l) return;
+    var sc = /^SCENE\s+(\d+)\s*[-–—:]\s*(.+)$/i.exec(l);
+    if (sc) { out.push({ voice: DRAMA_NARRATOR, text: 'Scene ' + sc[1] + '. ' + sc[2].replace(/\s*[-–—]\s*/g, ', ') + '.' }); return; }
+    var m = /^([A-Z][A-Za-z .'-]{0,23})\s*(\([^)]*\))?\s*:\s*(.+)$/.exec(l);
+    if (!m || /^(title|logline|cast|characters?|scene)$/i.test(m[1].trim())) return;
+    var name = m[1].trim().toUpperCase();
+    if (!cast.has(name)) cast.set(name, DRAMA_VOICES[cast.size % DRAMA_VOICES.length]);
+    out.push({ voice: cast.get(name), text: m[3].trim() });
+  });
+  return out;
+}
+function dramaTitle(script) {
+  var lines = String(script || '').split('\n').map(function(l) { return l.replace(/[*_#]+/g, '').trim(); }).filter(Boolean);
+  for (var i = 0; i < lines.length; i++) { var t = /^title\s*:\s*(.+)$/i.exec(lines[i]); if (t) return t[1].trim().slice(0, 80); }
+  return lines[0] && !/^(logline|cast|scene)/i.test(lines[0]) ? lines[0].slice(0, 80) : '';
+}
+
 // "Title: x" / "Style: y" / lyrics → { title, style, lyrics }
 function songParts(text) {
   var lines = String(text || '').split('\n');
@@ -264,6 +290,25 @@ function create(deps) {
     return remixView(db.prepare('SELECT * FROM show_remixes WHERE id = ?').get(r.id));
   }
 
+  // Audio drama: scene headings narrated, each character in their own voice.
+  async function dramaAudio(userId, remixId) {
+    var r = ownRemix(userId, remixId);
+    if (r.kind !== 'drama') throw err(400, 'Only mini dramas have drama audio.');
+    if (r.audio_file) return remixView(r);
+    if (!deps.tts) throw err(503, 'Voices are not switched on for this server yet (OPENAI_API_KEY).');
+    var total = 0;
+    var turns = dramaTurns(r.output).filter(function(t) { total += t.text.length; return total <= PODCAST_AUDIO_MAX_CHARS; });
+    if (!turns.some(function(t) { return t.voice !== DRAMA_NARRATOR; })) throw err(400, 'This script has no "NAME: line" dialogue to read.');
+    var parts = [];
+    for (var i = 0; i < turns.length; i++) parts.push(await deps.tts(turns[i].text.slice(0, 1000), turns[i].voice));
+    fs.mkdirSync(audioDir, { recursive: true });
+    var file = r.id + '.mp3';
+    fs.writeFileSync(path.join(audioDir, file), Buffer.concat(parts));
+    db.prepare('UPDATE show_remixes SET audio_file = ? WHERE id = ?').run(file, r.id);
+    logger.info('[remix] drama audio ' + r.id.slice(0, 8) + ': ' + turns.length + ' lines');
+    return remixView(db.prepare('SELECT * FROM show_remixes WHERE id = ?').get(r.id));
+  }
+
   // Song audio: the lyrics and style sung by a music model, saved as one MP3.
   async function songAudio(userId, remixId) {
     var r = ownRemix(userId, remixId);
@@ -287,15 +332,18 @@ function create(deps) {
     var r = ownRemix(userId, remixId);
     if (r.kind === 'podcast') return podcastAudio(userId, remixId);
     if (r.kind === 'song') return songAudio(userId, remixId);
-    return Promise.reject(err(400, 'Only podcasts and songs have audio.'));
+    if (r.kind === 'drama') return dramaAudio(userId, remixId);
+    return Promise.reject(err(400, 'Only podcasts, songs and mini dramas have audio.'));
   }
 
   // A song of this host's that has its audio made: what the song shop sells.
+  // Also a mini drama with its audio made: sold as an episode.
   function songFile(userId, remixId) {
     var r = ownRemix(userId, remixId);
-    if (r.kind !== 'song') throw err(400, 'Only songs can be sold.');
-    if (!r.audio_file) throw err(400, 'Make the song first, then you can sell it.');
-    return { title: songParts(r.output).title || 'Untitled song', file: path.join(audioDir, r.audio_file) };
+    if (r.kind !== 'song' && r.kind !== 'drama') throw err(400, 'Only songs and mini dramas can be sold.');
+    if (!r.audio_file) throw err(400, r.kind === 'drama' ? 'Make the audio first, then you can sell it.' : 'Make the song first, then you can sell it.');
+    if (r.kind === 'drama') return { kind: 'drama', title: dramaTitle(r.output) || 'Untitled episode', file: path.join(audioDir, r.audio_file) };
+    return { kind: 'song', title: songParts(r.output).title || 'Untitled song', file: path.join(audioDir, r.audio_file) };
   }
 
   function audioPath(userId, remixId) {
@@ -312,4 +360,4 @@ function create(deps) {
     podcastAudio: podcastAudio, songAudio: songAudio, makeAudio: makeAudio, audioPath: audioPath, songFile: songFile, status: status, usedToday: usedToday };
 }
 
-module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, songParts: songParts, songPrompt: songPrompt, asText: asText, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };
+module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, dramaTurns: dramaTurns, dramaTitle: dramaTitle, songParts: songParts, songPrompt: songPrompt, asText: asText, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };

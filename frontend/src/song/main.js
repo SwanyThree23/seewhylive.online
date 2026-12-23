@@ -17,8 +17,34 @@ else fetch(base).then(function(r) { return r.ok ? r.json() : null; }).then(funct
   $('title').textContent = s.title;
   $('by').textContent = 'by ' + s.creatorName;
   if (s.story) { $('story').textContent = s.story; $('story').hidden = false; }
+  if (s.kind === 'drama') {
+    $('art').textContent = '🎬';
+    $('terms').textContent = s.free ? 'Free to listen and download. Made with Remix Studio by the creator.' : 'Secure payment by Stripe. You get the full episode as an MP3 download. 90% goes to the creator.';
+    $('none').querySelector('h1').textContent = 'This episode isn\u2019t available';
+    if (s.series) { $('ep').textContent = 'Episode ' + s.episode + ' · ' + s.series; $('ep').hidden = false; }
+  }
+  if (s.episodes && s.episodes.length > 1) {
+    s.episodes.forEach(function(e) {
+      var li = document.createElement('li');
+      var label = 'Episode ' + e.episode + ': ' + e.title + (e.free ? ' (free)' : ' · ' + dollars(e.priceCents));
+      if (e.current) { var b = document.createElement('strong'); b.textContent = label + ' (this one)'; li.appendChild(b); }
+      else { var a = document.createElement('a'); a.href = '/song.html?id=' + encodeURIComponent(e.id); a.textContent = label; li.appendChild(a); }
+      $('eplist').appendChild(li);
+    });
+    $('eps').hidden = false;
+  }
+  if (s.free) {
+    // A free episode: the whole thing plays here, no checkout.
+    $('free').hidden = false;
+    $('full').src = base + '/listen';
+    $('freedl').href = base + '/download';
+    $('preview').parentNode.hidden = true;
+    $('buy').hidden = true;
+    show('song');
+    return;
+  }
   $('preview').src = base + '/preview';
-  $('buy').textContent = 'Buy MP3 · ' + dollars(s.priceCents);
+  $('buy').textContent = (s.kind === 'drama' ? 'Buy episode · ' : 'Buy MP3 · ') + dollars(s.priceCents);
   $('buy').disabled = !s.open;
   $('closed').hidden = !!s.open;
   if (session) {

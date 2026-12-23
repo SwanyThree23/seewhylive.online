@@ -21,6 +21,7 @@
     #msg:empty{display:none}
     .card{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:flex;flex-direction:column;gap:10px}
     a{color:var(--gold)}
+    .dl{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
     footer{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
     @keyframes flip{0%{transform:perspective(900px) rotateY(-90deg);opacity:0}100%{transform:perspective(900px) rotateY(0);opacity:1}}
     @keyframes burst{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.6);opacity:0}}
@@ -37,8 +38,8 @@
     <div id="none" class="card" hidden><h1>This song isn’t for sale</h1><div class="note">The link may be wrong, or the creator stopped selling it.</div></div>
     <div id="song" hidden>
       <div style="display:flex;flex-direction:column;gap:14px">
-        <div class="art" aria-hidden="true">🎵</div>
-        <div><h1 id="title" data-testid="song-title"></h1><div class="by" id="by"></div></div>
+        <div class="art" id="art" aria-hidden="true">🎵</div>
+        <div><div class="by" id="ep" data-testid="song-ep" hidden></div><h1 id="title" data-testid="song-title"></h1><div class="by" id="by"></div></div>
         <p id="story" data-testid="song-story" style="margin:0;font-size:15px;line-height:1.55;white-space:pre-line" hidden></p>
         <div>
           <audio id="preview" controls preload="none" data-testid="song-preview"></audio>
@@ -50,10 +51,16 @@
           <a id="dl" class="dl" data-testid="song-download">Download MP3</a>
           <div class="note">Keep this page’s link: it works 5 times for 30 days.</div>
         </div>
+        <div id="free" class="card" data-testid="song-free" hidden>
+          <strong>Free episode</strong>
+          <audio id="full" controls preload="none" data-testid="song-full"></audio>
+          <a id="freedl" class="dl" data-testid="song-free-download">Download MP3</a>
+        </div>
         <button id="buy" data-testid="song-buy" type="button" disabled>Buy</button>
+        <nav id="eps" class="card" data-testid="song-episodes" aria-label="Episodes" hidden><strong>Episodes</strong><ol id="eplist" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"></ol></nav>
         <div id="msg" role="alert"></div>
         <div class="note" id="closed" hidden>This creator can’t take payments yet.</div>
-        <div class="note">Secure payment by Stripe. You get the full song as an MP3 download. 90% goes to the creator.</div>
+        <div class="note" id="terms">Secure payment by Stripe. You get the full song as an MP3 download. 90% goes to the creator.</div>
       </div>
     </div>
     <footer>Made with Remix Studio on <a href="/" target="_top">SeeWhy LIVE</a></footer>
