@@ -1077,6 +1077,7 @@ var guestFanout = require('./lib/guestFanout').create({
   onUpdate: function(roomId, userId) { emitCoStream(roomId, userId); }
 });
 var costreamThrottle = new Map();      // socketId → last start ts
+var costreamCheckThrottle = new Map(); // socketId → last pre-flight check ts
 // Dev/E2E only: let a custom destination point at a local RTMP server.
 var COSTREAM_TEST_HOSTS = process.env.NODE_ENV === 'production' ? [] :
   String(process.env.COSTREAM_ALLOW_HOSTS || '').split(',').map(function(h) { return h.trim(); }).filter(Boolean);
@@ -6615,13 +6616,9 @@ io.on('connection', function(socket) {
       }
       var r = guestFanout.resolveDest(dest, { allowHosts: COSTREAM_TEST_HOSTS });
       if (!r.ok) return done({ ok: false, error: r.error, platform: platform });
-      if (r.host && COSTREAM_TEST_HOSTS.indexOf(r.host) === -1) {
-        try {
-          // Every address the name resolves to must be public (no SSRF into the VPS).
-          var addrs = await require('dns').promises.lookup(r.host, { all: true });
-          var priv = !addrs.length || addrs.some(function(a) { return a.family === 6 ? /^(::|::1|::ffff:|f[cd][0-9a-f]{2}:|fe80:)/i.test(a.address) : require('./lib/guestFanout').PRIVATE_RE.test(a.address); });
-          if (priv) return done({ ok: false, error: 'bad-url', platform: platform });
-        } catch (e) { return done({ ok: false, error: 'bad-url', platform: platform }); }
+      // Every address the name resolves to must be public (no SSRF into the VPS).
+      if (r.host && COSTREAM_TEST_HOSTS.indexOf(r.host) === -1 && !(await require('./lib/guestFanout').isPublicHost(r.host))) {
+        return done({ ok: false, error: 'bad-url', platform: platform });
       }
       if (d.remember && !d.useSaved) {
         try { vault.saveKey(uid, vaultId, platform === 'custom' ? JSON.stringify({ url: dest.rtmpUrl, key: dest.streamKey }) : String(dest.streamKey)); }
@@ -6632,6 +6629,35 @@ io.on('connection', function(socket) {
     // Room may have ended while we awaited DNS.
     if (!rooms.has(roomId) || !rooms.get(roomId).isLive) return done({ ok: false, error: 'not-live' });
     done(guestFanout.start(roomId, uid, socket.data.username, resolved));
+  });
+
+  // Pre-flight check of one channel before going live (see guestFanout.checkDest):
+  // key shape, server URL and that the platform's server answers. Works
+  // before the show is live; nothing is sent to the platform.
+  socket.on('costream:check', async function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var uid = String(socket.data.userId || '');
+    if (!socket.data.roomId) return done({ ok: false, error: 'not-in-room' });
+    if (!stageQueue.isUserId(uid)) return done({ ok: false, error: 'sign-in-required' });
+    var now = Date.now();
+    if (now - (costreamCheckThrottle.get(socket.id) || 0) < 3000) return done({ ok: false, error: 'rate' });
+    costreamCheckThrottle.set(socket.id, now);
+    if (costreamCheckThrottle.size > 5000) costreamCheckThrottle.delete(costreamCheckThrottle.keys().next().value);
+    var d = data || {};
+    var platform = String(d.platform || '');
+    var dest = { platform: platform, streamKey: d.streamKey, rtmpUrl: d.rtmpUrl };
+    if (d.useSaved) {
+      var stored = null;
+      try { stored = vault.getDecryptedKey(uid, 'costream:' + platform); } catch (e) { stored = null; }
+      if (!stored) return done({ ok: false, error: 'no-saved-key' });
+      if (platform === 'custom') {
+        try { var sj = JSON.parse(stored); dest.rtmpUrl = sj.url; dest.streamKey = sj.key; } catch (e) { return done({ ok: false, error: 'no-saved-key' }); }
+      } else dest.streamKey = stored;
+    }
+    var res;
+    try { res = await require('./lib/guestFanout').checkDest(dest, { allowHosts: COSTREAM_TEST_HOSTS }); }
+    catch (e) { logger.warn('[costream] check failed: ' + e.message); res = { ok: false, error: 'timeout' }; }
+    done(Object.assign({ platform: platform }, res));
   });
 
   socket.on('costream:stop', function(data, ack) {
@@ -11374,6 +11400,7 @@ io.on('connection', function(socket) {
     }
     if (_isLastDevice && _dcUserId) guestFanout.stop(roomId, String(_dcUserId), null, 'left the room');
     costreamThrottle.delete(socket.id);
+    costreamCheckThrottle.delete(socket.id);
 
     // Clean up audio stage presence — only when the user's last device disconnects
     // so closing one tab doesn't evict a user who still has other tabs open.

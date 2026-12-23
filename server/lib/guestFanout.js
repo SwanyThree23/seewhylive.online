@@ -64,6 +64,53 @@ function resolveDest(d, opts) {
   return { ok: true, url: raw + '/' + key, label: 'Custom · ' + host.slice(0, 40), host: host };
 }
 
+// Every address a custom host resolves to must be public (no SSRF into the VPS).
+// lookup: dns.promises.lookup-compatible. Resolves true/false.
+async function isPublicHost(host, lookup) {
+  try {
+    var addrs = await (lookup || require('dns').promises.lookup)(host, { all: true });
+    return !!addrs.length && !addrs.some(function(a) {
+      return a.family === 6 ? /^(::|::1|::ffff:|f[cd][0-9a-f]{2}:|fe80:)/i.test(a.address) : PRIVATE_RE.test(a.address);
+    });
+  } catch (e) { return false; }
+}
+
+// Pre-flight "Check" for one destination, before going live. Honest about
+// what it can know without broadcasting: the key's shape, the server URL,
+// and that the platform's ingest server answers (TCP for rtmp://, a TLS
+// handshake for rtmps://). Nothing is sent to the platform: the key never
+// leaves this server, and no test video means no surprise "live" post on
+// the guest's channel. Whether the key itself is accepted shows the moment
+// they go live (the status chip turns LIVE or FAILED).
+// opts: { allowHosts, lookup, connect(host, port, tls, timeoutMs) → Promise<boolean> }
+async function checkDest(d, opts) {
+  var o = opts || {};
+  var r = resolveDest(d, o);
+  if (!r.ok) return { ok: false, error: r.error };
+  var u = new URL(r.url);
+  var tls = /^rtmps:$/i.test(u.protocol);
+  var host = u.hostname;
+  var port = Number(u.port) || (tls ? 443 : 1935);
+  if (r.host && !(o.allowHosts && o.allowHosts.indexOf(r.host) !== -1) && !(await isPublicHost(r.host, o.lookup))) return { ok: false, error: 'bad-url' };
+  var started = Date.now();
+  var reachable = false;
+  try { reachable = await (o.connect || connectProbe)(host, port, tls, 4000); } catch (e) { reachable = false; }
+  return { ok: true, label: r.label, reachable: reachable, ms: reachable ? Date.now() - started : null, secure: tls };
+}
+
+function connectProbe(host, port, secure, timeoutMs) {
+  return new Promise(function(resolve) {
+    var done = false;
+    var sock = secure
+      ? require('tls').connect({ host: host, port: port, servername: host })
+      : require('net').connect({ host: host, port: port });
+    function finish(ok) { if (done) return; done = true; try { sock.destroy(); } catch (e) { /* ignore */ } resolve(ok); }
+    sock.setTimeout(timeoutMs || 4000, function() { finish(false); });
+    sock.once(secure ? 'secureConnect' : 'connect', function() { finish(true); });
+    sock.once('error', function() { finish(false); });
+  });
+}
+
 function redact(url) { return String(url).replace(/\/[^/]*$/, '/<key>'); }
 
 // deps: { spawn(cmd, args) → ChildProcess-like, db (better-sqlite3), logger,
@@ -246,4 +293,4 @@ function create(deps) {
   };
 }
 
-module.exports = { create: create, resolveDest: resolveDest, PLATFORMS: PLATFORMS, PRIVATE_RE: PRIVATE_RE };
+module.exports = { create: create, resolveDest: resolveDest, checkDest: checkDest, isPublicHost: isPublicHost, PLATFORMS: PLATFORMS, PRIVATE_RE: PRIVATE_RE };

@@ -92,6 +92,7 @@ export default function CoStreamSheet(props) {
   var [useSaved, setUseSaved] = useState(false);
   var [busy, setBusy] = useState(false);
   var [error, setError] = useState('');
+  var [check, setCheck] = useState(null);         // { state: 'checking'|'ok'|'warn'|'bad', text }
   var [, setTick] = useState(0);
   var keyRef = useRef(null);
 
@@ -128,7 +129,7 @@ export default function CoStreamSheet(props) {
 
   var saved = (info && info.saved) || [];
   var hasSaved = saved.indexOf(platform) !== -1;
-  useEffect(function() { setUseSaved(hasSaved); setError(''); }, [platform, hasSaved]);
+  useEffect(function() { setUseSaved(hasSaved); setError(''); setCheck(null); }, [platform, hasSaved]);
 
   var allowed = props.allowed !== false && !(info && info.allowed === false);
   var activeMine = mine.filter(function(s) { return s.status !== 'ended' && s.status !== 'failed'; });
@@ -152,6 +153,26 @@ export default function CoStreamSheet(props) {
       setUrl('');
       addToast('Co-streaming to ' + platformOf(platform).label, 'success');
       refresh();
+    });
+  };
+
+  // Pre-flight: key shape, server URL, and that the platform's server answers.
+  // Nothing is broadcast, so it can't post a surprise "live" on the channel.
+  var runCheck = function() {
+    if (!socket || (check && check.state === 'checking')) return;
+    setError('');
+    var d = { platform: platform, useSaved: useSaved };
+    if (!useSaved) {
+      d.streamKey = key.trim();
+      if (platform === 'custom') d.rtmpUrl = url.trim();
+      if (d.streamKey.length < 4) { setError(ERRORS['bad-key']); if (keyRef.current) keyRef.current.focus(); return; }
+    }
+    setCheck({ state: 'checking', text: 'Checking…' });
+    socket.timeout(10000).emit('costream:check', d, function(err, res) {
+      if (err) { setCheck({ state: 'bad', text: ERRORS.timeout }); return; }
+      if (!res || !res.ok) { setCheck({ state: 'bad', text: ERRORS[res && res.error] || 'Could not check that channel.' }); return; }
+      if (!res.reachable) { setCheck({ state: 'warn', text: platformOf(platform).label + "'s server didn't answer. Check the server URL, or try again in a minute." }); return; }
+      setCheck({ state: 'ok', text: 'Ready: key looks right and ' + platformOf(platform).label + ' answered' + (res.ms ? ' in ' + res.ms + ' ms' : '') + '. The key itself is confirmed when you go live.' });
     });
   };
 
@@ -262,10 +283,10 @@ export default function CoStreamSheet(props) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {platform === 'custom' && (
                   <input data-testid="costream-url" style={input} type="url" inputMode="url" autoComplete="off" spellCheck={false}
-                    placeholder="rtmp://ingest.example.com/live" value={url} onChange={function(e) { setUrl(e.target.value); }} />
+                    placeholder="rtmp://ingest.example.com/live" value={url} onChange={function(e) { setUrl(e.target.value); setCheck(null); }} />
                 )}
                 <input data-testid="costream-key" ref={keyRef} style={input} type="password" autoComplete="off" spellCheck={false}
-                  placeholder="Stream key" value={key} onChange={function(e) { setKey(e.target.value); }}
+                  placeholder="Stream key" value={key} onChange={function(e) { setKey(e.target.value); setCheck(null); }}
                   onKeyDown={function(e) { if (e.key === 'Enter') start(); }} />
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: MUTED, minHeight: 32 }}>
                   <input type="checkbox" checked={remember} onChange={function(e) { setRemember(e.target.checked); }} />
@@ -275,6 +296,18 @@ export default function CoStreamSheet(props) {
             )}
 
             {error && <div data-testid="costream-error" role="alert" style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: RED }}>{error}</div>}
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <button type="button" data-testid="costream-check" onClick={runCheck} disabled={!!check && check.state === 'checking'}
+                style={{ minHeight: 40, padding: '0 14px', background: 'transparent', border: '1px solid ' + BORDER, borderRadius: 8, color: TEXT, fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
+                {check && check.state === 'checking' ? 'Checking…' : 'Check channel'}
+              </button>
+              {check && check.state !== 'checking' && (
+                <div data-testid={'costream-check-' + check.state} role="status" style={{ flex: '1 1 200px', fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontSize: 12, lineHeight: 1.4, color: check.state === 'ok' ? GREEN : check.state === 'warn' ? 'var(--gold-ink)' : RED }}>
+                  {check.state === 'ok' ? '✓ ' : check.state === 'warn' ? '! ' : '✗ '}{check.text}
+                </div>
+              )}
+            </div>
 
             <button data-testid="costream-start" onClick={start} disabled={!canStart || busy}
               style={Object.assign({}, bigBtn, (!canStart || busy) ? { opacity: .45, cursor: 'not-allowed' } : null)}>

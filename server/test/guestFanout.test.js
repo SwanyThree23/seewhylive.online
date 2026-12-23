@@ -197,3 +197,52 @@ test('RTMP bridge sends RTP to FFmpeg-owned ports (not its own) and pads missing
   assert.match(src, /requestKeyFrame/);
   assert.match(src, /rtmp:\/\/127\.0\.0\.1:1935\/live\/' \+ roomId \+ '\?src=sfu'/);
 });
+
+// ── Pre-flight check (costream:check) ──────────────────────────────────────
+const gfCheck = require('../lib/guestFanout');
+const KEY = ['ab12', 'cd34', 'ef56'].join('-');
+
+test('check: a preset probes the platform server and never returns the key', async () => {
+  const seen = [];
+  const r = await gfCheck.checkDest({ platform: 'youtube', streamKey: KEY }, {
+    connect: async (host, port, tls) => { seen.push([host, port, tls]); return true; },
+  });
+  assert.deepStrictEqual(seen, [['a.rtmp.youtube.com', 1935, false]]);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.reachable, true);
+  assert.ok(!JSON.stringify(r).includes(KEY), 'key not echoed');
+});
+
+test('check: rtmps uses a TLS handshake on 443; unreachable is reported, not thrown', async () => {
+  const seen = [];
+  const r = await gfCheck.checkDest({ platform: 'facebook', streamKey: KEY }, {
+    connect: async (host, port, tls) => { seen.push([port, tls]); return false; },
+  });
+  assert.deepStrictEqual(seen, [[443, true]]);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.reachable, false);
+  assert.strictEqual(r.secure, true);
+});
+
+test('check: bad key, bad URL and private custom hosts are refused before any connect', async () => {
+  let connects = 0;
+  const connect = async () => { connects++; return true; };
+  assert.strictEqual((await gfCheck.checkDest({ platform: 'twitch', streamKey: 'a b' }, { connect })).error, 'bad-key');
+  assert.strictEqual((await gfCheck.checkDest({ platform: 'custom', streamKey: KEY, rtmpUrl: 'http://x.example/live' }, { connect })).error, 'bad-url');
+  assert.strictEqual((await gfCheck.checkDest({ platform: 'custom', streamKey: KEY, rtmpUrl: 'rtmp://127.0.0.1/live' }, { connect })).error, 'bad-url');
+  // A public-looking name that resolves to a private address (DNS rebinding).
+  const lookup = async () => [{ address: '10.0.0.5', family: 4 }];
+  assert.strictEqual((await gfCheck.checkDest({ platform: 'custom', streamKey: KEY, rtmpUrl: 'rtmp://ingest.example.com/live' }, { connect, lookup })).error, 'bad-url');
+  assert.strictEqual(connects, 0);
+  const ok = await gfCheck.checkDest({ platform: 'custom', streamKey: KEY, rtmpUrl: 'rtmp://ingest.example.com:1940/live' }, {
+    connect: async (h, p) => p === 1940, lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+  });
+  assert.strictEqual(ok.reachable, true);
+});
+
+test('index.js wires costream:check to the module (not the running instance)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.js'), 'utf8');
+  const h = src.slice(src.indexOf("socket.on('costream:check'"), src.indexOf("socket.on('costream:stop'"));
+  assert.match(h, /require\('\.\/lib\/guestFanout'\)\.checkDest\(/);
+  assert.match(h, /catch \(e\)/, 'always answers');
+});
