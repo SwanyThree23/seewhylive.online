@@ -1,8 +1,10 @@
+import { focusFilter } from '../templates.js';
 /* One map of every tool, grouped the way a creator thinks about their work.
    Used by the top section bar (desktop) and the More drawer (phones). */
 export var NAV_GROUPS = [
   { id: 'create', icon: '🎙', glyph: 'mic', label: 'Create', blurb: 'Set up and run your show', tabs: [
     { id: 'room', icon: '🎙', glyph: 'mic', label: 'Live room' },
+    { id: 'templates', icon: '🧩', glyph: 'layout-template', label: 'Templates' },
     { id: 'stage', icon: '🎤', glyph: 'mic-vocal', label: 'Stage' },
     { id: 'panel', icon: '🪟', glyph: 'layout-panel-left', label: 'Panel studio' },
     { id: 'desktop-studio', icon: '🖥', glyph: 'monitor', label: 'Desktop studio' },
@@ -87,6 +89,8 @@ export function groupOf(tabId) {
   return NAV_GROUPS[0];
 }
 
-export function visibleTabs(group, role) {
-  return group.tabs.filter(function (t) { return !t.roles || t.roles.indexOf(role) !== -1; });
+// focus / keepId: Templates' focus mode (templates.js focusFilter), keeping the open tab.
+export function visibleTabs(group, role, focus, keepId) {
+  var tabs = group.tabs.filter(function (t) { return !t.roles || t.roles.indexOf(role) !== -1; });
+  return focus ? focusFilter(tabs, focus, keepId) : tabs;
 }

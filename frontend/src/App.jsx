@@ -23,6 +23,7 @@ import Ticker from './components/Ticker.jsx';
 import BrandChyron from './components/BrandChyron.jsx';
 import MobileNavBar from './components/MobileNavBar.jsx';
 import { NAV_GROUPS, groupOf, visibleTabs } from './design/navGroups.js';
+import { getFocus, setFocus } from './templates.js';
 import Icon from './components/Icon.jsx';
 import { isStoreApp } from './storeApp.js';
 import * as storeNav from './storeNav.js';
@@ -97,6 +98,7 @@ var CreatorProfileTab   = React.lazy(function() { return import('./components/Cr
 var SettingsTab         = React.lazy(function() { return import('./components/SettingsTab.jsx'); });
 var PKBattleTab         = React.lazy(function() { return import('./components/PKBattleTab.jsx'); });
 var VODLibraryTab       = React.lazy(function() { return import('./components/VODLibraryTab.jsx'); });
+var TemplatesTab        = React.lazy(function() { return import('./components/TemplatesTab.jsx'); });
 var CreatorTipsTab      = React.lazy(function() { return import('./components/CreatorTipsTab.jsx'); });
 var LiveStreamHubTab    = React.lazy(function() { return import('./components/LiveStreamHubTab.jsx'); });
 var AudioStageTab       = React.lazy(function() { return import('./components/AudioStageTab.jsx'); });
@@ -177,6 +179,7 @@ var TABS = [
   { id: 'profile',   label: '👤 PROFILE' },
   { id: 'settings',  label: '⚙ SETTINGS' },
   { id: 'tips',      label: '💡 TIPS' },
+  { id: 'templates', label: '🧩 TEMPLATES' },
   { id: 'streams',   label: '📡 STREAMS' },
   { id: "panel", label: "Panel Studio" },
   { id: "watchparty", label: "Watch Party" },
@@ -388,6 +391,13 @@ injectMotion();
 export default function App() {
   var [splash, setSplash] = useState(VIEW_MODE === 'participant' && !PAIR_MODE && !TWIST_ID);
   var [twistOpen, setTwistOpen] = useState(!!TWIST_ID);
+  // Templates' focus mode: the menu shows one kind of show's tools.
+  var [menuFocus, setMenuFocus] = useState(getFocus);
+  useEffect(function() {
+    var on = function() { setMenuFocus(getFocus()); };
+    window.addEventListener('sw-focus', on);
+    return function() { window.removeEventListener('sw-focus', on); };
+  }, []);
   var [activeTab, setActiveTab] = useState(function() {
     try {
       var qs = new URLSearchParams(window.location.search);
@@ -615,7 +625,7 @@ export default function App() {
     var t = e.changedTouches[0];
     var dir = swipeDirection({ dx: t.clientX - st.x, dy: t.clientY - st.y, ms: Date.now() - st.t, startX: st.x, width: window.innerWidth });
     if (!dir) return;
-    var next = neighborTab(visibleTabs(groupOf(activeTab), role), activeTab, dir);
+    var next = neighborTab(visibleTabs(groupOf(activeTab), role, menuFocus, activeTab), activeTab, dir);
     if (next) { swipeDirRef.current = dir; setActiveTab(next); }
   };
   var swipeDirRef = useRef(0);
@@ -2219,21 +2229,28 @@ export default function App() {
         return (
           <nav aria-label="Sections" data-testid="section-nav" className="sw-section-nav" style={{ background: 'rgba(var(--bg-rgb),.92)', borderBottom: '1px solid rgba(var(--ink-rgb),.08)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', position: 'sticky', top: 44, zIndex: 90 }}>
             <div className="sw-scroll-x sw-hide-sm" style={{ display: 'flex', gap: 6, padding: '8px 12px 6px', overflowX: 'auto' }}>
-              {NAV_GROUPS.map(function(g) {
+              {NAV_GROUPS.filter(function(g) { return !menuFocus || g.id === curGroup.id || g.id === 'account' || g.tabs.some(function(t) { return t.id === 'templates' || menuFocus.tools.indexOf(t.id) !== -1; }); }).map(function(g) {
                 var on = g.id === curGroup.id;
                 return (
                   <button key={g.id} data-testid={'group-' + g.id} aria-current={on ? 'true' : undefined}
-                    onClick={function() { if (!on) setActiveTab(visibleTabs(g, role)[0].id); }}
+                    onClick={function() { if (!on) setActiveTab(visibleTabs(g, role, menuFocus)[0].id); }}
                     style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 999, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 14, fontWeight: on ? 700 : 500,
                       background: on ? 'var(--gold)' : 'var(--card)', color: on ? 'var(--on-gold)' : 'var(--text)', border: '1px solid ' + (on ? 'var(--gold)' : 'rgba(var(--ink-rgb),.1)'), boxShadow: on ? 'var(--shadow)' : 'none' }}>
                     <Icon name={g.glyph} size={16} />{g.label}
                   </button>
                 );
               })}
+              {menuFocus && (
+                <button data-testid="menu-focus-chip" title="Show all tools" onClick={function() { setFocus(null); }}
+                  style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 999, cursor: 'pointer', fontFamily: "'Inter','DM Sans',system-ui,sans-serif", fontSize: 13, fontWeight: 600,
+                    background: 'transparent', color: 'var(--muted)', border: '1px dashed rgba(var(--ink-rgb),.25)' }}>
+                  {menuFocus.label} tools · Show all ✕
+                </button>
+              )}
             </div>
             {(function() {
               // Ultra-narrow phones: the tools fold into one button that opens a list.
-              var tabs = visibleTabs(curGroup, role);
+              var tabs = visibleTabs(curGroup, role, menuFocus, activeTab);
               var cur = tabs.filter(function(t) { return t.id === activeTab; })[0] || tabs[0];
               var idx = tabs.indexOf(cur);
               return (
@@ -2265,7 +2282,7 @@ export default function App() {
               );
             })()}
             <div className="sw-scroll-x sw-subnav-pills" style={{ display: 'flex', gap: 4, padding: '0 12px 8px', overflowX: 'auto' }}>
-              {visibleTabs(curGroup, role).map(function(tab) {
+              {visibleTabs(curGroup, role, menuFocus, activeTab).map(function(tab) {
                 var on = activeTab === tab.id;
                 return (
                   <button key={tab.id} data-testid={'tab-' + tab.id}
@@ -2718,6 +2735,9 @@ export default function App() {
             addToast={addToast}
             isLive={isLive}
           />
+        )}
+        {activeTab === 'templates' && (
+          <TemplatesTab addToast={addToast} setActiveTab={setActiveTab} />
         )}
         {activeTab === 'tips' && (
           <CreatorTipsTab

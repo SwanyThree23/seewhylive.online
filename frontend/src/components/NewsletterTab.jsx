@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { takeTemplate } from '../templates.js';
 import { ensureMotion, shake } from '../motion.js';
 
 // The creator's newsletter: write an issue, send yourself a test copy, send
@@ -20,6 +21,13 @@ export default function NewsletterTab(props) {
   var [loadErr, setLoadErr] = useState('');
   var [subject, setSubject] = useState('');
   var [body, setBody] = useState('');
+  // An issue handed over from Templates.
+  useEffect(function () {
+    var t = takeTemplate('newsletter');
+    if (!t) return;
+    if (t.subject) setSubject(String(t.subject).slice(0, 120));
+    if (t.body) setBody(String(t.body));
+  }, []);
   var [busy, setBusy] = useState('');
   var [confirm, setConfirm] = useState(false);
   var [sentNote, setSentNote] = useState('');

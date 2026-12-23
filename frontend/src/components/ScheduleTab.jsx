@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { takeTemplate } from '../templates.js';
 import SelectSheet from './SelectSheet.jsx';
 
 var NOW = Date.now();
@@ -116,6 +117,16 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
   var [newTime,      setNewTime]      = useState('');
   var [newCat,       setNewCat]       = useState('Domino');
   var [newRecur,     setNewRecur]     = useState('none');
+  // A show handed over from Templates.
+  useEffect(function() {
+    var t = takeTemplate('schedule');
+    if (!t) return;
+    if (t.title) setNewTitle(String(t.title).slice(0, 120));
+    if (t.desc) setNewDesc(String(t.desc).slice(0, 500));
+    if (t.cat && CATS.indexOf(t.cat) !== -1) setNewCat(t.cat);
+    if (t.recur === 'weekly' || t.recur === 'none') setNewRecur(t.recur);
+    if (addToast) addToast('Template filled in. Change the [brackets], pick a time and save.', 'success');
+  }, []);
   var [filterCat,    setFilterCat]    = useState('all');
   var [tick,         setTick]         = useState(0);
   var [countdown,    setCountdown]    = useState(0);
