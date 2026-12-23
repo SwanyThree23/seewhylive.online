@@ -8,7 +8,7 @@ import React, { useState, useEffect, useRef } from 'react';
 var FONT = "Inter,'DM Sans',system-ui,sans-serif";
 var KINDS = [
   { id: 'podcast', icon: '🎧', label: 'Podcast', blurb: 'Two AI hosts talk through your show. Listen to it too.' },
-  { id: 'song', icon: '🎵', label: 'Song', blurb: 'Lyrics and a style prompt from the show\u2019s mood and lines.' },
+  { id: 'song', icon: '🎵', label: 'Song', blurb: 'Lyrics and a style from the show\u2019s mood and lines, then the song itself.' },
   { id: 'drama', icon: '🎭', label: 'Mini drama', blurb: 'A 3-scene script inspired by your show.' },
   { id: 'notes', icon: '📒', label: 'Study guide', blurb: 'Summary, key points, chapters, quotes and FAQ.' },
   { id: 'posts', icon: '📣', label: 'Social posts', blurb: 'Posts for X, Bluesky, Instagram and YouTube, plus clip ideas.' },
@@ -45,7 +45,7 @@ function PodcastPlayer(props) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
       <audio controls src={src} style={{ width: '100%', maxWidth: 420 }} data-testid="remix-audio" />
-      <a href={src} download={'podcast-' + props.remixId.slice(0, 8) + '.mp3'} style={{ fontSize: 13, color: 'var(--gold-ink)' }}>Download MP3</a>
+      <a href={src} download={(props.name || 'audio') + '-' + props.remixId.slice(0, 8) + '.mp3'} style={{ fontSize: 13, color: 'var(--gold-ink)' }}>Download MP3</a>
     </div>
   );
 }
@@ -55,6 +55,17 @@ function RemixCard(props) {
   var [busy, setBusy] = useState(false);
   var copy = function () {
     try { navigator.clipboard.writeText(r.output); props.addToast('Copied', 'success'); } catch (e) { /* ignore */ }
+  };
+  // Suno's Custom mode has a "Style of Music" box and a "Lyrics" box.
+  var copySuno = function () {
+    var lines = String(r.output || '').split('\n');
+    var title = '', style = '', rest = [];
+    lines.forEach(function (l) {
+      var t = /^\s*\**title\**\s*:\s*(.+)$/i.exec(l), st = /^\s*\**style\**\s*:\s*(.+)$/i.exec(l);
+      if (t && !title) title = t[1].trim(); else if (st && !style) style = st[1].trim(); else rest.push(l);
+    });
+    var text = (title ? 'Title: ' + title + '\n\n' : '') + 'Style of Music:\n' + style + '\n\nLyrics:\n' + rest.join('\n').trim();
+    try { navigator.clipboard.writeText(text); props.addToast('Copied: paste the style and lyrics into Suno', 'success'); } catch (e) { /* ignore */ }
   };
   var makeAudio = function () {
     setBusy(true);
@@ -71,13 +82,26 @@ function RemixCard(props) {
         <button onClick={copy} style={{ marginLeft: 'auto', minHeight: 32, padding: '0 10px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontSize: 12, cursor: 'pointer' }}>Copy</button>
       </div>
       {r.kind === 'podcast' && (r.hasAudio
-        ? <PodcastPlayer remixId={r.id} />
+        ? <PodcastPlayer remixId={r.id} name="podcast" />
         : <button data-testid="remix-make-audio" disabled={busy || !props.voices} onClick={makeAudio}
             style={{ alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: busy || !props.voices ? 'not-allowed' : 'pointer', opacity: busy || !props.voices ? .5 : 1 }}>
             {busy ? 'Recording the voices… (about a minute)' : props.voices ? '🎙 Make the audio' : 'Audio needs voices switched on'}
           </button>)}
       {r.kind === 'song' && (
-        <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>Paste the Style line and lyrics into Music studio or any AI music generator to hear it.</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {r.hasAudio
+            ? <PodcastPlayer remixId={r.id} name="song" />
+            : props.music && (
+              <button data-testid="remix-song-audio" disabled={busy} onClick={makeAudio}
+                style={{ alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? .5 : 1 }}>
+                {busy ? 'Making your song… (up to 2 minutes)' : '🎵 Make the song (' + (props.songsPerDay || 5) + ' a day)'}
+              </button>)}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>
+            <button data-testid="remix-copy-suno" onClick={copySuno} style={{ minHeight: 32, padding: '0 10px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontSize: 12, cursor: 'pointer' }}>Copy for Suno</button>
+            <span>Copies the style and lyrics for Suno&rsquo;s Custom mode (or any AI music app).</span>
+            <a href="https://suno.com/create" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold-ink)' }}>Open Suno</a>
+          </div>
+        </div>
       )}
       <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: FONT, fontSize: 14, lineHeight: 1.55, color: 'var(--text)', maxHeight: 360, overflow: 'auto' }}>{r.output}</pre>
     </div>
@@ -216,7 +240,7 @@ export default function RemixStudioTab(props) {
               {answer && <div data-testid="remix-answer" style={{ background: 'var(--surf)', borderRadius: 12, padding: 12, fontSize: 14, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{answer}</div>}
 
               {show.remixes.map(function (r) {
-                return <RemixCard key={r.id} remix={r} voices={info && info.voices} addToast={addToast} onUpdate={updateRemix} />;
+                return <RemixCard key={r.id} remix={r} voices={info && info.voices} music={info && info.music} songsPerDay={info && info.songsPerDay} addToast={addToast} onUpdate={updateRemix} />;
               })}
 
               <div>
