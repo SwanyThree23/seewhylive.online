@@ -849,6 +849,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { var n = showRemix.purgeUser(uid); if (n) logger.info('[account-delete] removed ' + n + ' saved show(s)'); } catch (e) { logger.warn('[account-delete] remix purge: ' + e.message); }
     try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
     try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
+    try { replayShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] replay shop: ' + e.message); }
     try { aiClipStyles.purgeUser(uid); } catch (e) { logger.warn('[account-delete] ai clips: ' + e.message); }
     try { newsletter.purgeUser(uid); } catch (e) { logger.warn('[account-delete] newsletter: ' + e.message); }
   });
@@ -1845,6 +1846,7 @@ function publicGuestList(room) {
 function emitRoster(roomId, room) {
   room = room || rooms.get(roomId);
   if (!room) return;
+  try { _replayOnAir(roomId, room); } catch (e) { logger.warn('[replayShop] on-air: ' + e.message); }
   var full = buildGuestList(room);
   var _anyProducer = full.some(function(g) { return g.producer; });
   if (!backstage.any(room) && !_anyProducer) { io.to(roomId).emit('roster-update', { guests: full }); return; }
@@ -5527,7 +5529,42 @@ var songShop = require('./lib/songShop').create({
     });
   },
 });
+songShop._lookupCreator = function(hostId) {
+  return pgDb.query('SELECT username, display_name FROM users WHERE id::text = $1 AND deleted_at IS NULL LIMIT 1', [String(hostId)]).then(function(r) {
+    var u = r.rows[0];
+    if (!u) return null;
+    var p = null;
+    try { p = db.prepare('SELECT display_name, stripe_account_id FROM user_profiles WHERE user_id = ?').get(String(hostId)); } catch (e) {}
+    return { name: String((p && p.display_name) || u.display_name || u.username).slice(0, 40), acct: (p && p.stripe_account_id) || '' };
+  });
+};
 app.use('/api/songs', require('./routes/songShop')(songShop));
+// ─── Replay shop (lib/replayShop.js): record a show and sell its replay ─────
+// Everyone on air must turn on "Allow selling"; the server enforces it.
+var replayShop = require('./lib/replayShop').create({
+  db: db, getStripe: stripeModule.getStripe, logger: logger,
+  dataDir: path.join(__dirname, 'data'),
+  origin: String(process.env.PUBLIC_APP_URL || process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').replace(/\/+$/, ''),
+  inputUrl: function(roomId) { return 'rtmp://127.0.0.1:1935/live/' + roomId; },
+  lookupCreator: function(hostId) { return songShop._lookupCreator(hostId); },
+  onChange: function(roomId, st) { io.to(roomId).emit('replay-recording', st); },
+});
+app.use('/api/replay-sales', require('./routes/replayShop')(replayShop));
+stripeModule.onReplaySale(function(s) {
+  try { replayShop.recordSale(s.replayId); } catch (e) { logger.warn('[replayShop] sale count: ' + e.message); }
+  io.to('user:' + s.creatorId).emit('notification', { type: 'sale', message: '🎬 Someone bought your replay "' + s.title + '" for $' + (s.amountCents / 100).toFixed(2), ts: Date.now() });
+  if (s.buyerEmail && /@/.test(s.buyerEmail)) {
+    replayShop.receipt(s.replayId, s.sessionId, s.amountCents).then(function(m) {
+      if (m) return notifications.sendEmail(s.buyerEmail, m.subject, m.html);
+    }).catch(function(e) { logger.warn('[replayShop] receipt not sent: ' + e.message); });
+  }
+});
+function _replayOnAir(roomId, room) {
+  if (typeof replayShop === 'undefined' || !replayShop.state(roomId).active || !room) return;
+  var list = [];
+  room.guests.forEach(function(g) { if (!g.producer && !backstage.isBackstage(room, g.guestId)) list.push({ userId: g.guestId, name: g.username }); });
+  replayShop.onAir(roomId, list);
+}
 // ─── Creator newsletters (lib/newsletter.js) ─────────────────────────────────
 var newsletter = require('./lib/newsletter').create({
   db: db, logger: logger, sendEmail: notifications.sendEmail,
@@ -6420,6 +6457,7 @@ io.on('connection', function(socket) {
         // DB INSERT already handled in the transaction above.
       }
       if (iso.isActive(roomId)) socket.emit('iso-recording', { active: true, startedAt: iso.status(roomId).startedAt });
+      if (replayShop.state(roomId).active) socket.emit('replay-recording', Object.assign(replayShop.state(roomId), { allow: replayShop.roomChoiceOf(roomId, guestId) }));
       if (hostControls.canControl(role) && room.mixVolumes && room.mixVolumes.size) {
         socket.emit('mix-volumes', { volumes: hostControls.mixVolumes(room) });
       }
@@ -7591,6 +7629,34 @@ io.on('connection', function(socket) {
       io.to(roomId).emit('iso-recording', { active: true, startedAt: sess.startedAt });
     }
     done({ ok: true, sessionId: sess.sessionId });
+  });
+  // ── sellable replay: the program feed recorded on the server ─────────
+  // The room is told; everyone on air must allow selling before it can sell.
+  socket.on('replay-record-start', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    var room = roomId && rooms.get(roomId);
+    if (!room || !hostControls.canControl(socket.data.role)) return done({ ok: false, error: 'forbidden' });
+    if (!room.isLive) return done({ ok: false, error: 'Go live first.' });
+    if (!_programFeedOn(roomId)) return done({ ok: false, error: 'The full-stage mix isn\u2019t running yet. Turn on the program feed (or go live from OBS) first.' });
+    var hostId = String(room.hostUserId || socket.data.userId || '');
+    try { var st = replayShop.start(roomId, hostId, room.streamTitle || (data && data.title)); _replayOnAir(roomId, room); logger.info('[replayShop] recording started', { roomId: roomId, replayId: st.replayId }); done(Object.assign({ ok: true }, st)); }
+    catch (e) { done({ ok: false, error: e.status ? e.message : 'Could not start.' }); }
+  });
+  socket.on('replay-record-stop', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || !hostControls.canControl(socket.data.role)) return done({ ok: false, error: 'forbidden' });
+    replayShop.stop(roomId).then(function(id) { done({ ok: true, replayId: id }); });
+  });
+  // Anyone in the room: "Allow selling" for this show's replay (off by default).
+  socket.on('replay-consent', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    var uid = String(socket.data.userId || '');
+    if (!roomId || !stageQueue.isUserId(uid)) return done({ ok: false, error: 'Sign in first.' });
+    try { done(Object.assign({ ok: true }, replayShop.roomConsent(roomId, uid, !!(data && data.allow === true)))); }
+    catch (e) { done({ ok: false, error: 'bad-request' }); }
   });
   socket.on('iso-record-stop', function(data, ack) {
     var done = typeof ack === 'function' ? ack : function() {};
@@ -11093,6 +11159,7 @@ io.on('connection', function(socket) {
       logger.error('[end-broadcast] stopFanout error: ' + err.message);
     }
     guestFanout.stopRoom(roomId, 'broadcast ended');
+    replayShop.stop(roomId);
     reconnectGrace.forget(room); // the show is over: no seats to hold
     safety.forgetRoom(roomId);
     chatBridge.stop(roomId);
@@ -11850,6 +11917,7 @@ function _dropRoomIfEmpty(roomId, room) {
   if (!require('./lib/ingestStatus').read(roomId).connected) rtmp.stopFanout(roomId); // also forgets a failed fan-out
   if (!require('./lib/ingestStatus').read(roomId).connected) app.locals.liveRelays.removeAll(roomId); // single live destinations too
   guestFanout.stopRoom(roomId, 'room closed');
+  replayShop.stop(roomId);
   if (_bridgeRefreshTimers.has(roomId)) { clearTimeout(_bridgeRefreshTimers.get(roomId)); _bridgeRefreshTimers.delete(roomId); }
   bridge.stopBridge(roomId).catch(function(err) { logger.error('[room-drop] stopBridge error: ' + err.message); });
   try { whisper.cleanup(roomId); } catch (e) {}

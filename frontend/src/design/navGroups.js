@@ -46,6 +46,7 @@ export var NAV_GROUPS = [
     { id: 'money', icon: '💰', glyph: 'wallet', label: 'Earnings' },
     { id: 'affiliates', icon: '🤝', glyph: 'link', label: 'Affiliates' },
     { id: 'merch', icon: '👕', glyph: 'shirt', label: 'Merch' },
+    { id: 'replaysales', icon: '🎬', glyph: 'clapperboard', label: 'Sell replays' },
     { id: 'analytics', icon: '📈', glyph: 'chart-column', label: 'Stats', roles: ['host', 'cohost'] },
     { id: 'data', icon: '📊', glyph: 'chart-line', label: 'Analytics' },
     { id: 'deepdata', icon: '🔬', glyph: 'database', label: 'Deep data' },

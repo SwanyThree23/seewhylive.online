@@ -56,6 +56,7 @@ import { startSubscribeCheckout, checkoutResult, priceLabel } from '../subscribe
 import { inviteLink } from '../roomInvite.js';
 import SwSelect from './SwSelect.jsx';
 import { PollStarters, VersusStarters } from './RoomTemplates.jsx';
+import { ReplayConsentBar } from './ReplaySale.jsx';
 
 var MAX_STAGE = 20;
 
@@ -463,6 +464,7 @@ export default function LiveRoomPage({
   var [screenPair,  setScreenPair]  = useState(null);
   var [rtcReady,      setRtcReady]      = useState(false);
   var [isMuted,       setIsMuted]       = useState(false);
+  var [replayRec,     setReplayRec]     = useState({ active: false }); // sellable replay recording (everyone is told)
   var [isoRec,        setIsoRec]        = useState(false);   // per-guest recording running (everyone is told)
   var [transcribing,  setTranscribing]  = useState(false);   // what's said is transcribed for the host (everyone is told)
   var [micLevel,      setMicLevel]      = useState(0);
@@ -1367,6 +1369,14 @@ export default function LiveRoomPage({
       });
     };
     socket.on('iso-recording', _onIsoRec);
+    var _onReplayRec = function(d) {
+      var st = d || { active: false };
+      setReplayRec(function(prev) {
+        if (!!prev.active !== !!st.active && addToastRef.current) addToastRef.current(st.active ? '💲 The host is recording a replay to sell' : 'Replay recording stopped', 'info');
+        return st;
+      });
+    };
+    socket.on('replay-recording', _onReplayRec);
     var _onTranscribing = function(d) {
       if (!d || !d.on) return;
       setTranscribing(function(prev) {
@@ -1923,6 +1933,7 @@ export default function LiveRoomPage({
       socket.off('lounge:announce', _onLoungeAnn);
       socket.off('mix-volumes', _onMixVolumes);
       socket.off('iso-recording', _onIsoRec);
+      socket.off('replay-recording', _onReplayRec);
       socket.off('transcribing', _onTranscribing);
       socket.off('guest-unmuted', _onSelfUnmuted);
       socket.off('host-mute-locked', _onMuteLocked);
@@ -3752,6 +3763,12 @@ export default function LiveRoomPage({
                 📝 TRANSCRIBED
               </div>
             )}
+            {replayRec.active && (
+              <div data-testid="replay-rec-badge" title="The host is recording a replay to sell. It sells only if everyone on stage allows it."
+                style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,26,60,.14)', border: '1px solid rgba(255,26,60,.5)', borderRadius: 999, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: RED, letterSpacing: 1 }}>
+                💲 REPLAY
+              </div>
+            )}
             {isoRec && (
               <div data-testid="iso-rec-badge" title="Each person on stage is being recorded"
                 style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,26,60,.14)', border: '1px solid rgba(255,26,60,.5)', borderRadius: 999, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: RED, letterSpacing: .5 }}>
@@ -4360,6 +4377,7 @@ export default function LiveRoomPage({
           )}
           {!isStageDisplay && (role === 'host' || role === 'cohost') && <RoleAuditStrip socket={socket} />}
           {!isStageDisplay && <RolesLegend myRole={role} />}
+          {!isStageDisplay && role && role !== 'host' && role !== 'viewer' && <ReplayConsentBar socket={socket} state={replayRec} addToast={addToast} />}
 
           {/* Stage header */}
           {!isStageDisplay && (
@@ -9051,6 +9069,7 @@ export default function LiveRoomPage({
           roomId={roomId}
           isHost={role === 'host' || role === 'cohost'}
           isoRecording={isoRec}
+          replayRecording={replayRec}
           addToast={addToast}
           allowed={!(roomSync.keys.coStream && roomSync.keys.coStream.value === false)}
           onToggleAllowed={function(next) { roomSync.patch('coStream', next); }}

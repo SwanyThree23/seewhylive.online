@@ -18,7 +18,9 @@ export default defineConfig({
         // tipjar.html: the framed tip jar (/tipjar/<username>).
         tipjar: resolve(__dirname, 'tipjar.html'),
         // song.html: the public song page (/song/<id>), song shop.
-        song: resolve(__dirname, 'song.html')
+        song: resolve(__dirname, 'song.html'),
+        // replay.html: the public replay page, replay shop.
+        replay: resolve(__dirname, 'replay.html')
       },
       output: {
         manualChunks: {
