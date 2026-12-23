@@ -11647,25 +11647,26 @@ app.post('/api/webhooks/deploy', function(req, res) {
     logger.warn('[deploy-webhook] unauthorized attempt from ' + req.ip);
     return res.status(401).json({ error: 'unauthorized' });
   }
-  res.json({ ok: true, queued: true, ts: Date.now() });
-  // Defer to give the HTTP response time to flush before any restart
+  // Optional "ref": an earlier commit of main to go back to (rollback).
+  // The deploy script refuses anything that isn't on main.
+  var ref = req.body && req.body.ref != null ? String(req.body.ref).trim() : '';
+  if (ref && !/^[0-9a-f]{7,40}$/i.test(ref)) return res.status(400).json({ error: 'ref must be a commit id' });
+  res.json({ ok: true, queued: true, ref: ref || 'main', ts: Date.now() });
+  // Defer so the response flushes, then run scripts/deploy-release.sh fully
+  // detached (setsid + background, so the pm2 reload it does can't kill it).
+  // It installs, builds, reloads, waits for /api/health to report the new
+  // commit, and rolls back to the previous version by itself if not.
   setTimeout(function() {
-    var exec = require('child_process').exec;
-    // Use `pm2 reload` (graceful 0-downtime) instead of restart.
-    // Frontend-only changes don't need a restart at all, but we pull anyway
-    // so server picks up any server/index.js changes via a fresh reload.
-    var cmd = [
-      'cd /opt/seewhy',
-      'git fetch origin main',
-      'git reset --hard origin/main',
-      'cd /opt/seewhy/server && npm install --omit=dev --silent',
-      'cd /opt/seewhy/frontend && npm install --silent && npm run build',
-      'pm2 reload seewhy-server --update-env',
-      'pm2 save --force'
-    ].join(' && ');
-    exec(cmd, { timeout: 300000 }, function(err, stdout, stderr) {
-      if (err) { logger.error('[deploy-webhook] ' + err.message + (stderr ? ' | ' + stderr.slice(-200) : '')); return; }
-      logger.info('[deploy-webhook] reload ok: ' + stdout.slice(-400));
+    var path = require('path');
+    var root = path.join(__dirname, '..');
+    var script = path.join(root, 'scripts', 'deploy-release.sh');
+    var logFile = path.join(root, 'logs', 'deploy.log');
+    try { require('fs').mkdirSync(path.join(root, 'logs'), { recursive: true }); } catch (_) {}
+    var q = function(v) { return "'" + String(v).replace(/'/g, "'\\''") + "'"; };
+    var cmd = 'setsid bash ' + q(script) + (ref ? ' ' + q(ref) : '') + ' >> ' + q(logFile) + ' 2>&1 < /dev/null &';
+    require('child_process').exec(cmd, { cwd: root, env: Object.assign({}, process.env, { SEEWHY_DIR: root }) }, function(err) {
+      if (err) logger.error('[deploy-webhook] could not start the deploy script: ' + err.message);
+      else logger.info('[deploy-webhook] deploy started' + (ref ? ' (ref ' + ref.slice(0, 8) + ')' : ''));
     });
   }, 500);
 });

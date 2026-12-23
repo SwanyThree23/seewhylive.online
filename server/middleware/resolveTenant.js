@@ -95,7 +95,9 @@ async function lookupTenant(host) {
 
 async function resolveTenant(req, res, next) {
   // Health check bypasses tenant resolution so the server is always monitorable
-  if (req.path === '/api/health' || req.path === '/health') {
+  // Health and the deploy webhook skip tenant lookup: the server must stay
+  // monitorable and deployable even when the tenant table or database isn't.
+  if (req.path === '/api/health' || req.path === '/health' || req.path === '/api/webhooks/deploy') {
     req.tenant = FALLBACK_TENANT;
     req.tenantId = DEFAULT_TENANT_ID;
     return next();
