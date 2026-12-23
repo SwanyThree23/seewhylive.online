@@ -22,6 +22,13 @@
     .card{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:flex;flex-direction:column;gap:10px}
     a{color:var(--gold)}
     footer{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+    @keyframes flip{0%{transform:perspective(900px) rotateY(-90deg);opacity:0}100%{transform:perspective(900px) rotateY(0);opacity:1}}
+    @keyframes burst{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+    @keyframes check{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+    #paid:not([hidden]){animation:flip .55s cubic-bezier(.2,.8,.2,1) both}
+    .ok{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--on-gold);font-size:22px;font-weight:800;animation:check .45s .2s cubic-bezier(.2,.8,.2,1) both;align-self:center}
+    .ok::before{content:"";position:absolute;inset:-12px;border-radius:50%;background:repeating-conic-gradient(rgba(201,168,76,.55) 0 6deg,transparent 6deg 30deg);animation:burst .7s ease-out .3s both;z-index:-1}
+    @media (prefers-reduced-motion: reduce){#paid:not([hidden]),.ok{animation:none}.ok::before{display:none}}
   </style>
 </head>
 <body>
@@ -37,7 +44,8 @@
           <div class="note">30-second preview</div>
         </div>
         <div id="paid" class="card" data-testid="song-paid" hidden>
-          <strong>Thanks for buying!</strong>
+          <span class="ok" aria-hidden="true">✓</span>
+          <strong style="text-align:center">Thanks for buying!</strong>
           <a id="dl" class="dl" data-testid="song-download">Download MP3</a>
           <div class="note">Keep this page’s link: it works 5 times for 30 days.</div>
         </div>

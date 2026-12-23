@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { shrinkToJpeg } from '../socialImage.js';
+import { ensureMotion, shake } from '../motion.js';
 
 // Bluesky: link with an app password, post with a link back to the room, and
 // optionally post automatically when going live. The app password is sent
@@ -48,6 +49,11 @@ export default function BlueskyPanel(props) {
   var [queue, setQueue] = useState([]);
   var [posts, setPosts] = useState(null);
   var fileRef = useRef(null);
+  var textRef = useRef(null);
+  var postBtnRef = useRef(null);
+  var [done, setDone] = useState('');          // short "posted / scheduled" confirmation
+  useEffect(ensureMotion, []);
+  function confirmDone(msg) { setDone(msg); setTimeout(function() { setDone(''); }, 2600); }
 
   function loadLists() {
     api('/scheduled').then(function(d) { setQueue(d.scheduled || []); }, function() {});
@@ -70,6 +76,13 @@ export default function BlueskyPanel(props) {
   var link = roomId ? window.location.origin + '/?room=' + encodeURIComponent(roomId) : '';
   var room = MAX - (link ? count('\n' + link) : 0);
   var used = count(text);
+  // Shake once when the post goes past what fits.
+  var wasOver = useRef(false);
+  useEffect(function() {
+    var over = used > room;
+    if (over && !wasOver.current) shake(textRef.current);
+    wasOver.current = over;
+  }, [used, room]);
 
   function run(p) {
     setBusy(true); setErr('');
@@ -91,11 +104,12 @@ export default function BlueskyPanel(props) {
     if (later) {
       var at = Date.parse(when);
       run(api('/schedule', { method: 'POST', body: JSON.stringify(Object.assign(body(), { runAt: at })) }))
-        .then(function() { clearDraft(); setLater(false); setWhen(''); toast('Scheduled for ' + new Date(at).toLocaleString(), 'success'); loadLists(); }, function() {});
+        .then(function() { clearDraft(); setLater(false); setWhen(''); confirmDone('Scheduled'); toast('Scheduled for ' + new Date(at).toLocaleString(), 'success'); loadLists(); },
+          function(e) { if (/waiting|minute|30 days/.test(e.message)) shake(postBtnRef.current); });
       return;
     }
     run(api('/post', { method: 'POST', body: JSON.stringify(body()) }))
-      .then(function(d) { clearDraft(); setLastUrl(d.url || ''); toast('Posted to Bluesky', 'success'); loadLists(); }, function() {});
+      .then(function(d) { clearDraft(); setLastUrl(d.url || ''); confirmDone('Posted'); toast('Posted to Bluesky', 'success'); loadLists(); }, function() {});
   }
 
   function cancelScheduled(id) {
@@ -147,7 +161,7 @@ export default function BlueskyPanel(props) {
         <>
           <div>
             <label htmlFor="bsky-text" style={label}>Post</label>
-            <textarea id="bsky-text" rows={3} value={text} onChange={function(e) { setText(e.target.value); }}
+            <textarea id="bsky-text" ref={textRef} rows={3} value={text} onChange={function(e) { setText(e.target.value); }}
               placeholder={isLive ? 'I’m live now, come hang out!' : 'What’s coming up?'} style={Object.assign({}, input, { resize: 'vertical', lineHeight: 1.45 })} />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: used > room ? '#D97706' : 'var(--muted)', marginTop: 4 }}>
               <span>{link ? 'A link card to your room is added.' : 'Open a room to add a link to it.'}</span>
@@ -178,7 +192,8 @@ export default function BlueskyPanel(props) {
             )}
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" data-testid="bsky-post" onClick={doPost} disabled={busy || (!text.trim() && !link && !image) || (later && !when)} style={Object.assign({}, primary, { opacity: busy || (!text.trim() && !link && !image) || (later && !when) ? 0.6 : 1 })}>{busy ? (later ? 'Scheduling…' : 'Posting…') : later ? 'Schedule post' : 'Post to Bluesky'}</button>
+            <button type="button" ref={postBtnRef} data-testid="bsky-post" onClick={doPost} disabled={busy || (!text.trim() && !link && !image) || (later && !when)} style={Object.assign({}, primary, { opacity: busy || (!text.trim() && !link && !image) || (later && !when) ? 0.6 : 1 })}>{busy ? (later ? 'Scheduling…' : 'Posting…') : later ? 'Schedule post' : 'Post to Bluesky'}</button>
+            {done && <span data-testid="bsky-done" role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 600 }}><span className="sw-okmark sm">✓</span>{done}</span>}
             {lastUrl && <a href={lastUrl} target="_blank" rel="noopener noreferrer" style={Object.assign({}, quiet, { display: 'inline-flex', alignItems: 'center', textDecoration: 'none' })}>View post</a>}
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, minHeight: 44, cursor: 'pointer' }}>

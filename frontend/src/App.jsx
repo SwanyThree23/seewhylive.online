@@ -47,6 +47,8 @@ import MiniAudioPlayer, { miniAudioEnabled } from './components/MiniAudioPlayer.
 import { swipeDirection, neighborTab } from './design/gestures.js';
 import * as producerMode from './producerMode.js';
 import { pendingChat, receiveChat, failChat, dropNewestPending, removeLocal } from './optimistic.js';
+import { ensureMotion, reducedMotion } from './motion.js';
+import PaidTicket from './components/PaidTicket.jsx';
 /* Conditionally-shown overlays — lazy-split so they don't bloat the initial bundle */
 var GiftLeaderboardOverlay = React.lazy(function() { return import('./components/GiftLeaderboardOverlay.jsx'); });
 var DonationAlert          = React.lazy(function() { return import('./components/DonationAlert.jsx'); });
@@ -3119,7 +3121,14 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
   var [needSignIn, setNeedSignIn] = useState(!localStorage.getItem('sw_token'));
   // Opt-in, off by default: the host's automations get this buyer's email.
   var [shareEmail, setShareEmail] = useState(false);
+  var [paid, setPaid] = useState(false);
   var hasStripeKey = !!import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+  // Paid: the pass flips into a "you're in" ticket for a moment, then the room opens.
+  var showPaid = function() {
+    ensureMotion();
+    setPaid(true);
+    setTimeout(onUnlock, reducedMotion() ? 700 : 1900);
+  };
 
   var totalCents = Math.floor(priceCents) || 0;
   var fmt = function(c) { return '$' + (c / 100).toFixed(2); };
@@ -3146,6 +3155,14 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
     }, function() { setStarting(false); setProblem('Network error, try again'); });
   };
 
+ if (paid) {
+    return (
+      <div data-testid="paywall-screen" style={{ height: '100%', background: BG, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px 20px' }}>
+        <PaidTicket label={label} />
+      </div>
+    );
+  }
+
   return (
     <div data-testid="paywall-screen" style={{ height: '100%', background: BG, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 20px', fontFamily: "'Barlow Condensed',sans-serif", overflowY: 'auto' }}>
       <div style={{ width: '100%', maxWidth: 380 }}>
@@ -3167,7 +3184,7 @@ function PaywallScreen({ priceCents, onUnlock, addToast }) {
         ) : intent ? (
           <Elements stripe={getStripe()}>
             <PpvCardForm clientSecret={intent.clientSecret} paymentIntentId={intent.paymentIntentId} label={label}
-              onPaid={function() { if (addToast) addToast('✅ Paid. Welcome in!', 'success'); onUnlock(); }} />
+              onPaid={function() { if (addToast) addToast('✅ Paid. Welcome in!', 'success'); showPaid(); }} />
           </Elements>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

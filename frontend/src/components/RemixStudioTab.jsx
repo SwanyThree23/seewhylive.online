@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ensureMotion, shake } from '../motion.js';
 
 // Remix Studio: every show you host is transcribed automatically and saved
 // here (only you can see it). Turn a show into a podcast episode you can
@@ -66,6 +67,9 @@ function SellSong(props) {
   var [price, setPrice] = useState('1.29');
   var [rights, setRights] = useState(false);
   var [busy, setBusy] = useState(false);
+  var [justListed, setJustListed] = useState(false);
+  var priceRef = useRef(null);
+  useEffect(ensureMotion, []);
   useEffect(function () {
     songsApi(props.remixId).then(function (j) {
       setListing(j.listing);
@@ -73,10 +77,12 @@ function SellSong(props) {
     }).catch(function () { setListing(null); });
   }, [props.remixId]);
   var save = function () {
+    var n = Number(String(price).replace(/^\$/, ''));
+    if (!(n >= 0.99 && n <= 50)) { shake(priceRef.current); props.addToast('Pick a price from $0.99 to $50.', 'error'); return; }
     setBusy(true);
     songsApi(props.remixId, { method: 'POST', body: { price: price, rights: rights } })
-      .then(function (j) { setListing(j.listing); setRights(false); props.addToast('Your song is for sale', 'success'); })
-      .catch(function (e) { props.addToast(e.message, 'error'); }).then(function () { setBusy(false); });
+      .then(function (j) { setListing(j.listing); setRights(false); setJustListed(true); props.addToast('Your song is for sale', 'success'); })
+      .catch(function (e) { if (/price/i.test(e.message)) shake(priceRef.current); props.addToast(e.message, 'error'); }).then(function () { setBusy(false); });
   };
   var stop = function () {
     setBusy(true);
@@ -94,7 +100,8 @@ function SellSong(props) {
       <strong style={{ fontFamily: FONT, fontSize: 14, color: 'var(--text)' }}>💿 Sell this song</strong>
       {selling ? (
         <>
-          <div style={{ fontSize: 13, color: 'var(--text)' }} data-testid="remix-sell-live">
+          <div style={{ fontSize: 13, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }} data-testid="remix-sell-live">
+            {justListed && <span className="sw-okmark sm" aria-hidden="true">✓</span>}
             For sale at ${(listing.priceCents / 100).toFixed(2)} · {listing.sales} sold
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -110,7 +117,7 @@ function SellSong(props) {
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text)' }}>
             Price $
-            <input data-testid="remix-sell-price" inputMode="decimal" value={price} onChange={function (e) { setPrice(e.target.value); }}
+            <input ref={priceRef} data-testid="remix-sell-price" inputMode="decimal" value={price} onChange={function (e) { setPrice(e.target.value); }}
               style={{ width: 80, minHeight: 34, padding: '0 8px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'var(--surf)', color: 'var(--text)', fontSize: 14 }} />
             <span style={{ fontSize: 11, color: 'var(--muted)' }}>$0.99 to $50</span>
           </label>
