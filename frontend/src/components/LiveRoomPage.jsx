@@ -30,6 +30,7 @@ import WaitingForHostCard from './WaitingForHostCard.jsx';
 import { setMediaRtt, getNetState, onNetState, fmtMs, fmtSince, rttColor } from '../netStats.js';
 import TTSSuperChatModal from './TTSSuperChatModal.jsx';
 import WrapScreen from './WrapScreen.jsx';
+import NewsletterSignup from './NewsletterSignup.jsx';
 import VoiceChangerSheet from './VoiceChangerSheet.jsx';
 import { createVoiceFx } from '../voiceFx.js';
 import { useRoomState, usePresence } from '../roomSync.js';
@@ -6789,6 +6790,7 @@ export default function LiveRoomPage({
           <div style={{ width: '100%', background: SURF, borderRadius: '20px 20px 0 0', padding: '24px 20px 36px', border: '1px solid ' + BORDER }}>
             <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, color: TEXT, letterSpacing: 1.2, marginBottom: 4 }}>⭐ Subscribe</div>
             <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginBottom: 20, letterSpacing: 1 }}>Support this creator every month</div>
+            {roomId && <NewsletterSignup roomId={roomId} style={{ marginBottom: 14 }} />}
             {[
               { id: 'fan',         label: 'FAN',         cents: 499,  icon: '🥉', color: MUTED, perks: 'Subscriber-only streams · Fan badge in chat' },
               { id: 'supporter',   label: 'SUPPORTER',   cents: 999,  icon: '🥈', color: gold,  perks: 'Supporter badge · Exclusive clips · All Fan perks' },

@@ -843,6 +843,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { var n = showRemix.purgeUser(uid); if (n) logger.info('[account-delete] removed ' + n + ' saved show(s)'); } catch (e) { logger.warn('[account-delete] remix purge: ' + e.message); }
     try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
     try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
+    try { newsletter.purgeUser(uid); } catch (e) { logger.warn('[account-delete] newsletter: ' + e.message); }
   });
   next();
 });
@@ -5423,6 +5424,26 @@ var songShop = require('./lib/songShop').create({
   },
 });
 app.use('/api/songs', require('./routes/songShop')(songShop));
+// ─── Creator newsletters (lib/newsletter.js) ─────────────────────────────────
+var newsletter = require('./lib/newsletter').create({
+  db: db, logger: logger, sendEmail: notifications.sendEmail,
+  emailReady: function() { return !!process.env.RESEND_API_KEY; },
+  appUrl: String(process.env.PUBLIC_APP_URL || process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim().replace(/\/+$/, ''),
+  emailsFor: function(ids) {
+    return pgDb.query('SELECT id::text AS id, email FROM users WHERE id::text = ANY($1) AND deleted_at IS NULL AND email IS NOT NULL', [ids]).then(function(r) { return r.rows || []; });
+  },
+});
+app.use('/api/newsletter', require('./routes/newsletter')(newsletter, {
+  appUrl: String(process.env.PUBLIC_APP_URL || process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim().replace(/\/+$/, ''),
+  hostOfRoom: function(roomId) {
+    try { var r = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(roomId); return r ? r.host_id : ''; } catch (e) { return ''; }
+  },
+  creatorName: function(id) {
+    return pgDb.query('SELECT username, display_name FROM users WHERE id::text = $1 LIMIT 1', [String(id)]).then(function(r) {
+      var u = r.rows[0]; return u ? String(u.display_name || u.username).slice(0, 40) : 'A creator';
+    }, function() { return 'A creator'; });
+  },
+}));
 stripeModule.onSongSale(function(s) {
   try { songShop.recordSale(s.listingId); } catch (e) { logger.warn('[songShop] sale count: ' + e.message); }
   io.to('user:' + s.creatorId).emit('notification', { type: 'sale', message: '🎵 Someone bought "' + s.title + '" for $' + (s.amountCents / 100).toFixed(2), ts: Date.now() });

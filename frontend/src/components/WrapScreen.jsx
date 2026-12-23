@@ -1,3 +1,4 @@
+import NewsletterSignup from './NewsletterSignup.jsx';
 import React, { useState } from 'react';
 
 // "That's a wrap" — shown to viewers when the host ends the stream.
@@ -109,6 +110,7 @@ export default function WrapScreen(props) {
             : 'The stream has ended. Thanks for being here' + (info.hostName ? ' with ' + info.hostName : '') + '.'}
         </div>
         {error && <div style={{ fontFamily: MONO, fontSize: 10, color: '#FF6B81', marginTop: 12 }}>{error}</div>}
+        {info.roomId && <NewsletterSignup roomId={info.roomId} style={{ alignItems: 'center', marginTop: 16 }} />}
         <div style={{ marginTop: 22 }}>
           {canContinue && (
             <button style={primary} onClick={openThread} disabled={loading}>
