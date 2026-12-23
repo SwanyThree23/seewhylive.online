@@ -1,6 +1,7 @@
 'use strict';
 import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
+import BlueskyPanel from './BlueskyPanel.jsx';
 
 var GOLD_H  = 'var(--gold-hi)';
 var BURG    = '#800020';
@@ -283,6 +284,7 @@ export default function SocialShareTab({ addToast, isLive, roomId, username }) {
 
       {mainView !== 'community' && (
       <div style={{ flex: 1, overflowY: 'auto', padding: '14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <BlueskyPanel roomId={roomId} isLive={isLive} addToast={addToast} />
 
         {/* Stream link card */}
         <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 12, padding: '12px 14px' }}>
