@@ -6,7 +6,8 @@ var express = require('express');
 var rateLimit = require('express-rate-limit');
 var requireAuth = require('../middleware/auth');
 
-module.exports = function(remix) {
+module.exports = function(remix, opts) {
+  var o = opts || {};
   var router = express.Router();
   var uid = function(req) { return String((req.user && (req.user.userId || req.user.id)) || ''); };
   router.use(requireAuth, function(req, res, next) {
@@ -17,6 +18,13 @@ module.exports = function(remix) {
   });
   var aiLimit = rateLimit({ windowMs: 60 * 1000, max: 6, keyGenerator: uid, standardHeaders: true, legacyHeaders: false,
     message: { error: 'One moment: a few requests a minute.' } });
+  // AI tools are a paid-plan feature (Creator and up) once PLAN_ENFORCEMENT
+  // is on; saving and reading transcripts stays free for everyone.
+  var planGate = function(req, res, next) {
+    var b = o.billing && o.billing();
+    if (b && !b.can(uid(req), 'aiRemix')) return res.status(402).json({ error: 'AI remixes come with the Creator plan and up.', upgrade: true });
+    next();
+  };
   var wrap = function(fn) {
     return function(req, res) {
       Promise.resolve().then(function() { return fn(req, res); }).catch(function(e) {
@@ -28,13 +36,13 @@ module.exports = function(remix) {
   router.get('/', wrap(function(req, res) { res.json(Object.assign({ shows: remix.list(uid(req)), usedToday: remix.usedToday(uid(req)) }, remix.status())); }));
   router.get('/:id', wrap(function(req, res) { res.json(remix.get(uid(req), req.params.id)); }));
   router.delete('/:id', wrap(function(req, res) { remix.remove(uid(req), req.params.id); res.json({ ok: true }); }));
-  router.post('/:id/make', aiLimit, wrap(async function(req, res) {
+  router.post('/:id/make', planGate, aiLimit, wrap(async function(req, res) {
     res.json(await remix.remix(uid(req), req.params.id, String((req.body && req.body.kind) || '')));
   }));
-  router.post('/:id/ask', aiLimit, wrap(async function(req, res) {
+  router.post('/:id/ask', planGate, aiLimit, wrap(async function(req, res) {
     res.json({ answer: await remix.question(uid(req), req.params.id, req.body && req.body.question) });
   }));
-  router.post('/make/:remixId/audio', aiLimit, wrap(async function(req, res) {
+  router.post('/make/:remixId/audio', planGate, aiLimit, wrap(async function(req, res) {
     res.json(await remix.makeAudio(uid(req), req.params.remixId));
   }));
   router.get('/make/:remixId/audio', wrap(function(req, res) {

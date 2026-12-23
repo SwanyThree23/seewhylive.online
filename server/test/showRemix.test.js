@@ -131,3 +131,53 @@ test('index.js calls the official music endpoint with the key header', () => {
   assert.match(src, /'xi-api-key': process\.env\.ELEVENLABS_API_KEY/);
   assert.match(src, /music: process\.env\.ELEVENLABS_API_KEY \? _remixMusic : null/);
 });
+
+test('deleting an account removes every show, remix and audio file of that host only', async () => {
+  const { r } = setup();
+  const a = r.saveShow({ roomId: 'r1', hostUserId: HOST, startedAt: T0, lines: speech(10) });
+  r.saveShow({ roomId: 'r2', hostUserId: HOST, startedAt: T0, lines: speech(10) });
+  const keep = r.saveShow({ roomId: 'r3', hostUserId: OTHER, startedAt: T0, lines: speech(10) });
+  const ep = await r.remix(HOST, a, 'podcast');
+  await r.podcastAudio(HOST, ep.id);
+  const file = r.audioPath(HOST, ep.id);
+  assert.strictEqual(r.purgeUser(HOST), 2);
+  assert.strictEqual(r.list(HOST).length, 0);
+  assert.strictEqual(fs.existsSync(file), false);
+  assert.strictEqual(r.list(OTHER).length, 1);
+  assert.ok(r.get(OTHER, keep));
+});
+
+test('routes: AI tools need the aiRemix plan feature; reading transcripts does not', async () => {
+  const express = require('express');
+  const jwt = require('jsonwebtoken');
+  process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
+  const { r } = setup();
+  const id = r.saveShow({ roomId: 'r1', hostUserId: HOST, startedAt: T0, lines: speech(10) });
+  let allowed = false;
+  const app = express(); app.use(express.json());
+  app.use('/api/remix', require('../routes/showRemix')(r, { billing: () => ({ can: (u, f) => f === 'aiRemix' && allowed }) }));
+  const srv = app.listen(0); const base = 'http://127.0.0.1:' + srv.address().port + '/api/remix';
+  const tok = jwt.sign({ userId: HOST, id: HOST, role: 'standard' }, process.env.JWT_SECRET);
+  const h = { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' };
+  try {
+    assert.strictEqual((await fetch(base + '/', { headers: h })).status, 200);
+    assert.strictEqual((await fetch(base + '/' + id, { headers: h })).status, 200);
+    const denied = await fetch(base + '/' + id + '/make', { method: 'POST', headers: h, body: JSON.stringify({ kind: 'notes' }) });
+    assert.strictEqual(denied.status, 402);
+    assert.strictEqual((await denied.json()).upgrade, true);
+    allowed = true;
+    assert.strictEqual((await fetch(base + '/' + id + '/make', { method: 'POST', headers: h, body: JSON.stringify({ kind: 'notes' }) })).status, 200);
+    assert.strictEqual((await fetch(base + '/', {})).status, 401, 'signed-out is refused');
+  } finally { srv.close(); }
+});
+
+test('index.js: room notice, account purge and plan wiring', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  assert.match(src, /io\.to\(roomId\)\.emit\('transcribing', \{ on: true \}\)/);
+  assert.match(src, /state\.transcribing = !!\(_tjRoom && _tjRoom\.transcribing\)/);
+  assert.match(src, /app\.delete\('\/api\/users\/me', requireAuth/);
+  assert.match(src, /showRemix\.purgeUser\(uid\)/);
+  assert.match(src, /bluesky\.unlink\(uid\)/);
+  const P = require('../lib/billing').PLANS;
+  assert.deepStrictEqual(['free', 'creator', 'pro', 'studio'].map((k) => P[k].features.aiRemix), [false, true, true, true]);
+});

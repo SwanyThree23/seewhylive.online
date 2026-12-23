@@ -178,6 +178,17 @@ function create(deps) {
     return { id: row.id, title: row.title || 'Untitled show', lang: row.lang, startedAt: row.started_at, endedAt: row.ended_at, words: row.words, text: asText(row), remixes: remixes };
   }
 
+  // Account deleted: every show, remix and audio file of this host.
+  function purgeUser(userId) {
+    var ids = db.prepare('SELECT id FROM show_transcripts WHERE host_user_id = ?').all(String(userId)).map(function(r) { return r.id; });
+    ids.forEach(function(id) { remove(userId, id); });
+    db.prepare('SELECT audio_file FROM show_remixes WHERE host_user_id = ? AND audio_file IS NOT NULL').all(String(userId)).forEach(function(r) {
+      try { fs.unlinkSync(path.join(audioDir, r.audio_file)); } catch (e) { /* gone */ }
+    });
+    db.prepare('DELETE FROM show_remixes WHERE host_user_id = ?').run(String(userId));
+    return ids.length;
+  }
+
   function remove(userId, id) {
     var row = own(userId, id);
     db.prepare('SELECT audio_file FROM show_remixes WHERE transcript_id = ? AND audio_file IS NOT NULL').all(row.id).forEach(function(r) {
@@ -289,7 +300,7 @@ function create(deps) {
     return { ai: aiReady(), voices: !!deps.tts, music: !!deps.music, songsPerDay: SONG_AUDIO_DAILY, dailyLimit: DAILY_LIMIT, kinds: Object.keys(KINDS).map(function(k) { return { id: k, label: KINDS[k].label }; }) };
   }
 
-  return { saveShow: saveShow, list: list, get: get, remove: remove, remix: remix, question: question,
+  return { saveShow: saveShow, purgeUser: purgeUser, list: list, get: get, remove: remove, remix: remix, question: question,
     podcastAudio: podcastAudio, songAudio: songAudio, makeAudio: makeAudio, audioPath: audioPath, status: status, usedToday: usedToday };
 }
 

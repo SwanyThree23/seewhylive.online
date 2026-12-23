@@ -805,18 +805,39 @@ var showRemix = require('./lib/showRemix').create({
   tts: process.env.OPENAI_API_KEY ? _remixTts : null,
   music: process.env.ELEVENLABS_API_KEY ? _remixMusic : null,
 });
-app.use('/api/remix', require('./routes/showRemix')(showRemix));
+app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; } }));
 // Encoder (OBS) shows have no browser doing speech recognition: transcribe
 // their feed on the server instead (lib/ingestTranscriber.js), unless the
 // host's browser is already sending lines. Needs OPENAI_API_KEY; set
 // TRANSCRIBE_OBS=off to switch it off.
 var _hostCaptionAt = new Map(); // roomId → last line from the host's browser
+// Everyone in the room is told, once, that what's said is being transcribed
+// for the host (like the REC notice): guests' voices can be in the transcript.
+function _markTranscribing(roomId) {
+  var room = rooms.get(roomId);
+  if (!room || room.transcribing) return;
+  room.transcribing = true;
+  io.to(roomId).emit('transcribing', { on: true });
+}
+// Deleting an account also deletes what only this server holds for it:
+// saved show transcripts, everything made from them (audio files included)
+// and the Bluesky link. Runs after the account itself is marked deleted.
+app.delete('/api/users/me', requireAuth, function(req, res, next) {
+  var uid = String((req.user && (req.user.userId || req.user.id)) || '');
+  res.on('finish', function() {
+    if (res.statusCode !== 200 || !uid || uid === 'anon') return;
+    try { var n = showRemix.purgeUser(uid); if (n) logger.info('[account-delete] removed ' + n + ' saved show(s)'); } catch (e) { logger.warn('[account-delete] remix purge: ' + e.message); }
+    try { bluesky.unlink(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
+  });
+  next();
+});
 var ingestTranscriber = require('./lib/ingestTranscriber').create({
   spawn: function(cmd, args, o) { return childReaper.spawn(cmd, args, o); },
   inputUrl: function(roomId) { return 'rtmp://127.0.0.1:1935/live/' + roomId; },
   transcribe: require('./lib/ingestTranscriber').openaiTranscribe,
   onText: function(roomId, text, ts) {
     if (!rooms.has(roomId)) return; // the show already ended and was saved
+    _markTranscribing(roomId);
     // Caption lines hold up to 300 characters: split a 30-second piece by sentence.
     var parts = String(text).match(/[^.!?]+[.!?]*\s*/g) || [String(text)];
     var cur = '';
@@ -1488,6 +1509,9 @@ function getJoinStateForRoom(roomId) {
     ).all(roomId);
     state.chatHistory = chatReply.attach(db, roomId, rows.reverse());
   } catch(e) { logger.warn('[getJoinState] chat: ' + e.message); }
+  // Late joiners see the "transcribed for the host" notice too.
+  var _tjRoom = rooms.get(roomId);
+  state.transcribing = !!(_tjRoom && _tjRoom.transcribing);
   var poll = polls.get(roomId);
   if (poll && poll.active) state.activePoll = serializePoll(poll);
   // Also seed the newer activePolls system (poll-create events)
@@ -9918,6 +9942,7 @@ io.on('connection', function(socket) {
     var _scLine = captionLog.add(roomId, { text: data.text, lang: data.lang, silent: !!data.silent });
     if (!_scLine) return;
     _hostCaptionAt.set(roomId, Date.now());
+    _markTranscribing(roomId);
     // Auto-transcribe with captions off: kept for the host's transcript only.
     if (data.silent) return;
     socket.to(roomId).emit('stream-caption', { text: _scLine.text, lang: _scLine.lang, ts: _scLine.ts });
