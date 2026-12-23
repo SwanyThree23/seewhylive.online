@@ -90,7 +90,9 @@ test('post links back only to this site and returns the post URL', async () => {
   await assert.rejects(b.post('u1', { text: 'hi', url: 'https://evil.example/x' }), /only link to your SeeWhy/);
   await assert.rejects(b.post('u1', { text: 'hi', url: 'https://seewhylive.online.evil.example/' }), /only link/);
   const out = await b.post('u1', { text: 'Going live soon', url: 'https://maya.seewhylive.online/?room=r9' });
-  assert.deepStrictEqual(out, { posted: true, url: 'https://bsky.app/profile/maya.bsky.social/post/3kxyz' });
+  assert.strictEqual(out.posted, true);
+  assert.strictEqual(out.url, 'https://bsky.app/profile/maya.bsky.social/post/3kxyz');
+  assert.match(out.id, /^[A-Za-z0-9_-]{8}$/);
   const rec = fetch.calls.find((c) => c.nsid === 'com.atproto.repo.createRecord');
   assert.strictEqual(rec.auth, 'Bearer access-1');
   assert.strictEqual(rec.body.repo, 'did:plc:abc123');

@@ -16,7 +16,76 @@ function when(ms) {
   try { return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return ''; }
 }
 
-export default function ClipInsights() {
+function toUnix(ts) {
+  if (!ts) return 0;
+  if (typeof ts === 'number') return ts > 1e12 ? Math.floor(ts / 1000) : ts;
+  var t = Date.parse(ts);
+  return isFinite(t) ? Math.floor(t / 1000) : 0;
+}
+
+// The replay link for a clip: the published replay of that room that covers
+// the moment, at the moment. Null when the replay isn't up yet.
+export function clipLink(c, vods, origin) {
+  var at = Math.floor((c.at || 0) / 1000);
+  var hit = null;
+  (vods || []).forEach(function(v) {
+    var from = toUnix(v.created_at);
+    if (v.stream_id !== c.roomId || !from || from > at) return;
+    if (v.duration_seconds && at > from + v.duration_seconds) return;
+    if (!hit || from > toUnix(hit.created_at)) hit = v;
+  });
+  if (!hit) return null;
+  return origin + '/?vod=' + encodeURIComponent(hit.id) + '&t=' + Math.max(0, at - toUnix(hit.created_at));
+}
+
+function authHeaders(json) {
+  var token = '';
+  try { token = localStorage.getItem('sw_token') || ''; } catch (e) {}
+  var h = token ? { Authorization: 'Bearer ' + token } : {};
+  if (json) h['Content-Type'] = 'application/json';
+  return h;
+}
+
+// One tap: posts the clip to Bluesky when it's linked, otherwise the phone's
+// share sheet (or copies the link).
+function ShareClip(props) {
+  var c = props.clip;
+  var [state, setState] = useState('');
+  var url = clipLink(c, props.vods, window.location.origin);
+  if (!url) return <span title="Publish the replay to share this clip" style={{ fontSize: 12, color: 'var(--muted)' }}>—</span>;
+  var text = '✂️ ' + clipName(c) + (c.title ? ' from ' + c.title : '');
+  var go = function() {
+    if (state === 'busy') return;
+    if (props.bsky) {
+      setState('busy');
+      fetch('/api/bluesky/post', { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ text: text, url: url, title: c.title || 'A moment on SeeWhy LIVE', source: 'clip' }) })
+        .then(function(r) { return r.json().catch(function() { return {}; }).then(function(d) { if (!r.ok) throw new Error(d.error || 'Could not post'); return d; }); })
+        .then(function() { setState('done'); if (props.addToast) props.addToast('Clip posted to Bluesky', 'success'); },
+          function(e) { setState(''); if (props.addToast) props.addToast(e.message, 'error'); });
+      return;
+    }
+    if (navigator.share) { navigator.share({ title: text, url: url }).catch(function() {}); return; }
+    try { navigator.clipboard.writeText(url); setState('copied'); if (props.addToast) props.addToast('Clip link copied', 'success'); } catch (e) {}
+  };
+  return (
+    <button type="button" data-testid="clip-share" onClick={go} disabled={state === 'busy' || state === 'done'}
+      aria-label={(props.bsky ? 'Post to Bluesky: ' : 'Share: ') + clipName(c)}
+      style={{ minHeight: 32, padding: '0 10px', borderRadius: 999, border: '1px solid rgba(var(--gold-rgb),.35)', background: state === 'done' ? 'var(--gold)' : 'transparent', color: state === 'done' ? 'var(--on-gold)' : 'var(--text)', fontFamily: FONT, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+      {state === 'busy' ? 'Posting…' : state === 'done' ? 'Posted ✓' : state === 'copied' ? 'Copied ✓' : props.bsky ? '🦋 Post' : 'Share'}
+    </button>
+  );
+}
+
+export default function ClipInsights(props) {
+  var addToast = (props && props.addToast) || null;
+  var [vods, setVods] = useState([]);
+  var [bsky, setBsky] = useState(false);
+  useEffect(function() {
+    fetch('/api/vod/mine?limit=100', { headers: authHeaders() }).then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(d) { if (d && Array.isArray(d.vods)) setVods(d.vods.filter(function(v) { return v.is_public !== false; })); }).catch(function() {});
+    fetch('/api/bluesky', { headers: authHeaders() }).then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(d) { setBsky(!!(d && d.linked && !d.needsRelink)); }).catch(function() {});
+  }, []);
   var [days, setDays] = useState(30);
   var [data, setData] = useState(null);
   var [err, setErr] = useState('');
@@ -77,7 +146,7 @@ export default function ClipInsights() {
 
       {clips.length > 0 && (
         <div style={{ overflowX: 'auto' }} data-no-swipe="true">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONT, fontSize: 15, color: 'var(--text)', minWidth: 520 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: FONT, fontSize: 15, color: 'var(--text)', minWidth: 600 }}>
             <caption style={{ textAlign: 'left', fontFamily: MONO, fontSize: 10, color: 'var(--muted)', letterSpacing: 1, padding: '0 0 6px' }}>TOP CLIPS · MOST VIEWED FIRST</caption>
             <thead>
               <tr style={{ textAlign: 'left', fontFamily: MONO, fontSize: 10, color: 'var(--muted)', letterSpacing: .5 }}>
@@ -87,6 +156,7 @@ export default function ClipInsights() {
                 <th scope="col" style={{ padding: 6, fontWeight: 400, textAlign: 'right' }}>Shares</th>
                 <th scope="col" style={{ padding: 6, fontWeight: 400, textAlign: 'right' }} title="Replay opens per 100 views">To replay</th>
                 <th scope="col" style={{ padding: '6px 0 6px 6px', fontWeight: 400, textAlign: 'right' }} title="Tips, gifts, Super Chats and store orders in the 30 seconds around the moment">Earned</th>
+                <th scope="col" style={{ padding: '6px 0 6px 10px', fontWeight: 400, textAlign: 'right' }}>Share</th>
               </tr>
             </thead>
             <tbody>
@@ -106,6 +176,7 @@ export default function ClipInsights() {
                     <td style={{ padding: 6, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{shortCount(c.shares)}</td>
                     <td style={{ padding: 6, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{pr == null ? '—' : pr + '%'}</td>
                     <td style={{ padding: '6px 0 6px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: c.earnedCents ? 700 : 400 }}>{c.earnedCents ? money(c.earnedCents) : '—'}</td>
+                    <td style={{ padding: '6px 0 6px 10px', textAlign: 'right' }}><ShareClip clip={c} vods={vods} bsky={bsky} addToast={addToast} /></td>
                   </tr>
                 );
               })}

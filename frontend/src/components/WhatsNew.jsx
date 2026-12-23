@@ -23,7 +23,7 @@ export var SLIDES = [
     body: 'Guests can test their YouTube, Twitch, Facebook or custom channel first. Nothing is broadcast during the check, so no surprise live post.',
     cta: null },
   { art: '🦋', title: 'Bluesky',
-    body: 'Link Bluesky with an app password and post your room link, or let it post for you the moment you go live. Find it under Share.',
+    body: 'Link Bluesky with an app password. Post with a picture, schedule posts for later, see the reach of each post, and post a clip in one tap from Clip insights. Find it under Share.',
     cta: 'Open Share', tab: 'share' },
   { art: '📝', title: 'You\u2019ll always know',
     body: 'Rooms show TRANSCRIBED when what\u2019s said is saved for the host, and REC when people on stage are recorded. Only the host sees the transcript.',

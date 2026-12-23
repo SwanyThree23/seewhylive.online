@@ -24,6 +24,16 @@ module.exports = function(bsky) {
     return id && id !== 'anon' ? String(id) : null;
   }
 
+  function fields(b) {
+    return {
+      text: String(b.text || '').slice(0, 2000),
+      url: b.url ? String(b.url).slice(0, 500) : '',
+      title: b.title ? String(b.title).slice(0, 120) : '',
+      image: typeof b.image === 'string' && b.image ? b.image.slice(0, 1400000) : null,
+      alt: b.alt ? String(b.alt).slice(0, 1000) : '',
+    };
+  }
+
   function fail(res, e) {
     if (e && e.isBluesky) return res.status(e.status || 400).json({ error: e.message });
     return res.status(500).json({ error: 'Something went wrong. Try again.' });
@@ -58,12 +68,26 @@ module.exports = function(bsky) {
     if (limited('post:' + uid(req), 10, 60 * 60 * 1000)) return res.status(429).json({ error: 'That\u2019s a lot of posts. Try again later.' });
     var b = req.body || {};
     try {
-      res.json(await bsky.post(uid(req), {
-        text: String(b.text || '').slice(0, 2000),
-        url: b.url ? String(b.url).slice(0, 500) : '',
-        title: b.title ? String(b.title).slice(0, 120) : '',
-      }));
+      res.json(await bsky.post(uid(req), Object.assign(fields(b), { source: b.source === 'clip' ? 'clip' : 'manual' })));
     } catch (e) { fail(res, e); }
+  });
+
+  // Recent posts with reach (Bluesky's counts + clicks back to the site).
+  router.get('/posts', async function(req, res) {
+    if (limited('stats:' + uid(req), 30, 60 * 1000)) return res.status(429).json({ error: 'One moment.' });
+    try { res.json({ posts: await bsky.posts(uid(req)) }); } catch (e) { fail(res, e); }
+  });
+
+  router.post('/schedule', function(req, res) {
+    if (limited('sched:' + uid(req), 20, 60 * 60 * 1000)) return res.status(429).json({ error: 'That\u2019s a lot of posts. Try again later.' });
+    var b = req.body || {};
+    try { res.json(bsky.schedule(uid(req), Object.assign(fields(b), { runAt: Number(b.runAt) }))); } catch (e) { fail(res, e); }
+  });
+  router.get('/scheduled', function(req, res) {
+    try { res.json({ scheduled: bsky.scheduled(uid(req)) }); } catch (e) { fail(res, e); }
+  });
+  router.delete('/scheduled/:id', function(req, res) {
+    try { res.json(bsky.cancel(uid(req), String(req.params.id || '').slice(0, 20))); } catch (e) { fail(res, e); }
   });
 
   return router;
