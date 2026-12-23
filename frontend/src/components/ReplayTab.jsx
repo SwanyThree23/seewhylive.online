@@ -61,6 +61,13 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
   var [activeStream, setActiveStream] = useState(null);
   var [renderingId, setRenderingId] = useState(null);
   var [renderedClipId, setRenderedClipId] = useState(null);
+  var [looks, setLooks] = useState([]);            // [{ id, label }] from /api/clips/looks
+  var [lookBusy, setLookBusy] = useState('');      // look id being made
+  var [styled, setStyled] = useState([]);          // [{ look, label, clipId }] for the rendered clip
+  useEffect(function() {
+    fetch('/api/clips/looks').then(function(r) { return r.ok ? r.json() : { looks: [] }; }).then(function(d) { setLooks(d.looks || []); }, function() {});
+  }, []);
+  useEffect(function() { setStyled([]); }, [renderedClipId]);
   var playRef                     = useRef(null);
   var recRef                      = useRef(null);
   var clipTimerRef                = useRef(null);
@@ -240,16 +247,29 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
     addToast('Rendering clip…', 'info');
   }
 
-  var downloadClip = function() {
-    if (!renderedClipId) { addToast('No rendered clip to download', 'error'); return; }
+  // A styled copy of the rendered clip (lib/clipLooks.js on the server).
+  var makeLook = function(look) {
+    if (!renderedClipId || lookBusy) return;
+    setLookBusy(look.id);
+    var tok = _replayAuthToken();
+    fetch('/api/clips/' + renderedClipId + '/look', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { 'Authorization': 'Bearer ' + tok } : {}), body: JSON.stringify({ look: look.id }) })
+      .then(function(r) { return r.json().catch(function() { return {}; }).then(function(j) { if (!r.ok) throw new Error(j.error || 'Could not make that look'); return j; }); })
+      .then(function(j) { setStyled(function(list) { return list.filter(function(x) { return x.look !== look.id; }).concat([{ look: look.id, label: look.label, clipId: j.clipId }]); }); addToast(look.label + ' copy ready', 'success'); })
+      .catch(function(e) { addToast(e.message, 'error'); })
+      .finally(function() { setLookBusy(''); });
+  };
+
+  var downloadClip = function(idArg) {
+    var dlId = typeof idArg === 'string' ? idArg : renderedClipId;
+    if (!dlId) { addToast('No rendered clip to download', 'error'); return; }
     var tok = _replayAuthToken();
     var headers = tok ? { 'Authorization': 'Bearer ' + tok } : {};
-    fetch('/api/clips/download/' + renderedClipId, { headers: headers })
+    fetch('/api/clips/download/' + dlId, { headers: headers })
       .then(function(r) { return r.ok ? r.blob() : Promise.reject(r.status); })
       .then(function(blob) {
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
-        a.href = url; a.download = 'clip-' + renderedClipId.slice(0, 8) + '.mp4';
+        a.href = url; a.download = 'clip-' + dlId.slice(0, 8) + '.mp4';
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function() { URL.revokeObjectURL(url); }, 60000);
         addToast('Download started', 'success');
@@ -574,6 +594,20 @@ export default function ReplayTab({ addToast, isLive, socket, roomId }) {
                       onClick={downloadClip}
                       style={{ background: 'rgba(var(--gold-rgb),.18)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 6, padding: '5px 10px', color: 'var(--gold-ink)', fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}
                     >⬇ DOWNLOAD MP4</button>
+                  )}
+                  {renderedClipId && selected === clip.id && looks.length > 0 && (
+                    <div data-testid="clip-looks" style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 4 }}>
+                      <span style={{ fontFamily: fU, fontWeight: 700, fontSize: 9, color: MUTED, letterSpacing: 1 }}>✨ STYLED COPY</span>
+                      {looks.map(function(lk) {
+                        var done = styled.filter(function(x) { return x.look === lk.id; })[0];
+                        return done
+                          ? <button key={lk.id} data-testid={'clip-look-dl-' + lk.id} onClick={function() { downloadClip(done.clipId); }}
+                              style={{ background: 'rgba(var(--gold-rgb),.18)', border: '1px solid rgba(var(--gold-rgb),.5)', borderRadius: 6, padding: '5px 10px', color: 'var(--gold-ink)', fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: 'pointer' }}>⬇ {lk.label.toUpperCase()}</button>
+                          : <button key={lk.id} data-testid={'clip-look-' + lk.id} disabled={!!lookBusy} onClick={function() { makeLook(lk); }}
+                              style={{ background: 'transparent', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '5px 10px', color: 'var(--text)', fontFamily: fU, fontWeight: 700, fontSize: 9, cursor: lookBusy ? 'wait' : 'pointer', opacity: lookBusy && lookBusy !== lk.id ? .5 : 1 }}>
+                              {lookBusy === lk.id ? '⏳ ' + lk.label.toUpperCase() + '…' : lk.label.toUpperCase()}</button>;
+                      })}
+                    </div>
                   )}
                   <button
                     onClick={function() { shareReplay(clip); }}

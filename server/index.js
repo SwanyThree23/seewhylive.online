@@ -276,7 +276,8 @@ db.prepare('CREATE INDEX IF NOT EXISTS idx_push_subs_device ON push_subscription
 vault.initDb();
 
 // Ensure clips output directory exists (needed by FFmpeg clip-render handler)
-try { require('fs').mkdirSync('/opt/seewhy/clips', { recursive: true }); } catch (_) {}
+var _CLIP_DIR = process.env.CLIP_DIR || '/opt/seewhy/clips';
+try { require('fs').mkdirSync(_CLIP_DIR, { recursive: true }); } catch (_) {}
 // Who rendered each clip: GET /api/clips/download/:clipId serves it to them or the room's host.
 db.exec('CREATE TABLE IF NOT EXISTS clip_renders (clip_id TEXT PRIMARY KEY, room_id TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL)');
 
@@ -4163,6 +4164,8 @@ app.post('/api/admin/vps-action', requireAuth, function(req, res) {
   });
 });
 
+// The clip looks (lib/clipLooks.js). Before /api/clips/:roomId, which would take "looks" as a room id.
+app.get('/api/clips/looks', function(req, res) { res.set('Cache-Control', 'public, max-age=3600'); res.json({ looks: require('./lib/clipLooks').list() }); });
 // GET /api/clips/:roomId — clip markers for a room (host/cohost/admin only)
 app.get('/api/clips/:roomId', requireAuth, function(req, res) {
   var roomId = String(req.params.roomId || '');
@@ -4201,7 +4204,7 @@ app.get('/api/clips/download/:clipId', requireAuth, function(req, res) {
   if (!_clipRow ? !requireAuth.isSiteOperator(req) : (_clipRow.user_id !== _clipUid && !_callerHostsRoom(req, _clipRow.room_id))) {
     return res.status(403).json({ error: 'forbidden' });
   }
-  var filePath = '/opt/seewhy/clips/' + clipId + '.mp4';
+  var filePath = path.join(_CLIP_DIR, clipId + '.mp4');
   var fs = require('fs');
   if (!fs.existsSync(filePath)) {
     return res.status(404).json({ error: 'clip not found' });
@@ -4209,6 +4212,35 @@ app.get('/api/clips/download/:clipId', requireAuth, function(req, res) {
   res.setHeader('Content-Disposition', 'attachment; filename="clip-' + clipId.slice(0, 8) + '.mp4"');
   res.setHeader('Content-Type', 'video/mp4');
   res.sendFile(filePath);
+});
+
+// Clip looks (lib/clipLooks.js): a styled copy of a rendered clip.
+var clipLooks = require('./lib/clipLooks');
+var _clipLookJobs = new Set();
+app.post('/api/clips/:clipId/look', requireAuth, function(req, res) {
+  var clipId = String(req.params.clipId || '');
+  var look = String((req.body && req.body.look) || '');
+  if (!/^[0-9a-f-]{36}$/.test(clipId)) return res.status(400).json({ error: 'invalid clipId' });
+  if (!clipLooks.isLook(look)) return res.status(400).json({ error: 'Pick a look.' });
+  var uid = req.user && (req.user.id || req.user.userId);
+  // Same rule as downloading it: who rendered it, or the room's host.
+  var row = null;
+  try { row = db.prepare('SELECT room_id, user_id FROM clip_renders WHERE clip_id = ?').get(clipId); } catch (_) {}
+  if (!row || (row.user_id !== uid && !_callerHostsRoom(req, row.room_id))) return res.status(403).json({ error: 'forbidden' });
+  var src = path.join(_CLIP_DIR, clipId + '.mp4');
+  if (!fs.existsSync(src)) return res.status(404).json({ error: 'clip not found' });
+  if (_clipLookJobs.has(uid)) return res.status(429).json({ error: 'One styled copy at a time. Wait for the last one to finish.' });
+  _clipLookJobs.add(uid);
+  var newId = uuidv4();
+  clipLooks.render(src, path.join(_CLIP_DIR, newId + '.mp4'), look).then(function() {
+    db.prepare('INSERT OR IGNORE INTO clip_renders (clip_id, room_id, user_id, created_at) VALUES (?, ?, ?, ?)').run(newId, row.room_id, String(uid), Math.floor(Date.now() / 1000));
+    logger.info('[clip-look] ' + look + ' ' + clipId.slice(0, 8) + ' -> ' + newId.slice(0, 8));
+    res.json({ clipId: newId, look: look });
+  }, function(e) {
+    logger.warn('[clip-look] ' + e.message.slice(0, 200));
+    try { fs.unlinkSync(path.join(_CLIP_DIR, newId + '.mp4')); } catch (_) {}
+    res.status(500).json({ error: 'Could not make that look. Try another.' });
+  }).finally(function() { _clipLookJobs.delete(uid); });
 });
 
 // Stripe Connect: the creator's payout account (lib/connectAccount.js). The
@@ -9581,7 +9613,7 @@ io.on('connection', function(socket) {
     // Build FFmpeg args — start 20 s before marker, cap at 90 s
     var hlsPath  = '/var/www/html/hls/' + roomId + '/index.m3u8';
     var clipId   = uuidv4();
-    var outPath  = '/opt/seewhy/clips/' + clipId + '.mp4';
+    var outPath  = path.join(_CLIP_DIR, clipId + '.mp4');
     var startSec = Math.max(0, marker.ts - 20);
     var durSec   = Math.min(90, 90);  // cap at 90 s
     var label    = marker.label || 'clip';
