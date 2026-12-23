@@ -83,7 +83,7 @@ test('toVtt is valid WebVTT; toTxt has timestamps', async () => {
 
 test('wiring: server records + serves history; host sends the language', () => {
   const idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
-  assert.match(idx, /captionLog\.add\(roomId, \{ text: data\.text, lang: data\.lang \}\)/);
+  assert.match(idx, /captionLog\.add\(roomId, \{ text: data\.text, lang: data\.lang, silent: !!data\.silent \}\)/);
   assert.match(idx, /socket\.on\('caption-history'/);
   assert.strictEqual((idx.match(/captionLog\.drop\(roomId\)/g) || []).length, 2, 'dropped on end-broadcast and room drop');
   const room = fs.readFileSync(path.join(SRC, 'components', 'LiveRoomPage.jsx'), 'utf8');

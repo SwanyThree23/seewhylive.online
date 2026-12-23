@@ -73,6 +73,7 @@ var SwanAITab           = React.lazy(function() { return import('./components/Sw
 var AvatarHubTab        = React.lazy(function() { return import('./components/AvatarHubTab.jsx'); });
 var MusicStudioTab      = React.lazy(function() { return import('./components/MusicStudioTab.jsx'); });
 var MusicVideoTab       = React.lazy(function() { return import('./components/MusicVideoTab.jsx'); });
+var RemixStudioTab      = React.lazy(function() { return import('./components/RemixStudioTab.jsx'); });
 var CreatorDiscoveryTab = React.lazy(function() { return import('./components/CreatorDiscoveryTab.jsx'); });
 var LeaderboardPage     = React.lazy(function() { return import('./pages/Leaderboard.jsx'); });
 var PKBattleArenaPage   = React.lazy(function() { return import('./pages/PKBattleArena.jsx'); });
@@ -150,6 +151,7 @@ var TABS = [
   { id: 'avatar',    label: '🎭 AVATAR' },
   { id: 'music',     label: '🎵 STUDIO' },
   { id: 'musicvid',  label: '🎬 MV GEN' },
+  { id: 'remix',     label: '🪄 REMIX' },
   { id: 'discover',  label: '🔭 DISCOVER' },
   { id: 'creators',  label: '🔭 CREATORS' },
   { id: 'leaderboard', label: '🏅 LEADERBOARD' },
@@ -2595,6 +2597,9 @@ export default function App() {
             userId={userId}
             username={username}
           />
+        )}
+        {activeTab === 'remix' && (
+          <RemixStudioTab addToast={addToast} />
         )}
         {activeTab === 'desktop-studio' && (
           <DesktopStudioTab />
