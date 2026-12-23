@@ -25,15 +25,20 @@ function create(opts) {
     var r = rooms.get(roomId);
     if (!r) { r = { lines: [], lang: 'en-US' }; rooms.set(roomId, r); }
     var line = { ts: now(), text: text, lang: cleanLang(data.lang) };
+    // Silent: auto-transcribe with captions off. Kept for the host's saved
+    // transcript (history(id, { all: true })), never shown to viewers.
+    if (data.silent) line.silent = true;
     r.lang = line.lang;
     r.lines.push(line);
     if (r.lines.length > max) r.lines.splice(0, r.lines.length - max);
     return line;
   }
 
-  function history(roomId) {
+  function history(roomId, o) {
     var r = rooms.get(roomId);
-    return { lines: r ? r.lines.slice() : [], lang: r ? r.lang : null, truncated: !!(r && r.lines.length >= max) };
+    var all = !!(o && o.all);
+    var lines = r ? r.lines.filter(function (l) { return all || !l.silent; }).map(function (l) { return { ts: l.ts, text: l.text, lang: l.lang }; }) : [];
+    return { lines: lines, lang: r ? r.lang : null, truncated: !!(r && r.lines.length >= max) };
   }
 
   function drop(roomId) { rooms.delete(roomId); }

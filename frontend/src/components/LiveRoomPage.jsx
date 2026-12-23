@@ -892,6 +892,9 @@ export default function LiveRoomPage({
   var chatScrollRef    = useRef(null);                          // scrollable chat messages container
 
   var [ccEnabled,  setCcEnabled]  = useState(false);
+  // Remix Studio: transcribe the host's show even with captions off (saved for
+  // the host only). On unless they switched it off there.
+  var autoTranscribe = (function() { try { return localStorage.getItem('sw_auto_transcribe') !== '0'; } catch (e) { return true; } })();
   var [ccLines,    setCcLines]    = useState([]);
   // Captions sheet: spoken language (host), the room's transcript, and
   // whether the captions show on the video for me.
@@ -1976,9 +1979,10 @@ export default function LiveRoomPage({
 
   // ── Live Closed Captions (host only, Web Speech API) ──
   useEffect(function() {
-    if (!ccEnabled || role !== 'host' || !isLive || !socket) return;
+    if (!(ccEnabled || autoTranscribe) || role !== 'host' || !isLive || !socket) return;
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
+      if (!ccEnabled) return; // auto-transcribe only: nothing to tell
       if (addToastRef.current) addToastRef.current('CC: browser does not support speech recognition', 'error');
       setCcEnabled(false);
       return;
@@ -1995,6 +1999,8 @@ export default function LiveRoomPage({
       }
       text = text.trim().slice(0, 300);
       if (!text) return;
+      // Captions off: the line only goes to the host's saved transcript.
+      if (!ccEnabled) { socket.emit('stream-caption', { text: text, lang: ccLang, silent: true }); return; }
       socket.emit('stream-caption', { text: text, lang: ccLang });
       setCcLog(function(prev) { return mergeCaptionLines(prev, [{ ts: Date.now(), text: text, lang: ccLang }]); });
       var line = { id: Date.now() + Math.random(), text: text };

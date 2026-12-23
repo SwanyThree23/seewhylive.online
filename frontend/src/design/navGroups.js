@@ -12,6 +12,7 @@ export var NAV_GROUPS = [
     { id: 'sfx', icon: '🎚', glyph: 'sliders-vertical', label: 'Sound board' },
     { id: 'music', icon: '🎵', glyph: 'music', label: 'Music studio' },
     { id: 'musicvid', icon: '🎞', glyph: 'film', label: 'Music video' },
+    { id: 'remix', icon: '🪄', glyph: 'sparkles', label: 'Remix Studio' },
     { id: 'avatar', icon: '🎭', glyph: 'drama', label: 'Avatar' },
     { id: 'green', icon: '🟢', glyph: 'door-open', label: 'Green room' },
     { id: 'embed', icon: '🧩', glyph: 'code', label: 'Embed' },

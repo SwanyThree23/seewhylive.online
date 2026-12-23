@@ -1,0 +1,235 @@
+import React, { useState, useEffect, useRef } from 'react';
+
+// Remix Studio: every show you host is transcribed automatically and saved
+// here (only you can see it). Turn a show into a podcast episode you can
+// listen to, a song, a mini drama, a study guide, social posts or a clean
+// transcript, or ask it questions. Server: /api/remix (lib/showRemix.js).
+
+var FONT = "Inter,'DM Sans',system-ui,sans-serif";
+var KINDS = [
+  { id: 'podcast', icon: '🎧', label: 'Podcast', blurb: 'Two AI hosts talk through your show. Listen to it too.' },
+  { id: 'song', icon: '🎵', label: 'Song', blurb: 'Lyrics and a style prompt from the show\u2019s mood and lines.' },
+  { id: 'drama', icon: '🎭', label: 'Mini drama', blurb: 'A 3-scene script inspired by your show.' },
+  { id: 'notes', icon: '📒', label: 'Study guide', blurb: 'Summary, key points, chapters, quotes and FAQ.' },
+  { id: 'posts', icon: '📣', label: 'Social posts', blurb: 'Posts for X, Bluesky, Instagram and YouTube, plus clip ideas.' },
+  { id: 'clean', icon: '🧹', label: 'Clean transcript', blurb: 'No filler words, proper punctuation, paragraphs.' },
+];
+
+function api(path, opts) {
+  var o = opts || {};
+  var tok = '';
+  try { tok = localStorage.getItem('sw_token') || ''; } catch (e) { tok = ''; }
+  var headers = { Authorization: 'Bearer ' + tok };
+  if (o.body) headers['Content-Type'] = 'application/json';
+  return fetch('/api/remix' + path, { method: o.method || 'GET', headers: headers, body: o.body ? JSON.stringify(o.body) : undefined })
+    .then(function (r) {
+      if (o.blob) return r.ok ? r.blob() : Promise.reject(new Error('Could not load the audio.'));
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; });
+    });
+}
+
+function when(ms) {
+  if (!ms) return '';
+  try { return new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; }
+}
+
+function PodcastPlayer(props) {
+  var [src, setSrc] = useState('');
+  useEffect(function () {
+    var url = '';
+    var off = false;
+    api('/make/' + props.remixId + '/audio', { blob: true }).then(function (b) { if (off) return; url = URL.createObjectURL(b); setSrc(url); }).catch(function () {});
+    return function () { off = true; if (url) URL.revokeObjectURL(url); };
+  }, [props.remixId]);
+  if (!src) return <div style={{ fontSize: 12, color: 'var(--muted)' }}>Loading audio…</div>;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <audio controls src={src} style={{ width: '100%', maxWidth: 420 }} data-testid="remix-audio" />
+      <a href={src} download={'podcast-' + props.remixId.slice(0, 8) + '.mp3'} style={{ fontSize: 13, color: 'var(--gold-ink)' }}>Download MP3</a>
+    </div>
+  );
+}
+
+function RemixCard(props) {
+  var r = props.remix;
+  var [busy, setBusy] = useState(false);
+  var copy = function () {
+    try { navigator.clipboard.writeText(r.output); props.addToast('Copied', 'success'); } catch (e) { /* ignore */ }
+  };
+  var makeAudio = function () {
+    setBusy(true);
+    api('/make/' + r.id + '/audio', { method: 'POST' }).then(function (u) { props.onUpdate(u); })
+      .catch(function (e) { props.addToast(e.message, 'error'); }).then(function () { setBusy(false); });
+  };
+  var kind = KINDS.filter(function (k) { return k.id === r.kind; })[0] || { icon: '✨', label: r.label };
+  return (
+    <div data-testid={'remix-' + r.kind} style={{ background: 'var(--card)', border: '1px solid rgba(var(--gold-rgb),.22)', borderRadius: 12, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span aria-hidden="true">{kind.icon}</span>
+        <strong style={{ fontFamily: FONT, fontSize: 15, color: 'var(--text)' }}>{kind.label}</strong>
+        <span style={{ fontSize: 11, color: 'var(--muted)' }}>{when(r.createdAt)}</span>
+        <button onClick={copy} style={{ marginLeft: 'auto', minHeight: 32, padding: '0 10px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontSize: 12, cursor: 'pointer' }}>Copy</button>
+      </div>
+      {r.kind === 'podcast' && (r.hasAudio
+        ? <PodcastPlayer remixId={r.id} />
+        : <button data-testid="remix-make-audio" disabled={busy || !props.voices} onClick={makeAudio}
+            style={{ alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: busy || !props.voices ? 'not-allowed' : 'pointer', opacity: busy || !props.voices ? .5 : 1 }}>
+            {busy ? 'Recording the voices… (about a minute)' : props.voices ? '🎙 Make the audio' : 'Audio needs voices switched on'}
+          </button>)}
+      {r.kind === 'song' && (
+        <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>Paste the Style line and lyrics into Music studio or any AI music generator to hear it.</div>
+      )}
+      <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: FONT, fontSize: 14, lineHeight: 1.55, color: 'var(--text)', maxHeight: 360, overflow: 'auto' }}>{r.output}</pre>
+    </div>
+  );
+}
+
+export default function RemixStudioTab(props) {
+  var addToast = props.addToast || function () {};
+  var [info, setInfo] = useState(null);
+  var [error, setError] = useState('');
+  var [openId, setOpenId] = useState(null);
+  var [show, setShow] = useState(null);
+  var [making, setMaking] = useState('');
+  var [question, setQuestion] = useState('');
+  var [answer, setAnswer] = useState('');
+  var [asking, setAsking] = useState(false);
+  var [showText, setShowText] = useState(false);
+  var [auto, setAuto] = useState(function () { try { return localStorage.getItem('sw_auto_transcribe') !== '0'; } catch (e) { return true; } });
+  var openRef = useRef(null);
+
+  var load = function () {
+    api('/').then(function (j) { setInfo(j); setError(''); }).catch(function (e) { setError(e.message); });
+  };
+  useEffect(load, []);
+  useEffect(function () {
+    openRef.current = openId;
+    setShow(null); setAnswer(''); setQuestion(''); setShowText(false);
+    if (!openId) return;
+    api('/' + openId).then(function (j) { if (openRef.current === openId) setShow(j); }).catch(function (e) { addToast(e.message, 'error'); setOpenId(null); });
+  }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  var toggleAuto = function (on) {
+    setAuto(on);
+    try { localStorage.setItem('sw_auto_transcribe', on ? '1' : '0'); } catch (e) { /* ignore */ }
+  };
+
+  var make = function (kind) {
+    if (making || !show) return;
+    setMaking(kind);
+    api('/' + show.id + '/make', { method: 'POST', body: { kind: kind } })
+      .then(function (r) { setShow(function (s) { return s && Object.assign({}, s, { remixes: [r].concat(s.remixes) }); }); load(); })
+      .catch(function (e) { addToast(e.message, 'error'); })
+      .then(function () { setMaking(''); });
+  };
+  var ask = function () {
+    if (asking || !question.trim() || !show) return;
+    setAsking(true); setAnswer('');
+    api('/' + show.id + '/ask', { method: 'POST', body: { question: question } })
+      .then(function (j) { setAnswer(j.answer); }).catch(function (e) { addToast(e.message, 'error'); })
+      .then(function () { setAsking(false); });
+  };
+  var remove = function () {
+    if (!show || !window.confirm('Delete this transcript and everything made from it?')) return;
+    api('/' + show.id, { method: 'DELETE' }).then(function () { setOpenId(null); load(); addToast('Deleted', 'info'); })
+      .catch(function (e) { addToast(e.message, 'error'); });
+  };
+  var updateRemix = function (u) {
+    setShow(function (s) { return s && Object.assign({}, s, { remixes: s.remixes.map(function (r) { return r.id === u.id ? u : r; }) }); });
+  };
+
+  var wrap = { maxWidth: 860, margin: '0 auto', padding: '16px 14px 40px', display: 'flex', flexDirection: 'column', gap: 14, fontFamily: FONT, color: 'var(--text)' };
+  var chip = { minHeight: 44, padding: '10px 12px', borderRadius: 12, border: '1px solid rgba(var(--gold-rgb),.25)', background: 'var(--surf)', color: 'var(--text)', fontFamily: FONT, textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 3 };
+
+  return (
+    <div style={wrap} data-testid="remix-studio">
+      <div>
+        <h2 style={{ margin: 0, fontFamily: FONT, fontWeight: 700, fontSize: 24 }}>Remix Studio</h2>
+        <div style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4, lineHeight: 1.5 }}>
+          Your shows are transcribed as you talk and saved here when you end. Turn any show into a podcast, a song, a mini drama and more. Only you can see your transcripts.
+        </div>
+      </div>
+
+      <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 12, padding: 12, fontSize: 14, lineHeight: 1.45 }}>
+        <input type="checkbox" data-testid="remix-auto" checked={auto} onChange={function (e) { toggleAuto(e.target.checked); }} style={{ marginTop: 3 }} />
+        <span><strong>Transcribe my shows automatically</strong><br />
+          <span style={{ color: 'var(--muted)', fontSize: 13 }}>Uses your browser&rsquo;s speech recognition while you&rsquo;re live (best in Chrome or Edge). Viewers only see captions if you turn CC on.</span></span>
+      </label>
+
+      {info && !info.ai && (
+        <div role="status" style={{ fontSize: 13, color: 'var(--gold-ink)' }}>AI remixes are not switched on for this server yet. Transcripts are still saved.</div>
+      )}
+      {error && <div role="alert" style={{ color: '#FF1A3C', fontSize: 14 }}>{error}</div>}
+
+      {!openId && info && (
+        info.shows.length === 0
+          ? <div data-testid="remix-empty" style={{ background: 'var(--card)', borderRadius: 12, padding: 18, fontSize: 14, color: 'var(--muted)', lineHeight: 1.5 }}>
+              No shows yet. Go live and talk for a minute or more. When you end the show, its transcript appears here.
+            </div>
+          : <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {info.shows.map(function (s) {
+                return (
+                  <button key={s.id} data-testid="remix-show" onClick={function () { setOpenId(s.id); }} style={Object.assign({}, chip, { flexDirection: 'row', alignItems: 'center', gap: 12 })}>
+                    <span style={{ fontSize: 22 }} aria-hidden="true">🎙</span>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: 'block', fontWeight: 600, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.title}</span>
+                      <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)' }}>{when(s.endedAt)} · {s.words.toLocaleString()} words{s.remixes ? ' · ' + s.remixes + ' made' : ''}</span>
+                    </span>
+                    <span aria-hidden="true" style={{ color: 'var(--muted)' }}>›</span>
+                  </button>
+                );
+              })}
+            </div>
+      )}
+
+      {openId && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button onClick={function () { setOpenId(null); }} style={{ minHeight: 40, padding: '0 12px', borderRadius: 10, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, cursor: 'pointer' }}>‹ All shows</button>
+            <strong style={{ flex: 1, minWidth: 0, fontSize: 17, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{show ? show.title : 'Loading…'}</strong>
+            {show && <button onClick={remove} style={{ minHeight: 40, padding: '0 12px', borderRadius: 10, border: '1px solid rgba(255,26,60,.4)', background: 'transparent', color: '#FF1A3C', fontFamily: FONT, cursor: 'pointer' }}>Delete</button>}
+          </div>
+
+          {show && (
+            <>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(230px,1fr))', gap: 8 }}>
+                {KINDS.map(function (k) {
+                  var busy = making === k.id;
+                  return (
+                    <button key={k.id} data-testid={'remix-make-' + k.id} onClick={function () { make(k.id); }} disabled={!!making || (info && !info.ai)}
+                      style={Object.assign({}, chip, (making && !busy) || (info && !info.ai) ? { opacity: .5, cursor: 'not-allowed' } : null)}>
+                      <span style={{ fontWeight: 600, fontSize: 15 }}>{k.icon} {busy ? 'Making…' : k.label}</span>
+                      <span style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>{k.blurb}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input data-testid="remix-question" value={question} onChange={function (e) { setQuestion(e.target.value); }}
+                  onKeyDown={function (e) { if (e.key === 'Enter') ask(); }} maxLength={500} aria-label="Ask your show a question"
+                  placeholder="Ask your show: what did we say about…?"
+                  style={{ flex: 1, minWidth: 0, minHeight: 44, borderRadius: 10, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'var(--bg)', color: 'var(--text)', padding: '0 12px', fontFamily: FONT, fontSize: 15 }} />
+                <button onClick={ask} disabled={asking || !question.trim() || (info && !info.ai)}
+                  style={{ minHeight: 44, padding: '0 16px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, cursor: 'pointer', opacity: asking || !question.trim() ? .5 : 1 }}>{asking ? '…' : 'Ask'}</button>
+              </div>
+              {answer && <div data-testid="remix-answer" style={{ background: 'var(--surf)', borderRadius: 12, padding: 12, fontSize: 14, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{answer}</div>}
+
+              {show.remixes.map(function (r) {
+                return <RemixCard key={r.id} remix={r} voices={info && info.voices} addToast={addToast} onUpdate={updateRemix} />;
+              })}
+
+              <div>
+                <button onClick={function () { setShowText(!showText); }} aria-expanded={showText}
+                  style={{ minHeight: 40, padding: '0 12px', borderRadius: 10, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, cursor: 'pointer' }}>
+                  {showText ? 'Hide' : 'Show'} transcript ({show.words.toLocaleString()} words)
+                </button>
+                {showText && <pre data-testid="remix-transcript" style={{ marginTop: 8, whiteSpace: 'pre-wrap', fontFamily: FONT, fontSize: 13, lineHeight: 1.55, color: 'var(--text)', background: 'var(--card)', borderRadius: 12, padding: 12, maxHeight: 420, overflow: 'auto' }}>{show.text}</pre>}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

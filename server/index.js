@@ -761,6 +761,41 @@ var bluesky = require('./lib/bluesky').create({
   appUrl: (process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim()).replace(/\/+$/, ''),
 });
 app.use('/api/bluesky', require('./routes/bluesky')(bluesky));
+
+// Remix Studio: saved show transcripts → podcast, song, drama, notes, posts.
+function _remixTts(text, voice) {
+  return new Promise(function(resolve, reject) {
+    var body = JSON.stringify({ model: process.env.TTS_MODEL || 'tts-1', input: text, voice: voice, response_format: 'mp3' });
+    var r = require('https').request({ hostname: 'api.openai.com', path: '/v1/audio/speech', method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } },
+      function(res) {
+        var chunks = [];
+        res.on('data', function(c) { chunks.push(c); });
+        res.on('end', function() {
+          if (res.statusCode !== 200) { var e = new Error('The voice service refused (' + res.statusCode + ').'); e.status = 502; return reject(e); }
+          resolve(Buffer.concat(chunks));
+        });
+      });
+    r.setTimeout(60000, function() { r.destroy(new Error('voice timeout')); });
+    r.on('error', function(e) { var x = new Error('The voice service did not answer.'); x.status = 502; reject(x); });
+    r.end(body);
+  });
+}
+var showRemix = require('./lib/showRemix').create({
+  db: db, llm: require('./llm').getClient(), logger: logger,
+  dataDir: require('path').dirname(DB_PATH),
+  tts: process.env.OPENAI_API_KEY ? _remixTts : null,
+});
+app.use('/api/remix', require('./routes/showRemix')(showRemix));
+// When a live room ends, keep its transcript for the host (Remix Studio).
+function _saveShowTranscript(roomId, room) {
+  try {
+    if (!room || !room.hostUserId || !room.liveStartedAt) return;
+    var h = captionLog.history(roomId, { all: true });
+    var id = showRemix.saveShow({ roomId: roomId, hostUserId: room.hostUserId, title: room.streamTitle, startedAt: room.liveStartedAt, lang: h.lang, lines: h.lines });
+    if (id) logger.info('[remix] saved transcript ' + id.slice(0, 8) + ' for room ' + roomId.slice(0, 8));
+  } catch (e) { logger.warn('[remix] could not save transcript: ' + e.message); }
+}
 app.use('/api/ai-backgrounds', require('./aiBackgroundRoutes'));
 app.use('/api/invites', inviteRoutes);
 app.use('/api/rooms', panelRoomRoutes);
@@ -9827,8 +9862,10 @@ io.on('connection', function(socket) {
     var _scCNow = Date.now();
     if (_scCNow - (streamCaptionThrottle.get(socket.id) || 0) < 500) return;
     streamCaptionThrottle.set(socket.id, _scCNow);
-    var _scLine = captionLog.add(roomId, { text: data.text, lang: data.lang });
+    var _scLine = captionLog.add(roomId, { text: data.text, lang: data.lang, silent: !!data.silent });
     if (!_scLine) return;
+    // Auto-transcribe with captions off: kept for the host's transcript only.
+    if (data.silent) return;
     socket.to(roomId).emit('stream-caption', { text: _scLine.text, lang: _scLine.lang, ts: _scLine.ts });
     // Translations for viewers who asked: one call per language, not per viewer.
     var _scWants = {};
@@ -10935,6 +10972,7 @@ io.on('connection', function(socket) {
 
     // Clean up room state
     if (iso.isActive(roomId)) { iso.stop(roomId); io.to(roomId).emit('iso-recording', { active: false }); }
+    _saveShowTranscript(roomId, room);
     rooms.delete(roomId);
     roomState.drop(roomId);
     captionLog.drop(roomId);
@@ -11578,6 +11616,7 @@ function _dropRoomIfEmpty(roomId, room) {
   followersGate.clear(roomId);
   stageFollows.clear(roomId);
   viewerAlertSnapshot.delete(roomId);
+  _saveShowTranscript(roomId, room);
   captionLog.drop(roomId);
   captionTranslate.drop(roomId);
   try { broadcastStats.drop(roomId); } catch (bsErr) { logger.warn('[room-drop] broadcast stats failed: ' + bsErr.message); }
