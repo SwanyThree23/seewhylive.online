@@ -35,3 +35,12 @@ test('text helpers: subject line split, name filled in', async () => {
   assert.strictEqual(t.fillName('Bye, [your name]', 'Dee'), 'Bye, Dee');
   assert.strictEqual(t.fillName('Bye, [your name]', ''), 'Bye, [your name]');
 });
+
+test('inline pickers: Newsletter, Schedule and the song/episode story box use them', () => {
+  const fs = require('fs');
+  const c = (f) => fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'components', f), 'utf8');
+  assert.match(c('NewsletterTab.jsx'), /<TemplatePicker use="newsletter"/);
+  assert.match(c('ScheduleTab.jsx'), /<TemplatePicker use="schedule"/);
+  assert.match(c('RemixStudioTab.jsx'), /<TemplatePicker use="story" kind=\{props\.kind\}/);
+  assert.match(c('TemplatePicker.jsx'), /window\.confirm\('Replace what you/);
+});

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import TemplatePicker from './TemplatePicker.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 import { takeTemplate } from '../templates.js';
 import { ensureMotion, shake } from '../motion.js';
@@ -71,6 +72,8 @@ export default function NewsletterTab(props) {
         </p>
       </div>
       <div style={{ background: 'var(--card)', border: '1px solid rgba(var(--gold-rgb),.22)', borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <TemplatePicker use="newsletter" testid="newsletter-template" hasText={!!(subject.trim() || body.trim())}
+          onPick={function (t) { setSubject(String(t.subject || '').slice(0, 120)); setBody(String(t.body || '')); }} style={{ alignSelf: 'flex-start' }} />
         <label style={{ fontSize: 12, color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: 4 }}>Subject
           <input data-testid="newsletter-subject" value={subject} maxLength={120} onChange={function (e) { setSubject(e.target.value); }} placeholder="What's coming up this week" style={input} />
         </label>
