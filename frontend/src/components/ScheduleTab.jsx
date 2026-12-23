@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import TemplatePicker from './TemplatePicker.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 import { takeTemplate } from '../templates.js';
 import SelectSheet from './SelectSheet.jsx';
@@ -490,6 +491,9 @@ export default function ScheduleTab({ addToast, isLive, streamInfo }) {
       <div style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '12px 14px' }}>
         <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2, marginBottom: 10 }}>ADD STREAM</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <TemplatePicker use="schedule" testid="schedule-template" hasText={!!(newTitle.trim() || newDesc.trim())}
+            onPick={function(t) { if (t.title) setNewTitle(String(t.title).slice(0, 120)); if (t.desc) setNewDesc(String(t.desc).slice(0, 400)); if (t.cat && CATS.indexOf(t.cat) !== -1) setNewCat(t.cat); if (t.recur === 'weekly' || t.recur === 'none') setNewRecur(t.recur); }}
+            style={{ alignSelf: 'flex-start', marginBottom: 6 }} />
           <input
             value={newTitle}
             onChange={function(e) { setNewTitle(e.target.value); }}

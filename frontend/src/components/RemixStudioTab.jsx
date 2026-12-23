@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import TemplatePicker from './TemplatePicker.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 import { ensureMotion, shake } from '../motion.js';
 import ShowNotebook from './ShowNotebook.jsx';
@@ -189,6 +190,7 @@ function SellSong(props) {
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--muted)' }}>
             {drama ? 'About this episode (optional)' : 'The story behind the song (optional)'}
+            <TemplatePicker use="story" kind={props.kind} testid="story-template" hasText={!!story.trim()} onPick={function (t) { setStory(String(t.text).slice(0, 600)); }} />
             <textarea data-testid="remix-sell-story" rows={3} maxLength={600} value={story} onChange={function (e) { setStory(e.target.value); }}
               placeholder="Where it came from, who was in the room, what it means to you."
               style={{ minHeight: 64, padding: 8, borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'var(--surf)', color: 'var(--text)', fontFamily: FONT, fontSize: 13, lineHeight: 1.45, resize: 'vertical' }} />
