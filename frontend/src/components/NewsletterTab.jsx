@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 import { takeTemplate } from '../templates.js';
 import { ensureMotion, shake } from '../motion.js';
 
@@ -76,7 +77,10 @@ export default function NewsletterTab(props) {
         <label style={{ fontSize: 12, color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: 4 }}>Message
           <textarea data-testid="newsletter-body" value={body} maxLength={8000} rows={9} onChange={function (e) { setBody(e.target.value); }}
             placeholder={'Show dates, a new song, a clip worth watching.\n\nLinks work: paste them as they are.'} style={Object.assign({}, input, { lineHeight: 1.55, resize: 'vertical' })} />
-          <span style={{ alignSelf: 'flex-end', fontSize: 11 }}>{body.length}/8000</span>
+          <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
+            <VoiceTypeButton testid="newsletter-voice" addToast={props.addToast} onText={function (t) { setBody(function (b) { return appendText(b, t).slice(0, 8000); }); }} />
+            <span style={{ marginLeft: 'auto' }}>{body.length}/8000</span>
+          </span>
         </label>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" data-testid="newsletter-test" disabled={!ready || !!busy || !data.emailReady} onClick={test} style={Object.assign(btn(false), { opacity: ready && data.emailReady ? 1 : .5 })}>{busy === 'test' ? 'Sending…' : 'Send me a test'}</button>

@@ -4299,6 +4299,21 @@ app.get('/api/clips/ai-src/:token', function(req, res) {
   res.type('video/mp4').sendFile(f);
 });
 
+// Voice typing (lib/dictation.js): a short recording → text, for any text box.
+var dictation = require('./lib/dictation').create({
+  transcribe: process.env.OPENAI_API_KEY ? require('./lib/dictation').openaiTranscribeBuffer : null,
+});
+app.get('/api/voice/status', function(req, res) { res.set('Cache-Control', 'no-store'); res.json({ ready: dictation.ready(), maxSeconds: 60 }); });
+app.post('/api/voice/dictate', requireAuth,
+  rateLimit({ windowMs: 60 * 1000, max: 20, message: { error: 'One moment.' } }),
+  express.raw({ type: ['audio/*'], limit: require('./lib/dictation').MAX_BYTES + 1024 }),
+  function(req, res) {
+    var uid = req.user && (req.user.id || req.user.userId);
+    res.set('Cache-Control', 'no-store');
+    dictation.dictate(String(uid), Buffer.isBuffer(req.body) ? req.body : null, req.headers['content-type'], { lang: req.query.lang, raw: req.query.raw === '1' })
+      .then(function(r) { res.json(r); }, function(e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Something went wrong.' }); });
+  });
+
 // Stripe Connect: the creator's payout account (lib/connectAccount.js). The
 // server creates it and saves it to their profile; every live-room payment to
 // the creator is a destination charge to that account.
