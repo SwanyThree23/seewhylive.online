@@ -34,10 +34,16 @@ module.exports = function(shop) {
   }));
   router.post('/mine/:remixId', requireAuth, signedIn, lim(60 * 1000, 6, 'One moment.'), wrap(async function(req, res) {
     var b = req.body || {};
-    res.json({ listing: await shop.list(uid(req), req.params.remixId, { price: b.price, title: b.title, rights: b.rights === true }) });
+    res.json({ listing: await shop.list(uid(req), req.params.remixId, { price: b.price, title: b.title, story: typeof b.story === 'string' ? b.story.slice(0, 2000) : '', rights: b.rights === true }) });
   }));
   router.delete('/mine/:remixId', requireAuth, signedIn, wrap(function(req, res) {
     res.json({ listing: shop.unlist(uid(req), req.params.remixId) });
+  }));
+
+  // A creator's songs for sale (public): the music shelf on their profile.
+  router.get('/by/:hostId', readLimit, wrap(function(req, res) {
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({ songs: shop.byHost(req.params.hostId) });
   }));
 
   router.get('/:id', readLimit, wrap(async function(req, res) {

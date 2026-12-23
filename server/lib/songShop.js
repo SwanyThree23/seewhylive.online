@@ -75,11 +75,13 @@ function create(deps) {
     'CREATE TABLE IF NOT EXISTS song_downloads (' +
     '  session_id TEXT PRIMARY KEY, listing_id TEXT NOT NULL, count INTEGER NOT NULL, first_at INTEGER NOT NULL);'
   );
+  // The song's story: a few lines from the creator, shown with the song.
+  try { db.exec('ALTER TABLE song_listings ADD COLUMN story TEXT'); } catch (e) { /* already there */ }
 
   function err(status, message) { var e = new Error(message); e.status = status; return e; }
 
   function view(l) {
-    return { id: l.id, remixId: l.remix_id, title: l.title, priceCents: l.price_cents, active: !!l.active, sales: l.sales,
+    return { id: l.id, remixId: l.remix_id, title: l.title, priceCents: l.price_cents, active: !!l.active, sales: l.sales, story: l.story || '',
       url: String(deps.origin || '') + '/song.html?id=' + l.id };
   }
 
@@ -96,6 +98,8 @@ function create(deps) {
     if (!cents) throw err(400, 'Pick a price from $0.99 to $50.');
     var song = deps.remix.songFile(hostId, remixId); // owner + kind + audio checks
     var title = clean(opts.title, 80) || song.title;
+    // Line breaks kept, other control characters dropped, 600 characters max.
+    var story = String(opts.story == null ? '' : opts.story).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 600);
     var existing = db.prepare('SELECT * FROM song_listings WHERE remix_id = ?').get(String(remixId));
     if (existing && existing.host_user_id !== String(hostId)) throw err(404, 'Song not found.');
     var id = existing ? existing.id : crypto.randomBytes(9).toString('base64url');
@@ -106,11 +110,11 @@ function create(deps) {
       catch (e) { logger.warn('[songShop] preview: ' + e.message); throw err(500, 'Could not make the preview. Try again.'); }
     }
     if (existing) {
-      db.prepare('UPDATE song_listings SET title = ?, price_cents = ?, active = 1, rights_confirmed_at = ?, preview_file = ? WHERE id = ?')
-        .run(title, cents, now(), file, id);
+      db.prepare('UPDATE song_listings SET title = ?, price_cents = ?, active = 1, rights_confirmed_at = ?, preview_file = ?, story = ? WHERE id = ?')
+        .run(title, cents, now(), file, story || null, id);
     } else {
-      db.prepare('INSERT INTO song_listings (id, remix_id, host_user_id, title, price_cents, preview_file, active, rights_confirmed_at, created_at) VALUES (?,?,?,?,?,?,1,?,?)')
-        .run(id, String(remixId), String(hostId), title, cents, file, now(), now());
+      db.prepare('INSERT INTO song_listings (id, remix_id, host_user_id, title, price_cents, preview_file, active, rights_confirmed_at, created_at, story) VALUES (?,?,?,?,?,?,1,?,?,?)')
+        .run(id, String(remixId), String(hostId), title, cents, file, now(), now(), story || null);
     }
     return byRemix(hostId, remixId);
   }
@@ -140,7 +144,16 @@ function create(deps) {
     var l = liveListing(id);
     if (!l) throw err(404, 'This song isn\u2019t for sale.');
     var c = await Promise.resolve(deps.lookupCreator(l.host_user_id)).catch(function() { return null; });
-    return { id: l.id, title: l.title, priceCents: l.price_cents, creatorName: (c && c.name) || 'Creator', open: !!(c && await accountReady(c.acct)) };
+    return { id: l.id, title: l.title, priceCents: l.price_cents, story: l.story || '', creatorName: (c && c.name) || 'Creator', open: !!(c && await accountReady(c.acct)) };
+  }
+
+  // A creator's songs for sale, newest first, for their profile's music shelf.
+  function byHost(hostId) {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(String(hostId || ''))) return [];
+    return db.prepare('SELECT * FROM song_listings WHERE host_user_id = ? AND active = 1 ORDER BY created_at DESC LIMIT 40').all(String(hostId))
+      .filter(function(l) { return !!liveListing(l.id); })
+      .slice(0, 24)
+      .map(function(l) { return { id: l.id, title: l.title, priceCents: l.price_cents, story: l.story || '', sales: l.sales, url: String(deps.origin || '') + '/song.html?id=' + l.id }; });
   }
 
   function previewPath(id) {
@@ -203,7 +216,7 @@ function create(deps) {
     return rows.length;
   }
 
-  return { list: list, unlist: unlist, byRemix: byRemix, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
+  return { list: list, unlist: unlist, byRemix: byRemix, byHost: byHost, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
     download: download, recordSale: recordSale, purgeUser: purgeUser };
 }
 

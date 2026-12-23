@@ -4,6 +4,7 @@ import LiveEmailAlert from './LiveEmailAlert.jsx';
 import SignalBars from './SignalBars';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import { optimistic } from '../optimistic.js';
+import MusicShelf from './MusicShelf.jsx';
 
 
 function formatJoinDate(dateStr) {
@@ -696,8 +697,10 @@ export default function CreatorProfileTab(props) {
       { style: { display: 'flex', gap: 6, marginBottom: 0 } },
       renderSectionTab('ABOUT', 'about'),
       renderSectionTab('STREAMS', 'streams'),
+      renderSectionTab('MUSIC', 'music'),
       renderSectionTab('SUBSCRIBE', 'subscribe')
     ),
+    activeSection === 'music' ? React.createElement(MusicShelf, { creatorId: profile && profile.id, isOwner: !!props.isOwner }) : null,
     activeSection === 'about' ? renderAboutSection() : null,
     activeSection === 'streams' ? renderStreamsSection() : null,
     activeSection === 'subscribe' ? renderSubscribeSection() : null

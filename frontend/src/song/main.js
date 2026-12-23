@@ -16,6 +16,7 @@ else fetch(base).then(function(r) { return r.ok ? r.json() : null; }).then(funct
   document.title = s.title + ' · SeeWhy LIVE';
   $('title').textContent = s.title;
   $('by').textContent = 'by ' + s.creatorName;
+  if (s.story) { $('story').textContent = s.story; $('story').hidden = false; }
   $('preview').src = base + '/preview';
   $('buy').textContent = 'Buy MP3 · ' + dollars(s.priceCents);
   $('buy').disabled = !s.open;

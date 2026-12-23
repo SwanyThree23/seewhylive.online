@@ -58,7 +58,7 @@ test('public info and preview; the full file is never public', async () => {
   const { shop } = setup();
   const l = await shop.list(HOST, 'remix-1', { price: '1.29', rights: true });
   const info = await shop.publicInfo(l.id);
-  assert.deepStrictEqual(info, { id: l.id, title: 'Night Drive', priceCents: 129, creatorName: 'Sam', open: true });
+  assert.deepStrictEqual(info, { id: l.id, title: 'Night Drive', priceCents: 129, story: '', creatorName: 'Sam', open: true });
   assert.strictEqual(fs.readFileSync(shop.previewPath(l.id), 'utf8'), 'PREVIEW');
   shop.unlist(HOST, 'remix-1');
   await assert.rejects(shop.publicInfo(l.id), /isn.t for sale/);
@@ -147,4 +147,23 @@ test('wiring: routes, webhook, account purge, static page', () => {
   assert.match(st, /recordEarning\(sg\.creatorId, null, 'song'/);
   assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'frontend', 'song.html')));
   assert.match(fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'vite.config.js'), 'utf8'), /song: resolve\(__dirname, 'song\.html'\)/);
+});
+
+test('song stories and the public music shelf', async () => {
+  const { shop, songs } = setup();
+  songs['remix-2'] = { host: HOST, title: 'Second', file: songs['remix-1'].file };
+  songs['remix-3'] = { host: 'other-host', title: 'Not mine', file: songs['remix-1'].file };
+  const a = await shop.list(HOST, 'remix-1', { price: '1.29', rights: true, story: 'Wrote this\r\non a night drive.\n\n\n\nTrue story.\u0007' });
+  assert.strictEqual(a.story, 'Wrote this\non a night drive.\n\nTrue story.');
+  await shop.list(HOST, 'remix-2', { price: '2', rights: true, story: 'x'.repeat(900) });
+  await shop.list('other-host', 'remix-3', { price: '2', rights: true });
+  assert.strictEqual(shop.byRemix(HOST, 'remix-2').story.length, 600);
+  assert.strictEqual((await shop.publicInfo(a.id)).story, a.story);
+  let shelf = shop.byHost(HOST);
+  assert.deepStrictEqual(shelf.map((s) => s.title).sort(), ['Night Drive', 'Second']);
+  assert.ok(shelf.every((s) => /^https:\/\/seewhylive\.online\/song\.html\?id=/.test(s.url) && !('remixId' in s)), 'public fields only');
+  shop.unlist(HOST, 'remix-2');
+  delete songs['remix-1'];
+  assert.deepStrictEqual(shop.byHost(HOST), [], 'unlisted and deleted songs leave the shelf');
+  assert.deepStrictEqual(shop.byHost("x' OR 1=1 --"), []);
 });
