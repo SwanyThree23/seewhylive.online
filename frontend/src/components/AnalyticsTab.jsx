@@ -279,7 +279,7 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
       <ViewerRetention />
       <FansPanel />
       <SubscriberHealth />
-      <ClipInsights />
+      <ClipInsights addToast={addToast} />
     </div>
   );
 

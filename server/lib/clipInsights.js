@@ -119,7 +119,7 @@ function create(db) {
         var c = counts(m.id);
         var during = earnings(creatorId, b.room_id, (m.ts - WINDOW_BEFORE) * 1000, (m.ts + WINDOW_AFTER) * 1000);
         clips.push({
-          id: m.id, broadcastId: b.id, title: b.title || null,
+          id: m.id, broadcastId: b.id, roomId: b.room_id, title: b.title || null,
           label: String(m.label || '').replace(/^✂️?\s*Clipped by .*$/u, '').slice(0, 60) || null,
           at: m.ts * 1000, offset: Math.max(0, m.ts - Math.floor(b.started_at / 1000)),
           views: c.views, likes: c.likes, shares: c.shares, opens: c.opens,

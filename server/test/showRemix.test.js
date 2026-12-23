@@ -177,7 +177,7 @@ test('index.js: room notice, account purge and plan wiring', () => {
   assert.match(src, /state\.transcribing = !!\(_tjRoom && _tjRoom\.transcribing\)/);
   assert.match(src, /app\.delete\('\/api\/users\/me', requireAuth/);
   assert.match(src, /showRemix\.purgeUser\(uid\)/);
-  assert.match(src, /bluesky\.unlink\(uid\)/);
+  assert.match(src, /bluesky\.purgeUser\(uid\)/);
   const P = require('../lib/billing').PLANS;
   assert.deepStrictEqual(['free', 'creator', 'pro', 'studio'].map((k) => P[k].features.aiRemix), [false, true, true, true]);
 });

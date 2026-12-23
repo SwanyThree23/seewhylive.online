@@ -757,10 +757,24 @@ app.use('/api/guest-auth', require('./routes/guestAuth'));
 app.use('/api/rtmp', require('./rtmpFanoutRoutes'));
 app.use('/api/live-destinations', require('./liveRelayRoutes'));
 var bluesky = require('./lib/bluesky').create({
-  db: db, vault: vault, logger: logger,
+  db: db, vault: vault, logger: logger, dataDir: path.dirname(DB_PATH),
+  onScheduledPosted: function(userId, out) { io.to('user:' + userId).emit('notification', { type: 'social', message: '🦋 Your scheduled Bluesky post went out', ts: Date.now() }); },
   appUrl: (process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim()).replace(/\/+$/, ''),
 });
 app.use('/api/bluesky', require('./routes/bluesky')(bluesky));
+// A Bluesky post's link: counts the click (reach), then goes to the page.
+// Only links this site made, to this site (lib/bluesky.js click()).
+app.get('/api/go/:id', function(req, res) {
+  var to = null;
+  try { to = bluesky.click(req.params.id, req.get('user-agent')); } catch (e) { to = null; }
+  res.set('Cache-Control', 'no-store');
+  if (!to) return res.redirect(302, '/');
+  res.redirect(302, to);
+});
+// Scheduled Bluesky posts go out from here.
+setInterval(function() {
+  bluesky.runDue().then(function(n) { if (n) logger.info('[bluesky] sent ' + n + ' scheduled post(s)'); }).catch(function(e) { logger.warn('[bluesky] scheduler: ' + e.message); });
+}, 30000).unref();
 
 // Remix Studio: saved show transcripts → podcast, song, drama, notes, posts.
 function _remixTts(text, voice) {
@@ -827,7 +841,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
   res.on('finish', function() {
     if (res.statusCode !== 200 || !uid || uid === 'anon') return;
     try { var n = showRemix.purgeUser(uid); if (n) logger.info('[account-delete] removed ' + n + ' saved show(s)'); } catch (e) { logger.warn('[account-delete] remix purge: ' + e.message); }
-    try { bluesky.unlink(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
+    try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
     try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
   });
   next();
