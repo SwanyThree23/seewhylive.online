@@ -429,6 +429,11 @@ export default function RemixStudioTab(props) {
                   style={{ minHeight: 40, padding: '0 12px', borderRadius: 10, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, cursor: 'pointer' }}>
                   {showText ? 'Hide' : 'Show'} transcript ({show.words.toLocaleString()} words)
                 </button>
+                {show.fit && show.fit.savedPct > 0 && (
+                  <p data-testid="remix-fit" style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>
+                    ✂️ {show.fit.whole ? 'The AI reads your whole show' : 'The AI reads as much of your show as fits'}, squeezed {show.fit.savedPct}% (about {show.fit.tokensBefore.toLocaleString()} → {show.fit.tokensAfter.toLocaleString()} tokens): filler like “um” and repeats are dropped{show.fit.droppedLines ? ', and the ' + show.fit.droppedLines.toLocaleString() + ' lines that said least' : ''}. Numbers, names and “not” are always kept. Your transcript itself isn’t changed.
+                  </p>
+                )}
                 {showText && <pre data-testid="remix-transcript" style={{ marginTop: 8, whiteSpace: 'pre-wrap', fontFamily: FONT, fontSize: 13, lineHeight: 1.55, color: 'var(--text)', background: 'var(--card)', borderRadius: 12, padding: 12, maxHeight: 420, overflow: 'auto' }}>{show.text}</pre>}
               </div>
             </>

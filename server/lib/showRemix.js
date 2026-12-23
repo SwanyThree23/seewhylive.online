@@ -12,6 +12,7 @@
 
 var fs = require('fs');
 var path = require('path');
+var squeezeLib = require('./promptSqueeze');
 
 var MODEL = process.env.REMIX_MODEL || 'anthropic/claude-sonnet-5';
 var MIN_WORDS = 40;                 // shorter shows aren't worth keeping
@@ -94,6 +95,18 @@ function mmss(ms) {
 }
 
 // Transcript as plain text with offsets from the start of the show.
+function fullText(row) {
+  var lines = JSON.parse(row.lines || '[]');
+  var t0 = row.started_at || (lines[0] && lines[0].ts) || 0;
+  return lines.map(function(l) { return '[' + mmss((l.ts || t0) - t0) + '] ' + l.text; }).join('\n');
+}
+// What the AI reads: the whole show, squeezed to fit (lib/promptSqueeze.js).
+function forAI(row, budget, opts) { return squeezeLib.squeeze(fullText(row), budget || MAX_INPUT_CHARS, opts); }
+// The fit, for the creator: how much of the show the AI reads and what it saved.
+function fitOf(row) {
+  var q = forAI(row);
+  return { savedPct: q.savedPct, tokensBefore: q.tokensBefore, tokensAfter: q.tokensAfter, whole: q.whole, droppedLines: q.droppedLines };
+}
 function asText(row) {
   var lines = JSON.parse(row.lines || '[]');
   var t0 = row.started_at || (lines[0] && lines[0].ts) || 0;
@@ -246,7 +259,7 @@ function create(deps) {
   function get(userId, id) {
     var row = own(userId, id);
     var remixes = db.prepare('SELECT * FROM show_remixes WHERE transcript_id = ? ORDER BY created_at DESC').all(row.id).map(remixView);
-    return { id: row.id, title: row.title || 'Untitled show', lang: row.lang, startedAt: row.started_at, endedAt: row.ended_at, words: row.words, text: asText(row), remixes: remixes };
+    return { id: row.id, title: row.title || 'Untitled show', lang: row.lang, startedAt: row.started_at, endedAt: row.ended_at, words: row.words, text: asText(row), fit: fitOf(row), remixes: remixes };
   }
 
   // Account deleted: every show, remix and audio file of this host.
@@ -298,7 +311,7 @@ function create(deps) {
     var row = own(userId, id);
     if (usedToday(userId) >= DAILY_LIMIT) throw err(429, 'Daily limit reached (' + DAILY_LIMIT + ' a day). Try again tomorrow.');
     var title = row.title ? 'Show title: ' + row.title + '\n' : '';
-    var output = await ask(SYSTEM, k.prompt + '\n\n' + title + 'Transcript:\n<transcript>\n' + asText(row) + '\n</transcript>', k.tokens);
+    var output = await ask(SYSTEM, k.prompt + '\n\n' + title + 'Transcript:\n<transcript>\n' + forAI(row, 0, { fillerOnly: kind === 'clean' }).text + '\n</transcript>', k.tokens);
     var rid = uuid();
     db.prepare('INSERT INTO show_remixes (id, transcript_id, host_user_id, kind, output, created_at) VALUES (?,?,?,?,?,?)')
       .run(rid, row.id, String(userId), kind, output, now());
@@ -312,7 +325,7 @@ function create(deps) {
     var row = own(userId, id);
     if (usedToday(userId) >= DAILY_LIMIT) throw err(429, 'Daily limit reached. Try again tomorrow.');
     return ask(SYSTEM + ' Answer the question from the transcript only, citing timestamps like [12:34]. If the show does not cover it, say so.',
-      'Transcript:\n<transcript>\n' + asText(row) + '\n</transcript>\n\nQuestion: ' + text, 700);
+      'Transcript:\n<transcript>\n' + forAI(row).text + '\n</transcript>\n\nQuestion: ' + text, 700);
   }
 
   function ownRemix(userId, remixId) {
@@ -415,4 +428,4 @@ function create(deps) {
     SYSTEM: SYSTEM, DAILY_LIMIT: DAILY_LIMIT };
 }
 
-module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, dramaTurns: dramaTurns, dramaTitle: dramaTitle, songParts: songParts, songPrompt: songPrompt, asText: asText, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };
+module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, dramaTurns: dramaTurns, dramaTitle: dramaTitle, songParts: songParts, songPrompt: songPrompt, asText: asText, forAI: forAI, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };
