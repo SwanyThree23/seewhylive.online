@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 
 // Show notebooks: several of your shows and your own notes as the sources of
 // one notebook. Ask questions across all of them, or make a briefing, FAQ,
@@ -217,7 +218,10 @@ export default function ShowNotebook(props) {
                 <input value={noteTitle} maxLength={80} onChange={function (e) { setNoteTitle(e.target.value); }} placeholder="Title (optional)" style={field} aria-label="Note title" />
                 <textarea data-testid="nb-note-body" value={noteBody} maxLength={20000} onChange={function (e) { setNoteBody(e.target.value); }} rows={6}
                   placeholder="Paste show notes, a plan, an article you're discussing…" style={Object.assign({}, field, { padding: 10, minHeight: 120 })} aria-label="Notes" />
-                <button data-testid="nb-note-save" style={Object.assign({}, primary, { alignSelf: 'flex-start' })} onClick={addNote}>Add notes</button>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <button data-testid="nb-note-save" style={primary} onClick={addNote}>Add notes</button>
+                  <VoiceTypeButton testid="nb-note-voice" addToast={addToast} onText={function (t) { setNoteBody(function (b) { return appendText(b, t).slice(0, 20000); }); }} />
+                </div>
               </div>
             )}
           </div>
@@ -236,6 +240,7 @@ export default function ShowNotebook(props) {
           </div>
 
           <div style={{ display: 'flex', gap: 8 }}>
+            <VoiceTypeButton testid="nb-question-voice" addToast={addToast} onText={function (t) { setQuestion(function (q) { return appendText(q, t).slice(0, 500); }); }} />
             <input data-testid="nb-question" value={question} onChange={function (e) { setQuestion(e.target.value); }} onKeyDown={function (e) { if (e.key === 'Enter') ask(); }}
               maxLength={500} placeholder="Ask across all your sources…" aria-label="Ask your notebook" style={Object.assign({}, field, { flex: 1, minWidth: 0 })} />
             <button style={Object.assign({}, primary, { minHeight: 44, opacity: asking || !question.trim() ? .5 : 1 })} onClick={ask} disabled={asking || !question.trim() || !ai || !nb.sources.length}>{asking ? '…' : 'Ask'}</button>
