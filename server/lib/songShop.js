@@ -65,14 +65,15 @@ function esc(s) {
 }
 function receiptEmail(o) {
   var t = esc(o.title), by = esc(o.creatorName), price = '$' + (o.cents / 100).toFixed(2);
+  var noun = o.kind === 'drama' ? 'episode' : 'song';
   return {
-    subject: 'Your song: ' + String(o.title).slice(0, 80),
+    subject: 'Your ' + noun + ': ' + String(o.title).slice(0, 80),
     html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1a140c">' +
       '<h1 style="font-size:22px;margin:0 0 6px">Thanks for buying \u201c' + t + '\u201d</h1>' +
       '<p style="font-size:15px;margin:0 0 18px;color:#4a3f2e">by ' + by + ' \u00b7 ' + price + ' \u00b7 90% goes to the creator</p>' +
       '<p><a href="' + esc(o.url) + '" style="background:#b8902f;color:#1a140c;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">Download your MP3</a></p>' +
       '<p style="font-size:13px;color:#6b5d48;line-height:1.5">The link works for ' + o.maxDownloads + ' downloads within ' + o.days + ' days of buying, on any device. Keep this email so you can come back to it, and don\u2019t share the link: anyone with it can use your downloads.</p>' +
-      '<p style="font-size:12px;color:#6b5d48;margin-top:24px">You got this receipt because you bought a song on SeeWhy LIVE. Your card statement shows the charge from Stripe.</p></div>',
+      '<p style="font-size:12px;color:#6b5d48;margin-top:24px">You got this receipt because you bought ' + (noun === 'episode' ? 'an episode' : 'a song') + ' on SeeWhy LIVE. Your card statement shows the charge from Stripe.</p></div>',
   };
 }
 
@@ -93,12 +94,16 @@ function create(deps) {
   );
   // The song's story: a few lines from the creator, shown with the song.
   try { db.exec('ALTER TABLE song_listings ADD COLUMN story TEXT'); } catch (e) { /* already there */ }
+  // Mini drama episodes are sold here too: a series name, an episode number,
+  // and an episode can be free (the hook). Songs are never free.
+  ['kind TEXT', 'series TEXT', 'episode INTEGER'].forEach(function(c) { try { db.exec('ALTER TABLE song_listings ADD COLUMN ' + c); } catch (e) { /* already there */ } });
+  function epFields(l) { return { kind: l.kind || 'song', series: l.series || '', episode: l.episode || 0, free: l.price_cents === 0 }; }
 
   function err(status, message) { var e = new Error(message); e.status = status; return e; }
 
   function view(l) {
-    return { id: l.id, remixId: l.remix_id, title: l.title, priceCents: l.price_cents, active: !!l.active, sales: l.sales, story: l.story || '',
-      url: String(deps.origin || '') + '/song.html?id=' + l.id };
+    return Object.assign({ id: l.id, remixId: l.remix_id, title: l.title, priceCents: l.price_cents, active: !!l.active, sales: l.sales, story: l.story || '',
+      url: String(deps.origin || '') + '/song.html?id=' + l.id }, epFields(l));
   }
 
   function byRemix(hostId, remixId) {
@@ -110,9 +115,19 @@ function create(deps) {
   async function list(hostId, remixId, o) {
     var opts = o || {};
     if (opts.rights !== true) throw err(400, 'Confirm the song is yours to sell first.');
-    var cents = priceCents(opts.price);
-    if (!cents) throw err(400, 'Pick a price from $0.99 to $50.');
     var song = deps.remix.songFile(hostId, remixId); // owner + kind + audio checks
+    var drama = song.kind === 'drama';
+    var free = drama && opts.free === true;
+    var cents = free ? 0 : priceCents(opts.price);
+    if (!free && !cents) throw err(400, 'Pick a price from $0.99 to $50.');
+    var series = drama ? clean(opts.series, 60) : '';
+    var episode = drama ? parseInt(opts.episode, 10) : 0;
+    if (drama && !series) throw err(400, 'Name the series this episode belongs to.');
+    if (drama && !(episode >= 1 && episode <= 99)) throw err(400, 'Pick an episode number from 1 to 99.');
+    if (drama) {
+      var clash = db.prepare('SELECT 1 FROM song_listings WHERE host_user_id = ? AND series = ? AND episode = ? AND remix_id != ? AND active = 1').get(String(hostId), series, episode, String(remixId));
+      if (clash) throw err(409, 'Episode ' + episode + ' of ' + series + ' is already for sale.');
+    }
     var title = clean(opts.title, 80) || song.title;
     // Line breaks kept, other control characters dropped, 600 characters max.
     var story = String(opts.story == null ? '' : opts.story).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 600);
@@ -126,11 +141,11 @@ function create(deps) {
       catch (e) { logger.warn('[songShop] preview: ' + e.message); throw err(500, 'Could not make the preview. Try again.'); }
     }
     if (existing) {
-      db.prepare('UPDATE song_listings SET title = ?, price_cents = ?, active = 1, rights_confirmed_at = ?, preview_file = ?, story = ? WHERE id = ?')
-        .run(title, cents, now(), file, story || null, id);
+      db.prepare('UPDATE song_listings SET title = ?, price_cents = ?, active = 1, rights_confirmed_at = ?, preview_file = ?, story = ?, kind = ?, series = ?, episode = ? WHERE id = ?')
+        .run(title, cents, now(), file, story || null, song.kind || 'song', series || null, episode || null, id);
     } else {
-      db.prepare('INSERT INTO song_listings (id, remix_id, host_user_id, title, price_cents, preview_file, active, rights_confirmed_at, created_at, story) VALUES (?,?,?,?,?,?,1,?,?,?)')
-        .run(id, String(remixId), String(hostId), title, cents, file, now(), now(), story || null);
+      db.prepare('INSERT INTO song_listings (id, remix_id, host_user_id, title, price_cents, preview_file, active, rights_confirmed_at, created_at, story, kind, series, episode) VALUES (?,?,?,?,?,?,1,?,?,?,?,?,?)')
+        .run(id, String(remixId), String(hostId), title, cents, file, now(), now(), story || null, song.kind || 'song', series || null, episode || null);
     }
     return byRemix(hostId, remixId);
   }
@@ -160,7 +175,15 @@ function create(deps) {
     var l = liveListing(id);
     if (!l) throw err(404, 'This song isn\u2019t for sale.');
     var c = await Promise.resolve(deps.lookupCreator(l.host_user_id)).catch(function() { return null; });
-    return { id: l.id, title: l.title, priceCents: l.price_cents, story: l.story || '', creatorName: (c && c.name) || 'Creator', open: !!(c && await accountReady(c.acct)) };
+    var info = Object.assign({ id: l.id, title: l.title, priceCents: l.price_cents, story: l.story || '', creatorName: (c && c.name) || 'Creator',
+      open: l.price_cents === 0 || !!(c && await accountReady(c.acct)) }, epFields(l));
+    if (l.series) {
+      // The other episodes of this series that anyone can see, in order.
+      info.episodes = db.prepare('SELECT * FROM song_listings WHERE host_user_id = ? AND series = ? AND active = 1 ORDER BY episode LIMIT 60').all(l.host_user_id, l.series)
+        .filter(function(x) { return !!liveListing(x.id); })
+        .map(function(x) { return { id: x.id, title: x.title, episode: x.episode || 0, free: x.price_cents === 0, priceCents: x.price_cents, current: x.id === l.id }; });
+    }
+    return info;
   }
 
   // The buyer's receipt: what they bought and a link back to their download
@@ -170,7 +193,7 @@ function create(deps) {
     var l = db.prepare('SELECT * FROM song_listings WHERE id = ?').get(String(listingId || ''));
     if (!l || !SESSION_RE.test(String(sessionId || ''))) return null;
     var c = await Promise.resolve(deps.lookupCreator(l.host_user_id)).catch(function() { return null; });
-    return receiptEmail({ title: l.title, creatorName: (c && c.name) || 'the creator', cents: amountCents || l.price_cents,
+    return receiptEmail({ kind: l.kind || 'song', title: l.title, creatorName: (c && c.name) || 'the creator', cents: amountCents || l.price_cents,
       url: String(deps.origin || '') + '/song.html?id=' + l.id + '&song_session=' + encodeURIComponent(sessionId), maxDownloads: DOWNLOADS, days: DOWNLOAD_DAYS });
   }
 
@@ -180,7 +203,13 @@ function create(deps) {
     return db.prepare('SELECT * FROM song_listings WHERE host_user_id = ? AND active = 1 ORDER BY created_at DESC LIMIT 40').all(String(hostId))
       .filter(function(l) { return !!liveListing(l.id); })
       .slice(0, 24)
-      .map(function(l) { return { id: l.id, title: l.title, priceCents: l.price_cents, story: l.story || '', sales: l.sales, url: String(deps.origin || '') + '/song.html?id=' + l.id }; });
+      .map(function(l) { return Object.assign({ id: l.id, title: l.title, priceCents: l.price_cents, story: l.story || '', sales: l.sales, url: String(deps.origin || '') + '/song.html?id=' + l.id }, epFields(l)); });
+  }
+
+  function freeListen(id) {
+    var l = liveListing(id);
+    if (!l || l.price_cents !== 0) throw err(404, 'Not a free episode.');
+    return deps.remix.songFile(l.host_user_id, l.remix_id).file;
   }
 
   function previewPath(id) {
@@ -192,6 +221,7 @@ function create(deps) {
   async function checkout(id) {
     var l = liveListing(id);
     if (!l) throw err(404, 'This song isn\u2019t for sale.');
+    if (l.price_cents === 0) throw err(400, 'This episode is free: no checkout needed.');
     var c = await Promise.resolve(deps.lookupCreator(l.host_user_id)).catch(function() { return null; });
     if (!c || !(await accountReady(c.acct))) throw err(409, 'This creator can\u2019t take payments yet. Nothing was charged.');
     var s = split(l.price_cents);
@@ -213,6 +243,8 @@ function create(deps) {
   async function download(id, sessionId) {
     var l = liveListing(id);
     if (!l) throw err(404, 'This song isn\u2019t available any more.');
+    var safeName = l.title.replace(/[^A-Za-z0-9 ._-]+/g, '').trim().slice(0, 60) || 'song';
+    if (l.price_cents === 0) return { file: deps.remix.songFile(l.host_user_id, l.remix_id).file, name: safeName };   // a free episode
     if (!SESSION_RE.test(String(sessionId || ''))) throw err(400, 'Bad download link.');
     var s = await deps.getStripe().checkout.sessions.retrieve(String(sessionId)).catch(function() { return null; });
     var m = (s && s.metadata) || {};
@@ -243,7 +275,7 @@ function create(deps) {
     return rows.length;
   }
 
-  return { list: list, unlist: unlist, byRemix: byRemix, byHost: byHost, receipt: receipt, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
+  return { list: list, unlist: unlist, byRemix: byRemix, byHost: byHost, freeListen: freeListen, receipt: receipt, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
     download: download, recordSale: recordSale, purgeUser: purgeUser };
 }
 

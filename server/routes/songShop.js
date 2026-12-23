@@ -34,7 +34,7 @@ module.exports = function(shop) {
   }));
   router.post('/mine/:remixId', requireAuth, signedIn, lim(60 * 1000, 6, 'One moment.'), wrap(async function(req, res) {
     var b = req.body || {};
-    res.json({ listing: await shop.list(uid(req), req.params.remixId, { price: b.price, title: b.title, story: typeof b.story === 'string' ? b.story.slice(0, 2000) : '', rights: b.rights === true }) });
+    res.json({ listing: await shop.list(uid(req), req.params.remixId, { price: b.price, free: b.free === true, series: typeof b.series === 'string' ? b.series.slice(0, 200) : '', episode: b.episode, title: b.title, story: typeof b.story === 'string' ? b.story.slice(0, 2000) : '', rights: b.rights === true }) });
   }));
   router.delete('/mine/:remixId', requireAuth, signedIn, wrap(function(req, res) {
     res.json({ listing: shop.unlist(uid(req), req.params.remixId) });
@@ -56,6 +56,11 @@ module.exports = function(shop) {
   }));
   router.post('/:id/checkout', payLimit, wrap(async function(req, res) {
     res.json(await shop.checkout(req.params.id));
+  }));
+  // A free episode plays in full on its page.
+  router.get('/:id/listen', readLimit, wrap(function(req, res) {
+    res.set('Cache-Control', 'public, max-age=300');
+    res.type('audio/mpeg').sendFile(shop.freeListen(req.params.id));
   }));
   router.get('/:id/download', dlLimit, wrap(async function(req, res) {
     var d = await shop.download(req.params.id, req.query.session);

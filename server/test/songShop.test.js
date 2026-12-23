@@ -13,7 +13,7 @@ function setup(over) {
   const full = path.join(dir, 'full.mp3');
   fs.writeFileSync(full, 'FULL-SONG');
   const songs = { 'remix-1': { host: HOST, title: 'Night Drive', file: full } };
-  const remix = { songFile(u, id) { const s = songs[id]; if (!s || s.host !== u) { const e = new Error('Song not found.'); e.status = 404; throw e; } return { title: s.title, file: s.file }; } };
+  const remix = { songFile(u, id) { const s = songs[id]; if (!s || s.host !== u) { const e = new Error('Song not found.'); e.status = 404; throw e; } return { title: s.title, file: s.file, kind: s.kind || 'song' }; } };
   const sessions = {};
   const created = [];
   const stripe = {
@@ -58,7 +58,7 @@ test('public info and preview; the full file is never public', async () => {
   const { shop } = setup();
   const l = await shop.list(HOST, 'remix-1', { price: '1.29', rights: true });
   const info = await shop.publicInfo(l.id);
-  assert.deepStrictEqual(info, { id: l.id, title: 'Night Drive', priceCents: 129, story: '', creatorName: 'Sam', open: true });
+  assert.deepStrictEqual(info, { id: l.id, title: 'Night Drive', priceCents: 129, story: '', creatorName: 'Sam', open: true, kind: 'song', series: '', episode: 0, free: false });
   assert.strictEqual(fs.readFileSync(shop.previewPath(l.id), 'utf8'), 'PREVIEW');
   shop.unlist(HOST, 'remix-1');
   await assert.rejects(shop.publicInfo(l.id), /isn.t for sale/);
@@ -168,6 +168,33 @@ test('song stories and the public music shelf', async () => {
   assert.deepStrictEqual(shop.byHost("x' OR 1=1 --"), []);
 });
 
+test('mini drama episodes: series, episode order, free episodes, songs never free', async () => {
+  const { shop, songs } = setup();
+  const f = songs['remix-1'].file;
+  const ownFile = (host, title, kind) => ({ host, title, file: f, kind });
+  songs['d1'] = ownFile(HOST, 'The Pilot', 'drama');
+  songs['d2'] = ownFile(HOST, 'The Twist', 'drama');
+  songs['d3'] = ownFile(HOST, 'Same Number', 'drama');
+  await assert.rejects(shop.list(HOST, 'remix-1', { free: true, rights: true }), /price/, 'a song cannot be free');
+  await assert.rejects(shop.list(HOST, 'd1', { free: true, rights: true, episode: 1 }), /series/);
+  await assert.rejects(shop.list(HOST, 'd1', { free: true, rights: true, series: 'Night Shift', episode: 0 }), /episode number/);
+  const e1 = await shop.list(HOST, 'd1', { free: true, rights: true, series: 'Night Shift', episode: 1 });
+  const e2 = await shop.list(HOST, 'd2', { price: '0.99', rights: true, series: 'Night Shift', episode: 2 });
+  await assert.rejects(shop.list(HOST, 'd3', { price: '0.99', rights: true, series: 'Night Shift', episode: 2 }), (e) => e.status === 409);
+  assert.deepStrictEqual([e1.kind, e1.free, e1.priceCents, e1.episode], ['drama', true, 0, 1]);
+  assert.deepStrictEqual([e2.free, e2.priceCents], [false, 99]);
+  const info = await shop.publicInfo(e2.id);
+  assert.strictEqual(info.series, 'Night Shift');
+  assert.deepStrictEqual(info.episodes.map((x) => [x.episode, x.free, x.current]), [[1, true, false], [2, false, true]]);
+  // free: listen and download without paying; no checkout
+  assert.strictEqual(shop.freeListen(e1.id), f);
+  assert.throws(() => shop.freeListen(e2.id), /Not a free episode/);
+  assert.strictEqual((await shop.download(e1.id, undefined)).file, f);
+  await assert.rejects(shop.checkout(e1.id), /free/);
+  await assert.rejects(shop.download(e2.id, undefined), /Bad download link/, 'paid episodes still need a paid session');
+  assert.strictEqual((await shop.publicInfo(e1.id)).open, true);
+});
+
 test('buyer receipt: download link for that session, escaped, from the listing', async () => {
   const { shop } = setup();
   const l = await shop.list(HOST, 'remix-1', { price: '1.29', rights: true, title: 'Night <Drive>' });
@@ -188,4 +215,15 @@ test('wiring: the sale hook gets the buyer email for the receipt, and it is neve
   assert.match(hook, /songShop\.receipt\(s\.listingId, s\.sessionId, s\.amountCents\)/);
   assert.match(hook, /notifications\.sendEmail\(s\.buyerEmail/);
   assert.doesNotMatch(hook, /logger\.\w+\([^)]*buyerEmail/);
+});
+
+test('receipt says episode for a mini drama', async () => {
+  const { shop, songs } = setup();
+  songs['d9'] = { host: HOST, title: 'Pilot', file: songs['remix-1'].file, kind: 'drama' };
+  const e = await shop.list(HOST, 'd9', { price: '0.99', rights: true, series: 'Night Shift', episode: 1 });
+  const m = await shop.receipt(e.id, 'cs_test_abcdefghij123', 99);
+  assert.strictEqual(m.subject, 'Your episode: Pilot');
+  assert.ok(m.html.includes('you bought an episode on SeeWhy LIVE'));
+  const song = await shop.receipt((await shop.list(HOST, 'remix-1', { price: '1.29', rights: true })).id, 'cs_test_abcdefghij123', 129);
+  assert.ok(song.subject.startsWith('Your song: ') && song.html.includes('you bought a song on'));
 });

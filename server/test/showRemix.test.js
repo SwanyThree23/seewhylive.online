@@ -113,7 +113,7 @@ test('song audio: style + lyrics go to the music model once, 5 a day, owner only
   await assert.rejects(r.makeAudio(OTHER, song.id), /not found/i);
   for (let i = 0; i < 4; i++) await r.makeAudio(HOST, (await r.remix(HOST, id, 'song')).id);
   await assert.rejects(r.makeAudio(HOST, (await r.remix(HOST, id, 'song')).id), /5 songs a day/);
-  await assert.rejects(r.makeAudio(HOST, (await r.remix(HOST, id, 'notes')).id), /Only podcasts and songs/);
+  await assert.rejects(r.makeAudio(HOST, (await r.remix(HOST, id, 'notes')).id), /Only podcasts, songs and mini dramas/);
   assert.strictEqual(r.status().music, true);
 });
 
@@ -180,4 +180,30 @@ test('index.js: room notice, account purge and plan wiring', () => {
   assert.match(src, /bluesky\.purgeUser\(uid\)/);
   const P = require('../lib/billing').PLANS;
   assert.deepStrictEqual(['free', 'creator', 'pro', 'studio'].map((k) => P[k].features.aiRemix), [false, true, true, true]);
+});
+
+test('mini drama audio: narrator for scenes, one voice per character, title', () => {
+  const lib = require('../lib/showRemix');
+  const script = '# Title: Night Shift\nLogline: A radio host gets a strange call.\nCast: MAYA, LEO\n\n**SCENE 1 - STUDIO - NIGHT**\nThe red light blinks.\nMAYA: You\'re on the air.\nLEO (quietly): I saw what happened.\nMAYA: Who is this?\nSCENE 2 - STREET - DAWN\nLEO: Meet me at the bridge.';
+  const t = lib.dramaTurns(script);
+  assert.deepStrictEqual(t.map((x) => x.voice), ['fable', 'nova', 'onyx', 'nova', 'fable', 'onyx']);
+  assert.strictEqual(t[0].text, 'Scene 1. STUDIO, NIGHT.');
+  assert.strictEqual(t[2].text, 'I saw what happened.');
+  assert.ok(!t.some((x) => /Logline|Cast/.test(x.text)));
+  assert.strictEqual(lib.dramaTitle(script), 'Night Shift');
+});
+
+test('drama audio is made from the script and the episode can be sold', async () => {
+  const { r } = setup({ reply: 'Title: Night Shift\nSCENE 1 - STUDIO - NIGHT\nMAYA: You are on the air.\nLEO: I saw it.' });
+  const id = r.saveShow({ roomId: 'r1', hostUserId: HOST, startedAt: T0, lines: speech(10) });
+  const d = await r.remix(HOST, id, 'drama');
+  assert.throws(() => r.songFile(HOST, d.id), /Make the audio first/);
+  const made = await r.makeAudio(HOST, d.id);
+  assert.strictEqual(made.hasAudio, true);
+  assert.strictEqual(fs.readFileSync(r.audioPath(HOST, d.id), 'utf8'), '[fable:Scene 1. STUDIO, NIGHT.][nova:You are on the air.][onyx:I saw it.]');
+  const sell = r.songFile(HOST, d.id);
+  assert.deepStrictEqual([sell.kind, sell.title], ['drama', 'Night Shift']);
+  assert.throws(() => r.songFile(OTHER, d.id), /not found/i);
+  const notes = await r.remix(HOST, id, 'notes');
+  assert.throws(() => r.songFile(HOST, notes.id), /Only songs and mini dramas/);
 });

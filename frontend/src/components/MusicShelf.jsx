@@ -32,7 +32,7 @@ export default function MusicShelf(props) {
   if (!songs.length) {
     return (
       <div data-testid="music-empty" style={{ padding: '18px 4px', fontFamily: FONT, fontSize: 14, color: 'var(--muted)', lineHeight: 1.5 }}>
-        No songs for sale yet.{props.isOwner ? ' Make a song from one of your shows in Remix Studio, then put it up for sale there.' : ''}
+        No songs or episodes yet.{props.isOwner ? ' Make a song or a mini drama from one of your shows in Remix Studio, then release it there.' : ''}
       </div>
     );
   }
@@ -47,18 +47,19 @@ export default function MusicShelf(props) {
       <div key={s.id} className="sw-flip" data-testid="music-open" style={{ display: 'flex', gap: 14, alignItems: 'stretch', background: 'var(--card)', border: '1px solid rgba(var(--gold-rgb),.25)', borderRadius: 14, padding: 14, flexWrap: 'wrap' }}>
         <div aria-hidden="true" style={{ width: 112, height: 112, flexShrink: 0, borderRadius: 12, background: 'radial-gradient(circle at 30% 25%, ' + HUES[open % HUES.length] + ', transparent 60%), var(--surf)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40 }}>🎵</div>
         <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {s.kind === 'drama' && s.series && <span data-testid="music-ep" style={{ fontSize: 12, color: 'var(--muted)' }}>🎬 Episode {s.episode} · {s.series}</span>}
           <strong style={{ fontSize: 18, color: 'var(--text)' }} data-testid="music-title">{s.title}</strong>
           {s.story
             ? <p data-testid="music-story" style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--text)', whiteSpace: 'pre-line', maxHeight: 110, overflow: 'auto' }}>{s.story}</p>
             : <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>Made from a live show on SeeWhy LIVE.</p>}
-          <audio ref={audioRef} src={'/api/songs/' + encodeURIComponent(s.id) + '/preview'} preload="none" onEnded={function () { setPlaying(false); }} />
+          <audio ref={audioRef} src={'/api/songs/' + encodeURIComponent(s.id) + (s.free ? '/listen' : '/preview')} preload="none" onEnded={function () { setPlaying(false); }} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 'auto' }}>
             <button type="button" data-testid="music-play" onClick={toggle} aria-pressed={playing}
               style={{ minHeight: 40, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(var(--gold-rgb),.4)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
-              {playing ? '❚❚ Pause preview' : '▶ Play preview'}
+              {s.free ? (playing ? '❚❚ Pause' : '▶ Play free episode') : (playing ? '❚❚ Pause preview' : '▶ Play preview')}
             </button>
             <a data-testid="music-buy" href={s.url} style={{ minHeight: 40, padding: '0 16px', borderRadius: 999, background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 700, fontSize: 14, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>
-              Buy MP3 · {money(s.priceCents)}
+              {s.free ? 'Open episode' : (s.kind === 'drama' ? 'Buy episode · ' : 'Buy MP3 · ') + money(s.priceCents)}
             </a>
           </div>
         </div>

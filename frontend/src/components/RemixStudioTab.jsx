@@ -67,6 +67,11 @@ function SellSong(props) {
   var [price, setPrice] = useState('1.29');
   var [rights, setRights] = useState(false);
   var [story, setStory] = useState('');
+  var drama = props.kind === 'drama';
+  var [series, setSeries] = useState('');
+  var [episode, setEpisode] = useState('1');
+  var [free, setFree] = useState(false);
+  var noun = drama ? 'episode' : 'song';
   var [busy, setBusy] = useState(false);
   var [justListed, setJustListed] = useState(false);
   var priceRef = useRef(null);
@@ -74,15 +79,21 @@ function SellSong(props) {
   useEffect(function () {
     songsApi(props.remixId).then(function (j) {
       setListing(j.listing);
-      if (j.listing) { setPrice((j.listing.priceCents / 100).toFixed(2)); setStory(j.listing.story || ''); }
+      if (j.listing) {
+        setPrice(j.listing.priceCents ? (j.listing.priceCents / 100).toFixed(2) : '0.99'); setStory(j.listing.story || '');
+        setSeries(j.listing.series || ''); setEpisode(String(j.listing.episode || 1)); setFree(!!j.listing.free);
+      }
     }).catch(function () { setListing(null); });
   }, [props.remixId]);
   var save = function () {
     var n = Number(String(price).replace(/^\$/, ''));
-    if (!(n >= 0.99 && n <= 50)) { shake(priceRef.current); props.addToast('Pick a price from $0.99 to $50.', 'error'); return; }
+    if (!(drama && free) && !(n >= 0.99 && n <= 50)) { shake(priceRef.current); props.addToast('Pick a price from $0.99 to $50.', 'error'); return; }
+    if (drama && !series.trim()) { props.addToast('Name the series this episode belongs to.', 'error'); return; }
     setBusy(true);
-    songsApi(props.remixId, { method: 'POST', body: { price: price, story: story, rights: rights } })
-      .then(function (j) { setListing(j.listing); setRights(false); setJustListed(true); props.addToast('Your song is for sale', 'success'); })
+    var body = { price: price, story: story, rights: rights };
+    if (drama) { body.series = series; body.episode = episode; body.free = free; }
+    songsApi(props.remixId, { method: 'POST', body: body })
+      .then(function (j) { setListing(j.listing); setRights(false); setJustListed(true); props.addToast(drama ? (free ? 'Your episode is out, free' : 'Your episode is for sale') : 'Your song is for sale', 'success'); })
       .catch(function (e) { if (/price/i.test(e.message)) shake(priceRef.current); props.addToast(e.message, 'error'); }).then(function () { setBusy(false); });
   };
   var stop = function () {
@@ -91,39 +102,56 @@ function SellSong(props) {
       .catch(function (e) { props.addToast(e.message, 'error'); }).then(function () { setBusy(false); });
   };
   var copyLink = function () {
-    try { navigator.clipboard.writeText(listing.url); props.addToast('Song link copied', 'success'); } catch (e) { /* ignore */ }
+    try { navigator.clipboard.writeText(listing.url); props.addToast((drama ? 'Episode' : 'Song') + ' link copied', 'success'); } catch (e) { /* ignore */ }
   };
   if (listing === undefined) return null;
   var selling = listing && listing.active;
   var btn = { minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontSize: 13, cursor: 'pointer' };
   return (
     <div data-testid="remix-sell" style={{ border: '1px dashed rgba(var(--gold-rgb),.35)', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <strong style={{ fontFamily: FONT, fontSize: 14, color: 'var(--text)' }}>💿 Sell this song</strong>
+      <strong style={{ fontFamily: FONT, fontSize: 14, color: 'var(--text)' }}>{drama ? '🎬 Release as an episode' : '💿 Sell this song'}</strong>
       {selling ? (
         <>
           <div style={{ fontSize: 13, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }} data-testid="remix-sell-live">
             {justListed && <span className="sw-okmark sm" aria-hidden="true">✓</span>}
-            For sale at ${(listing.priceCents / 100).toFixed(2)} · {listing.sales} sold
+            {drama ? 'Episode ' + listing.episode + ' of ' + listing.series + ' · ' : ''}{listing.free ? 'Free to listen' : 'For sale at $' + (listing.priceCents / 100).toFixed(2) + ' · ' + listing.sales + ' sold'}
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button data-testid="remix-sell-copy" onClick={copyLink} style={btn}>Copy song link</button>
+            <button data-testid="remix-sell-copy" onClick={copyLink} style={btn}>Copy {noun} link</button>
             <a href={listing.url} target="_blank" rel="noopener noreferrer" style={Object.assign({}, btn, { display: 'inline-flex', alignItems: 'center', textDecoration: 'none' })}>Open page</a>
-            <button data-testid="remix-sell-stop" disabled={busy} onClick={stop} style={btn}>Stop selling</button>
+            <button data-testid="remix-sell-stop" disabled={busy} onClick={stop} style={btn}>{listing.free ? 'Take it down' : 'Stop selling'}</button>
           </div>
         </>
       ) : (
         <>
           <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>
-            Fans hear a 30-second preview and buy the MP3 from the song&rsquo;s own page. You keep 90%. Payouts go to your connected Stripe account.
+            {drama
+              ? 'Release your mini drama as an audio episode in a series. Make the first one free to hook listeners, then sell the next ones. Fans hear a 30-second preview of paid episodes. You keep 90%.'
+              : 'Fans hear a 30-second preview and buy the MP3 from the song\u2019s own page. You keep 90%. Payouts go to your connected Stripe account.'}
           </div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text)' }}>
+          {drama && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13, color: 'var(--text)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Series
+                <input data-testid="remix-sell-series" value={series} maxLength={60} onChange={function (e) { setSeries(e.target.value); }} placeholder="Night Shift"
+                  style={{ width: 160, minHeight: 34, padding: '0 8px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'var(--surf)', color: 'var(--text)', fontSize: 14 }} />
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Episode
+                <input data-testid="remix-sell-episode" type="number" min={1} max={99} value={episode} onChange={function (e) { setEpisode(e.target.value); }}
+                  style={{ width: 64, minHeight: 34, padding: '0 8px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'var(--surf)', color: 'var(--text)', fontSize: 14 }} />
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <input type="checkbox" data-testid="remix-sell-free" checked={free} onChange={function (e) { setFree(e.target.checked); }} /> Free episode
+              </label>
+            </div>
+          )}
+          <label style={{ display: drama && free ? 'none' : 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text)' }}>
             Price $
             <input ref={priceRef} data-testid="remix-sell-price" inputMode="decimal" value={price} onChange={function (e) { setPrice(e.target.value); }}
               style={{ width: 80, minHeight: 34, padding: '0 8px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'var(--surf)', color: 'var(--text)', fontSize: 14 }} />
             <span style={{ fontSize: 11, color: 'var(--muted)' }}>$0.99 to $50</span>
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--muted)' }}>
-            The story behind the song (optional)
+            {drama ? 'About this episode (optional)' : 'The story behind the song (optional)'}
             <textarea data-testid="remix-sell-story" rows={3} maxLength={600} value={story} onChange={function (e) { setStory(e.target.value); }}
               placeholder="Where it came from, who was in the room, what it means to you."
               style={{ minHeight: 64, padding: 8, borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'var(--surf)', color: 'var(--text)', fontFamily: FONT, fontSize: 13, lineHeight: 1.45, resize: 'vertical' }} />
@@ -131,11 +159,11 @@ function SellSong(props) {
           </label>
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: 'var(--text)', lineHeight: 1.45 }}>
             <input type="checkbox" data-testid="remix-sell-rights" checked={rights} onChange={function (e) { setRights(e.target.checked); }} style={{ marginTop: 2 }} />
-            <span>This song is mine to sell. If guests&rsquo; words are in the lyrics, they agreed to it being sold.</span>
+            <span>{drama ? 'This episode is mine to release. If guests\u2019 words or likeness are in it, they agreed.' : 'This song is mine to sell. If guests\u2019 words are in the lyrics, they agreed to it being sold.'}</span>
           </label>
           <button data-testid="remix-sell-go" disabled={busy || !rights} onClick={save}
             style={{ alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: busy || !rights ? 'default' : 'pointer', opacity: busy || !rights ? 0.55 : 1 }}>
-            {busy ? 'Making the preview…' : listing ? 'Sell again' : 'Put it up for sale'}
+            {busy ? 'Making the preview…' : drama ? (listing ? 'Release again' : free ? 'Release it free' : 'Put it up for sale') : listing ? 'Sell again' : 'Put it up for sale'}
           </button>
         </>
       )}
@@ -180,10 +208,16 @@ function RemixCard(props) {
             style={{ alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: busy || !props.voices ? 'not-allowed' : 'pointer', opacity: busy || !props.voices ? .5 : 1 }}>
             {busy ? 'Recording the voices… (about a minute)' : props.voices ? '🎙 Make the audio' : 'Audio needs voices switched on'}
           </button>)}
+      {r.kind === 'drama' && (r.hasAudio
+        ? <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}><PodcastPlayer remixId={r.id} name="drama" /><SellSong remixId={r.id} kind="drama" addToast={props.addToast} /></div>
+        : <button data-testid="remix-drama-audio" disabled={busy || !props.voices} onClick={makeAudio}
+            style={{ alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: busy || !props.voices ? 'default' : 'pointer', opacity: props.voices ? 1 : .6 }}>
+            {busy ? 'Recording the cast… (about a minute)' : props.voices ? '🎬 Make the audio drama' : 'Audio needs voices switched on'}
+          </button>)}
       {r.kind === 'song' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {r.hasAudio
-            ? <><PodcastPlayer remixId={r.id} name="song" /><SellSong remixId={r.id} addToast={props.addToast} /></>
+            ? <><PodcastPlayer remixId={r.id} name="song" /><SellSong remixId={r.id} kind="song" addToast={props.addToast} /></>
             : props.music && (
               <button data-testid="remix-song-audio" disabled={busy} onClick={makeAudio}
                 style={{ alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? .5 : 1 }}>
