@@ -781,10 +781,29 @@ function _remixTts(text, voice) {
     r.end(body);
   });
 }
+// Song audio via the ElevenLabs music API (official; prompt → MP3 bytes).
+function _remixMusic(prompt, lengthMs) {
+  return fetch('https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128', {
+    method: 'POST',
+    headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt: prompt, music_length_ms: lengthMs, model_id: process.env.ELEVENLABS_MUSIC_MODEL || 'music_v1' }),
+    signal: AbortSignal.timeout(240000),
+  }).then(function(res) {
+    if (!res.ok) {
+      return res.text().then(function(t) {
+        logger.warn('[remix] music service ' + res.status + ': ' + String(t).slice(0, 200));
+        var e = new Error(res.status === 422 || res.status === 400 ? 'The music service turned down these lyrics. Try making the song again.' : 'The music service refused (' + res.status + ').');
+        e.status = 502; throw e;
+      });
+    }
+    return res.arrayBuffer().then(function(b) { return Buffer.from(b); });
+  }, function() { var e = new Error('The music service did not answer. Try again.'); e.status = 502; throw e; });
+}
 var showRemix = require('./lib/showRemix').create({
   db: db, llm: require('./llm').getClient(), logger: logger,
   dataDir: require('path').dirname(DB_PATH),
   tts: process.env.OPENAI_API_KEY ? _remixTts : null,
+  music: process.env.ELEVENLABS_API_KEY ? _remixMusic : null,
 });
 app.use('/api/remix', require('./routes/showRemix')(showRemix));
 // Encoder (OBS) shows have no browser doing speech recognition: transcribe

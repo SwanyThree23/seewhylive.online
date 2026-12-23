@@ -18,8 +18,10 @@ function setup(o) {
   const llm = { messages: { create: async (p) => { calls.push(p); return { content: [{ text: (o && o.reply) || 'Ava: Welcome back!\nBen: What a show.\nnot a line' }] }; } } };
   const tts = async (text, voice) => Buffer.from('[' + voice + ':' + text + ']');
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'remix-'));
-  const r = lib.create({ db: new Database(':memory:'), llm, tts: o && o.noVoice ? null : tts, dataDir, now: () => T0 + 3600000 });
-  return { r, calls, dataDir };
+  const musicCalls = [];
+  const music = async (prompt, ms) => { musicCalls.push([prompt, ms]); return Buffer.from('SONGMP3'); };
+  const r = lib.create({ db: new Database(':memory:'), llm, tts: o && o.noVoice ? null : tts, music: o && o.noVoice ? null : music, dataDir, now: () => T0 + 3600000 });
+  return { r, calls, dataDir, musicCalls };
 }
 
 test('a show is saved for its host only, and short shows are skipped', () => {
@@ -94,4 +96,38 @@ test('captions marked silent are saved but not served to viewers', () => {
   log.add('r', { text: 'host only', lang: 'en-US', silent: true });
   assert.deepStrictEqual(log.history('r').lines.map((l) => l.text), ['shown']);
   assert.deepStrictEqual(log.history('r', { all: true }).lines.map((l) => l.text), ['shown', 'host only']);
+});
+
+test('song audio: style + lyrics go to the music model once, 5 a day, owner only', async () => {
+  const { r, musicCalls } = setup({ reply: 'Title: Off Beat\nStyle: neo-soul house, 124 BPM\n[Verse 1]\nChop it on the off beat\n[Chorus]\nFeel it swing' });
+  const id = r.saveShow({ roomId: 'r1', hostUserId: HOST, startedAt: T0, lines: speech(10) });
+  const song = await r.remix(HOST, id, 'song');
+  assert.deepStrictEqual(lib.songParts(song.output), { title: 'Off Beat', style: 'neo-soul house, 124 BPM', lyrics: '[Verse 1]\nChop it on the off beat\n[Chorus]\nFeel it swing' });
+  const done = await r.makeAudio(HOST, song.id);
+  assert.strictEqual(done.hasAudio, true);
+  assert.match(musicCalls[0][0], /titled "Off Beat"\. Style: neo-soul house, 124 BPM\.\nSing these lyrics[\s\S]*\[Chorus\]/);
+  assert.strictEqual(musicCalls[0][1], 90000);
+  assert.strictEqual(require('fs').readFileSync(r.audioPath(HOST, song.id), 'utf8'), 'SONGMP3');
+  await r.makeAudio(HOST, song.id);
+  assert.strictEqual(musicCalls.length, 1, 'made once, then reused');
+  await assert.rejects(r.makeAudio(OTHER, song.id), /not found/i);
+  for (let i = 0; i < 4; i++) await r.makeAudio(HOST, (await r.remix(HOST, id, 'song')).id);
+  await assert.rejects(r.makeAudio(HOST, (await r.remix(HOST, id, 'song')).id), /5 songs a day/);
+  await assert.rejects(r.makeAudio(HOST, (await r.remix(HOST, id, 'notes')).id), /Only podcasts and songs/);
+  assert.strictEqual(r.status().music, true);
+});
+
+test('song audio without a music key says which key', async () => {
+  const { r } = setup({ noVoice: true, reply: 'Title: X\nStyle: pop\n[Chorus]\nla' });
+  const id = r.saveShow({ roomId: 'r1', hostUserId: HOST, startedAt: T0, lines: speech(10) });
+  const song = await r.remix(HOST, id, 'song');
+  await assert.rejects(r.makeAudio(HOST, song.id), /ELEVENLABS_API_KEY/);
+  assert.strictEqual(r.status().music, false);
+});
+
+test('index.js calls the official music endpoint with the key header', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.js'), 'utf8');
+  assert.match(src, /https:\/\/api\.elevenlabs\.io\/v1\/music/);
+  assert.match(src, /'xi-api-key': process\.env\.ELEVENLABS_API_KEY/);
+  assert.match(src, /music: process\.env\.ELEVENLABS_API_KEY \? _remixMusic : null/);
 });

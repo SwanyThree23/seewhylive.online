@@ -19,6 +19,8 @@ var MAX_INPUT_CHARS = 60000;        // ~1 hour of speech
 var DAILY_LIMIT = 30;               // AI generations per host per day
 var PODCAST_AUDIO_MAX_CHARS = 6000; // ~6 minutes of audio
 var VOICES = { A: 'nova', B: 'onyx' };
+var SONG_AUDIO_DAILY = 5;           // full songs per host per day (they cost the most)
+var SONG_MS = 90000;                // 1.5-minute songs
 
 var KINDS = {
   podcast: {
@@ -76,6 +78,7 @@ function ensureTables(db) {
     '  output TEXT NOT NULL, audio_file TEXT, created_at INTEGER NOT NULL);' +
     'CREATE INDEX IF NOT EXISTS idx_show_remixes_t ON show_remixes(transcript_id, created_at);'
   );
+  try { db.exec('ALTER TABLE show_remixes ADD COLUMN audio_at INTEGER'); } catch (e) { /* already there */ }
 }
 
 function wordCount(lines) {
@@ -102,6 +105,29 @@ function podcastTurns(script) {
     var m = /^\s*\**(Ava|Ben)\**\s*:\s*(.+)$/i.exec(l);
     return m ? { voice: m[1].toLowerCase() === 'ava' ? VOICES.A : VOICES.B, text: m[2].trim() } : null;
   }).filter(Boolean);
+}
+
+// "Title: x" / "Style: y" / lyrics → { title, style, lyrics }
+function songParts(text) {
+  var lines = String(text || '').split('\n');
+  var title = '';
+  var style = '';
+  var rest = [];
+  lines.forEach(function(l) {
+    var t = /^\s*\**title\**\s*:\s*(.+)$/i.exec(l);
+    var st = /^\s*\**style\**\s*:\s*(.+)$/i.exec(l);
+    if (t && !title) title = t[1].trim();
+    else if (st && !style) style = st[1].trim();
+    else rest.push(l);
+  });
+  return { title: title.slice(0, 80), style: style.slice(0, 400), lyrics: rest.join('\n').trim().slice(0, 3000) };
+}
+
+// One text prompt for a music model: style first, then the lyrics to sing.
+function songPrompt(text) {
+  var p = songParts(text);
+  return ('An original song' + (p.title ? ' titled "' + p.title + '"' : '') + '. Style: ' + (p.style || 'catchy pop') +
+    '.\nSing these lyrics, following the section labels:\n' + p.lyrics).slice(0, 4000);
 }
 
 function create(deps) {
@@ -227,6 +253,32 @@ function create(deps) {
     return remixView(db.prepare('SELECT * FROM show_remixes WHERE id = ?').get(r.id));
   }
 
+  // Song audio: the lyrics and style sung by a music model, saved as one MP3.
+  async function songAudio(userId, remixId) {
+    var r = ownRemix(userId, remixId);
+    if (r.audio_file) return remixView(r);
+    if (!deps.music) throw err(503, 'Song audio is not switched on for this server yet (ELEVENLABS_API_KEY).');
+    var n = db.prepare("SELECT COUNT(*) AS n FROM show_remixes WHERE host_user_id = ? AND kind = 'song' AND audio_at > ?").get(String(userId), now() - 86400000).n;
+    if (n >= SONG_AUDIO_DAILY) throw err(429, 'You can make ' + SONG_AUDIO_DAILY + ' songs a day. Try again tomorrow.');
+    var parts = songParts(r.output);
+    if (!parts.lyrics) throw err(400, 'This song has no lyrics to sing.');
+    var audio = await deps.music(songPrompt(r.output), SONG_MS);
+    fs.mkdirSync(audioDir, { recursive: true });
+    var file = r.id + '.mp3';
+    fs.writeFileSync(path.join(audioDir, file), audio);
+    db.prepare('UPDATE show_remixes SET audio_file = ?, audio_at = ? WHERE id = ?').run(file, now(), r.id);
+    logger.info('[remix] song audio ' + r.id.slice(0, 8));
+    return remixView(db.prepare('SELECT * FROM show_remixes WHERE id = ?').get(r.id));
+  }
+
+  // Podcast or song: whichever this remix is.
+  async function makeAudio(userId, remixId) {
+    var r = ownRemix(userId, remixId);
+    if (r.kind === 'podcast') return podcastAudio(userId, remixId);
+    if (r.kind === 'song') return songAudio(userId, remixId);
+    return Promise.reject(err(400, 'Only podcasts and songs have audio.'));
+  }
+
   function audioPath(userId, remixId) {
     var r = ownRemix(userId, remixId);
     if (!r.audio_file) throw err(404, 'No audio yet.');
@@ -234,11 +286,11 @@ function create(deps) {
   }
 
   function status() {
-    return { ai: aiReady(), voices: !!deps.tts, dailyLimit: DAILY_LIMIT, kinds: Object.keys(KINDS).map(function(k) { return { id: k, label: KINDS[k].label }; }) };
+    return { ai: aiReady(), voices: !!deps.tts, music: !!deps.music, songsPerDay: SONG_AUDIO_DAILY, dailyLimit: DAILY_LIMIT, kinds: Object.keys(KINDS).map(function(k) { return { id: k, label: KINDS[k].label }; }) };
   }
 
   return { saveShow: saveShow, list: list, get: get, remove: remove, remix: remix, question: question,
-    podcastAudio: podcastAudio, audioPath: audioPath, status: status, usedToday: usedToday };
+    podcastAudio: podcastAudio, songAudio: songAudio, makeAudio: makeAudio, audioPath: audioPath, status: status, usedToday: usedToday };
 }
 
-module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, asText: asText, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };
+module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, songParts: songParts, songPrompt: songPrompt, asText: asText, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };

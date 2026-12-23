@@ -35,7 +35,7 @@ module.exports = function(remix) {
     res.json({ answer: await remix.question(uid(req), req.params.id, req.body && req.body.question) });
   }));
   router.post('/make/:remixId/audio', aiLimit, wrap(async function(req, res) {
-    res.json(await remix.podcastAudio(uid(req), req.params.remixId));
+    res.json(await remix.makeAudio(uid(req), req.params.remixId));
   }));
   router.get('/make/:remixId/audio', wrap(function(req, res) {
     res.type('audio/mpeg').sendFile(remix.audioPath(uid(req), req.params.remixId));
