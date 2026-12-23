@@ -844,6 +844,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { var n = showRemix.purgeUser(uid); if (n) logger.info('[account-delete] removed ' + n + ' saved show(s)'); } catch (e) { logger.warn('[account-delete] remix purge: ' + e.message); }
     try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
     try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
+    try { aiClipStyles.purgeUser(uid); } catch (e) { logger.warn('[account-delete] ai clips: ' + e.message); }
     try { newsletter.purgeUser(uid); } catch (e) { logger.warn('[account-delete] newsletter: ' + e.message); }
   });
   next();
@@ -4241,6 +4242,56 @@ app.post('/api/clips/:clipId/look', requireAuth, function(req, res) {
     try { fs.unlinkSync(path.join(_CLIP_DIR, newId + '.mp4')); } catch (_) {}
     res.status(500).json({ error: 'Could not make that look. Try another.' });
   }).finally(function() { _clipLookJobs.delete(uid); });
+});
+
+// AI clip styles (lib/aiClipStyles.js): a rendered clip restyled by a video
+// AI. Engines switch on with RUNWAYML_API_SECRET, FAL_KEY or LUMA_API_KEY.
+var aiClipStyles = require('./lib/aiClipStyles').create({
+  db: db, clipDir: _CLIP_DIR, logger: logger, publicBase: _appUrl,
+  canUse: function(u) { try { return !billing || billing.can(u, 'aiRemix'); } catch (e) { return false; } },
+  onClip: function(c) { db.prepare('INSERT OR IGNORE INTO clip_renders (clip_id, room_id, user_id, created_at) VALUES (?, ?, ?, ?)').run(c.clipId, c.roomId || '', String(c.userId), Math.floor(Date.now() / 1000)); },
+});
+setInterval(function() { aiClipStyles.tick().catch(function(e) { logger.warn('[ai-clip] tick: ' + e.message); }); }, 5000).unref();
+function _clipFor(req, clipId) {
+  // Same rule as downloading it: who rendered it, or the room's host.
+  if (!/^[0-9a-f-]{36}$/.test(String(clipId || ''))) return { status: 400, error: 'invalid clipId' };
+  var uid = req.user && (req.user.id || req.user.userId);
+  var row = null;
+  try { row = db.prepare('SELECT room_id, user_id FROM clip_renders WHERE clip_id = ?').get(String(clipId)); } catch (_) {}
+  if (!row || (row.user_id !== uid && !_callerHostsRoom(req, row.room_id))) return { status: 403, error: 'forbidden' };
+  var file = path.join(_CLIP_DIR, clipId + '.mp4');
+  if (!fs.existsSync(file)) return { status: 404, error: 'clip not found' };
+  return { clipId: String(clipId), roomId: row.room_id, file: file };
+}
+app.get('/api/clips/ai/options', function(req, res) {
+  var uid = _jwtUserId(req);
+  res.set('Cache-Control', 'private, no-store');
+  res.json(aiClipStyles.options(uid));
+});
+app.post('/api/clips/:clipId/ai', requireAuth, rateLimit({ windowMs: 60 * 1000, max: 6, message: { error: 'One moment.' } }), function(req, res) {
+  var c = _clipFor(req, req.params.clipId);
+  if (c.error) return res.status(c.status).json({ error: c.error });
+  var uid = req.user && (req.user.id || req.user.userId);
+  aiClipStyles.start(uid, c, req.body || {}).then(function(j) { res.json({ job: j }); },
+    function(e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Something went wrong.' }); });
+});
+app.get('/api/clips/ai/jobs/:id', requireAuth, function(req, res) {
+  var j = aiClipStyles.get(req.user && (req.user.id || req.user.userId), req.params.id);
+  res.set('Cache-Control', 'no-store');
+  if (!j) return res.status(404).json({ error: 'not found' });
+  res.json({ job: j });
+});
+app.get('/api/clips/:clipId/ai', requireAuth, function(req, res) {
+  var c = _clipFor(req, req.params.clipId);
+  if (c.error) return res.status(c.status).json({ error: c.error });
+  res.json({ jobs: aiClipStyles.forClip(req.user && (req.user.id || req.user.userId), c.clipId) });
+});
+// The trimmed source for the engine to fetch: a random token, live only while its job runs (max 1 h).
+app.get('/api/clips/ai-src/:token', function(req, res) {
+  var f = aiClipStyles.sourceFile(req.params.token);
+  res.set('Cache-Control', 'no-store');
+  if (!f) return res.status(404).json({ error: 'not found' });
+  res.type('video/mp4').sendFile(f);
 });
 
 // Stripe Connect: the creator's payout account (lib/connectAccount.js). The
