@@ -15,6 +15,12 @@ test('tenant: bare IP hosts (MediaMTX callbacks on 127.0.0.1) resolve to the def
   assert.strictEqual(subdomainFromHost('[::1]'), 'app');
   assert.strictEqual(subdomainFromHost('::1'), 'app');
   assert.strictEqual(subdomainFromHost('localhost:4321'), 'app');
+  // Platform hosts are the main site; a creator subdomain is still its own.
+  assert.strictEqual(subdomainFromHost('api.seewhylive.online'), 'app');
+  assert.strictEqual(subdomainFromHost('media.seewhylive.online'), 'app');
+  assert.strictEqual(subdomainFromHost('www.seewhylive.online'), 'app');
+  assert.strictEqual(subdomainFromHost('API.seewhylive.online:443'), 'app');
+  assert.strictEqual(subdomainFromHost('domino.seewhylive.online'), 'domino');
   assert.strictEqual(subdomainFromHost('acme.seewhylive.online'), 'acme', 'real subdomains unchanged');
   assert.strictEqual(subdomainFromHost('www.seewhylive.online'), 'app');
   assert.strictEqual(subdomainFromHost('seewhylive.online'), 'app');

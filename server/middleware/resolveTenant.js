@@ -2,6 +2,7 @@
 
 var db = require('../db');
 var logger = require('../lib/logger');
+var RESERVED_SUBDOMAINS = require('../tenantBilling').RESERVED_SUBDOMAINS;
 
 var DEFAULT_TENANT_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -29,7 +30,11 @@ function subdomainFromHost(host) {
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(bare)) return 'app';
   var parts = bare.split('.');
   if (parts.length < 3) return 'app';
-  if (parts[0] === 'www') return 'app';
+  // Platform hosts (api., media., rtmp., www. ...) are the main site, not a
+  // creator's site: no tenant can ever be named one of these (signup refuses
+  // them), and treating "api" as a tenant name refused every API call once
+  // the database was reachable.
+  if (RESERVED_SUBDOMAINS.indexOf(parts[0]) !== -1) return 'app';
   return parts[0];
 }
 
