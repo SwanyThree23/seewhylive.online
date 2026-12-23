@@ -153,7 +153,7 @@ export default function RemixStudioTab(props) {
       <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 12, padding: 12, fontSize: 14, lineHeight: 1.45 }}>
         <input type="checkbox" data-testid="remix-auto" checked={auto} onChange={function (e) { toggleAuto(e.target.checked); }} style={{ marginTop: 3 }} />
         <span><strong>Transcribe my shows automatically</strong><br />
-          <span style={{ color: 'var(--muted)', fontSize: 13 }}>Uses your browser&rsquo;s speech recognition while you&rsquo;re live (best in Chrome or Edge). Viewers only see captions if you turn CC on.</span></span>
+          <span style={{ color: 'var(--muted)', fontSize: 13 }}>Uses your browser&rsquo;s speech recognition while you&rsquo;re live (best in Chrome or Edge). Viewers only see captions if you turn CC on. Shows sent from OBS or other streaming software are transcribed on the server.</span></span>
       </label>
 
       {info && !info.ai && (

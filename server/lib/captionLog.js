@@ -24,7 +24,9 @@ function create(opts) {
     if (!roomId || !text) return null;
     var r = rooms.get(roomId);
     if (!r) { r = { lines: [], lang: 'en-US' }; rooms.set(roomId, r); }
-    var line = { ts: now(), text: text, lang: cleanLang(data.lang) };
+    // ts: only the server's own transcriber passes one (when the audio was spoken).
+    var t = now();
+    var line = { ts: typeof data.ts === 'number' && data.ts > 0 && data.ts <= t ? data.ts : t, text: text, lang: cleanLang(data.lang) };
     // Silent: auto-transcribe with captions off. Kept for the host's saved
     // transcript (history(id, { all: true })), never shown to viewers.
     if (data.silent) line.silent = true;
