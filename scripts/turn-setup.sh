@@ -31,7 +31,7 @@ main() {
   done_with() { mkdir -p "$DIR/logs" 2>/dev/null; echo "$1" > "$STATUS_FILE" 2>/dev/null; return 0; }
   # Root, or passwordless sudo, for apt/systemctl/ufw and /etc.
   local SUDO=""
-  if [ "$(id -u)" != 0 ]; then
+  if [ "$(id -u)" != 0 ] && [ "$DRY" != 1 ]; then  # a dry run never escalates
     if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then SUDO="sudo -n"; fi
   fi
   envget() { [ -f "$ENV" ] && grep -E "^$1=" "$ENV" | tail -1 | cut -d= -f2- | tr -d '\r' || true; }
