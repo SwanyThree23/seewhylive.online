@@ -69,7 +69,10 @@ export default function WelcomeAudio(props) {
   }, []);
 
   useEffect(function() {
-    try { if (sessionStorage.getItem(STORAGE_KEY)) return; } catch(e) {}
+    // Once per device, and never over a shared room, replay or TV/remote link:
+    // someone who opened a link to a live show came to watch, not for a tour.
+    try { if (sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY)) return; } catch(e) {}
+    try { if (/[?&](room|vod|view|invite|pair|twist)=/.test(window.location.search)) return; } catch(e) {}
     var t = setTimeout(function() { setVisible(true); }, 1800);
     return function() { clearTimeout(t); };
   }, []);
@@ -168,7 +171,7 @@ export default function WelcomeAudio(props) {
   var handleClose = function() {
     if (synthRef.current) synthRef.current.cancel();
     setVisible(false);
-    try { sessionStorage.setItem(STORAGE_KEY, '1'); } catch(e) {}
+    try { sessionStorage.setItem(STORAGE_KEY, '1'); localStorage.setItem(STORAGE_KEY, '1'); } catch(e) {}
   }
 
   if (!visible) return null;

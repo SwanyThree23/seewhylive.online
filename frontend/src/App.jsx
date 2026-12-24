@@ -117,7 +117,38 @@ var DMTab              = React.lazy(function() { return import('./components/DMT
 var ScheduledRoomsTab  = React.lazy(function() { return import('./components/ScheduledRoomsTab.jsx'); });
 var AccessibilityTab   = React.lazy(function() { return import('./components/AccessibilityTab.jsx'); });
 
-var APP_ID = '6990f5f2-4823-453e-a1fc-dc9d00000000';
+// The room this page is in: the one in the link (?room=), else the main room.
+// Every creator has their own room (GET /api/rooms/mine); a creator who opens
+// the app without a room link is taken to theirs before joining.
+var MAIN_ROOM_ID = '6990f5f2-4823-453e-a1fc-dc9d00000000';
+var ROOM_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+function roomFromUrl() {
+  try { var r = new URLSearchParams(window.location.search).get('room'); return r && ROOM_ID_RE.test(r) ? r : null; } catch (e) { return null; }
+}
+function roomHref(id) {
+  var q = new URLSearchParams(window.location.search);
+  if (id === MAIN_ROOM_ID) q.delete('room'); else q.set('room', id);
+  var qs = q.toString();
+  return window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+}
+function fetchMyRoom() {
+  var t = ''; try { t = localStorage.getItem('sw_token') || ''; } catch (e) {}
+  if (!t) return Promise.resolve(null);
+  return fetch('/api/rooms/mine', { headers: { Authorization: 'Bearer ' + t } })
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .then(function(d) { return d && d.roomId && ROOM_ID_RE.test(d.roomId) ? d.roomId : null; }, function() { return null; });
+}
+var URL_ROOM = roomFromUrl();
+var APP_ID = URL_ROOM || MAIN_ROOM_ID;
+// Resolves when this page may join APP_ID. A creator without a room link is
+// sent to their own room instead (the page navigates away, so it never resolves).
+var HOME_READY = (function() {
+  var role = ''; try { role = localStorage.getItem('sw_role') || ''; } catch (e) {}
+  if (URL_ROOM || role !== 'host') return Promise.resolve();
+  return fetchMyRoom().then(function(mine) {
+    if (mine && mine !== APP_ID) { window.location.replace(roomHref(mine)); return new Promise(function() {}); }
+  });
+})();
 // Invite key from a locked room's invite link (?invite=), sent with every join.
 var INVITE_KEY = inviteFromUrl();
 // Multi-device views (Phase 2): ?view=stage (TV / projector board),
@@ -488,6 +519,14 @@ export default function App() {
     var newRole = 'host';
     producerMode.turnOff();
     try { localStorage.setItem('sw_role', newRole); } catch (e) {}
+    // Go live in your own room: if this page is another room, open yours.
+    fetchMyRoom().then(function(mine) {
+      if (mine && mine !== APP_ID) { window.location.assign(roomHref(mine)); return; }
+      joinAsHost();
+    });
+  }
+  var joinAsHost = function() {
+    var newRole = 'host';
     setRole(newRole);
     var token = localStorage.getItem('sw_token') || '';
     var hostPayload = { roomId: APP_ID, userId: userId, username: username, role: newRole, token: token, birthDate: localStorage.getItem('sw_dob') || '' };
@@ -865,8 +904,17 @@ export default function App() {
       // stage is a guest, and must come back as one after a dropped connection
       // (the server holds their seat for a short grace, lib/reconnectGrace.js).
       var _payload = Object.assign({}, joinPayload, { role: producerMode.claim(roleRef.current), username: usernameRef.current, birthDate: localStorage.getItem('sw_dob') || '', token: localStorage.getItem('sw_token') || joinPayload.token });
-      socket.emit('join-room', _payload, function(ack) {
+      HOME_READY.then(function() { socket.emit('join-room', _payload, function(ack) {
         if (ack && ack.ageRequired) { _askAge(ack); return; }
+        // Someone else's room: a creator who opened another creator's link
+        // watches instead (their own room is one GO LIVE tap away).
+        if (ack && ack.error === 'forbidden' && _payload.role === 'host') {
+          roleRef.current = 'viewer';
+          setRole('viewer');
+          socket.emit('join-room', Object.assign({}, _payload, { role: 'viewer' }));
+          addToast('You\u2019re watching this room. Tap GO LIVE to open your own room.', 'info');
+          return;
+        }
         if (ack && ack.nameRequired) {
           // No anonymous viewers: ask for a name, then join again.
           nameBlockedRef.current = true;
@@ -901,7 +949,7 @@ export default function App() {
         } else {
           markJoined(Date.now() - _joinEmitAt);
         }
-      });
+      }); });
       // Ask other devices of this user to share their current state
       socket.emit('user:request-state');
     };
