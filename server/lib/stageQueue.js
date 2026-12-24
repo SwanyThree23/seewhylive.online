@@ -78,6 +78,7 @@ function promote(ctx, roomId, room, userId) {
   else ctx.io.to(roomId).emit('role-changed', { guestId: userId, role: 'guest' });
   if (ctx.emitRoster) ctx.emitRoster(roomId, room);
   else ctx.io.to(roomId).emit('roster-update', { guests: ctx.buildGuestList(room) });
+  if (ctx.afterPromote) ctx.afterPromote(roomId, room, userId);
   return { ok: true };
 }
 

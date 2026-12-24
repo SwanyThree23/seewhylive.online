@@ -1862,7 +1862,7 @@ export default function LiveRoomPage({
       setActiveStreamTitle('');
       if (data && data.recap === false) {
         var _r = roleRef.current;
-        if (_r !== 'host' && _r !== 'cohost') setWrapInfo(data);
+        if (_r !== 'host') setWrapInfo(data);
         return;
       }
       if (data) setStreamRecap(Object.assign({}, data, { duration: streamDurationRef.current }));
@@ -6914,7 +6914,9 @@ export default function LiveRoomPage({
         <WrapScreen
           info={wrapInfo}
           onHome={function() { window.location.href = window.location.origin + '/'; }}
-          onClose={function() { setWrapInfo(null); }}
+          // The show's media is closed: staying reconnects to the room fresh, so
+          // JOIN ON CAMERA (and the next GO LIVE) work without a manual reload.
+          onClose={function() { setWrapInfo(null); window.location.reload(); }}
         />
       )}
 
@@ -7018,7 +7020,7 @@ export default function LiveRoomPage({
                 {recapShareCopied ? '✅ COPIED!' : '📊 SHARE STATS'}
               </button>
               <button
-                onClick={function() { setStreamRecap(null); setRecapShareCopied(false); }}
+                onClick={function() { setStreamRecap(null); setRecapShareCopied(false); window.location.reload(); }}
                 style={{ flex: 1, background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 10, padding: '12px', fontFamily: "'DM Mono',monospace", fontWeight: 700, fontSize: 11, color: 'var(--gold)', cursor: 'pointer', letterSpacing: 1 }}
               >
                 DISMISS

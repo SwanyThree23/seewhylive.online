@@ -777,6 +777,9 @@ export default function App() {
       if (streamRecapRef.current) {
         setStreamRecap(null);
         if (e.state && e.state.swTab) { popstateNavRef.current = true; }
+        // Ending the show closed every camera connection: come back to the
+        // room fresh, so going live again (or hanging out on camera) works.
+        window.location.reload();
         return;
       }
       if (e.state && e.state.swTab) {
