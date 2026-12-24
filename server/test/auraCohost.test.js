@@ -145,3 +145,14 @@ test('the server wires it: host-only switch, captions feed it, rooms switch it o
   assert.match(src, /auraCohost\.onCaption\(roomId/);
   assert.strictEqual((src.match(/auraCohost\.disable\(roomId\)/g) || []).length >= 2, true);
 });
+
+test('lines meant only for AURA never reach captions or the transcript', function() {
+  var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  var at = src.indexOf("socket.on('stream-caption'");
+  var body = src.slice(at, at + 1600);
+  assert.match(body, /socket\.data\.role !== 'host' && socket\.data\.role !== 'cohost'/, 'only people on camera');
+  var only = body.indexOf('if (data.cohostOnly) return;');
+  assert.ok(only > 0 && only < body.indexOf('captionLog.add('), 'returns before the caption log');
+  var page = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'components', 'LiveRoomPage.jsx'), 'utf8');
+  assert.match(page, /if \(!isLive \|\| role !== 'host'\) \{ socket\.emit\('stream-caption', \{[^}]*cohostOnly: true/, 'co-hosts send AURA-only lines');
+});

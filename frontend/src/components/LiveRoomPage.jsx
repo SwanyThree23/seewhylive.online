@@ -2061,8 +2061,9 @@ export default function LiveRoomPage({
 
   // ── Live Closed Captions (host only, Web Speech API) ──
   useEffect(function() {
-    var _ccLive = (ccEnabled || autoTranscribe) && isLive;
-    if (!(_ccLive || auraOn) || role !== 'host' || !socket) return;
+    // Host: captions and transcript (and AURA when on). Co-host: AURA only.
+    var _ccLive = role === 'host' && (ccEnabled || autoTranscribe) && isLive;
+    if (!(_ccLive || auraOn) || (role !== 'host' && role !== 'cohost') || !socket) return;
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
       if (auraOn && addToastRef.current) addToastRef.current('AI co-host: this browser cannot listen (try Chrome or Safari)', 'error');
@@ -2084,7 +2085,7 @@ export default function LiveRoomPage({
       text = text.trim().slice(0, 300);
       if (!text) return;
       // Not live: heard by the AI co-host only.
-      if (!isLive) { socket.emit('stream-caption', { text: text, lang: ccLang, silent: true, cohostOnly: true }); return; }
+      if (!isLive || role !== 'host') { socket.emit('stream-caption', { text: text, lang: ccLang, silent: true, cohostOnly: true }); return; }
       // Captions off: the line only goes to the host's saved transcript.
       if (!ccEnabled) { socket.emit('stream-caption', { text: text, lang: ccLang, silent: true }); return; }
       socket.emit('stream-caption', { text: text, lang: ccLang });
