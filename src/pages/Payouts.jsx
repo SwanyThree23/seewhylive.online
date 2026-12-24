@@ -180,20 +180,6 @@ export default function PayoutsPage() {
     onError: function() { setConnecting(false); toast.error('Failed to connect Stripe account.'); },
   });
 
-  var disconnectMutation = useMutation({
-    mutationFn: async function() {
-      return fetch(API_BASE + '/payments/stripe/disconnect', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + getToken() },
-      }).then(function(r) { return r.ok ? r.json() : { ok: true }; });
-    },
-    onSuccess: function() {
-      toast.success('Stripe account disconnected');
-      qc.invalidateQueries({ queryKey: ['payout-record', (user && user.id)] });
-    },
-    onError: function() { return toast.error('Failed to disconnect Stripe account.'); },
-  });
-
   // Payouts are automatic (Stripe sends earnings to the bank); this opens
   // the creator's Stripe dashboard, or back into onboarding.
   var payoutMutation = useMutation({
@@ -404,23 +390,9 @@ export default function PayoutsPage() {
                   </div>
                 </div>
               </div>
-              <button
-                onClick={function() { return disconnectMutation.mutate(); }}
-                disabled={disconnectMutation.isPending}
-                style={{
-                  ...T,
-                  background: 'transparent',
-                  border: '1px solid rgba(255,60,60,0.4)',
-                  borderRadius: 8,
-                  color: '#ff6060',
-                  fontSize: 13, fontWeight: 600,
-                  padding: '7px 14px',
-                  cursor: 'pointer',
-                  opacity: disconnectMutation.isPending ? 0.5 : 1,
-                }}
-              >
-                {disconnectMutation.isPending ? 'Disconnecting…' : 'Disconnect Account'}
-              </button>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', lineHeight: 1.5 }}>
+                To disconnect this account, remove SeeWhy LIVE under Connected accounts in your Stripe dashboard.
+              </div>
             </div>
           ) : (
             /* not connected state */
