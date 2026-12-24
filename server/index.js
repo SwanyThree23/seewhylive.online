@@ -2038,6 +2038,7 @@ app.get('/api/health', function(req, res) {
     status: (dbOk && pgUp ? 'ok' : 'degraded'),
     shuttingDown: _isShuttingDown,
     commit: _RUNNING_COMMIT || null,
+    turn: !!require('./lib/turnCreds').credentials(process.env, 'health'),
     node: process.version,
     uptime: process.uptime(),
     uptimeSec: uptimeSec,
@@ -7010,8 +7011,8 @@ io.on('connection', function(socket) {
       env: process.env
     });
     if (!r.ok) return cb(r);
-    io.to(r.pubSid).emit('p2p:want', { from: socket.id });
-    cb({ ok: true });
+    io.to(r.pubSid).emit('p2p:want', { from: socket.id, relay: r.relay });
+    cb({ ok: true, relay: r.relay });
   });
   socket.on('p2p:signal', function(data) {
     var room = _p2pRoom(); if (!room || !data || typeof data.to !== 'string') return;
