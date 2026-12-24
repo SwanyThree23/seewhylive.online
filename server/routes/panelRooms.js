@@ -23,6 +23,8 @@ router.get('/by-slug/:slug', async function(req, res) {
     if (!result.rows[0]) return res.status(404).json({ error: 'panel not found' });
     res.json(result.rows[0]);
   } catch (err) {
+    // 42703: the database has no streams.slug column yet, so no panel has this link.
+    if (err && err.code === '42703') return res.status(404).json({ error: 'panel not found' });
     res.status(500).json({ error: 'Internal server error' });
   }
 });
