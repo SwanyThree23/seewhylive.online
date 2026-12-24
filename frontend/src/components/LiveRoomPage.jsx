@@ -2,6 +2,7 @@ import { RolesLegend, HandoffSheet, RoleAuditStrip } from './StageRolesUI.jsx';
 import { openMedia, warmUp, explain } from '../media.js';
 import JoinCodeButton from './JoinCodeButton.jsx';
 import React, { useState, useEffect, useRef } from 'react';
+import AuraCohost from './AuraCohost';
 import * as producerMode from '../producerMode.js';
 import GiftBurst from './GiftBurst';
 import { usePhone, useSheet, SheetGrip, SheetTabs, SupportPane } from './RoomSheet';
@@ -929,6 +930,8 @@ export default function LiveRoomPage({
   // the host only). On unless they switched it off there.
   var autoTranscribe = (function() { try { return localStorage.getItem('sw_auto_transcribe') !== '0'; } catch (e) { return true; } })();
   var [ccLines,    setCcLines]    = useState([]);
+  // AI co-host on: the host's mic captions also go to AURA (even before going live).
+  var [auraOn,     setAuraOn]     = useState(false);
   // Captions sheet: spoken language (host), the room's transcript, and
   // whether the captions show on the video for me.
   var [ccLang,     setCcLang]     = useState(loadCaptionLang);
@@ -2058,10 +2061,12 @@ export default function LiveRoomPage({
 
   // ── Live Closed Captions (host only, Web Speech API) ──
   useEffect(function() {
-    if (!(ccEnabled || autoTranscribe) || role !== 'host' || !isLive || !socket) return;
+    var _ccLive = (ccEnabled || autoTranscribe) && isLive;
+    if (!(_ccLive || auraOn) || role !== 'host' || !socket) return;
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      if (!ccEnabled) return; // auto-transcribe only: nothing to tell
+      if (auraOn && addToastRef.current) addToastRef.current('AI co-host: this browser cannot listen (try Chrome or Safari)', 'error');
+      if (!ccEnabled || !isLive) return; // auto-transcribe only: nothing to tell
       if (addToastRef.current) addToastRef.current('CC: browser does not support speech recognition', 'error');
       setCcEnabled(false);
       return;
@@ -2078,6 +2083,8 @@ export default function LiveRoomPage({
       }
       text = text.trim().slice(0, 300);
       if (!text) return;
+      // Not live: heard by the AI co-host only.
+      if (!isLive) { socket.emit('stream-caption', { text: text, lang: ccLang, silent: true, cohostOnly: true }); return; }
       // Captions off: the line only goes to the host's saved transcript.
       if (!ccEnabled) { socket.emit('stream-caption', { text: text, lang: ccLang, silent: true }); return; }
       socket.emit('stream-caption', { text: text, lang: ccLang });
@@ -2102,7 +2109,7 @@ export default function LiveRoomPage({
       try { recog.stop(); } catch (ex) {}
       ccRecogRef.current = null;
     };
-  }, [ccEnabled, role, isLive, socket, ccLang]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ccEnabled, role, isLive, socket, ccLang, auraOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── RTC reconnect: clear stale screen share state ──────────────────────────
   // When the transport reconnects, OctCell re-publishes the camera stream.
@@ -5962,6 +5969,10 @@ export default function LiveRoomPage({
               })}
             </div>
           )}
+        </div>
+
+        <div style={{ margin: '0 14px' }}>
+          <AuraCohost socket={socket} role={role} onState={function(st) { setAuraOn(!!(st && st.on)); }} />
         </div>
 
         {(role === 'host' || role === 'cohost') && roomSync.ready && (
