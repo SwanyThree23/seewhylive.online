@@ -49,6 +49,8 @@ main() {
       (cd frontend && npm install --silent && npm run build) || return 1
       # TURN relay: set up once, then a no-op (never fails the deploy).
       bash scripts/turn-setup.sh || true
+      # OBS/RTMP ingest: give MediaMTX the callback secret (never fails the deploy).
+      bash scripts/ingest-setup.sh || true
     fi
     pm2 reload "$APP" --update-env >/dev/null && pm2 save --force >/dev/null
   }

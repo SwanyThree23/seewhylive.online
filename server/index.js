@@ -2046,6 +2046,13 @@ app.get('/api/health', function(req, res) {
         return /^(ok|no-env|no-public-ip|no-secret|not-root|install-failed|secret-mismatch|dry-run|start-failed|not-listening)$/.test(w) ? w : null;
       } catch (e) { return null; }
     })(),
+    // Result of scripts/ingest-setup.sh (MediaMTX's callback secret for OBS).
+    ingestSetup: (function() {
+      try {
+        var w = require('fs').readFileSync(require('path').join(__dirname, '..', 'logs', 'ingest-setup.status'), 'utf8').trim();
+        return /^(ok|no-env|no-secret|bad-secret|unmanaged|not-installed|not-root|write-failed|dry-run|restart-failed)$/.test(w) ? w : null;
+      } catch (e) { return null; }
+    })(),
     node: process.version,
     uptime: process.uptime(),
     uptimeSec: uptimeSec,
