@@ -1286,6 +1286,8 @@ export default function App() {
     // in direct mode (browser to browser).
     socket.on('media-mode', function(d) {
       if (d && d.mode === 'p2p' && socket.swMediaMode !== 'p2p') window.location.reload();
+      // The media server lost this room and took it back: reconnect.
+      if (d && d.mode === 'sfu' && d.reset) window.location.reload();
     });
 
     socket.on('new-producer', function(data) {
@@ -1319,6 +1321,13 @@ export default function App() {
       // replays the latest ack so WebRTC still connects.
       socket.swLastJoinAck = ackData.error ? null : ackData;
       if (!ackData.error) socket.swMediaMode = ackData.mediaMode === 'p2p' ? 'p2p' : 'sfu';
+      // The server gave back a seat held across a reload (or otherwise settled
+      // the role): show that role, not the one in the link.
+      if (!ackData.error && ackData.myRole && ackData.myRole !== roleRef.current &&
+          (ackData.myRole === 'guest' || ackData.myRole === 'cohost') && roleRef.current === 'viewer') {
+        roleRef.current = ackData.myRole;
+        setRole(ackData.myRole);
+      }
       if (ackData.error) {
         addToast('Failed to go live: ' + ackData.error, 'error');
         setActiveTab('discover');

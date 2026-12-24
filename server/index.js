@@ -3811,6 +3811,25 @@ app.locals.ingestKeyOwner = function(key) {
 };
 // Personal RTMP channel (OBS: <channel_id>?key=<personal key>), see lib/personalIngest.js.
 var p2pRelay = require('./lib/p2pRelay');
+// A media worker died mid-show: its rooms' connections are gone. After the
+// replacement had time to start, everyone in each room reconnects: on the
+// media server if it can take the room again, else in direct mode.
+mediasoup.onRoomsLost(function(roomIds) {
+  setTimeout(function() {
+    roomIds.forEach(function(roomId) {
+      var room = rooms.get(roomId);
+      if (!room || p2pRelay.isP2P(room)) return;
+      mediasoup.getOrCreateRouter(roomId).then(function() {
+        logger.warn('[mediasoup] room ' + roomId + ' moved to a new worker; reconnecting');
+        io.to(roomId).emit('media-mode', { mode: 'sfu', reset: true });
+      }).catch(function(err) {
+        p2pRelay.enable(room);
+        logger.warn('[mediasoup] direct mode for room ' + roomId + ': ' + err.message);
+        io.to(roomId).emit('media-mode', { mode: 'p2p' });
+      });
+    });
+  }, 4000);
+});
 var personalIngest = require('./lib/personalIngest').create({
   db: db,
   // OBS lands in the creator's own room (the one GO LIVE and their links use).
@@ -6364,6 +6383,15 @@ io.on('connection', function(socket) {
     // the host must have approved you. Until then you wait as a viewer.
     if (role === 'guest' && !_operator && _acctRole !== 'guest' && stageQueue.mustWait(rooms.get(roomId), guestId)) {
       role = 'viewer';
+    }
+
+    // Back within the reconnect grace after a page reload (the link says
+    // viewer): the seat on camera they were holding is theirs again.
+    if (role === 'viewer' && socket.data.decoded && guestId && typeof roomId === 'string') {
+      var _heldRoom = rooms.get(roomId);
+      var _held = _heldRoom && _heldRoom.reconnecting && _heldRoom.reconnecting.get(guestId);
+      if (_held && _held.role === 'guest') role = 'guest';
+      else if (_held && _held.role === 'cohost' && _heldRoom.cohostIds && _heldRoom.cohostIds.has(guestId)) role = 'cohost';
     }
 
     // Age assurance: 18+ to watch, 21+ to go on camera or hold room powers.
