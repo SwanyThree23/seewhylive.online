@@ -1282,6 +1282,12 @@ export default function App() {
       if (data && data.scores) setFadesScores(data.scores);
     });
 
+    // The media server couldn't take this room any more: everyone reconnects
+    // in direct mode (browser to browser).
+    socket.on('media-mode', function(d) {
+      if (d && d.mode === 'p2p' && socket.swMediaMode !== 'p2p') window.location.reload();
+    });
+
     socket.on('new-producer', function(data) {
       if (!data || !data.guestId || !data.producerId) return;
       setGuests(function(prev) {
@@ -1312,6 +1318,7 @@ export default function App() {
       // LiveRoomPage may mount after this fires (fast join, tab switch): it
       // replays the latest ack so WebRTC still connects.
       socket.swLastJoinAck = ackData.error ? null : ackData;
+      if (!ackData.error) socket.swMediaMode = ackData.mediaMode === 'p2p' ? 'p2p' : 'sfu';
       if (ackData.error) {
         addToast('Failed to go live: ' + ackData.error, 'error');
         setActiveTab('discover');

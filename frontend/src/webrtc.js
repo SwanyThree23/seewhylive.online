@@ -1,4 +1,5 @@
 import { micProduceOptions } from './audioPro.js';
+import { createMesh, isP2PId } from './p2pMesh.js';
 // Lazy-loaded so bundlers without mediasoup-client installed (e.g. the Base44
 // preview build) don't fail static analysis. At runtime (VPS) the dynamic
 // import resolves against the real package.
@@ -18,6 +19,8 @@ export function withIce(params, iceServers) {
 
 class SeeWhyRTC {
   constructor() {
+    this.mode = 'sfu';   // 'p2p' in direct mode (p2pMesh.js)
+    this.mesh = null;
     this.device = null;
     this.socket = null;
     this.roomId = null;
@@ -40,6 +43,8 @@ class SeeWhyRTC {
   }
 
   async connect(socket, roomId, userId, role) {
+    // The server put this room in direct mode (join ack mediaMode: 'p2p').
+    if (socket && socket.swMediaMode === 'p2p') return this.connectP2P(socket, roomId, userId, role);
     if (this._connecting) return;
     this._connecting = true;
     if (this._reconnectTimer) { clearTimeout(this._reconnectTimer); this._reconnectTimer = null; }
@@ -237,8 +242,58 @@ class SeeWhyRTC {
     });
   }
 
+  // Direct mode: no media server; p2pMesh.js connects browsers to each other.
+  // Stand-in transports and producers keep the rest of the app unchanged.
+  async connectP2P(socket, roomId, userId, role) {
+    if (this._connecting) return;
+    this._connecting = true;
+    try {
+      if (this.mesh) { this.mesh.stop(); this.mesh = null; }
+      if (this.statsInterval) { clearInterval(this.statsInterval); this.statsInterval = null; }
+      this.socket = socket; this.roomId = roomId; this.userId = userId; this.role = role;
+      this._lastConnectParams = null; // the media-server reconnect loop doesn't apply
+      this.mode = 'p2p';
+      var ice = await this._turnServers(socket);
+      var self = this;
+      this.mesh = createMesh({
+        socket: socket,
+        // TURN relays hide everyone's network address; without TURN the
+        // server only lets people on camera together connect directly.
+        iceServers: ice || [{ urls: 'stun:stun.l.google.com:19302' }],
+        relayOnly: !!ice,
+        onTrackGone: function(id) { self._emit('consumerClosed', { producerId: id }); }
+      });
+      var stub = function(id) { return { id: id, p2p: true, connectionState: 'connected', closed: false, close: function() {}, on: function() {}, observer: { on: function() {} } }; };
+      this.sendTransport = stub('p2p-send');
+      this.recvTransport = stub('p2p-recv');
+      this.producers = {}; this.consumers = {};
+      this._emit('mode', { mode: 'p2p', relayed: !!ice });
+      this._emit('sendTransportReady');
+      this._emit('rtcReset');
+    } finally {
+      this._connecting = false;
+    }
+  }
+
   async publishStream(stream, options) {
     if (!this.sendTransport) throw new Error('Send transport not initialized');
+    if (this.mode === 'p2p' && this.mesh) {
+      var mesh = this.mesh; var self = this;
+      var kinds = await mesh.publish(stream);
+      kinds.forEach(function(kind) {
+        var track = kind === 'video' ? stream.getVideoTracks()[0] : stream.getAudioTracks()[0];
+        var p = { id: mesh.myId(kind), kind: kind, track: track, paused: false, closed: false, p2p: true,
+          replaceTrack: function(o) { p.track = o && o.track; mesh.replaceTrack(kind, p.track); return Promise.resolve(); },
+          pause: function() { p.paused = true; mesh.setPaused(kind, true); },
+          resume: function() { p.paused = false; mesh.setPaused(kind, false); },
+          close: function() { p.closed = true; mesh.unpublish(kind); },
+          setEncodings: function() { return Promise.resolve(); },
+          on: function() {}, observer: { on: function() {} } };
+        self.producers[kind] = p;
+      });
+      this._emit('streamPublished', { audioTrack: stream.getAudioTracks()[0] || null, videoTrack: stream.getVideoTracks()[0] || null });
+      return;
+    }
 
     var videoTrack = stream.getVideoTracks()[0];
     var audioTrack = stream.getAudioTracks()[0];
@@ -304,6 +359,14 @@ class SeeWhyRTC {
   }
 
   async subscribeToProducer(producerId) {
+    if (isP2PId(producerId)) {
+      if (!this.mesh) throw new Error('Direct mode not connected');
+      var me = this;
+      return this.mesh.subscribe(producerId).catch(function(err) {
+        if (err && (err.message === 'relay-needed' || err.message === 'full')) me._emit('directRefused', { reason: err.message });
+        throw err;
+      });
+    }
     if (!this.recvTransport) throw new Error('Recv transport not initialized');
     if (!this.device.loaded) throw new Error('Device not loaded');
 
@@ -541,6 +604,7 @@ class SeeWhyRTC {
   }
 
   pauseProducer(kind) {
+    if (this.producers[kind] && this.producers[kind].p2p) { this.producers[kind].pause(); return; }
     if (this.producers[kind]) {
       this.producers[kind].pause();
       this.socket.emit('producer-pause', { roomId: this.roomId, producerId: this.producers[kind].id });
@@ -548,6 +612,7 @@ class SeeWhyRTC {
   }
 
   resumeProducer(kind) {
+    if (this.producers[kind] && this.producers[kind].p2p) { this.producers[kind].resume(); return; }
     if (this.producers[kind]) {
       this.producers[kind].resume();
       this.socket.emit('producer-resume', { roomId: this.roomId, producerId: this.producers[kind].id });
@@ -558,6 +623,8 @@ class SeeWhyRTC {
   // the server routes it only to the RTMP bridge (platforms + guest channels).
   async produceProgram(videoTrack, audioTrack) {
     if (!this.sendTransport) throw new Error('Send transport not initialized');
+    // Sending to other platforms needs the media server.
+    if (this.mode === 'p2p') throw new Error('Not available in direct mode');
     this.stopProgram();
     var made = {};
     try {
@@ -604,6 +671,7 @@ class SeeWhyRTC {
 
   closeProducer(kind) {
     if (!this.producers[kind]) return;
+    if (this.producers[kind].p2p) { this.producers[kind].close(); delete this.producers[kind]; return; }
     var producerId = this.producers[kind].id;
     this.producers[kind].close();
     delete this.producers[kind];
@@ -613,6 +681,8 @@ class SeeWhyRTC {
   }
 
   destroy() {
+    if (this.mesh) { this.mesh.stop(); this.mesh = null; }
+    if (this.mode === 'p2p') { this.mode = 'sfu'; this.producers = {}; this.consumers = {}; this.sendTransport = null; this.recvTransport = null; }
     if (this._reconnectTimer) { clearTimeout(this._reconnectTimer); this._reconnectTimer = null; }
     this._lastConnectParams = null;
     if (this._visibilityHandler && typeof document !== 'undefined') {

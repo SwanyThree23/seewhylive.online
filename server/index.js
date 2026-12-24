@@ -1362,6 +1362,16 @@ var _stageCtx = { io: io, canBroadcast: function(u) { return !_broadcastBlock(u)
 function _stageCloseProducers(userId, roomId) {
   var ids = mediasoup.getProducerIdsByGuest(userId, roomId) || [];
   ids.forEach(function(pid) { producerOwners.delete(pid); mediasoup.closeProducer(pid); });
+  // Direct mode: their browser stops sending (p2p:stop) and watchers drop the tiles.
+  var room = rooms.get(roomId);
+  if (p2pRelay.isP2P(room) && room.userSockets && room.userSockets.get(userId)) {
+    room.userSockets.get(userId).forEach(function(sid) {
+      var f = p2pRelay.forgetSocket(room, sid);
+      if (f.removed.length) io.to(sid).emit('p2p:stop');
+      f.peers.forEach(function(peer) { io.to(peer).emit('p2p:peer-left', { peer: sid }); });
+      ids = ids.concat(f.removed);
+    });
+  }
   return ids;
 }
 var pendingJoinRequests = new Map();  // roomId → Map<guestId, { username, ts }> for locked-stage join requests
@@ -1878,10 +1888,10 @@ function emitAboutGuest(roomId, room, guestId, ev, payload) {
 // the show ended).
 function _sendStageTo(roomId, room, sids) {
   if (!room || !sids.length) return;
-  withoutProgram(mediasoup.getRoomProducers(roomId)).forEach(function(p) {
+  withoutProgram(mediasoup.getRoomProducers(roomId)).concat(p2pRelay.producers(room)).forEach(function(p) {
     var info = mediasoup.getProducerInfo(p.producerId) || {};
-    var payload = { producerId: p.producerId, guestId: p.guestId, kind: p.kind || info.kind, appData: info.appData || {} };
-    sids.forEach(function(sid) { if (backstage.canReceive(room, sid, p.guestId) && p.guestId !== (room.guests.get(sid) || {}).guestId) io.to(sid).emit('new-producer', payload); });
+    var payload = { producerId: p.producerId, guestId: p.guestId, kind: p.kind || info.kind, appData: info.appData || p.appData || {} };
+    sids.forEach(function(sid) { if (backstage.canReceive(room, sid, p.guestId) && p.producerId.indexOf('p2p:' + sid + ':') !== 0 && p.guestId !== (room.guests.get(sid) || {}).guestId) io.to(sid).emit('new-producer', payload); });
   });
 }
 function _viewerSids(roomId, room) {
@@ -1901,6 +1911,11 @@ function _closeStageForViewers(roomId, room) {
   withoutProgram(mediasoup.getRoomProducers(roomId)).forEach(function(p) {
     mediasoup.closeConsumersOfProducer(p.producerId, function(transportId) { return viewerTransports.has(transportId); });
     viewers.forEach(function(sid) { io.to(sid).emit('producer-closed', { producerId: p.producerId }); });
+  });
+  p2pRelay.producers(room).forEach(function(p) { viewers.forEach(function(sid) { io.to(sid).emit('producer-closed', { producerId: p.producerId }); }); });
+  p2pRelay.dropSubscribers(room, viewers).forEach(function(c) {
+    io.to(c.pubSid).emit('p2p:peer-left', { peer: c.subSid });
+    io.to(c.subSid).emit('p2p:peer-left', { peer: c.pubSid });
   });
 }
 
@@ -3787,6 +3802,7 @@ app.locals.ingestKeyOwner = function(key) {
   return row ? row.user_id : null;
 };
 // Personal RTMP channel (OBS: <channel_id>?key=<personal key>), see lib/personalIngest.js.
+var p2pRelay = require('./lib/p2pRelay');
 var personalIngest = require('./lib/personalIngest').create({
   db: db,
   // OBS lands in the creator's own room (the one GO LIVE and their links use).
@@ -6559,6 +6575,35 @@ io.on('connection', function(socket) {
 
     var viewerCount = room.viewers.size + room.guests.size;
 
+    // Direct mode (lib/p2pRelay.js): the media server couldn't take this room
+    // (or FORCE_P2P=1), so browsers connect to each other instead.
+    var _p2pJoin = function(reason) {
+      var _was = p2pRelay.isP2P(room);
+      p2pRelay.enable(room);
+      if (!_was && reason) {
+        logger.warn('[join-room] direct mode for room ' + roomId + ': ' + reason);
+        // Anyone already here on the media server reconnects in direct mode.
+        io.to(roomId).except(socket.id).emit('media-mode', { mode: 'p2p' });
+      }
+      emitRoster(roomId, room);
+      io.volatile.to(roomId).emit('viewer-count', { count: getViewerCount(room) });
+      checkHostAlerts(roomId, getViewerCount(room));
+      swanybot.onViewerJoin(roomId, username, socket.id);
+      swanybot.onWelcomeVisitor(socket.id);
+      var p2pAck = { joined: true, mediaMode: 'p2p', existingProducers: backstage.visibleProducers(room, socket.id, p2pRelay.producers(room)) };
+      if (room.watchParty) p2pAck.watchParty = room.watchParty;
+      Object.assign(p2pAck, getJoinStateForRoom(roomId));
+      p2pAck.mySocketId    = socket.id;
+      p2pAck.myRole        = role;
+      if (_isProducer) p2pAck.producer = true;
+      p2pAck.hostPresent   = !!room.hostSocketId;
+      p2pAck.myDeviceCount = (room.userSockets && room.userSockets.get(guestId)) ? room.userSockets.get(guestId).size : 1;
+      io.to(socket.id).emit('join-room-ack', p2pAck);
+      seedEphemeralState(socket.id, roomId);
+      if (ack) ack(p2pAck);
+    };
+    if (p2pRelay.forced(process.env) || p2pRelay.isP2P(room)) { _p2pJoin(p2pRelay.forced(process.env) ? 'FORCE_P2P' : null); return; }
+
     // Get or create router + transports for all video participants
     if (_isParticipant) {
       mediasoup.getOrCreateRouter(roomId)
@@ -6626,8 +6671,8 @@ io.on('connection', function(socket) {
         })
         .catch(function(err) {
           logger.error('[join-room] mediasoup setup failed: ' + err.message);
-          io.to(socket.id).emit('join-room-ack', { error: 'MediaSoup setup failed' });
-          if (ack) ack({ error: 'MediaSoup setup failed' });
+          if (!socket.connected) return;
+          _p2pJoin('media server: ' + err.message);
         });
     } else {
       // Viewer — ensure router exists so they can subscribe to producers
@@ -6673,12 +6718,8 @@ io.on('connection', function(socket) {
         })
         .catch(function(err) {
           logger.warn('[join-room] viewer router setup error: ' + err.message);
-          var fallbackAck = { joined: true };
-          if (room.watchParty) fallbackAck.watchParty = room.watchParty;
-          Object.assign(fallbackAck, getJoinStateForRoom(roomId));
-          io.to(socket.id).emit('join-room-ack', fallbackAck);
-          seedEphemeralState(socket.id, roomId);
-          if (ack) ack(fallbackAck);
+          if (!socket.connected) return;
+          _p2pJoin('media server: ' + err.message);
         });
     }
   }
@@ -6932,6 +6973,53 @@ io.on('connection', function(socket) {
       return out.slice(0, 100);
     };
     ack({ ok: true, hands: toList(roomRaisedHands.get(roomId)), requests: toList(pendingJoinRequests.get(roomId)) });
+  });
+
+  // ── Direct mode (lib/p2pRelay.js) ─────────────────────────────────────
+  // Only people on camera publish; a watcher asks for one camera (p2p:want)
+  // and the server allows that pair under the same rules as the media server
+  // (backstage, after the show, relay privacy, a cap per camera). Set-up
+  // messages (p2p:signal) are relayed only within allowed pairs.
+  var _p2pRoom = function() { var r = socket.data.roomId && rooms.get(socket.data.roomId); return p2pRelay.isP2P(r) ? r : null; };
+  var _p2pRate = function() {
+    var now = Date.now(); var w = socket.data._p2pWin || (socket.data._p2pWin = { at: now, n: 0 });
+    if (now - w.at > 10000) { w.at = now; w.n = 0; }
+    return ++w.n <= 400;
+  };
+  socket.on('p2p:publish', function(data, ack) {
+    var room = _p2pRoom(); var cb = typeof ack === 'function' ? ack : function() {};
+    if (!room) return cb({ error: 'not-direct' });
+    var g = room.guests.get(socket.id);
+    if (!g || g.role === 'viewer' || socket.data.producer) return cb({ error: 'forbidden' });
+    var added = p2pRelay.publish(room, socket.id, g.guestId, data && data.kinds);
+    added.forEach(function(p) { emitAboutGuest(socket.data.roomId, room, g.guestId, 'new-producer', p); });
+    cb({ ok: true, producers: added.map(function(p) { return p.producerId; }) });
+  });
+  socket.on('p2p:unpublish', function(data) {
+    var room = _p2pRoom(); if (!room) return;
+    p2pRelay.unpublish(room, socket.id, data && data.kinds).forEach(function(id) { io.to(socket.data.roomId).emit('producer-closed', { producerId: id }); });
+  });
+  socket.on('p2p:want', function(data, ack) {
+    var room = _p2pRoom(); var cb = typeof ack === 'function' ? ack : function() {};
+    if (!room) return cb({ error: 'not-direct' });
+    if (!_p2pRate()) return cb({ error: 'rate' });
+    var r = p2pRelay.want(room, socket.id, data && data.producerId, {
+      canReceive: function(sid, uid) { return backstage.canReceive(room, sid, uid); },
+      onStage: function(sid) { return backstage.onStage(room, sid); },
+      relay: !!require('./lib/turnCreds').credentials(process.env, 'probe'),
+      env: process.env
+    });
+    if (!r.ok) return cb(r);
+    io.to(r.pubSid).emit('p2p:want', { from: socket.id });
+    cb({ ok: true });
+  });
+  socket.on('p2p:signal', function(data) {
+    var room = _p2pRoom(); if (!room || !data || typeof data.to !== 'string') return;
+    if (!_p2pRate()) return;
+    var peer = io.sockets.sockets.get(data.to);
+    if (!peer || peer.data.roomId !== socket.data.roomId) return;
+    if (!p2pRelay.maySignal(room, socket.id, data.to, data.data)) return;
+    peer.emit('p2p:signal', { from: socket.id, data: data.data });
   });
 
   // TURN for the media transports (lib/turnCreds.js). Any connected socket,
@@ -11277,6 +11365,8 @@ io.on('connection', function(socket) {
 
     _showEndedRooms.add(roomId);
     if (room) { room.isLive = false; room.showEnded = true; _closeStageForViewers(roomId, room); }
+    // Direct mode: like the media server above, the show's connections close.
+    if (p2pRelay.isP2P(room)) io.to(roomId).emit('p2p:reset');
 
     var _rcPeak    = peakViewers.get(roomId) || 0;
     var _rcRevenue = sessionRevenue.get(roomId) || 0;
@@ -11781,6 +11871,12 @@ io.on('connection', function(socket) {
     lounge.drop(socket.id).forEach(function(d) { _loungePush(d.roomId); });
 
     mediasoup.cleanupSocketConsumers(socket.id);
+    var _p2pR = socket.data.roomId && rooms.get(socket.data.roomId);
+    if (p2pRelay.isP2P(_p2pR)) {
+      var _p2pF = p2pRelay.forgetSocket(_p2pR, socket.id);
+      _p2pF.removed.forEach(function(id) { io.to(socket.data.roomId).emit('producer-closed', { producerId: id }); });
+      _p2pF.peers.forEach(function(peer) { io.to(peer).emit('p2p:peer-left', { peer: socket.id }); });
+    }
 
     // Always purge throttle entries regardless of room state (prevents memory leak)
     var _tKey = socket.data.userId || socket.id;
