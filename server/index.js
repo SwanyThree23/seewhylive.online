@@ -1356,6 +1356,36 @@ function applyLegacyState(roomId, key, value, socket) {
   // 'layout' has no legacy event: clients read it from state:changed.
 }
 // Close every producer a user has in a room (used when they leave the stage).
+// AURA on stage (lib/auraStage.js): the AI co-host answers when addressed.
+var auraStageLib = require('./lib/auraStage');
+var auraStage = auraStageLib.create({ llm: require('./llm').getClient() });
+function _auraReady() { return !!process.env.OPENROUTER_API_KEY; }
+function _auraRecent(roomId) {
+  try { return db.prepare('SELECT username, message FROM chat_history WHERE room_id = ? ORDER BY ts DESC LIMIT 8').all(roomId).reverse(); } catch (e) { return []; }
+}
+// Ask AURA and say the answer in the room. who: { userId, username, crew, spoken }.
+function _auraAsk(roomId, question, who) {
+  var room = rooms.get(roomId);
+  if (!room || !auraStage.isOn(roomId) || !question) return Promise.resolve({ ok: false, reason: 'off' });
+  var t = auraStage.take(roomId, String(who.userId || ''), !!who.crew);
+  if (!t.ok) return Promise.resolve(t);
+  var key = room.hostUserId ? 'user:' + room.hostUserId : undefined;
+  var mode = aura.getMode(key);
+  io.to(roomId).emit('aura-stage:thinking', { username: who.username || null });
+  return auraStage.answer({ question: question, askedBy: who.username, mode: mode, title: room.streamTitle, recent: _auraRecent(roomId), spoken: !!who.spoken })
+    .then(function(text) {
+      io.to(roomId).emit('aura-stage:thinking', { done: true });
+      if (!text || !auraStage.isOn(roomId)) return { ok: false, reason: 'empty' };
+      var ts = Math.floor(Date.now() / 1000);
+      io.to(roomId).emit('aura-message', { text: text, mode: mode, ts: ts, stage: true, answerTo: { username: who.username || 'Host', question: question.slice(0, 160) } });
+      io.to(roomId).emit('chat-message', { id: uuidv4(), username: '\u2728 AURA', message: text, translated: text, lang: 'EN', hasExternalLinks: false, isSystem: true, isAura: true, ts: ts });
+      return { ok: true };
+    }, function(e) {
+      logger.warn('[auraStage] ' + e.message);
+      io.to(roomId).emit('aura-stage:thinking', { done: true });
+      return { ok: false, reason: 'ai_error' };
+    });
+}
 var _stageCtx = { io: io, canBroadcast: function(u) { return !_broadcastBlock(u); }, stageLimit: function(room) { return room && room.hostUserId ? billing.limit(room.hostUserId, 'stageGuests') : Infinity; }, stageNote: function(room, n) { if (room && room.hostUserId) billing.note(room.hostUserId, 'stageGuests', n); }, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest,
   // Joining on camera after the show ended: you get the stage again.
   afterPromote: function(roomId, room, userId) { if (!backstage.afterShow(room)) return; var mine = []; room.guests.forEach(function(g, sid) { if (g.guestId === userId) mine.push(sid); }); _sendStageTo(roomId, room, mine); } };
@@ -8277,6 +8307,11 @@ io.on('connection', function(socket) {
     }
 
     swanybot.onChatMessage(roomId, _swKey, message, { username: username, userId: _swKey, room: rooms.get(roomId), role: socket.data.role });
+    // AURA on stage answers "@aura ..." from signed-in people (lib/auraStage.js).
+    if (auraStage.isOn(roomId) && stageQueue.isUserId(String(socket.data.userId || ''))) {
+      var _auQ = auraStageLib.addressed(message);
+      if (_auQ) _auraAsk(roomId, _auQ, { userId: socket.data.userId, username: username, crew: socket.data.role === 'host' || socket.data.role === 'cohost' });
+    }
 
     // !so / !shoutout command — host/cohost only
     var _soMatch = /^\s*!(so|shoutout)\s+@?(\S+)/i.exec(message);
@@ -9320,6 +9355,33 @@ io.on('connection', function(socket) {
       by: socket.data.username || 'Host',
       roomId: roomId,
     });
+  });
+
+  // ── AURA on stage (lib/auraStage.js) ─────────────────────────────────
+  socket.on('aura-stage:set', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId; var room = roomId && rooms.get(roomId);
+    if (!room) return cb({ ok: false, error: 'Join the room first.' });
+    if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return cb({ ok: false, error: 'Only the host or a co-host can do that.' });
+    var on = !!(data && data.on);
+    if (on && !_auraReady()) return cb({ ok: false, error: 'AI isn\u2019t switched on for this server yet (OPENROUTER_API_KEY).' });
+    if (on && room.hostUserId && !billing.can(room.hostUserId, 'aiCohost')) return cb({ ok: false, error: 'The AI co-host is part of the Pro and Studio plans.' });
+    var st = auraStage.set(roomId, on, socket.data.username);
+    io.to(roomId).emit('aura-stage', st);
+    cb({ ok: true, state: st });
+  });
+  socket.on('aura-stage:get', function(_d, ack) {
+    if (typeof ack !== 'function') return;
+    ack(socket.data.roomId ? auraStage.publicState(socket.data.roomId) : { on: false });
+  });
+  // The host or a co-host asks out loud (voice typing made it text first).
+  socket.on('aura:ask', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || (socket.data.role !== 'host' && socket.data.role !== 'cohost')) return cb({ ok: false, reason: 'forbidden' });
+    var q = String((data && data.text) || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+    if (!q) return cb({ ok: false, reason: 'empty' });
+    _auraAsk(roomId, q, { userId: socket.data.userId, username: socket.data.username, crew: true, spoken: !!(data && data.spoken) }).then(cb);
   });
 
   // ── lock-stage ─────────────────────────────────────────────────────────
@@ -12149,6 +12211,7 @@ function reconnectGrace_isAbrupt(reason) { return require('./lib/reconnectGrace'
 function _dropRoomIfEmpty(roomId, room) {
   if (room.viewers.size || room.guests.size || (room.whipFeeds && room.whipFeeds.size) || reconnectGrace.any(room)) return false;
   _showEndedRooms.delete(roomId);
+  auraStage.drop(roomId);
   roleAudit.clear(roomId);
   iso.stop(roomId);
   mediasoup.cleanupRoom(roomId);

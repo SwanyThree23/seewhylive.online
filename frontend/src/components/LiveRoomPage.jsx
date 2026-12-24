@@ -1,5 +1,6 @@
 import { RolesLegend, HandoffSheet, RoleAuditStrip } from './StageRolesUI.jsx';
 import { openMedia, warmUp, explain } from '../media.js';
+import { AuraStageToggle, AuraStageCard } from './AuraStageCard.jsx';
 import JoinCodeButton from './JoinCodeButton.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import * as producerMode from '../producerMode.js';
@@ -684,7 +685,10 @@ export default function LiveRoomPage({
   useEffect(function() { return onRelayState(setRelayLight); }, []);
   var [activeStreamTitle, setActiveStreamTitle] = useState(initialStreamTitle || ''); // confirmed title from go-live-confirmed
   var [streamRecap,       setStreamRecap]       = useState(null);
-  var [directMode,        setDirectMode]        = useState(false); // p2pMesh.js: no media server // post-broadcast stats from broadcast-ended (host only)
+  var [directMode,        setDirectMode]        = useState(false); // p2pMesh.js: no media server
+  var [auraOn,            setAuraOn]            = useState(false); // AURA on stage (server/lib/auraStage.js)
+  var [auraLine,          setAuraLine]          = useState(null);
+  var [auraThinking,      setAuraThinking]      = useState(null); // post-broadcast stats from broadcast-ended (host only)
   var [wrapInfo,          setWrapInfo]          = useState(null); // viewer "that's a wrap" screen
   var [recapShareCopied,  setRecapShareCopied]  = useState(false);
   var [customRtmpEnabled, setCustomRtmpEnabled] = useState(false);
@@ -1545,6 +1549,11 @@ export default function LiveRoomPage({
     });
 
     // Host side: approving or inviting someone didn't work.
+    socket.on('aura-stage', function(d) { setAuraOn(!!(d && d.on)); if (!(d && d.on)) { setAuraLine(null); setAuraThinking(null); } });
+    socket.emit('aura-stage:get', {}, function(d) { setAuraOn(!!(d && d.on)); });
+    var _onAuraMsg = function(d) { if (d && d.stage && d.text) { setAuraThinking(null); setAuraLine({ text: d.text, mode: d.mode, answerTo: d.answerTo, ts: Date.now() }); } };
+    socket.on('aura-message', _onAuraMsg);
+    socket.on('aura-stage:thinking', function(d) { setAuraThinking(d && d.done ? null : (d || {})); });
     socket.on('stage-join-failed', function(data) {
       if (!data) return;
       if (data.self) {
@@ -1972,6 +1981,9 @@ export default function LiveRoomPage({
       socket.off('stage-join-requested');
       socket.off('stage-join-denied');
       socket.off('stage-join-failed');
+      socket.off('aura-stage');
+      socket.off('aura-message', _onAuraMsg);
+      socket.off('aura-stage:thinking');
       socket.off('stage-join-approved');
       socket.off('backstage-moved');
       socket.off('room-audio-only');
@@ -4421,6 +4433,7 @@ export default function LiveRoomPage({
                 🔗 SHARE
               </button>
               {(role === 'host' || role === 'cohost') && <JoinCodeButton roomId={roomId} kind="room" addToast={addToast} />}
+              {(role === 'host' || role === 'cohost') && <AuraStageToggle socket={socket} on={auraOn} addToast={addToast} />}
               {(role === 'host' || role === 'cohost') && (
                 <button
                   data-testid="open-screens"
@@ -5976,6 +5989,10 @@ export default function LiveRoomPage({
             <StageEmptyCard link={privateMode ? inviteLink(roomInviteKey) : roomShareUrl} compact={isPhone}
               onDismiss={function() { setStageEmptyHidden(true); }} />
           </div>
+        )}
+
+        {auraOn && !isStageDisplay && (
+          <AuraStageCard socket={socket} line={auraLine} thinking={auraThinking} mode={auraLine && auraLine.mode} crew={role === 'host' || role === 'cohost'} addToast={addToast} />
         )}
 
         {/* ── Hand-Raise Queue (host only) ── */}
