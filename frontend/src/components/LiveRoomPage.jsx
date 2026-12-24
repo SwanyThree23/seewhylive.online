@@ -1,5 +1,6 @@
 import { RolesLegend, HandoffSheet, RoleAuditStrip } from './StageRolesUI.jsx';
 import { openMedia, warmUp, explain } from '../media.js';
+import { PanelSetup, PanelBanner } from './PanelBanner.jsx';
 import JoinCodeButton from './JoinCodeButton.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import * as producerMode from '../producerMode.js';
@@ -684,7 +685,8 @@ export default function LiveRoomPage({
   useEffect(function() { return onRelayState(setRelayLight); }, []);
   var [activeStreamTitle, setActiveStreamTitle] = useState(initialStreamTitle || ''); // confirmed title from go-live-confirmed
   var [streamRecap,       setStreamRecap]       = useState(null);
-  var [directMode,        setDirectMode]        = useState(false); // p2pMesh.js: no media server // post-broadcast stats from broadcast-ended (host only)
+  var [directMode,        setDirectMode]        = useState(false); // p2pMesh.js: no media server
+  var [panel,             setPanel]             = useState(null);  // panel mode (server/lib/panelMode.js) // post-broadcast stats from broadcast-ended (host only)
   var [wrapInfo,          setWrapInfo]          = useState(null); // viewer "that's a wrap" screen
   var [recapShareCopied,  setRecapShareCopied]  = useState(false);
   var [customRtmpEnabled, setCustomRtmpEnabled] = useState(false);
@@ -1545,6 +1547,12 @@ export default function LiveRoomPage({
     });
 
     // Host side: approving or inviting someone didn't work.
+    socket.on('panel-mode', function(d) { setPanel(d && d.on ? d : null); });
+    socket.emit('panel-mode:get', {}, function(d) { setPanel(d && d.on ? d : null); });
+    socket.on('panel-ask-ended', function(d) {
+      setHandRaised(false);
+      if (addToastRef.current) addToastRef.current(d && d.reason === 'time' ? 'Time\u2019s up: thanks for your question. You\u2019re back in the audience.' : 'Thanks for your question. You\u2019re back in the audience.', 'info');
+    });
     socket.on('stage-join-failed', function(data) {
       if (!data) return;
       if (data.self) {
@@ -1555,9 +1563,16 @@ export default function LiveRoomPage({
         return;
       }
       var _msg = data.reason === 'stage_full' ? 'Stage is full — remove someone first'
+        : data.reason === 'panel_full' ? 'All panel seats are taken: free one, or raise the seat count in PANEL'
+        : data.reason === 'asker_busy' ? 'Someone is already asking: end their question first'
+        : data.reason === 'already_on' ? 'They\u2019re already on camera'
         : data.reason === 'not_in_room' ? 'That viewer has left the room'
         : data.reason === 'age_21' ? 'They can\'t go on camera: hosts, co-hosts and stage guests must be 21+ with a date of birth on file'
         : 'Could not bring them on stage';
+      // Refused for room: they stay in line (the server kept their hand up).
+      if ((data.reason === 'stage_full' || data.reason === 'panel_full' || data.reason === 'plan_limit' || data.reason === 'asker_busy') && data.guestId) {
+        setRaisedHands(function(h) { if (h[data.guestId]) return h; var n = Object.assign({}, h); n[data.guestId] = Date.now(); return n; });
+      }
       if (data.reason === 'not_in_room' && data.guestId) {
         setJoinRequests(function(prev) { return prev.filter(function(r) { return r.guestId !== data.guestId; }); });
       }
@@ -1567,6 +1582,10 @@ export default function LiveRoomPage({
     socket.on('stage-join-approved', function(data) {
       if (!data || !data.guestId) return;
       setJoinRequests(function(prev) { return prev.filter(function(r) { return r.guestId !== data.guestId; }); });
+      if (data.guestId === userId && data.ask) {
+        if (addToastRef.current) addToastRef.current('You\u2019re up: you have ' + Math.round((data.askSeconds || 120) / 60) + ' min to ask your question.', 'success');
+        return;
+      }
       if (data.guestId === userId) {
         if (addToastRef.current) addToastRef.current(data.backstage
           ? "🎭 You're backstage: the host can see and hear you. You're not on air yet."
@@ -1972,6 +1991,8 @@ export default function LiveRoomPage({
       socket.off('stage-join-requested');
       socket.off('stage-join-denied');
       socket.off('stage-join-failed');
+      socket.off('panel-mode');
+      socket.off('panel-ask-ended');
       socket.off('stage-join-approved');
       socket.off('backstage-moved');
       socket.off('room-audio-only');
@@ -2746,6 +2767,11 @@ export default function LiveRoomPage({
   // One tap: the server promotes anyone who raised a hand or asked to join.
   var bringOnStage = function(gid, uname) {
     if (!socket || !gid) return;
+    // Panel mode: a full panel keeps them in line instead of dropping the hand.
+    if (panel && panel.on && panel.onStage >= panel.seats + (panel.asker ? 1 : 0)) {
+      if (addToast) addToast('All panel seats are taken: tap ASK to bring ' + (uname || 'them') + ' up for a question, or free a seat', 'info');
+      return;
+    }
     socket.emit('stage-join-approve', { roomId: roomId, guestId: gid });
     setRaisedHands(function(h) { var n = Object.assign({}, h); delete n[gid]; return n; });
     setJoinRequests(function(prev) { return prev.filter(function(r) { return r.guestId !== gid; }); });
@@ -4412,7 +4438,7 @@ export default function LiveRoomPage({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontWeight: 700, fontSize: 20, color: TEXT, letterSpacing: .3 }}>Stage</span>
-              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: MUTED, letterSpacing: 1 }}>{onStage.length}/{MAX_STAGE}</span>
+              <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: MUTED, letterSpacing: 1 }}>{panel && panel.on ? panel.onStage + '/' + (panel.seats + (panel.asker ? 1 : 0)) : onStage.length + '/' + MAX_STAGE}</span>
               <button
                 data-testid="share-room-link"
                 onClick={shareRoomLink}
@@ -4421,6 +4447,7 @@ export default function LiveRoomPage({
                 🔗 SHARE
               </button>
               {(role === 'host' || role === 'cohost') && <JoinCodeButton roomId={roomId} kind="room" addToast={addToast} />}
+              {(role === 'host' || role === 'cohost') && <PanelSetup socket={socket} panel={panel} addToast={addToast} />}
               {(role === 'host' || role === 'cohost') && (
                 <button
                   data-testid="open-screens"
@@ -5978,6 +6005,10 @@ export default function LiveRoomPage({
           </div>
         )}
 
+        {!isStageDisplay && (
+          <PanelBanner socket={socket} panel={panel} role={role} userId={userId} handRaised={handRaised} onRaiseHand={raiseHand} />
+        )}
+
         {/* ── Hand-Raise Queue (host only) ── */}
         {(role === 'host' || role === 'cohost') && handQueue.length > 0 && (
           <div style={{ margin: '0 14px 10px', background: 'rgba(255,140,0,.06)', border: '1px solid rgba(255,140,0,.28)', borderRadius: 12, padding: '10px 12px' }}>
@@ -6031,6 +6062,21 @@ export default function LiveRoomPage({
                       onClick={function() { bringOnStage(gid, uname); }}
                       style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, color: 'var(--on-gold)', background: GOLD, border: 'none', borderRadius: 8, padding: isPhone ? '0 9px' : '0 12px', minHeight: 36, cursor: 'pointer', letterSpacing: .5, flexShrink: 0 }}>
                       {isPhone ? 'ON ▸' : 'BRING ON'}
+                    </button>
+                  )}
+                  {panel && panel.on && (
+                    <button
+                      data-testid="ask-question"
+                      disabled={!!panel.asker}
+                      aria-label={'Bring ' + uname + ' up to ask a question'}
+                      title={panel.asker ? 'Someone is asking: end their question first' : 'Bring them up for ' + Math.round(panel.askSeconds / 60) + ' min to ask a question'}
+                      onClick={function() {
+                        if (!socket) return;
+                        socket.emit('stage-join-approve', { roomId: roomId, guestId: gid, ask: true });
+                        setRaisedHands(function(h) { var n = Object.assign({}, h); delete n[gid]; return n; });
+                      }}
+                      style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, color: TEXT, background: 'rgba(var(--gold-rgb),.15)', border: '1px solid rgba(var(--gold-rgb),.45)', borderRadius: 8, padding: isPhone ? '0 9px' : '0 12px', minHeight: 36, cursor: panel.asker ? 'not-allowed' : 'pointer', opacity: panel.asker ? .5 : 1, flexShrink: 0 }}>
+                      ASK
                     </button>
                   )}
                   {!canInvite && (
