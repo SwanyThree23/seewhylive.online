@@ -2039,6 +2039,13 @@ app.get('/api/health', function(req, res) {
     shuttingDown: _isShuttingDown,
     commit: _RUNNING_COMMIT || null,
     turn: !!require('./lib/turnCreds').credentials(process.env, 'health'),
+    // Result of scripts/turn-setup.sh on the last deploy: one word from a fixed list.
+    turnSetup: (function() {
+      try {
+        var w = require('fs').readFileSync(require('path').join(__dirname, '..', 'logs', 'turn-setup.status'), 'utf8').trim();
+        return /^(ok|no-env|no-public-ip|no-secret|not-root|install-failed|secret-mismatch|dry-run|start-failed|not-listening)$/.test(w) ? w : null;
+      } catch (e) { return null; }
+    })(),
     node: process.version,
     uptime: process.uptime(),
     uptimeSec: uptimeSec,

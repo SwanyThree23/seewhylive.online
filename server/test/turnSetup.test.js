@@ -37,6 +37,7 @@ test('makes a secret, writes coturn config, never prints the secret', function()
   assert.match(conf, /^denied-peer-ip=127\.0\.0\.0-127\.255\.255\.255$/m);
   assert.strictEqual(fs.statSync(path.join(dir, 'server/.env')).mode & 0o077, 0, '.env is private');
   assert.doesNotMatch(read(dir, 'server/.env'), /TURN_URL/, 'dry run: no URL until coturn listens');
+  assert.strictEqual(read(dir, 'logs/turn-setup.status').trim(), 'dry-run');
   // Running again keeps the same secret.
   run(dir);
   assert.strictEqual((read(dir, 'server/.env').match(/^TURN_SECRET=/mg) || []).length, 1);
@@ -65,6 +66,12 @@ test('leaves a mismatched coturn config alone; no-op once TURN_URL is set; no pu
   assert.ok(!fs.existsSync(path.join(dir2, 'turnserver.conf')));
   var dir3 = fresh('PORT=1\n');
   assert.match(run(dir3, { TURN_PUBLIC_IP: '192.168.1.5' }), /no public IPv4/);
+  assert.strictEqual(read(dir3, 'logs/turn-setup.status').trim(), 'no-public-ip');
+  assert.strictEqual(read(dir2, 'logs/turn-setup.status').trim(), 'ok');
+  // The media server's public IP setting is used when none is given.
+  var dir4 = fresh('MEDIASOUP_ANNOUNCED_IP=198.51.100.9\n');
+  run(dir4, { TURN_PUBLIC_IP: '' });
+  assert.match(read(dir4, 'turnserver.conf'), /^external-ip=198\.51\.100\.9$/m);
   assert.doesNotMatch(read(dir3, 'server/.env'), /TURN_SECRET/);
 });
 
