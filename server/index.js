@@ -5705,6 +5705,7 @@ app.use('/api/songs', require('./routes/songShop')(songShop));
 var replayShop = require('./lib/replayShop').create({
   db: db, getStripe: stripeModule.getStripe, logger: logger,
   dataDir: path.join(__dirname, 'data'),
+  secret: process.env.JWT_SECRET, // signs the host's own download links
   origin: String(process.env.PUBLIC_APP_URL || process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').replace(/\/+$/, ''),
   inputUrl: function(roomId) { return 'rtmp://127.0.0.1:1935/live/' + roomId; },
   lookupCreator: function(hostId) { return songShop._lookupCreator(hostId); },

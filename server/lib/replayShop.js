@@ -323,6 +323,31 @@ function create(deps) {
 
   // The full MP4 for a paid session. A buyer keeps it even if the replay
   // stops selling later; only a deleted file ends it.
+  // The host's own copy: a signed link (1 hour) so a plain <a href> works.
+  // Being on stage means agreeing to be recorded; this is not a sale.
+  var OWN_LINK_MS = 3600 * 1000;
+  function ownSig(id, exp) {
+    return crypto.createHmac('sha256', String(deps.secret || '')).update('replay-own:' + id + ':' + exp).digest('hex');
+  }
+  function ownLink(hostId, id) {
+    if (!deps.secret) throw err(503, 'Downloads aren\u2019t set up on this server.');
+    var r = own(hostId, id);
+    if (r.status !== 'ready' || !fs.existsSync(fileOf(r, 'file'))) throw err(409, r.status === 'failed' ? 'This recording didn\u2019t finish.' : 'The recording is still being prepared.');
+    var exp = now() + OWN_LINK_MS;
+    return { url: '/api/replay-sales/mine/' + r.id + '/file?e=' + exp + '&t=' + ownSig(r.id, exp), expiresAt: exp };
+  }
+  function ownFile(id, exp, tok) {
+    var r = rec(id);
+    var e = parseInt(exp, 10);
+    if (!r || !deps.secret || !e) throw err(404, 'Not found.');
+    if (e < now()) throw err(410, 'This link has expired. Get a new one from your replays.');
+    var want = ownSig(r.id, e), got = String(tok || '');
+    if (got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) throw err(403, 'Bad link.');
+    var f = fileOf(r, 'file');
+    if (r.status !== 'ready' || !fs.existsSync(f)) throw err(404, 'This recording isn\u2019t available any more.');
+    return { file: f, name: r.title.replace(/[^A-Za-z0-9 ._-]+/g, '').trim().slice(0, 60) || 'recording' };
+  }
+
   async function download(id, sessionId) {
     var r = rec(id);
     var f = fileOf(r, 'file');
@@ -367,7 +392,7 @@ function create(deps) {
 
   return { start: start, stop: stop, state: state, onAir: onAir, roomConsent: roomConsent, roomChoiceOf: roomChoiceOf, consent: consent,
     mine: mine, imIn: imIn, byHost: byHost, list: list, unlist: unlist, remove: remove, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
-    download: download, recordSale: recordSale, receipt: receipt, purgeUser: purgeUser, idle: idle };
+    download: download, ownLink: ownLink, ownFile: ownFile, recordSale: recordSale, receipt: receipt, purgeUser: purgeUser, idle: idle };
 }
 
 module.exports = { create: create, priceCents: priceCents, receiptEmail: receiptEmail, ID_RE: ID_RE, DOWNLOADS: DOWNLOADS, DOWNLOAD_DAYS: DOWNLOAD_DAYS, PREVIEW_SECONDS: PREVIEW_SECONDS };

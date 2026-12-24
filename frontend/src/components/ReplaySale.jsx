@@ -34,7 +34,7 @@ export function ReplayRecordCard(props) {
     socket.emit(st.active ? 'replay-record-stop' : 'replay-record-start', {}, function(r) {
       setBusy(false);
       if (!r || !r.ok) return addToast((r && r.error) || 'Could not change recording.', 'error');
-      if (st.active) { setSt({ active: false }); addToast('Replay saved. Put it on sale from Replays → Sell replays once everyone on it allows selling.', 'success'); }
+      if (st.active) { setSt({ active: false }); addToast('Saved. Download the MP4 or sell it from Earn \u2192 Recordings & replays.', 'success'); }
       else setSt(r);
     });
   };
@@ -50,7 +50,7 @@ export function ReplayRecordCard(props) {
         </button>
       </div>
       <div style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.45 }}>
-        Everyone in the room sees 💲 REPLAY while it records. It can only go on sale when every person who was on stage taps “Allow selling” (they can change their mind later; new sales then stop). 90% of each sale is yours.
+        Everyone in the room sees ● REC while it records. You can download the MP4 afterwards. It can only go on sale when every person who was on stage taps “Allow selling” (they can change their mind later; new sales then stop). 90% of each sale is yours.
       </div>
     </div>
   );

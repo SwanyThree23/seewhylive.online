@@ -438,6 +438,8 @@ function OverlayCustomLT({ lowerThirds, guestId }) {
 
 // ─── Main Component ────────────────────────────────────────────────────────
 
+function recClock(ms) { var t = Math.max(0, Math.floor(ms / 1000)); var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+
 export default function LiveRoomPage({
   socket, guests, chat: initialChat, isLive, setIsLive,
   userId, username, role, roomId, branding,
@@ -467,6 +469,13 @@ export default function LiveRoomPage({
   var [rtcReady,      setRtcReady]      = useState(false);
   var [isMuted,       setIsMuted]       = useState(false);
   var [replayRec,     setReplayRec]     = useState({ active: false }); // sellable replay recording (everyone is told)
+  var [recBusy,       setRecBusy]       = useState(false);
+  var [, setRecTick]                    = useState(0);
+  useEffect(function() {
+    if (!replayRec.active) return undefined;
+    var iv = setInterval(function() { setRecTick(function(n) { return n + 1; }); }, 1000);
+    return function() { clearInterval(iv); };
+  }, [replayRec.active]);
   var [isoRec,        setIsoRec]        = useState(false);   // per-guest recording running (everyone is told)
   var [transcribing,  setTranscribing]  = useState(false);   // what's said is transcribed for the host (everyone is told)
   var [micLevel,      setMicLevel]      = useState(0);
@@ -1396,7 +1405,7 @@ export default function LiveRoomPage({
     var _onReplayRec = function(d) {
       var st = d || { active: false };
       setReplayRec(function(prev) {
-        if (!!prev.active !== !!st.active && addToastRef.current) addToastRef.current(st.active ? '💲 The host is recording a replay to sell' : 'Replay recording stopped', 'info');
+        if (!!prev.active !== !!st.active && addToastRef.current) addToastRef.current(st.active ? '● The host is recording this show. It can\u2019t be sold without the OK of everyone on stage.' : 'Recording stopped', 'info');
         return st;
       });
     };
@@ -3826,9 +3835,9 @@ export default function LiveRoomPage({
               </div>
             )}
             {replayRec.active && (
-              <div data-testid="replay-rec-badge" title="The host is recording a replay to sell. It sells only if everyone on stage allows it."
+              <div data-testid="replay-rec-badge" title="The host is recording this show. It can be sold only if everyone on stage allows it."
                 style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,26,60,.14)', border: '1px solid rgba(255,26,60,.5)', borderRadius: 999, padding: '3px 8px', fontFamily: "'DM Mono',monospace", fontSize: 9, color: RED, letterSpacing: 1 }}>
-                💲 REPLAY
+                ● REC
               </div>
             )}
             {isoRec && (
@@ -4495,6 +4504,27 @@ export default function LiveRoomPage({
                   title="Remind your followers you're live (once every 10 minutes)"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, cursor: nudgeBusy ? 'wait' : 'pointer', opacity: nudgeBusy ? .6 : 1, flexShrink: 0 }}>
                   📣<span className="sw-hide-sm"> FANS</span>
+                </button>
+              )}
+              {(role === 'host' || role === 'cohost') && isLive && (
+                <button
+                  data-testid="rec-chip"
+                  disabled={recBusy}
+                  aria-pressed={!!replayRec.active}
+                  onClick={function() {
+                    if (!socket || recBusy) return;
+                    var stopping = !!replayRec.active;
+                    setRecBusy(true);
+                    socket.timeout(15000).emit(stopping ? 'replay-record-stop' : 'replay-record-start', {}, function(err, r) {
+                      setRecBusy(false);
+                      if (err || !r || !r.ok) { addToast((r && r.error) || 'Could not change recording', 'error'); return; }
+                      if (stopping) addToast('Saved. Download the MP4 (or sell it) from Earn \u2192 Recordings & replays in a minute.', 'success');
+                      else setReplayRec(r);
+                    });
+                  }}
+                  title={replayRec.active ? 'Stop recording' : 'Record the full stage to an MP4 you can download or sell'}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: replayRec.active ? 'rgba(255,26,60,.14)' : 'transparent', border: '1px solid ' + (replayRec.active ? 'rgba(255,26,60,.5)' : BORDER), borderRadius: 999, padding: '0 10px', minHeight: 30, fontFamily: "'DM Mono',monospace", fontSize: 10, color: replayRec.active ? RED : TEXT, cursor: recBusy ? 'wait' : 'pointer', letterSpacing: .5 }}>
+                  {replayRec.active ? '■ STOP ' + recClock(Date.now() - (replayRec.startedAt || Date.now())) : '⏺ REC'}
                 </button>
               )}
               {role === 'host' && isLive && (
