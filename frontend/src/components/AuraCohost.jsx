@@ -123,7 +123,12 @@ export default function AuraCohost(props) {
       )}
       {isHost && state.on && (
         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'rgba(240,232,212,.7)', maxWidth: 320, lineHeight: 1.5 }}>
-          Say "AURA" and your question, then pause. It listens through your mic's captions while it is on.
+          Say "AURA" and your question, then pause. It listens through your mic's captions while it is on. Viewers can ask too, with @aura in chat.
+        </div>
+      )}
+      {!isHost && state.on && (
+        <div data-testid="aura-chat-hint" style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'rgba(240,232,212,.7)', maxWidth: 320, lineHeight: 1.5 }}>
+          Ask AURA: type @aura and your question in chat.
         </div>
       )}
       {state.on && (

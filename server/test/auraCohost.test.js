@@ -156,3 +156,39 @@ test('lines meant only for AURA never reach captions or the transcript', functio
   var page = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'components', 'LiveRoomPage.jsx'), 'utf8');
   assert.match(page, /if \(!isLive \|\| role !== 'host'\) \{ socket\.emit\('stream-caption', \{[^}]*cohostOnly: true/, 'co-hosts send AURA-only lines');
 });
+
+test('chat: @aura questions are answered at once, per-person limit, crew exempt, never free models', async function() {
+  var lib = require('../lib/auraCohost');
+  assert.strictEqual(lib.chatQuestion('@aura what song is this?'), 'what song is this?');
+  assert.strictEqual(lib.chatQuestion('hey aura, who won?'), 'who won?');
+  assert.strictEqual(lib.chatQuestion('the aura in here is great'), null);
+  assert.strictEqual(lib.chatQuestion('@aura'), null);
+  var t = 1000000, timers = [], calls = [], said = [];
+  var c = lib.create({
+    now: function() { return t; },
+    setTimer: function(fn, ms) { timers.push({ fn: fn, ms: ms }); return timers.length; },
+    clearTimer: function() {},
+    emit: function(r, ev, p) { if (ev === 'aura-cohost:say') said.push(p.text); },
+    llm: { messages: { create: function(p) { calls.push(p); return Promise.resolve({ content: [{ text: 'Hi Ava.' }] }); } } },
+  });
+  assert.strictEqual(c.onChat('r', { text: '@aura hi', who: 'Ava', userId: 'u1' }).reason, 'off');
+  c.enable('r', {});
+  assert.strictEqual(c.onChat('r', { text: 'just chatting', who: 'Ava', userId: 'u1' }).reason, 'not_addressed');
+  assert.ok(c.onChat('r', { text: '@aura hi there', who: 'Ava', userId: 'u1' }).used);
+  assert.ok(timers[timers.length - 1].ms < 1000, 'no pause wait for chat');
+  await timers[timers.length - 1].fn();
+  await new Promise(function(r) { setImmediate(r); });
+  assert.deepStrictEqual(said, ['Hi Ava.']);
+  assert.strictEqual(calls[0].allowFree, false);
+  assert.match(calls[0].messages[0].content, /Ava \(in chat\): hi there/);
+  t += 5000;
+  assert.strictEqual(c.onChat('r', { text: '@aura again', who: 'Ava', userId: 'u1' }).reason, 'slow_down');
+  assert.ok(c.onChat('r', { text: '@aura from the host', who: 'Hana', userId: 'h', crew: true }).used);
+  t += lib.CHAT_USER_GAP_MS;
+  assert.ok(c.onChat('r', { text: '@aura ok now', who: 'Ava', userId: 'u1' }).used);
+});
+
+test('index.js passes signed-in chat to the co-host', function() {
+  var src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.js'), 'utf8');
+  assert.match(src, /if \(auraCohost\.isOn\(roomId\) && stageQueue\.isUserId\(String\(socket\.data\.userId \|\| ''\)\)\) \{\n\s+auraCohost\.onChat\(/);
+});

@@ -8310,6 +8310,10 @@ io.on('connection', function(socket) {
     }
 
     swanybot.onChatMessage(roomId, _swKey, message, { username: username, userId: _swKey, room: rooms.get(roomId), role: socket.data.role });
+    // AURA co-host: viewers ask with "@aura ..." in chat (signed-in people only).
+    if (auraCohost.isOn(roomId) && stageQueue.isUserId(String(socket.data.userId || ''))) {
+      auraCohost.onChat(roomId, { text: message, who: username, userId: socket.data.userId, crew: socket.data.role === 'host' || socket.data.role === 'cohost' });
+    }
 
     // !so / !shoutout command — host/cohost only
     var _soMatch = /^\s*!(so|shoutout)\s+@?(\S+)/i.exec(message);
