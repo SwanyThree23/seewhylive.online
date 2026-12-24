@@ -72,3 +72,26 @@ test('index.js: media server failure falls back to direct mode; handlers are gat
   assert.match(want, /backstage\.canReceive\(room, sid, uid\)/);
   assert.match(src, /if \(p2pRelay\.isP2P\(room\)\) io\.to\(roomId\)\.emit\('p2p:reset'\);/);
 });
+
+test('a media worker dying mid-show moves its rooms (new worker, else direct mode)', function() {
+  var ms = fs.readFileSync(path.join(__dirname, '..', 'mediasoup.js'), 'utf8');
+  assert.match(ms, /if \(lostRooms\.length\) \{\s*roomsLostHandlers\.forEach/);
+  // The lost rooms are found before their routers are forgotten.
+  assert.ok(ms.indexOf('var lostRooms') < ms.indexOf('delete routers[rmId]'));
+  var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  var h = src.slice(src.indexOf('mediasoup.onRoomsLost('), src.indexOf('mediasoup.onRoomsLost(') + 900);
+  assert.match(h, /io\.to\(roomId\)\.emit\('media-mode', \{ mode: 'sfu', reset: true \}\)/);
+  assert.match(h, /p2pRelay\.enable\(room\);[\s\S]*io\.to\(roomId\)\.emit\('media-mode', \{ mode: 'p2p' \}\)/);
+});
+
+test('a reload within the reconnect grace gets the held seat back (not more)', function() {
+  var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  var i = src.indexOf('// Back within the reconnect grace after a page reload');
+  var blk = src.slice(i, i + 700);
+  assert.match(blk, /if \(role === 'viewer' && socket\.data\.decoded && guestId/);
+  assert.match(blk, /_held\.role === 'guest'\) role = 'guest'/);
+  assert.match(blk, /_held\.role === 'cohost' && _heldRoom\.cohostIds && _heldRoom\.cohostIds\.has\(guestId\)\) role = 'cohost'/);
+  assert.doesNotMatch(blk, /'host'/);
+  // ...and before the age check, which still applies.
+  assert.ok(i < src.indexOf('// Age assurance: 18+ to watch, 21+ to go on camera'));
+});

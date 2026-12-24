@@ -100,6 +100,11 @@ var mediaCodecs = [
 
 // ─── Worker management ───────────────────────────────────────────────────
 
+// Rooms whose router lived on a worker that died: index.js moves them to a
+// new worker or to direct mode (lib/p2pRelay.js).
+var roomsLostHandlers = [];
+function onRoomsLost(fn) { roomsLostHandlers.push(fn); }
+
 async function spawnWorker() {
   var worker = await mediasoup.createWorker({
     logLevel: 'warn',
@@ -117,6 +122,9 @@ async function spawnWorker() {
     // attempt to reconnect will trigger a fresh router creation on the new worker.
     var deadRouterIds = Object.keys(routerWorker).filter(function(rid) {
       return routerWorker[rid] === worker;
+    });
+    var lostRooms = Object.keys(routers).filter(function(rmId) {
+      return routers[rmId] && deadRouterIds.indexOf(routers[rmId].id) !== -1;
     });
     deadRouterIds.forEach(function(rid) {
       delete routerWorker[rid];
@@ -148,6 +156,10 @@ async function spawnWorker() {
         cids.forEach(function(cid) { delete consumers[cid]; });
       });
     });
+
+    if (lostRooms.length) {
+      roomsLostHandlers.forEach(function(fn) { try { fn(lostRooms); } catch (e) { logger.error('[mediasoup] rooms-lost handler: ' + e.message); } });
+    }
 
     setTimeout(function() {
       spawnWorker().then(function(newWorker) {
@@ -642,6 +654,7 @@ function logResourceSnapshot() {
 setInterval(logResourceSnapshot, 30000);
 
 module.exports = {
+  onRoomsLost: onRoomsLost,
   getProducerObject: getProducerObject,
   createAuxRouter: createAuxRouter,
   pipeProducerTo: pipeProducerTo,
