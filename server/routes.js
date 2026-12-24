@@ -1806,7 +1806,16 @@ router.post('/rtmp/authorize', async function(req, res) {
   try {
     var _creatorId = null;
     var verdict = await ingestAuth.decide(req.body, async function(streamId) {
-      var result = await db.query('SELECT stream_key, creator_id FROM streams WHERE id = $1', [streamId]);
+      var result;
+      try {
+        result = await db.query('SELECT stream_key, creator_id FROM streams WHERE id = $1', [streamId]);
+      } catch (e) {
+        // Postgres is down: treat the room as having no room key, so a
+        // creator's personal key (kept on this server) still lets OBS in.
+        // Any other key is still refused.
+        logger.warn('[rtmp/authorize] stream lookup failed; checking personal key only', { err: e.message });
+        return null;
+      }
       if (result.rowCount) _creatorId = result.rows[0].creator_id || null;
       return result.rowCount ? result.rows[0].stream_key : null;
     }, {
