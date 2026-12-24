@@ -22,6 +22,12 @@ function inAudience(room, sid) {
   return HOSTISH.has(g.role) || isBackstage(room, g.guestId);
 }
 
+// May this socket receive this guest's camera and mic? Everyone in the room
+// sees everyone on camera, live or not; only backstage guests are held back.
+function canReceive(room, sid, producerGuestId) {
+  return !(isBackstage(room, producerGuestId) && !inAudience(room, sid));
+}
+
 // Producers (from mediasoup.getRoomProducers) this socket may know about.
 function visibleProducers(room, sid, list) {
   if (!any(room) || inAudience(room, sid)) return list;
@@ -49,6 +55,6 @@ function forget(room, guestId) {
 
 module.exports = {
   isBackstage: isBackstage, set: set, any: any, inAudience: inAudience,
-  visibleProducers: visibleProducers, rosterFor: rosterFor,
+  visibleProducers: visibleProducers, rosterFor: rosterFor, canReceive: canReceive,
   markInvite: markInvite, takeInvite: takeInvite, forget: forget
 };

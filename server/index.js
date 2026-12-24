@@ -1864,9 +1864,8 @@ function emitAboutGuest(roomId, room, guestId, ev, payload) {
   if (!room || !backstage.isBackstage(room, guestId)) { io.to(roomId).emit(ev, payload); return; }
   var sids = io.sockets.adapter.rooms.get(roomId);
   if (!sids) return;
-  sids.forEach(function(sid) { if (backstage.inAudience(room, sid)) io.to(sid).emit(ev, payload); });
+  sids.forEach(function(sid) { if (backstage.canReceive(room, sid, guestId)) io.to(sid).emit(ev, payload); });
 }
-
 // Mix volumes go to host-role sockets only (their studio builds the program mix).
 function _emitMixVolumes(roomId, room) {
   var payload = { volumes: hostControls.mixVolumes(room) };
@@ -3130,6 +3129,26 @@ var joinCodeRateLimit = rateLimit({ windowMs: 60 * 1000, max: 20, standardHeader
 function _joinCodeOrigin() { return (process.env.PUBLIC_APP_URL || (process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').split(',')[0].trim()).replace(/\/+$/, ''); }
 var _MAIN_ROOM_ID = '6990f5f2-4823-453e-a1fc-dc9d00000000';
 function _roomPath(roomId) { return roomId === _MAIN_ROOM_ID ? '/' : '/?room=' + encodeURIComponent(roomId); }
+// Each creator's own room. The main site used to send everyone to one shared
+// room (_MAIN_ROOM_ID), so only the account that first hosted it could ever go
+// live there. Its owner keeps it (and its history); everyone else gets their
+// own room, a random UUID so nobody can claim another creator's room first.
+db.exec('CREATE TABLE IF NOT EXISTS user_rooms (user_id TEXT PRIMARY KEY, room_id TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL)');
+function myRoomId(userId) {
+  var uid = String(userId || '');
+  var main = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(_MAIN_ROOM_ID);
+  if (main && main.host_id === uid) return _MAIN_ROOM_ID;
+  var row = db.prepare('SELECT room_id FROM user_rooms WHERE user_id = ?').get(uid);
+  if (row) return row.room_id;
+  var id = require('crypto').randomUUID(); // rooms are UUIDs; v4 is random, so not guessable
+  db.prepare('INSERT OR IGNORE INTO user_rooms (user_id, room_id, created_at) VALUES (?,?,?)').run(uid, id, Math.floor(Date.now() / 1000));
+  return db.prepare('SELECT room_id FROM user_rooms WHERE user_id = ?').get(uid).room_id;
+}
+app.get('/api/rooms/mine', requireAuth, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  try { var id = myRoomId(req.user.id || req.user.userId); res.json({ roomId: id, path: _roomPath(id) }); }
+  catch (e) { logger.warn('[rooms/mine] ' + e.message); res.status(500).json({ error: 'Could not find your room' }); }
+});
 app.post('/api/join-codes', requireAuth, joinCodeRateLimit, async function(req, res) {
   try {
     var kind = String((req.body && req.body.kind) || '');
@@ -5095,7 +5114,7 @@ var whip = require('./lib/whip').create({
     room.whipFeeds.set(feed.feedId, feed);
     room.whipHostId = feed.userId;
     feed.producers.forEach(function(p) {
-      io.to(roomId).emit('new-producer', { producerId: p.producerId, guestId: feed.feedId, kind: p.kind, appData: { source: 'whip' } });
+      emitAboutGuest(roomId, rooms.get(roomId), feed.feedId, 'new-producer', { producerId: p.producerId, guestId: feed.feedId, kind: p.kind, appData: { source: 'whip' } });
     });
     emitRoster(roomId, room);
     if (room.isLive) refreshBridge(roomId);
@@ -7292,7 +7311,7 @@ io.on('connection', function(socket) {
       return;
     }
     var _cRoom = rooms.get(roomId);
-    if (_cInfo && backstage.isBackstage(_cRoom, _cInfo.guestId) && !backstage.inAudience(_cRoom, socket.id)) {
+    if (_cInfo && !backstage.canReceive(_cRoom, socket.id, _cInfo.guestId)) {
       if (ack) ack({ error: 'forbidden' });
       return;
     }
@@ -7530,6 +7549,9 @@ io.on('connection', function(socket) {
       backstage.forget(room, guestId);
       if (reconnectGrace.take(room, guestId)) emitRoster(roomId, room); // removed while reconnecting
       stageQueue.demote(_stageCtx, roomId, room, guestId);
+      // Taken off by the crew: they ask next time, even on an open stage.
+      if (!room.stageRemoved) room.stageRemoved = new Set();
+      room.stageRemoved.add(guestId);
     }
     guestFanout.stop(roomId, guestId, null, 'removed from stage');
     io.to(roomId).emit('stage-remove', { guestId: guestId });
@@ -8829,6 +8851,16 @@ io.on('connection', function(socket) {
     // Signed-in viewers only; anyone already on stage has nothing to ask for.
     if (!stageQueue.isUserId(_sjrGuestId)) { socket.emit('stage-join-denied', { reason: 'sign_in_required' }); return; }
     if (stageQueue.isOnStage(room, _sjrGuestId)) return;
+    // Open stage (the default): anyone in the room who turns their camera on
+    // joins it straight away, live or not. The same checks as a host approval
+    // apply (21+, stage seats, plan cap). A locked stage asks the host first.
+    if (!room.stageLocked && !(room.stageRemoved && room.stageRemoved.has(_sjrGuestId))) {
+      var _sjrRes = stageQueue.promote(_stageCtx, roomId, room, _sjrGuestId);
+      if (!_sjrRes.ok) { socket.emit('stage-join-failed', { guestId: _sjrGuestId, reason: _sjrRes.reason, self: true }); return; }
+      _auditRole(roomId, socket, _sjrGuestId, 'viewer', 'stage');
+      emitAboutGuest(roomId, room, _sjrGuestId, 'stage-join-approved', { guestId: _sjrGuestId, open: true });
+      return;
+    }
     var _sjrMap = pendingJoinRequests.get(roomId);
     if (!_sjrMap) { _sjrMap = new Map(); pendingJoinRequests.set(roomId, _sjrMap); }
     if (!_sjrMap.has(_sjrGuestId) && _sjrMap.size >= 50) { socket.emit('stage-join-denied', { reason: 'queue_full' }); return; }
