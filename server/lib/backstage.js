@@ -22,14 +22,34 @@ function inAudience(room, sid) {
   return HOSTISH.has(g.role) || isBackstage(room, g.guestId);
 }
 
+// After the host ends the show (room.showEnded, cleared by GO LIVE), viewers
+// stop getting the cameras; people still on camera keep seeing each other,
+// and a viewer who joins on camera sees everyone again.
+function afterShow(room) { return !!(room && room.showEnded); }
+function onStage(room, sid) {
+  if (!room) return false;
+  var g = room.guests && room.guests.get(sid);
+  if (g && (g.role !== 'viewer' || (!!room.hostUserId && g.guestId === room.hostUserId))) return true;
+  // Another device of someone on camera (their phone, a TV board) counts too.
+  var uid = g ? g.guestId : null;
+  if (!uid && room.userSockets) room.userSockets.forEach(function(set, u) { if (!uid && set.has(sid)) uid = u; });
+  if (!uid) return false;
+  if (room.hostUserId && uid === room.hostUserId) return true;
+  var on = false;
+  if (room.guests) room.guests.forEach(function(x) { if (!on && x.guestId === uid && x.role !== 'viewer') on = true; });
+  return on;
+}
 // May this socket receive this guest's camera and mic? Everyone in the room
-// sees everyone on camera, live or not; only backstage guests are held back.
+// sees everyone on camera, live or not; backstage guests are held back, and
+// so is the whole stage from viewers once the show has ended.
 function canReceive(room, sid, producerGuestId) {
+  if (afterShow(room) && !onStage(room, sid)) return false;
   return !(isBackstage(room, producerGuestId) && !inAudience(room, sid));
 }
 
 // Producers (from mediasoup.getRoomProducers) this socket may know about.
 function visibleProducers(room, sid, list) {
+  if (afterShow(room) && !onStage(room, sid)) return [];
   if (!any(room) || inAudience(room, sid)) return list;
   return list.filter(function(p) { return !isBackstage(room, p.guestId); });
 }
@@ -55,6 +75,6 @@ function forget(room, guestId) {
 
 module.exports = {
   isBackstage: isBackstage, set: set, any: any, inAudience: inAudience,
-  visibleProducers: visibleProducers, rosterFor: rosterFor, canReceive: canReceive,
+  visibleProducers: visibleProducers, rosterFor: rosterFor, canReceive: canReceive, afterShow: afterShow, onStage: onStage,
   markInvite: markInvite, takeInvite: takeInvite, forget: forget
 };

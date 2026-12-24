@@ -43,7 +43,8 @@ function create(opts) {
   var ensure = db.transaction(function(userId) {
     var row = sel.get(userId);
     if (!row) {
-      ins.run(userId, newKey(), uuid(), Date.now());
+      var own = opts.roomFor && opts.roomFor(userId);
+      ins.run(userId, newKey(), (own && UUID_RE.test(own)) ? own : uuid(), Date.now());
       row = sel.get(userId);
     } else if (!row.channel_id) {
       setChannel.run(uuid(), userId);
@@ -85,7 +86,8 @@ function create(opts) {
 
   // Encoder-facing details for a channel/room and the user's key.
   function info(row, roomId) {
-    var room = roomId || row.channel_id;
+    var own = !roomId && opts.roomFor ? opts.roomFor(row.user_id) : null;
+    var room = roomId || (own && UUID_RE.test(own) ? own : row.channel_id);
     var i = ingestAuth.ingestInfo(room, row.stream_key, opts.host, opts.port);
     return {
       key: row.stream_key,

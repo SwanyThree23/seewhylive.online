@@ -1356,7 +1356,9 @@ function applyLegacyState(roomId, key, value, socket) {
   // 'layout' has no legacy event: clients read it from state:changed.
 }
 // Close every producer a user has in a room (used when they leave the stage).
-var _stageCtx = { io: io, canBroadcast: function(u) { return !_broadcastBlock(u); }, stageLimit: function(room) { return room && room.hostUserId ? billing.limit(room.hostUserId, 'stageGuests') : Infinity; }, stageNote: function(room, n) { if (room && room.hostUserId) billing.note(room.hostUserId, 'stageGuests', n); }, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest };
+var _stageCtx = { io: io, canBroadcast: function(u) { return !_broadcastBlock(u); }, stageLimit: function(room) { return room && room.hostUserId ? billing.limit(room.hostUserId, 'stageGuests') : Infinity; }, stageNote: function(room, n) { if (room && room.hostUserId) billing.note(room.hostUserId, 'stageGuests', n); }, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest,
+  // Joining on camera after the show ended: you get the stage again.
+  afterPromote: function(roomId, room, userId) { if (!backstage.afterShow(room)) return; var mine = []; room.guests.forEach(function(g, sid) { if (g.guestId === userId) mine.push(sid); }); _sendStageTo(roomId, room, mine); } };
 function _stageCloseProducers(userId, roomId) {
   var ids = mediasoup.getProducerIdsByGuest(userId, roomId) || [];
   ids.forEach(function(pid) { producerOwners.delete(pid); mediasoup.closeProducer(pid); });
@@ -1776,9 +1778,14 @@ function checkHostAlerts(roomId, viewerCount) {
   }
 }
 
+// Rooms whose show has ended (END), until the host goes live again or the room
+// closes. Kept outside the room object: end-broadcast drops that object, and
+// the room is made again as soon as anyone still there acts.
+var _showEndedRooms = new Set();
 function getRoom(roomId) {
   if (!rooms.has(roomId)) {
     rooms.set(roomId, {
+      showEnded:     _showEndedRooms.has(roomId),
       viewers:       new Set(),
       guests:        new Map(),
       hostSocketId:  null,       // primary (control) host socket
@@ -1861,11 +1868,42 @@ function emitRoster(roomId, room) {
 }
 // Emit to the room, but only to sockets that may see this guest.
 function emitAboutGuest(roomId, room, guestId, ev, payload) {
-  if (!room || !backstage.isBackstage(room, guestId)) { io.to(roomId).emit(ev, payload); return; }
+  if (!room || (!backstage.isBackstage(room, guestId) && !backstage.afterShow(room))) { io.to(roomId).emit(ev, payload); return; }
   var sids = io.sockets.adapter.rooms.get(roomId);
   if (!sids) return;
   sids.forEach(function(sid) { if (backstage.canReceive(room, sid, guestId)) io.to(sid).emit(ev, payload); });
 }
+// The stage's cameras and mics, announced to the given sockets (who could not
+// receive them until now: GO LIVE again, or a viewer joining on camera after
+// the show ended).
+function _sendStageTo(roomId, room, sids) {
+  if (!room || !sids.length) return;
+  withoutProgram(mediasoup.getRoomProducers(roomId)).forEach(function(p) {
+    var info = mediasoup.getProducerInfo(p.producerId) || {};
+    var payload = { producerId: p.producerId, guestId: p.guestId, kind: p.kind || info.kind, appData: info.appData || {} };
+    sids.forEach(function(sid) { if (backstage.canReceive(room, sid, p.guestId) && p.guestId !== (room.guests.get(sid) || {}).guestId) io.to(sid).emit('new-producer', payload); });
+  });
+}
+function _viewerSids(roomId, room) {
+  var out = []; var sids = io.sockets.adapter.rooms.get(roomId);
+  if (sids) sids.forEach(function(sid) { if (!backstage.onStage(room, sid)) out.push(sid); });
+  return out;
+}
+// END: viewers stop receiving the stage; people on camera keep it.
+function _closeStageForViewers(roomId, room) {
+  var viewers = _viewerSids(roomId, room);
+  if (!viewers.length) return;
+  var viewerTransports = new Set();
+  viewers.forEach(function(sid) {
+    var s = io.sockets.sockets.get(sid);
+    ((s && s.data.ownedTransportIds) || []).forEach(function(t) { viewerTransports.add(t); });
+  });
+  withoutProgram(mediasoup.getRoomProducers(roomId)).forEach(function(p) {
+    mediasoup.closeConsumersOfProducer(p.producerId, function(transportId) { return viewerTransports.has(transportId); });
+    viewers.forEach(function(sid) { io.to(sid).emit('producer-closed', { producerId: p.producerId }); });
+  });
+}
+
 // Mix volumes go to host-role sockets only (their studio builds the program mix).
 function _emitMixVolumes(roomId, room) {
   var payload = { volumes: hostControls.mixVolumes(room) };
@@ -3138,11 +3176,23 @@ function myRoomId(userId) {
   var uid = String(userId || '');
   var main = db.prepare('SELECT host_id FROM rooms WHERE room_id = ?').get(_MAIN_ROOM_ID);
   if (main && main.host_id === uid) return _MAIN_ROOM_ID;
+  // One room per creator: an OBS channel set up earlier IS their room, so
+  // encoder settings already saved keep landing where their audience is.
+  var ch = null;
+  try { ch = db.prepare('SELECT channel_id FROM ingest_credentials WHERE user_id = ?').get(uid); } catch (e) { /* table not made yet */ }
+  if (ch && ch.channel_id) {
+    db.prepare('INSERT INTO user_rooms (user_id, room_id, created_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET room_id = excluded.room_id').run(uid, ch.channel_id, Math.floor(Date.now() / 1000));
+    return ch.channel_id;
+  }
   var row = db.prepare('SELECT room_id FROM user_rooms WHERE user_id = ?').get(uid);
   if (row) return row.room_id;
   var id = require('crypto').randomUUID(); // rooms are UUIDs; v4 is random, so not guessable
-  db.prepare('INSERT OR IGNORE INTO user_rooms (user_id, room_id, created_at) VALUES (?,?,?)').run(uid, id, Math.floor(Date.now() / 1000));
-  return db.prepare('SELECT room_id FROM user_rooms WHERE user_id = ?').get(uid).room_id;
+  var now = Math.floor(Date.now() / 1000);
+  db.prepare('INSERT OR IGNORE INTO user_rooms (user_id, room_id, created_at) VALUES (?,?,?)').run(uid, id, now);
+  var mine = db.prepare('SELECT room_id FROM user_rooms WHERE user_id = ?').get(uid).room_id;
+  // Theirs from the start: OBS can publish to it before they first go live.
+  db.prepare('INSERT OR IGNORE INTO rooms (room_id, host_id, created_at) VALUES (?, ?, ?)').run(mine, uid, now);
+  return mine;
 }
 app.get('/api/rooms/mine', requireAuth, function(req, res) {
   res.set('Cache-Control', 'no-store');
@@ -3739,6 +3789,8 @@ app.locals.ingestKeyOwner = function(key) {
 // Personal RTMP channel (OBS: <channel_id>?key=<personal key>), see lib/personalIngest.js.
 var personalIngest = require('./lib/personalIngest').create({
   db: db,
+  // OBS lands in the creator's own room (the one GO LIVE and their links use).
+  roomFor: function(userId) { try { return myRoomId(userId); } catch (e) { return null; } },
   host: process.env.RTMP_PUBLIC_HOST || 'ingest.seewhylive.online',
   port: process.env.RTMP_PUBLIC_PORT
 });
@@ -7311,6 +7363,12 @@ io.on('connection', function(socket) {
       return;
     }
     var _cRoom = rooms.get(roomId);
+    // END drops the room object while people are still connected: until it is
+    // made again, only those on camera (by their role here) get the stage.
+    if (_cInfo && !_cRoom && _showEndedRooms.has(roomId) && (!socket.data.role || socket.data.role === 'viewer')) {
+      if (ack) ack({ error: 'forbidden' });
+      return;
+    }
     if (_cInfo && !backstage.canReceive(_cRoom, socket.id, _cInfo.guestId)) {
       if (ack) ack({ error: 'forbidden' });
       return;
@@ -10565,6 +10623,8 @@ io.on('connection', function(socket) {
       return;
     }
     room.isLive        = true;
+    _showEndedRooms.delete(roomId);
+    if (room.showEnded) { room.showEnded = false; _sendStageTo(roomId, room, _viewerSids(roomId, room)); }
     room.liveStartedAt = room.liveStartedAt || now;
     room.streamTitle   = (data && data.streamTitle) ? String(data.streamTitle).slice(0, 80) : '';
 
@@ -11215,7 +11275,8 @@ io.on('connection', function(socket) {
       logger.error('[end-broadcast] DB update failed: ' + dbErr.message);
     }
 
-    if (room) { room.isLive = false; }
+    _showEndedRooms.add(roomId);
+    if (room) { room.isLive = false; room.showEnded = true; _closeStageForViewers(roomId, room); }
 
     var _rcPeak    = peakViewers.get(roomId) || 0;
     var _rcRevenue = sessionRevenue.get(roomId) || 0;
@@ -11942,6 +12003,7 @@ io.on('connection', function(socket) {
 function reconnectGrace_isAbrupt(reason) { return require('./lib/reconnectGrace').isAbrupt(reason); }
 function _dropRoomIfEmpty(roomId, room) {
   if (room.viewers.size || room.guests.size || (room.whipFeeds && room.whipFeeds.size) || reconnectGrace.any(room)) return false;
+  _showEndedRooms.delete(roomId);
   roleAudit.clear(roomId);
   iso.stop(roomId);
   mediasoup.cleanupRoom(roomId);
