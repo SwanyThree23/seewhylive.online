@@ -163,3 +163,21 @@ test('the profile shelf lists only replays that are selling, without guest detai
   assert.deepStrictEqual(h.shop.byHost(HOST), [], 'a withdrawn replay leaves the shelf');
   assert.deepStrictEqual(h.shop.byHost('../x'), []);
 });
+
+test('host downloads their own recording with a signed one-hour link; nobody else can', async function() {
+  var t = 1000000;
+  var h = harness({ secret: 's3cret', now: function() { return t; } });
+  var id = await recorded(h);
+  assert.throws(function() { h.shop.ownLink(G1, id); }, function(e) { return e.status === 404; }, 'a guest is not the owner');
+  var l = h.shop.ownLink(HOST, id);
+  var u = new URL(l.url, 'https://x.test');
+  assert.strictEqual(u.pathname, '/api/replay-sales/mine/' + id + '/file');
+  var f = h.shop.ownFile(id, u.searchParams.get('e'), u.searchParams.get('t'));
+  assert.ok(fs.existsSync(f.file) && /\.mp4$/.test(f.file));
+  assert.strictEqual(f.name, 'Friday show');
+  assert.throws(function() { h.shop.ownFile(id, u.searchParams.get('e'), 'f'.repeat(64)); }, function(e) { return e.status === 403; });
+  assert.throws(function() { h.shop.ownFile(id, String(+u.searchParams.get('e') + 1), u.searchParams.get('t')); }, function(e) { return e.status === 403; }, 'expiry is signed');
+  t += 3600 * 1000 + 1;
+  assert.throws(function() { h.shop.ownFile(id, u.searchParams.get('e'), u.searchParams.get('t')); }, function(e) { return e.status === 410; });
+  assert.throws(function() { harness().shop.ownLink(HOST, id); }, function(e) { return e.status === 503; }, 'no secret, no links');
+});

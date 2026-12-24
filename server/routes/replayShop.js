@@ -34,6 +34,13 @@ module.exports = function(shop) {
     res.json({ replay: shop.list(uid(req), req.params.id, { price: b.price, title: typeof b.title === 'string' ? b.title.slice(0, 200) : '', rights: b.rights === true }) });
   }));
   router.delete('/mine/:id', requireAuth, signedIn, wrap(function(req, res) { res.json({ replay: shop.unlist(uid(req), req.params.id) }); }));
+  // The host's own copy of the recording (lib/replayShop.js ownLink/ownFile).
+  router.post('/mine/:id/link', requireAuth, signedIn, lim(60 * 1000, 20, 'One moment.'), wrap(function(req, res) { res.json(shop.ownLink(uid(req), req.params.id)); }));
+  router.get('/mine/:id/file', dlLimit, wrap(function(req, res) {
+    var d = shop.ownFile(req.params.id, req.query.e, req.query.t);
+    res.set('Cache-Control', 'no-store');
+    res.download(d.file, d.name + '.mp4');
+  }));
   router.delete('/mine/:id/file', requireAuth, signedIn, wrap(function(req, res) { res.json(shop.remove(uid(req), req.params.id)); }));
 
   router.get('/in', requireAuth, signedIn, wrap(function(req, res) { res.json({ replays: shop.imIn(uid(req)) }); }));

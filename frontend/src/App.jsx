@@ -202,7 +202,7 @@ var TABS = [
   { id: 'n8n',       label: '⚙ N8N' },
   { id: 'merch',     label: '👕 MERCH' },
   { id: 'replay',    label: '▶ REPLAY' },
-  { id: 'replaysales', label: '🎬 SELL REPLAYS' },
+  { id: 'replaysales', label: '🎬 RECORDINGS' },
   { id: 'mcp',       label: '🔌 MCP' },
   { id: 'guardian',  label: '🛡 GUARDIAN' },
   { id: 'share',     label: '📡 SHARE' },
