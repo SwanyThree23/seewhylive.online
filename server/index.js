@@ -1397,6 +1397,14 @@ var modRulesState          = new Map();  // roomId → { links, slow, ... } acti
 var pendingPowerPlays      = new Map();  // playId → { data, socketId, approvalTimer }
 var powerPlayThrottle      = new Map();  // userId → lastTs ms (2s throttle)
 var captionLog = require('./lib/captionLog').create();
+// AURA as a talking AI co-host: listens through captions, answers when asked.
+var auraCohost = require('./lib/auraCohost').create({
+  llm: require('./llm').getClient(),
+  emit: function(roomId, ev, payload) { io.to(roomId).emit(ev, payload); },
+  logger: logger,
+  // Its lines go in the room's transcript, marked as AI.
+  onLine: function(roomId, text) { try { captionLog.add(roomId, { text: 'AURA (AI): ' + text, silent: true }); } catch (e) { /* ignore */ } }
+});
 // Per-broadcast analytics (lib/broadcastStats.js): one minute sample per live
 // room, with the host's video bitrate and score from mediasoup.
 var broadcastStats = require('./lib/broadcastStats').create({ db: db });
@@ -10403,6 +10411,9 @@ io.on('connection', function(socket) {
     var _scCNow = Date.now();
     if (_scCNow - (streamCaptionThrottle.get(socket.id) || 0) < 500) return;
     streamCaptionThrottle.set(socket.id, _scCNow);
+    if (auraCohost.isOn(roomId)) auraCohost.onCaption(roomId, { text: String(data.text), who: String(socket.data.username || (socket.data.role === 'host' ? 'Host' : 'Co-host')) });
+    // Heard only for the AI co-host (the host isn't live): not part of the transcript.
+    if (data.cohostOnly) return;
     var _scLine = captionLog.add(roomId, { text: data.text, lang: data.lang, silent: !!data.silent });
     if (!_scLine) return;
     _hostCaptionAt.set(roomId, Date.now());
@@ -10423,6 +10434,23 @@ io.on('connection', function(socket) {
         out.forEach(function(o) { io.to(o.ids).emit('stream-caption-tr', { ts: _scLine.ts, text: _scLine.text, tr: o.tr, lang: o.lang }); });
       }).catch(function() {});
     }
+  });
+
+  // AI co-host on/off (the host only). Everyone in the room gets the state.
+  socket.on('aura-cohost:set', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || !rooms.has(roomId)) return done({ ok: false, error: 'not in a room' });
+    if (socket.data.role !== 'host') return done({ ok: false, error: 'Only the host can turn on the AI co-host' });
+    var on = !!(data && data.on);
+    var st = on ? auraCohost.enable(roomId, { mode: data && data.mode }) : auraCohost.disable(roomId);
+    logger.info('[aura-cohost] ' + (on ? 'on' : 'off'), { roomId: roomId });
+    done({ ok: true, state: st });
+  });
+  socket.on('aura-cohost:state', function(_data, ack) {
+    if (typeof ack !== 'function') return;
+    var roomId = socket.data.roomId;
+    ack({ ok: !!roomId, state: roomId ? auraCohost.state(roomId) : { on: false } });
   });
 
   // A viewer picks the language they want captions in (null = off).
@@ -11524,6 +11552,7 @@ io.on('connection', function(socket) {
     _saveShowTranscript(roomId, room);
     rooms.delete(roomId);
     roomState.drop(roomId);
+    try { auraCohost.disable(roomId); } catch (e) { /* ignore */ }
     captionLog.drop(roomId);
     captionTranslate.drop(roomId);
     _hostCaptionAt.delete(roomId);
@@ -12169,6 +12198,7 @@ function _dropRoomIfEmpty(roomId, room) {
     try { db.prepare('UPDATE rooms SET ended_at = ? WHERE room_id = ? AND ended_at IS NULL').run(Math.floor(Date.now() / 1000), roomId); } catch (e) { logger.warn('[room-drop] ended_at update failed: ' + e.message); }
   }
   rooms.delete(roomId);
+  try { auraCohost.disable(roomId); } catch (e) { /* ignore */ }
   stageRooms.delete(roomId);
   lounge.clear(roomId);
   followersGate.clear(roomId);
