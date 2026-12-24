@@ -59,6 +59,8 @@ function promote(ctx, roomId, room, userId) {
   // ctx.stageLimit: the host's plan cap (Infinity unless PLAN_ENFORCEMENT=on).
   if (ctx.stageNote) ctx.stageNote(room, onStageIds(room).size + 1); // shadow mode: who would hit the cap
   if (ctx.stageLimit && onStageIds(room).size >= ctx.stageLimit(room)) return { ok: false, reason: 'plan_limit' };
+  // ctx.panelLimit: seats in panel mode (lib/panelMode.js), Infinity otherwise.
+  if (ctx.panelLimit && onStageIds(room).size >= ctx.panelLimit(room)) return { ok: false, reason: 'panel_full' };
   var sockets = socketsOf(ctx.io, roomId, userId);
   if (sockets.length === 0) return { ok: false, reason: 'not_in_room' };
   // Going on camera is 21+ (ctx.canBroadcast is the age check in index.js).

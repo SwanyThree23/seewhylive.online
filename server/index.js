@@ -1356,7 +1356,26 @@ function applyLegacyState(roomId, key, value, socket) {
   // 'layout' has no legacy event: clients read it from state:changed.
 }
 // Close every producer a user has in a room (used when they leave the stage).
-var _stageCtx = { io: io, canBroadcast: function(u) { return !_broadcastBlock(u); }, stageLimit: function(room) { return room && room.hostUserId ? billing.limit(room.hostUserId, 'stageGuests') : Infinity; }, stageNote: function(room, n) { if (room && room.hostUserId) billing.note(room.hostUserId, 'stageGuests', n); }, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest,
+var panelMode = require('./lib/panelMode');
+var _panelTimers = new Map(); // roomId -> question-seat timer
+function _stageCount(room) { var ids = new Set(); room.guests.forEach(function(g) { ids.add(g.guestId); }); return ids.size; }
+function _panelPush(roomId, room) { if (room) io.to(roomId).emit('panel-mode', panelMode.publicState(room, _stageCount(room))); }
+// The question seat is over (time up, host ended it, or panel off): back to watching.
+function _panelEndAsk(roomId, room, reason, userId) {
+  var t = _panelTimers.get(roomId);
+  if (t) { clearTimeout(t); _panelTimers.delete(roomId); }
+  var a = panelMode.endAsk(room, userId);
+  if (!a) return null;
+  if (stageQueue.isOnStage(room, a.userId)) {
+    backstage.forget(room, a.userId);
+    stageQueue.demote(_stageCtx, roomId, room, a.userId);
+    guestFanout.stop(roomId, a.userId, null, 'question time over');
+  }
+  io.to('user:' + a.userId).emit('panel-ask-ended', { reason: reason });
+  _panelPush(roomId, room);
+  return a;
+}
+var _stageCtx = { panelLimit: function(room) { return panelMode.limit(room); }, io: io, canBroadcast: function(u) { return !_broadcastBlock(u); }, stageLimit: function(room) { return room && room.hostUserId ? billing.limit(room.hostUserId, 'stageGuests') : Infinity; }, stageNote: function(room, n) { if (room && room.hostUserId) billing.note(room.hostUserId, 'stageGuests', n); }, addUserSocket: addUserSocket, buildGuestList: buildGuestList, closeProducersOf: function(u, r) { return _stageCloseProducers(u, r); }, emitRoster: emitRoster, emitAboutGuest: emitAboutGuest,
   // Joining on camera after the show ended: you get the stage again.
   afterPromote: function(roomId, room, userId) { if (!backstage.afterShow(room)) return; var mine = []; room.guests.forEach(function(g, sid) { if (g.guestId === userId) mine.push(sid); }); _sendStageTo(roomId, room, mine); } };
 function _stageCloseProducers(userId, roomId) {
@@ -1594,6 +1613,8 @@ function getJoinStateForRoom(roomId) {
 
 // Emit ephemeral room state (chyron, subscriber-only, active trivia) to a single joining socket
 function seedEphemeralState(socketId, roomId) {
+  var _pnRoom = rooms.get(roomId);
+  if (panelMode.isOn(_pnRoom)) io.to(socketId).emit('panel-mode', panelMode.publicState(_pnRoom, _stageCount(_pnRoom)));
   var _chyron = chyrons.get(roomId);
   if (_chyron && _chyron.text) io.to(socketId).emit('chyron-update', _chyron);
   if (subOnlyRooms.has(roomId)) io.to(socketId).emit('subscriber-only-changed', { enabled: true, ts: Math.floor(Date.now() / 1000) });
@@ -1874,6 +1895,7 @@ function emitRoster(roomId, room) {
   room = room || rooms.get(roomId);
   if (!room) return;
   try { _replayOnAir(roomId, room); } catch (e) { logger.warn('[replayShop] on-air: ' + e.message); }
+  if (panelMode.isOn(room)) _panelPush(roomId, room); // seat count follows who is on stage
   var full = buildGuestList(room);
   var _anyProducer = full.some(function(g) { return g.producer; });
   if (!backstage.any(room) && !_anyProducer) { io.to(roomId).emit('roster-update', { guests: full }); return; }
@@ -7751,7 +7773,9 @@ io.on('connection', function(socket) {
     if (room) {
       backstage.forget(room, guestId);
       if (reconnectGrace.take(room, guestId)) emitRoster(roomId, room); // removed while reconnecting
+      if (panelMode.isAsker(room, guestId)) _panelEndAsk(roomId, room, 'ended', guestId);
       stageQueue.demote(_stageCtx, roomId, room, guestId);
+      if (panelMode.isOn(room)) _panelPush(roomId, room);
       // Taken off by the crew: they ask next time, even on an open stage.
       if (!room.stageRemoved) room.stageRemoved = new Set();
       room.stageRemoved.add(guestId);
@@ -9099,8 +9123,23 @@ io.on('connection', function(socket) {
     // "Approve to backstage": they join with camera and mic, but off air.
     var _sjaBack = !!data.backstage && !stageQueue.isOnStage(room, guestId);
     if (_sjaBack) backstage.set(room, guestId, true);
+    // Panel mode: the question seat, for a set time (lib/panelMode.js).
+    var _sjaAsk = !!data.ask && !_sjaBack && panelMode.isOn(room) && !stageQueue.isOnStage(room, guestId);
+    if (data.ask && !_sjaAsk) { socket.emit('stage-join-failed', { guestId: guestId, reason: panelMode.isOn(room) ? 'already_on' : 'panel_off' }); return; }
+    if (_sjaAsk) {
+      var _askName = (_sjaHands && _sjaHands.get(guestId) && _sjaHands.get(guestId).username) || (_sjaMap && _sjaMap.get(guestId) && _sjaMap.get(guestId).username) || 'Guest';
+      var _ask = panelMode.startAsk(room, guestId, _askName, Date.now());
+      if (!_ask.ok) { socket.emit('stage-join-failed', { guestId: guestId, reason: _ask.reason }); return; }
+    }
     var result = stageQueue.promote(_stageCtx, roomId, room, guestId);
     if (!result.ok && _sjaBack) backstage.set(room, guestId, false);
+    if (!result.ok && _sjaAsk) panelMode.endAsk(room, guestId);
+    if (result.ok && _sjaAsk) {
+      var _prevT = _panelTimers.get(roomId); if (_prevT) clearTimeout(_prevT);
+      var _askT = setTimeout(function() { _panelTimers.delete(roomId); var r2 = rooms.get(roomId); if (r2 && panelMode.isAsker(r2, guestId)) _panelEndAsk(roomId, r2, 'time'); }, room.panel.askSeconds * 1000);
+      if (_askT.unref) _askT.unref();
+      _panelTimers.set(roomId, _askT);
+    }
     if (!result.ok) {
       // stage_full keeps them in the queue; not_in_room drops the stale request.
       if (result.reason === 'not_in_room') _sjaClear();
@@ -9110,7 +9149,8 @@ io.on('connection', function(socket) {
     _sjaClear();
     _auditRole(roomId, socket, guestId, 'viewer', backstage.isBackstage(room, guestId) ? 'backstage' : 'stage');
     // The room event already reaches the guest's own sockets.
-    emitAboutGuest(roomId, room, guestId, 'stage-join-approved', { guestId: guestId, backstage: backstage.isBackstage(room, guestId) });
+    emitAboutGuest(roomId, room, guestId, 'stage-join-approved', { guestId: guestId, backstage: backstage.isBackstage(room, guestId), ask: _sjaAsk || undefined, askSeconds: _sjaAsk ? room.panel.askSeconds : undefined });
+    if (panelMode.isOn(room)) _panelPush(roomId, room);
   });
 
   socket.on('stage-join-deny', function(data) {
@@ -9328,6 +9368,40 @@ io.on('connection', function(socket) {
       by: socket.data.username || 'Host',
       roomId: roomId,
     });
+  });
+
+  // ── Panel mode (lib/panelMode.js) ─────────────────────────────────────
+  socket.on('panel-mode:set', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId) return cb({ ok: false, error: 'not-in-room' });
+    if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return cb({ ok: false, error: 'forbidden' });
+    var room = getRoom(roomId);
+    var r = panelMode.set(room, data, !!room.stageLocked);
+    if (r.endedAsker) {
+      room.panel.asker = r.endedAsker; // let _panelEndAsk send them back to watching
+      _panelEndAsk(roomId, room, 'panel_off');
+    }
+    if (r.lockStage !== null && !!room.stageLocked !== r.lockStage) {
+      room.stageLocked = r.lockStage;
+      io.to(roomId).emit('stage-lock-update', { locked: r.lockStage });
+      stateTouch(roomId, 'stageLocked', r.lockStage, socket.data.username);
+    }
+    _panelPush(roomId, room);
+    cb({ ok: true, panel: panelMode.publicState(room, _stageCount(room)) });
+  });
+  // The room page asks once it is listening (the join-time push can arrive first).
+  socket.on('panel-mode:get', function(_d, ack) {
+    if (typeof ack !== 'function') return;
+    var room = socket.data.roomId && rooms.get(socket.data.roomId);
+    ack(room ? panelMode.publicState(room, _stageCount(room)) : { on: false });
+  });
+  socket.on('panel:end-ask', function() {
+    var roomId = socket.data.roomId; var room = roomId && rooms.get(roomId);
+    if (!room || !panelMode.isOn(room) || !room.panel.asker) return;
+    var crew = socket.data.role === 'host' || socket.data.role === 'cohost';
+    if (!crew && !panelMode.isAsker(room, socket.data.userId)) return;
+    _panelEndAsk(roomId, room, crew ? 'ended' : 'done');
   });
 
   // ── lock-stage ─────────────────────────────────────────────────────────
@@ -12177,6 +12251,7 @@ io.on('connection', function(socket) {
 function reconnectGrace_isAbrupt(reason) { return require('./lib/reconnectGrace').isAbrupt(reason); }
 function _dropRoomIfEmpty(roomId, room) {
   if (room.viewers.size || room.guests.size || (room.whipFeeds && room.whipFeeds.size) || reconnectGrace.any(room)) return false;
+  var _pt = _panelTimers.get(roomId); if (_pt) { clearTimeout(_pt); _panelTimers.delete(roomId); }
   _showEndedRooms.delete(roomId);
   roleAudit.clear(roomId);
   iso.stop(roomId);
