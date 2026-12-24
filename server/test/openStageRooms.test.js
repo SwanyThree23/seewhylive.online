@@ -17,35 +17,29 @@ function room(isLive) {
 }
 var LIST = [{ producerId: 'p1', guestId: 'H', kind: 'video' }, { producerId: 'p2', guestId: 'G', kind: 'audio' }];
 
-test('before GO LIVE only the stage (and the host\u2019s own devices) see and hear each other', function() {
+test('everyone in the room sees everyone on camera, live or not; backstage still hidden', function() {
   var r = room(false);
-  assert.ok(backstage.preshow(r));
-  ['hostSock', 'hostTv', 'guestSock', 'coSock'].forEach(function(sid) {
+  ['hostSock', 'hostTv', 'guestSock', 'coSock', 'fanSock'].forEach(function(sid) {
     assert.ok(backstage.canReceive(r, sid, 'H'), sid);
     assert.deepStrictEqual(backstage.visibleProducers(r, sid, LIST), LIST, sid);
   });
-  assert.strictEqual(backstage.canReceive(r, 'fanSock', 'H'), false);
-  assert.deepStrictEqual(backstage.visibleProducers(r, 'fanSock', LIST), []);
-});
-
-test('once live, viewers get the stage; backstage rules still apply', function() {
-  var r = room(true);
-  assert.strictEqual(backstage.preshow(r), false);
-  assert.ok(backstage.canReceive(r, 'fanSock', 'H'));
-  assert.deepStrictEqual(backstage.visibleProducers(r, 'fanSock', LIST), LIST);
   backstage.set(r, 'G', true);
   assert.strictEqual(backstage.canReceive(r, 'fanSock', 'G'), false);
   assert.ok(backstage.canReceive(r, 'hostSock', 'G'));
-  // A room nobody hosts (no hostUserId) is never held back.
-  assert.strictEqual(backstage.preshow({ isLive: false, guests: new Map() }), false);
 });
 
-test('GO LIVE announces the stage to waiting viewers; END cuts them off; consume is gated', function() {
+test('open stage: turning your camera on joins it; a locked stage, or a removed guest, asks the host', function() {
   var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
-  assert.match(src, /room\.isLive {8}= true;\s*room\.liveStartedAt = room\.liveStartedAt \|\| now;\s*if \(!wasAlreadyLive\) _announceStageToViewers\(roomId, room\);/);
-  assert.match(src, /if \(room\) \{ room\.isLive = false; _closeStageForViewers\(roomId, room\); \}/);
-  assert.match(src, /backstage\.canReceive\(room, sid, guestId\)\) io\.to\(sid\)\.emit\(ev, payload\)/);
-  assert.ok(src.indexOf("io.to(roomId).emit('new-producer'") === -1, 'every new-producer goes through emitAboutGuest');
+  var h = src.slice(src.indexOf("socket.on('stage-join-request'"), src.indexOf("socket.on('stage-join-approve'"));
+  assert.match(h, /if \(!room\.stageLocked && !\(room\.stageRemoved && room\.stageRemoved\.has\(_sjrGuestId\)\)\) \{\s*var _sjrRes = stageQueue\.promote\(_stageCtx, roomId, room, _sjrGuestId\);/);
+  assert.match(h, /stage-join-failed', \{ guestId: _sjrGuestId, reason: _sjrRes\.reason, self: true \}/);
+  assert.ok(h.indexOf('stageQueue.isUserId(_sjrGuestId)') < h.indexOf('stageQueue.promote'), 'signed-in only');
+  var rm = src.slice(src.indexOf("socket.on('stage-remove'"), src.indexOf("socket.on('stage-remove'") + 1500);
+  assert.match(rm, /room\.stageRemoved\.add\(guestId\)/);
+  // promote keeps the 21+ and seat checks for open joins too
+  var sq = fs.readFileSync(path.join(__dirname, '..', 'lib', 'stageQueue.js'), 'utf8');
+  assert.match(sq, /ctx\.canBroadcast && !ctx\.canBroadcast\(userId\)/);
+  assert.ok(src.indexOf('_announceStageToViewers') === -1 && src.indexOf('preshow') === -1);
 });
 
 test('each creator gets their own unguessable room; the main room keeps its owner', function() {

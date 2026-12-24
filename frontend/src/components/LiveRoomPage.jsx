@@ -1528,6 +1528,13 @@ export default function LiveRoomPage({
     // Host side: approving or inviting someone didn't work.
     socket.on('stage-join-failed', function(data) {
       if (!data) return;
+      if (data.self) {
+        if (addToastRef.current) addToastRef.current(data.reason === 'stage_full' ? 'The stage is full right now. Raise your hand and the host can make room.'
+          : data.reason === 'plan_limit' ? 'This room has reached its camera limit. Raise your hand to ask the host.'
+          : data.reason === 'age_21' ? 'Going on camera is 21+. Add your date of birth in your profile.'
+          : 'Could not turn your camera on here', 'error');
+        return;
+      }
       var _msg = data.reason === 'stage_full' ? 'Stage is full — remove someone first'
         : data.reason === 'not_in_room' ? 'That viewer has left the room'
         : data.reason === 'age_21' ? 'They can\'t go on camera: hosts, co-hosts and stage guests must be 21+ with a date of birth on file'
@@ -1544,6 +1551,7 @@ export default function LiveRoomPage({
       if (data.guestId === userId) {
         if (addToastRef.current) addToastRef.current(data.backstage
           ? "🎭 You're backstage: the host can see and hear you. You're not on air yet."
+          : data.open ? '📷 You\u2019re on camera: everyone in the room can see and hear you.'
           : '🎤 Host approved — you are now on stage!', 'success');
       }
     });
@@ -3796,7 +3804,7 @@ export default function LiveRoomPage({
             )}
             {isLive ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <button onClick={endStream} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,26,60,.15)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 999, padding: '4px 10px', cursor: 'pointer' }}>
+                <button data-testid="end-broadcast" aria-label="End broadcast" title="End broadcast" onClick={endStream} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,26,60,.15)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 999, padding: '4px 10px', cursor: 'pointer' }}>
                   <div style={{ width: 6, height: 6, borderRadius: '50%', background: RED, animation: 'livePulse 1.2s infinite' }} />
                   <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: RED, letterSpacing: 1 }}>LIVE</span>
                 </button>
@@ -3888,7 +3896,7 @@ export default function LiveRoomPage({
                 <button onClick={function() {
                   var next = !stageLocked;
                   if (socket) socket.emit('lock-stage', { roomId: roomId, locked: next });
-                }} title={stageLocked ? 'Unlock stage — let guests join' : 'Lock stage — no new guests'}
+                }} data-testid="stage-lock" aria-label={stageLocked ? 'Open the stage: anyone can join on camera' : 'Lock the stage: people ask you first'} title={stageLocked ? 'Locked: people ask before joining on camera. Tap to let anyone join.' : 'Open: anyone in the room can join on camera. Tap so they ask you first.'}
                   style={{ background: stageLocked ? 'rgba(var(--gold-rgb),.18)' : 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + (stageLocked ? 'rgba(var(--gold-rgb),.4)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 6, padding: '3px 8px', fontSize: 10, color: stageLocked ? GOLD : MUTED, cursor: 'pointer', fontFamily: "'DM Mono',monospace", transition: 'all .15s' }}>
                   {stageLocked ? '🔒' : '🔓'}
                 </button>
@@ -4449,7 +4457,23 @@ export default function LiveRoomPage({
                 </button>
               )}
               {stageLocked && (
-                <span title="Stage locked — no new guests can join" style={{ fontSize: 12, lineHeight: 1 }}>🔒</span>
+                <span title="Stage locked: ask the host to join on camera" style={{ fontSize: 12, lineHeight: 1 }}>🔒</span>
+              )}
+              {!stageLocked && role === 'viewer' && !isStageDisplay && (
+                <button data-testid="join-on-camera" onClick={function() {
+                  // Ask for camera and mic first; once granted, join the stage so
+                  // everyone in the room sees and hears you (live or not).
+                  var md = navigator.mediaDevices;
+                  if (!md || !md.getUserMedia) { if (addToastRef.current) addToastRef.current('This browser can\u2019t use a camera here', 'error'); return; }
+                  md.getUserMedia({ video: true, audio: true }).then(function(st) {
+                    st.getTracks().forEach(function(t) { t.stop(); });
+                    if (socket) socket.emit('stage-join-request', { roomId: roomId });
+                  }, function() {
+                    if (addToastRef.current) addToastRef.current('Allow camera and microphone in your browser to join on camera', 'error');
+                  });
+                }} style={{ background: 'rgba(46,204,113,.15)', border: '1px solid rgba(46,204,113,.45)', borderRadius: 10, padding: '3px 10px', fontFamily: "'DM Mono',monospace", fontSize: 8, color: '#2ECC71', cursor: 'pointer', letterSpacing: .5, minHeight: 28 }}>
+                  📷 JOIN ON CAMERA
+                </button>
               )}
               {stageLocked && role !== 'host' && role !== 'cohost' && !onStage.some(function(g) { return (g.guestId || g.userId) === userId; }) && (
                 <button onClick={function() {

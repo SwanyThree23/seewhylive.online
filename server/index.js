@@ -1861,43 +1861,11 @@ function emitRoster(roomId, room) {
 }
 // Emit to the room, but only to sockets that may see this guest.
 function emitAboutGuest(roomId, room, guestId, ev, payload) {
-  if (!room || (!backstage.isBackstage(room, guestId) && !backstage.preshow(room))) { io.to(roomId).emit(ev, payload); return; }
+  if (!room || !backstage.isBackstage(room, guestId)) { io.to(roomId).emit(ev, payload); return; }
   var sids = io.sockets.adapter.rooms.get(roomId);
   if (!sids) return;
   sids.forEach(function(sid) { if (backstage.canReceive(room, sid, guestId)) io.to(sid).emit(ev, payload); });
 }
-// GO LIVE: viewers who were waiting get the stage's cameras and mics now.
-// END: they stop receiving them (the host may stay on after the show).
-function _announceStageToViewers(roomId, room) {
-  var sids = io.sockets.adapter.rooms.get(roomId);
-  if (!sids || !room) return;
-  var waiting = [];
-  sids.forEach(function(sid) { if (!backstage.onStage(room, sid)) waiting.push(sid); });
-  if (!waiting.length) return;
-  withoutProgram(mediasoup.getRoomProducers(roomId)).forEach(function(p) {
-    if (backstage.isBackstage(room, p.guestId)) return;
-    var info = mediasoup.getProducerInfo(p.producerId) || {};
-    var payload = { producerId: p.producerId, guestId: p.guestId, kind: p.kind || info.kind, appData: info.appData || {} };
-    waiting.forEach(function(sid) { io.to(sid).emit('new-producer', payload); });
-  });
-}
-function _closeStageForViewers(roomId, room) {
-  var sids = io.sockets.adapter.rooms.get(roomId);
-  if (!sids || !room) return;
-  var viewerTransports = new Set(); var viewers = [];
-  sids.forEach(function(sid) {
-    if (backstage.onStage(room, sid)) return;
-    viewers.push(sid);
-    var s = io.sockets.sockets.get(sid);
-    ((s && s.data.ownedTransportIds) || []).forEach(function(t) { viewerTransports.add(t); });
-  });
-  if (!viewers.length) return;
-  withoutProgram(mediasoup.getRoomProducers(roomId)).forEach(function(p) {
-    mediasoup.closeConsumersOfProducer(p.producerId, function(transportId) { return viewerTransports.has(transportId); });
-    viewers.forEach(function(sid) { io.to(sid).emit('producer-closed', { producerId: p.producerId }); });
-  });
-}
-
 // Mix volumes go to host-role sockets only (their studio builds the program mix).
 function _emitMixVolumes(roomId, room) {
   var payload = { volumes: hostControls.mixVolumes(room) };
@@ -7344,7 +7312,7 @@ io.on('connection', function(socket) {
     }
     var _cRoom = rooms.get(roomId);
     if (_cInfo && !backstage.canReceive(_cRoom, socket.id, _cInfo.guestId)) {
-      if (ack) ack({ error: backstage.preshow(_cRoom) ? 'not-live' : 'forbidden' });
+      if (ack) ack({ error: 'forbidden' });
       return;
     }
 
@@ -7581,6 +7549,9 @@ io.on('connection', function(socket) {
       backstage.forget(room, guestId);
       if (reconnectGrace.take(room, guestId)) emitRoster(roomId, room); // removed while reconnecting
       stageQueue.demote(_stageCtx, roomId, room, guestId);
+      // Taken off by the crew: they ask next time, even on an open stage.
+      if (!room.stageRemoved) room.stageRemoved = new Set();
+      room.stageRemoved.add(guestId);
     }
     guestFanout.stop(roomId, guestId, null, 'removed from stage');
     io.to(roomId).emit('stage-remove', { guestId: guestId });
@@ -8880,6 +8851,16 @@ io.on('connection', function(socket) {
     // Signed-in viewers only; anyone already on stage has nothing to ask for.
     if (!stageQueue.isUserId(_sjrGuestId)) { socket.emit('stage-join-denied', { reason: 'sign_in_required' }); return; }
     if (stageQueue.isOnStage(room, _sjrGuestId)) return;
+    // Open stage (the default): anyone in the room who turns their camera on
+    // joins it straight away, live or not. The same checks as a host approval
+    // apply (21+, stage seats, plan cap). A locked stage asks the host first.
+    if (!room.stageLocked && !(room.stageRemoved && room.stageRemoved.has(_sjrGuestId))) {
+      var _sjrRes = stageQueue.promote(_stageCtx, roomId, room, _sjrGuestId);
+      if (!_sjrRes.ok) { socket.emit('stage-join-failed', { guestId: _sjrGuestId, reason: _sjrRes.reason, self: true }); return; }
+      _auditRole(roomId, socket, _sjrGuestId, 'viewer', 'stage');
+      emitAboutGuest(roomId, room, _sjrGuestId, 'stage-join-approved', { guestId: _sjrGuestId, open: true });
+      return;
+    }
     var _sjrMap = pendingJoinRequests.get(roomId);
     if (!_sjrMap) { _sjrMap = new Map(); pendingJoinRequests.set(roomId, _sjrMap); }
     if (!_sjrMap.has(_sjrGuestId) && _sjrMap.size >= 50) { socket.emit('stage-join-denied', { reason: 'queue_full' }); return; }
@@ -10585,7 +10566,6 @@ io.on('connection', function(socket) {
     }
     room.isLive        = true;
     room.liveStartedAt = room.liveStartedAt || now;
-    if (!wasAlreadyLive) _announceStageToViewers(roomId, room);
     room.streamTitle   = (data && data.streamTitle) ? String(data.streamTitle).slice(0, 80) : '';
 
     io.to(roomId).emit('go-live-confirmed', {
@@ -11235,7 +11215,7 @@ io.on('connection', function(socket) {
       logger.error('[end-broadcast] DB update failed: ' + dbErr.message);
     }
 
-    if (room) { room.isLive = false; _closeStageForViewers(roomId, room); }
+    if (room) { room.isLive = false; }
 
     var _rcPeak    = peakViewers.get(roomId) || 0;
     var _rcRevenue = sessionRevenue.get(roomId) || 0;

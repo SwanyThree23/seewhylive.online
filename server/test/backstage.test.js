@@ -62,7 +62,7 @@ test('index.js hides backstage guests everywhere the public looks', function() {
   // New producers, join lists and consume are all gated.
   assert.match(src, /emitAboutGuest\(roomId, rooms\.get\(roomId\), guestId, 'new-producer'/);
   assert.strictEqual((src.match(/backstage\.visibleProducers\(room, socket\.id, withoutProgram\(mediasoup\.getRoomProducers\(roomId\)\)\)/g) || []).length, 2);
-  assert.match(src, /if \(_cInfo && !backstage\.canReceive\(_cRoom, socket\.id, _cInfo\.guestId\)\) \{\s*if \(ack\) ack\(\{ error: backstage\.preshow\(_cRoom\) \? 'not-live' : 'forbidden' \}\)/);
+  assert.match(src, /if \(_cInfo && !backstage\.canReceive\(_cRoom, socket\.id, _cInfo\.guestId\)\) \{\s*if \(ack\) ack\(\{ error: 'forbidden' \}\)/);
   // Public live cards and MCP stats use the public stage.
   assert.doesNotMatch(src, /summarizeStage\(room, buildGuestList\(room\)/);
   // Only host roles move people; only plain guests can be moved.

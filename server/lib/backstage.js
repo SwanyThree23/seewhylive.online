@@ -22,25 +22,14 @@ function inAudience(room, sid) {
   return HOSTISH.has(g.role) || isBackstage(room, g.guestId);
 }
 
-// Pre-show: a hosted room that isn't live yet. Until the host taps GO LIVE,
-// viewers can't see or hear the stage; people on it (a rehearsal) and the
-// host's own other devices (a TV board, a phone remote) can.
-function preshow(room) { return !!(room && room.hostUserId && !room.isLive); }
-function onStage(room, sid) {
-  var g = room && room.guests && room.guests.get(sid);
-  if (!g) return false;
-  return g.role !== 'viewer' || (!!room.hostUserId && g.guestId === room.hostUserId);
-}
-// May this socket receive this guest's camera and mic right now?
+// May this socket receive this guest's camera and mic? Everyone in the room
+// sees everyone on camera, live or not; only backstage guests are held back.
 function canReceive(room, sid, producerGuestId) {
-  if (preshow(room) && !onStage(room, sid)) return false;
-  if (isBackstage(room, producerGuestId) && !inAudience(room, sid)) return false;
-  return true;
+  return !(isBackstage(room, producerGuestId) && !inAudience(room, sid));
 }
 
 // Producers (from mediasoup.getRoomProducers) this socket may know about.
 function visibleProducers(room, sid, list) {
-  if (preshow(room) && !onStage(room, sid)) return [];
   if (!any(room) || inAudience(room, sid)) return list;
   return list.filter(function(p) { return !isBackstage(room, p.guestId); });
 }
@@ -66,6 +55,6 @@ function forget(room, guestId) {
 
 module.exports = {
   isBackstage: isBackstage, set: set, any: any, inAudience: inAudience,
-  visibleProducers: visibleProducers, rosterFor: rosterFor, preshow: preshow, onStage: onStage, canReceive: canReceive,
+  visibleProducers: visibleProducers, rosterFor: rosterFor, canReceive: canReceive,
   markInvite: markInvite, takeInvite: takeInvite, forget: forget
 };
