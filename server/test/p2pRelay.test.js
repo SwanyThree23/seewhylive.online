@@ -30,7 +30,11 @@ test('want: rules, privacy, cap; signalling only within allowed pairs', function
   // a viewer (not on camera) needs a relay unless direct is allowed
   var viewer = Object.assign({}, ALLOW, { onStage: function(sid) { return sid === 'cam'; } });
   assert.strictEqual(p2p.want(r, 'w1', 'p2p:cam:video', viewer).error, 'relay-needed');
-  assert.ok(p2p.want(r, 'w1', 'p2p:cam:video', Object.assign({}, viewer, { relay: true })).ok);
+  var viaRelay = p2p.want(r, 'w1', 'p2p:cam:video', Object.assign({}, viewer, { relay: true }));
+  assert.ok(viaRelay.ok); assert.strictEqual(viaRelay.relay, true, 'a viewer pair goes through TURN');
+  var onStageRelay = p2p.want(r, 'w9', 'p2p:cam:video', Object.assign({}, ALLOW, { relay: true }));
+  assert.strictEqual(onStageRelay.relay, false, 'people on camera together connect directly');
+  p2p.dropSubscribers(r, ['w9']);
   assert.ok(p2p.want(r, 'w2', 'p2p:cam:video', Object.assign({}, viewer, { env: { P2P_ALLOW_DIRECT: '1' } })).ok);
   // signalling: only the pair, only small messages
   assert.ok(p2p.maySignal(r, 'cam', 'w1', { r: 'pub', sdp: 'x' }));

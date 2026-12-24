@@ -11,9 +11,14 @@ var ID_RE = /^p2p:([A-Za-z0-9_-]{1,40}):(video|audio)$/;
 export function isP2PId(id) { return ID_RE.test(String(id || '')); }
 
 export function createMesh(opts) {
-  // opts: { socket, iceServers, relayOnly, onTrackGone(producerId) }
+  // opts: { socket, iceServers, hasRelay, onTrackGone(producerId) }
+  // The server says per pair whether it must go through the TURN relay
+  // (a viewer's pair) or may connect directly (people on camera together).
   var socket = opts.socket;
-  var config = { iceServers: opts.iceServers || [], iceTransportPolicy: opts.relayOnly ? 'relay' : 'all' };
+  function config(relay) {
+    return { iceServers: opts.iceServers || [], iceTransportPolicy: relay && opts.hasRelay ? 'relay' : 'all' };
+  }
+  var relayFor = {}; // camera socket id -> relay flag from the want reply
   var local = { video: null, audio: null };
   var paused = { video: false, audio: false };
   var outPcs = {};   // watcher socket id -> RTCPeerConnection (we send)
@@ -35,9 +40,9 @@ export function createMesh(opts) {
     sender._swKind = kind;
     if (paused[kind]) sender.replaceTrack(null).catch(function() {});
   }
-  function openOut(watcher) {
+  function openOut(watcher, relay) {
     if (outPcs[watcher]) { try { outPcs[watcher].close(); } catch (e) {} }
-    var pc = new RTCPeerConnection(config);
+    var pc = new RTCPeerConnection(config(relay));
     outPcs[watcher] = pc;
     pc.onicecandidate = function(e) { if (e.candidate) send(watcher, { r: 'pub', cand: e.candidate.toJSON() }); };
     pc.onnegotiationneeded = function() {
@@ -92,7 +97,8 @@ export function createMesh(opts) {
   }
   function inEntry(cam) {
     if (inPcs[cam]) return inPcs[cam];
-    var pc = new RTCPeerConnection(config);
+    // Unknown yet (the offer beat the reply): relay if we can, the private choice.
+    var pc = new RTCPeerConnection(config(relayFor[cam] !== undefined ? relayFor[cam] : true));
     var e = { pc: pc, tracks: {}, waiters: {}, pendingCands: [] };
     inPcs[cam] = e;
     pc.onicecandidate = function(ev) { if (ev.candidate) send(cam, { r: 'sub', cand: ev.candidate.toJSON() }); };
@@ -118,7 +124,10 @@ export function createMesh(opts) {
     if (e && e.tracks[kind] && e.tracks[kind].readyState !== 'ended') return Promise.resolve(new MediaStream([e.tracks[kind]]));
     if (!wanted[cam]) {
       wanted[cam] = new Promise(function(resolve, reject) {
-        socket.emit('p2p:want', { producerId: id }, function(r) { if (r && r.ok) resolve(); else reject(new Error((r && r.error) || 'refused')); });
+        socket.emit('p2p:want', { producerId: id }, function(r) {
+          if (r && r.ok && r.relay && !opts.hasRelay) reject(new Error('relay-needed'));
+          else if (r && r.ok) { relayFor[cam] = !!r.relay; resolve(); } else reject(new Error((r && r.error) || 'refused'));
+        });
       });
       wanted[cam].catch(function() { delete wanted[cam]; });
     }
@@ -137,7 +146,9 @@ export function createMesh(opts) {
     if (!msg || !msg.from || !msg.data || stopped) return;
     var d = msg.data, from = msg.from;
     if (d.r === 'pub') {
-      // From a camera we watch
+      // From a camera we watch (only after our want was accepted)
+      if (!wanted[from]) return;
+      if (relayFor[from] && !opts.hasRelay) return;
       var e = inEntry(from);
       if (d.sdp) {
         e.pc.setRemoteDescription(d.sdp)
@@ -157,7 +168,13 @@ export function createMesh(opts) {
       else if (d.cand) pc.addIceCandidate(d.cand).catch(function() {});
     }
   };
-  var onWant = function(msg) { if (msg && msg.from && !stopped) openOut(msg.from); };
+  var onWant = function(msg) {
+    if (!msg || !msg.from || stopped) return;
+    var relay = msg.relay !== false;
+    // Must go through the relay and we have none: don't connect directly.
+    if (relay && !opts.hasRelay) return;
+    openOut(msg.from, relay);
+  };
   var onPeerLeft = function(msg) {
     if (!msg || !msg.peer) return;
     if (outPcs[msg.peer]) { try { outPcs[msg.peer].close(); } catch (e) {} delete outPcs[msg.peer]; }

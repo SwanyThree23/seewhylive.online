@@ -130,13 +130,25 @@ class SeeWhyRTC {
   async _turnServers(socket) {
     var c = this._turnCache;
     if (c && c.expiresAt - Date.now() > 3600000) return c.iceServers;
-    var r = await new Promise(function(resolve) {
-      var done = false;
-      var t = setTimeout(function() { if (!done) { done = true; resolve(null); } }, 3000);
-      try {
-        socket.emit('turn-credentials', {}, function(d) { if (!done) { done = true; clearTimeout(t); resolve(d); } });
-      } catch (e) { clearTimeout(t); resolve(null); }
-    });
+    // One request at a time; the server allows one every 2 s.
+    if (this._turnPending) return this._turnPending;
+    var self = this;
+    this._turnPending = this._fetchTurn(socket).finally(function() { self._turnPending = null; });
+    return this._turnPending;
+  }
+
+  async _fetchTurn(socket) {
+    var ask = function() {
+      return new Promise(function(resolve) {
+        var done = false;
+        var t = setTimeout(function() { if (!done) { done = true; resolve(null); } }, 3000);
+        try {
+          socket.emit('turn-credentials', {}, function(d) { if (!done) { done = true; clearTimeout(t); resolve(d); } });
+        } catch (e) { clearTimeout(t); resolve(null); }
+      });
+    };
+    var r = await ask();
+    if (r && r.error === 'rate') { await new Promise(function(ok) { setTimeout(ok, 2100); }); r = await ask(); }
     if (r && r.ok && Array.isArray(r.iceServers) && r.iceServers.length) {
       this._turnCache = { iceServers: r.iceServers, expiresAt: r.expiresAt || 0 };
       return r.iceServers;
@@ -260,7 +272,7 @@ class SeeWhyRTC {
         // TURN relays hide everyone's network address; without TURN the
         // server only lets people on camera together connect directly.
         iceServers: ice || [{ urls: 'stun:stun.l.google.com:19302' }],
-        relayOnly: !!ice,
+        hasRelay: !!ice,
         onTrackGone: function(id) { self._emit('consumerClosed', { producerId: id }); }
       });
       var stub = function(id) { return { id: id, p2p: true, connectionState: 'connected', closed: false, close: function() {}, on: function() {}, observer: { on: function() {} } }; };

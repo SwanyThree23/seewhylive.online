@@ -47,6 +47,8 @@ main() {
     if [ "${SKIP_INSTALL:-0}" != 1 ]; then
       (cd server && npm install --omit=dev --silent) || return 1
       (cd frontend && npm install --silent && npm run build) || return 1
+      # TURN relay: set up once, then a no-op (never fails the deploy).
+      bash scripts/turn-setup.sh || true
     fi
     pm2 reload "$APP" --update-env >/dev/null && pm2 save --force >/dev/null
   }

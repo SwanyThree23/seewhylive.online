@@ -109,7 +109,9 @@ function want(room, subSid, id, opts) {
   var key = p.sid + '|' + subSid;
   if (!room.p2pPairs.has(key) && subscriberCount(room, p.sid) >= maxPeers(opts.env)) return { error: 'full' };
   room.p2pPairs.add(key);
-  return { ok: true, pubSid: p.sid };
+  // relay: both ends must go through TURN (hides addresses from a viewer).
+  // People on camera together connect directly, so a broken TURN can't stop them.
+  return { ok: true, pubSid: p.sid, relay: !both && !!opts.relay };
 }
 
 // May `from` send a set-up message to `to`? Only within an allowed pair.
