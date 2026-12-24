@@ -32,6 +32,9 @@ unset PREFLIGHT_PUSH_URL
 
 This sends a 10-second test pattern to the destination; check that the platform's dashboard shows it. The key is printed as `<key>`.
 
+### Set up automatically on deploy
+`scripts/ingest-setup.sh` runs on every deploy: it keeps or creates `RTMP_CALLBACK_SECRET` in `server/.env` and, when MediaMTX runs as the systemd unit `mediamtx`, writes a drop-in with `MTX_AUTHHTTPADDRESS` and `RTMP_CALLBACK_SECRET`, restarting MediaMTX only when that drop-in changes. `/api/health` shows the result as `ingestSetup` (`ok`, `unmanaged`, `not-installed`, `not-root`, `restart-failed`, ...). With `unmanaged`, set the two variables in MediaMTX's environment yourself.
+
 ### Common failures
 - **Loopback publish → read fails, with "authentication failed" in the MediaMTX log.** MediaMTX's environment is missing `MTX_AUTHHTTPADDRESS=http://127.0.0.1:3001/api/rtmp/authorize?secret=<RTMP_CALLBACK_SECRET>`, or the secret doesn't match `server/.env`.
 - **"In-app bridge publish allowed" fails.** The running server loaded a different secret. Restart it after editing `.env` (`pm2 restart seewhy-server --update-env`).
