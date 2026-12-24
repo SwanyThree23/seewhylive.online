@@ -3237,7 +3237,13 @@ app.post('/api/join-codes', requireAuth, joinCodeRateLimit, async function(req, 
       target = target.toLowerCase();
       if (!/^[a-z0-9-]{1,80}$/.test(target)) return res.status(400).json({ error: 'invalid panel' });
       if (!pgDb.isPgUp()) return res.status(503).json({ error: 'Try again shortly' });
-      var st = (await pgDb.query('SELECT creator_id FROM streams WHERE slug = $1 AND tenant_id = $2 LIMIT 1', [target, req.tenantId])).rows[0];
+      var st;
+      try {
+        st = (await pgDb.query('SELECT creator_id FROM streams WHERE slug = $1 AND tenant_id = $2 LIMIT 1', [target, req.tenantId])).rows[0];
+      } catch (e) {
+        // 42703: no streams.slug column yet, so no panel has this link.
+        if (!e || e.code !== '42703') throw e;
+      }
       if (!st) return res.status(404).json({ error: 'Panel not found' });
       if (st.creator_id !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: 'Only the panel host can make a join code' });
     } else {
