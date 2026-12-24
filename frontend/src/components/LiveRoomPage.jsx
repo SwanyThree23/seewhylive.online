@@ -683,7 +683,8 @@ export default function LiveRoomPage({
   var [relayLight,      setRelayLight]      = useState(currentRelayState);
   useEffect(function() { return onRelayState(setRelayLight); }, []);
   var [activeStreamTitle, setActiveStreamTitle] = useState(initialStreamTitle || ''); // confirmed title from go-live-confirmed
-  var [streamRecap,       setStreamRecap]       = useState(null); // post-broadcast stats from broadcast-ended (host only)
+  var [streamRecap,       setStreamRecap]       = useState(null);
+  var [directMode,        setDirectMode]        = useState(false); // p2pMesh.js: no media server // post-broadcast stats from broadcast-ended (host only)
   var [wrapInfo,          setWrapInfo]          = useState(null); // viewer "that's a wrap" screen
   var [recapShareCopied,  setRecapShareCopied]  = useState(false);
   var [customRtmpEnabled, setCustomRtmpEnabled] = useState(false);
@@ -1174,7 +1175,17 @@ export default function LiveRoomPage({
         // until approved); this listener outlives role changes, so don't use the
         // role captured when it was registered.
         // Producers watch and run the show; they never send media.
+        if (data.mediaMode === 'p2p') socket.swMediaMode = 'p2p';
         await rtcManager.connect(socket, roomId, userId, data.producer ? 'viewer' : (data.myRole || roleRef.current));
+        if (rtcManager.mode === 'p2p') {
+          setDirectMode(true);
+          rtcManager.off('directRefused', onDirectRefused);
+          rtcManager.on('directRefused', onDirectRefused);
+          if (addToastRef.current && !socket.swDirectToastShown) {
+            socket.swDirectToastShown = true;
+            addToastRef.current('⚡ Direct mode: the media server is busy, so cameras connect straight between devices (up to 8 watchers per camera).', 'info');
+          }
+        }
         if (!mounted) return;
         setRtcReady(true);
         // Wire up stream health stats; guard against duplicate registration on reconnect
@@ -1184,6 +1195,14 @@ export default function LiveRoomPage({
         if (!mounted) return;
         if (addToastRef.current) addToastRef.current('WebRTC: ' + e.message, 'error');
       }
+    };
+    // Direct mode can't reach this viewer: say why once, and what works.
+    var onDirectRefused = function(d) {
+      if (socket.swDirectRefusedShown || !addToastRef.current) return;
+      socket.swDirectRefusedShown = true;
+      addToastRef.current(d && d.reason === 'full'
+        ? 'This camera has as many direct watchers as it can take right now.'
+        : 'Cameras are connecting straight between devices right now, and that\u2019s only for people on camera. Tap JOIN ON CAMERA to see everyone.', 'info');
     };
     socket.on('join-room-ack', onJoinRoomAck);
     // Mounted after the ack already arrived → replay it once so WebRTC connects.
@@ -1906,6 +1925,7 @@ export default function LiveRoomPage({
       mounted = false;
       clearInterval(slowWaitRef.current);
       rtcManager.off('stats', onStatsUpdate);
+      rtcManager.off('directRefused', onDirectRefused);
       rtcManager.destroy();
       socket.off('join-room-ack', onJoinRoomAck);
       socket.off('speaking');
@@ -4455,6 +4475,10 @@ export default function LiveRoomPage({
                   style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'transparent', border: '1px solid ' + (programSource === 'program' ? 'rgba(46,204,113,.5)' : BORDER), borderRadius: 999, padding: '0 10px', minHeight: 32, color: programSource === 'program' ? '#2ECC71' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, fontWeight: 700, letterSpacing: .4, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   {programSource === 'program' ? '🎛 FULL STAGE' : programOn ? '🎛 MIXING…' : '📷 CAM ONLY'}
                 </button>
+              )}
+              {directMode && (
+                <span data-testid="direct-mode" title="Direct mode: the media server is busy, so cameras connect straight between devices. Up to 8 people can watch each camera; sending to other platforms is paused."
+                  style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 8, padding: '2px 7px', letterSpacing: .5 }}>⚡ DIRECT</span>
               )}
               {stageLocked && (
                 <span title="Stage locked: ask the host to join on camera" style={{ fontSize: 12, lineHeight: 1 }}>🔒</span>
