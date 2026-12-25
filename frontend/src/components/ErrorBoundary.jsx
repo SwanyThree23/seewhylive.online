@@ -1,5 +1,6 @@
 'use strict';
 import React from 'react';
+import { reportError } from '../errorReporter.js';
 
 var GOLD = 'var(--gold)';
 var BURG = '#800020';
@@ -19,6 +20,7 @@ class ErrorBoundary extends React.Component {
     if (typeof console !== 'undefined') {
       console.error('[ErrorBoundary]', error, info);
     }
+    reportError(error, 'react');
   }
 
   handleReset() {
