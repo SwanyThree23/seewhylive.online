@@ -11,6 +11,7 @@ import { emitGift } from '../giftFx';
 import { watchRelay, onRelayState, relayState as currentRelayState, RELAY_LIGHT } from '../relayStatus.js';
 import ReportSheet from './ReportSheet.jsx';
 import OctCell from './OctCell.jsx';
+import HlsStage from './HlsStage.jsx';
 import ShopShelf from './growth/ShopShelf.jsx';
 import AdSlot from './growth/AdSlot.jsx';
 import rtcManager from '../webrtc.js';
@@ -469,6 +470,9 @@ export default function LiveRoomPage({
   var [screensOpen, setScreensOpen] = useState(false);
   var [screenPair,  setScreenPair]  = useState(null);
   var [rtcReady,      setRtcReady]      = useState(false);
+  // Big crowd (server/lib/audienceMode.js): { url, auth, cdn } while watching the HLS feed.
+  var [hlsWatch,      setHlsWatch]      = useState(null);
+  var hlsOn = !!hlsWatch && role === 'viewer' && !isStageDisplay;
   var [isMuted,       setIsMuted]       = useState(false);
   var [replayRec,     setReplayRec]     = useState({ active: false }); // sellable replay recording (everyone is told)
   var [recBusy,       setRecBusy]       = useState(false);
@@ -1207,6 +1211,12 @@ export default function LiveRoomPage({
         // role captured when it was registered.
         // Producers watch and run the show; they never send media.
         if (data.mediaMode === 'p2p') socket.swMediaMode = 'p2p';
+        var _myRoleNow = data.producer ? 'viewer' : (data.myRole || roleRef.current);
+        if (data.watch && data.watch.mode === 'hls' && _myRoleNow === 'viewer') {
+          setHlsWatch({ url: data.watch.url, auth: !!data.watch.auth, cdn: !!data.watch.cdn });
+          return;
+        }
+        setHlsWatch(null);
         await rtcManager.connect(socket, roomId, userId, data.producer ? 'viewer' : (data.myRole || roleRef.current));
         if (rtcManager.mode === 'p2p') {
           setDirectMode(true);
@@ -4933,8 +4943,20 @@ export default function LiveRoomPage({
             );
           })()}
 
+          {hlsOn && (
+            <HlsStage url={hlsWatch.url} cdn={hlsWatch.cdn} onFail={function() {
+              // HLS didn't start: connect directly instead (the server allows it once).
+              socket.emit('audience-fallback', {}, function() {
+                setHlsWatch(null);
+                rtcManager.connect(socket, roomId, userId, 'viewer').then(function() { setRtcReady(true); }, function(e) {
+                  if (addToastRef.current) addToastRef.current('Couldn\u2019t connect to the stage: ' + e.message, 'error');
+                });
+              });
+            }} />
+          )}
+
           {/* ── LIST MODE ── */}
-          {stageLayout === 'grid' && panelMode === 'list' && (
+          {!hlsOn && stageLayout === 'grid' && panelMode === 'list' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {onStage.map(function(g) {
                 var gid    = g.guestId || g.userId || 'x';
@@ -5034,7 +5056,7 @@ export default function LiveRoomPage({
           )}
 
           {/* ── GRID MODE ── CSS Grid, 16:9 cells, speaking animation, host actions */}
-          {stageLayout === 'grid' && panelMode !== 'list' && (
+          {!hlsOn && stageLayout === 'grid' && panelMode !== 'list' && (
             <div
               style={{ display: 'grid', gridTemplateColumns: 'repeat(' + cols + ',1fr)', gap: 4 }}
               onClick={function() { if (cellMenuId) { setCellMenuId(null); setRemoveConfirmId(null); setRenamingGid(null); setMsgTargetGid(null); } }}>
@@ -5677,7 +5699,7 @@ export default function LiveRoomPage({
           )}
 
           {/* ── SPLIT MODE ── Active speakers/pinned as tiles, others as avatar strip */}
-          {stageLayout === 'split' && (function() {
+          {!hlsOn && stageLayout === 'split' && (function() {
             var activeTileIds = new Set();
             onStage.forEach(function(g) {
               var gid = g.guestId || g.userId || 'x';
@@ -5828,7 +5850,7 @@ export default function LiveRoomPage({
           })()}
 
           {/* Featured layout */}
-          {stageLayout === 'featured' && (function() {
+          {!hlsOn && stageLayout === 'featured' && (function() {
             var featuredGid = featuredGuest.guestId || featuredGuest.userId;
             var featuredIsScreenSharing = featuredGid === userId ? isScreenSharing : !!(screenShareHost && screenShareHost.userId === featuredGid);
             var featuredIsSpotlit = !!(spotlight && spotlight.guestId === featuredGid);
