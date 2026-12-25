@@ -4402,7 +4402,7 @@ app.post('/api/admin/server-keys/restart', requireAuth, _keysLimit, _keysAdmin, 
 app.get('/api/admin/setup-status', requireAuth, function(req, res) {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
   res.set('Cache-Control', 'no-store');
-  res.json(Object.assign(require('./lib/setupStatus').status(process.env, { pgUp: pgDb.isPgUp(), nodeVersion: process.version }), { ai: require('./llm').status() }));
+  res.json(Object.assign(require('./lib/setupStatus').status(process.env, { pgUp: pgDb.isPgUp(), nodeVersion: process.version }), { ai: require('./llm').status(), backup: dbBackup.status() }));
 });
 
 app.get('/api/admin/ingest/paths', requireAuth, function(req, res) {
@@ -5831,6 +5831,7 @@ songShop._lookupCreator = function(hostId) {
 app.use('/api/songs', require('./routes/songShop')(songShop));
 // ─── Replay shop (lib/replayShop.js): record a show and sell its replay ─────
 // Everyone on air must turn on "Allow selling"; the server enforces it.
+var _objectStore = require('./lib/objectStore').create(process.env);
 var replayShop = require('./lib/replayShop').create({
   db: db, getStripe: stripeModule.getStripe, logger: logger,
   dataDir: path.join(__dirname, 'data'),
@@ -5840,8 +5841,13 @@ var replayShop = require('./lib/replayShop').create({
   lookupCreator: function(hostId) { return songShop._lookupCreator(hostId); },
   onChange: function(roomId, st) { io.to(roomId).emit('replay-recording', st); },
   // Off unless S3_BUCKET + keys are set (lib/objectStore.js).
-  store: require('./lib/objectStore').create(process.env),
+  store: _objectStore,
 });
+// Database backups (lib/dbBackup.js): every BACKUP_INTERVAL_HOURS (6), verified,
+// gzipped next to the database and copied to the bucket when there is one.
+var dbBackup = require('./lib/dbBackup').create({ db: db, Database: Database, dir: path.join(path.dirname(DB_PATH), 'backups'), store: _objectStore, logger: logger,
+  keep: parseInt(process.env.BACKUP_KEEP, 10) || 4 });
+if (process.env.BACKUP_INTERVAL_HOURS !== '0' && process.env.NODE_ENV !== 'test') dbBackup.schedule(parseFloat(process.env.BACKUP_INTERVAL_HOURS) || 6);
 app.use('/api/replay-sales', require('./routes/replayShop')(replayShop));
 // My lent channels, from anywhere (not only from inside the room): see them and take any back.
 app.get('/api/channel-loans/mine', requireAuth, function(req, res) {
