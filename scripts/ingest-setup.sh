@@ -83,11 +83,59 @@ main() {
     fi
   fi
 
+  # 3b. The config the unit actually reads (ExecStart's .yml, e.g.
+  # /etc/mediamtx/mediamtx.yml) must be ours. A different file there once
+  # had settings this MediaMTX could not read: it crashed on every start.
+  # Back up, replace, and put the old one back if MediaMTX won't start on it.
+  local UNIT_CONF=""
+  if [ "$DRY" != 1 ]; then
+    UNIT_CONF="$(systemctl cat "$UNIT" 2>/dev/null | grep -E '^ExecStart=' | tail -1 | grep -oE '[^ ]+\.ya?ml' | head -1 || true)"
+  else
+    UNIT_CONF="${MTX_UNIT_CONF:-}"
+  fi
+  local CONF_CHANGED=0
+  if [ -n "$UNIT_CONF" ] && [ -f "$REPO/deploy/mediamtx.yml" ] && ! cmp -s "$REPO/deploy/mediamtx.yml" "$UNIT_CONF" 2>/dev/null; then
+    if [ -f "$UNIT_CONF" ]; then $SUDO cp -p "$UNIT_CONF" "$UNIT_CONF.bak" 2>/dev/null || true; fi
+    $SUDO mkdir -p "$(dirname "$UNIT_CONF")" /var/log/seewhy 2>/dev/null || true
+    if $SUDO cp "$REPO/deploy/mediamtx.yml" "$UNIT_CONF"; then log "updated $UNIT_CONF from deploy/mediamtx.yml (old one kept as .bak)"; CONF_CHANGED=1
+    else log "could not write $UNIT_CONF"; fi
+  fi
+  restore_conf() {
+    if [ "$CONF_CHANGED" = 1 ] && [ -f "$UNIT_CONF.bak" ]; then
+      $SUDO cp -p "$UNIT_CONF.bak" "$UNIT_CONF" 2>/dev/null && log "MediaMTX would not start on the new config: put the old one back"
+      $SUDO systemctl restart "$UNIT" >/dev/null 2>&1 || true
+    fi
+  }
+
   local WANT
   WANT="$(printf '# managed by seewhy scripts/ingest-setup.sh\n[Service]\nEnvironment="MTX_AUTHHTTPADDRESS=http://127.0.0.1:%s/api/rtmp/authorize?secret=%s"\nEnvironment="RTMP_CALLBACK_SECRET=%s"\n' "$PORT" "$SECRET" "$SECRET")"
   local HAVE=""
   if [ -f "$DROPIN" ]; then HAVE="$(cat "$DROPIN" 2>/dev/null || $SUDO cat "$DROPIN" 2>/dev/null || true)"; fi
-  if [ "$HAVE" = "$WANT" ]; then log "MediaMTX already has the callback secret; nothing to do"; done_with ok; return 0; fi
+  # Start at boot, and be running now. Without this a reboot left MediaMTX
+  # off (OBS ingest down) while every later deploy still reported ok.
+  ensure_running() {
+    $SUDO systemctl enable "$UNIT" >/dev/null 2>&1 || log "could not enable $UNIT at boot"
+    if $SUDO systemctl is-active --quiet "$UNIT"; then done_with ok; return 0; fi
+    if $SUDO systemctl start "$UNIT" >/dev/null 2>&1 && $SUDO systemctl is-active --quiet "$UNIT"; then
+      log "ok: $UNIT was stopped; started it"
+      done_with ok
+    else
+      log "$UNIT is not running and would not start: check 'journalctl -u $UNIT -n 50'"
+      done_with start-failed
+    fi
+    return 0
+  }
+  if [ "$HAVE" = "$WANT" ]; then
+    log "MediaMTX already has the callback secret"
+    if [ "$DRY" = 1 ]; then done_with ok; return 0; fi
+    if [ "$CONF_CHANGED" = 1 ]; then
+      $SUDO systemctl enable "$UNIT" >/dev/null 2>&1 || true
+      if $SUDO systemctl restart "$UNIT" >/dev/null 2>&1 && sleep "${MTX_SETTLE_S:-3}" && $SUDO systemctl is-active --quiet "$UNIT"; then log "ok: $UNIT restarted on the new config"; done_with ok
+      else restore_conf; done_with restart-failed; fi
+      return 0
+    fi
+    ensure_running; return 0
+  fi
 
   $SUDO mkdir -p "$DROPIN_DIR" || { log "could not create $DROPIN_DIR"; done_with write-failed; return 0; }
   ( umask 077; printf '%s\n' "$WANT" | $SUDO tee "$DROPIN" >/dev/null ) || { log "could not write $DROPIN"; done_with write-failed; return 0; }
@@ -96,11 +144,14 @@ main() {
   [ "$DRY" = 1 ] && { log "dry run: not restarting $UNIT"; done_with dry-run; return 0; }
 
   $SUDO systemctl daemon-reload >/dev/null 2>&1 || true
-  if $SUDO systemctl restart "$UNIT" >/dev/null 2>&1 && $SUDO systemctl is-active --quiet "$UNIT"; then
+  $SUDO systemctl enable "$UNIT" >/dev/null 2>&1 || log "could not enable $UNIT at boot"
+  # A unit that crashes on start can look active for a moment: wait a little.
+  if $SUDO systemctl restart "$UNIT" >/dev/null 2>&1 && sleep "${MTX_SETTLE_S:-3}" && $SUDO systemctl is-active --quiet "$UNIT"; then
     log "ok: $UNIT restarted with the callback secret"
     done_with ok
   else
     log "$UNIT did not restart: check 'journalctl -u $UNIT -n 50'"
+    restore_conf
     done_with restart-failed
   fi
   return 0

@@ -74,3 +74,67 @@ test('the deploy runs it and /api/health reports it', function() {
   var idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
   assert.match(idx, /ingestSetup:[\s\S]*?ingest-setup\.status/);
 });
+
+// A stand-in systemctl: records calls; MediaMTX starts "stopped" (after a reboot).
+function fakeSystemd(dir, opts) {
+  var bin = path.join(dir, 'bin'); fs.mkdirSync(bin, { recursive: true });
+  var state = path.join(dir, 'unit-state');
+  fs.writeFileSync(state, 'inactive');
+  fs.writeFileSync(path.join(bin, 'systemctl'), '#!/bin/bash\necho "$*" >> ' + JSON.stringify(path.join(dir, 'calls')) + '\n' +
+    'case "$1" in\n  cat) ' + (opts && opts.conf ? 'echo "ExecStart=/usr/local/bin/mediamtx ' + opts.conf + '"; ' : '') + 'exit 0;;\n  enable|daemon-reload) exit 0;;\n' +
+    '  is-active) [ "$(cat ' + JSON.stringify(state) + ')" = active ]; exit $?;;\n' +
+    '  start|restart) ' + (opts && opts.cantStart ? 'exit 1' : 'echo active > ' + JSON.stringify(state) + '; exit 0') + ';;\nesac\nexit 0\n', { mode: 0o755 });
+  return bin;
+}
+function runLive(dir, bin) {
+  var env = Object.assign({}, process.env, { SEEWHY_DIR: dir, INGEST_DRY_RUN: '0', MTX_DROPIN_DIR: path.join(dir, 'dropin'), MTX_SETTLE_S: '0', PATH: bin + ':' + process.env.PATH });
+  return cp.execFileSync('bash', [SCRIPT], { env: env, encoding: 'utf8' });
+}
+
+test('after a reboot an unchanged deploy starts MediaMTX and enables it at boot', { skip: process.getuid && process.getuid() !== 0 ? 'needs root (no sudo stub)' : false }, function() {
+  var dir = fresh('PORT=3001\nRTMP_CALLBACK_SECRET=' + 'a'.repeat(48) + '\n');
+  var bin = fakeSystemd(dir);
+  runLive(dir, bin);                          // first deploy: writes the drop-in, restarts
+  assert.strictEqual(status(dir), 'ok');
+  fs.writeFileSync(path.join(dir, 'unit-state'), 'inactive'); // the reboot
+  fs.writeFileSync(path.join(dir, 'calls'), '');
+  var out = runLive(dir, bin);                // unchanged deploy
+  var calls = read(dir, 'calls');
+  assert.match(calls, /^enable mediamtx$/m);
+  assert.match(calls, /^start mediamtx$/m);
+  assert.match(out, /was stopped; started it/);
+  assert.strictEqual(status(dir), 'ok');
+  assert.strictEqual(read(dir, 'unit-state').trim(), 'active');
+});
+
+test('a MediaMTX that will not start is reported, not called ok', { skip: process.getuid && process.getuid() !== 0 ? 'needs root (no sudo stub)' : false }, function() {
+  var dir = fresh('PORT=3001\nRTMP_CALLBACK_SECRET=' + 'b'.repeat(48) + '\n');
+  var bin = fakeSystemd(dir, { cantStart: true });
+  runLive(dir, bin);
+  assert.strictEqual(status(dir), 'restart-failed');
+  runLive(dir, bin);
+  assert.strictEqual(status(dir), 'start-failed');
+});
+
+test('the config the unit reads is replaced by ours (old kept); put back if MediaMTX will not start', { skip: process.getuid && process.getuid() !== 0 ? 'needs root (no sudo stub)' : false }, function() {
+  var ours = fs.readFileSync(path.join(__dirname, '..', '..', 'deploy', 'mediamtx.yml'), 'utf8');
+  var dir = fresh('PORT=3001\nRTMP_CALLBACK_SECRET=' + 'c'.repeat(48) + '\n');
+  var conf = path.join(dir, 'etc', 'mediamtx.yml');
+  fs.mkdirSync(path.dirname(conf)); fs.writeFileSync(conf, 'api:\n  broken: true\n');
+  var bin = fakeSystemd(dir, { conf: conf });
+  runLive(dir, bin);
+  assert.strictEqual(fs.readFileSync(conf, 'utf8'), ours);
+  assert.strictEqual(fs.readFileSync(conf + '.bak', 'utf8'), 'api:\n  broken: true\n');
+  assert.strictEqual(status(dir), 'ok');
+  // A second deploy with nothing changed leaves it alone.
+  fs.writeFileSync(path.join(dir, 'calls'), '');
+  runLive(dir, bin);
+  assert.doesNotMatch(read(dir, 'calls'), /^restart/m);
+  // Won't start on ours: the old file goes back.
+  var dir2 = fresh('PORT=3001\nRTMP_CALLBACK_SECRET=' + 'd'.repeat(48) + '\n');
+  var conf2 = path.join(dir2, 'etc', 'mediamtx.yml');
+  fs.mkdirSync(path.dirname(conf2)); fs.writeFileSync(conf2, 'old: config\n');
+  runLive(dir2, fakeSystemd(dir2, { conf: conf2, cantStart: true }));
+  assert.strictEqual(fs.readFileSync(conf2, 'utf8'), 'old: config\n');
+  assert.strictEqual(status(dir2), 'restart-failed');
+});
