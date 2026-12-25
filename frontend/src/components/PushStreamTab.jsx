@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { copyText as copyToClipboard } from '../clipboard';
 
 var RTMP_URL = 'rtmp://seewhylive.online/live';
 var STREAM_KEY_PLACEHOLDER = '— not loaded —';
@@ -61,6 +62,8 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
   var [streamKey, setStreamKey] = useState('');
   var [serverUrl, setServerUrl] = useState(RTMP_URL);
   var [keyError, setKeyError] = useState('');
+  // When a phone refuses to copy: the text in a box that selects itself on tap.
+  var [manual, setManual] = useState(null);
 
   useEffect(function() {
     if (!roomId) return;
@@ -82,14 +85,19 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
   }, [roomId]);
 
   var copyText = function(text, label) {
-    navigator.clipboard.writeText(text).then(function() {
-      setCopied(label);
-      addToast(label + ' copied', 'success');
-      setTimeout(function() { setCopied(''); }, 1800);
-    }).catch(function() {
-      addToast('Copy failed — select text manually', 'error');
+    copyToClipboard(text).then(function(ok) {
+      if (ok) {
+        setManual(null);
+        setCopied(label);
+        addToast(label + ' copied', 'success');
+        setTimeout(function() { setCopied(''); }, 1800);
+        return;
+      }
+      setManual({ label: label, text: text });
     });
   }
+  // One address for phone apps (Larix, Prism, Streamlabs mobile) that ask for a single URL.
+  var fullUrl = streamKey ? serverUrl.replace(/\/+$/, '') + '/' + streamKey : '';
 
   var preset = QUALITY_PRESETS.find(function(p) { return p.id === selectedPreset; }) || QUALITY_PRESETS[1];
   var steps = buildSteps(serverUrl)[activeSetup] || [];
@@ -117,7 +125,7 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
           </div>
           <button
             onClick={function() { copyText(serverUrl, 'RTMP URL'); }}
-            style={{ background: copied === 'RTMP URL' ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (copied === 'RTMP URL' ? 'var(--gold)' : 'color-mix(in srgb,var(--gold) 27%,transparent)'), borderRadius: 6, padding: '6px 10px', color: copied === 'RTMP URL' ? 'var(--gold)' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
+            style={{ background: copied === 'RTMP URL' ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (copied === 'RTMP URL' ? 'var(--gold)' : 'color-mix(in srgb,var(--gold) 27%,transparent)'), borderRadius: 6, padding: '6px 10px', color: copied === 'RTMP URL' ? 'var(--gold)' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0, minHeight: 36, minWidth: 60 }}>
             {copied === 'RTMP URL' ? '✓' : 'COPY'}
           </button>
         </div>
@@ -134,10 +142,37 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
           </button>
           <button
             onClick={function() { if (!streamKey) { addToast(keyError || 'Stream key not loaded yet', 'error'); return; } copyText(streamKey, 'Stream Key'); }}
-            style={{ background: copied === 'Stream Key' ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (copied === 'Stream Key' ? 'var(--gold)' : 'color-mix(in srgb,var(--gold) 27%,transparent)'), borderRadius: 6, padding: '6px 10px', color: copied === 'Stream Key' ? 'var(--gold)' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0 }}>
+            style={{ background: copied === 'Stream Key' ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (copied === 'Stream Key' ? 'var(--gold)' : 'color-mix(in srgb,var(--gold) 27%,transparent)'), borderRadius: 6, padding: '6px 10px', color: copied === 'Stream Key' ? 'var(--gold)' : 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 10, cursor: 'pointer', flexShrink: 0, minHeight: 36, minWidth: 60 }}>
             {copied === 'Stream Key' ? '✓' : 'COPY'}
           </button>
         </div>
+
+        {fullUrl && (
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4 }}>
+            <div style={{ flex: 1, fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontSize: 11, color: 'var(--muted)', lineHeight: 1.4 }}>
+              Phone app that asks for one address? Copy server and key together.
+            </div>
+            <button
+              data-testid="copy-full-url"
+              onClick={function() { copyText(fullUrl, 'Full address'); }}
+              style={{ background: copied === 'Full address' ? 'rgba(var(--gold-rgb),.2)' : 'rgba(var(--gold-rgb),.1)', border: '1px solid ' + (copied === 'Full address' ? 'var(--gold)' : 'color-mix(in srgb,var(--gold) 27%,transparent)'), borderRadius: 6, padding: '6px 10px', color: 'var(--gold)', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 11, cursor: 'pointer', flexShrink: 0, minHeight: 36 }}>
+              {copied === 'Full address' ? '✓ COPIED' : 'COPY ALL-IN-ONE'}
+            </button>
+          </div>
+        )}
+
+        {manual && (
+          <div data-testid="copy-manual" style={{ marginTop: 4, background: 'rgba(var(--bg-rgb),.9)', border: '1px solid var(--gold)', borderRadius: 8, padding: 8 }}>
+            <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontSize: 11, color: 'var(--text)', marginBottom: 6 }}>
+              This phone blocked copying. Tap the box, then tap Copy:
+            </div>
+            <input readOnly autoFocus value={manual.text} aria-label={manual.label}
+              onFocus={function(e) { try { e.target.setSelectionRange(0, e.target.value.length); } catch (er) { e.target.select(); } }}
+              onClick={function(e) { try { e.target.setSelectionRange(0, e.target.value.length); } catch (er) { e.target.select(); } }}
+              style={{ width: '100%', boxSizing: 'border-box', fontFamily: "'DM Mono',monospace", fontSize: 16, padding: '8px', borderRadius: 6, border: '1px solid var(--dim)', background: 'var(--bg)', color: 'var(--text)' }} />
+            <button onClick={function() { setManual(null); }} style={{ marginTop: 6, background: 'none', border: 'none', color: 'var(--muted)', fontSize: 11, cursor: 'pointer', padding: 4 }}>Done</button>
+          </div>
+        )}
         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--muted)' }}>
           {keyError ? keyError + ' — sign in as the room owner to load it.' : 'Paste the whole key, including ?key=. Treat it like a password; rotate it in FANOUT if it leaks.'}
         </div>

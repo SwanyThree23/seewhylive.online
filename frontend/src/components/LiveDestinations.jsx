@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { stateView, orientationLabel, addable, defaultOrientation, isRoomId } from '../liveDest.js';
 import SwSelect from './SwSelect.jsx';
+import PasteKeyButton from './PasteKeyButton';
+import { cleanKey } from '../clipboard';
 
 // "While you're live": add or stop one destination without restarting the
 // others, in 16:9 or vertical 9:16 (server: /api/live-destinations).
@@ -125,7 +127,10 @@ export default function LiveDestinations(props) {
         ) : (
           <>
             <input value={url} onChange={function (e) { setUrl(e.target.value); }} placeholder="Server (rtmp://…)" aria-label="Server address" style={input} />
-            <input value={key} onChange={function (e) { setKey(e.target.value); }} placeholder="Stream key" aria-label="Stream key" type="password" autoComplete="off" style={input} />
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <input value={key} onChange={function (e) { setKey(cleanKey(e.target.value)); }} placeholder="Stream key" aria-label="Stream key" type="password" autoComplete="off" style={Object.assign({}, input, { flex: 1, minWidth: 0 })} />
+              <PasteKeyButton onPaste={setKey} />
+            </div>
           </>
         )}
         <div role="radiogroup" aria-label="Shape" style={{ display: 'flex', gap: 2, background: 'rgba(var(--ink-rgb),.06)', borderRadius: 8, padding: 2 }}>

@@ -2,6 +2,8 @@ import ObsWhipCard from './ObsWhipCard.jsx';
 import { ReplayRecordCard } from './ReplaySale.jsx';
 import IsoRecordCard from './IsoRecordCard.jsx';
 import React, { useState, useEffect, useRef } from 'react';
+import PasteKeyButton from './PasteKeyButton';
+import { cleanKey } from '../clipboard';
 
 // Guest Destinations (Phase 3): every panelist can carry the show to their
 // own YouTube / Twitch / TikTok / Facebook / Kick / Rumble / custom RTMP.
@@ -308,9 +310,12 @@ export default function CoStreamSheet(props) {
                   <input data-testid="costream-url" style={input} type="url" inputMode="url" autoComplete="off" spellCheck={false}
                     placeholder="rtmp://ingest.example.com/live" value={url} onChange={function(e) { setUrl(e.target.value); setCheck(null); }} />
                 )}
-                <input data-testid="costream-key" ref={keyRef} style={input} type="password" autoComplete="off" spellCheck={false}
-                  placeholder="Stream key" value={key} onChange={function(e) { setKey(e.target.value); setCheck(null); }}
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input data-testid="costream-key" ref={keyRef} style={Object.assign({}, input, { flex: 1, minWidth: 0 })} type="password" autoComplete="off" spellCheck={false}
+                  placeholder="Stream key" value={key} onChange={function(e) { setKey(cleanKey(e.target.value)); setCheck(null); }}
                   onKeyDown={function(e) { if (e.key === 'Enter') start(); }} />
+                <PasteKeyButton inputRef={keyRef} testid="costream-paste" onPaste={function(v) { setKey(v); setCheck(null); }} />
+                </div>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: "'Barlow Condensed',sans-serif", fontSize: 14, color: MUTED, minHeight: 32 }}>
                   <input type="checkbox" checked={remember} onChange={function(e) { setRemember(e.target.checked); }} />
                   Remember this key (encrypted) for next time
