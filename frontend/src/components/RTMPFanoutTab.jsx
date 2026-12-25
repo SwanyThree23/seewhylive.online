@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { watchRelay } from '../relayStatus.js';
 import { keyTestView, testIngestKey, studioUrl, TONE_COLOR } from '../keyTest.js';
 import LiveDestinations from './LiveDestinations.jsx';
+import PasteKeyButton from './PasteKeyButton';
+import { cleanKey } from '../clipboard';
 
 var CUSTOM_DEST_TEMPLATE = { name: '', url: '', key: '' };
 
@@ -438,10 +440,11 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
                 <input
                   type={revealed[p.id] ? 'text' : 'password'}
                   value={keys[p.id] || ''}
-                  onChange={function(e) { setKeys(function(prev) { return Object.assign({}, prev, { [p.id]: e.target.value }); }); }}
+                  onChange={function(e) { var v = cleanKey(e.target.value); setKeys(function(prev) { return Object.assign({}, prev, { [p.id]: v }); }); }}
                   placeholder="Stream key..."
-                  style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '5px 8px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
+                  style={{ flex: 1, minWidth: 0, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '5px 8px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
                 />
+                <PasteKeyButton onPaste={function(v) { setKeys(function(prev) { return Object.assign({}, prev, { [p.id]: v }); }); }} />
                 <button
                   onClick={function() { setRevealed(function(prev) { return Object.assign({}, prev, { [p.id]: !prev[p.id] }); }); }}
                   style={{ background: 'rgba(var(--ink-rgb),.05)', border: '1px solid var(--dim)', borderRadius: 6, padding: '4px 8px', color: 'var(--muted)', fontSize: 10, cursor: 'pointer' }}>
@@ -500,7 +503,7 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
                 type={customRevealed[cid] ? 'text' : 'password'}
                 value={dest.key}
                 onChange={function(e) {
-                  var val = e.target.value;
+                  var val = cleanKey(e.target.value);
                   setCustomDests(function(prev) {
                     var next = prev.slice();
                     next[idx] = Object.assign({}, next[idx], { key: val });
@@ -508,8 +511,9 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
                   });
                 }}
                 placeholder="Stream key..."
-                style={{ flex: 1, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '5px 8px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
+                style={{ flex: 1, minWidth: 0, background: 'rgba(var(--bg-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 6, padding: '5px 8px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
               />
+              <PasteKeyButton onPaste={function(v) { setCustomDests(function(prev) { var next = prev.slice(); next[idx] = Object.assign({}, next[idx], { key: v }); return next; }); }} />
               <button
                 onClick={function() { setCustomRevealed(function(prev) { return Object.assign({}, prev, { [cid]: !prev[cid] }); }); }}
                 style={{ background: 'rgba(var(--ink-rgb),.05)', border: '1px solid var(--dim)', borderRadius: 6, padding: '4px 8px', color: 'var(--muted)', fontSize: 10, cursor: 'pointer' }}>
@@ -563,13 +567,16 @@ export default function RTMPFanoutTab({ isLive, addToast, socket, roomId }) {
               </div>
               <div>
                 <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--muted)', marginBottom: 3 }}>STREAM KEY</div>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <input
                   type="password"
                   value={newCustom.key}
-                  onChange={function(e) { setNewCustom(function(prev) { return Object.assign({}, prev, { key: e.target.value }); }); }}
+                  onChange={function(e) { var v = cleanKey(e.target.value); setNewCustom(function(prev) { return Object.assign({}, prev, { key: v }); }); }}
                   placeholder="your-stream-key"
-                  style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
+                  style={{ flex: 1, minWidth: 0, background: 'var(--bg)', border: '1px solid var(--dim)', borderRadius: 6, padding: '7px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 10 }}
                 />
+                <PasteKeyButton onPaste={function(v) { setNewCustom(function(prev) { return Object.assign({}, prev, { key: v }); }); }} />
+                </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button

@@ -50,6 +50,8 @@ import * as producerMode from './producerMode.js';
 import { pendingChat, receiveChat, failChat, dropNewestPending, removeLocal } from './optimistic.js';
 import { ensureMotion, reducedMotion } from './motion.js';
 import PaidTicket from './components/PaidTicket.jsx';
+import PasteKeyButton from './components/PasteKeyButton';
+import { cleanKey } from './clipboard';
 /* Conditionally-shown overlays — lazy-split so they don't bloat the initial bundle */
 var GiftLeaderboardOverlay = React.lazy(function() { return import('./components/GiftLeaderboardOverlay.jsx'); });
 var DonationAlert          = React.lazy(function() { return import('./components/DonationAlert.jsx'); });
@@ -3411,14 +3413,17 @@ function StreamKeysTab(props) {
           />
         </div>
         <div style={formRow}>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <input
-            style={inputStyle}
+            style={Object.assign({}, inputStyle, { flex: 1, minWidth: 0 })}
             type="password"
             placeholder="Paste your stream key..."
             value={streamKey}
-            onChange={function(e) { setStreamKey(e.target.value); }}
+            onChange={function(e) { setStreamKey(cleanKey(e.target.value)); }}
             autoComplete="off"
           />
+          <PasteKeyButton onPaste={setStreamKey} />
+          </div>
         </div>
         <button style={btnGold} onClick={handleSave} disabled={saving}>
           {saving ? 'Encrypting...' : '🔒 SAVE TO VAULT'}

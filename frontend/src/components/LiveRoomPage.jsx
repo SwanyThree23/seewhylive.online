@@ -59,6 +59,8 @@ import { inviteLink } from '../roomInvite.js';
 import SwSelect from './SwSelect.jsx';
 import { PollStarters, VersusStarters } from './RoomTemplates.jsx';
 import { ReplayConsentBar } from './ReplaySale.jsx';
+import PasteKeyButton from './PasteKeyButton';
+import { cleanKey } from '../clipboard';
 
 var MAX_STAGE = 20;
 
@@ -7274,9 +7276,10 @@ export default function LiveRoomPage({
                         type={customRtmpVisible ? 'text' : 'password'}
                         placeholder="Stream key"
                         value={customRtmpKey}
-                        onChange={function(e) { setCustomRtmpKey(e.target.value); }}
-                        style={{ flex: 1, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 11, outline: 'none' }}
+                        onChange={function(e) { setCustomRtmpKey(cleanKey(e.target.value)); }}
+                        style={{ flex: 1, minWidth: 0, background: 'rgba(var(--ink-rgb),.04)', border: '1px solid ' + BORDER, borderRadius: 7, padding: '8px 10px', color: TEXT, fontFamily: "'DM Mono',monospace", fontSize: 11, outline: 'none' }}
                       />
+                      <PasteKeyButton onPaste={setCustomRtmpKey} />
                       <button
                         onClick={function() { setCustomRtmpVisible(function(v) { return !v; }); }}
                         style={{ background: 'rgba(var(--ink-rgb),.06)', border: '1px solid ' + BORDER, borderRadius: 6, padding: '7px 9px', color: MUTED, fontSize: 12, cursor: 'pointer', flexShrink: 0 }}
