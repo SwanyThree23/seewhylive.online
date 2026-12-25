@@ -1,6 +1,7 @@
 import ObsWhipCard from './ObsWhipCard.jsx';
 import { ReplayRecordCard } from './ReplaySale.jsx';
 import IsoRecordCard from './IsoRecordCard.jsx';
+import LendChannelsCard from './LendChannelsCard.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import PasteKeyButton from './PasteKeyButton';
 import { cleanKey } from '../clipboard';
@@ -228,6 +229,7 @@ export default function CoStreamSheet(props) {
 
   var grouped = {};
   room.forEach(function(s) {
+    if (String(s.userId).indexOf('loan:') === 0) return; // lent channels are listed under SHOW CHANNELS
     if (!grouped[s.userId]) grouped[s.userId] = { name: s.username || 'Guest', list: [], since: 0 };
     grouped[s.userId].list.push(s);
     // Sending since: the earliest channel that is on air right now.
@@ -392,6 +394,8 @@ export default function CoStreamSheet(props) {
             })}
           </div>
         )}
+
+        {isHost && <LendChannelsCard socket={socket} addToast={addToast} allowed={allowed} />}
 
         {isHost && props.roomId && <ObsWhipCard roomId={props.roomId} addToast={addToast} />}
         {isHost && props.roomId && <IsoRecordCard socket={socket} roomId={props.roomId} addToast={addToast} recording={props.isoRecording} />}
