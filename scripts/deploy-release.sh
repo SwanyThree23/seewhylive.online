@@ -51,6 +51,8 @@ main() {
       bash scripts/turn-setup.sh || true
       # OBS/RTMP ingest: give MediaMTX the callback secret (never fails the deploy).
       bash scripts/ingest-setup.sh || true
+      # Swap, log rotation and a journal cap, so running out of memory or disk can't freeze the server.
+      bash scripts/host-guard.sh || true
     fi
     pm2 reload "$APP" --update-env >/dev/null && pm2 save --force >/dev/null
   }

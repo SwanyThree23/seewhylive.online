@@ -2269,6 +2269,17 @@ app.get('/api/health', function(req, res) {
         return /^(ok|no-env|no-secret|bad-secret|unmanaged|not-installed|not-root|write-failed|dry-run|restart-failed|start-failed)$/.test(w) ? w : null;
       } catch (e) { return null; }
     })(),
+    // Result of scripts/host-guard.sh (swap, log rotation, journal cap).
+    hostGuard: (function() {
+      try {
+        var w = require('fs').readFileSync(require('path').join(__dirname, '..', 'logs', 'host-guard.status'), 'utf8').trim();
+        return /^(ok|low-disk|not-root|swap-failed|dry-run)$/.test(w) ? w : null;
+      } catch (e) { return null; }
+    })(),
+    // Free space on the server's disk, in percent (null where unknown).
+    diskFreePct: (function() {
+      try { var st = require('fs').statfsSync(__dirname); return Math.round(st.bavail / st.blocks * 100); } catch (e) { return null; }
+    })(),
     node: process.version,
     uptime: process.uptime(),
     uptimeSec: uptimeSec,
