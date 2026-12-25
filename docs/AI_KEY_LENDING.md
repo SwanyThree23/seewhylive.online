@@ -19,3 +19,16 @@ Same rules as show channels (`docs/CHANNEL_LENDING.md`, `server/lib/aiKeyLend.js
 - **No key, no request:** AURA can't be turned on without a key, and nothing calls an AI service without one.
 - **Viewer-join greetings, hype and shout-outs** run on the server's own key only. Running them on a lent key would spend the lender's credit on every visitor.
 - **Privacy:** the rule that people's speech never goes to free AI models applies to lent keys too.
+
+## Your own AI keys (bring your own key)
+
+Each creator can save their own keys in **Settings → AI KEYS** (`/api/me/ai-keys`). The AI they use is then billed to their own account with that service, not to the platform.
+
+- **What runs on it:**
+  - **Your shows:** AURA and OBS captions. Order: a key the crew lent for this show, then the host's own key, then the server's key.
+  - **Your AI tools:** Remix Studio and notebooks. Your own key is used first. With your own key, the daily limit rises from 30 to 300; the 300 only guards against runaway use.
+- **Write-only:** the app shows only *SAVED* or *NOT SET*. The key is sealed in your vault, the same entry you lend from in 📡 → Show AI keys.
+- **Delete** removes it and ends any loans of it at once.
+- **Clear messages** when the service refuses your key, or when your account is out of credit.
+- **Without a key:** if neither you nor the server has one, AI tools say "Add your OpenRouter key in Settings → AI keys".
+- **Private content is still protected:** it goes only to paid models, even on your own key.

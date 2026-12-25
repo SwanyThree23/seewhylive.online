@@ -84,7 +84,7 @@ test('without keys it says what to switch on; daily limit holds', async () => {
   assert.strictEqual(r.status().voices, false);
   delete process.env.OPENROUTER_API_KEY;
   assert.strictEqual(r.status().ai, false);
-  await assert.rejects(r.question(HOST, id, 'hi'), /OPENROUTER_API_KEY/);
+  await assert.rejects(r.question(HOST, id, 'hi'), /Settings → AI keys/);
   process.env.OPENROUTER_API_KEY = 'test';
   for (let i = 1; i < lib.DAILY_LIMIT; i++) await r.remix(HOST, id, 'notes');
   await assert.rejects(r.remix(HOST, id, 'notes'), /Daily limit/);

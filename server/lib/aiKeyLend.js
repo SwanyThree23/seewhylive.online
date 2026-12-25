@@ -8,8 +8,12 @@
 // lender's own encrypted vault entry ('aikey:<provider>'); a loan stores only
 // lender, provider and room; others see "Cora's OpenRouter 🔒 · used 12
 // times", never the key; the lender takes it back at any time; it ends with
-// the show. A room uses the first lent key that still works, else the
-// server's own key (if the server has one).
+// the show. A room uses the first lent key that still works, then the host's
+// own saved key, then the server's own key (if the server has one).
+//
+// Own keys: the same sealed entry is each creator's personal AI key (saved in
+// Settings → AI keys). Their own shows and their own AI tools (Remix Studio,
+// notebooks) run on it, so it's billed to their account, not the server's.
 
 var serverKeys = require('./serverKeys');
 
@@ -19,7 +23,7 @@ var PROVIDERS = {
   elevenlabs: { env: 'ELEVENLABS_API_KEY', label: 'ElevenLabs', powers: 'AI voices (where the show uses them)' },
 };
 
-// deps: { db, vault, now }
+// deps: { db, vault, now, hostOf(roomId) -> userId }
 function create(deps) {
   var vault = deps.vault;
   var loans = require('./channelLend').create({ db: deps.db, now: deps.now, table: 'ai_key_loans', maxPerLender: 3, maxPerRoom: 6 });
@@ -35,6 +39,11 @@ function create(deps) {
   function saved(lenderId) {
     try { return vault.listGuestKeyMeta(lenderId).filter(function(k) { return k.destId.indexOf('aikey:') === 0; }).map(function(k) { return k.destId.slice(6); }); }
     catch (e) { return []; }
+  }
+  // A creator's own saved key, or null.
+  function own(userId, provider) {
+    if (!userId || !PROVIDERS[provider]) return null;
+    try { return vault.getDecryptedKey(String(userId), vaultId(provider)) || null; } catch (e) { return null; }
   }
   function hasSaved(lenderId, provider) { try { return vault.hasKey(lenderId, vaultId(provider)); } catch (e) { return false; } }
   function forget(lenderId, provider) {
@@ -53,7 +62,9 @@ function create(deps) {
       if (k) return { key: k, loanId: list[i].id };
       loans.fail(list[i].id, 'saved key missing');
     }
-    return null;
+    var host = deps.hostOf ? deps.hostOf(roomId) : null;
+    var hk = host ? own(host, provider) : null;
+    return hk ? { key: hk, loanId: null, own: true } : null;
   }
   // A request made with a lent key: count it; a rejected key ends the loan.
   function used(loanId, ok, status) {
@@ -64,7 +75,7 @@ function create(deps) {
   // Server key, or a lent one, for this room?
   function available(roomId, provider) { return !!(process.env[PROVIDERS[provider].env]) || !!keyFor(roomId, provider); }
 
-  return Object.assign({}, loans, { PROVIDERS: PROVIDERS, seal: seal, saved: saved, hasSaved: hasSaved, forget: forget, keyFor: keyFor, used: used, available: available });
+  return Object.assign({}, loans, { PROVIDERS: PROVIDERS, seal: seal, own: own, saved: saved, hasSaved: hasSaved, forget: forget, keyFor: keyFor, used: used, available: available });
 }
 
 module.exports = { create: create, PROVIDERS: PROVIDERS };
