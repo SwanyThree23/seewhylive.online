@@ -4508,6 +4508,16 @@ app.put('/api/admin/server-keys/:name', requireAuth, _keysLimit, _keysAdmin, fun
   }
 });
 // Some features read their key when the server starts: a restart applies all.
+// Check connections: one harmless call per saved key (lib/connectionCheck.js).
+// Results are fixed words and notes; no key or provider reply is returned or logged.
+var _connCheck = require('./lib/connectionCheck').create({ fetch: fetch, jwt: jwt });
+var _connLimit = rateLimit({ windowMs: 60 * 1000, max: 6, standardHeaders: true, legacyHeaders: false, message: { error: 'One moment: checking too often.' } });
+app.post('/api/admin/server-keys/check', requireAuth, _connLimit, _keysAdmin, function(req, res) {
+  var turn = require('./lib/turnCreds').credentials(process.env, 'admin-check');
+  _connCheck.check(process.env).then(function(results) {
+    res.json({ results: results, turn: { configured: !!turn }, checkedAt: Date.now() });
+  }, function() { res.status(500).json({ error: 'Could not run the checks.' }); });
+});
 app.post('/api/admin/server-keys/restart', requireAuth, _keysLimit, _keysAdmin, function(req, res) {
   if (process.env.pm_id === undefined) return res.status(409).json({ error: 'This server isn\u2019t run by pm2, so it can\u2019t restart itself. Restart it from the server.' });
   var live = _liveRoomCount();

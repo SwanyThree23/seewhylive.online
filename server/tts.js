@@ -42,7 +42,9 @@ router.post('/', requireAuth, function(req, res) {
   if (!apiKey) { return res.status(503).json({ error: 'OPENAI_API_KEY not set' }); }
 
   var text  = (req.body && req.body.text)  || '';
-  var voice = ALLOWED_VOICES.includes(req.body && req.body.voice) ? req.body.voice : TTS_VOICE;
+  // The default voice is read on each call, so Admin → Server keys → voice applies at once.
+  var _defVoice = ALLOWED_VOICES.includes(process.env.TTS_VOICE) ? process.env.TTS_VOICE : 'nova';
+  var voice = ALLOWED_VOICES.includes(req.body && req.body.voice) ? req.body.voice : _defVoice;
   var speed = Math.min(Math.max(parseFloat((req.body && req.body.speed) || 1) || 1, 0.25), 4.0);
 
   if (!text.trim()) { return res.status(400).json({ error: 'text required' }); }
