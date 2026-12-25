@@ -18,6 +18,12 @@
  * 60-second preview, and the full MP4 goes only to a paid Stripe Checkout
  * Session for that replay, at most DOWNLOADS times within DOWNLOAD_DAYS.
  *
+ * Storage. With a bucket set up (lib/objectStore.js: S3, R2, B2, Wasabi,
+ * Spaces, MinIO), a finished recording and its preview are uploaded and the
+ * server's copy is removed; downloads and previews are short-lived signed
+ * links straight from the bucket. If an upload fails the file stays on disk
+ * and a sweep retries it (and moves recordings made before the bucket).
+ *
  * Checkout is the song shop's: a Connect destination charge, 90% to the
  * creator's connected account (looked up here, never taken from the page)
  * and a 10% application fee. Nothing about the buyer's card leaves Stripe.
@@ -93,6 +99,9 @@ function create(deps) {
     'CREATE INDEX IF NOT EXISTS idx_replay_people_user ON replay_people(user_id);' +
     'CREATE TABLE IF NOT EXISTS replay_downloads (session_id TEXT PRIMARY KEY, replay_id TEXT NOT NULL, count INTEGER NOT NULL, first_at INTEGER NOT NULL);'
   );
+  // Where each file lives once uploaded (lib/objectStore.js). Added later: older databases get the columns here.
+  ['store_file', 'store_preview'].forEach(function(c) { try { db.exec('ALTER TABLE replay_recordings ADD COLUMN ' + c + ' TEXT'); } catch (e) { /* already there */ } });
+  var store = deps.store && deps.store.enabled ? deps.store : null;
   // A crash or restart mid-recording: nothing finishes those, so mark them.
   db.prepare("UPDATE replay_recordings SET status = 'failed', ended_at = ? WHERE status IN ('recording','processing')").run(now());
 
@@ -103,6 +112,51 @@ function create(deps) {
   function people(id) { return db.prepare('SELECT user_id, name, allow_sell, decided_at FROM replay_people WHERE replay_id = ? ORDER BY first_seen').all(String(id)); }
   function waiting(id) { return people(id).filter(function(p) { return !p.allow_sell; }); }
   function fileOf(r, k) { return r && r[k] ? path.join(dir, r[k]) : ''; }
+  var STORE_COL = { file: 'store_file', preview_file: 'store_preview' };
+  // The file is somewhere: on this server's disk or in the bucket.
+  function has(r, k) { return !!(r && ((store && r[STORE_COL[k]]) || fs.existsSync(fileOf(r, k)))); }
+  // { url } (bucket, signed for 10 min) or { file } (disk).
+  function where(r, k, name, inline) {
+    if (store && r[STORE_COL[k]]) return { url: store.url(r[STORE_COL[k]], { expiresSec: 600, filename: name + '.mp4', inline: !!inline, contentType: 'video/mp4' }) };
+    return { file: fileOf(r, k) };
+  }
+
+  // Upload a ready recording's files and free the disk. One at a time.
+  var uploading = null;
+  function upload(id) {
+    if (!store) return Promise.resolve(false);
+    if (uploading) return uploading.then(function() { return upload(id); });
+    var r = rec(id);
+    if (!r || r.status !== 'ready') return Promise.resolve(false);
+    uploading = (async function() {
+      var done = {};
+      for (var k of ['file', 'preview_file']) {
+        if (r[STORE_COL[k]] || !r[k] || !fs.existsSync(fileOf(r, k))) continue;
+        done[k] = await store.put('replays/' + r[k], fileOf(r, k), 'video/mp4');
+      }
+      if (done.file) db.prepare('UPDATE replay_recordings SET store_file = ? WHERE id = ?').run(done.file, r.id);
+      if (done.preview_file) db.prepare('UPDATE replay_recordings SET store_preview = ? WHERE id = ?').run(done.preview_file, r.id);
+      var now2 = rec(r.id);
+      // Deleted while uploading: take it back out of the bucket.
+      if (!now2 || now2.status !== 'ready') { for (var kk in done) { await store.del(done[kk]).catch(function() {}); } return false; }
+      for (var k2 in done) { try { fs.unlinkSync(fileOf(r, k2)); } catch (e) { /* gone */ } }
+      logger.info('[replayShop] stored in bucket', { id: r.id });
+      return true;
+    })().catch(function(e) { logger.warn('[replayShop] upload failed (kept on disk, will retry): ' + e.message); return false; })
+      .finally(function() { uploading = null; });
+    return uploading;
+  }
+  // Recordings still only on disk (an upload failed, or made before the bucket).
+  function sweep() {
+    if (!store) return Promise.resolve(0);
+    var rows = db.prepare("SELECT id FROM replay_recordings WHERE status = 'ready' AND file IS NOT NULL AND store_file IS NULL ORDER BY started_at LIMIT 20").all();
+    return rows.reduce(function(p, x) { return p.then(function(n) { return upload(x.id).then(function(ok) { return n + (ok ? 1 : 0); }); }); }, Promise.resolve(0));
+  }
+  if (store && deps.sweepMs !== 0) {
+    var sweepTimer = setInterval(function() { sweep(); }, deps.sweepMs || 10 * 60 * 1000);
+    if (sweepTimer.unref) sweepTimer.unref();
+    setTimeout(function() { sweep(); }, 30000).unref();
+  }
 
   function state(roomId) {
     var a = active.get(roomId);
@@ -147,6 +201,7 @@ function create(deps) {
         try { bytes = fs.statSync(path.join(dir, mp4)).size; } catch (e) {}
         try { fs.unlinkSync(src); } catch (e) {}
         db.prepare("UPDATE replay_recordings SET status = 'ready', file = ?, preview_file = ?, bytes = ? WHERE id = ?").run(mp4, prev, bytes, a.id);
+        upload(a.id);
         return a.id;
       }, function(e) {
         logger.warn('[replayShop] finish: ' + e.message);
@@ -255,7 +310,8 @@ function create(deps) {
     var r = own(hostId, id);
     if (r.status === 'recording') throw err(409, 'Stop recording first.');
     [fileOf(r, 'file'), fileOf(r, 'preview_file')].forEach(function(f) { if (f) { try { fs.unlinkSync(f); } catch (e) {} } });
-    db.prepare("UPDATE replay_recordings SET status = 'deleted', active = 0, file = NULL, preview_file = NULL WHERE id = ?").run(r.id);
+    if (store) [r.store_file, r.store_preview].forEach(function(k) { if (k) store.del(k).catch(function(e) { logger.warn('[replayShop] bucket delete: ' + e.message); }); });
+    db.prepare("UPDATE replay_recordings SET status = 'deleted', active = 0, file = NULL, preview_file = NULL, store_file = NULL, store_preview = NULL WHERE id = ?").run(r.id);
     return { ok: true };
   }
 
@@ -263,7 +319,7 @@ function create(deps) {
   function sellable(id) {
     var r = rec(id);
     if (!r || !r.active || r.status !== 'ready' || !r.price_cents) return null;
-    if (!fs.existsSync(fileOf(r, 'file'))) return null;
+    if (!has(r, 'file')) return null;
     if (waiting(r.id).length) return null;
     return r;
   }
@@ -294,11 +350,11 @@ function create(deps) {
           minutes: r.ended_at ? Math.max(1, Math.round((r.ended_at - r.started_at) / 60000)) : 0, url: String(deps.origin || '') + '/replay.html?id=' + r.id };
       });
   }
-  function previewPath(id) {
+  // { file } or { url }
+  function preview(id) {
     var r = sellable(id);
-    var f = fileOf(r, 'preview_file');
-    if (!r || !fs.existsSync(f)) throw err(404, 'No preview.');
-    return f;
+    if (!r || !has(r, 'preview_file')) throw err(404, 'No preview.');
+    return where(r, 'preview_file', 'preview', true);
   }
 
   async function checkout(id) {
@@ -332,7 +388,7 @@ function create(deps) {
   function ownLink(hostId, id) {
     if (!deps.secret) throw err(503, 'Downloads aren\u2019t set up on this server.');
     var r = own(hostId, id);
-    if (r.status !== 'ready' || !fs.existsSync(fileOf(r, 'file'))) throw err(409, r.status === 'failed' ? 'This recording didn\u2019t finish.' : 'The recording is still being prepared.');
+    if (r.status !== 'ready' || !has(r, 'file')) throw err(409, r.status === 'failed' ? 'This recording didn\u2019t finish.' : 'The recording is still being prepared.');
     var exp = now() + OWN_LINK_MS;
     return { url: '/api/replay-sales/mine/' + r.id + '/file?e=' + exp + '&t=' + ownSig(r.id, exp), expiresAt: exp };
   }
@@ -343,15 +399,14 @@ function create(deps) {
     if (e < now()) throw err(410, 'This link has expired. Get a new one from your replays.');
     var want = ownSig(r.id, e), got = String(tok || '');
     if (got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) throw err(403, 'Bad link.');
-    var f = fileOf(r, 'file');
-    if (r.status !== 'ready' || !fs.existsSync(f)) throw err(404, 'This recording isn\u2019t available any more.');
-    return { file: f, name: r.title.replace(/[^A-Za-z0-9 ._-]+/g, '').trim().slice(0, 60) || 'recording' };
+    if (r.status !== 'ready' || !has(r, 'file')) throw err(404, 'This recording isn\u2019t available any more.');
+    var name = r.title.replace(/[^A-Za-z0-9 ._-]+/g, '').trim().slice(0, 60) || 'recording';
+    return Object.assign({ name: name }, where(r, 'file', name));
   }
 
   async function download(id, sessionId) {
     var r = rec(id);
-    var f = fileOf(r, 'file');
-    if (!r || r.status !== 'ready' || !fs.existsSync(f)) throw err(404, 'This replay isn\u2019t available any more.');
+    if (!r || r.status !== 'ready' || !has(r, 'file')) throw err(404, 'This replay isn\u2019t available any more.');
     if (!SESSION_RE.test(String(sessionId || ''))) throw err(400, 'Bad download link.');
     var s = await deps.getStripe().checkout.sessions.retrieve(String(sessionId)).catch(function() { return null; });
     var m = (s && s.metadata) || {};
@@ -362,7 +417,8 @@ function create(deps) {
     if (row && row.count >= DOWNLOADS) throw err(410, 'This link has been used ' + DOWNLOADS + ' times.');
     if (row) db.prepare('UPDATE replay_downloads SET count = count + 1 WHERE session_id = ?').run(s.id);
     else db.prepare('INSERT INTO replay_downloads (session_id, replay_id, count, first_at) VALUES (?,?,1,?)').run(s.id, r.id, now());
-    return { file: f, name: r.title.replace(/[^A-Za-z0-9 ._-]+/g, '').trim().slice(0, 60) || 'replay' };
+    var dname = r.title.replace(/[^A-Za-z0-9 ._-]+/g, '').trim().slice(0, 60) || 'replay';
+    return Object.assign({ name: dname }, where(r, 'file', dname));
   }
 
   function recordSale(id) { db.prepare('UPDATE replay_recordings SET sales = sales + 1 WHERE id = ?').run(String(id)); }
@@ -391,7 +447,7 @@ function create(deps) {
   function idle() { return active.size === 0; }
 
   return { start: start, stop: stop, state: state, onAir: onAir, roomConsent: roomConsent, roomChoiceOf: roomChoiceOf, consent: consent,
-    mine: mine, imIn: imIn, byHost: byHost, list: list, unlist: unlist, remove: remove, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
+    mine: mine, imIn: imIn, byHost: byHost, list: list, unlist: unlist, remove: remove, publicInfo: publicInfo, preview: preview, upload: upload, sweep: sweep, checkout: checkout,
     download: download, ownLink: ownLink, ownFile: ownFile, recordSale: recordSale, receipt: receipt, purgeUser: purgeUser, idle: idle };
 }
 

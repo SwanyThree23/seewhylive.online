@@ -5748,6 +5748,8 @@ var replayShop = require('./lib/replayShop').create({
   inputUrl: function(roomId) { return 'rtmp://127.0.0.1:1935/live/' + roomId; },
   lookupCreator: function(hostId) { return songShop._lookupCreator(hostId); },
   onChange: function(roomId, st) { io.to(roomId).emit('replay-recording', st); },
+  // Off unless S3_BUCKET + keys are set (lib/objectStore.js).
+  store: require('./lib/objectStore').create(process.env),
 });
 app.use('/api/replay-sales', require('./routes/replayShop')(replayShop));
 stripeModule.onReplaySale(function(s) {
