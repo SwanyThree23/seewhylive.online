@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Status · SeeWhy LIVE</title>
+  <meta name="description" content="Is SeeWhy LIVE working? Live status, uptime and incidents."/>
+  <style>
+    :root{--bg:#F6F4EF;--card:#FFFFFF;--text:#1C1811;--muted:#6E624E;--line:rgba(140,110,40,.22);--good:#1F8A4C;--warn:#B7791F;--serious:#D9480F;--crit:#C92A2A;--none:#D6D1C6}
+    @media (prefers-color-scheme: dark){:root{--bg:#0E0C09;--card:#17140F;--text:#F0E8D4;--muted:#A39477;--line:rgba(201,168,76,.22);--good:#3FB872;--warn:#E0A63A;--serious:#F0743E;--crit:#F06060;--none:#3A352C}}
+    html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{box-sizing:border-box;max-width:760px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+    h1{font-size:20px;margin:0}
+    a{color:inherit}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .banner{border-radius:12px;padding:16px;display:flex;gap:12px;align-items:center;font-weight:700;font-size:17px;color:#fff}
+    .banner.operational{background:var(--good)}.banner.degraded{background:var(--warn)}.banner.outage{background:var(--crit)}.banner.loading,.banner.offline{background:var(--muted)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .name{font-weight:600}
+    .pill{font-size:13px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+    .pill.up{color:var(--good)}.pill.degraded,.pill.unknown{color:var(--warn)}.pill.down{color:var(--crit)}.pill.not-set-up{color:var(--muted)}
+    .bars{display:flex;gap:2px;height:32px;align-items:stretch;overflow:hidden}
+    @media (max-width:560px){.bars{gap:1px}}
+    .bar{flex:1 1 0;border-radius:1px;min-width:0;background:var(--none);cursor:default}
+    .bar.g{background:var(--good)}.bar.w{background:var(--warn)}.bar.s{background:var(--serious)}.bar.c{background:var(--crit)}
+    .bar:hover,.bar:focus{outline:2px solid var(--text);outline-offset:1px}
+    .axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+    .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+    .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+    .muted{color:var(--muted);font-size:13px}
+    .inc h3{margin:0;font-size:15px}
+    .upd{border-left:2px solid var(--line);padding-left:10px;font-size:14px}
+    .upd b{text-transform:capitalize}
+    #tip{position:fixed;pointer-events:none;background:var(--text);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:6px;display:none;z-index:9;white-space:nowrap}
+    details summary{cursor:pointer;font-size:13px;color:var(--muted)}
+    table{border-collapse:collapse;font-size:12px;width:100%}td,th{text-align:left;padding:3px 6px;border-bottom:1px solid var(--line)}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top"><h1>SeeWhy LIVE status</h1><a class="muted" href="/">← Back to the app</a></div>
+    <div id="banner" class="banner loading" role="status" aria-live="polite">Checking…</div>
+    <div id="incidents"></div>
+    <div class="card" id="components"><span class="muted">Loading…</span></div>
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--good)"></i>No problems</span><span><i style="background:var(--warn)"></i>Under 99.9% up</span><span><i style="background:var(--serious)"></i>Under 99%</span><span><i style="background:var(--crit)"></i>Under 95%</span><span><i style="background:var(--none)"></i>No data</span></div>
+    <div class="muted" id="updated"></div>
+    <div id="tip" role="tooltip"></div>
+  </main>
+  <script type="module" src="/src/status/main.js"></script>
+</body>
+</html>

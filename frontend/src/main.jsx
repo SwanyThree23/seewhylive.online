@@ -4,6 +4,9 @@ import './styles/theme.css'
 import './styles/store.css'
 import App from './App.jsx'
 import { captureCampaign } from './components/growth/track.js'
+import { installErrorReporter } from './errorReporter.js'
+
+installErrorReporter();
 import PanelStandalonePage from './pages/PanelStandalonePage.jsx'
 import PanelEgressView from './pages/PanelEgressView.jsx'
 
@@ -12,6 +15,10 @@ var Dashboard = React.lazy(function () { return import('./dashboard/Dashboard.js
 var path = window.location.pathname;
 var panelEgressMatch = path.match(/^\/panel\/([^/]+)\/egress-view\/?$/);
 var panelSlugMatch = !panelEgressMatch && path.match(/^\/panel\/([^/]+)\/?$/);
+
+// The status page is its own small file (status.html). The site's nginx sends
+// unknown paths to index.html, so hand /status over to it.
+if (path === '/status' || path === '/status/') window.location.replace('/status.html');
 
 var rootEl;
 if (path === '/dashboard' || path.indexOf('/dashboard/') === 0) {

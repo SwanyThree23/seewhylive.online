@@ -2147,12 +2147,85 @@ var _isShuttingDown = false;
 app.use('/api/tts', ttsRouter);
 
 // The commit this process runs, so a deploy can check it actually landed.
+// Error tracking on our own server (lib/errorTracker.js) and the public
+// status page (lib/statusMonitor.js, /status).
+var errorTracker = require('./lib/errorTracker').create({ db: db, logger: logger, release: (function() { try { return require('child_process').execSync('git rev-parse --short HEAD', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) { return null; } })() });
+var statusMonitor = require('./lib/statusMonitor').create({ db: db, checks: {
+  db: function() {
+    db.prepare('SELECT 1').get();
+    return process.env.SUPABASE_DB_URL ? pgDb.isPgUp() : true;
+  },
+  video: function() { return mediasoup.getWorkerCount() > 0; },
+  // OBS ingest: only where it's set up (MediaMTX's callback secret).
+  obs: function() {
+    if (!process.env.RTMP_CALLBACK_SECRET) return null;
+    return require('./lib/mtxPaths').listPaths({ timeoutMs: 3000 }).then(function(r) { return !!r.ok; });
+  }
+} });
+if (process.env.NODE_ENV !== 'test') statusMonitor.start();
+
 var _RUNNING_COMMIT = (function() {
   try { return require('child_process').execFileSync('git', ['rev-parse', 'HEAD'], { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'], timeout: 3000 }).toString().trim().slice(0, 40); }
   catch (e) { return ''; }
 })();
 
 // GET /api/health
+// Public status (no secrets, no people counts). Cached briefly.
+var _statusCache = null;
+app.get('/api/status', function(req, res) {
+  if (!_statusCache || Date.now() - _statusCache.at > 20000) _statusCache = { at: Date.now(), body: statusMonitor.publicStatus() };
+  res.set('Cache-Control', 'public, max-age=20');
+  res.set('Access-Control-Allow-Origin', '*');
+  res.json(_statusCache.body);
+});
+app.get('/status', function(req, res) {
+  var f = path.join(__dirname, '..', 'frontend', 'dist', 'status.html');
+  if (!fs.existsSync(f)) return res.status(503).type('text/plain').send('status page not built');
+  res.set('Cache-Control', 'no-cache');
+  res.sendFile(f);
+});
+// Errors from people's browsers (frontend/src/errorReporter.js). No sign-in
+// needed (errors happen before it); small, scrubbed, rate-limited per IP.
+var _clientErrAt = new Map();
+app.post('/api/errors', express.json({ limit: '8kb' }), function(req, res) {
+  var ip = String(req.ip || '');
+  var t = Date.now();
+  var b = _clientErrAt.get(ip);
+  if (b && t - b.at < 60000) { if (++b.n > 10) return res.status(204).end(); } else _clientErrAt.set(ip, { at: t, n: 1 });
+  if (_clientErrAt.size > 20000) _clientErrAt.clear();
+  var d = req.body || {};
+  if (typeof d.message !== 'string' || !d.message.trim()) return res.status(204).end();
+  var signedIn = false;
+  try { var h = String(req.headers.authorization || ''); if (h.indexOf('Bearer ') === 0) { jwt.verify(h.slice(7), process.env.JWT_SECRET, { algorithms: ['HS256'] }); signedIn = true; } } catch (e) { signedIn = false; }
+  errorTracker.capture({ message: d.message, stack: typeof d.stack === 'string' ? d.stack : '', name: typeof d.kind === 'string' ? d.kind : 'Error' },
+    { source: 'client', kind: typeof d.kind === 'string' ? d.kind : 'Error', where: typeof d.where === 'string' ? d.where : '', release: typeof d.release === 'string' ? d.release : '', ua: String(req.headers['user-agent'] || ''), signedIn: signedIn });
+  res.status(204).end();
+});
+function _adminOnly(req, res) { if (req.user.role !== 'admin') { res.status(403).json({ error: 'Admin only' }); return false; } res.set('Cache-Control', 'no-store'); return true; }
+app.get('/api/admin/errors', requireAuth, function(req, res) {
+  if (!_adminOnly(req, res)) return;
+  res.json({ errors: errorTracker.list({ fixed: req.query.fixed === '1', limit: 100 }), summary: errorTracker.summary() });
+});
+app.post('/api/admin/errors/:id/fixed', requireAuth, express.json(), function(req, res) {
+  if (!_adminOnly(req, res)) return;
+  if (!errorTracker.resolve(String(req.params.id), !(req.body && req.body.fixed === false))) return res.status(404).json({ error: 'Not found.' });
+  res.json({ ok: true });
+});
+app.get('/api/admin/status/incidents', requireAuth, function(req, res) {
+  if (!_adminOnly(req, res)) return;
+  res.json({ incidents: statusMonitor.incidents(90), components: statusMonitor.COMPONENTS, states: statusMonitor.STATES });
+});
+app.post('/api/admin/status/incidents', requireAuth, express.json({ limit: '16kb' }), function(req, res) {
+  if (!_adminOnly(req, res)) return;
+  try { var i = statusMonitor.createIncident(req.body || {}); _statusCache = null; res.json({ ok: true, incident: i }); }
+  catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Couldn’t save that.' }); }
+});
+app.post('/api/admin/status/incidents/:id', requireAuth, express.json({ limit: '16kb' }), function(req, res) {
+  if (!_adminOnly(req, res)) return;
+  try { var i = statusMonitor.updateIncident(req.params.id, req.body || {}); _statusCache = null; res.json({ ok: true, incident: i }); }
+  catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Couldn’t save that.' }); }
+});
+
 app.get('/api/health', function(req, res) {
   var dbOk = true;
   try { db.prepare('SELECT 1').get(); } catch(e) { dbOk = false; }
@@ -12837,8 +12910,11 @@ app.use(function(err, req, res, next) {
   logger.error('[express] ' + req.method + ' ' + req.path +
     ' uid=' + (req.user && req.user.id || 'anon') +
     ' ' + err.message + '\n' + err.stack);
+  var code = err.status || err.statusCode || 500;
+  if (code >= 500) errorTracker.capture(err, { kind: 'request', where: req.method + ' ' + (req.route && req.route.path ? req.baseUrl + req.route.path : req.path), signedIn: !!req.user });
   if (res.headersSent) return;
-  res.status(err.status || 500).json({ error: err.message || 'Internal server error' });
+  // A server-side failure's message can name internals: say something plain.
+  res.status(code).json({ error: code >= 500 ? 'Something went wrong on our side. Try again.' : (err.expose === false ? 'Bad request' : err.message || 'Bad request') });
 });
 
 mediasoup.createWorkers()
@@ -12969,12 +13045,14 @@ process.on('SIGINT', function() {
 
 process.on('uncaughtException', function(err) {
   logger.error('[uncaughtException] ' + err.message + '\n' + err.stack);
+  errorTracker.capture(err, { kind: 'uncaughtException' });
   process.exit(1);
 });
 
 process.on('unhandledRejection', function(reason) {
   var msg = reason instanceof Error ? reason.message + '\n' + reason.stack : String(reason);
   logger.error('[unhandledRejection] ' + msg);
+  errorTracker.capture(reason instanceof Error ? reason : new Error(String(reason)), { kind: 'unhandledRejection' });
 });
 
 module.exports = { app, server, io, rooms };

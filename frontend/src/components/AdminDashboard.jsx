@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import ServerSetupCard from './ServerSetupCard.jsx';
 import ServerKeysCard from './ServerKeysCard.jsx';
+import AdminErrorsCard from './AdminErrorsCard.jsx';
 
 function _authHeaders(extra) {
   var tok = localStorage.getItem('sw_token') || '';
@@ -109,6 +110,7 @@ export default function AdminDashboard({ addToast }) {
       </div>
 
       {!error && <ServerKeysCard addToast={addToast} />}
+      {!error && <AdminErrorsCard />}
       {!error && <ServerSetupCard />}
 
       {loading && !data && (
