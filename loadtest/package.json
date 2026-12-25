@@ -1,0 +1,7 @@
+{
+  "name": "seewhy-loadtest",
+  "private": true,
+  "description": "Load tests for a staging copy of the server (see docs/LOAD_TEST.md)",
+  "scripts": { "sockets": "node sockets.js", "media": "node media.js" },
+  "dependencies": { "jsonwebtoken": "^9.0.2", "socket.io-client": "^4.8.3" }
+}

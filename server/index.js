@@ -999,6 +999,7 @@ app.set('io', io);
 
 // ─── SwanyBot instance ────────────────────────────────────────────────────
 var swanybot = new SwanyBot(io);
+swanybot.crewEmit = function(roomId, ev, payload) { emitToCrew(roomId, ev, payload); };
 
 // Wire SwanyBot poll/clip EventEmitter events (after io and polls are defined)
 swanybot.on('poll-request', function(roomId, data) {
@@ -1365,12 +1366,40 @@ function withoutProgram(list) {
   return list.filter(function(p) { return !(p.appData && (p.appData.source === 'program' || p.appData.source === 'audio-stage')); });
 }
 
+// Big rooms: things only the crew shows (presence bar, bot log) go to the
+// crew's sockets, not to every viewer. With 2,000 viewers the full presence
+// list to everyone was ~4M entries a second while people joined.
+function _crewSockets(roomId) {
+  var sids = io.sockets.adapter.rooms.get(roomId);
+  var out = [];
+  if (!sids) return out;
+  sids.forEach(function(sid) {
+    var s = io.sockets.sockets.get(sid);
+    if (s && (HOST_ROLES[s.data.role] || s.data.role === 'producer')) out.push(sid);
+  });
+  return out;
+}
+function emitToCrew(roomId, ev, payload) {
+  var sids = _crewSockets(roomId);
+  if (sids.length) io.to(sids).emit(ev, payload);
+}
 function scheduleRoster(roomId) {
   if (!roomId || _rosterTimers.has(roomId)) return;
   _rosterTimers.set(roomId, setTimeout(function() {
     _rosterTimers.delete(roomId);
-    io.to(roomId).emit('presence:roster', { users: presence.roster(roomId), ts: Date.now() });
+    // Viewers don't show it (they can still ask with presence:get).
+    emitToCrew(roomId, 'presence:roster', { users: presence.roster(roomId), ts: Date.now() });
   }, 250));
+}
+// Viewer counts: at most one room-wide update per second, however fast people join.
+var _countTimers = new Map();
+function scheduleViewerCount(roomId) {
+  if (!roomId || _countTimers.has(roomId)) return;
+  _countTimers.set(roomId, setTimeout(function() {
+    _countTimers.delete(roomId);
+    var r = rooms.get(roomId);
+    if (r) io.volatile.to(roomId).emit('viewer-count', { count: getViewerCount(r) });
+  }, 1000));
 }
 setInterval(function() { presence.expiredRooms(Date.now()).forEach(scheduleRoster); }, 2000).unref();
 
@@ -1957,16 +1986,20 @@ function publicGuestList(room) {
 }
 // Roster to every socket in the room; backstage guests and producers only
 // reach those allowed to see them (host roles and other backstage guests).
-function emitRoster(roomId, room) {
+// onlySid: just that socket (a viewer who joined: the cast didn't change).
+function emitRoster(roomId, room, onlySid) {
   room = room || rooms.get(roomId);
   if (!room) return;
-  try { _replayOnAir(roomId, room); } catch (e) { logger.warn('[replayShop] on-air: ' + e.message); }
-  if (panelMode.isOn(room)) _panelPush(roomId, room); // seat count follows who is on stage
+  if (!onlySid) {
+    try { _replayOnAir(roomId, room); } catch (e) { logger.warn('[replayShop] on-air: ' + e.message); }
+    if (panelMode.isOn(room)) _panelPush(roomId, room); // seat count follows who is on stage
+  }
   var full = buildGuestList(room);
+  if (!onlySid) room._rosterSig = JSON.stringify(full);
   var _anyProducer = full.some(function(g) { return g.producer; });
-  if (!backstage.any(room) && !_anyProducer) { io.to(roomId).emit('roster-update', { guests: full }); return; }
+  if (!backstage.any(room) && !_anyProducer) { io.to(onlySid || roomId).emit('roster-update', { guests: full }); return; }
   var pub = full.filter(function(g) { return !g.backstage && !g.producer; });
-  var sids = io.sockets.adapter.rooms.get(roomId);
+  var sids = onlySid ? new Set([onlySid]) : io.sockets.adapter.rooms.get(roomId);
   if (!sids) return;
   sids.forEach(function(sid) {
     io.to(sid).emit('roster-update', { guests: backstage.inAudience(room, sid) ? full : pub });
@@ -6910,9 +6943,10 @@ io.on('connection', function(socket) {
           _p2pJoin('media server: ' + err.message);
         });
     } else {
-      // Viewer — ensure router exists so they can subscribe to producers
-      emitRoster(roomId, room);
-      io.volatile.to(roomId).emit('viewer-count', { count: getViewerCount(room) });
+      // Viewer — ensure router exists so they can subscribe to producers.
+      // A viewer joining doesn't change the cast, so only they get the cast list.
+      emitRoster(roomId, room, socket.id);
+      scheduleViewerCount(roomId);
       checkHostAlerts(roomId, getViewerCount(room));
 
       swanybot.onViewerJoin(roomId, username, socket.id);
@@ -12467,8 +12501,9 @@ io.on('connection', function(socket) {
     }
 
     var viewerCount = getViewerCount(room);
-    emitRoster(roomId, room);
-    io.volatile.to(roomId).emit('viewer-count', { count: viewerCount });
+    // A viewer leaving doesn't change the cast: only re-send it when it did.
+    if (room._rosterSig !== JSON.stringify(buildGuestList(room))) emitRoster(roomId, room);
+    scheduleViewerCount(roomId);
     checkHostAlerts(roomId, viewerCount);
 
     swanybot.onViewerCountChange(roomId, viewerCount);
