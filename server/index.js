@@ -5393,6 +5393,30 @@ var _embedTok = _embedSecret ? audienceToken.create(_embedSecret) : null;
 db.exec('CREATE TABLE IF NOT EXISTS embed_revocations (room_id TEXT PRIMARY KEY, not_before INTEGER NOT NULL)');
 var ROOM_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 var EMBED_HLS_DIR = process.env.HLS_DIR || '/var/www/html/hls';
+// Large audiences (lib/audienceMode.js).
+var audienceMode = require('./lib/audienceMode');
+function _hlsAgeMs(roomId) {
+  try { return Date.now() - fs.statSync(path.join(EMBED_HLS_DIR, 'live', String(roomId), 'index.m3u8')).mtimeMs; } catch (e) { return -1; }
+}
+function _rtcViewerCount(room, exceptSid) {
+  var n = 0;
+  if (room && room.viewers) room.viewers.forEach(function(sid) {
+    if (sid === exceptSid) return;
+    var s = io.sockets.sockets.get(sid);
+    if (s && !s.data.watchHls) n++;
+  });
+  return n;
+}
+function _audienceWatch(roomId, room, role, socket) {
+  socket.data.watchHls = false;
+  if (socket.data.audienceFallback) return null; // HLS didn't play for this person: stay direct
+  var max = audienceMode.limit(process.env);
+  if (!max) return null;
+  var w = audienceMode.decide({ role: role, rtcViewers: _rtcViewerCount(room, socket.id), max: max, hlsAgeMs: _hlsAgeMs(roomId),
+    gated: _isRoomGated(roomId), cdn: audienceMode.cdnBase(process.env), roomId: roomId });
+  if (w) socket.data.watchHls = true;
+  return w;
+}
 // A room that was ever private, paid or subscriber-only keeps its chat out of
 // public view after it ends: the public thread and /api/chat/history read
 // room_threads.was_private, so set it now, not only at end-broadcast (a room
@@ -5609,7 +5633,8 @@ app.get('/api/hls/authorize', function(req, res) {
   // Canonical paths only: see lib/hlsPath.js.
   var roomId = require('./lib/hlsPath').roomOf(uri);
   if (!roomId) return res.status(403).end();
-  if (!_isRoomGated(roomId)) return res.status(204).end();
+  // Public room: nginx may let a CDN cache it (nginx.conf $hls_cache_control).
+  if (!_isRoomGated(roomId)) { res.set('X-Hls-Cache', 'public'); return res.status(204).end(); }
   var tok = req.get('x-embed-token') || '';
   if (!tok) { var q = /[?&]t=([A-Za-z0-9._-]+)/.exec(uri); if (q) tok = q[1]; }
   if (tok && _embedTokenOk(roomId, tok)) return res.status(204).end();
@@ -6825,6 +6850,10 @@ io.on('connection', function(socket) {
           Object.assign(viewerAck, getJoinStateForRoom(roomId));
           viewerAck.mySocketId    = socket.id;
           viewerAck.myRole        = role;
+          // Big crowd: past AUDIENCE_RTC_MAX direct viewers, watch the HLS
+          // feed (lib/audienceMode.js). Direct viewers keep their connection.
+          var _watch = _audienceWatch(roomId, room, role, socket);
+          if (_watch) viewerAck.watch = _watch; // camera list still sent: the fallback to direct uses it
           viewerAck.hostPresent   = !!room.hostSocketId;
           viewerAck.myDeviceCount = (room.userSockets && room.userSockets.get(guestId)) ? room.userSockets.get(guestId).size : 1;
           io.to(socket.id).emit('join-room-ack', viewerAck);
@@ -7328,6 +7357,15 @@ io.on('connection', function(socket) {
 
   // ── create-transport ──────────────────────────────────────────────────
   // Called by mediasoup-client after loading device RTP capabilities
+  // The HLS feed didn't start for this viewer: let them connect directly.
+  socket.on('audience-fallback', function(data, ack) {
+    if (!socket.data.watchHls) { if (ack) ack({ ok: true }); return; }
+    socket.data.watchHls = false;
+    socket.data.audienceFallback = true;
+    logger.info('[audience] HLS fallback to direct', { roomId: socket.data.roomId });
+    if (ack) ack({ ok: true });
+  });
+
   socket.on('create-transport', function(data, ack) {
     var roomId = socket.data.roomId;
     if (!roomId) {
@@ -7339,6 +7377,8 @@ io.on('connection', function(socket) {
     // Viewers (and other non-participant roles) may create recv-only transports so they
     // can subscribe to producers and see the video grid. Send transports are participant-only.
     if (!_participantRoles.includes(socket.data.role)) {
+      // Watching the HLS feed (big crowd): no media-server connection.
+      if (socket.data.watchHls) { if (ack) ack({ error: 'watching_hls' }); return; }
       // An Audio Stage speaker may send their mic (produce checks it's audio only).
       var _ctStageSpk = audioStage.findSpeaker(stageRooms.get(socket.data.stageRoomId || roomId), socket.data.userId);
       if (_direction !== 'recv' && !_ctStageSpk) {
