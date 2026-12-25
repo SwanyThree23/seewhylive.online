@@ -4293,6 +4293,44 @@ var VPS_ACTION_MAP = {
 };
 // GET /api/admin/ingest/paths — what MediaMTX is serving (admin only). Its
 // API listens on loopback only, so the Rooms Manager asks here.
+// Server keys from the admin's phone (lib/serverKeys.js). Write-only: values
+// are never returned or logged. The admin role in the token is confirmed in
+// the users table; with the database down, nothing can be changed.
+var serverKeys = require('./lib/serverKeys');
+var _keysLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 12, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many tries. Wait a few minutes.' } });
+function _keysAdmin(req, res, next) {
+  res.set('Cache-Control', 'no-store');
+  if (!req.user || req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  var uid = String(req.user.userId || req.user.id || '');
+  pgDb.query('SELECT role FROM users WHERE id::text = $1 AND deleted_at IS NULL', [uid]).then(function(r) {
+    var row = r && r.rows && r.rows[0];
+    if (!row || row.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+    next();
+  }, function() { res.status(503).json({ error: 'Can\u2019t confirm your admin account right now (database unreachable). Try again shortly.' }); });
+}
+function _liveRoomCount() { var n = 0; rooms.forEach(function(r) { if (r && r.isLive) n++; }); return n; }
+app.get('/api/admin/server-keys', requireAuth, _keysAdmin, function(req, res) {
+  res.json({ keys: serverKeys.status(process.env), liveRooms: _liveRoomCount(), canRestart: process.env.pm_id !== undefined });
+});
+app.put('/api/admin/server-keys/:name', requireAuth, _keysLimit, _keysAdmin, function(req, res) {
+  try {
+    serverKeys.save(path.join(__dirname, '.env'), process.env, req.params.name, req.body && req.body.value);
+    logger.info('[server-keys] key set', { name: String(req.params.name).slice(0, 40), by: String(req.user.userId || req.user.id || '') });
+    res.json({ ok: true, keys: serverKeys.status(process.env) });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Could not save the key.' });
+  }
+});
+// Some features read their key when the server starts: a restart applies all.
+app.post('/api/admin/server-keys/restart', requireAuth, _keysLimit, _keysAdmin, function(req, res) {
+  if (process.env.pm_id === undefined) return res.status(409).json({ error: 'This server isn\u2019t run by pm2, so it can\u2019t restart itself. Restart it from the server.' });
+  var live = _liveRoomCount();
+  if (live && !(req.body && req.body.force === true)) return res.status(409).json({ error: live + ' room' + (live === 1 ? ' is' : 's are') + ' live: restarting drops them for about 20 seconds.', liveRooms: live });
+  logger.info('[server-keys] restart requested', { by: String(req.user.userId || req.user.id || ''), liveRooms: live });
+  res.json({ ok: true });
+  setTimeout(function() { process.emit('SIGTERM'); }, 500);
+});
+
 // GET /api/admin/setup-status — which server settings are in place (never
 // their values) and which Stripe event types arrived since the last restart.
 app.get('/api/admin/setup-status', requireAuth, function(req, res) {
