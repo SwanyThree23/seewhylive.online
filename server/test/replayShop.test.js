@@ -93,7 +93,7 @@ test('can\u2019t sell until everyone on air allows it; withdrawing stops sales; 
   h.shop.consent(G2, id, false);
   await assert.rejects(h.shop.publicInfo(id), function(e) { return e.status === 404; });
   await assert.rejects(h.shop.checkout(id), function(e) { return e.status === 404; });
-  assert.throws(function() { h.shop.previewPath(id); }, function(e) { return e.status === 404; });
+  assert.throws(function() { h.shop.preview(id); }, function(e) { return e.status === 404; });
   assert.ok((await h.shop.download(id, sid)).file);
   assert.strictEqual(h.shop.mine(HOST)[0].selling, false);
   assert.deepStrictEqual(h.shop.imIn(G2).map(function(r) { return [r.id, r.allow]; }), [[id, false]]);

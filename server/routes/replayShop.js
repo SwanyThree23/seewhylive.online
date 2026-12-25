@@ -39,6 +39,7 @@ module.exports = function(shop) {
   router.get('/mine/:id/file', dlLimit, wrap(function(req, res) {
     var d = shop.ownFile(req.params.id, req.query.e, req.query.t);
     res.set('Cache-Control', 'no-store');
+    if (d.url) return res.redirect(302, d.url); // in the bucket: a signed 10-minute link
     res.download(d.file, d.name + '.mp4');
   }));
   router.delete('/mine/:id/file', requireAuth, signedIn, wrap(function(req, res) { res.json(shop.remove(uid(req), req.params.id)); }));
@@ -57,13 +58,16 @@ module.exports = function(shop) {
   }));
   router.get('/:id', readLimit, wrap(async function(req, res) { res.set('Cache-Control', 'no-store'); res.json(await shop.publicInfo(req.params.id)); }));
   router.get('/:id/preview', readLimit, wrap(function(req, res) {
+    var p = shop.preview(req.params.id);
+    if (p.url) { res.set('Cache-Control', 'private, no-store'); return res.redirect(302, p.url); }
     res.set('Cache-Control', 'private, max-age=60');
-    res.type('video/mp4').sendFile(shop.previewPath(req.params.id));
+    res.type('video/mp4').sendFile(p.file);
   }));
   router.post('/:id/checkout', payLimit, wrap(async function(req, res) { res.json(await shop.checkout(req.params.id)); }));
   router.get('/:id/download', dlLimit, wrap(async function(req, res) {
     var d = await shop.download(req.params.id, req.query.session);
     res.set('Cache-Control', 'no-store');
+    if (d.url) return res.redirect(302, d.url);
     res.download(d.file, d.name + '.mp4');
   }));
   return router;
