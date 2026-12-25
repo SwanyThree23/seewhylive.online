@@ -1612,8 +1612,7 @@ export default function App() {
     });
 
     socket.on('server:restarting', function(data) {
-      var secs = (data && data.countdown) ? data.countdown : 5;
-      addToast('Server restarting in ' + secs + 's — reconnecting automatically…', 'info');
+      addToast('Quick server update \u2014 you\u2019ll be back in a few seconds, in the same place.', 'info');
     });
 
     socket.on('notification', function(data) {
