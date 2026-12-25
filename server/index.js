@@ -850,6 +850,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
     try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
     try { replayShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] replay shop: ' + e.message); }
+    try { channelLend.purgeUser(uid); } catch (e) { logger.warn('[account-delete] channel loans: ' + e.message); }
     try { aiClipStyles.purgeUser(uid); } catch (e) { logger.warn('[account-delete] ai clips: ' + e.message); }
     try { newsletter.purgeUser(uid); } catch (e) { logger.warn('[account-delete] newsletter: ' + e.message); }
   });
@@ -1209,6 +1210,70 @@ var guestFanout = require('./lib/guestFanout').create({
   inputUrl: function(roomId) { return 'rtmp://127.0.0.1:1935/live/' + roomId; },
   onUpdate: function(roomId, userId) { emitCoStream(roomId, userId); }
 });
+// Channel lending (lib/channelLend.js): hosts, co-hosts and room/panel admins
+// lend their own saved channels to the show. Keys stay in each lender's vault.
+var channelLend = require('./lib/channelLend').create({ db: db });
+var lendThrottle = new Map();          // socketId → last lend action ts
+// A loan's channel, from the lender's own vault: { ok, resolved } or { ok:false, error }.
+async function _loanDest(lenderId, platform) {
+  var stored = null;
+  try { stored = vault.getDecryptedKey(lenderId, 'costream:' + platform); } catch (e) { stored = null; }
+  if (!stored) return { ok: false, error: 'no-saved-key' };
+  var dest = { platform: platform };
+  if (platform === 'custom') {
+    try { var sj = JSON.parse(stored); dest.rtmpUrl = sj.url; dest.streamKey = sj.key; } catch (e) { return { ok: false, error: 'no-saved-key' }; }
+  } else dest.streamKey = stored;
+  var r = guestFanout.resolveDest(dest, { allowHosts: COSTREAM_TEST_HOSTS });
+  if (!r.ok) return { ok: false, error: r.error };
+  if (r.host && COSTREAM_TEST_HOSTS.indexOf(r.host) === -1 && !(await require('./lib/guestFanout').isPublicHost(r.host))) return { ok: false, error: 'bad-url' };
+  return { ok: true, resolved: { platform: platform, url: r.url, ingest: null, label: r.label, sealed: true } };
+}
+// Crew of a room, by socket (lenders and managers of loans).
+function _roomCrew(roomId) {
+  var out = [];
+  io.sockets.sockets.forEach(function(s) { if (s.data.roomId === roomId && HOST_ROLES[s.data.role]) out.push(s); });
+  return out;
+}
+// Each crew member gets the room's loans; the lender's own rows say "yours".
+function emitLoans(roomId) {
+  var loans = channelLend.forRoom(roomId).map(function(l) {
+    var sess = guestFanout.list(roomId, 'loan:' + l.id)[0];
+    return Object.assign(l, { sending: sess ? { status: sess.status, liveAt: sess.liveAt, restarts: sess.restarts } : null });
+  });
+  _roomCrew(roomId).forEach(function(s) {
+    s.emit('lend:room', { roomId: roomId, loans: loans.map(function(l) { return Object.assign({}, l, { mine: String(s.data.userId) === l.lenderId, lenderId: undefined }); }) });
+  });
+}
+// Keep every approved loan of a live room sending. Called on changes and every 10 s.
+var _loanBusy = new Set();
+async function syncLoans(roomId) {
+  if (_loanBusy.has(roomId)) return;
+  var room = rooms.get(roomId);
+  if (!room || !room.isLive || !_programFeedOn(roomId) || roomState.get(roomId, 'coStream').value === false) return;
+  _loanBusy.add(roomId);
+  try {
+    var changed = false;
+    var list = channelLend.approved(roomId);
+    for (var i = 0; i < list.length; i++) {
+      var l = list[i];
+      var sess = guestFanout.list(roomId, 'loan:' + l.id)[0];
+      if (sess && sess.status === 'failed') { channelLend.fail(l.id, sess.lastError ? 'the channel refused the stream' : null); guestFanout.stop(roomId, 'loan:' + l.id, null, 'failed'); changed = true; continue; }
+      if (sess) continue;
+      var d = await _loanDest(l.lender_id, l.platform);
+      if (!d.ok) { channelLend.fail(l.id, d.error === 'no-saved-key' ? 'saved key missing' : 'saved key no longer valid'); changed = true; continue; }
+      if (!rooms.has(roomId) || !rooms.get(roomId).isLive) break;
+      var res = guestFanout.start(roomId, 'loan:' + l.id, l.lender_name, [d.resolved]);
+      if (!res.ok) { channelLend.fail(l.id, res.error === 'room-limit' ? 'room is at its co-stream limit' : res.error); }
+      changed = true;
+    }
+    if (changed) emitLoans(roomId);
+  } catch (e) { logger.warn('[lend] sync: ' + e.message); }
+  finally { _loanBusy.delete(roomId); }
+}
+setInterval(function() {
+  try { channelLend.roomsWithApproved().forEach(function(r) { if (rooms.has(r)) syncLoans(r); }); } catch (e) { /* next time */ }
+}, 10000).unref();
+function _endLoan(roomId, loanId) { guestFanout.stop(roomId, 'loan:' + loanId, null, 'loan ended'); }
 var costreamThrottle = new Map();      // socketId → last start ts
 var costreamCheckThrottle = new Map(); // socketId → last pre-flight check ts
 // Dev/E2E only: let a custom destination point at a local RTMP server.
@@ -1230,6 +1295,7 @@ setInterval(function() {
 }, 15000).unref();
 
 function emitCoStream(roomId, userId) {
+  if (userId && String(userId).indexOf('loan:') === 0) { emitLoans(roomId); userId = null; }
   var all = guestFanout.list(roomId);
   if (userId) {
     io.to('user:' + userId).emit('costream:update', { roomId: roomId, sessions: all.filter(function(x) { return x.userId === userId; }) });
@@ -5777,6 +5843,20 @@ var replayShop = require('./lib/replayShop').create({
   store: require('./lib/objectStore').create(process.env),
 });
 app.use('/api/replay-sales', require('./routes/replayShop')(replayShop));
+// My lent channels, from anywhere (not only from inside the room): see them and take any back.
+app.get('/api/channel-loans/mine', requireAuth, function(req, res) {
+  var uid = String(req.user.userId || req.user.id || '');
+  res.set('Cache-Control', 'no-store');
+  res.json({ loans: channelLend.mine(uid).map(function(l) { var r = rooms.get(l.roomId); return Object.assign(l, { lenderId: undefined, roomTitle: r ? (r.streamTitle || null) : null, roomLive: !!(r && r.isLive) }); }) });
+});
+app.delete('/api/channel-loans/:id', requireAuth, function(req, res) {
+  var uid = String(req.user.userId || req.user.id || '');
+  var r = channelLend.revoke(uid, String(req.params.id));
+  if (!r.ok) return res.status(404).json({ error: 'Not found.' });
+  _endLoan(r.loan.roomId, r.loan.id);
+  emitLoans(r.loan.roomId);
+  res.json({ ok: true });
+});
 stripeModule.onReplaySale(function(s) {
   try { replayShop.recordSale(s.replayId); } catch (e) { logger.warn('[replayShop] sale count: ' + e.message); }
   io.to('user:' + s.creatorId).emit('notification', { type: 'sale', message: '🎬 Someone bought your replay "' + s.title + '" for $' + (s.amountCents / 100).toFixed(2), ts: Date.now() });
@@ -7300,6 +7380,7 @@ io.on('connection', function(socket) {
     var uid = String(socket.data.userId || '');
     // Hosts may stop anyone's co-stream (e.g. a guest misbehaving).
     var target = data && data.userId && HOST_ROLES[socket.data.role] ? String(data.userId) : uid;
+    if (target.indexOf('loan:') === 0) { channelLend.decide(roomId, target.slice(5), false); }
     var id = data && typeof data.id === 'string' ? data.id : null;
     done({ ok: true, stopped: guestFanout.stop(roomId, target, id, target === uid ? 'stopped' : 'stopped by host') });
   });
@@ -7310,7 +7391,83 @@ io.on('connection', function(socket) {
     var platform = String((data && data.platform) || '');
     if (!stageQueue.isUserId(uid) || !guestFanout.PLATFORMS[platform]) return done({ ok: false });
     try { vault.deleteKey(uid, 'costream:' + platform); } catch (e) {}
+    // Deleting the key ends every loan of it, wherever it was lent.
+    try { channelLend.revokePlatform(uid, platform).forEach(function(l) { _endLoan(l.roomId, l.id); emitLoans(l.roomId); }); } catch (e) {}
     done({ ok: true });
+  });
+
+  // ── Channel lending (lib/channelLend.js): host, co-host, room/panel admin only ──
+  function _lendGate() {
+    var roomId = socket.data.roomId;
+    var uid = String(socket.data.userId || '');
+    if (!roomId) return { error: 'not-in-room' };
+    if (!stageQueue.isUserId(uid)) return { error: 'sign-in-required' };
+    if (!HOST_ROLES[socket.data.role]) return { error: 'crew-only' };
+    return { roomId: roomId, uid: uid };
+  }
+  function _lendRate() {
+    var t = Date.now();
+    if (t - (lendThrottle.get(socket.id) || 0) < 1500) return true;
+    lendThrottle.set(socket.id, t);
+    if (lendThrottle.size > 5000) lendThrottle.delete(lendThrottle.keys().next().value);
+    return false;
+  }
+  socket.on('lend:list', function(_d, ack) {
+    if (typeof ack !== 'function') return;
+    var g = _lendGate();
+    if (g.error) return ack({ ok: false, error: g.error });
+    var saved = [];
+    try { saved = vault.listGuestKeyMeta(g.uid).filter(function(k) { return k.destId.indexOf('costream:') === 0; }).map(function(k) { return k.destId.slice(9); }); } catch (e) { saved = []; }
+    var loans = channelLend.forRoom(g.roomId).map(function(l) {
+      var sess = guestFanout.list(g.roomId, 'loan:' + l.id)[0];
+      return Object.assign(l, { mine: l.lenderId === g.uid, lenderId: undefined, sending: sess ? { status: sess.status, liveAt: sess.liveAt, restarts: sess.restarts } : null });
+    });
+    ack({ ok: true, saved: saved, loans: loans, limits: { perLender: channelLend.MAX_PER_LENDER, perRoom: channelLend.MAX_PER_ROOM } });
+  });
+  // Lend one of my channels: a saved one, or a key pasted once (sealed into MY vault, never shown again).
+  socket.on('lend:offer', async function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var g = _lendGate();
+    if (g.error) return done({ ok: false, error: g.error });
+    if (_lendRate()) return done({ ok: false, error: 'rate' });
+    if (roomState.get(g.roomId, 'coStream').value === false) return done({ ok: false, error: 'disabled-by-host' });
+    var d = data || {};
+    var platform = String(d.platform || '');
+    if (!guestFanout.PLATFORMS[platform]) return done({ ok: false, error: 'unknown-platform' });
+    if (!d.useSaved) {
+      var dest = { platform: platform, streamKey: d.streamKey, rtmpUrl: d.rtmpUrl };
+      var r = guestFanout.resolveDest(dest, { allowHosts: COSTREAM_TEST_HOSTS });
+      if (!r.ok) return done({ ok: false, error: r.error });
+      if (r.host && COSTREAM_TEST_HOSTS.indexOf(r.host) === -1 && !(await require('./lib/guestFanout').isPublicHost(r.host))) return done({ ok: false, error: 'bad-url' });
+      try { vault.saveKey(g.uid, 'costream:' + platform, platform === 'custom' ? JSON.stringify({ url: dest.rtmpUrl, key: dest.streamKey }) : String(dest.streamKey)); }
+      catch (e) { logger.warn('[lend] could not seal key: ' + e.message); return done({ ok: false, error: 'vault' }); }
+    } else {
+      var has = false;
+      try { has = vault.hasKey(g.uid, 'costream:' + platform); } catch (e) { has = false; }
+      if (!has) return done({ ok: false, error: 'no-saved-key' });
+    }
+    // Already sending this channel myself from the stage: two pushes to one key would fight.
+    if (guestFanout.list(g.roomId, g.uid).some(function(x) { return x.platform === platform && x.status !== 'ended' && x.status !== 'failed'; })) return done({ ok: false, error: 'already-streaming' });
+    var res = channelLend.offer(g.roomId, g.uid, { lenderName: socket.data.username, platform: platform, autoApprove: true });
+    if (!res.ok) return done(res);
+    logger.info('[lend] channel lent', { roomId: g.roomId, platform: platform });
+    done({ ok: true, loan: Object.assign({}, res.loan, { lenderId: undefined, mine: true }) });
+    emitLoans(g.roomId);
+    syncLoans(g.roomId);
+  });
+  // Lender: take it back. Other crew: remove it from this show. Either way it stops now.
+  socket.on('lend:end', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var g = _lendGate();
+    if (g.error) return done({ ok: false, error: g.error });
+    var id = data && typeof data.id === 'string' ? data.id : '';
+    var l = channelLend.get(id);
+    if (!l || l.roomId !== g.roomId) return done({ ok: false, error: 'not-found' });
+    var res = l.lenderId === g.uid ? channelLend.revoke(g.uid, id) : channelLend.decide(g.roomId, id, false);
+    if (!res.ok) return done(res);
+    _endLoan(g.roomId, id);
+    done({ ok: true });
+    emitLoans(g.roomId);
   });
 
   // ── Phase 2: TV / big-screen pairing codes ────────────────────────────
@@ -11584,6 +11741,7 @@ io.on('connection', function(socket) {
     }
     guestFanout.stopRoom(roomId, 'broadcast ended');
     replayShop.stop(roomId);
+    try { channelLend.endRoom(roomId); } catch (e) { /* ends on expiry */ }
     reconnectGrace.forget(room); // the show is over: no seats to hold
     safety.forgetRoom(roomId);
     chatBridge.stop(roomId);
@@ -12353,6 +12511,7 @@ function _dropRoomIfEmpty(roomId, room) {
   if (!require('./lib/ingestStatus').read(roomId).connected) rtmp.stopFanout(roomId); // also forgets a failed fan-out
   if (!require('./lib/ingestStatus').read(roomId).connected) app.locals.liveRelays.removeAll(roomId); // single live destinations too
   guestFanout.stopRoom(roomId, 'room closed');
+  try { channelLend.endRoom(roomId); } catch (e) { /* ends on expiry */ }
   replayShop.stop(roomId);
   if (_bridgeRefreshTimers.has(roomId)) { clearTimeout(_bridgeRefreshTimers.get(roomId)); _bridgeRefreshTimers.delete(roomId); }
   bridge.stopBridge(roomId).catch(function(err) { logger.error('[room-drop] stopBridge error: ' + err.message); });
