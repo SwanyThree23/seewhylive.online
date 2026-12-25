@@ -74,3 +74,44 @@ test('the deploy runs it and /api/health reports it', function() {
   var idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
   assert.match(idx, /ingestSetup:[\s\S]*?ingest-setup\.status/);
 });
+
+// A stand-in systemctl: records calls; MediaMTX starts "stopped" (after a reboot).
+function fakeSystemd(dir, opts) {
+  var bin = path.join(dir, 'bin'); fs.mkdirSync(bin, { recursive: true });
+  var state = path.join(dir, 'unit-state');
+  fs.writeFileSync(state, 'inactive');
+  fs.writeFileSync(path.join(bin, 'systemctl'), '#!/bin/bash\necho "$*" >> ' + JSON.stringify(path.join(dir, 'calls')) + '\n' +
+    'case "$1" in\n  cat|enable|daemon-reload) exit 0;;\n' +
+    '  is-active) [ "$(cat ' + JSON.stringify(state) + ')" = active ]; exit $?;;\n' +
+    '  start|restart) ' + (opts && opts.cantStart ? 'exit 1' : 'echo active > ' + JSON.stringify(state) + '; exit 0') + ';;\nesac\nexit 0\n', { mode: 0o755 });
+  return bin;
+}
+function runLive(dir, bin) {
+  var env = Object.assign({}, process.env, { SEEWHY_DIR: dir, INGEST_DRY_RUN: '0', MTX_DROPIN_DIR: path.join(dir, 'dropin'), PATH: bin + ':' + process.env.PATH });
+  return cp.execFileSync('bash', [SCRIPT], { env: env, encoding: 'utf8' });
+}
+
+test('after a reboot an unchanged deploy starts MediaMTX and enables it at boot', { skip: process.getuid && process.getuid() !== 0 ? 'needs root (no sudo stub)' : false }, function() {
+  var dir = fresh('PORT=3001\nRTMP_CALLBACK_SECRET=' + 'a'.repeat(48) + '\n');
+  var bin = fakeSystemd(dir);
+  runLive(dir, bin);                          // first deploy: writes the drop-in, restarts
+  assert.strictEqual(status(dir), 'ok');
+  fs.writeFileSync(path.join(dir, 'unit-state'), 'inactive'); // the reboot
+  fs.writeFileSync(path.join(dir, 'calls'), '');
+  var out = runLive(dir, bin);                // unchanged deploy
+  var calls = read(dir, 'calls');
+  assert.match(calls, /^enable mediamtx$/m);
+  assert.match(calls, /^start mediamtx$/m);
+  assert.match(out, /was stopped; started it/);
+  assert.strictEqual(status(dir), 'ok');
+  assert.strictEqual(read(dir, 'unit-state').trim(), 'active');
+});
+
+test('a MediaMTX that will not start is reported, not called ok', { skip: process.getuid && process.getuid() !== 0 ? 'needs root (no sudo stub)' : false }, function() {
+  var dir = fresh('PORT=3001\nRTMP_CALLBACK_SECRET=' + 'b'.repeat(48) + '\n');
+  var bin = fakeSystemd(dir, { cantStart: true });
+  runLive(dir, bin);
+  assert.strictEqual(status(dir), 'restart-failed');
+  runLive(dir, bin);
+  assert.strictEqual(status(dir), 'start-failed');
+});

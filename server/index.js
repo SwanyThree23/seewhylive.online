@@ -2266,7 +2266,7 @@ app.get('/api/health', function(req, res) {
     ingestSetup: (function() {
       try {
         var w = require('fs').readFileSync(require('path').join(__dirname, '..', 'logs', 'ingest-setup.status'), 'utf8').trim();
-        return /^(ok|no-env|no-secret|bad-secret|unmanaged|not-installed|not-root|write-failed|dry-run|restart-failed)$/.test(w) ? w : null;
+        return /^(ok|no-env|no-secret|bad-secret|unmanaged|not-installed|not-root|write-failed|dry-run|restart-failed|start-failed)$/.test(w) ? w : null;
       } catch (e) { return null; }
     })(),
     node: process.version,
