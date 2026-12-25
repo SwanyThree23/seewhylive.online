@@ -14,7 +14,7 @@ test('a loan stores who, which platform and which room: never a key', function()
   var l = mk();
   var r = l.offer(ROOM, 'ana', { lenderName: 'Ana', platform: 'youtube', autoApprove: true });
   assert.ok(r.ok); assert.strictEqual(r.loan.status, 'approved');
-  assert.deepStrictEqual(Object.keys(r.loan).sort(), ['createdAt', 'id', 'lenderId', 'lenderName', 'note', 'platform', 'roomId', 'status']);
+  assert.deepStrictEqual(Object.keys(r.loan).sort(), ['createdAt', 'id', 'lenderId', 'lenderName', 'note', 'platform', 'roomId', 'status', 'uses']);
   var src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'channelLend.js'), 'utf8');
   assert.ok(!/CREATE TABLE[^;]*(key|url|ingest)/i.test(src.split('CREATE TABLE')[1].split(')")')[0]), 'no key/url column');
   assert.strictEqual(l.offer(ROOM, 'ana', { platform: 'youtube', autoApprove: true }).already, true, 'same channel twice is one loan');

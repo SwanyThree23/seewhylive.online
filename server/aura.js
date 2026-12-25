@@ -275,13 +275,22 @@ function buildStreamEndPrompt(peakViewers, totalEarningsCents) {
 // ---------------------------------------------------------------------------
 // Core Anthropic call with hourly cap awareness
 // ---------------------------------------------------------------------------
+// A key for this room (lib/aiKeyLend.js: lent by the show's crew), set by index.js.
+var keyResolver = null;
+var keyUsed = null;
+function setKeyResolver(resolve, used) { keyResolver = resolve; keyUsed = used || null; }
+
 function callAura(streamId, userPrompt, mode) {
+  var lent = keyResolver ? keyResolver(streamId) : null;
+  // No key anywhere: don't send a request that can only fail.
+  if (!lent && !process.env.OPENROUTER_API_KEY) return Promise.resolve('[AURA offline]');
   if (isHourlyCapped(streamId)) {
     return Promise.resolve('[AURA RESTING — cap reached for this hour]');
   }
   incrementHourlyCount(streamId);
   var systemPrompt = MODES[mode] || MODES['hype'];
   return getClient().messages.create({
+    apiKey: lent ? lent.key : undefined,
     model: MODEL,
     allowFree: true, // AURA's lines are said in the public room
     max_tokens: 128,
@@ -293,8 +302,10 @@ function callAura(streamId, userPrompt, mode) {
       }
     ]
   }).then(function(response) {
+    if (lent && keyUsed) keyUsed(lent.loanId, true);
     return response.content[0].text;
   }, function(err) {
+    if (lent && keyUsed) keyUsed(lent.loanId, false, err && err.status);
     logger.error('[AURA] API error:', err.message);
     return '[AURA offline]';
   });
@@ -469,6 +480,9 @@ function generateShoutout(username, tier) {
 }
 
 function queueMessage(type, params, callback) {
+  // Greetings, hype and shout-outs run on the server's own key only: one per
+  // viewer join would spend a lent key on every visitor. No key: skip them.
+  if (!process.env.OPENROUTER_API_KEY) return;
   if (queue.length >= 200) return;
   queue.push({ type: type, params: params, callback: callback });
   var now = Date.now();
@@ -481,6 +495,7 @@ function queueMessage(type, params, callback) {
 // Exports
 // ---------------------------------------------------------------------------
 module.exports = {
+  setKeyResolver: setKeyResolver,
   setMode: setMode,
   getMode: getMode,
   isTierEligible: isTierEligible,

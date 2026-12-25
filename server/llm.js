@@ -60,7 +60,8 @@ function createClient(opts) {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + process.env.OPENROUTER_API_KEY,
+            // params.apiKey: a key a show's crew lent (lib/aiKeyLend.js); else the server's.
+            'Authorization': 'Bearer ' + (params.apiKey || process.env.OPENROUTER_API_KEY),
             'HTTP-Referer': 'https://seewhylive.online',
             'X-Title': 'SeeWhy LIVE'
           },
@@ -70,11 +71,12 @@ function createClient(opts) {
           return res.text().then(function(t) {
             var data = null;
             try { data = JSON.parse(t); } catch (e) { /* an error page, not JSON */ }
-            if (!data) throw new Error('The AI service answered ' + res.status + '. Try again.');
+            if (!data) { var e1 = new Error('The AI service answered ' + res.status + '. Try again.'); e1.status = res.status; throw e1; }
+            if (data.error) data._status = res.status;
             return data;
           });
         }).then(function(data) {
-          if (data.error) throw new Error(data.error.message || 'OpenRouter error');
+          if (data.error) { var e2 = new Error(data.error.message || 'OpenRouter error'); e2.status = data._status || data.error.code; throw e2; }
           var served = String(data.model || models[0]);
           stats.lastModel = served;
           if (served !== models[0] && models.length > 1) {

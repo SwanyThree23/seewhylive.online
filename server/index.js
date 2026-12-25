@@ -850,7 +850,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
     try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
     try { replayShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] replay shop: ' + e.message); }
-    try { channelLend.purgeUser(uid); } catch (e) { logger.warn('[account-delete] channel loans: ' + e.message); }
+    try { channelLend.purgeUser(uid); aiKeys.purgeUser(uid); } catch (e) { logger.warn('[account-delete] channel loans: ' + e.message); }
     try { aiClipStyles.purgeUser(uid); } catch (e) { logger.warn('[account-delete] ai clips: ' + e.message); }
     try { newsletter.purgeUser(uid); } catch (e) { logger.warn('[account-delete] newsletter: ' + e.message); }
   });
@@ -859,7 +859,13 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
 var ingestTranscriber = require('./lib/ingestTranscriber').create({
   spawn: function(cmd, args, o) { return childReaper.spawn(cmd, args, o); },
   inputUrl: function(roomId) { return 'rtmp://127.0.0.1:1935/live/' + roomId; },
-  transcribe: require('./lib/ingestTranscriber').openaiTranscribe,
+  transcribe: function(file, roomId) {
+    var lent = aiKeys.keyFor(roomId, 'openai');
+    return require('./lib/ingestTranscriber').openaiTranscribe(file, lent ? lent.key : undefined).then(function(t) {
+      if (lent) aiKeys.used(lent.loanId, true);
+      return t;
+    }, function(e) { if (lent) aiKeys.used(lent.loanId, false, e && e.status); throw e; });
+  },
   onText: function(roomId, text, ts) {
     if (!rooms.has(roomId)) return; // the show already ended and was saved
     _markTranscribing(roomId);
@@ -874,7 +880,7 @@ var ingestTranscriber = require('./lib/ingestTranscriber').create({
   logger: logger,
 });
 setInterval(function() {
-  if (!process.env.OPENAI_API_KEY || process.env.TRANSCRIBE_OBS === 'off') return ingestTranscriber.sync([]);
+  if (process.env.TRANSCRIBE_OBS === 'off') return ingestTranscriber.sync([]);
   var want = [];
   var t = Date.now();
   rooms.forEach(function(room, id) {
@@ -882,6 +888,7 @@ setInterval(function() {
     var ing = require('./lib/ingestStatus').read(id);
     if (!ing.connected || ing.stale || ing.source !== 'encoder') return;
     if (t - (_hostCaptionAt.get(id) || 0) < 120000) return; // browser is transcribing
+    if (!process.env.OPENAI_API_KEY && !aiKeys.keyFor(id, 'openai')) return; // no server key, none lent
     want.push(id);
   });
   ingestTranscriber.sync(want);
@@ -1482,9 +1489,14 @@ var modRulesState          = new Map();  // roomId → { links, slow, ... } acti
 var pendingPowerPlays      = new Map();  // playId → { data, socketId, approvalTimer }
 var powerPlayThrottle      = new Map();  // userId → lastTs ms (2s throttle)
 var captionLog = require('./lib/captionLog').create();
+// AI keys the show's crew lent (lib/aiKeyLend.js): AURA and OBS captions use them first.
+var aiKeys = require('./lib/aiKeyLend').create({ db: db, vault: vault });
+aura.setKeyResolver(function(roomId) { return aiKeys.keyFor(roomId, 'openrouter'); }, function(id, ok, status) { aiKeys.used(id, ok, status); });
 // AURA as a talking AI co-host: listens through captions, answers when asked.
 var auraCohost = require('./lib/auraCohost').create({
   llm: require('./llm').getClient(),
+  keyFor: function(roomId) { return aiKeys.keyFor(roomId, 'openrouter'); },
+  used: function(loanId, ok, status) { aiKeys.used(loanId, ok, status); },
   emit: function(roomId, ev, payload) { io.to(roomId).emit(ev, payload); },
   logger: logger,
   // Its lines go in the room's transcript, marked as AI.
@@ -5849,6 +5861,19 @@ app.get('/api/channel-loans/mine', requireAuth, function(req, res) {
   res.set('Cache-Control', 'no-store');
   res.json({ loans: channelLend.mine(uid).map(function(l) { var r = rooms.get(l.roomId); return Object.assign(l, { lenderId: undefined, roomTitle: r ? (r.streamTitle || null) : null, roomLive: !!(r && r.isLive) }); }) });
 });
+// My lent AI keys, from anywhere: see them (and how often they were used) and take any back.
+app.get('/api/ai-key-loans/mine', requireAuth, function(req, res) {
+  var uid = String(req.user.userId || req.user.id || '');
+  res.set('Cache-Control', 'no-store');
+  res.json({ loans: aiKeys.mine(uid).map(function(l) { var r = rooms.get(l.roomId); return Object.assign(l, { lenderId: undefined, roomTitle: r ? (r.streamTitle || null) : null, roomLive: !!(r && r.isLive) }); }) });
+});
+app.delete('/api/ai-key-loans/:id', requireAuth, function(req, res) {
+  var uid = String(req.user.userId || req.user.id || '');
+  var r = aiKeys.revoke(uid, String(req.params.id));
+  if (!r.ok) return res.status(404).json({ error: 'Not found.' });
+  _roomCrew(r.loan.roomId).forEach(function(s) { s.emit('aikey:changed', { roomId: r.loan.roomId }); });
+  res.json({ ok: true });
+});
 app.delete('/api/channel-loans/:id', requireAuth, function(req, res) {
   var uid = String(req.user.userId || req.user.id || '');
   var r = channelLend.revoke(uid, String(req.params.id));
@@ -7468,6 +7493,60 @@ io.on('connection', function(socket) {
     _endLoan(g.roomId, id);
     done({ ok: true });
     emitLoans(g.roomId);
+  });
+
+  // ── AI key lending (lib/aiKeyLend.js): host, co-host, room/panel admin only ──
+  function _aiView(roomId, uid) {
+    return aiKeys.forRoom(roomId).map(function(l) { return Object.assign(l, { mine: l.lenderId === uid, lenderId: undefined }); });
+  }
+  function emitAiKeys(roomId) {
+    _roomCrew(roomId).forEach(function(s) { s.emit('aikey:room', { roomId: roomId, loans: _aiView(roomId, String(s.data.userId)) }); });
+  }
+  socket.on('aikey:list', function(_d, ack) {
+    if (typeof ack !== 'function') return;
+    var g = _lendGate();
+    if (g.error) return ack({ ok: false, error: g.error });
+    var serverHas = {};
+    Object.keys(aiKeys.PROVIDERS).forEach(function(p) { serverHas[p] = !!process.env[aiKeys.PROVIDERS[p].env]; });
+    ack({ ok: true, saved: aiKeys.saved(g.uid), loans: _aiView(g.roomId, g.uid), serverHas: serverHas });
+  });
+  socket.on('aikey:offer', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var g = _lendGate();
+    if (g.error) return done({ ok: false, error: g.error });
+    if (_lendRate()) return done({ ok: false, error: 'rate' });
+    var d = data || {};
+    var provider = String(d.provider || '');
+    if (!aiKeys.PROVIDERS[provider]) return done({ ok: false, error: 'unknown-provider' });
+    if (d.apiKey) {
+      try { aiKeys.seal(g.uid, provider, d.apiKey); }
+      catch (e) { return done({ ok: false, error: 'bad-key', message: e.status === 400 ? e.message : 'Couldn\u2019t seal the key.' }); }
+    } else if (!aiKeys.hasSaved(g.uid, provider)) return done({ ok: false, error: 'no-saved-key' });
+    var res = aiKeys.offer(g.roomId, g.uid, { lenderName: socket.data.username, platform: provider, autoApprove: true });
+    if (!res.ok) return done(res);
+    logger.info('[aikey] key lent', { roomId: g.roomId, provider: provider });
+    done({ ok: true });
+    emitAiKeys(g.roomId);
+  });
+  socket.on('aikey:end', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var g = _lendGate();
+    if (g.error) return done({ ok: false, error: g.error });
+    var id = data && typeof data.id === 'string' ? data.id : '';
+    var l = aiKeys.get(id);
+    if (!l || l.roomId !== g.roomId) return done({ ok: false, error: 'not-found' });
+    var res = l.lenderId === g.uid ? aiKeys.revoke(g.uid, id) : aiKeys.decide(g.roomId, id, false);
+    if (!res.ok) return done(res);
+    done({ ok: true });
+    emitAiKeys(g.roomId);
+  });
+  socket.on('aikey:forget', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var uid = String(socket.data.userId || '');
+    var provider = String((data && data.provider) || '');
+    if (!stageQueue.isUserId(uid) || !aiKeys.PROVIDERS[provider]) return done({ ok: false });
+    aiKeys.forget(uid, provider).forEach(function(l) { emitAiKeys(l.roomId); });
+    done({ ok: true });
   });
 
   // ── Phase 2: TV / big-screen pairing codes ────────────────────────────
@@ -10763,6 +10842,7 @@ io.on('connection', function(socket) {
     if (!roomId || !rooms.has(roomId)) return done({ ok: false, error: 'not in a room' });
     if (socket.data.role !== 'host') return done({ ok: false, error: 'Only the host can turn on the AI co-host' });
     var on = !!(data && data.on);
+    if (on && !aiKeys.available(roomId, 'openrouter')) return done({ ok: false, error: 'AURA needs an OpenRouter key: lend yours in 📡 → Show AI keys.' });
     var st = on ? auraCohost.enable(roomId, { mode: data && data.mode }) : auraCohost.disable(roomId);
     logger.info('[aura-cohost] ' + (on ? 'on' : 'off'), { roomId: roomId });
     done({ ok: true, state: st });
@@ -11741,7 +11821,7 @@ io.on('connection', function(socket) {
     }
     guestFanout.stopRoom(roomId, 'broadcast ended');
     replayShop.stop(roomId);
-    try { channelLend.endRoom(roomId); } catch (e) { /* ends on expiry */ }
+    try { channelLend.endRoom(roomId); aiKeys.endRoom(roomId); } catch (e) { /* ends on expiry */ }
     reconnectGrace.forget(room); // the show is over: no seats to hold
     safety.forgetRoom(roomId);
     chatBridge.stop(roomId);
@@ -12511,7 +12591,7 @@ function _dropRoomIfEmpty(roomId, room) {
   if (!require('./lib/ingestStatus').read(roomId).connected) rtmp.stopFanout(roomId); // also forgets a failed fan-out
   if (!require('./lib/ingestStatus').read(roomId).connected) app.locals.liveRelays.removeAll(roomId); // single live destinations too
   guestFanout.stopRoom(roomId, 'room closed');
-  try { channelLend.endRoom(roomId); } catch (e) { /* ends on expiry */ }
+  try { channelLend.endRoom(roomId); aiKeys.endRoom(roomId); } catch (e) { /* ends on expiry */ }
   replayShop.stop(roomId);
   if (_bridgeRefreshTimers.has(roomId)) { clearTimeout(_bridgeRefreshTimers.get(roomId)); _bridgeRefreshTimers.delete(roomId); }
   bridge.stopBridge(roomId).catch(function(err) { logger.error('[room-drop] stopBridge error: ' + err.message); });

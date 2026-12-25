@@ -1,0 +1,138 @@
+import React, { useState, useEffect, useRef } from 'react';
+import PasteKeyButton from './PasteKeyButton';
+import { cleanKey } from '../clipboard';
+
+// AI key lending (server/lib/aiKeyLend.js), for the host, co-hosts and
+// room/panel admins: lend your own AI key to this show. AURA the AI co-host
+// (OpenRouter) and live captions for OBS feeds (OpenAI) then run on it.
+// The key stays sealed in your own vault: the crew sees your name, the
+// service and how often it was used. Never the key.
+
+var PROVIDERS = [
+  { id: 'openrouter', label: 'OpenRouter', icon: '🧠', powers: 'AURA, the AI co-host', hint: 'openrouter.ai → Keys (starts with sk-or-)' },
+  { id: 'openai', label: 'OpenAI', icon: '🎙', powers: 'live captions for OBS feeds', hint: 'platform.openai.com → API keys (starts with sk-)' },
+  { id: 'elevenlabs', label: 'ElevenLabs', icon: '🔊', powers: 'AI voices', hint: 'elevenlabs.io → Developers → API keys' }
+];
+var pv = function(id) { return PROVIDERS.filter(function(p) { return p.id === id; })[0] || PROVIDERS[0]; };
+var ERR = {
+  'crew-only': 'Only the host, co-hosts and room admins can lend AI keys.',
+  'no-saved-key': 'Paste the key once; it is sealed in your vault.',
+  'lender-limit': 'You can lend up to 3 keys to a show.',
+  'room-limit': 'This show already has the most AI keys it can use.',
+  'rate': 'One moment, then try again.'
+};
+
+export default function AiKeysCard(props) {
+  var socket = props.socket;
+  var addToast = props.addToast || function() {};
+  var [info, setInfo] = useState(null);
+  var [loans, setLoans] = useState([]);
+  var [provider, setProvider] = useState('openrouter');
+  var [key, setKey] = useState('');
+  var [busy, setBusy] = useState(false);
+  var [error, setError] = useState('');
+  var keyRef = useRef(null);
+
+  var refresh = function() {
+    if (!socket) return;
+    socket.timeout(5000).emit('aikey:list', {}, function(err, res) {
+      if (err || !res || !res.ok) return;
+      setInfo(res); setLoans(res.loans || []);
+    });
+  };
+  useEffect(function() {
+    if (!socket) return undefined;
+    refresh();
+    var on = function(d) { if (d && d.loans) setLoans(d.loans); };
+    socket.on('aikey:room', on);
+    socket.on('aikey:changed', refresh);
+    var t = setInterval(refresh, 20000);
+    return function() { socket.off('aikey:room', on); socket.off('aikey:changed', refresh); clearInterval(t); };
+  }, [socket]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  var saved = (info && info.saved) || [];
+  var hasSaved = saved.indexOf(provider) !== -1;
+  var open = loans.filter(function(l) { return l.status === 'approved'; });
+  var serverHas = (info && info.serverHas) || {};
+
+  var lend = function() {
+    if (busy || !socket) return;
+    setError('');
+    var d = { provider: provider };
+    if (key.trim()) d.apiKey = key.trim();
+    else if (!hasSaved) { setError(ERR['no-saved-key']); if (keyRef.current) keyRef.current.focus(); return; }
+    setBusy(true);
+    socket.timeout(10000).emit('aikey:offer', d, function(err, res) {
+      setBusy(false);
+      if (err) { setError("The server didn't answer. Try again."); return; }
+      if (!res || !res.ok) { setError(res && res.message ? res.message : ERR[res && res.error] || "Couldn't lend that key."); return; }
+      setKey('');
+      addToast(pv(provider).label + ' key lent to this show', 'success');
+      refresh();
+    });
+  };
+  var end = function(l) {
+    if (!socket) return;
+    socket.timeout(5000).emit('aikey:end', { id: l.id }, function(err, res) {
+      if (!err && res && res.ok) { addToast(l.mine ? 'Key taken back' : 'Key removed from this show', 'info'); refresh(); }
+    });
+  };
+
+  var box = { background: 'var(--card)', border: '1px solid rgba(var(--gold-rgb),.22)', borderRadius: 10, padding: '8px 10px' };
+  var input = { width: '100%', boxSizing: 'border-box', minHeight: 44, background: 'var(--bg)', border: '1px solid rgba(var(--gold-rgb),.22)', borderRadius: 8, color: 'var(--text)', padding: '0 12px', fontFamily: "'DM Mono',monospace", fontSize: 13 };
+  var small = { minHeight: 36, padding: '0 10px', background: 'rgba(255,26,60,.12)', border: '1px solid rgba(255,26,60,.4)', borderRadius: 8, color: '#FF1A3C', fontFamily: "'DM Mono',monospace", fontSize: 11, fontWeight: 700, cursor: 'pointer' };
+
+  return (
+    <div data-testid="aikey-card" style={{ borderTop: '1px solid rgba(var(--gold-rgb),.22)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div>
+        <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: 'var(--gold-ink)', letterSpacing: 1.5 }}>🧠 SHOW AI KEYS · {open.length}</div>
+        <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>
+          Lend your own AI key to this show: AURA the AI co-host and live captions run on it. It stays sealed in your vault. The crew sees your name and how often it was used, never the key. It ends with the show.
+        </div>
+      </div>
+
+      {loans.map(function(l) {
+        var on = l.status === 'approved';
+        return (
+          <div key={l.id} data-testid="aikey-row" data-mine={l.mine ? '1' : '0'} data-status={l.status} style={Object.assign({}, box, { display: 'flex', alignItems: 'center', gap: 8 })}>
+            <span style={{ fontSize: 18 }}>{pv(l.platform).icon}</span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>{l.mine ? 'Your ' : l.lenderName + '’s '}{pv(l.platform).label}</div>
+              <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: on ? '#2E8B57' : 'var(--muted)' }}>
+                {on ? 'IN USE · ' + pv(l.platform).powers + ' · used ' + (l.uses || 0) + '×' : (({ failed: 'NOT WORKING', revoked: 'TAKEN BACK', declined: 'REMOVED', ended: 'ENDED' })[l.status] || l.status.toUpperCase()) + (l.note ? ' · ' + l.note : '')}
+              </div>
+            </div>
+            <span title="Key sealed in the owner's vault. Never shown, never logged." style={{ fontSize: 10 }}>🔒</span>
+            {on && <button data-testid="aikey-end" style={small} onClick={function() { end(l); }}>{l.mine ? 'TAKE BACK' : 'REMOVE'}</button>}
+          </div>
+        );
+      })}
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {PROVIDERS.map(function(p) {
+          var sel = provider === p.id;
+          return (
+            <button key={p.id} data-testid={'aikey-provider-' + p.id} aria-pressed={sel} onClick={function() { setProvider(p.id); setError(''); }}
+              style={{ minHeight: 36, padding: '0 10px', borderRadius: 999, cursor: 'pointer', background: sel ? 'rgba(var(--gold-rgb),.18)' : 'transparent', border: '1px solid ' + (sel ? 'var(--gold)' : 'rgba(var(--gold-rgb),.22)'), color: 'var(--text)', fontSize: 13 }}>
+              {p.icon} {p.label}{saved.indexOf(p.id) !== -1 ? ' ✓' : ''}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--muted)', lineHeight: 1.5 }}>
+        For {pv(provider).powers}. {hasSaved ? 'Uses your saved key (sealed). Paste a new one only to replace it.' : pv(provider).hint + '.'}
+        {serverHas[provider] ? ' The server has its own key too; yours is used first.' : ''}
+      </div>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <input data-testid="aikey-key" ref={keyRef} style={Object.assign({}, input, { flex: 1, minWidth: 0 })} type="password" autoComplete="off" spellCheck={false}
+          placeholder={hasSaved ? 'Saved key will be used' : 'API key'} value={key} onChange={function(e) { setKey(cleanKey(e.target.value)); }} />
+        <PasteKeyButton inputRef={keyRef} testid="aikey-paste" onPaste={function(v) { setKey(v); }} />
+      </div>
+      {error && <div data-testid="aikey-error" role="alert" style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#FF1A3C' }}>{error}</div>}
+      <button data-testid="aikey-offer" onClick={lend} disabled={busy}
+        style={{ minHeight: 44, background: 'transparent', border: '1px solid var(--gold)', borderRadius: 10, color: 'var(--gold-ink)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, letterSpacing: 1.2, cursor: 'pointer', opacity: busy ? .5 : 1 }}>
+        {busy ? 'SEALING…' : '🧠 LEND MY ' + pv(provider).label.toUpperCase() + ' KEY'}
+      </button>
+    </div>
+  );
+}
