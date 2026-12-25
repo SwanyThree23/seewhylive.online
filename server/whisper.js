@@ -6,10 +6,13 @@ var fs = require('fs');
 var path = require('path');
 var os = require('os');
 
+// Rebuilt when the key changes (Admin -> Server keys saves it without a restart).
 var openaiClient = null;
+var openaiClientKey = null;
 function getOpenAIClient() {
-  if (!openaiClient) {
-    openaiClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  if (!openaiClient || openaiClientKey !== process.env.OPENAI_API_KEY) {
+    openaiClientKey = process.env.OPENAI_API_KEY;
+    openaiClient = new OpenAI({ apiKey: openaiClientKey });
   }
   return openaiClient;
 }

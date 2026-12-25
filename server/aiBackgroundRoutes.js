@@ -13,9 +13,11 @@ var DIR = process.env.AI_BG_DIR || path.join(path.dirname(process.env.DB_PATH ||
 var MODEL = process.env.AI_BG_MODEL || 'gpt-image-1';
 
 var client = null;
+var clientKey = null;
 async function generate(prompt) {
   if (!process.env.OPENAI_API_KEY) { var e = new Error('no key'); e.code = 'no_key'; throw e; }
-  if (!client) { var { OpenAI } = require('openai'); client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY }); }
+  // Rebuilt when the key changes (Admin -> Server keys saves it without a restart).
+  if (!client || clientKey !== process.env.OPENAI_API_KEY) { var { OpenAI } = require('openai'); clientKey = process.env.OPENAI_API_KEY; client = new OpenAI({ apiKey: clientKey }); }
   var res = await client.images.generate({ model: MODEL, prompt: prompt, size: '1536x1024', n: 1 });
   var b64 = res && res.data && res.data[0] && res.data[0].b64_json;
   if (!b64) throw new Error('no image returned');

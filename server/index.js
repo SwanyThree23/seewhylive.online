@@ -819,8 +819,9 @@ var showRemix = require('./lib/showRemix').create({
   dataDir: require('path').dirname(DB_PATH),
   // The creator's own OpenRouter key (Settings → AI keys), billed to them.
   ownKey: function(u) { return aiKeys.own(u, 'openrouter'); },
-  tts: process.env.OPENAI_API_KEY ? _remixTts : null,
-  music: process.env.ELEVENLABS_API_KEY ? _remixMusic : null,
+  // Getters: a key saved in Admin -> Server keys switches these on without a restart.
+  get tts() { return process.env.OPENAI_API_KEY ? _remixTts : null; },
+  get music() { return process.env.ELEVENLABS_API_KEY ? _remixMusic : null; },
   // Auto-remix only for plans with AI remixes.
   canAuto: function(u) { try { return !billing || billing.can(u, 'aiRemix'); } catch (e) { return false; } },
   onPurge: function(u) { try { showNotebook.purgeUser(u); } catch (e) { logger.warn('[account-delete] notebooks: ' + e.message); } },
@@ -4708,7 +4709,8 @@ app.get('/api/clips/ai-src/:token', function(req, res) {
 
 // Voice typing (lib/dictation.js): a short recording → text, for any text box.
 var dictation = require('./lib/dictation').create({
-  transcribe: process.env.OPENAI_API_KEY ? require('./lib/dictation').openaiTranscribeBuffer : null,
+  // Getter: a key saved in Admin -> Server keys switches voice typing on without a restart.
+  get transcribe() { return process.env.OPENAI_API_KEY ? require('./lib/dictation').openaiTranscribeBuffer : null; },
 });
 app.get('/api/voice/status', function(req, res) { res.set('Cache-Control', 'no-store'); res.json({ ready: dictation.ready(), maxSeconds: 60 }); });
 app.post('/api/voice/dictate', requireAuth,
