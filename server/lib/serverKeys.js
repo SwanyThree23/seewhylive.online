@@ -12,13 +12,26 @@ var fs = require('fs');
 var path = require('path');
 
 var KEYS = [
-  { name: 'OPENROUTER_API_KEY', label: 'OpenRouter', what: 'AURA, Remix Studio, help assistant, notebooks', where: 'openrouter.ai → Keys', re: /^sk-or-[A-Za-z0-9_-]{20,200}$/, example: 'sk-or-…' },
-  { name: 'OPENAI_API_KEY', label: 'OpenAI', what: 'voice typing, podcast voices, replay transcripts', where: 'platform.openai.com → API keys', re: /^sk-[A-Za-z0-9_-]{20,300}$/, example: 'sk-…' },
-  { name: 'ELEVENLABS_API_KEY', label: 'ElevenLabs', what: 'song audio in Remix Studio', where: 'elevenlabs.io → Developers → API keys', re: /^(sk_)?[A-Za-z0-9]{20,100}$/, example: 'sk_…' },
-  { name: 'RESEND_API_KEY', label: 'Resend', what: 'emails: sign-in codes, invites, receipts', where: 'resend.com → API Keys', re: /^re_[A-Za-z0-9_]{10,200}$/, example: 're_…' },
+  { group: 'AI', name: 'OPENROUTER_API_KEY', label: 'OpenRouter', what: 'AURA, Remix Studio, help assistant, notebooks', where: 'openrouter.ai → Keys', re: /^sk-or-[A-Za-z0-9_-]{20,200}$/, example: 'sk-or-…' },
+  { group: 'AI', name: 'OPENAI_API_KEY', label: 'OpenAI', what: 'voice typing, read-aloud voices, replay transcripts', where: 'platform.openai.com → API keys', re: /^sk-[A-Za-z0-9_-]{20,300}$/, example: 'sk-…' },
+  { group: 'AI', name: 'ELEVENLABS_API_KEY', label: 'ElevenLabs', what: 'song audio in Remix Studio', where: 'elevenlabs.io → Developers → API keys', re: /^(sk_)?[A-Za-z0-9]{20,100}$/, example: 'sk_…' },
+  { group: 'Email', name: 'RESEND_API_KEY', label: 'Resend', what: 'emails: sign-in codes, invites, receipts', where: 'resend.com → API Keys', re: /^re_[A-Za-z0-9_]{10,200}$/, example: 're_…' },
+  // LiveKit: stored for a future LiveKit room server. Nothing reads these yet.
+  { group: 'LiveKit', name: 'LIVEKIT_URL', label: 'LiveKit URL', what: 'your LiveKit server address (stored; not used yet)', where: 'cloud.livekit.io → Settings → Project', re: /^wss?:\/\/[A-Za-z0-9.-]+(:\d{2,5})?\/?$/, example: 'wss://…livekit.cloud' },
+  { group: 'LiveKit', name: 'LIVEKIT_API_KEY', label: 'LiveKit API key', what: 'LiveKit API key (stored; not used yet)', where: 'cloud.livekit.io → Settings → Keys', re: /^API[A-Za-z0-9]{6,60}$/, example: 'API…' },
+  { group: 'LiveKit', name: 'LIVEKIT_API_SECRET', label: 'LiveKit API secret', what: 'LiveKit API secret (stored; not used yet)', where: 'cloud.livekit.io → Settings → Keys', re: /^[A-Za-z0-9]{20,120}$/, example: 'long secret' },
+  // TURN: set up automatically on deploy (scripts/turn-setup.sh). Only change
+  // these to use a TURN server of your own; a wrong value breaks the relay.
+  { group: 'TURN', name: 'TURN_URL', label: 'TURN address', what: 'relay for viewers on strict networks; set up automatically, change only for your own TURN server', where: 'your TURN server (coturn: turn:host:3478)', re: /^turns?:[A-Za-z0-9.-]+(:\d{2,5})?(\?transport=(udp|tcp))?$/, example: 'turn:host:3478' },
+  { group: 'TURN', name: 'TURN_SECRET', label: 'TURN secret', what: 'the shared secret of that TURN server (coturn static-auth-secret)', where: 'your TURN server’s config', re: /^[A-Za-z0-9._~+\/=-]{16,200}$/, example: '16+ characters' },
+];
+// Settings that aren't secret: their value is shown.
+var VOICES = ['alloy', 'ash', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer'];
+var SETTINGS = [
+  { group: 'Voice', name: 'TTS_VOICE', label: 'Read-aloud voice', what: 'the default OpenAI voice of the AI assistants that talk', where: 'the voice picker below', re: new RegExp('^(' + VOICES.join('|') + ')$'), example: 'nova', public: true, fallback: 'nova' },
 ];
 var BY_NAME = {};
-KEYS.forEach(function(k) { BY_NAME[k.name] = k; });
+KEYS.concat(SETTINGS).forEach(function(k) { BY_NAME[k.name] = k; });
 
 // Pasting on a phone can add spaces, line breaks, quotes and invisible
 // characters (zero-width space, BOM, non-breaking space).
@@ -31,8 +44,11 @@ function clean(v) {
 function err(status, message) { var e = new Error(message); e.status = status; return e; }
 
 function status(env) {
-  return KEYS.map(function(k) {
-    return { name: k.name, label: k.label, what: k.what, where: k.where, example: k.example, set: !!String((env && env[k.name]) || '').trim() };
+  return KEYS.concat(SETTINGS).map(function(k) {
+    var v = String((env && env[k.name]) || '').trim();
+    var row = { group: k.group, name: k.name, label: k.label, what: k.what, where: k.where, example: k.example, set: !!v };
+    if (k.public) { row.public = true; row.value = v || k.fallback; }
+    return row;
   });
 }
 
@@ -42,7 +58,7 @@ function check(name, raw) {
   if (!k) throw err(400, 'That key can\u2019t be set here.');
   var v = clean(raw);
   if (!v) throw err(400, 'Paste the key first.');
-  if (!k.re.test(v)) throw err(400, 'That doesn\u2019t look like ' + (/^[AEIOU]/.test(k.label) ? 'an ' : 'a ') + k.label + ' key (it should start with ' + k.example.replace('…', '') + '). Copy it again from ' + k.where + '.');
+  if (!k.re.test(v)) throw err(400, k.public ? 'Pick one of: ' + VOICES.join(', ') + '.' : 'That doesn\u2019t look like ' + (/^[AEIOU]/.test(k.label) ? 'an ' : 'a ') + k.label + (/ (key|secret|URL|address)$/i.test(k.label) ? '' : ' key') + ' (it should look like ' + k.example + '). Copy it again from ' + k.where + '.');
   return { name: k.name, value: v };
 }
 
@@ -81,4 +97,4 @@ function save(envPath, env, name, raw) {
   return { name: c.name, set: true };
 }
 
-module.exports = { KEYS: KEYS, clean: clean, check: check, status: status, upsertLine: upsertLine, save: save };
+module.exports = { KEYS: KEYS, SETTINGS: SETTINGS, VOICES: VOICES, clean: clean, check: check, status: status, upsertLine: upsertLine, save: save };
