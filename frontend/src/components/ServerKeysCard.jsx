@@ -232,7 +232,7 @@ export default function ServerKeysCard(props) {
       <VoicePicker value={(data.keys.filter(function(k) { return k.name === 'TTS_VOICE'; })[0] || {}).value} onSaved={onSaved} />
       {saved && (
         <div data-testid="keys-apply" style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 10, borderTop: '1px solid rgba(var(--gold-rgb),.15)' }}>
-          <div style={{ fontSize: 13, lineHeight: 1.5 }}>Most features use a new key right away. Voice typing and Remix voices start after a restart.</div>
+          <div style={{ fontSize: 13, lineHeight: 1.5 }}>New keys work right away. Restart only if something still says it isn’t switched on.</div>
           {data.canRestart
             ? <button data-testid="keys-restart" disabled={restarting} style={btn(true)} onClick={function() { restart(false); }}>{restarting ? 'Restarting…' : 'Apply now (restart server)'}</button>
             : <div style={{ fontSize: 12, color: 'var(--muted)' }}>They’ll start after the next deploy.</div>}

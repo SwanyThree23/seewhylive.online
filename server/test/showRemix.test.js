@@ -129,7 +129,7 @@ test('index.js calls the official music endpoint with the key header', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.js'), 'utf8');
   assert.match(src, /https:\/\/api\.elevenlabs\.io\/v1\/music/);
   assert.match(src, /'xi-api-key': process\.env\.ELEVENLABS_API_KEY/);
-  assert.match(src, /music: process\.env\.ELEVENLABS_API_KEY \? _remixMusic : null/);
+  assert.match(src, /get music\(\) \{ return process\.env\.ELEVENLABS_API_KEY \? _remixMusic : null; \}/);
 });
 
 test('deleting an account removes every show, remix and audio file of that host only', async () => {
