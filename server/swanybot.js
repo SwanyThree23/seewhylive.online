@@ -86,7 +86,8 @@ class SwanyBot extends EventEmitter {
       self.log('info', 'viewer_join', 'AURA greeted ' + username, null);
     });
 
-    this.io.to(roomId).emit('bot-log', {
+    // Only the crew's bot log shows joins (index.js sets crewEmit); not every viewer.
+    (this.crewEmit || function(r, ev, p) { this.io.to(r).emit(ev, p); }.bind(this))(roomId, 'bot-log', {
       event: 'viewer_join',
       message: username + ' joined',
       ts: Date.now()
