@@ -6664,6 +6664,10 @@ io.on('connection', function(socket) {
         if (!room.hostSocketId) room.hostSocketId = socket.id;
         room.hostUserId   = guestId;
         // DB INSERT already handled in the transaction above.
+        // Back after a server restart (lib/roomSnapshot.js): the room is still
+        // live, but the program feed and restreams died with the old process.
+        // The host's browser resends GO LIVE, which restarts them quietly.
+        if (room.restoredLive && room.isLive) { room.restoredLive = false; socket.emit('live-restored', { roomId: roomId, streamTitle: room.streamTitle || '' }); }
       }
       if (iso.isActive(roomId)) socket.emit('iso-recording', { active: true, startedAt: iso.status(roomId).startedAt });
       if (replayShop.state(roomId).active) socket.emit('replay-recording', Object.assign(replayShop.state(roomId), { allow: replayShop.roomChoiceOf(roomId, guestId) }));
@@ -12486,16 +12490,36 @@ app.use(function(err, req, res, next) {
 mediasoup.createWorkers()
   .then(function() {
     logger.info('mediasoup workers ready');
-    // Clear stale is_live flags left by a previous crash or unclean shutdown
-    return pgDb.query(
-      "UPDATE streams SET is_live = false, ended_at = NOW() WHERE is_live = true AND ended_at IS NULL"
-    ).then(function(r) {
+    // Clear stale is_live flags left by a previous crash or unclean shutdown,
+    // except streams MediaMTX is still receiving from OBS: an encoder keeps
+    // publishing through our restart, so those shows are still on.
+    return require('./lib/mtxPaths').listPaths({ timeoutMs: 2000 }).then(function(mp) {
+      var still = mp.ok ? require('./lib/roomSnapshot').stillPublishing(mp.paths) : [];
+      return pgDb.query(
+        "UPDATE streams SET is_live = false, ended_at = NOW() WHERE is_live = true AND ended_at IS NULL AND NOT (id::text = ANY($1::text[]))", [still]
+      );
+    }).then(function(r) {
       if (r.rowCount > 0) logger.info('[startup] cleared ' + r.rowCount + ' stale live stream(s)');
     }).catch(function(e) {
       logger.warn('[startup] is_live reset failed: ' + e.message);
     });
   })
   .then(function() {
+    try {
+      var _snapIn = roomSnapshot.load(_ROOM_SNAPSHOT_FILE, parseInt(process.env.ROOM_RESTORE_MAX_AGE_MS, 10) || roomSnapshot.DEFAULT_MAX_AGE_MS);
+      if (_snapIn) {
+        var _restoreGrace = parseInt(process.env.ROOM_RESTORE_GRACE_MS, 10) || 90000;
+        var _nRestored = roomSnapshot.restore(_snapIn, Object.assign(_snapshotExtras(), {
+          getRoom: getRoom,
+          hold: function(roomId, room, userId, info) { reconnectGrace.hold(roomId, room, userId, Object.assign({}, info, { graceMs: _restoreGrace })); },
+          onRoom: function(roomId, room, r) {
+            if (r.isLive) room.restoredLive = true;
+            if (r.followersOnly && room.hostUserId) followersGate.enable(roomId, room.hostUserId, (r.stage || []).map(function(x) { return x.userId; })).catch(function() {});
+          },
+        }));
+        logger.info('[startup] restored ' + _nRestored + ' room(s) after the restart');
+      }
+    } catch (e) { logger.error('[startup] room restore failed: ' + e.message); }
     server.listen(PORT, '0.0.0.0', function() {
       logger.info('SeeWhy LIVE v33.0 server listening on port ' + PORT);
     });
@@ -12506,11 +12530,33 @@ mediasoup.createWorkers()
   });
 
 // ─── Graceful shutdown ─────────────────────────────────────────────────────
+// What carries over a restart besides the room objects (lib/roomSnapshot.js).
+var roomSnapshot = require('./lib/roomSnapshot');
+var _ROOM_SNAPSHOT_FILE = process.env.ROOM_SNAPSHOT_FILE || path.join(__dirname, 'data', 'rooms-snapshot.json');
+function _snapshotExtras() {
+  return {
+    maps: {
+      private: roomPrivateMap, paywall: roomPaywallMap, subOnly: subOnlyRooms, audioOnly: roomAudioOnly,
+      slowMode: slowModeSeconds, pinned: pinnedMessages, goal: streamGoals, chyron: chyrons, overlay: overlays,
+      ticker: tickerState, modRules: modRulesState, loves: loveCounts, revenue: sessionRevenue, peak: peakViewers,
+    },
+    invites: roomInvite,
+    followersGate: followersGate,
+  };
+}
+
 process.on('SIGTERM', function() {
   if (_isShuttingDown) return;
   _isShuttingDown = true;
   logger.info('SIGTERM received, shutting down gracefully...');
   try { chatBridge.stopAll(); } catch (_e) {}
+
+  // Rooms survive the restart (lib/roomSnapshot.js): written before anything
+  // is torn down, read once when the server starts again.
+  try {
+    var _snap = roomSnapshot.capture(rooms, _snapshotExtras());
+    if (_snap.rooms.length) { roomSnapshot.write(_ROOM_SNAPSHOT_FILE, _snap); logger.info('[shutdown] saved ' + _snap.rooms.length + ' room(s) for the restart'); }
+  } catch (e) { logger.error('[shutdown] room snapshot failed: ' + e.message); }
 
   // Notify all connected clients so they can display a reconnect banner
   try {

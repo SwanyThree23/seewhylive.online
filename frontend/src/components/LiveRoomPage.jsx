@@ -611,6 +611,21 @@ export default function LiveRoomPage({
     return function() { socket.off('program-feed', onFeed); socket.off('costream:update', onMine); socket.off('costream:room', onRoom); };
   }, [socket]);
   useEffect(function() { if (!isLive) { setProgramSource(null); setMyCoStreams(0); setRoomCoStreams({}); } }, [isLive]);
+  // Server restarted mid-show (server/lib/roomSnapshot.js): the room is still
+  // live, but restreams died with the old server. Send GO LIVE again with the
+  // destinations set now; the server treats it as already live (no new
+  // "live now" posts or webhooks).
+  var goLiveRef = useRef(null);
+  useEffect(function() {
+    if (!socket || role !== 'host') return undefined;
+    var onRestored = function() {
+      if (goLiveRef.current) goLiveRef.current();
+      if (setIsLive) setIsLive(true);
+      if (addToastRef.current) addToastRef.current('Server updated \u2014 you\u2019re still live', 'success');
+    };
+    socket.on('live-restored', onRestored);
+    return function() { socket.off('live-restored', onRestored); };
+  }, [socket, role]);
   // The 📡 on a panel box: your own tile (to broadcast to your channels), or, for
   // hosts, a guest who is live on their channels.
   var tileRadio = function(g) {
@@ -3151,6 +3166,7 @@ export default function LiveRoomPage({
     });
     setShowLiveModal(false);
   }
+  goLiveRef.current = goLive;
 
   var endStream = function() {
     if (!socket) return;

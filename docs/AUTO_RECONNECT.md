@@ -22,3 +22,21 @@ Leaving on purpose (Leave room, closing the tab cleanly, being kicked or removed
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `RECONNECT_GRACE_MS` | `30000` | How long a seat is held after an abrupt drop |
+
+## Server restarts and deploys
+
+A restart (deploy, `pm2 reload`, crash-free shutdown) used to forget every live room: the host had to go live again, guests lost their seat on a locked stage, co-hosts lost their powers and a private room forgot who was admitted. Now (`server/lib/roomSnapshot.js`):
+
+1. On `SIGTERM`, before anything is torn down, the server writes `server/data/rooms-snapshot.json` (mode 600) for every room that is live or has someone on stage: host, live since, title, stage lock, panel mode, co-hosts, stage approvals, who was on stage, and room settings (private + invite link + admitted people, paywall, subscriber-only, followers-only, audio-only, slow mode, pinned message, goal, chyron, overlay, ticker, guardian rules, session totals).
+2. On start, before accepting connections, it reads the file once and deletes it. A snapshot older than 3 minutes is ignored, so a server that was down for a while starts clean.
+3. Each room is rebuilt and everyone who was on stage gets a held seat for 90 s (longer than the usual 30 s). Browsers reconnect by themselves, rejoin with their role and republish their camera: no re-approval.
+4. The host's browser gets `live-restored` and sends GO LIVE again with its current destinations, which restarts the program feed and restreams. The server treats it as already live: no second "live now" post, webhook or hype.
+5. OBS streams MediaMTX is still receiving are no longer marked ended at start-up.
+
+Not carried over: polls, votes, timers, chat reactions (they restart), and anything already in the database (payments, chat history). Stream keys, destination URLs and tokens are never written.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ROOM_RESTORE_MAX_AGE_MS` | `180000` | Ignore a snapshot older than this |
+| `ROOM_RESTORE_GRACE_MS` | `90000` | Seat hold for people who were on stage |
+| `ROOM_SNAPSHOT_FILE` | `server/data/rooms-snapshot.json` | Where it is written |

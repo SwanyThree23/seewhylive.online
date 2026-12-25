@@ -28,13 +28,14 @@ function create(opts) {
     var prev = room.reconnecting.get(userId);
     if (prev && prev.timer) ct(prev.timer);
     var t = now();
-    var entry = { username: (info && info.username) || 'Guest', role: (info && info.role) || 'guest', since: t, until: t + graceMs };
+    var ms = info && info.graceMs > 0 ? info.graceMs : graceMs; // longer after a server restart
+    var entry = { username: (info && info.username) || 'Guest', role: (info && info.role) || 'guest', since: t, until: t + ms };
     entry.timer = st(function() {
       var cur = room.reconnecting && room.reconnecting.get(userId);
       if (cur !== entry) return;
       room.reconnecting.delete(userId);
       if (opts.onExpire) opts.onExpire(roomId, room, userId, entry);
-    }, graceMs);
+    }, ms);
     if (entry.timer && entry.timer.unref) entry.timer.unref();
     room.reconnecting.set(userId, entry);
     return entry;
