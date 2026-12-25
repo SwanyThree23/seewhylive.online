@@ -55,7 +55,7 @@ module.exports = function(remix, opts) {
     router.delete('/notebook-outputs/:oid', wrap(function(req, res) { nb.removeOutput(uid(req), req.params.oid); res.json({ ok: true }); }));
   }
 
-  router.get('/', wrap(function(req, res) { res.json(Object.assign({ shows: remix.list(uid(req)), usedToday: remix.usedToday(uid(req)) }, remix.status())); }));
+  router.get('/', wrap(function(req, res) { res.json(Object.assign({ shows: remix.list(uid(req)), usedToday: remix.usedToday(uid(req)) }, remix.status(uid(req)))); }));
   router.get('/:id', wrap(function(req, res) { res.json(remix.get(uid(req), req.params.id)); }));
   router.delete('/:id', wrap(function(req, res) { remix.remove(uid(req), req.params.id); res.json({ ok: true }); }));
   router.post('/:id/make', planGate, aiLimit, wrap(async function(req, res) {

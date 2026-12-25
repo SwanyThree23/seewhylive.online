@@ -76,3 +76,37 @@ test('wiring: crew-only, AURA/co-host/captions ask the room first, no key no req
   var co = fs.readFileSync(path.join(__dirname, '..', 'lib', 'auraCohost.js'), 'utf8');
   assert.match(co, /apiKey: lent \? lent\.key : undefined/);
 });
+
+test('own keys: a creator\'s saved key runs their own show when nobody lent one', function() {
+  var v = fakeVault();
+  var a = aiKeyLend.create({ db: new Database(':memory:'), vault: v, hostOf: function(r) { return r === ROOM ? 'olive' : null; } });
+  assert.strictEqual(a.keyFor(ROOM, 'openrouter'), null);
+  a.seal('olive', 'openrouter', OR('o'));
+  assert.strictEqual(a.own('olive', 'openrouter'), OR('o'));
+  assert.strictEqual(a.own('cora', 'openrouter'), null);
+  var k = a.keyFor(ROOM, 'openrouter');
+  assert.strictEqual(k.key, OR('o')); assert.strictEqual(k.loanId, null); assert.strictEqual(k.own, true);
+  a.used(null, false, 401); // no loan to fail: harmless
+  a.seal('cora', 'openrouter', OR('c'));
+  a.offer(ROOM, 'cora', { platform: 'openrouter', autoApprove: true });
+  assert.strictEqual(a.keyFor(ROOM, 'openrouter').key, OR('c'), 'a key lent for this show comes first');
+});
+
+test('Remix Studio: own key is sent, billed to them, and lifts the daily limit', async function() {
+  var showRemix = require('../lib/showRemix');
+  var sent = [];
+  var llm = { messages: { create: async function(p) { sent.push(p.apiKey); if (p.apiKey === 'bad') { var e = new Error('no'); e.status = 401; throw e; } return { content: [{ text: 'ok' }] }; } } };
+  var owner = { olive: OR('o'), pat: 'bad' };
+  var saved = process.env.OPENROUTER_API_KEY; delete process.env.OPENROUTER_API_KEY;
+  try {
+    var r = showRemix.create({ db: new Database(':memory:'), llm: llm, logger: { info: function() {}, warn: function() {} }, dataDir: require('os').tmpdir(), ownKey: function(u) { return owner[u] || null; } });
+    assert.strictEqual(r.status('olive').ai, true);
+    assert.strictEqual(r.status('olive').ownKey, true);
+    assert.strictEqual(r.status('cora').ai, false, 'no server key, no own key');
+    assert.ok(r.limitFor('olive') > r.limitFor('cora'));
+    assert.strictEqual(await r.ask('s', 'u', 10, 'olive'), 'ok');
+    assert.strictEqual(sent.pop(), OR('o'));
+    await assert.rejects(r.ask('s', 'u', 10, 'cora'), /Settings → AI keys/);
+    await assert.rejects(r.ask('s', 'u', 10, 'pat'), /refused your key/);
+  } finally { if (saved !== undefined) process.env.OPENROUTER_API_KEY = saved; }
+});

@@ -817,6 +817,8 @@ function _remixMusic(prompt, lengthMs) {
 var showRemix = require('./lib/showRemix').create({
   db: db, llm: require('./llm').getClient(), logger: logger,
   dataDir: require('path').dirname(DB_PATH),
+  // The creator's own OpenRouter key (Settings → AI keys), billed to them.
+  ownKey: function(u) { return aiKeys.own(u, 'openrouter'); },
   tts: process.env.OPENAI_API_KEY ? _remixTts : null,
   music: process.env.ELEVENLABS_API_KEY ? _remixMusic : null,
   // Auto-remix only for plans with AI remixes.
@@ -1490,7 +1492,7 @@ var pendingPowerPlays      = new Map();  // playId → { data, socketId, approva
 var powerPlayThrottle      = new Map();  // userId → lastTs ms (2s throttle)
 var captionLog = require('./lib/captionLog').create();
 // AI keys the show's crew lent (lib/aiKeyLend.js): AURA and OBS captions use them first.
-var aiKeys = require('./lib/aiKeyLend').create({ db: db, vault: vault });
+var aiKeys = require('./lib/aiKeyLend').create({ db: db, vault: vault, hostOf: function(roomId) { var r = rooms.get(roomId); return r ? r.hostUserId : null; } });
 aura.setKeyResolver(function(roomId) { return aiKeys.keyFor(roomId, 'openrouter'); }, function(id, ok, status) { aiKeys.used(id, ok, status); });
 // AURA as a talking AI co-host: listens through captions, answers when asked.
 var auraCohost = require('./lib/auraCohost').create({
@@ -5862,6 +5864,36 @@ app.get('/api/channel-loans/mine', requireAuth, function(req, res) {
   res.json({ loans: channelLend.mine(uid).map(function(l) { var r = rooms.get(l.roomId); return Object.assign(l, { lenderId: undefined, roomTitle: r ? (r.streamTitle || null) : null, roomLive: !!(r && r.isLive) }); }) });
 });
 // My lent AI keys, from anywhere: see them (and how often they were used) and take any back.
+// Your own AI keys (Settings → AI keys): sealed in your vault, write-only,
+// billed to your own account. Your shows and your AI tools use them first.
+app.get('/api/me/ai-keys', requireAuth, function(req, res) {
+  var uid = String(req.user.userId || req.user.id || '');
+  var saved = aiKeys.saved(uid);
+  res.set('Cache-Control', 'no-store');
+  res.json({ keys: Object.keys(aiKeys.PROVIDERS).map(function(p) {
+    return { id: p, label: aiKeys.PROVIDERS[p].label, saved: saved.indexOf(p) !== -1, serverHas: !!process.env[aiKeys.PROVIDERS[p].env] };
+  }) });
+});
+var _ownKeyAt = new Map();
+app.put('/api/me/ai-keys/:provider', requireAuth, express.json({ limit: '4kb' }), function(req, res) {
+  var uid = String(req.user.userId || req.user.id || '');
+  var t = Date.now();
+  if (t - (_ownKeyAt.get(uid) || 0) < 1500) return res.status(429).json({ error: 'One moment, then try again.' });
+  _ownKeyAt.set(uid, t);
+  if (_ownKeyAt.size > 5000) _ownKeyAt.clear();
+  try { aiKeys.seal(uid, String(req.params.provider), req.body && req.body.key); }
+  catch (e) { return res.status(e.status || 400).json({ error: e.status ? e.message : 'Couldn’t save that key.' }); }
+  logger.info('[aikey] own key saved', { provider: String(req.params.provider) });
+  res.json({ ok: true });
+});
+app.delete('/api/me/ai-keys/:provider', requireAuth, function(req, res) {
+  var uid = String(req.user.userId || req.user.id || '');
+  var p = String(req.params.provider);
+  if (!aiKeys.PROVIDERS[p]) return res.status(404).json({ error: 'Not found.' });
+  var ended = aiKeys.forget(uid, p);
+  (ended || []).forEach(function(l) { _roomCrew(l.roomId).forEach(function(s) { s.emit('aikey:changed', { roomId: l.roomId }); }); });
+  res.json({ ok: true, loansEnded: (ended || []).length });
+});
 app.get('/api/ai-key-loans/mine', requireAuth, function(req, res) {
   var uid = String(req.user.userId || req.user.id || '');
   res.set('Cache-Control', 'no-store');

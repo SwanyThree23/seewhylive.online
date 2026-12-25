@@ -126,7 +126,7 @@ export default function AiKeysCard(props) {
       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <input data-testid="aikey-key" ref={keyRef} style={Object.assign({}, input, { flex: 1, minWidth: 0 })} type="password" autoComplete="off" spellCheck={false}
           placeholder={hasSaved ? 'Saved key will be used' : 'API key'} value={key} onChange={function(e) { setKey(cleanKey(e.target.value)); }} />
-        <PasteKeyButton inputRef={keyRef} testid="aikey-paste" onPaste={function(v) { setKey(v); }} />
+        <PasteKeyButton label="Paste API key" inputRef={keyRef} testid="aikey-paste" onPaste={function(v) { setKey(v); }} />
       </div>
       {error && <div data-testid="aikey-error" role="alert" style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: '#FF1A3C' }}>{error}</div>}
       <button data-testid="aikey-offer" onClick={lend} disabled={busy}

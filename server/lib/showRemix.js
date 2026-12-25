@@ -18,6 +18,7 @@ var MODEL = process.env.REMIX_MODEL || 'anthropic/claude-sonnet-5';
 var MIN_WORDS = 40;                 // shorter shows aren't worth keeping
 var MAX_INPUT_CHARS = 60000;        // ~1 hour of speech
 var DAILY_LIMIT = 30;               // AI generations per host per day
+var OWN_KEY_DAILY_LIMIT = 300;      // with the creator's own key (billed to them): a runaway guard only
 var PODCAST_AUDIO_MAX_CHARS = 6000; // ~6 minutes of audio
 var VOICES = { A: 'nova', B: 'onyx' };
 var SONG_AUDIO_DAILY = 5;           // full songs per host per day (they cost the most)
@@ -217,12 +218,12 @@ function create(deps) {
   var autoRuns = [];
   function autoAfterSave(userId, transcriptId) {
     var a = getAuto(userId);
-    if (!a.kinds.length || !aiReady()) return;
+    if (!a.kinds.length || !aiReady(userId)) return;
     if (deps.canAuto && !deps.canAuto(userId)) return;
     var run = (async function() {
       var made = [];
       for (var i = 0; i < a.kinds.length; i++) {
-        if (usedToday(userId) >= DAILY_LIMIT) break;
+        if (overLimit(userId)) break;
         try {
           var r = await remix(userId, transcriptId, a.kinds[i]);
           made.push(r.kind);
@@ -292,11 +293,25 @@ function create(deps) {
     return n;
   }
 
-  function aiReady() { return !!(llm && process.env.OPENROUTER_API_KEY); }
+  // The creator's own OpenRouter key (Settings → AI keys): used first, so
+  // their remixes are billed to them. Their own key lifts the server's daily
+  // limit (to a high safety cap).
+  function ownKey(userId) { try { return userId && deps.ownKey ? deps.ownKey(String(userId)) || null : null; } catch (e) { return null; } }
+  function limitFor(userId) { return ownKey(userId) ? OWN_KEY_DAILY_LIMIT : DAILY_LIMIT; }
+  function overLimit(userId) { return usedToday(userId) >= limitFor(userId); }
+  function aiReady(userId) { return !!(llm && (process.env.OPENROUTER_API_KEY || ownKey(userId))); }
 
-  async function ask(system, user, maxTokens) {
-    if (!aiReady()) throw err(503, 'AI is not switched on for this server yet (OPENROUTER_API_KEY).');
-    var r = await llm.messages.create({ model: MODEL, max_tokens: maxTokens, system: system, messages: [{ role: 'user', content: user }] });
+  async function ask(system, user, maxTokens, userId) {
+    if (!aiReady(userId)) throw err(503, 'Add your OpenRouter key in Settings → AI keys (billed to your own account) to use AI here.');
+    var key = ownKey(userId);
+    var r;
+    try {
+      r = await llm.messages.create({ apiKey: key || undefined, model: MODEL, max_tokens: maxTokens, system: system, messages: [{ role: 'user', content: user }] });
+    } catch (e) {
+      if (key && (e.status === 401 || e.status === 403)) throw err(400, 'OpenRouter refused your key. Check it in Settings → AI keys.');
+      if (key && e.status === 402) throw err(402, 'Your OpenRouter account is out of credit. Top it up at openrouter.ai.');
+      throw e;
+    }
     var text = r && r.content && r.content[0] && r.content[0].text ? String(r.content[0].text).trim() : '';
     if (!text) throw err(502, 'The AI returned nothing. Try again.');
     return text;
@@ -309,9 +324,9 @@ function create(deps) {
     var k = KINDS[kind];
     if (!k) throw err(400, 'Pick podcast, song, drama, notes, posts or clean.');
     var row = own(userId, id);
-    if (usedToday(userId) >= DAILY_LIMIT) throw err(429, 'Daily limit reached (' + DAILY_LIMIT + ' a day). Try again tomorrow.');
+    if (overLimit(userId)) throw err(429, 'Daily limit reached (' + limitFor(userId) + ' a day). Try again tomorrow.');
     var title = row.title ? 'Show title: ' + row.title + '\n' : '';
-    var output = await ask(SYSTEM, k.prompt + '\n\n' + title + 'Transcript:\n<transcript>\n' + forAI(row, 0, { fillerOnly: kind === 'clean' }).text + '\n</transcript>', k.tokens);
+    var output = await ask(SYSTEM, k.prompt + '\n\n' + title + 'Transcript:\n<transcript>\n' + forAI(row, 0, { fillerOnly: kind === 'clean' }).text + '\n</transcript>', k.tokens, userId);
     var rid = uuid();
     db.prepare('INSERT INTO show_remixes (id, transcript_id, host_user_id, kind, output, created_at) VALUES (?,?,?,?,?,?)')
       .run(rid, row.id, String(userId), kind, output, now());
@@ -323,9 +338,9 @@ function create(deps) {
     var text = String(q || '').trim().slice(0, 500);
     if (!text) throw err(400, 'Ask a question.');
     var row = own(userId, id);
-    if (usedToday(userId) >= DAILY_LIMIT) throw err(429, 'Daily limit reached. Try again tomorrow.');
+    if (overLimit(userId)) throw err(429, 'Daily limit reached. Try again tomorrow.');
     return ask(SYSTEM + ' Answer the question from the transcript only, citing timestamps like [12:34]. If the show does not cover it, say so.',
-      'Transcript:\n<transcript>\n' + forAI(row).text + '\n</transcript>\n\nQuestion: ' + text, 700);
+      'Transcript:\n<transcript>\n' + forAI(row).text + '\n</transcript>\n\nQuestion: ' + text, 700, userId);
   }
 
   function ownRemix(userId, remixId) {
@@ -416,12 +431,12 @@ function create(deps) {
     return path.join(audioDir, r.audio_file);
   }
 
-  function status() {
-    return { ai: aiReady(), voices: !!deps.tts, music: !!deps.music, songsPerDay: SONG_AUDIO_DAILY, dailyLimit: DAILY_LIMIT, kinds: Object.keys(KINDS).map(function(k) { return { id: k, label: KINDS[k].label }; }) };
+  function status(userId) {
+    return { ai: aiReady(userId), ownKey: !!ownKey(userId), voices: !!deps.tts, music: !!deps.music, songsPerDay: SONG_AUDIO_DAILY, dailyLimit: limitFor(userId), kinds: Object.keys(KINDS).map(function(k) { return { id: k, label: KINDS[k].label }; }) };
   }
 
   return { saveShow: saveShow, purgeUser: purgeUser, list: list, get: get, remove: remove, remix: remix, question: question,
-    podcastAudio: podcastAudio, songAudio: songAudio, makeAudio: makeAudio, audioPath: audioPath, songFile: songFile, status: status, usedToday: usedToday,
+    podcastAudio: podcastAudio, songAudio: songAudio, makeAudio: makeAudio, audioPath: audioPath, songFile: songFile, status: status, usedToday: usedToday, overLimit: overLimit, limitFor: limitFor,
     getAuto: getAuto, setAuto: setAuto, idle: function() { return Promise.all(autoRuns.slice()); },
     // For lib/showNotebook.js: the same AI, ownership check and daily limit.
     ask: ask, ownShow: own, aiReady: aiReady, addUse: function(f) { extraUse.push(f); }, tts: deps.tts || null, now: now, uuid: uuid, audioDir: audioDir,
