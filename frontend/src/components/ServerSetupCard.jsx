@@ -64,6 +64,19 @@ export default function ServerSetupCard() {
           </div>
         </div>
       )}
+      {data.backup && (function() {
+        var b = data.backup;
+        var bad = !b.at ? false : !b.ok;
+        var text = !b.at ? 'First backup runs a few minutes after the server starts, then every 6 hours.'
+          : !b.ok ? 'Last backup failed (' + new Date(b.at).toLocaleString() + '): ' + (b.error || 'unknown error') + '. Check the server log.'
+          : 'Last backup ' + new Date(b.at).toLocaleString() + ' (' + Math.max(1, Math.round(b.bytes / 1024)) + ' KB), ' + (b.uploaded ? 'copied to your storage bucket.' : b.toBucket ? 'kept on the server (bucket upload failed, will retry).' : 'kept on the server only. Set up a storage bucket (S3_BUCKET) so a copy lives off the server.');
+        return (
+          <div data-testid="setup-backup" data-ok={b.ok && b.uploaded ? '1' : '0'} style={{ borderTop: '1px solid rgba(var(--ink-rgb),.06)', padding: '6px 0' }}>
+            <div style={{ fontSize: 13, color: bad ? '#FF1A3C' : 'var(--text)' }}>{bad ? '⚠ ' : '🗄 '}Database backups</div>
+            <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>{text}</div>
+          </div>
+        );
+      })()}
       <div data-testid="setup-stripe-events" style={{ borderTop: '1px solid rgba(var(--ink-rgb),.06)', paddingTop: 6, marginTop: 2 }}>
         <div style={{ fontSize: 13, color: 'var(--text)' }}>
           Stripe events since restart ({ago(ev.since)}):{' '}
