@@ -20,29 +20,35 @@
 
 var crypto = require('crypto');
 
-var MAX_PER_LENDER = 3;              // per room, like a guest's own co-streams
-var MAX_PER_ROOM = 8;
+var MAX_PER_LENDER_DEFAULT = 3;      // per room, like a guest's own co-streams
+var MAX_PER_ROOM_DEFAULT = 8;
 var MAX_AGE_MS = 12 * 3600 * 1000;
 var OPEN = ['pending', 'approved'];
 var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// deps.table / maxPerLender / maxPerRoom: the same rules serve AI-key loans
+// (lib/aiKeyLend.js: table ai_key_loans, platform = the AI provider).
 function create(deps) {
   var db = deps.db;
   var now = deps.now || Date.now;
-  db.exec('CREATE TABLE IF NOT EXISTS channel_loans (' +
+  var T = /^[a-z_]+$/.test(deps.table || '') ? deps.table : 'channel_loans';
+  var MAX_PER_LENDER = deps.maxPerLender || MAX_PER_LENDER_DEFAULT;
+  var MAX_PER_ROOM = deps.maxPerRoom || MAX_PER_ROOM_DEFAULT;
+  db.exec('CREATE TABLE IF NOT EXISTS ' + T + ' (' +
     'id TEXT PRIMARY KEY, room_id TEXT NOT NULL, lender_id TEXT NOT NULL, lender_name TEXT, platform TEXT NOT NULL, ' +
     "status TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL, decided_at INTEGER, expires_at INTEGER NOT NULL)");
-  db.exec('CREATE INDEX IF NOT EXISTS idx_channel_loans_room ON channel_loans (room_id, status)');
-  db.exec('CREATE INDEX IF NOT EXISTS idx_channel_loans_lender ON channel_loans (lender_id, status)');
+  try { db.exec('ALTER TABLE ' + T + ' ADD COLUMN uses INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* already there */ }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_' + T + '_room ON ' + T + ' (room_id, status)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_' + T + '_lender ON ' + T + ' (lender_id, status)');
 
   var err = function(code) { return { ok: false, error: code }; };
   // What anyone but the lender may see: name, platform, status. Nothing else.
   function view(r) {
-    return { id: r.id, roomId: r.room_id, lenderId: r.lender_id, lenderName: r.lender_name || 'Guest', platform: r.platform, status: r.status, note: r.note || null, createdAt: r.created_at };
+    return { id: r.id, roomId: r.room_id, lenderId: r.lender_id, lenderName: r.lender_name || 'Guest', platform: r.platform, status: r.status, note: r.note || null, createdAt: r.created_at, uses: r.uses || 0 };
   }
-  function get(id) { return typeof id === 'string' ? db.prepare('SELECT * FROM channel_loans WHERE id = ?').get(id) : null; }
+  function get(id) { return typeof id === 'string' ? db.prepare('SELECT * FROM ' + T + ' WHERE id = ?').get(id) : null; }
   function expire() {
-    db.prepare("UPDATE channel_loans SET status = 'ended', note = 'expired', decided_at = ? WHERE status IN ('pending','approved') AND expires_at <= ?").run(now(), now());
+    db.prepare("UPDATE " + T + " SET status = 'ended', note = 'expired', decided_at = ? WHERE status IN ('pending','approved') AND expires_at <= ?").run(now(), now());
   }
 
   // opts: { lenderName, platform, autoApprove }. The caller has checked the
@@ -52,14 +58,14 @@ function create(deps) {
     if (!lenderId || /^anon/.test(lenderId)) return err('sign-in-required');
     expire();
     var platform = String(opts.platform || '');
-    var open = db.prepare("SELECT * FROM channel_loans WHERE room_id = ? AND status IN ('pending','approved')").all(roomId);
+    var open = db.prepare("SELECT * FROM " + T + " WHERE room_id = ? AND status IN ('pending','approved')").all(roomId);
     var dupe = open.filter(function(r) { return r.lender_id === lenderId && r.platform === platform; })[0];
     if (dupe) return { ok: true, loan: view(dupe), already: true };
     if (open.filter(function(r) { return r.lender_id === lenderId; }).length >= MAX_PER_LENDER) return err('lender-limit');
     if (open.length >= MAX_PER_ROOM) return err('room-limit');
     var r = { id: crypto.randomUUID(), room_id: roomId, lender_id: lenderId, lender_name: String(opts.lenderName || 'Guest').slice(0, 40), platform: platform,
       status: opts.autoApprove ? 'approved' : 'pending', created_at: now(), expires_at: now() + MAX_AGE_MS };
-    db.prepare('INSERT INTO channel_loans (id, room_id, lender_id, lender_name, platform, status, created_at, decided_at, expires_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    db.prepare('INSERT INTO ' + T + ' (id, room_id, lender_id, lender_name, platform, status, created_at, decided_at, expires_at) VALUES (?,?,?,?,?,?,?,?,?)')
       .run(r.id, r.room_id, r.lender_id, r.lender_name, r.platform, r.status, r.created_at, opts.autoApprove ? r.created_at : null, r.expires_at);
     return { ok: true, loan: view(r) };
   }
@@ -69,7 +75,7 @@ function create(deps) {
     var r = get(id);
     if (!r || r.room_id !== roomId || OPEN.indexOf(r.status) === -1) return err('not-found');
     var next = approve ? 'approved' : 'declined';
-    db.prepare('UPDATE channel_loans SET status = ?, note = ?, decided_at = ? WHERE id = ?').run(next, approve ? null : (r.status === 'approved' ? 'removed by host' : 'declined by host'), now(), id);
+    db.prepare('UPDATE ' + T + ' SET status = ?, note = ?, decided_at = ? WHERE id = ?').run(next, approve ? null : (r.status === 'approved' ? 'removed by host' : 'declined by host'), now(), id);
     return { ok: true, loan: view(get(id)) };
   }
 
@@ -77,55 +83,57 @@ function create(deps) {
   function revoke(lenderId, id) {
     var r = get(id);
     if (!r || r.lender_id !== lenderId) return err('not-found');
-    if (OPEN.indexOf(r.status) !== -1) db.prepare("UPDATE channel_loans SET status = 'revoked', note = 'taken back', decided_at = ? WHERE id = ?").run(now(), id);
+    if (OPEN.indexOf(r.status) !== -1) db.prepare("UPDATE " + T + " SET status = 'revoked', note = 'taken back', decided_at = ? WHERE id = ?").run(now(), id);
     return { ok: true, loan: view(get(id)) };
   }
 
   // The lender deleted the saved key: every open loan of that platform ends.
   function revokePlatform(lenderId, platform) {
-    var rows = db.prepare("SELECT * FROM channel_loans WHERE lender_id = ? AND platform = ? AND status IN ('pending','approved')").all(lenderId, platform);
-    db.prepare("UPDATE channel_loans SET status = 'revoked', note = 'key deleted', decided_at = ? WHERE lender_id = ? AND platform = ? AND status IN ('pending','approved')").run(now(), lenderId, platform);
+    var rows = db.prepare("SELECT * FROM " + T + " WHERE lender_id = ? AND platform = ? AND status IN ('pending','approved')").all(lenderId, platform);
+    db.prepare("UPDATE " + T + " SET status = 'revoked', note = 'key deleted', decided_at = ? WHERE lender_id = ? AND platform = ? AND status IN ('pending','approved')").run(now(), lenderId, platform);
     return rows.map(view);
   }
 
   // A loan's channel would not take the stream (bad key, channel not live-enabled...).
   function fail(id, note) {
-    db.prepare("UPDATE channel_loans SET status = 'failed', note = ?, decided_at = ? WHERE id = ? AND status = 'approved'").run(String(note || 'the channel refused the stream').slice(0, 160), now(), id);
+    db.prepare("UPDATE " + T + " SET status = 'failed', note = ?, decided_at = ? WHERE id = ? AND status = 'approved'").run(String(note || 'the channel refused the stream').slice(0, 160), now(), id);
   }
 
   // The show ended: every loan of the room ends with it.
   function endRoom(roomId) {
-    var rows = db.prepare("SELECT * FROM channel_loans WHERE room_id = ? AND status IN ('pending','approved')").all(roomId);
-    db.prepare("UPDATE channel_loans SET status = 'ended', note = 'show ended', decided_at = ? WHERE room_id = ? AND status IN ('pending','approved')").run(now(), roomId);
+    var rows = db.prepare("SELECT * FROM " + T + " WHERE room_id = ? AND status IN ('pending','approved')").all(roomId);
+    db.prepare("UPDATE " + T + " SET status = 'ended', note = 'show ended', decided_at = ? WHERE room_id = ? AND status IN ('pending','approved')").run(now(), roomId);
     return rows.map(view);
   }
 
   function forRoom(roomId) {
     expire();
     var since = now() - 6 * 3600 * 1000;
-    return db.prepare('SELECT * FROM channel_loans WHERE room_id = ? AND (status IN (\'pending\',\'approved\') OR decided_at > ?) ORDER BY created_at').all(roomId, since).map(view);
+    return db.prepare('SELECT * FROM ' + T + ' WHERE room_id = ? AND (status IN (\'pending\',\'approved\') OR decided_at > ?) ORDER BY created_at').all(roomId, since).map(view);
   }
   function approved(roomId) {
     expire();
-    return db.prepare("SELECT * FROM channel_loans WHERE room_id = ? AND status = 'approved'").all(roomId);
+    return db.prepare("SELECT * FROM " + T + " WHERE room_id = ? AND status = 'approved'").all(roomId);
   }
   function roomsWithApproved() {
     expire();
-    return db.prepare("SELECT DISTINCT room_id FROM channel_loans WHERE status = 'approved'").all().map(function(r) { return r.room_id; });
+    return db.prepare("SELECT DISTINCT room_id FROM " + T + " WHERE status = 'approved'").all().map(function(r) { return r.room_id; });
   }
   function mine(lenderId, roomId) {
     expire();
     var since = now() - 7 * 24 * 3600 * 1000;
     var rows = roomId
-      ? db.prepare('SELECT * FROM channel_loans WHERE lender_id = ? AND room_id = ? ORDER BY created_at DESC LIMIT 20').all(lenderId, roomId)
-      : db.prepare('SELECT * FROM channel_loans WHERE lender_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT 50').all(lenderId, since);
+      ? db.prepare('SELECT * FROM ' + T + ' WHERE lender_id = ? AND room_id = ? ORDER BY created_at DESC LIMIT 20').all(lenderId, roomId)
+      : db.prepare('SELECT * FROM ' + T + ' WHERE lender_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT 50').all(lenderId, since);
     return rows.map(view);
   }
+  // One more use of a loan (AI keys: each request made with it).
+  function bump(id) { db.prepare('UPDATE ' + T + ' SET uses = uses + 1 WHERE id = ?').run(id); }
   // Account deletion.
-  function purgeUser(lenderId) { db.prepare('DELETE FROM channel_loans WHERE lender_id = ?').run(lenderId); }
+  function purgeUser(lenderId) { db.prepare('DELETE FROM ' + T + ' WHERE lender_id = ?').run(lenderId); }
 
   return { offer: offer, decide: decide, revoke: revoke, revokePlatform: revokePlatform, fail: fail, endRoom: endRoom, forRoom: forRoom,
-    approved: approved, roomsWithApproved: roomsWithApproved, mine: mine, get: function(id) { var r = get(id); return r ? view(r) : null; }, purgeUser: purgeUser,
+    approved: approved, roomsWithApproved: roomsWithApproved, mine: mine, get: function(id) { var r = get(id); return r ? view(r) : null; }, purgeUser: purgeUser, bump: bump,
     MAX_PER_LENDER: MAX_PER_LENDER, MAX_PER_ROOM: MAX_PER_ROOM };
 }
 

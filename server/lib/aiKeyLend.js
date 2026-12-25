@@ -1,0 +1,70 @@
+'use strict';
+// AI key lending: the host, co-hosts and room/panel admins lend their own AI
+// keys (OpenRouter, OpenAI, ElevenLabs) to a show. The show's AI features
+// then run on them: AURA the AI co-host (OpenRouter) and live captions for
+// broadcast-software feeds (OpenAI speech-to-text).
+//
+// Same rules as channel lending (lib/channelLend.js): the key stays in the
+// lender's own encrypted vault entry ('aikey:<provider>'); a loan stores only
+// lender, provider and room; others see "Cora's OpenRouter 🔒 · used 12
+// times", never the key; the lender takes it back at any time; it ends with
+// the show. A room uses the first lent key that still works, else the
+// server's own key (if the server has one).
+
+var serverKeys = require('./serverKeys');
+
+var PROVIDERS = {
+  openrouter: { env: 'OPENROUTER_API_KEY', label: 'OpenRouter', powers: 'AURA, the AI co-host' },
+  openai: { env: 'OPENAI_API_KEY', label: 'OpenAI', powers: 'live captions for OBS feeds' },
+  elevenlabs: { env: 'ELEVENLABS_API_KEY', label: 'ElevenLabs', powers: 'AI voices (where the show uses them)' },
+};
+
+// deps: { db, vault, now }
+function create(deps) {
+  var vault = deps.vault;
+  var loans = require('./channelLend').create({ db: deps.db, now: deps.now, table: 'ai_key_loans', maxPerLender: 3, maxPerRoom: 6 });
+  var vaultId = function(p) { return 'aikey:' + p; };
+
+  // Checks and seals a pasted key into the lender's own vault. Throws { status, message } on a bad key.
+  function seal(lenderId, provider, raw) {
+    var p = PROVIDERS[provider];
+    if (!p) { var e = new Error('Pick OpenRouter, OpenAI or ElevenLabs.'); e.status = 400; throw e; }
+    var v = serverKeys.check(p.env, raw).value; // same shape checks as the admin key page
+    vault.saveKey(lenderId, vaultId(provider), v);
+  }
+  function saved(lenderId) {
+    try { return vault.listGuestKeyMeta(lenderId).filter(function(k) { return k.destId.indexOf('aikey:') === 0; }).map(function(k) { return k.destId.slice(6); }); }
+    catch (e) { return []; }
+  }
+  function hasSaved(lenderId, provider) { try { return vault.hasKey(lenderId, vaultId(provider)); } catch (e) { return false; } }
+  function forget(lenderId, provider) {
+    try { vault.deleteKey(lenderId, vaultId(provider)); } catch (e) { /* none */ }
+    return loans.revokePlatform(lenderId, provider);
+  }
+
+  // The key a room's AI should use for this provider: { key, loanId } from
+  // the first approved loan whose key still opens, or null (use the server's).
+  function keyFor(roomId, provider) {
+    if (!roomId || !PROVIDERS[provider]) return null;
+    var list = loans.approved(roomId).filter(function(l) { return l.platform === provider; }).sort(function(a, b) { return a.created_at - b.created_at; });
+    for (var i = 0; i < list.length; i++) {
+      var k = null;
+      try { k = vault.getDecryptedKey(list[i].lender_id, vaultId(provider)); } catch (e) { k = null; }
+      if (k) return { key: k, loanId: list[i].id };
+      loans.fail(list[i].id, 'saved key missing');
+    }
+    return null;
+  }
+  // A request made with a lent key: count it; a rejected key ends the loan.
+  function used(loanId, ok, status) {
+    if (!loanId) return;
+    loans.bump(loanId);
+    if (!ok && (status === 401 || status === 403)) loans.fail(loanId, 'the AI service refused the key');
+  }
+  // Server key, or a lent one, for this room?
+  function available(roomId, provider) { return !!(process.env[PROVIDERS[provider].env]) || !!keyFor(roomId, provider); }
+
+  return Object.assign({}, loans, { PROVIDERS: PROVIDERS, seal: seal, saved: saved, hasSaved: hasSaved, forget: forget, keyFor: keyFor, used: used, available: available });
+}
+
+module.exports = { create: create, PROVIDERS: PROVIDERS };

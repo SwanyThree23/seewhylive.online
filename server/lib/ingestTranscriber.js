@@ -73,7 +73,7 @@ function create(deps) {
         try {
           var size = fs.statSync(full).size;
           if (size > 1024 && size < MAX_BYTES) {
-            var text = String((await deps.transcribe(full)) || '').trim();
+            var text = String((await deps.transcribe(full, roomId)) || '').trim();
             if (text) deps.onText(roomId, text, r.startedAt + idx * segSecs * 1000);
           }
         } catch (e) { log.warn('[transcribe] piece ' + f + ': ' + e.message); }
@@ -106,8 +106,9 @@ function create(deps) {
 }
 
 // OpenAI speech-to-text for one file. Resolves the text.
-function openaiTranscribe(filePath) {
-  var key = process.env.OPENAI_API_KEY;
+// key: a key the show's crew lent (lib/aiKeyLend.js); else the server's.
+function openaiTranscribe(filePath, key) {
+  key = key || process.env.OPENAI_API_KEY;
   var form = new FormData();
   form.append('model', process.env.TRANSCRIBE_MODEL || 'whisper-1');
   form.append('response_format', 'text');
@@ -115,7 +116,7 @@ function openaiTranscribe(filePath) {
   return fetch('https://api.openai.com/v1/audio/transcriptions', {
     method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: form, signal: AbortSignal.timeout(60000),
   }).then(function(res) {
-    if (!res.ok) throw new Error('speech-to-text refused (' + res.status + ')');
+    if (!res.ok) { var e = new Error('speech-to-text refused (' + res.status + ')'); e.status = res.status; throw e; }
     return res.text();
   });
 }

@@ -2,6 +2,7 @@ import ObsWhipCard from './ObsWhipCard.jsx';
 import { ReplayRecordCard } from './ReplaySale.jsx';
 import IsoRecordCard from './IsoRecordCard.jsx';
 import LendChannelsCard from './LendChannelsCard.jsx';
+import AiKeysCard from './AiKeysCard.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import PasteKeyButton from './PasteKeyButton';
 import { cleanKey } from '../clipboard';
@@ -396,6 +397,7 @@ export default function CoStreamSheet(props) {
         )}
 
         {isHost && <LendChannelsCard socket={socket} addToast={addToast} allowed={allowed} />}
+        {isHost && <AiKeysCard socket={socket} addToast={addToast} />}
 
         {isHost && props.roomId && <ObsWhipCard roomId={props.roomId} addToast={addToast} />}
         {isHost && props.roomId && <IsoRecordCard socket={socket} roomId={props.roomId} addToast={addToast} recording={props.isoRecording} />}
