@@ -9208,7 +9208,7 @@ export default function LiveRoomPage({
           socket={socket}
           userId={userId}
           roomId={roomId}
-          isHost={role === 'host' || role === 'cohost'}
+          isHost={role === 'host' || role === 'cohost' || role === 'admin' || role === 'owner'}
           isoRecording={isoRec}
           replayRecording={replayRec}
           addToast={addToast}
