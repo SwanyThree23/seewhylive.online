@@ -9,7 +9,7 @@ var PLATFORM = { youtube: 'YouTube', twitch: 'Twitch', kick: 'Kick', facebook: '
 var WORDS = {
   offered: 'Offered to', lent: 'Lent to', approved: 'Approved in', declined: 'Declined in', 'removed by host': 'Removed by the host of',
   sending: 'Started sending', 'taken back': 'You took it back from', 'key deleted': 'Key deleted: loan ended in', failed: 'Stopped working in',
-  'show ended': 'Show ended:', used: 'Used'
+  'show ended': 'Show ended:', used: 'Used', 'rules changed': 'You changed the limits in', 'use limit reached': 'Reached its use limit in'
 };
 
 function auth() {

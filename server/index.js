@@ -869,11 +869,11 @@ var ingestTranscriber = require('./lib/ingestTranscriber').create({
   spawn: function(cmd, args, o) { return childReaper.spawn(cmd, args, o); },
   inputUrl: function(roomId) { return 'rtmp://127.0.0.1:1935/live/' + roomId; },
   transcribe: function(file, roomId) {
-    var lent = aiKeys.keyFor(roomId, 'openai');
+    var lent = aiKeys.keyFor(roomId, 'openai', 'captions');
     return require('./lib/ingestTranscriber').openaiTranscribe(file, lent ? lent.key : undefined).then(function(t) {
-      if (lent) aiKeys.used(lent.loanId, true, null, 'Captions');
+      if (lent) _aiUsed(lent.loanId, true, null, 'captions');
       return t;
-    }, function(e) { if (lent) aiKeys.used(lent.loanId, false, e && e.status, 'Captions'); throw e; });
+    }, function(e) { if (lent) _aiUsed(lent.loanId, false, e && e.status, 'captions'); throw e; });
   },
   onText: function(roomId, text, ts) {
     if (!rooms.has(roomId)) return; // the show already ended and was saved
@@ -897,7 +897,7 @@ setInterval(function() {
     var ing = require('./lib/ingestStatus').read(id);
     if (!ing.connected || ing.stale || ing.source !== 'encoder') return;
     if (t - (_hostCaptionAt.get(id) || 0) < 120000) return; // browser is transcribing
-    if (!process.env.OPENAI_API_KEY && !aiKeys.keyFor(id, 'openai')) return; // no server key, none lent
+    if (!process.env.OPENAI_API_KEY && !aiKeys.keyFor(id, 'openai', 'captions')) return; // no server key, none lent
     want.push(id);
   });
   ingestTranscriber.sync(want);
@@ -1536,12 +1536,17 @@ var powerPlayThrottle      = new Map();  // userId → lastTs ms (2s throttle)
 var captionLog = require('./lib/captionLog').create();
 // AI keys the show's crew lent (lib/aiKeyLend.js): AURA and OBS captions use them first.
 var aiKeys = require('./lib/aiKeyLend').create({ db: db, vault: vault, hostOf: function(roomId) { var r = rooms.get(roomId); return r ? r.hostUserId : null; }, roomTitle: function(id) { return _roomTitleOf(id); } });
-aura.setKeyResolver(function(roomId) { return aiKeys.keyFor(roomId, 'openrouter'); }, function(id, ok, status) { aiKeys.used(id, ok, status, 'AURA'); });
+// A use that reaches a lender's limit ends the loan: tell the crew.
+function _aiUsed(loanId, ok, status, feature) {
+  var r = aiKeys.used(loanId, ok, status, feature);
+  if (r && r.ended) { try { _roomCrew(r.roomId).forEach(function(s) { s.emit('aikey:changed', { roomId: r.roomId }); }); } catch (e) { /* next refresh */ } }
+}
+aura.setKeyResolver(function(roomId) { return aiKeys.keyFor(roomId, 'openrouter', 'aura'); }, function(id, ok, status) { _aiUsed(id, ok, status, 'aura'); });
 // AURA as a talking AI co-host: listens through captions, answers when asked.
 var auraCohost = require('./lib/auraCohost').create({
   llm: require('./llm').getClient(),
-  keyFor: function(roomId) { return aiKeys.keyFor(roomId, 'openrouter'); },
-  used: function(loanId, ok, status) { aiKeys.used(loanId, ok, status, 'AI co-host'); },
+  keyFor: function(roomId) { return aiKeys.keyFor(roomId, 'openrouter', 'cohost'); },
+  used: function(loanId, ok, status) { _aiUsed(loanId, ok, status, 'cohost'); },
   emit: function(roomId, ev, payload) { io.to(roomId).emit(ev, payload); },
   logger: logger,
   // Its lines go in the room's transcript, marked as AI.
@@ -7752,7 +7757,7 @@ io.on('connection', function(socket) {
     if (g.error) return ack({ ok: false, error: g.error });
     var serverHas = {};
     Object.keys(aiKeys.PROVIDERS).forEach(function(p) { serverHas[p] = !!process.env[aiKeys.PROVIDERS[p].env]; });
-    ack({ ok: true, saved: aiKeys.saved(g.uid), loans: _aiView(g.roomId, g.uid), serverHas: serverHas });
+    ack({ ok: true, saved: aiKeys.saved(g.uid), loans: _aiView(g.roomId, g.uid), serverHas: serverHas, features: aiKeys.FEATURES });
   });
   socket.on('aikey:offer', function(data, ack) {
     var done = typeof ack === 'function' ? ack : function() {};
@@ -7766,10 +7771,30 @@ io.on('connection', function(socket) {
       try { aiKeys.seal(g.uid, provider, d.apiKey); }
       catch (e) { return done({ ok: false, error: 'bad-key', message: e.status === 400 ? e.message : 'Couldn\u2019t seal the key.' }); }
     } else if (!aiKeys.hasSaved(g.uid, provider)) return done({ ok: false, error: 'no-saved-key' });
-    var res = aiKeys.offer(g.roomId, g.uid, { lenderName: socket.data.username, platform: provider, autoApprove: true });
+    var res = aiKeys.offer(g.roomId, g.uid, { lenderName: socket.data.username, platform: provider, autoApprove: true, allow: Array.isArray(d.allow) ? d.allow : null, maxUses: d.maxUses });
     if (!res.ok) return done(res);
     logger.info('[aikey] key lent', { roomId: g.roomId, provider: provider });
     done({ ok: true });
+    emitAiKeys(g.roomId);
+  });
+  // The lender changes what their lent key may be used for, or its use limit.
+  socket.on('aikey:rules', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var g = _lendGate();
+    if (g.error) return done({ ok: false, error: g.error });
+    // Cheap to change: a lighter limit than lending, so quick taps on the chips work.
+    var _rt = Date.now();
+    if (_rt - (socket.data._rulesAt || 0) < 250) return done({ ok: false, error: 'rate' });
+    socket.data._rulesAt = _rt;
+    var d = data || {};
+    var l = aiKeys.get(String(d.id || ''));
+    if (!l || l.roomId !== g.roomId) return done({ ok: false, error: 'not-found' });
+    var rules = {};
+    if ('allow' in d) rules.allow = Array.isArray(d.allow) ? d.allow : null;
+    if ('maxUses' in d) rules.maxUses = d.maxUses;
+    var res = aiKeys.setRules(g.uid, l.id, rules);
+    if (!res.ok) return done(res);
+    done({ ok: true, loan: Object.assign({}, res.loan, { lenderId: undefined, mine: true }) });
     emitAiKeys(g.roomId);
   });
   socket.on('aikey:end', function(data, ack) {
@@ -11094,7 +11119,7 @@ io.on('connection', function(socket) {
     if (!roomId || !rooms.has(roomId)) return done({ ok: false, error: 'not in a room' });
     if (socket.data.role !== 'host') return done({ ok: false, error: 'Only the host can turn on the AI co-host' });
     var on = !!(data && data.on);
-    if (on && !aiKeys.available(roomId, 'openrouter')) return done({ ok: false, error: 'AURA needs an OpenRouter key: lend yours in 📡 → Show AI keys.' });
+    if (on && !aiKeys.available(roomId, 'openrouter', 'cohost')) return done({ ok: false, error: 'AURA needs an OpenRouter key: lend yours in 📡 → Show AI keys.' });
     var st = on ? auraCohost.enable(roomId, { mode: data && data.mode }) : auraCohost.disable(roomId);
     logger.info('[aura-cohost] ' + (on ? 'on' : 'off'), { roomId: roomId });
     done({ ok: true, state: st });
