@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import { reportVisit } from './visitSource.js';
 import LoanActivityCard from './components/LoanActivityCard.jsx';
 import { currentSource } from './viewerSource.js';
 import { getSocket, setRejoinPayload, onReconnectCallback } from './socket.js';
@@ -425,6 +426,12 @@ var GiftPayConfirmModal = function(props) {
 injectMotion();
 
 export default function App() {
+  // Opened from a room link: count where this visit came from (buckets only).
+  useEffect(function() {
+    if (!URL_ROOM) return;
+    var t = setTimeout(function() { reportVisit(URL_ROOM); }, 2500);
+    return function() { clearTimeout(t); };
+  }, []);
   var [splash, setSplash] = useState(VIEW_MODE === 'participant' && !PAIR_MODE && !TWIST_ID);
   var [twistOpen, setTwistOpen] = useState(!!TWIST_ID);
   // Templates' focus mode: the menu shows one kind of show's tools.

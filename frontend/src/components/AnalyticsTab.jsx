@@ -1,4 +1,5 @@
 'use strict';
+import ViewerSourcesCard from './ViewerSourcesCard.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import UpgradeGate from './UpgradeGate.jsx';
 import { StatTile } from '../design/ui.jsx';
@@ -284,8 +285,12 @@ export default function AnalyticsTab({ socket, roomId, role, isLive, addToast })
   );
 
   return (
-    <UpgradeGate feature="analytics">
-      {inner}
-    </UpgradeGate>
+    <>
+      {/* Free on every plan: where your room-link visitors came from. */}
+      <div style={{ padding: '12px 12px 0' }}><ViewerSourcesCard /></div>
+      <UpgradeGate feature="analytics">
+        {inner}
+      </UpgradeGate>
+    </>
   );
 }
