@@ -183,6 +183,10 @@ function create(deps) {
         .filter(function(x) { return !!liveListing(x.id); })
         .map(function(x) { return { id: x.id, title: x.title, episode: x.episode || 0, free: x.price_cents === 0, priceCents: x.price_cents, current: x.id === l.id }; });
     }
+    // "More from this creator", shown after someone buys: up to 4 other
+    // listings, not this one's own series (that's already listed above).
+    info.more = byHost(l.host_user_id).filter(function(x) { return x.id !== l.id && !(l.series && x.series === l.series); })
+      .slice(0, 4).map(function(x) { return { id: x.id, title: x.title, priceCents: x.priceCents, url: x.url }; });
     return info;
   }
 

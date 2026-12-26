@@ -87,3 +87,21 @@ test('replays use codes the same way, and the routes and account deletion are wi
   assert.match(idx, /fanCodes\.purgeUser\(uid\)/);
   ['songShop', 'replayShop'].forEach((r) => assert.match(fs.readFileSync(path.join(__dirname, '..', 'routes', r + '.js'), 'utf8'), /router\.post\('\/:id\/quote'/));
 });
+
+test('after buying, the sale page lists up to 4 more from the same creator (not this item or its series)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'more-'));
+  const songs = {};
+  ['a', 'b', 'c', 'd', 'e', 'f'].forEach((k) => { const f = path.join(dir, k + '.mp3'); fs.writeFileSync(f, k); songs['r-' + k] = { title: 'Song ' + k.toUpperCase(), file: f }; });
+  const remix = { songFile: (u, id) => songs[id] };
+  const stripe = { accounts: { retrieve: async () => ({ charges_enabled: true }) }, checkout: { sessions: {} } };
+  let t = 1e12;
+  const shop = shopLib.create({ db: new Database(':memory:'), remix, getStripe: () => stripe, dataDir: dir, origin: 'https://seewhylive.online', now: () => (t += 1000),
+    lookupCreator: async () => ({ name: 'Sam', acct: 'acct_1234567890AB' }), makePreview: async (s, d) => fs.writeFileSync(d, 'P') });
+  const ls = [];
+  for (const k of ['a', 'b', 'c', 'd', 'e', 'f']) ls.push(await shop.list(HOST, 'r-' + k, { price: '2', rights: true }));
+  const info = await shop.publicInfo(ls[0].id);
+  assert.strictEqual(info.more.length, 4);
+  assert.ok(!info.more.some((x) => x.id === ls[0].id));
+  assert.match(info.more[0].url, /^https:\/\/seewhylive\.online\/song\.html\?id=/);
+  assert.deepStrictEqual(Object.keys(info.more[0]).sort(), ['id', 'priceCents', 'title', 'url']);
+});

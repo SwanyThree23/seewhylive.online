@@ -59,3 +59,29 @@ export function attachCode(opts) {
     hide: function() { wrap.hidden = true; }
   };
 }
+
+// "More from <creator>" after a purchase: plain links to their other sales.
+// Only https links on this site are shown.
+export function showMore(after, creatorName, items) {
+  items = (items || []).filter(function(x) { return x && /^\/(song|replay)\.html\?id=[A-Za-z0-9_-]{12}$/.test(String(x.url || '').replace(/^https?:\/\/[^/]+/, '')); });
+  if (!items.length || !after) return;
+  var box = document.createElement('div');
+  box.className = 'card more';
+  box.setAttribute('data-testid', 'sale-more');
+  var h = document.createElement('strong');
+  h.textContent = 'More from ' + (creatorName || 'this creator');
+  box.appendChild(h);
+  items.forEach(function(x) {
+    var a = document.createElement('a');
+    a.href = String(x.url).replace(/^https?:\/\/[^/]+/, '');
+    a.className = 'more-item';
+    var t = document.createElement('span'); t.textContent = x.title;
+    var p = document.createElement('span'); p.className = 'more-price'; p.textContent = x.priceCents ? dollars(x.priceCents) : 'Free';
+    a.appendChild(t); a.appendChild(p);
+    box.appendChild(a);
+  });
+  var css = document.createElement('style');
+  css.textContent = '.more{display:flex;flex-direction:column;gap:6px;margin-top:12px}.more-item{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(127,127,127,.3);color:inherit;text-decoration:none}.more-item span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.more-price{opacity:.75;flex:0 0 auto}';
+  document.head.appendChild(css);
+  after.insertAdjacentElement('afterend', box);
+}
