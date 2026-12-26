@@ -6018,6 +6018,13 @@ app.get('/api/channel-loans/mine', requireAuth, function(req, res) {
   res.set('Cache-Control', 'no-store');
   res.json({ loans: channelLend.mine(uid).map(function(l) { var r = rooms.get(l.roomId); return Object.assign(l, { lenderId: undefined, roomTitle: r ? (r.streamTitle || null) : null, roomLive: !!(r && r.isLive) }); }) });
 });
+// Payments mode for the in-app banner: 'test' | 'live' | 'off' | 'unknown'.
+// Only the mode word, read from the key's prefix; nothing of the key itself.
+app.get('/api/payments/mode', function(req, res) {
+  var m = require('./lib/setupStatus').stripeMode(process.env.STRIPE_SECRET_KEY);
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json({ mode: m || 'off' });
+});
 // Where my lent channels and AI keys were used: which show, when, what for,
 // and how it went. Only the lender can read it; no key, prompt or reply is kept.
 app.get('/api/loan-activity', requireAuth, function(req, res) {

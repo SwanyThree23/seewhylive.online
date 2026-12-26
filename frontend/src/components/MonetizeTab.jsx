@@ -1,4 +1,5 @@
 'use strict';
+import PaymentModeBanner from './PaymentModeBanner.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import PayoutDashboard from './PayoutDashboard.jsx';
 import { startSubscribeCheckout } from '../subscribeCheckout.js';
@@ -221,6 +222,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
         <div style={{ fontFamily: fM, fontSize: 8, color: MUTED, marginBottom: 10 }}>
           90% creator · 10% platform · {isLive ? '🔴 LIVE · ' : ''}{fmtC(sessionCents)} session
         </div>
+        <PaymentModeBanner />
         {/* Tab bar */}
         <div style={{ display: 'flex', gap: 4, overflowX: 'auto', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', paddingBottom: 8 }}>
           {TABS.map(function(t) {
