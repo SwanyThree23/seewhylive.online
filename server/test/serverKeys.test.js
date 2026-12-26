@@ -40,7 +40,7 @@ test('save replaces the line (and duplicates), keeps the rest, mode 600, sets th
   assert.match(fs.readFileSync(f, 'utf8'), /JWT_SECRET=keep\nRESEND_API_KEY=re_Q+\n$/);
   var st = sk.status(env);
   assert.deepStrictEqual(st.slice(0, 4).map(function(k) { return [k.name, k.set]; }), [['OPENROUTER_API_KEY', true], ['OPENAI_API_KEY', false], ['ELEVENLABS_API_KEY', false], ['RESEND_API_KEY', true]]);
-  assert.deepStrictEqual(st.slice(4).map(function(k) { return k.name; }), ['LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET', 'TURN_URL', 'TURN_SECRET', 'TTS_VOICE']);
+  assert.deepStrictEqual(st.slice(4).map(function(k) { return k.name; }), ['LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET', 'TURN_URL', 'TURN_SECRET', 'TURN_USERNAME', 'TURN_CREDENTIAL', 'TTS_VOICE']);
   assert.ok(JSON.stringify(st).indexOf(OR) === -1, 'status never carries a value');
   assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['.env'], 'no temp file left');
 });

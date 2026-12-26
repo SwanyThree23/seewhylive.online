@@ -18,12 +18,24 @@ function urlsFrom(env) {
     .filter(function(u) { return /^turns?:[^\s]+$/i.test(u); });
 }
 
+// Fixed credentials (hosted TURN services such as Metered): TURN_USERNAME +
+// TURN_CREDENTIAL. Used only when there's no shared secret; the secret is
+// better (each guest gets an expiring login).
+function staticCredentials(env, urls, nowMs) {
+  var user = String(env.TURN_USERNAME || '').trim();
+  var pass = String(env.TURN_CREDENTIAL || '').trim();
+  if (!user || !pass || !urls.length) return null;
+  // expiresAt only paces the browser's cache; these don't expire.
+  return { iceServers: [{ urls: urls, username: user, credential: pass }], expiresAt: nowMs + DEFAULT_TTL_SEC * 1000 };
+}
+
 // Returns { iceServers:[...] } or null when TURN isn't configured.
 function credentials(env, id, opts) {
   var o = opts || {};
   var secret = env && env.TURN_SECRET;
   var urls = urlsFrom(env || {});
-  if (!secret || !urls.length) return null;
+  if (!secret) return staticCredentials(env || {}, urls, o.now == null ? Date.now() : o.now);
+  if (!urls.length) return null;
   var now = Math.floor((o.now == null ? Date.now() : o.now) / 1000);
   var who = String(id || 'guest').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'guest';
   var username = (now + (o.ttlSec || DEFAULT_TTL_SEC)) + ':' + who;
