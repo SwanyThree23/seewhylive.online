@@ -859,6 +859,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
     try { replayShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] replay shop: ' + e.message); }
     try { channelLend.purgeUser(uid); aiKeys.purgeUser(uid); } catch (e) { logger.warn('[account-delete] channel loans: ' + e.message); }
+    try { viewerSources.purgeUser(uid); } catch (e) { logger.warn('[account-delete] viewer sources: ' + e.message); }
     try { aiClipStyles.purgeUser(uid); } catch (e) { logger.warn('[account-delete] ai clips: ' + e.message); }
     try { newsletter.purgeUser(uid); } catch (e) { logger.warn('[account-delete] newsletter: ' + e.message); }
   });
@@ -6017,6 +6018,36 @@ app.get('/api/channel-loans/mine', requireAuth, function(req, res) {
   var uid = String(req.user.userId || req.user.id || '');
   res.set('Cache-Control', 'no-store');
   res.json({ loans: channelLend.mine(uid).map(function(l) { var r = rooms.get(l.roomId); return Object.assign(l, { lenderId: undefined, roomTitle: r ? (r.streamTitle || null) : null, roomLive: !!(r && r.isLive) }); }) });
+});
+// Where viewers came from (lib/viewerSources.js): one count per visit to a
+// room link, by source site, device and broad region. No IP, link or identity
+// is stored; the IP is used only for the in-memory rate limit below.
+var viewerSources = require('./lib/viewerSources').create({ db: db });
+var _visitHits = new Map(); // ip → [ts], memory only
+setInterval(function() { _visitHits.clear(); }, 10 * 60 * 1000).unref();
+app.post('/api/rooms/:roomId/visit', function(req, res) {
+  var ip = String(req.ip || '');
+  var t = Date.now();
+  var hits = (_visitHits.get(ip) || []).filter(function(x) { return t - x < 60000; });
+  if (hits.length >= 20) return res.status(429).json({ ok: false });
+  hits.push(t); _visitHits.set(ip, hits);
+  var room = rooms.get(String(req.params.roomId));
+  if (!room || !room.hostUserId) return res.json({ ok: true, counted: false });
+  // The host opening their own room isn't a viewer.
+  var uid = null;
+  try {
+    var h = String(req.headers.authorization || '');
+    if (h.indexOf('Bearer ') === 0 && process.env.JWT_SECRET) { var dec = require('jsonwebtoken').verify(h.slice(7), process.env.JWT_SECRET, { algorithms: ['HS256'] }); uid = dec.userId || dec.sub || dec.id; }
+  } catch (e) { uid = null; }
+  if (uid && String(uid) === String(room.hostUserId)) return res.json({ ok: true, counted: false });
+  var b = req.body || {};
+  var ok = viewerSources.record(room.hostUserId, String(req.params.roomId), { source: b.source, device: b.device, region: b.region });
+  res.json({ ok: true, counted: ok });
+});
+app.get('/api/me/viewer-sources', requireAuth, function(req, res) {
+  var uid = String(req.user.userId || req.user.id || '');
+  res.set('Cache-Control', 'no-store');
+  res.json(viewerSources.summary(uid, req.query.days));
 });
 // Payments mode for the in-app banner: 'test' | 'live' | 'off' | 'unknown'.
 // Only the mode word, read from the key's prefix; nothing of the key itself.
