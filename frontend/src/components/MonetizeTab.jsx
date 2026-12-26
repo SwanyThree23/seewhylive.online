@@ -56,7 +56,8 @@ var FLYWHEEL_STEPS = [
 ];
 
 export default function MonetizeTab({ addToast, isLive, socket, roomId, username, streamGoal, setStreamGoal, sessionEarningsCents }) {
-  var [tab,         setTab]       = useState('flywheel');
+  // Open on the creator's own money; the explainer is last.
+  var [tab,         setTab]       = useState('earn');
   var [showPayout,  setShowPayout] = useState(false);
   var [subTier,     setSubTier]   = useState(null);
   var [tipAmt,      setTipAmt]    = useState(null);
@@ -201,13 +202,13 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
   var projCreator = Math.floor(projGross * CREATOR_SPLIT);
 
   var TABS = [
-    { id: 'flywheel',    label: '🔄 FLYWHEEL' },
     { id: 'earn',        label: '💸 EARN' },
     { id: 'subs',        label: '⭐ SUBS' },
     { id: 'tiers',       label: '📈 TIERS' },
     { id: 'rewards', label: '🎁REWARDS' },
     { id: 'leaderboard', label: '🏆 TOP' },
     { id: 'pass',        label: '⚡ PASS' },
+    { id: 'flywheel',    label: '🔄 HOW IT WORKS' },
   ];
 
   return (
