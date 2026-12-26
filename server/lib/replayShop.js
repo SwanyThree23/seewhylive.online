@@ -337,7 +337,9 @@ function create(deps) {
     var c = await Promise.resolve(deps.lookupCreator(r.host_id)).catch(function() { return null; });
     var mins = r.ended_at ? Math.max(1, Math.round((r.ended_at - r.started_at) / 60000)) : 0;
     return { id: r.id, title: r.title, priceCents: r.price_cents, creatorName: (c && c.name) || 'Creator', minutes: mins,
-      date: new Date(r.started_at).toISOString().slice(0, 10), people: people(r.id).length, open: !!(c && await accountReady(c.acct)) };
+      date: new Date(r.started_at).toISOString().slice(0, 10), people: people(r.id).length, open: !!(c && await accountReady(c.acct)),
+      // "More from this creator", shown after someone buys.
+      more: byHost(r.host_id).filter(function(x) { return x.id !== r.id; }).slice(0, 4).map(function(x) { return { id: x.id, title: x.title, priceCents: x.priceCents, url: x.url }; }) };
   }
   // A creator's replays on sale (public), newest first: the profile's replay shelf.
   // Only what sellable() allows, so a replay someone withdrew from never shows.

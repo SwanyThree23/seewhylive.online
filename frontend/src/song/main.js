@@ -1,5 +1,5 @@
 // The public song page (song.html?id=<listing>): preview, buy, download.
-import { attachCode } from '../saleCode.js';
+import { attachCode, showMore } from '../saleCode.js';
 var ID_RE = /^[A-Za-z0-9_-]{12}$/;
 var SESSION_RE = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 var q = new URLSearchParams(window.location.search);
@@ -56,6 +56,7 @@ else fetch(base).then(function(r) { return r.ok ? r.json() : null; }).then(funct
     $('paid').hidden = false;
     $('dl').href = base + '/download?session=' + encodeURIComponent(session);
     $('buy').hidden = true;
+    showMore($('paid'), s.creatorName, s.more);
   }
   show('song');
 }).catch(function() { show('none'); });

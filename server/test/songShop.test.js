@@ -58,7 +58,7 @@ test('public info and preview; the full file is never public', async () => {
   const { shop } = setup();
   const l = await shop.list(HOST, 'remix-1', { price: '1.29', rights: true });
   const info = await shop.publicInfo(l.id);
-  assert.deepStrictEqual(info, { id: l.id, title: 'Night Drive', priceCents: 129, story: '', creatorName: 'Sam', open: true, kind: 'song', series: '', episode: 0, free: false });
+  assert.deepStrictEqual(info, { id: l.id, title: 'Night Drive', priceCents: 129, story: '', creatorName: 'Sam', open: true, kind: 'song', series: '', episode: 0, free: false, more: [] });
   assert.strictEqual(fs.readFileSync(shop.previewPath(l.id), 'utf8'), 'PREVIEW');
   shop.unlist(HOST, 'remix-1');
   await assert.rejects(shop.publicInfo(l.id), /isn.t for sale/);
