@@ -25,7 +25,7 @@ var CATEGORIES = ['ALL', 'MUSIC', 'GAMING', 'TECH', 'EDUCATION', 'BUSINESS', 'SP
 var TRENDING_CHANNELS = [
   { id: 'tc1', name: 'AI Verse Podcast',      handle: '@aiverse',   emoji: '🎙', color: 'var(--gold-ink)', live: false },
   { id: 'tc2', name: 'Memoirs of a Shy Girl', handle: '@shygirl',   emoji: '📖', color: '#FF6B9D', live: false },
-  { id: 'tc3', name: 'Domino Entertainment',  handle: '@dominoent', emoji: '🎲', color: 'var(--gold-ink)', live: true  },
+  { id: 'tc3', name: 'Domino Entertainment',  handle: '@dominoent', emoji: '🎲', color: 'var(--gold-ink)', live: false },
 ];
 
 var QUICK_ACTIONS = [
@@ -140,6 +140,8 @@ export default function DiscoverTab(props) {
   var trendingCreatorsState = useState(TRENDING_CHANNELS);
   var trendingCreators      = trendingCreatorsState[0];
   var setTrendingCreators   = trendingCreatorsState[1];
+  // true once the list holds SeeWhy creators instead of the featured YouTube channels
+  var [creatorsAreLocal, setCreatorsAreLocal] = useState(false);
 
   var unreadCount = notifs.filter(function(n) { return !n.read; }).length;
 
@@ -309,6 +311,7 @@ export default function DiscoverTab(props) {
           };
         });
         setTrendingCreators(mapped);
+        setCreatorsAreLocal(true);
       })
       .catch(function() {});
   }, []);
@@ -866,7 +869,7 @@ export default function DiscoverTab(props) {
               letterSpacing: 1.2,
             }
           },
-          'Featured on YouTube'
+          creatorsAreLocal ? 'Creators on SeeWhy' : 'Featured on YouTube'
         ),
         React.createElement(
           'span',
@@ -883,7 +886,7 @@ export default function DiscoverTab(props) {
               cursor: 'pointer',
             }
           },
-          '▶ YT'
+          creatorsAreLocal ? '★' : '▶ YT'
         )
       ),
       React.createElement(
@@ -1056,30 +1059,6 @@ export default function DiscoverTab(props) {
           }
         },
         'Go live from your phone'
-      ),
-      React.createElement(
-        'div',
-        {
-          style: {
-            fontFamily: "'Barlow Condensed',sans-serif",
-            fontSize: 11,
-            color: 'var(--muted)',
-            marginBottom: 3,
-          }
-        },
-        'Built on Zegocloud Ultra-Low Latency'
-      ),
-      React.createElement(
-        'div',
-        {
-          style: {
-            fontFamily: "'DM Mono',monospace",
-            fontSize: 9,
-            color: 'var(--muted)',
-            marginBottom: 10,
-          }
-        },
-        'React Native'
       ),
       React.createElement(
         'div',
@@ -1601,7 +1580,8 @@ export default function DiscoverTab(props) {
                 ).map(renderStreamCard))
             : React.createElement('div', null, filteredCreators.map(renderCreatorCard)),
     renderFeaturedYouTube(),
-    renderMobileBanner()
+    // Phones already go live here: the "app coming soon" card would confuse.
+    isPhone ? null : renderMobileBanner()
   )
   );
 }
