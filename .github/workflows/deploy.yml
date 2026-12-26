@@ -16,6 +16,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      unreached: ${{ steps.ship.outputs.unreached }}
 
     steps:
       - name: Checkout
@@ -35,50 +37,35 @@ jobs:
           npm run build
           echo "✓ Frontend built"
 
-      - name: Trigger VPS deploy via webhook
+      # Asks the server to deploy, then green only when production answers
+      # on this commit (scripts/ci-deploy.sh). A deploy that never lands
+      # (server down, crash loop, failed install) turns this red.
+      - name: Deploy and check production is up on this commit
+        id: ship
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          WANT: ${{ github.sha }}
         run: |
-          HTTP=$(curl -s -o /tmp/deploy_resp.txt -w "%{http_code}" -X POST \
-            https://api.seewhylive.online/api/webhooks/deploy \
-            -H "x-deploy-token: ${{ secrets.DEPLOY_TOKEN }}" \
-            -H "Content-Type: application/json" \
-            --max-time 30 \
-            || true)
-          echo "Webhook status: $HTTP"
-          cat /tmp/deploy_resp.txt || true
-          echo   # the body has no trailing newline; keep "::error::" at the start of a line
-          if [ "$HTTP" = "200" ]; then
-            echo "✅ VPS reload queued — https://seewhylive.online"
-          elif [ "$HTTP" = "401" ]; then
-            # The server is up and refused the token: waiting won't help.
-            echo "::error::Deploy refused (HTTP 401): the DEPLOY_TOKEN secret in GitHub does not match DEPLOY_TOKEN in the server's .env. Set the same value in both (then pm2 reload seewhy-server --update-env) and re-run this workflow."
-            exit 1
-          else
-            echo "::warning::VPS deploy webhook returned HTTP ${HTTP:-none}. The server may be down; the next step checks."
-          fi
-          # The webhook only queues the deploy; the next step checks the result.
+          set +e
+          bash scripts/ci-deploy.sh
+          code=$?
+          # 2 = this runner never reached the server: the next job retries
+          # from a fresh runner instead of failing the run.
+          if [ "$code" = 2 ]; then echo "unreached=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit $code
 
-      # Green only when production answers on this commit. A deploy that
-      # never lands (server down, crash loop, failed install) turns this red
-      # instead of passing silently.
-      - name: Check production is up on this commit
-        run: |
-          want="${GITHUB_SHA}"
-          for i in $(seq 1 40); do
-            body=$(curl -s --max-time 10 https://api.seewhylive.online/api/health || true)
-            commit=$(printf '%s' "$body" | jq -r '.commit // empty' 2>/dev/null || true)
-            status=$(printf '%s' "$body" | jq -r '.status // empty' 2>/dev/null || true)
-            # A later merge may already have been deployed over this one.
-            head=$(git ls-remote origin refs/heads/main 2>/dev/null | cut -f1 || true)
-            if [ -n "$commit" ] && { [ "$commit" = "$want" ] || [ "$commit" = "$head" ]; }; then
-              echo "✅ production is up on ${want:0:8} (status: $status)"
-              pg=$(printf '%s' "$body" | jq -r 'if .db.postgres == false then "false" else "" end' 2>/dev/null || true)
-              if [ "$pg" = "false" ]; then
-                echo "::warning::Production is up but cannot reach Postgres (db.postgres=false). Check SUPABASE_DB_URL in the server's .env."
-              fi
-              exit 0
-            fi
-            echo "waiting: production reports '${commit:-no answer}' (want ${want:0:8})"
-            sleep 15
-          done
-          echo "::error::Production did not come up on ${want:0:8} within 10 minutes. If the new version failed its health check, the server went back to the previous version by itself. Details on the server: tail -50 /opt/seewhy/logs/deploy.log"
-          exit 1
+  # Runs only when the first runner never got an answer from the server
+  # (it happened twice: the server was up, that runner couldn't reach it).
+  deploy-retry:
+    needs: deploy
+    if: needs.deploy.outputs.unreached == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Deploy again from a fresh runner
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          WANT: ${{ github.sha }}
+        run: bash scripts/ci-deploy.sh
