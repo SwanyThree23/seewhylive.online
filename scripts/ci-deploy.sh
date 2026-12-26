@@ -3,7 +3,10 @@
 # wait until /api/health reports it.
 #   env: DEPLOY_TOKEN (from the GitHub secret; never printed), WANT (commit),
 #        HEALTH_URL / HOOK_URL (optional overrides), POLLS (default 40),
-#        POLL_S (default 15), HOOK_TRIES (default 4), HOOK_WAIT_S (default 20).
+#        POLL_S (default 15), HOOK_TRIES (default 4), HOOK_WAIT_S (default 20),
+#        SILENT_POLLS (default 8): when neither the webhook nor health has
+#        ever answered, give up after this many silent polls so the job ends
+#        (exit 2) well inside its time limit and the retry job gets its turn.
 # Exit: 0 = production is on WANT (or on a later main)
 #       1 = the server refused the token, or answered but never came up on WANT
 #       2 = this runner never got an answer from the server at all (network);
@@ -13,6 +16,7 @@ HOOK_URL="${HOOK_URL:-https://api.seewhylive.online/api/webhooks/deploy}"
 HEALTH_URL="${HEALTH_URL:-https://api.seewhylive.online/api/health}"
 POLLS="${POLLS:-40}"; POLL_S="${POLL_S:-15}"
 HOOK_TRIES="${HOOK_TRIES:-4}"; HOOK_WAIT_S="${HOOK_WAIT_S:-20}"
+SILENT_POLLS="${SILENT_POLLS:-8}"
 want="${WANT:?WANT (commit) is required}"
 answered=0   # did the server answer anything (webhook or health)?
 queued=0
@@ -59,6 +63,8 @@ for i in $(seq 1 "$POLLS"); do
     trigger || true
   fi
   echo "waiting: production reports '${commit:-no answer}' (want ${want:0:8})"
+  # Nothing has ever answered this runner: stop early and let the retry job run.
+  if [ "$answered" = 0 ] && [ "$i" -ge "$SILENT_POLLS" ]; then break; fi
   sleep "$POLL_S"
 done
 if [ "$answered" = 0 ]; then
