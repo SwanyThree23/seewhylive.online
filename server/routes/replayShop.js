@@ -63,7 +63,12 @@ module.exports = function(shop) {
     res.set('Cache-Control', 'private, max-age=60');
     res.type('video/mp4').sendFile(p.file);
   }));
-  router.post('/:id/checkout', payLimit, wrap(async function(req, res) { res.json(await shop.checkout(req.params.id)); }));
+  router.post('/:id/checkout', payLimit, wrap(async function(req, res) { res.json(await shop.checkout(req.params.id, req.body && req.body.code ? String(req.body.code).slice(0, 40) : null)); }));
+  // A discount code's price, before checkout.
+  router.post('/:id/quote', payLimit, wrap(function(req, res) {
+    res.set('Cache-Control', 'no-store');
+    res.json(shop.quote(req.params.id, String((req.body && req.body.code) || '').slice(0, 40)));
+  }));
   router.get('/:id/download', dlLimit, wrap(async function(req, res) {
     var d = await shop.download(req.params.id, req.query.session);
     res.set('Cache-Control', 'no-store');

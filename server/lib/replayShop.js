@@ -357,18 +357,36 @@ function create(deps) {
     return where(r, 'preview_file', 'preview', true);
   }
 
-  async function checkout(id) {
+  // A creator's discount code (lib/fanCodes.js): the price it gives, or why not.
+  function codeQuote(r, code) {
+    if (!deps.fanCodes) throw err(400, 'Codes aren\u2019t available.');
+    var q = deps.fanCodes.quote(r.host_id, code, r.price_cents);
+    if (!q.ok) throw err(400, q.message);
+    return q;
+  }
+  function quote(id, code) {
     var r = sellable(id);
     if (!r) throw err(404, 'This replay isn\u2019t for sale.');
+    var q = codeQuote(r, code);
+    return { code: q.code, percentOff: q.percentOff, fullCents: q.fullCents, priceCents: q.priceCents };
+  }
+
+  async function checkout(id, code) {
+    var r = sellable(id);
+    if (!r) throw err(404, 'This replay isn\u2019t for sale.');
+    var q = code ? codeQuote(r, code) : null;
+    var price = q ? q.priceCents : r.price_cents;
     var c = await Promise.resolve(deps.lookupCreator(r.host_id)).catch(function() { return null; });
     if (!c || !(await accountReady(c.acct))) throw err(409, 'This creator can\u2019t take payments yet. Nothing was charged.');
-    var s = songShop.split(r.price_cents);
+    // The 90/10 split is worked out on what the fan actually pays.
+    var s = songShop.split(price);
     var metadata = { type: 'replay', replayId: r.id, creatorId: r.host_id, title: r.title.slice(0, 80),
       creatorCents: String(s.creatorCents), platformCents: String(s.platformCents) };
+    if (q) { metadata.fanCodeId = q.codeId; metadata.fanCode = q.code; metadata.fullCents = String(q.fullCents); }
     var back = String(deps.origin || '') + '/replay.html?id=' + r.id;
     var session = await deps.getStripe().checkout.sessions.create({
       mode: 'payment',
-      line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: r.price_cents, product_data: { name: r.title + ' (replay)', description: 'by ' + clean(c.name, 40) } } }],
+      line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: price, product_data: { name: r.title + ' (replay)', description: 'by ' + clean(c.name, 40) } } }],
       payment_intent_data: { application_fee_amount: s.platformCents, transfer_data: { destination: c.acct }, metadata: metadata },
       metadata: metadata,
       success_url: back + '&replay_session={CHECKOUT_SESSION_ID}',
@@ -410,6 +428,7 @@ function create(deps) {
     if (!SESSION_RE.test(String(sessionId || ''))) throw err(400, 'Bad download link.');
     var s = await deps.getStripe().checkout.sessions.retrieve(String(sessionId)).catch(function() { return null; });
     var m = (s && s.metadata) || {};
+    if (s && m.type === 'replay' && m.replayId === r.id && s.payment_status === 'paid' && m.fanCodeId && deps.fanCodes) deps.fanCodes.redeem(m.fanCodeId, s.id);
     if (!s || m.type !== 'replay' || m.replayId !== r.id || s.payment_status !== 'paid') throw err(403, 'This download link isn\u2019t paid for.');
     var row = db.prepare('SELECT * FROM replay_downloads WHERE session_id = ?').get(s.id);
     if (row && row.replay_id !== r.id) throw err(403, 'This download link isn\u2019t paid for.');
@@ -447,7 +466,7 @@ function create(deps) {
   function idle() { return active.size === 0; }
 
   return { start: start, stop: stop, state: state, onAir: onAir, roomConsent: roomConsent, roomChoiceOf: roomChoiceOf, consent: consent,
-    mine: mine, imIn: imIn, byHost: byHost, list: list, unlist: unlist, remove: remove, publicInfo: publicInfo, preview: preview, upload: upload, sweep: sweep, checkout: checkout,
+    mine: mine, imIn: imIn, byHost: byHost, list: list, unlist: unlist, remove: remove, publicInfo: publicInfo, preview: preview, upload: upload, sweep: sweep, checkout: checkout, quote: quote,
     download: download, ownLink: ownLink, ownFile: ownFile, recordSale: recordSale, receipt: receipt, purgeUser: purgeUser, idle: idle };
 }
 

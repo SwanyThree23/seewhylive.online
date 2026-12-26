@@ -860,6 +860,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { replayShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] replay shop: ' + e.message); }
     try { channelLend.purgeUser(uid); aiKeys.purgeUser(uid); } catch (e) { logger.warn('[account-delete] channel loans: ' + e.message); }
     try { viewerSources.purgeUser(uid); } catch (e) { logger.warn('[account-delete] viewer sources: ' + e.message); }
+    try { fanCodes.purgeUser(uid); } catch (e) { logger.warn('[account-delete] fan codes: ' + e.message); }
     try { aiClipStyles.purgeUser(uid); } catch (e) { logger.warn('[account-delete] ai clips: ' + e.message); }
     try { newsletter.purgeUser(uid); } catch (e) { logger.warn('[account-delete] newsletter: ' + e.message); }
   });
@@ -5974,7 +5975,10 @@ app.use('/api/tipjar', require('./routes/tipJar').create({
   },
 }));
 // ─── Song shop (lib/songShop.js): sell a Remix Studio song as an MP3 ──────────
+// Creator discount codes for replays and songs (lib/fanCodes.js).
+var fanCodes = require('./lib/fanCodes').create({ db: db });
 var songShop = require('./lib/songShop').create({
+  fanCodes: fanCodes,
   db: db, remix: showRemix, getStripe: stripeModule.getStripe, logger: logger,
   dataDir: path.join(__dirname, 'data'),
   origin: String(process.env.PUBLIC_APP_URL || process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').replace(/\/+$/, ''),
@@ -6002,6 +6006,7 @@ app.use('/api/songs', require('./routes/songShop')(songShop));
 // Everyone on air must turn on "Allow selling"; the server enforces it.
 var _objectStore = require('./lib/objectStore').create(process.env);
 var replayShop = require('./lib/replayShop').create({
+  fanCodes: fanCodes,
   db: db, getStripe: stripeModule.getStripe, logger: logger,
   dataDir: path.join(__dirname, 'data'),
   secret: process.env.JWT_SECRET, // signs the host's own download links
@@ -6018,6 +6023,27 @@ var dbBackup = require('./lib/dbBackup').create({ db: db, Database: Database, di
   keep: parseInt(process.env.BACKUP_KEEP, 10) || 4 });
 if (process.env.BACKUP_INTERVAL_HOURS !== '0' && process.env.NODE_ENV !== 'test') dbBackup.schedule(parseFloat(process.env.BACKUP_INTERVAL_HOURS) || 6);
 app.use('/api/replay-sales', require('./routes/replayShop')(replayShop));
+// A creator's own discount codes: make, list, switch off, delete.
+app.get('/api/fan-codes', requireAuth, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json({ codes: fanCodes.list(String(req.user.userId || req.user.id || '')) });
+});
+app.post('/api/fan-codes', requireAuth, function(req, res) {
+  var b = req.body || {};
+  var r = fanCodes.add(String(req.user.userId || req.user.id || ''), { code: b.code, percentOff: b.percentOff, maxUses: b.maxUses, days: b.days });
+  if (!r.ok) return res.status(400).json({ error: r.message || r.error });
+  res.json(r);
+});
+app.patch('/api/fan-codes/:id', requireAuth, function(req, res) {
+  var r = fanCodes.setActive(String(req.user.userId || req.user.id || ''), req.params.id, !!(req.body && req.body.active));
+  if (!r.ok) return res.status(404).json({ error: r.message });
+  res.json(r);
+});
+app.delete('/api/fan-codes/:id', requireAuth, function(req, res) {
+  var r = fanCodes.remove(String(req.user.userId || req.user.id || ''), req.params.id);
+  if (!r.ok) return res.status(404).json({ error: r.message });
+  res.json(r);
+});
 // My lent channels, from anywhere (not only from inside the room): see them and take any back.
 app.get('/api/channel-loans/mine', requireAuth, function(req, res) {
   var uid = String(req.user.userId || req.user.id || '');
