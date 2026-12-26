@@ -4566,6 +4566,54 @@ app.post('/api/admin/server-keys/restart', requireAuth, _keysLimit, _keysAdmin, 
   setTimeout(function() { process.emit('SIGTERM'); }, 500);
 });
 
+// Launch checklist (lib/launchChecklist.js): settings, real-show proof, admin ticks.
+var launchChecklist = require('./lib/launchChecklist').create({ db: db });
+var _launchCams = new Map(); // roomId → Set(socket id) that sent a camera
+require('./lib/ingestStatus').onConnect(function(roomId, source) { if (source === 'encoder') launchChecklist.note('obs-in'); });
+// Is the sending domain verified in Resend? Asked at most every 10 minutes;
+// only the word is kept, never the key or the domain list.
+var _resendDomain = { at: 0, word: null };
+function _resendDomainWord() {
+  var key = String(process.env.RESEND_API_KEY || '').trim();
+  if (!key) return Promise.resolve(null);
+  if (Date.now() - _resendDomain.at < 600000) return Promise.resolve(_resendDomain.word);
+  _resendDomain.at = Date.now();
+  return fetch('https://api.resend.com/domains', { headers: { Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(5000) })
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .then(function(j) {
+      var list = (j && Array.isArray(j.data)) ? j.data : null;
+      _resendDomain.word = !list ? null : list.some(function(d) { return d && d.status === 'verified'; }) ? 'verified' : 'pending';
+      return _resendDomain.word;
+    })
+    .catch(function() { _resendDomain.word = null; return null; });
+}
+function _logWord(name) {
+  try { var w = require('fs').readFileSync(require('path').join(__dirname, '..', 'logs', name + '.status'), 'utf8').trim(); return /^[a-z-]{1,30}$/.test(w) ? w : null; } catch (e) { return null; }
+}
+app.get('/api/admin/launch', requireAuth, function(req, res) {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  res.set('Cache-Control', 'no-store');
+  _resendDomainWord().then(function(word) {
+    var disk = null; try { var st = require('fs').statfsSync(__dirname); disk = Math.round(st.bavail / st.blocks * 100); } catch (e) {}
+    res.json(launchChecklist.report(process.env, {
+      stripeMode: require('./lib/setupStatus').stripeMode(process.env.STRIPE_SECRET_KEY),
+      pgUp: pgDb.isPgUp(),
+      turnOk: !!require('./lib/turnCreds').credentials(process.env, 'health') && (_logWord('turn-setup') || 'ok') === 'ok',
+      ingestOk: _logWord('ingest-setup') === 'ok',
+      backup: dbBackup.status(),
+      s3: !!_objectStore.enabled,
+      diskFreePct: disk,
+      resendDomain: word
+    }));
+  });
+});
+app.post('/api/admin/launch/:id', requireAuth, function(req, res) {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  var ok = launchChecklist.setCheck(String(req.params.id), !!(req.body && req.body.done), req.user.username || 'admin');
+  if (!ok) return res.status(404).json({ error: 'Not a step you can tick.' });
+  res.json({ ok: true });
+});
+
 // GET /api/admin/setup-status — which server settings are in place (never
 // their values) and which Stripe event types arrived since the last restart.
 app.get('/api/admin/setup-status', requireAuth, function(req, res) {
@@ -8077,6 +8125,15 @@ io.on('connection', function(socket) {
 
         // Track producer ownership for close/pause/resume guards
         producerOwners.set(producerId, guestId);
+        // Launch checklist: 2+ cameras live on one stage (counts only).
+        if (kind === 'video' && !_isProgram && safeAppData.source !== 'screen' && roomId) {
+          if (_launchCams.size > 500) _launchCams.clear();
+          var _cams = _launchCams.get(roomId) || new Set();
+          _cams.add(socket.id); _launchCams.set(roomId, _cams);
+          var _lRoom = rooms.get(roomId);
+          var _liveCams = 0; _cams.forEach(function(sid) { if (_lRoom && _lRoom.guests && _lRoom.guests.has(sid)) _liveCams++; else _cams.delete(sid); });
+          if (_liveCams >= 2) launchChecklist.note('multi-camera', _liveCams);
+        }
         if (!socket.data.ownedProducerIds) socket.data.ownedProducerIds = [];
         socket.data.ownedProducerIds.push(producerId);
 
@@ -12985,6 +13042,7 @@ app.get('/api/relay-alerts', requireAuth, function(req, res) {
 
 rtmp.on('fanout-started', function(data) {
   var roomId = data.roomId;
+  launchChecklist.note('costream-out');
   relayAlertLog.record(roomId, 'fanout-started', { platforms: require('./lib/relayAlerts').platformsOf(data.destinations) }, _crewIds(roomId));
   if (rooms.has(roomId)) {
     // Send platform names only — never forward keys or URLs to room members
