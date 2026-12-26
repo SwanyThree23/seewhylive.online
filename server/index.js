@@ -870,9 +870,9 @@ var ingestTranscriber = require('./lib/ingestTranscriber').create({
   transcribe: function(file, roomId) {
     var lent = aiKeys.keyFor(roomId, 'openai');
     return require('./lib/ingestTranscriber').openaiTranscribe(file, lent ? lent.key : undefined).then(function(t) {
-      if (lent) aiKeys.used(lent.loanId, true);
+      if (lent) aiKeys.used(lent.loanId, true, null, 'Captions');
       return t;
-    }, function(e) { if (lent) aiKeys.used(lent.loanId, false, e && e.status); throw e; });
+    }, function(e) { if (lent) aiKeys.used(lent.loanId, false, e && e.status, 'Captions'); throw e; });
   },
   onText: function(roomId, text, ts) {
     if (!rooms.has(roomId)) return; // the show already ended and was saved
@@ -1228,7 +1228,13 @@ var guestFanout = require('./lib/guestFanout').create({
 });
 // Channel lending (lib/channelLend.js): hosts, co-hosts and room/panel admins
 // lend their own saved channels to the show. Keys stay in each lender's vault.
-var channelLend = require('./lib/channelLend').create({ db: db });
+function _roomTitleOf(roomId) {
+  var r = rooms.get(roomId); if (!r) return null;
+  if (r.streamTitle) return r.streamTitle;
+  var hs = r.hostSocketId && io.sockets.sockets.get(r.hostSocketId);
+  return hs && hs.data.username ? hs.data.username + '’s show' : null;
+}
+var channelLend = require('./lib/channelLend').create({ db: db, roomTitle: function(id) { return _roomTitleOf(id); } });
 var lendThrottle = new Map();          // socketId → last lend action ts
 // A loan's channel, from the lender's own vault: { ok, resolved } or { ok:false, error }.
 async function _loanDest(lenderId, platform) {
@@ -1280,6 +1286,7 @@ async function syncLoans(roomId) {
       if (!rooms.has(roomId) || !rooms.get(roomId).isLive) break;
       var res = guestFanout.start(roomId, 'loan:' + l.id, l.lender_name, [d.resolved]);
       if (!res.ok) { channelLend.fail(l.id, res.error === 'room-limit' ? 'room is at its co-stream limit' : res.error); }
+      else channelLend.note(l.id, 'sending');
       changed = true;
     }
     if (changed) emitLoans(roomId);
@@ -1527,13 +1534,13 @@ var pendingPowerPlays      = new Map();  // playId → { data, socketId, approva
 var powerPlayThrottle      = new Map();  // userId → lastTs ms (2s throttle)
 var captionLog = require('./lib/captionLog').create();
 // AI keys the show's crew lent (lib/aiKeyLend.js): AURA and OBS captions use them first.
-var aiKeys = require('./lib/aiKeyLend').create({ db: db, vault: vault, hostOf: function(roomId) { var r = rooms.get(roomId); return r ? r.hostUserId : null; } });
-aura.setKeyResolver(function(roomId) { return aiKeys.keyFor(roomId, 'openrouter'); }, function(id, ok, status) { aiKeys.used(id, ok, status); });
+var aiKeys = require('./lib/aiKeyLend').create({ db: db, vault: vault, hostOf: function(roomId) { var r = rooms.get(roomId); return r ? r.hostUserId : null; }, roomTitle: function(id) { return _roomTitleOf(id); } });
+aura.setKeyResolver(function(roomId) { return aiKeys.keyFor(roomId, 'openrouter'); }, function(id, ok, status) { aiKeys.used(id, ok, status, 'AURA'); });
 // AURA as a talking AI co-host: listens through captions, answers when asked.
 var auraCohost = require('./lib/auraCohost').create({
   llm: require('./llm').getClient(),
   keyFor: function(roomId) { return aiKeys.keyFor(roomId, 'openrouter'); },
-  used: function(loanId, ok, status) { aiKeys.used(loanId, ok, status); },
+  used: function(loanId, ok, status) { aiKeys.used(loanId, ok, status, 'AI co-host'); },
   emit: function(roomId, ev, payload) { io.to(roomId).emit(ev, payload); },
   logger: logger,
   // Its lines go in the room's transcript, marked as AI.
@@ -6010,6 +6017,17 @@ app.get('/api/channel-loans/mine', requireAuth, function(req, res) {
   var uid = String(req.user.userId || req.user.id || '');
   res.set('Cache-Control', 'no-store');
   res.json({ loans: channelLend.mine(uid).map(function(l) { var r = rooms.get(l.roomId); return Object.assign(l, { lenderId: undefined, roomTitle: r ? (r.streamTitle || null) : null, roomLive: !!(r && r.isLive) }); }) });
+});
+// Where my lent channels and AI keys were used: which show, when, what for,
+// and how it went. Only the lender can read it; no key, prompt or reply is kept.
+app.get('/api/loan-activity', requireAuth, function(req, res) {
+  var uid = String(req.user.userId || req.user.id || '');
+  res.set('Cache-Control', 'no-store');
+  var limit = req.query.limit;
+  var all = channelLend.activity(uid, limit).map(function(e) { return Object.assign(e, { kind: 'channel' }); })
+    .concat(aiKeys.activity(uid, limit).map(function(e) { return Object.assign(e, { kind: 'ai' }); }))
+    .sort(function(a, b) { return b.at - a.at; }).slice(0, Math.min(Math.max(parseInt(limit, 10) || 50, 1), 200));
+  res.json({ events: all });
 });
 // My lent AI keys, from anywhere: see them (and how often they were used) and take any back.
 // Your own AI keys (Settings → AI keys): sealed in your vault, write-only,
