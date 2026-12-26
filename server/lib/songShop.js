@@ -218,19 +218,38 @@ function create(deps) {
     return path.join(dir, l.preview_file);
   }
 
-  async function checkout(id) {
+  // A creator's discount code (lib/fanCodes.js): the price it gives, or why not.
+  function codeQuote(l, code) {
+    if (!deps.fanCodes) throw err(400, 'Codes aren\u2019t available.');
+    if (l.price_cents === 0) throw err(400, 'This episode is free.');
+    var q = deps.fanCodes.quote(l.host_user_id, code, l.price_cents);
+    if (!q.ok) throw err(400, q.message);
+    return q;
+  }
+  function quote(id, code) {
+    var l = liveListing(id);
+    if (!l) throw err(404, 'This song isn\u2019t for sale.');
+    var q = codeQuote(l, code);
+    return { code: q.code, percentOff: q.percentOff, fullCents: q.fullCents, priceCents: q.priceCents };
+  }
+
+  async function checkout(id, code) {
     var l = liveListing(id);
     if (!l) throw err(404, 'This song isn\u2019t for sale.');
     if (l.price_cents === 0) throw err(400, 'This episode is free: no checkout needed.');
+    var q = code ? codeQuote(l, code) : null;
+    var price = q ? q.priceCents : l.price_cents;
     var c = await Promise.resolve(deps.lookupCreator(l.host_user_id)).catch(function() { return null; });
     if (!c || !(await accountReady(c.acct))) throw err(409, 'This creator can\u2019t take payments yet. Nothing was charged.');
-    var s = split(l.price_cents);
+    // The 90/10 split is worked out on what the fan actually pays.
+    var s = split(price);
     var metadata = { type: 'song', listingId: l.id, creatorId: l.host_user_id, title: l.title.slice(0, 80),
       creatorCents: String(s.creatorCents), platformCents: String(s.platformCents) };
+    if (q) { metadata.fanCodeId = q.codeId; metadata.fanCode = q.code; metadata.fullCents = String(q.fullCents); }
     var back = String(deps.origin || '') + '/song.html?id=' + l.id;
     var session = await deps.getStripe().checkout.sessions.create({
       mode: 'payment',
-      line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: l.price_cents, product_data: { name: l.title + ' (MP3)', description: 'by ' + clean(c.name, 40) } } }],
+      line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: price, product_data: { name: l.title + ' (MP3)', description: 'by ' + clean(c.name, 40) } } }],
       payment_intent_data: { application_fee_amount: s.platformCents, transfer_data: { destination: c.acct }, metadata: metadata },
       metadata: metadata,
       success_url: back + '&song_session={CHECKOUT_SESSION_ID}',
@@ -248,6 +267,7 @@ function create(deps) {
     if (!SESSION_RE.test(String(sessionId || ''))) throw err(400, 'Bad download link.');
     var s = await deps.getStripe().checkout.sessions.retrieve(String(sessionId)).catch(function() { return null; });
     var m = (s && s.metadata) || {};
+    if (s && m.type === 'song' && m.listingId === l.id && s.payment_status === 'paid' && m.fanCodeId && deps.fanCodes) deps.fanCodes.redeem(m.fanCodeId, s.id);
     if (!s || m.type !== 'song' || m.listingId !== l.id || s.payment_status !== 'paid') throw err(403, 'This download link isn\u2019t paid for.');
     var row = db.prepare('SELECT * FROM song_downloads WHERE session_id = ?').get(s.id);
     if (row && row.listing_id !== l.id) throw err(403, 'This download link isn\u2019t paid for.');
@@ -275,7 +295,7 @@ function create(deps) {
     return rows.length;
   }
 
-  return { list: list, unlist: unlist, byRemix: byRemix, byHost: byHost, freeListen: freeListen, receipt: receipt, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout,
+  return { list: list, unlist: unlist, byRemix: byRemix, byHost: byHost, freeListen: freeListen, receipt: receipt, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout, quote: quote,
     download: download, recordSale: recordSale, purgeUser: purgeUser };
 }
 

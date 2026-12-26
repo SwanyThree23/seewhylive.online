@@ -55,7 +55,12 @@ module.exports = function(shop) {
     res.type('audio/mpeg').sendFile(shop.previewPath(req.params.id));
   }));
   router.post('/:id/checkout', payLimit, wrap(async function(req, res) {
-    res.json(await shop.checkout(req.params.id));
+    res.json(await shop.checkout(req.params.id, req.body && req.body.code ? String(req.body.code).slice(0, 40) : null));
+  }));
+  // A discount code's price, before checkout.
+  router.post('/:id/quote', payLimit, wrap(function(req, res) {
+    res.set('Cache-Control', 'no-store');
+    res.json(shop.quote(req.params.id, String((req.body && req.body.code) || '').slice(0, 40)));
   }));
   // A free episode plays in full on its page.
   router.get('/:id/listen', readLimit, wrap(function(req, res) {
