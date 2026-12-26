@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import PaymentModeBanner from '../PaymentModeBanner.jsx';
 import { api, money, ui } from './api.js';
 
 var FEATURE_ROWS = [
@@ -66,6 +67,7 @@ export default function PlansTab(props) {
         <h1 style={ui.h1}>Plans &amp; billing</h1>
         <p style={ui.sub}>Every plan keeps <b>90%</b> of what your fans spend. Plans add capacity and pro tools, never a bigger cut.</p>
       </div>
+      <PaymentModeBanner style={{ margin: 0 }} />
 
       {me && (
         <div style={Object.assign({}, ui.card, { display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' })} data-testid="current-plan">

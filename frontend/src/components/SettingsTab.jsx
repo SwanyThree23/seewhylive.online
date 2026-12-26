@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PaymentModeBanner from './PaymentModeBanner.jsx';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import { useTheme } from '../design/appearance.js';
 import { miniAudioEnabled, setMiniAudioEnabled } from './MiniAudioPlayer.jsx';
@@ -716,7 +717,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
 
       {activeTab === 'profile'       && renderProfileTab()}
       {activeTab === 'appearance'    && <AppearancePanel />}
-      {activeTab === 'payouts'       && renderPayoutsTab()}
+      {activeTab === 'payouts'       && <><PaymentModeBanner />{renderPayoutsTab()}</>}
       {activeTab === 'notifications' && renderNotificationsTab()}
       {activeTab === 'discord'       && <DiscordPanel addToast={addToast} />}
       {activeTab === 'aikeys'        && <><MyAiKeysCard /><LoanActivityCard /></>}
