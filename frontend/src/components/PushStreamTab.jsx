@@ -56,7 +56,8 @@ var buildSteps = function(server) {
 
 export default function PushStreamTab({ isLive, addToast, roomId }) {
   var [activeSetup, setActiveSetup] = useState('obs');
-  var [selectedPreset, setSelectedPreset] = useState('1080');
+  // 720p30 at 4500 kbps: what most home uploads hold steadily.
+  var [selectedPreset, setSelectedPreset] = useState('720');
   var [keyVisible, setKeyVisible] = useState(false);
   var [copied, setCopied] = useState('');
   var [streamKey, setStreamKey] = useState('');
@@ -200,6 +201,7 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
             ['FPS',        String(preset.fps)],
             ['Bitrate',    preset.bitrate],
             ['Encoder',    preset.encoder],
+            ['Keyframe',   '2 s'],
           ].map(function(row) {
             return (
               <div key={row[0]}>
