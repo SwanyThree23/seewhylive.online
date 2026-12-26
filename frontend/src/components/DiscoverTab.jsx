@@ -57,6 +57,8 @@ function _discoverAuthHeaders() {
 }
 
 export default function DiscoverTab(props) {
+  // Phones: fewer rows (the bottom bar has Go Live; the top tabs have Creators).
+  var isPhone = typeof window !== 'undefined' && window.innerWidth < 760;
   var addToast     = props.addToast;
   var socket       = props.socket;
   var onSwitchTab  = props.onSwitchTab;
@@ -1485,7 +1487,7 @@ export default function DiscoverTab(props) {
           )
         : null
     ),
-    renderQuickActions(),
+    isPhone ? null : renderQuickActions(),
     React.createElement(
       'div',
       {
@@ -1558,7 +1560,7 @@ export default function DiscoverTab(props) {
         })
       )
     ),
-    React.createElement(
+    isPhone && view === 'streams' ? null : React.createElement(
       'div',
       { style: { display: 'flex', gap: 6, marginBottom: 10 } },
       renderToggleBtn('STREAMS', 'streams'),

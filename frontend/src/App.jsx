@@ -2981,8 +2981,9 @@ export default function App() {
       {/* Overlays */}
       <Toasts toasts={toasts} />
       <Toaster richColors position="top-center" />
-      <Ticker chat={chat} isLive={isLive} />
-      {socketRef.current && (
+      {/* Room-only extras: the chat ticker and love taps belong to the room. */}
+      {activeTab === 'room' && <Ticker chat={chat} isLive={isLive} />}
+      {socketRef.current && activeTab === 'room' && (
         <LoveTap
           socket={socketRef.current}
           roomId={APP_ID}
