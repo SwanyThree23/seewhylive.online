@@ -48,6 +48,14 @@ export default function CreatorProfileTab(props) {
   var activeSection = activeSectionState[0];
   var setActiveSection = activeSectionState[1];
 
+  // 'loading' | 'ready' | 'missing' (no such user) | 'error' (request failed)
+  var loadState = useState('loading');
+  var load = loadState[0];
+  var setLoad = loadState[1];
+  var retryState = useState(0);
+  var retry = retryState[0];
+  var setRetry = retryState[1];
+
   var copiedProfileState = useState(false);
   var copiedProfile = copiedProfileState[0];
   var setCopiedProfile = copiedProfileState[1];
@@ -55,13 +63,20 @@ export default function CreatorProfileTab(props) {
   useEffect(function() {
     setProfile(null);
     setFollowing(false);
+    setLoad('loading');
     var mounted = true;
+    if (!creatorUsername) { setLoad('missing'); return function() { mounted = false; }; }
     fetch('/api/users/' + encodeURIComponent(creatorUsername))
-      .then(function(r) { return r.json(); })
+      .then(function(r) {
+        if (r.status === 404) return { __missing: true };
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
       .then(function(d) {
         if (!mounted) return;
         var p = (d && d.username) ? d : null;
         setProfile(p);
+        setLoad(p ? 'ready' : 'missing');
         if (p && p.id) {
           var tok = '';
           try { tok = localStorage.getItem('sw_token') || ''; } catch(e) {}
@@ -76,10 +91,10 @@ export default function CreatorProfileTab(props) {
         }
       })
       .catch(function() {
-        if (mounted) setProfile(null);
+        if (mounted) { setProfile(null); setLoad('error'); }
       });
     return function() { mounted = false; };
-  }, [creatorUsername]);
+  }, [creatorUsername, retry]);
 
   var handleFollow = function() {
     if (followLoading || !profile || !profile.id) return;
@@ -476,7 +491,20 @@ export default function CreatorProfileTab(props) {
     return React.createElement(
       'div',
       { style: { background: 'var(--bg)', minHeight: '100vh', padding: '12px 10px 50px', display: 'flex', alignItems: 'center', justifyContent: 'center' } },
-      React.createElement('div', { style: { fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', textAlign: 'center' } }, 'Loading profile…')
+      load === 'loading'
+        ? React.createElement('div', { style: { fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--muted)', textAlign: 'center' } }, 'Loading profile…')
+        : React.createElement('div', { 'data-testid': 'profile-' + load, style: { textAlign: 'center', maxWidth: 300, fontFamily: "Inter,'DM Sans',system-ui,sans-serif" } },
+            React.createElement('div', { style: { fontSize: 34, marginBottom: 8 } }, load === 'error' ? '📡' : '👤'),
+            React.createElement('div', { style: { fontSize: 17, fontWeight: 700, color: 'var(--text)', marginBottom: 6 } },
+              load === 'error' ? 'Couldn’t load the profile' : (props.isOwner ? 'Your profile isn’t set up yet' : 'Creator not found')),
+            React.createElement('div', { style: { fontSize: 14, color: 'var(--muted)', lineHeight: 1.45, marginBottom: 16 } },
+              load === 'error' ? 'Check your connection and try again.' : (props.isOwner ? 'Add a name, photo and bio so fans know who you are.' : 'The link may be old, or the name changed.')),
+            load === 'error'
+              ? React.createElement('button', { onClick: function() { setRetry(function(n) { return n + 1; }); }, style: { minHeight: 44, padding: '0 20px', borderRadius: 12, border: '1px solid rgba(var(--gold-rgb),.5)', background: 'rgba(var(--gold-rgb),.12)', color: 'var(--text)', fontSize: 15, cursor: 'pointer' } }, 'Try again')
+              : (props.isOwner && props.onSwitchTab
+                  ? React.createElement('button', { onClick: function() { props.onSwitchTab('settings'); }, style: { minHeight: 44, padding: '0 20px', borderRadius: 12, border: 'none', background: 'var(--gold)', color: 'var(--on-gold, #111)', fontSize: 15, fontWeight: 600, cursor: 'pointer' } }, 'Set up profile')
+                  : null)
+          )
     );
   }
 

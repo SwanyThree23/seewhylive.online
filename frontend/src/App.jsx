@@ -2776,6 +2776,7 @@ export default function App() {
             addToast={addToast}
             creatorUsername={username}
             isOwner={true}
+            onSwitchTab={setActiveTab}
             isLive={isLive}
             viewerCount={viewerCount}
             streamTitle={streamInfo.title}
