@@ -2777,7 +2777,7 @@ app.post('/api/dm/requests', requireAuth, dmRateLimit, async function(req, res) 
     var userId = req.user && req.user.id;
     if (!userId) return res.status(401).json({ error: 'Not authenticated' });
     var toUser = String(req.body.toUser || '').trim().slice(0, 64);
-    var body   = String(req.body.body   || '').trim().slice(0, 500);
+    var body   = safetyLib.guardSecrets(String(req.body.body   || '').trim().slice(0, 500)).text;
     if (!toUser) return res.status(400).json({ error: 'toUser is required' });
     if (!body)   return res.status(400).json({ error: 'body is required' });
 
@@ -3335,6 +3335,10 @@ app.post('/api/dm/threads/:threadId/messages', requireAuth, dmRateLimit, functio
     var threadId = String(req.params.threadId || '');
     var body = String(req.body.body || '').trim().slice(0, 2000);
     if (!body) return res.status(400).json({ error: 'body is required' });
+    // Never pass on a stream or API key, even in a private message.
+    var bodyGuard = safetyLib.guardSecrets(body);
+    body = bodyGuard.text;
+    if (bodyGuard.hidden && !body.replace(/\[[^\]]+\]/g, '').trim()) return res.status(400).json({ error: 'That looked like a stream or API key, so it was not sent. Never share keys, even in messages.', guarded: 'secret' });
     var thread = db.prepare('SELECT id, user_a, user_b FROM dm_threads WHERE id = ? AND (user_a = ? OR user_b = ?)').get(threadId, userId, userId);
     if (!thread) return res.status(404).json({ error: 'Thread not found' });
     var otherId = thread.user_a === userId ? thread.user_b : thread.user_a;
@@ -3344,7 +3348,7 @@ app.post('/api/dm/threads/:threadId/messages', requireAuth, dmRateLimit, functio
     var msgId = uuidv4();
     db.prepare('INSERT INTO dm_messages (id, thread_id, sender_id, body, type, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(msgId, threadId, userId, body, 'text', now);
     io.to('user:' + otherId).emit('dm:new', { threadId: threadId, from: userId });
-    return res.json({ success: true, id: msgId });
+    return res.json({ success: true, id: msgId, guarded: bodyGuard.hidden ? 'secret' : undefined });
   } catch (e) {
     logger.error('[dm/threads/:id/messages POST] ' + e.message);
     return res.status(500).json({ error: 'Server error' });
@@ -7343,6 +7347,13 @@ io.on('connection', function(socket) {
     _loungeLast = t;
     if (safety.isMuted(roomId, socket.data.userId)) return done({ ok: false, error: 'You are muted in this room' });
     var text = String(d.text || '').slice(0, 300);
+    var sg = safetyLib.guardSecrets(text);
+    if (sg.hidden) {
+      text = sg.text;
+      socket.emit('chat-guarded', { kinds: ['secret'] });
+      safety.audit(socket.data.userId, 'chat_guard', socket.data.userId, roomId, 'lounge:secret');
+      if (!text.replace(/\[[^\]]+\]/g, '').trim()) return done({ ok: false, error: 'Message removed: it looked like a key' });
+    }
     if (!hostControls.canControl(socket.data.role)) {
       var g = safetyLib.guardChat(text);
       if (g.redacted.length) {
@@ -8687,6 +8698,14 @@ io.on('connection', function(socket) {
     if (safety.isMuted(roomId, userId)) {
       io.to(socket.id).emit('muted', { reason: 'Muted after reports from other viewers' });
       return;
+    }
+    // Stream and API keys never go out, whoever sends them.
+    var _sg = safetyLib.guardSecrets(message);
+    if (_sg.hidden) {
+      message = _sg.text;
+      io.to(socket.id).emit('chat-guarded', { kinds: ['secret'] });
+      safety.audit(userId, 'chat_guard', userId, roomId, 'secret');
+      if (!message.replace(/\[[^\]]+\]/g, '').trim()) return;
     }
     // Chat guard: no phone numbers, emails, addresses or off-platform payment
     // handles from viewers (doxxing, grooming off-platform, payment scams).

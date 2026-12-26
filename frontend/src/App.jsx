@@ -970,6 +970,10 @@ export default function App() {
       if (d && d.reason === 'age_check') { ageBlockedRef.current = true; setAgeGateInfo({ minAge: 18, reason: 'flagged_minor', message: why }); setShowAgeGate(true); }
     });
     socket.on('chat-guarded', function(d) {
+      if (d && d.kinds && d.kinds.indexOf('secret') !== -1) {
+        addToast('🔒 That looked like a stream or API key, so it was hidden. Never share keys in chat: lend a channel from Co-stream & keys instead.', 'error');
+        return;
+      }
       addToast('For your safety, contact details and off-platform payment info are hidden in chat.', 'info');
     });
     socket.on('safety:report', function(d) {

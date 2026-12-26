@@ -98,6 +98,43 @@ function guardChat(text) {
   return { text: out, redacted: kinds };
 }
 
+// ── secret guard ────────────────────────────────────────────────────────────
+// Stream keys, ingest URLs that carry one, and API keys never go out in chat
+// or DMs, whoever sends them (hosts paste their own key by mistake most).
+// Only the fact that something was hidden is recorded, never the value.
+var SECRET_RES = [
+  /\brtmps?:\/\/\S*(?:[?&](?:key|token|secret)=|\/[A-Za-z0-9_-]{16,})\S*/gi, // ingest URL with a key in it
+  /\b(?:key|token|secret|stream_key|api_key)=[A-Za-z0-9._~-]{8,}/gi,          // ...?key=<value>
+  /\b[a-z0-9]{4}(?:-[a-z0-9]{4}){4}\b/gi,                                     // 5×4 stream key format
+  /\blive_\d{5,}_[A-Za-z0-9]{16,}\b/g,                                        // live_<id>_<key> stream keys
+  /\b(?:sk|rk|pk)[-_](?:(?:live|test|proj|or-v1|ant-api\d*)[-_])?[A-Za-z0-9_-]{20,}/g, // sk-… / sk_live_… API keys
+  /\bAKIA[0-9A-Z]{16}\b/g,
+  /\bgh[pousr]_[A-Za-z0-9]{30,}\b/g,
+  /\bxox[abprs]-[A-Za-z0-9-]{10,}/g,
+  /\bAIza[0-9A-Za-z_-]{30,}/g,
+];
+var UUID_ONLY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var LONG_RUN = /[A-Za-z0-9_-]{32,}/g; // a long random-looking run: letters and digits mixed
+var SECRET_TEXT = '[key hidden]';
+
+function guardSecrets(text) {
+  var out = String(text == null ? '' : text);
+  var hidden = false;
+  SECRET_RES.forEach(function(re) {
+    re.lastIndex = 0;
+    out = out.replace(re, function() { hidden = true; return SECRET_TEXT; });
+  });
+  LONG_RUN.lastIndex = 0;
+  out = out.replace(LONG_RUN, function(m, offset, whole) {
+    if (UUID_ONLY.test(m) || !/[A-Za-z]/.test(m) || !/\d/.test(m)) return m;
+    // Inside an ordinary web link (video ids, room links...): leave it.
+    var start = whole.lastIndexOf(' ', offset) + 1;
+    if (/^https?:\/\//i.test(whole.slice(start, offset + 1)) && !/[?&](?:key|token|secret)=/i.test(whole.slice(start, offset))) return m;
+    hidden = true; return SECRET_TEXT;
+  });
+  return { text: out, hidden: hidden };
+}
+
 function create(opts) {
   opts = opts || {};
   var db = opts.db;
@@ -198,6 +235,7 @@ module.exports = {
   MUTE_AFTER: MUTE_AFTER,
   MINOR_FLAG_AFTER: MINOR_FLAG_AFTER,
   guardChat: guardChat,
+  guardSecrets: guardSecrets,
   ensureSchema: ensureSchema,
   create: create,
 };
