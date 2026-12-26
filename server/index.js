@@ -903,6 +903,72 @@ setInterval(function() {
   });
   ingestTranscriber.sync(want);
 }, 15000).unref();
+
+// Whole-stage AI transcript (lib/stageTranscriber.js). With the host's
+// "AI transcript" on, everyone on stage who tapped Allow is transcribed on the
+// server, each line labelled with their name, for Remix Studio (podcasts,
+// songs, mini dramas) and notebooks. Consent is per person per room, kept
+// here and enforced here: no Allow, no tap. Saying no later stops it at once
+// and removes that person's lines from the show's transcript.
+function _stageTxOk(room) { if (!room.transcribeOk) room.transcribeOk = new Map(); return room.transcribeOk; }
+function _stageTxState(room, guestId) {
+  var names = [];
+  _stageTxOk(room).forEach(function(name) { names.push(name); });
+  return { on: !!room.stageTranscribe, allowed: names.slice(0, 12), mine: guestId ? _stageTxOk(room).has(String(guestId)) : false };
+}
+function _emitStageTx(roomId) {
+  var room = rooms.get(roomId);
+  if (!room) return;
+  io.in(roomId).fetchSockets().then(function(socks) {
+    socks.forEach(function(sk) { sk.emit('stage-transcribe', _stageTxState(room, sk.data && sk.data.guestId)); });
+  }).catch(function() {});
+}
+var stageTranscriber = require('./lib/stageTranscriber').create({
+  mediasoup: mediasoup,
+  rtp: bridge.rtp,
+  spawn: function(cmd, args, o) { return childReaper.spawn(cmd, args, o); },
+  transcribe: function(file, roomId) {
+    var lent = aiKeys.keyFor(roomId, 'openai', 'captions');
+    return require('./lib/ingestTranscriber').openaiTranscribe(file, lent ? lent.key : undefined).then(function(t) {
+      if (lent) aiKeys.used(lent.loanId, true);
+      return t;
+    }, function(e) { if (lent) aiKeys.used(lent.loanId, false, e && e.status); throw e; });
+  },
+  onText: function(roomId, speakerId, name, text, ts) {
+    var room = rooms.get(roomId);
+    // Checked again here: consent withdrawn while a piece was being read.
+    if (!room || !room.stageTranscribe || !_stageTxOk(room).has(String(speakerId))) return;
+    _markTranscribing(roomId);
+    var label = String(name || 'Guest').replace(/[:\n]/g, ' ').slice(0, 40) + ': ';
+    var parts = String(text).match(/[^.!?]+[.!?]*\s*/g) || [String(text)];
+    var cur = '';
+    var lines = [];
+    parts.forEach(function(p) { if ((label + cur + p).length > 290 && cur) { lines.push(cur); cur = ''; } cur += p; });
+    if (cur.trim()) lines.push(cur);
+    lines.forEach(function(l) { captionLog.add(roomId, { text: (label + l.trim()).slice(0, 300), silent: true, ts: ts, speaker: String(speakerId) }); });
+  },
+  logger: logger,
+});
+setInterval(function() {
+  var want = [];
+  var t = Date.now();
+  rooms.forEach(function(room, id) {
+    if (!room || !room.stageTranscribe || !room.guests) return;
+    if (!aiKeys.available(id, 'openai', 'captions')) return;
+    var ok = _stageTxOk(room);
+    var seen = {};
+    room.guests.forEach(function(g) {
+      var gid = g && g.guestId ? String(g.guestId) : '';
+      if (!gid || seen[gid] || !ok.has(gid)) return;
+      if (g.role !== 'host' && g.role !== 'owner' && g.role !== 'cohost' && g.role !== 'guest') return;
+      // The host's own browser already transcribes them: don't do it twice.
+      if ((g.role === 'host' || g.role === 'owner') && t - (_hostCaptionAt.get(id) || 0) < 120000) return;
+      seen[gid] = 1;
+      want.push({ roomId: id, speakerId: gid, name: g.username || 'Guest' });
+    });
+  });
+  stageTranscriber.sync(want);
+}, 10000).unref();
 // When a live room ends, keep its transcript for the host (Remix Studio).
 function _saveShowTranscript(roomId, room) {
   try {
@@ -1705,6 +1771,7 @@ function getJoinStateForRoom(roomId) {
   // Late joiners see the "transcribed for the host" notice too.
   var _tjRoom = rooms.get(roomId);
   state.transcribing = !!(_tjRoom && _tjRoom.transcribing);
+  state.stageTranscribe = _tjRoom ? _stageTxState(_tjRoom, null) : { on: false, allowed: [], mine: false };
   var poll = polls.get(roomId);
   if (poll && poll.active) state.activePoll = serializePoll(poll);
   // Also seed the newer activePolls system (poll-create events)
@@ -11139,6 +11206,45 @@ io.on('connection', function(socket) {
   });
 
   // AI co-host on/off (the host only). Everyone in the room gets the state.
+  // AI transcript of the whole stage (see stageTranscriber above).
+  socket.on('stage-transcribe:set', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    var room = roomId && rooms.get(roomId);
+    if (!room) return done({ ok: false, error: 'not in a room' });
+    if (socket.data.role !== 'host') return done({ ok: false, error: 'Only the host can turn on the AI transcript.' });
+    var on = !!(data && data.on);
+    if (on && !aiKeys.available(roomId, 'openai', 'captions')) return done({ ok: false, error: 'The AI transcript needs an OpenAI key: add it in Admin → Server keys, or lend yours in 📡 → Show AI keys.' });
+    room.stageTranscribe = on;
+    // Turning it on is the host's own yes.
+    if (on && socket.data.guestId) _stageTxOk(room).set(String(socket.data.guestId), String(socket.data.username || 'Host').slice(0, 40));
+    logger.info('[stage-transcribe] ' + (on ? 'on' : 'off'), { roomId: roomId });
+    _emitStageTx(roomId);
+    done({ ok: true, state: _stageTxState(room, socket.data.guestId) });
+  });
+  socket.on('stage-transcribe:state', function(_d, ack) {
+    if (typeof ack !== 'function') return;
+    var room = socket.data.roomId && rooms.get(socket.data.roomId);
+    ack(room ? _stageTxState(room, socket.data.guestId) : { on: false, allowed: [], mine: false });
+  });
+  socket.on('stage-transcribe:consent', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    var room = roomId && rooms.get(roomId);
+    var gid = socket.data.guestId ? String(socket.data.guestId) : '';
+    if (!room || !gid || gid.indexOf('anon') === 0) return done({ ok: false, error: 'Sign in to choose.' });
+    var allow = !!(data && data.allow);
+    var removed = 0;
+    if (allow) {
+      _stageTxOk(room).set(gid, String(socket.data.username || 'Guest').slice(0, 40));
+    } else {
+      _stageTxOk(room).delete(gid);
+      stageTranscriber.withdraw(roomId, gid);
+      removed = captionLog.dropSpeaker(roomId, gid);
+    }
+    _emitStageTx(roomId);
+    done({ ok: true, removed: removed, state: _stageTxState(room, gid) });
+  });
   socket.on('aura-cohost:set', function(data, ack) {
     var done = typeof ack === 'function' ? ack : function() {};
     var roomId = socket.data.roomId;
