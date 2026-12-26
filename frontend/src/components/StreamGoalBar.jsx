@@ -205,7 +205,7 @@ export default function StreamGoalBar(props) {
 
       {/* Host: set goal button (when no active goal) */}
       {isHost && !visible && !showSetup && (
-        <div style={{ display: 'flex', justifyContent: 'center', pointerEvents: 'all' }}>
+        <div data-fab="goal-set" style={{ display: 'flex', justifyContent: 'center', pointerEvents: 'all' }}>
           <button
             onClick={function() { setShowSetup(true); }}
             style={{ background: 'rgba(var(--bg-rgb),.85)', border: '1px solid ' + BORDER, borderRadius: 20, padding: '4px 14px', color: MUTED, fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>

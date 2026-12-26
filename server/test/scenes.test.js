@@ -73,6 +73,6 @@ test('wiring: socket batch, client patchMany, scenes strip for host/co-host', ()
   const sync = fs.readFileSync(path.join(SRC, 'roomSync.js'), 'utf8');
   assert.match(sync, /emit\('state:patch-many', \{ changes: changes \}/);
   const room = fs.readFileSync(path.join(SRC, 'components', 'LiveRoomPage.jsx'), 'utf8');
-  assert.match(room, /\(role === 'host' \|\| role === 'cohost'\) && roomSync\.ready && \(\s*<ScenesBar/);
+  assert.match(room, /\(role === 'host' \|\| role === 'cohost'\) && roomSync\.ready (?:&& !simpleView )?&& \(\s*<ScenesBar/);
   assert.match(room, /roomSync\.patchMany\(sceneChanges\(scene, roomSync\.keys\)\)/);
 });

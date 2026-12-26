@@ -49,7 +49,7 @@ export default function ChyronOverlay({ socket, roomId, role, isLive }) {
 
       {/* Host control panel */}
       {isHost && isLive && (
-        <div style={{ position: 'absolute', bottom: 4, right: 8, pointerEvents: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+        <div data-fab="chyron" style={{ position: 'absolute', bottom: 4, right: 8, pointerEvents: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
           {chyron && (
             <button onClick={clearChyron} style={{ background: 'rgba(128,0,32,.8)', border: '1px solid rgba(192,24,56,.6)', borderRadius: 6, padding: '4px 10px', color: 'var(--text)', fontFamily: "'DM Mono',monospace", fontSize: 8, cursor: 'pointer', letterSpacing: 1 }}>CLEAR</button>
           )}

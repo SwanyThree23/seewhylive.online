@@ -108,7 +108,7 @@ export default function PollOverlay({ socket, roomId, role, isLive, addToast }) 
 
   // Host creation panel
   var hostPanel = isHost ? (
-    <div style={{ position: 'fixed', bottom: 80, right: 12, zIndex: 600 }}>
+    <div data-fab="poll" data-active={activePoll ? '1' : '0'} style={{ position: 'fixed', bottom: 80, right: 12, zIndex: 600 }}>
       <button
         onClick={function() { setHostOpen(function(v) { return !v; }); }}
         style={{
