@@ -114,6 +114,11 @@ db.pragma('journal_mode = WAL');
 db.pragma('wal_autocheckpoint = 200');
 db.pragma('foreign_keys = ON');
 
+// Key activity (Admin -> Server keys): one row per call to OpenRouter, OpenAI,
+// ElevenLabs or Resend. Result and timing only, never keys or content.
+var keyActivity = require('./lib/keyActivity').create({ db: db });
+keyActivity.install({ global: globalThis, https: require('https') });
+
 db.exec(`
   CREATE TABLE IF NOT EXISTS rooms (
     room_id     TEXT    PRIMARY KEY,
@@ -4524,6 +4529,10 @@ app.put('/api/admin/server-keys/:name', requireAuth, _keysLimit, _keysAdmin, fun
 // Results are fixed words and notes; no key or provider reply is returned or logged.
 var _connCheck = require('./lib/connectionCheck').create({ fetch: fetch, jwt: jwt });
 var _connLimit = rateLimit({ windowMs: 60 * 1000, max: 6, standardHeaders: true, legacyHeaders: false, message: { error: 'One moment: checking too often.' } });
+app.get('/api/admin/server-keys/activity', requireAuth, _keysAdmin, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json(keyActivity.list({ provider: String(req.query.provider || ''), range: String(req.query.range || ''), result: String(req.query.result || '') }));
+});
 app.post('/api/admin/server-keys/check', requireAuth, _connLimit, _keysAdmin, function(req, res) {
   var turn = require('./lib/turnCreds').credentials(process.env, 'admin-check');
   _connCheck.check(process.env).then(function(results) {

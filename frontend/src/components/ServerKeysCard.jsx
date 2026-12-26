@@ -180,6 +180,87 @@ function VoicePicker(props) {
   );
 }
 
+// ── Activity: every call this server made to a provider (server/lib/keyActivity.js).
+// Result and timing only: what was sent and what came back are never stored.
+var RESULT = {
+  ok: { c: '#2E8B57', t: '✓ OK' },
+  refused: { c: '#C0392B', t: '✕ Refused' },
+  failed: { c: '#C0392B', t: '✕ Provider error' },
+  'no-answer': { c: '#D4A017', t: '… No answer' },
+};
+function ago(ts) {
+  var s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (s < 60) return s + 's ago';
+  if (s < 3600) return Math.round(s / 60) + 'm ago';
+  if (s < 86400) return Math.round(s / 3600) + 'h ago';
+  return Math.round(s / 86400) + 'd ago';
+}
+function secs(ms) { return ms == null ? '–' : (ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1) + ' s'); }
+function chip(on) {
+  return { minHeight: 36, padding: '0 12px', borderRadius: 18, cursor: 'pointer', fontSize: 13, fontWeight: 600, flexShrink: 0,
+    background: on ? 'rgba(var(--gold-rgb),.2)' : 'transparent', color: 'var(--text)', border: '1px solid ' + (on ? 'var(--gold)' : 'rgba(var(--gold-rgb),.3)') };
+}
+function KeyActivity() {
+  var [provider, setProvider] = useState('');
+  var [range, setRange] = useState('7d');
+  var [problems, setProblems] = useState(false);
+  var [data, setData] = useState(null);
+  var [err, setErr] = useState('');
+  var load = function() {
+    var q = '?range=' + range + (provider ? '&provider=' + provider : '') + (problems ? '&result=problems' : '');
+    api('/api/admin/server-keys/activity' + q).then(function(j) { setErr(''); setData(j); }, function(e) { setErr(e.message); });
+  };
+  useEffect(function() {
+    load();
+    var t = setInterval(load, 20000);
+    return function() { clearInterval(t); };
+  }, [provider, range, problems]); // eslint-disable-line react-hooks/exhaustive-deps
+  var row = { display: 'flex', gap: 8, overflowX: 'auto', WebkitOverflowScrolling: 'touch', paddingBottom: 2 };
+  return (
+    <div data-testid="key-activity" style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 10, borderTop: '1px solid rgba(var(--gold-rgb),.15)' }}>
+      <strong style={{ fontSize: 15 }}>Activity</strong>
+      <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>Every call this server made to a provider: when, for what, how long it took and how it went. What was sent and what came back are never stored. Kept 180 days.</div>
+      <div style={row}>
+        <button style={chip(!provider)} onClick={function() { setProvider(''); }}>All</button>
+        {['openrouter', 'openai', 'elevenlabs', 'resend'].map(function(id) {
+          var label = { openrouter: 'OpenRouter', openai: 'OpenAI', elevenlabs: 'ElevenLabs', resend: 'Resend' }[id];
+          return <button key={id} data-testid={'act-p-' + id} style={chip(provider === id)} onClick={function() { setProvider(id); }}>{label}</button>;
+        })}
+      </div>
+      <div style={row}>
+        {['24h', '7d', '30d', '180d'].map(function(r) { return <button key={r} style={chip(range === r)} onClick={function() { setRange(r); }}>{r}</button>; })}
+        <button data-testid="act-problems" style={chip(problems)} onClick={function() { setProblems(!problems); }}>Problems only</button>
+      </div>
+      {err && <div role="alert" style={{ fontSize: 13, color: '#C0392B' }}>{err}</div>}
+      {data && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
+          {data.providers.filter(function(p) { return !provider || p.id === provider; }).map(function(p) {
+            return (
+              <div key={p.id} data-testid={'act-sum-' + p.id} style={{ border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 10, padding: 10, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontWeight: 700, fontSize: 13 }}>{p.label}</span>
+                <span>{p.calls} {p.calls === 1 ? 'call' : 'calls'}{p.problems ? <span style={{ color: '#C0392B', fontWeight: 700 }}>{' · ' + p.problems + ' failed'}</span> : null}</span>
+                <span style={{ color: 'var(--muted)' }}>{p.calls ? 'avg ' + secs(p.avgMs) + ' · last ' + ago(p.lastTs) : 'No calls'}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {data && data.rows.length === 0 && <div style={{ fontSize: 13, color: 'var(--muted)' }}>No calls in this period.</div>}
+      {data && data.rows.map(function(r, i) {
+        var d = RESULT[r.result] || RESULT['no-answer'];
+        return (
+          <div key={r.ts + '-' + i} data-testid="act-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 8px', alignItems: 'baseline', fontSize: 13, padding: '6px 0', borderBottom: '1px solid rgba(var(--gold-rgb),.08)' }}>
+            <span style={{ fontWeight: 600 }}>{r.label}</span>
+            <span>{r.feature}</span>
+            <span style={{ color: d.c, fontWeight: 700, fontSize: 12 }}>{d.t}{r.status && r.result !== 'ok' ? ' (' + r.status + ')' : ''}</span>
+            <span style={{ color: 'var(--muted)', fontSize: 12, marginLeft: 'auto' }}>{secs(r.ms)} · {ago(r.ts)}{r.whose === 'creator' ? ' · creator’s key' : ''}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ServerKeysCard(props) {
   var addToast = props.addToast || function() {};
   var [data, setData] = useState(null);
@@ -230,6 +311,7 @@ export default function ServerKeysCard(props) {
         );
       })}
       <VoicePicker value={(data.keys.filter(function(k) { return k.name === 'TTS_VOICE'; })[0] || {}).value} onSaved={onSaved} />
+      <KeyActivity />
       {saved && (
         <div data-testid="keys-apply" style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 10, borderTop: '1px solid rgba(var(--gold-rgb),.15)' }}>
           <div style={{ fontSize: 13, lineHeight: 1.5 }}>New keys work right away. Restart only if something still says it isn’t switched on.</div>
