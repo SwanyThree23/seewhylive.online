@@ -4,6 +4,7 @@ import { PanelSetup, PanelBanner } from './PanelBanner.jsx';
 import JoinCodeButton from './JoinCodeButton.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import AuraCohost from './AuraCohost';
+import StageTranscript from './StageTranscript.jsx';
 import * as producerMode from '../producerMode.js';
 import GiftBurst from './GiftBurst';
 import { usePhone, useSheet, SheetGrip, SheetTabs, SupportPane } from './RoomSheet';
@@ -489,7 +490,8 @@ export default function LiveRoomPage({
     return function() { clearInterval(iv); };
   }, [replayRec.active]);
   var [isoRec,        setIsoRec]        = useState(false);   // per-guest recording running (everyone is told)
-  var [transcribing,  setTranscribing]  = useState(false);   // what's said is transcribed for the host (everyone is told)
+  var [transcribing,  setTranscribing]  = useState(false);
+  var [stageTx, setStageTx] = useState(null);           // whole-stage AI transcript state from the join ack   // what's said is transcribed for the host (everyone is told)
   var [micLevel,      setMicLevel]      = useState(0);
   var [isCamOff,      setIsCamOff]      = useState(false);
   var [chatOpen,      setChatOpen]      = useState(false);
@@ -1167,6 +1169,7 @@ export default function LiveRoomPage({
         return;
       }
       if (data.transcribing) setTranscribing(true);
+      if (data.stageTranscribe) setStageTx(data.stageTranscribe);
       // Pre-load chat history and room state.
       // On reconnect, merge server history so messages missed during the disconnect
       // gap appear rather than being silently lost.
@@ -6092,6 +6095,10 @@ export default function LiveRoomPage({
 
         <div className={auraOn ? undefined : 'sw-adv'} style={{ margin: '0 14px' }}>
           <AuraCohost socket={socket} role={role} onState={function(st) { setAuraOn(!!(st && st.on)); }} />
+        </div>
+
+        <div style={{ margin: '8px 14px 0' }}>
+          <StageTranscript socket={socket} role={role} initial={stageTx} />
         </div>
 
         {(role === 'host' || role === 'cohost') && roomSync.ready && !simpleView && (

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 // "What's new" carousel — shown once per release. Bump WHATS_NEW_VERSION and
 // edit SLIDES when shipping new features worth announcing.
 
-export var WHATS_NEW_VERSION = '2026-12-replays-notebooks';
+export var WHATS_NEW_VERSION = '2026-12-stage-transcript';
 var STORAGE_KEY = 'sw_whats_new_seen';
 
 var GOLD = 'var(--gold)';
@@ -13,6 +13,12 @@ var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 
 export var SLIDES = [
+  { art: '📝', title: 'Your whole stage, transcribed',
+    body: 'Turn on \u{1F4DD} AI transcript in your room and everyone on stage goes into the show\u2019s transcript with their name, not just you. Then make AI podcasts, songs and mini dramas, or ask a notebook about it, in Remix Studio.',
+    cta: 'Open Remix Studio', tab: 'remix' },
+  { art: '🤝', title: 'Guests choose',
+    body: 'Each guest is asked first and is only transcribed after tapping Allow. They can stop any time, which removes their lines. Audio isn\u2019t kept. Being recorded, being transcribed and having a replay sold are three separate yeses.',
+    cta: null },
   { art: '🎬', title: 'Sell your replays',
     body: 'In your room, open 📡 and tap Record under Sellable replay. When the show ends, set a price under Earn \u2192 Sell replays. Fans get a 1-minute preview, and you keep 90%.',
     cta: 'Open Sell replays', tab: 'replaysales' },
