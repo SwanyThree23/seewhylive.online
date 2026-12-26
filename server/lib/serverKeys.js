@@ -24,6 +24,8 @@ var KEYS = [
   // these to use a TURN server of your own; a wrong value breaks the relay.
   { group: 'TURN', name: 'TURN_URL', label: 'TURN address', what: 'relay for viewers on strict networks; set up automatically, change only for your own TURN server', where: 'your TURN server (coturn: turn:host:3478)', re: /^turns?:[A-Za-z0-9.-]+(:\d{2,5})?(\?transport=(udp|tcp))?$/, example: 'turn:host:3478' },
   { group: 'TURN', name: 'TURN_SECRET', label: 'TURN secret', what: 'the shared secret of that TURN server (coturn static-auth-secret)', where: 'your TURN server’s config', re: /^[A-Za-z0-9._~+\/=-]{16,200}$/, example: '16+ characters' },
+  { group: 'TURN', name: 'TURN_USERNAME', label: 'TURN username (hosted)', what: 'only for a hosted TURN service with a fixed login (leave empty when TURN secret is set)', where: 'your TURN provider’s dashboard', re: /^[A-Za-z0-9._@:+-]{2,128}$/, example: 'from your provider' },
+  { group: 'TURN', name: 'TURN_CREDENTIAL', label: 'TURN password (hosted)', what: 'the password that goes with that TURN username', where: 'your TURN provider’s dashboard', re: /^[A-Za-z0-9._~+\/=@:-]{6,200}$/, example: 'from your provider' },
 ];
 // Settings that aren't secret: their value is shown.
 var VOICES = ['alloy', 'ash', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer'];

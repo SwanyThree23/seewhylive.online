@@ -61,9 +61,9 @@ function status(env, opts) {
   add('stripe-webhook', 'Stripe webhook secret', /^whsec_/.test(String(env.STRIPE_WEBHOOK_SECRET || '')), 'required', ['STRIPE_WEBHOOK_SECRET'],
     'Set STRIPE_WEBHOOK_SECRET to the signing secret of the Stripe webhook endpoint.');
 
-  var turn = has(env, 'TURN_SECRET') && /^turns?:\S+$/i.test(String(env.TURN_URL || env.TURNS_URL || '').trim());
+  var turn = (has(env, 'TURN_SECRET') || (has(env, 'TURN_USERNAME') && has(env, 'TURN_CREDENTIAL'))) && /^turns?:\S+$/i.test(String(env.TURN_URL || env.TURNS_URL || '').trim());
   add('turn', 'TURN relay (guests on strict networks)', turn, 'recommended', ['TURN_URL', 'TURNS_URL', 'TURN_SECRET'],
-    'Run coturn with use-auth-secret and set TURN_URL (turn:host:3478), TURNS_URL (turns:host:443) and TURN_SECRET.');
+    'Run coturn with use-auth-secret and set TURN_URL (turn:host:3478), TURNS_URL (turns:host:443) and TURN_SECRET. A hosted TURN service works too: TURN_URL plus TURN_USERNAME and TURN_CREDENTIAL.');
 
   add('resend', 'Email (go-live alerts, receipts)', has(env, 'RESEND_API_KEY'), 'recommended', ['RESEND_API_KEY'], 'Set RESEND_API_KEY.');
   add('openrouter', 'AI features', has(env, 'OPENROUTER_API_KEY'), 'recommended', ['OPENROUTER_API_KEY'], 'Set OPENROUTER_API_KEY.');

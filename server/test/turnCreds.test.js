@@ -41,3 +41,24 @@ test('turnCreds: wired for sockets (signed-out viewers too) and the media transp
     assert.deepStrictEqual(w.withIce({ id: 1 }, [{ urls: ['turn:x'] }]), { id: 1, iceServers: [{ urls: ['turn:x'] }] });
   }
 });
+
+test('hosted TURN: fixed username + credential when there is no shared secret', () => {
+  const { credentials } = require('../lib/turnCreds');
+  const env = { TURN_URL: 'turn:relay.example.net:80', TURNS_URL: 'turns:relay.example.net:443', TURN_USERNAME: 'u1', TURN_CREDENTIAL: 'p1' };
+  const c = credentials(env, 'x', { now: 1000 });
+  assert.deepStrictEqual(c.iceServers, [{ urls: ['turn:relay.example.net:80', 'turns:relay.example.net:443'], username: 'u1', credential: 'p1' }]);
+  assert.ok(c.expiresAt > 1000);
+  // The shared secret wins when both are set.
+  const s = credentials(Object.assign({ TURN_SECRET: 'a-long-shared-secret' }, env), 'x');
+  assert.notStrictEqual(s.iceServers[0].username, 'u1');
+  // Half-configured: nothing.
+  assert.strictEqual(credentials({ TURN_URL: env.TURN_URL, TURN_USERNAME: 'u1' }, 'x'), null);
+  assert.strictEqual(credentials({ TURN_USERNAME: 'u1', TURN_CREDENTIAL: 'p1' }, 'x'), null);
+});
+
+test('setup check accepts hosted TURN credentials', () => {
+  const setup = require('../lib/setupStatus');
+  const fn = setup.compute || setup.status || setup.check || setup;
+  const run = (env) => JSON.stringify(typeof fn === 'function' ? fn(env) : null);
+  assert.ok(run({ TURN_URL: 'turn:relay.example.net:80' }) !== run({ TURN_URL: 'turn:relay.example.net:80', TURN_USERNAME: 'u1', TURN_CREDENTIAL: 'p1' }));
+});
