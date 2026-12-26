@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
+import LoanActivityCard from './components/LoanActivityCard.jsx';
 import { currentSource } from './viewerSource.js';
 import { getSocket, setRejoinPayload, onReconnectCallback } from './socket.js';
 import { SOUNDS, playSound } from './utils/soundFx.js';
@@ -3319,6 +3320,13 @@ function _streamKeysAuthHeaders(extra) {
   return Object.assign(h, extra || {});
 }
 
+// "costream:youtube" → "YouTube · co-stream", "aikey:openai" → "OpenAI · AI key".
+var KEY_NAMES = { youtube: 'YouTube', twitch: 'Twitch', kick: 'Kick', facebook: 'Facebook', tiktok: 'TikTok', x: 'X', custom: 'Custom RTMP', openrouter: 'OpenRouter', openai: 'OpenAI', elevenlabs: 'ElevenLabs' };
+function keyLabel(destId) {
+  var parts = String(destId || '').split(':');
+  var name = KEY_NAMES[parts[parts.length - 1]] || parts[parts.length - 1];
+  return parts[0] === 'costream' ? name + ' · co-stream' : parts[0] === 'aikey' ? name + ' · AI key' : (KEY_NAMES[parts[0]] || String(destId).toUpperCase());
+}
 // StreamKeysTab inline (7th tab)
 function StreamKeysTab(props) {
   var socket = props.socket;
@@ -3441,28 +3449,17 @@ function StreamKeysTab(props) {
         {savedKeys.map(function(k) {
           return (
             <div key={k.destId} style={keyRow}>
-              <span style={keyPlatform}>{k.destId.toUpperCase()}</span>
+              <span style={keyPlatform}>{keyLabel(k.destId)}</span>
               <span style={keyStatus}>🔒 Encrypted</span>
-              <span style={keyDate}>{new Date(k.createdAt).toLocaleDateString()}</span>
+              <span style={keyDate}>{new Date(k.createdAt < 1e12 ? k.createdAt * 1000 : k.createdAt).toLocaleDateString()}</span>
               <button style={btnDelete} onClick={function() { handleDelete(k.destId); }}>Delete</button>
             </div>
           );
         })}
       </div>
 
-      {role === 'host' && (
-        <div style={Object.assign({}, glassCard, { marginTop: '1rem' })}>
-          <h3 style={panelTitle}>Guest Key Status (Host View)</h3>
-          {guests.map(function(g) {
-            return (
-              <div key={g.guestId || g.userId} style={keyRow}>
-                <span style={keyPlatform}>{g.username || g.guestId}</span>
-                <span style={mutedText}>Key status visible to host only</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {/* Where your saved channels were lent and used (only you see it). */}
+      <LoanActivityCard />
     </div>
   );
 }

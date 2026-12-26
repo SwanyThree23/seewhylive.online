@@ -5,6 +5,7 @@ import { miniAudioEnabled, setMiniAudioEnabled } from './MiniAudioPlayer.jsx';
 import { usePushNotifications } from '../usePushNotifications.js';
 import DiscordPanel from './DiscordPanel.jsx';
 import MyAiKeysCard from './MyAiKeysCard.jsx';
+import LoanActivityCard from './LoanActivityCard.jsx';
 
 function _authHeaders(extra) {
   var tok = localStorage.getItem('sw_token') || '';
@@ -718,7 +719,7 @@ export default function SettingsTab({ addToast, username, socket, roomId, isLive
       {activeTab === 'payouts'       && renderPayoutsTab()}
       {activeTab === 'notifications' && renderNotificationsTab()}
       {activeTab === 'discord'       && <DiscordPanel addToast={addToast} />}
-      {activeTab === 'aikeys'        && <MyAiKeysCard />}
+      {activeTab === 'aikeys'        && <><MyAiKeysCard /><LoanActivityCard /></>}
       {activeTab === 'subscription'  && renderSubscriptionTab()}
       {activeTab === 'privacy'       && renderPrivacyTab()}
 

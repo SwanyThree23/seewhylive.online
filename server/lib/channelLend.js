@@ -40,6 +40,24 @@ function create(deps) {
   try { db.exec('ALTER TABLE ' + T + ' ADD COLUMN uses INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* already there */ }
   db.exec('CREATE INDEX IF NOT EXISTS idx_' + T + '_room ON ' + T + ' (room_id, status)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_' + T + '_lender ON ' + T + ' (lender_id, status)');
+  // Activity: every step of a loan and every use, for the lender's eyes only.
+  // What it was used for and how it went, never a key, a prompt or a reply.
+  var E = T + '_events';
+  db.exec('CREATE TABLE IF NOT EXISTS ' + E + ' (id INTEGER PRIMARY KEY AUTOINCREMENT, loan_id TEXT NOT NULL, lender_id TEXT NOT NULL, room_id TEXT, ' +
+    'platform TEXT, event TEXT NOT NULL, ok INTEGER NOT NULL DEFAULT 1, detail TEXT, room_title TEXT, at INTEGER NOT NULL)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_' + E + '_lender ON ' + E + ' (lender_id, at)');
+  var KEEP_MS = 90 * 24 * 3600 * 1000;
+  var roomTitle = deps.roomTitle || function() { return null; };
+  var lastPrune = 0;
+  function log(r, event, ok, detail) {
+    if (!r) return;
+    try {
+      db.prepare('INSERT INTO ' + E + ' (loan_id, lender_id, room_id, platform, event, ok, detail, room_title, at) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(r.id, r.lender_id, r.room_id, r.platform, event, ok === false ? 0 : 1, detail ? String(detail).slice(0, 80) : null,
+          (function() { try { var t = roomTitle(r.room_id); return t ? String(t).slice(0, 80) : null; } catch (e) { return null; } })(), now());
+      if (now() - lastPrune > 3600 * 1000) { lastPrune = now(); db.prepare('DELETE FROM ' + E + ' WHERE at < ?').run(now() - KEEP_MS); }
+    } catch (e) { /* the log must never break the loan itself */ }
+  }
 
   var err = function(code) { return { ok: false, error: code }; };
   // What anyone but the lender may see: name, platform, status. Nothing else.
@@ -67,6 +85,7 @@ function create(deps) {
       status: opts.autoApprove ? 'approved' : 'pending', created_at: now(), expires_at: now() + MAX_AGE_MS };
     db.prepare('INSERT INTO ' + T + ' (id, room_id, lender_id, lender_name, platform, status, created_at, decided_at, expires_at) VALUES (?,?,?,?,?,?,?,?,?)')
       .run(r.id, r.room_id, r.lender_id, r.lender_name, r.platform, r.status, r.created_at, opts.autoApprove ? r.created_at : null, r.expires_at);
+    log(r, opts.autoApprove ? 'lent' : 'offered');
     return { ok: true, loan: view(r) };
   }
 
@@ -75,6 +94,7 @@ function create(deps) {
     var r = get(id);
     if (!r || r.room_id !== roomId || OPEN.indexOf(r.status) === -1) return err('not-found');
     var next = approve ? 'approved' : 'declined';
+    log(r, approve ? 'approved' : (r.status === 'approved' ? 'removed by host' : 'declined'), approve);
     db.prepare('UPDATE ' + T + ' SET status = ?, note = ?, decided_at = ? WHERE id = ?').run(next, approve ? null : (r.status === 'approved' ? 'removed by host' : 'declined by host'), now(), id);
     return { ok: true, loan: view(get(id)) };
   }
@@ -83,25 +103,29 @@ function create(deps) {
   function revoke(lenderId, id) {
     var r = get(id);
     if (!r || r.lender_id !== lenderId) return err('not-found');
-    if (OPEN.indexOf(r.status) !== -1) db.prepare("UPDATE " + T + " SET status = 'revoked', note = 'taken back', decided_at = ? WHERE id = ?").run(now(), id);
+    if (OPEN.indexOf(r.status) !== -1) { db.prepare("UPDATE " + T + " SET status = 'revoked', note = 'taken back', decided_at = ? WHERE id = ?").run(now(), id); log(r, 'taken back'); }
     return { ok: true, loan: view(get(id)) };
   }
 
   // The lender deleted the saved key: every open loan of that platform ends.
   function revokePlatform(lenderId, platform) {
     var rows = db.prepare("SELECT * FROM " + T + " WHERE lender_id = ? AND platform = ? AND status IN ('pending','approved')").all(lenderId, platform);
+    rows.forEach(function(r) { log(r, 'key deleted'); });
     db.prepare("UPDATE " + T + " SET status = 'revoked', note = 'key deleted', decided_at = ? WHERE lender_id = ? AND platform = ? AND status IN ('pending','approved')").run(now(), lenderId, platform);
     return rows.map(view);
   }
 
   // A loan's channel would not take the stream (bad key, channel not live-enabled...).
   function fail(id, note) {
+    var fr = get(id);
+    if (fr && fr.status === 'approved') log(fr, 'failed', false, note || 'the channel refused the stream');
     db.prepare("UPDATE " + T + " SET status = 'failed', note = ?, decided_at = ? WHERE id = ? AND status = 'approved'").run(String(note || 'the channel refused the stream').slice(0, 160), now(), id);
   }
 
   // The show ended: every loan of the room ends with it.
   function endRoom(roomId) {
     var rows = db.prepare("SELECT * FROM " + T + " WHERE room_id = ? AND status IN ('pending','approved')").all(roomId);
+    rows.forEach(function(r) { log(r, 'show ended'); });
     db.prepare("UPDATE " + T + " SET status = 'ended', note = 'show ended', decided_at = ? WHERE room_id = ? AND status IN ('pending','approved')").run(now(), roomId);
     return rows.map(view);
   }
@@ -128,12 +152,24 @@ function create(deps) {
     return rows.map(view);
   }
   // One more use of a loan (AI keys: each request made with it).
-  function bump(id) { db.prepare('UPDATE ' + T + ' SET uses = uses + 1 WHERE id = ?').run(id); }
+  // what: the feature that used it ('AURA', 'Captions'...); ok: did the service accept it.
+  function bump(id, what, ok) {
+    db.prepare('UPDATE ' + T + ' SET uses = uses + 1 WHERE id = ?').run(id);
+    log(get(id), 'used', ok !== false, what || null);
+  }
+  // A lent channel started (or restarted) sending the show.
+  function note(id, event, ok, detail) { log(get(id), event, ok, detail); }
+  // The lender's activity, newest first. Nobody else can read it.
+  function activity(lenderId, limit) {
+    var n = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 200);
+    return db.prepare('SELECT loan_id, room_id, platform, event, ok, detail, room_title, at FROM ' + E + ' WHERE lender_id = ? ORDER BY at DESC, id DESC LIMIT ?').all(lenderId, n)
+      .map(function(e) { return { loanId: e.loan_id, roomId: e.room_id, platform: e.platform, event: e.event, ok: !!e.ok, detail: e.detail || null, roomTitle: e.room_title || null, at: e.at }; });
+  }
   // Account deletion.
-  function purgeUser(lenderId) { db.prepare('DELETE FROM ' + T + ' WHERE lender_id = ?').run(lenderId); }
+  function purgeUser(lenderId) { db.prepare('DELETE FROM ' + T + ' WHERE lender_id = ?').run(lenderId); db.prepare('DELETE FROM ' + E + ' WHERE lender_id = ?').run(lenderId); }
 
   return { offer: offer, decide: decide, revoke: revoke, revokePlatform: revokePlatform, fail: fail, endRoom: endRoom, forRoom: forRoom,
-    approved: approved, roomsWithApproved: roomsWithApproved, mine: mine, get: function(id) { var r = get(id); return r ? view(r) : null; }, purgeUser: purgeUser, bump: bump,
+    approved: approved, roomsWithApproved: roomsWithApproved, mine: mine, get: function(id) { var r = get(id); return r ? view(r) : null; }, purgeUser: purgeUser, activity: activity, note: note, bump: bump,
     MAX_PER_LENDER: MAX_PER_LENDER, MAX_PER_ROOM: MAX_PER_ROOM };
 }
 

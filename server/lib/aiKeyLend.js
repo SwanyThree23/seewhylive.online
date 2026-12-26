@@ -26,7 +26,7 @@ var PROVIDERS = {
 // deps: { db, vault, now, hostOf(roomId) -> userId }
 function create(deps) {
   var vault = deps.vault;
-  var loans = require('./channelLend').create({ db: deps.db, now: deps.now, table: 'ai_key_loans', maxPerLender: 3, maxPerRoom: 6 });
+  var loans = require('./channelLend').create({ db: deps.db, now: deps.now, table: 'ai_key_loans', maxPerLender: 3, maxPerRoom: 6, roomTitle: deps.roomTitle });
   var vaultId = function(p) { return 'aikey:' + p; };
 
   // Checks and seals a pasted key into the lender's own vault. Throws { status, message } on a bad key.
@@ -67,9 +67,9 @@ function create(deps) {
     return hk ? { key: hk, loanId: null, own: true } : null;
   }
   // A request made with a lent key: count it; a rejected key ends the loan.
-  function used(loanId, ok, status) {
+  function used(loanId, ok, status, what) {
     if (!loanId) return;
-    loans.bump(loanId);
+    loans.bump(loanId, what, ok);
     if (!ok && (status === 401 || status === 403)) loans.fail(loanId, 'the AI service refused the key');
   }
   // Server key, or a lent one, for this room?
