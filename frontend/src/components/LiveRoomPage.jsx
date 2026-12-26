@@ -272,7 +272,13 @@ function NetChip({ stat }) {
   );
 }
 
-function IconBtn({ icon, label, active, danger, badge, onPress, size, help }) {
+// The simple view hides the extra tools (they are all in More).
+var SIMPLE_CSS = '[data-simple="1"] .sw-adv,[data-simple="1"] .sw-fab-clip{display:none!important}' +
+  '[data-simple="1"] .sw-tools>*:not(.sw-keep){display:none!important}' +
+  '[data-simple="1"] .sw-tools{justify-content:space-around;flex:1}' +
+  'body:has([data-simple="1"]) [data-fab="love"],body:has([data-simple="1"]) [data-fab="ticker"],body:has([data-simple="1"]) [data-fab="help"],body:has([data-simple="1"]) [data-fab="poll"]:not([data-active="1"]),body:has([data-simple="1"]) [data-fab="chyron"],body:has([data-simple="1"]) [data-fab="goal-set"]{display:none!important}';
+
+function IconBtn({ icon, label, active, danger, badge, onPress, size, help, className }) {
   var sz  = size || 42;
   var bg  = active && danger  ? 'rgba(255,26,60,.25)'
           : active            ? 'rgba(var(--gold-rgb),.18)'
@@ -284,7 +290,7 @@ function IconBtn({ icon, label, active, danger, badge, onPress, size, help }) {
           : active            ? TEAL
           :                     MUTED;
   return (
-    <button onClick={onPress} data-help={help} style={{
+    <button onClick={onPress} data-help={help} className={className} aria-label={label} style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
       background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px',
       position: 'relative', userSelect: 'none',
@@ -744,6 +750,19 @@ export default function LiveRoomPage({
   var [qaMyVotes,      setQaMyVotes]      = useState({});
   var [showShareSheet, setShowShareSheet] = useState(false);
   var [showLounge, setShowLounge] = useState(false);
+  // Simple view (phones): the stage, Go Live and one bottom bar; every other
+  // tool is in More. "Show all tools" switches to the full layout (remembered).
+  var [simpleView, setSimpleViewState] = useState(function() {
+    try {
+      var saved = localStorage.getItem('sw_room_view');
+      if (saved === 'full') return false;
+      if (saved === 'simple') return true;
+      return typeof window !== 'undefined' && window.innerWidth < 760;
+    } catch (e) { return true; }
+  });
+  var setSimpleView = function(v) { setSimpleViewState(v); try { localStorage.setItem('sw_room_view', v ? 'simple' : 'full'); } catch (e) {} };
+  var [moreOpen, setMoreOpen] = useState(false);
+  var [panelFromMore, setPanelFromMore] = useState(false);
   var [stageEmptyHidden, setStageEmptyHidden] = useState(false);
   var [panelMode,      setPanelMode]      = useState('grid'); // grid | list — for 20-person layout hint
   var [raisedHands,    setRaisedHands]    = useState({});
@@ -3728,8 +3747,8 @@ export default function LiveRoomPage({
 
   // ── Render ──────────────────────────────────────────────────────────────
   return (
-    <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', height: '100%', background: BG, overflow: 'hidden', position: 'relative', fontFamily: "'Barlow Condensed',sans-serif" }}>
-      <style dangerouslySetInnerHTML={{ __html: ANIM }} />
+    <div ref={containerRef} data-simple={simpleView ? '1' : '0'} data-testid="room-root" style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: simpleView ? 'calc(100dvh - 58px - env(safe-area-inset-top, 0px))' : undefined, background: BG, overflow: 'hidden', position: 'relative', fontFamily: "'Barlow Condensed',sans-serif" }}>
+      <style dangerouslySetInnerHTML={{ __html: ANIM + SIMPLE_CSS }} />
 
       {/* ── Inbound private host message banner ── */}
       {inboundHostMsg && role !== 'host' && (
@@ -3799,7 +3818,7 @@ export default function LiveRoomPage({
         giftCount={giftCount}
         clipCount={clipLog.length}
         addToast={addToast}
-        isVisible={role === 'host' || role === 'cohost'}
+        isVisible={(role === 'host' || role === 'cohost') && !simpleView}
         streamStats={streamStats}
         socket={socket}
         roomId={roomId}
@@ -3813,7 +3832,7 @@ export default function LiveRoomPage({
         <JoinRequestQueue socket={socket} roomId={roomId} />
       )}
 
-      {(role === 'host' || role === 'cohost') && (
+      {(role === 'host' || role === 'cohost') && !simpleView && (
         <HostQuickActions
           socket={socket}
           roomId={roomId}
@@ -3887,7 +3906,7 @@ export default function LiveRoomPage({
               </div>
             )}
             {(role === 'host' || role === 'cohost') && (
-              <button onClick={function() { setShowSessionSummary(true); }}
+              <button className="sw-adv" onClick={function() { setShowSessionSummary(true); }}
                 title="Session summary"
                 style={{ background: 'rgba(var(--gold-rgb),.1)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 999, padding: '4px 8px', cursor: 'pointer', fontFamily: "'DM Mono',monospace", fontSize: 8, color: 'var(--gold-ink)', letterSpacing: .5 }}>
                 📈 SUMMARY
@@ -3940,7 +3959,7 @@ export default function LiveRoomPage({
             <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>
               👥 {viewerCount || allParticipants.length}{peakViewers > (viewerCount || allParticipants.length) ? ' ↑' + peakViewers : ''}
             </span>
-            <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>
+            <span className="sw-adv" style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED }}>
               {allParticipants.length} here now
             </span>
           </div>
@@ -3982,7 +4001,7 @@ export default function LiveRoomPage({
                 {fanoutStatus.length > 4 && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)' }}>+{fanoutStatus.length - 4}</span>}
               </div>
             )}
-            <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+            <div className="sw-adv" style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
               {(role === 'host' || role === 'cohost') && (
                 <button onClick={function() {
                   var next = !stageLocked;
@@ -4061,7 +4080,7 @@ export default function LiveRoomPage({
       </div>
 
       {/* ── Who's here, on which devices, and who is editing what (hosts) ── */}
-      {(role === 'host' || role === 'cohost') && presenceSync.users.length > 1 && (
+      {(role === 'host' || role === 'cohost') && presenceSync.users.length > 1 && !simpleView && (
         <div style={{ background: SURF, borderBottom: '1px solid ' + BORDER, padding: '5px 14px', flexShrink: 0 }}>
           <PresenceBar users={presenceSync.users} myUserId={userId} myActivity={presenceSync.myActivity} compact
             myRole={role} myKey={presenceSync.myKey} onMuteDevice={presenceSync.muteDevice} />
@@ -4087,7 +4106,7 @@ export default function LiveRoomPage({
           </div>
         );
       })()}
-      {!streamGoal && (role === 'host' || role === 'cohost') && isLive && (
+      {!streamGoal && (role === 'host' || role === 'cohost') && isLive && !simpleView && (
         <div style={{ background: 'rgba(var(--bg-rgb),.7)', borderBottom: '1px solid ' + BORDER, padding: '4px 14px', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexShrink: 0 }}>
           <button onClick={function() { setShowGoalSet(true); }} style={{ background: 'none', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 6, padding: '3px 10px', color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 7.5, cursor: 'pointer', letterSpacing: 1 }}>
             + SET STREAM GOAL
@@ -4474,8 +4493,8 @@ export default function LiveRoomPage({
                 if (addToast) addToast(h.to === 'cohost' ? h.name + ' is now a co-host' : h.name + ' is no longer a co-host', 'success');
               }} />
           )}
-          {!isStageDisplay && (role === 'host' || role === 'cohost') && <RoleAuditStrip socket={socket} />}
-          {!isStageDisplay && <RolesLegend myRole={role} />}
+          {!isStageDisplay && !simpleView && (role === 'host' || role === 'cohost') && <RoleAuditStrip socket={socket} />}
+          {!isStageDisplay && !simpleView && <RolesLegend myRole={role} />}
           {!isStageDisplay && role && role !== 'host' && role !== 'viewer' && <ReplayConsentBar socket={socket} state={replayRec} addToast={addToast} />}
 
           {/* Stage header */}
@@ -4491,9 +4510,9 @@ export default function LiveRoomPage({
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 999, padding: '0 12px', minHeight: 32, color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, letterSpacing: .5, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
                 🔗 SHARE
               </button>
-              {(role === 'host' || role === 'cohost') && <JoinCodeButton roomId={roomId} kind="room" addToast={addToast} />}
-              {(role === 'host' || role === 'cohost') && <PanelSetup socket={socket} panel={panel} addToast={addToast} />}
-              {(role === 'host' || role === 'cohost') && (
+              {(role === 'host' || role === 'cohost') && !simpleView && <JoinCodeButton roomId={roomId} kind="room" addToast={addToast} />}
+              {(role === 'host' || role === 'cohost') && (!simpleView || panelFromMore || (panel && panel.on)) && <PanelSetup socket={socket} panel={panel} addToast={addToast} autoOpen={simpleView && panelFromMore} />}
+              {(role === 'host' || role === 'cohost') && !simpleView && (
                 <button
                   data-testid="open-screens"
                   onClick={function() { setScreensOpen(true); }}
@@ -4503,7 +4522,7 @@ export default function LiveRoomPage({
                   📺
                 </button>
               )}
-              {role && role !== 'viewer' && !isStageDisplay && (
+              {role && role !== 'viewer' && !isStageDisplay && !simpleView && (
                 <button
                   data-testid="open-costream"
                   onClick={function() { setCostreamOpen(true); }}
@@ -4513,7 +4532,7 @@ export default function LiveRoomPage({
                   📡{myCoStreams ? ' ' + myCoStreams : ''}
                 </button>
               )}
-              {role === 'host' && isLive && (
+              {role === 'host' && isLive && !simpleView && (
                 <button
                   data-testid="nudge-fans"
                   disabled={nudgeBusy}
@@ -4555,7 +4574,7 @@ export default function LiveRoomPage({
                   {replayRec.active ? '■ STOP ' + recClock(Date.now() - (replayRec.startedAt || Date.now())) : '⏺ REC'}
                 </button>
               )}
-              {role === 'host' && isLive && (
+              {role === 'host' && isLive && !simpleView && (
                 <button
                   data-testid="program-chip"
                   onClick={function() {
@@ -4601,7 +4620,7 @@ export default function LiveRoomPage({
                 </button>
               )}
             </div>
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div className="sw-adv" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               {/* Stage sort toggle */}
               <div style={{ display: 'flex', background: CARD, borderRadius: 8, overflow: 'hidden', border: '1px solid ' + BORDER }}>
                 {[
@@ -4913,7 +4932,7 @@ export default function LiveRoomPage({
             });
             if (cGood + cFair + cPoor + cFroz === 0) return null;
             return (
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, padding: '5px 10px', background: 'rgba(var(--bg-rgb),.55)', borderRadius: 8, border: '1px solid ' + BORDER }}>
+              <div className={cPoor + cFroz > 0 ? undefined : 'sw-adv'} style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, padding: '5px 10px', background: 'rgba(var(--bg-rgb),.55)', borderRadius: 8, border: '1px solid ' + BORDER }}>
                 <span style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: MUTED, letterSpacing: 1, flexShrink: 0 }}>STAGE</span>
                 {cGood > 0 && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
@@ -6069,11 +6088,11 @@ export default function LiveRoomPage({
           )}
         </div>
 
-        <div style={{ margin: '0 14px' }}>
+        <div className={auraOn ? undefined : 'sw-adv'} style={{ margin: '0 14px' }}>
           <AuraCohost socket={socket} role={role} onState={function(st) { setAuraOn(!!(st && st.on)); }} />
         </div>
 
-        {(role === 'host' || role === 'cohost') && roomSync.ready && (
+        {(role === 'host' || role === 'cohost') && roomSync.ready && !simpleView && (
           <ScenesBar scenes={scenes} keys={roomSync.keys} layout={stageLayout} switching={sceneBusy}
             onGo={goScene} onEdit={function(sc) { setSceneEdit(sc); }} />
         )}
@@ -6289,8 +6308,8 @@ export default function LiveRoomPage({
         <ShopShelf roomId={roomId} />
         {role !== 'host' && role !== 'cohost' && <div style={{ padding: '4px 12px' }}><AdSlot placement="room_banner" roomId={roomId} compact={true} /></div>}
 
-        {/* ── Quick Action Tools ── */}
-        <div style={{ padding: '6px 14px 10px', display: 'flex', gap: 10, overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
+        {/* ── Quick Action Tools ── (in the simple view these are in More) */}
+        <div className="sw-adv" style={{ padding: '6px 14px 10px', display: 'flex', gap: 10, overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
           {[
             { emoji: '💬', label: 'SC',       active: false, onTap: function() { setShowSuperChatSheet(true); } },
             { emoji: '🚀', label: 'Voice SC', active: false, onTap: function() { setShowTTSSheet(true); } },
@@ -7534,6 +7553,82 @@ export default function LiveRoomPage({
         );
       })()}
 
+      {/* ════════════════ MORE (simple view) ════════════════ */}
+      {moreOpen && (function() {
+        var crew = role === 'host' || role === 'cohost';
+        var close = function() { setMoreOpen(false); };
+        var go = function(fn) { return function() { close(); fn(); }; };
+        var groups = crew ? [
+          { title: 'Invite & share', items: [
+            { icon: '🔗', label: 'Share room link', on: go(function() { setShowShareSheet(true); }) },
+            { icon: '📡', label: 'Co-stream & keys', on: go(function() { setCostreamOpen(true); }) },
+            { icon: '📺', label: 'Screens & displays', on: go(function() { setScreensOpen(true); }) },
+          ] },
+          { title: 'Show', items: [
+            { icon: '🖥', label: isScreenSharing ? 'Stop sharing' : 'Share screen', on: go(function() { if (isScreenSharing) stopScreenShare(); else startScreenShare(); }) },
+            { icon: '📊', label: 'Poll', on: go(function() { setShowQa(true); setShowPollCreate(true); setShowVsCreate(false); setShowJudges(false); setChatOpen(false); }) },
+            { icon: '❓', label: 'Q&A', on: go(function() { setShowQa(true); setChatOpen(false); }) },
+            { icon: '🎵', label: 'Music', on: go(function() { setShowMusic(true); }) },
+            { icon: '📹', label: 'Record', on: go(function() { setShowRecorder(true); }) },
+            { icon: '🛋', label: 'Lounge tables', on: go(function() { setShowLounge(true); }) },
+          ] },
+          { title: 'Stage', items: [
+            { icon: stageLocked ? '🔓' : '🔒', label: stageLocked ? 'Open the stage' : 'Lock the stage', on: go(function() { if (socket) socket.emit('lock-stage', { roomId: roomId, locked: !stageLocked }); }) },
+            { icon: '🎙', label: panel && panel.on ? 'Panel mode (on)' : 'Panel mode', on: go(function() { setPanelFromMore(true); }) },
+            { icon: '🔇', label: 'Mute everyone', on: go(function() { if (socket) socket.emit('mute-all', { roomId: roomId }); if (addToast) addToast('🔇 All participants muted', 'info'); }) },
+            { icon: '🎯', label: 'Stream goal', on: go(function() { setShowGoalSet(true); }) },
+            { icon: '📈', label: 'Show summary', on: go(function() { setShowSessionSummary(true); }) },
+          ] },
+          { title: 'You', items: [
+            { icon: '✨', label: 'Camera look', on: go(function() { setShowLook(true); }) },
+            { icon: '⚙', label: 'Camera & mic', on: go(function() { setShowMediaConf(true); }) },
+          ].concat(avCameras.length > 1 ? [{ icon: '🔄', label: 'Flip camera', on: go(handleCamFlip) }] : []) },
+        ] : [
+          { title: 'Join in', items: [
+            { icon: '❤️', label: 'React', on: go(function() { setReactsOpen(true); }) },
+            { icon: '❓', label: 'Q&A', on: go(function() { setShowQa(true); setChatOpen(false); }) },
+            { icon: '🏆', label: 'Leaders', on: go(function() { setShowLeader(true); }) },
+            { icon: '💬', label: 'Super Chat', on: go(function() { setShowSuperChatSheet(true); }) },
+            { icon: '🚀', label: 'Voice SuperChat', on: go(function() { setShowTTSSheet(true); }) },
+          ].concat(role === 'viewer' && !subConfirmed ? [{ icon: '✦', label: 'Subscribe', on: go(function() { setShowSubModal(true); }) }] : []) },
+          { title: 'More', items: [
+            { icon: '🔗', label: 'Share room link', on: go(function() { setShowShareSheet(true); }) },
+            { icon: '📝', label: 'Captions', on: go(openCaptions) },
+          ] },
+        ];
+        return (
+          <div data-testid="room-more" role="dialog" aria-label="More tools" onClick={close}
+            style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'flex-end' }}>
+            <div onClick={function(e) { e.stopPropagation(); }}
+              style={{ width: '100%', maxHeight: '85dvh', overflowY: 'auto', background: SURF, borderRadius: '18px 18px 0 0', padding: '10px 16px', paddingBottom: 'max(16px, env(safe-area-inset-bottom))', boxSizing: 'border-box' }}>
+              <div style={{ width: 40, height: 4, borderRadius: 2, background: 'rgba(var(--ink-rgb),.2)', margin: '0 auto 10px' }} />
+              {groups.map(function(g) {
+                return (
+                  <div key={g.title} style={{ marginBottom: 12 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: MUTED, letterSpacing: 1, textTransform: 'uppercase', margin: '4px 2px 8px', fontFamily: "Inter,'DM Sans',system-ui,sans-serif" }}>{g.title}</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                      {g.items.map(function(it) {
+                        return (
+                          <button key={it.label} data-testid="room-more-item" onClick={it.on}
+                            style={{ minHeight: 72, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, background: CARD, border: '1px solid ' + BORDER, borderRadius: 14, cursor: 'pointer', color: TEXT, padding: '8px 4px' }}>
+                            <span style={{ fontSize: 22, lineHeight: 1 }}>{it.icon}</span>
+                            <span style={{ fontSize: 13, fontFamily: "Inter,'DM Sans',system-ui,sans-serif", textAlign: 'center', lineHeight: 1.2 }}>{it.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+              <button data-testid="room-show-all" onClick={function() { close(); setSimpleView(false); }}
+                style={{ width: '100%', minHeight: 48, marginTop: 4, background: 'transparent', border: '1px solid ' + BORDER, borderRadius: 12, color: TEXT, fontSize: 15, cursor: 'pointer', fontFamily: "Inter,'DM Sans',system-ui,sans-serif" }}>
+                ⊞ Show all tools (scenes, AI co-host, effects…)
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ════════════════ BOTTOM TOOLBAR ════════════════ */}
       <div style={{
         position: 'absolute', bottom: 0, left: 0, right: 0,
@@ -7554,9 +7649,10 @@ export default function LiveRoomPage({
             Leave room
           </button>
         </div>
-        {/* Right-side icon buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
+        {/* Right-side icon buttons (the simple view keeps only .sw-keep + More) */}
+        <div className="sw-tools" style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
           <IconBtn
+            className="sw-keep"
             icon="💬"
             label="Chat"
             help="room-chat"
@@ -7572,6 +7668,7 @@ export default function LiveRoomPage({
           />
           {role === 'viewer' && (
             <IconBtn
+              className="sw-keep"
               icon={hasFollowed ? '❤️' : '🤍'}
               label={hasFollowed ? 'Following' : 'Follow'}
               active={hasFollowed}
@@ -7595,6 +7692,7 @@ export default function LiveRoomPage({
             />
           )}
           <IconBtn
+            className={(role === 'host' || role === 'cohost') && handQueue.length === 0 ? undefined : 'sw-keep'}
             icon="✋"
             label="Hand"
             active={handRaised}
@@ -7602,6 +7700,7 @@ export default function LiveRoomPage({
             onPress={raiseHand}
           />
           <IconBtn
+            className={role !== 'viewer' ? 'sw-keep' : undefined}
             icon={isMuted ? '🔇' : '🎙'}
             label={isMuted ? 'Unmute' : 'Mute'}
             help="room-mute"
@@ -7611,6 +7710,7 @@ export default function LiveRoomPage({
           />
           {role !== 'viewer' && (
             <IconBtn
+              className="sw-keep"
               icon={isCamOff ? '📵' : '📷'}
               label={isCamOff ? 'Cam Off' : 'Cam On'}
               help="room-camera"
@@ -7619,6 +7719,13 @@ export default function LiveRoomPage({
               onPress={toggleCam}
             />
           )}
+          <IconBtn
+            className="sw-keep"
+            icon={simpleView ? '⋯' : '▣'}
+            label={simpleView ? 'More' : 'Simple'}
+            active={moreOpen}
+            onPress={function() { if (simpleView) setMoreOpen(true); else setSimpleView(true); }}
+          />
           <IconBtn
             icon="❓"
             label="Q&A"

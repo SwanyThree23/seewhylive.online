@@ -13,8 +13,8 @@ function fmt(ms) {
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
 
-export function PanelSetup({ socket, panel, addToast }) {
-  var [open, setOpen] = useState(false);
+export function PanelSetup({ socket, panel, addToast, autoOpen }) {
+  var [open, setOpen] = useState(!!autoOpen);
   var [seats, setSeats] = useState((panel && panel.seats) || 4);
   var [ask, setAsk] = useState((panel && panel.askSeconds) || 120);
   var on = !!(panel && panel.on);

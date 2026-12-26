@@ -58,7 +58,7 @@ export default function Ticker(props) {
   var bottomOffset = isMobile ? (isStoreApp() ? 'calc(70px + max(0px, env(safe-area-inset-bottom, 0px) - 8px))' : 60) : 0;
 
   return (
-    <div style={{
+    <div data-fab="ticker" style={{
       position: 'fixed',
       bottom: bottomOffset,
       left: 0,
