@@ -22,6 +22,14 @@ var PROVIDERS = {
   openai: { env: 'OPENAI_API_KEY', label: 'OpenAI', powers: 'live captions for OBS feeds' },
   elevenlabs: { env: 'ELEVENLABS_API_KEY', label: 'ElevenLabs', powers: 'AI voices (where the show uses them)' },
 };
+// What each provider's key can power in a show. A lender can limit a loan to
+// some of these (and to a number of uses).
+var FEATURES = {
+  openrouter: [{ id: 'aura', label: 'AURA chat replies' }, { id: 'cohost', label: 'AI co-host' }],
+  openai: [{ id: 'captions', label: 'Live captions' }],
+  elevenlabs: [{ id: 'voices', label: 'AI voices' }],
+};
+var FEATURE_LABEL = { aura: 'AURA', cohost: 'AI co-host', captions: 'Captions', voices: 'AI voices' };
 
 // deps: { db, vault, now, hostOf(roomId) -> userId }
 function create(deps) {
@@ -53,9 +61,11 @@ function create(deps) {
 
   // The key a room's AI should use for this provider: { key, loanId } from
   // the first approved loan whose key still opens, or null (use the server's).
-  function keyFor(roomId, provider) {
+  // feature: 'aura' | 'cohost' | 'captions' | 'voices'; a loan whose lender
+  // left it out (or whose use limit is reached) is skipped.
+  function keyFor(roomId, provider, feature) {
     if (!roomId || !PROVIDERS[provider]) return null;
-    var list = loans.approved(roomId).filter(function(l) { return l.platform === provider; }).sort(function(a, b) { return a.created_at - b.created_at; });
+    var list = loans.approved(roomId).filter(function(l) { return l.platform === provider && (!feature || loans.allows(l, feature)); }).sort(function(a, b) { return a.created_at - b.created_at; });
     for (var i = 0; i < list.length; i++) {
       var k = null;
       try { k = vault.getDecryptedKey(list[i].lender_id, vaultId(provider)); } catch (e) { k = null; }
@@ -67,15 +77,17 @@ function create(deps) {
     return hk ? { key: hk, loanId: null, own: true } : null;
   }
   // A request made with a lent key: count it; a rejected key ends the loan.
-  function used(loanId, ok, status, what) {
-    if (!loanId) return;
-    loans.bump(loanId, what, ok);
+  // Returns { ended: true, roomId } when this use reached the lender's limit.
+  function used(loanId, ok, status, feature) {
+    if (!loanId) return { ended: false };
+    var res = loans.bump(loanId, FEATURE_LABEL[feature] || feature || null, ok);
     if (!ok && (status === 401 || status === 403)) loans.fail(loanId, 'the AI service refused the key');
+    return res || { ended: false };
   }
   // Server key, or a lent one, for this room?
-  function available(roomId, provider) { return !!(process.env[PROVIDERS[provider].env]) || !!keyFor(roomId, provider); }
+  function available(roomId, provider, feature) { return !!(process.env[PROVIDERS[provider].env]) || !!keyFor(roomId, provider, feature); }
 
-  return Object.assign({}, loans, { PROVIDERS: PROVIDERS, seal: seal, own: own, saved: saved, hasSaved: hasSaved, forget: forget, keyFor: keyFor, used: used, available: available });
+  return Object.assign({}, loans, { PROVIDERS: PROVIDERS, FEATURES: FEATURES, seal: seal, own: own, saved: saved, hasSaved: hasSaved, forget: forget, keyFor: keyFor, used: used, available: available });
 }
 
-module.exports = { create: create, PROVIDERS: PROVIDERS };
+module.exports = { create: create, PROVIDERS: PROVIDERS, FEATURES: FEATURES };

@@ -38,6 +38,10 @@ function create(deps) {
     'id TEXT PRIMARY KEY, room_id TEXT NOT NULL, lender_id TEXT NOT NULL, lender_name TEXT, platform TEXT NOT NULL, ' +
     "status TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL, decided_at INTEGER, expires_at INTEGER NOT NULL)");
   try { db.exec('ALTER TABLE ' + T + ' ADD COLUMN uses INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* already there */ }
+  // The lender's rules (AI keys): which features may use it (null = all) and
+  // how many uses before the loan ends by itself (null = no limit).
+  try { db.exec('ALTER TABLE ' + T + ' ADD COLUMN allow TEXT'); } catch (e) { /* already there */ }
+  try { db.exec('ALTER TABLE ' + T + ' ADD COLUMN max_uses INTEGER'); } catch (e) { /* already there */ }
   db.exec('CREATE INDEX IF NOT EXISTS idx_' + T + '_room ON ' + T + ' (room_id, status)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_' + T + '_lender ON ' + T + ' (lender_id, status)');
   // Activity: every step of a loan and every use, for the lender's eyes only.
@@ -62,6 +66,9 @@ function create(deps) {
   var err = function(code) { return { ok: false, error: code }; };
   // What anyone but the lender may see: name, platform, status. Nothing else.
   function view(r) {
+    return Object.assign(viewBase(r), { allow: r.allow ? String(r.allow).split(',') : null, maxUses: r.max_uses == null ? null : r.max_uses });
+  }
+  function viewBase(r) {
     return { id: r.id, roomId: r.room_id, lenderId: r.lender_id, lenderName: r.lender_name || 'Guest', platform: r.platform, status: r.status, note: r.note || null, createdAt: r.created_at, uses: r.uses || 0 };
   }
   function get(id) { return typeof id === 'string' ? db.prepare('SELECT * FROM ' + T + ' WHERE id = ?').get(id) : null; }
@@ -69,7 +76,7 @@ function create(deps) {
     db.prepare("UPDATE " + T + " SET status = 'ended', note = 'expired', decided_at = ? WHERE status IN ('pending','approved') AND expires_at <= ?").run(now(), now());
   }
 
-  // opts: { lenderName, platform, autoApprove }. The caller has checked the
+  // opts: { lenderName, platform, autoApprove, allow: [feature...]|null, maxUses: n|null }. The caller has checked the
   // platform is valid and that the lender has a saved key for it.
   function offer(roomId, lenderId, opts) {
     if (!UUID_RE.test(String(roomId))) return err('bad-room');
@@ -83,10 +90,41 @@ function create(deps) {
     if (open.length >= MAX_PER_ROOM) return err('room-limit');
     var r = { id: crypto.randomUUID(), room_id: roomId, lender_id: lenderId, lender_name: String(opts.lenderName || 'Guest').slice(0, 40), platform: platform,
       status: opts.autoApprove ? 'approved' : 'pending', created_at: now(), expires_at: now() + MAX_AGE_MS };
-    db.prepare('INSERT INTO ' + T + ' (id, room_id, lender_id, lender_name, platform, status, created_at, decided_at, expires_at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(r.id, r.room_id, r.lender_id, r.lender_name, r.platform, r.status, r.created_at, opts.autoApprove ? r.created_at : null, r.expires_at);
+    r.allow = cleanAllow(opts.allow); r.max_uses = cleanMax(opts.maxUses); r.uses = 0;
+    db.prepare('INSERT INTO ' + T + ' (id, room_id, lender_id, lender_name, platform, status, created_at, decided_at, expires_at, allow, max_uses) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+      .run(r.id, r.room_id, r.lender_id, r.lender_name, r.platform, r.status, r.created_at, opts.autoApprove ? r.created_at : null, r.expires_at, r.allow, r.max_uses);
     log(r, opts.autoApprove ? 'lent' : 'offered');
     return { ok: true, loan: view(r) };
+  }
+
+  function cleanAllow(a) {
+    if (!Array.isArray(a)) return null;
+    var ok = a.map(String).filter(function(x) { return /^[a-z-]{2,20}$/.test(x); }).slice(0, 8);
+    return ok.length ? ok.join(',') : '';
+  }
+  function cleanMax(n) { n = parseInt(n, 10); return n > 0 ? Math.min(n, 1000000) : null; }
+  // The lender changes the rules of an open loan. Only the lender can.
+  function setRules(lenderId, id, rules) {
+    var r = get(id);
+    if (!r || r.lender_id !== lenderId || OPEN.indexOf(r.status) === -1) return err('not-found');
+    rules = rules || {};
+    var allow = 'allow' in rules ? cleanAllow(rules.allow) : r.allow;
+    var max = 'maxUses' in rules ? cleanMax(rules.maxUses) : r.max_uses;
+    db.prepare('UPDATE ' + T + ' SET allow = ?, max_uses = ? WHERE id = ?').run(allow, max, id);
+    log(r, 'rules changed', true, (allow == null ? 'all features' : (allow || 'nothing')) + (max ? ' · up to ' + max + ' uses' : ''));
+    var after = get(id);
+    if (after.max_uses != null && after.uses >= after.max_uses) endUsedUp(after);
+    return { ok: true, loan: view(get(id)) };
+  }
+  function endUsedUp(r) {
+    db.prepare("UPDATE " + T + " SET status = 'ended', note = 'use limit reached', decided_at = ? WHERE id = ? AND status IN ('pending','approved')").run(now(), r.id);
+    log(r, 'use limit reached', true, r.max_uses + ' uses');
+  }
+  // May this open loan serve this feature right now?
+  function allows(r, feature) {
+    if (!r) return false;
+    if (r.allow != null && String(r.allow).split(',').indexOf(feature) === -1) return false;
+    return r.max_uses == null || r.uses < r.max_uses;
   }
 
   // Host's answer. Declining (or removing an approved loan) ends it.
@@ -155,7 +193,10 @@ function create(deps) {
   // what: the feature that used it ('AURA', 'Captions'...); ok: did the service accept it.
   function bump(id, what, ok) {
     db.prepare('UPDATE ' + T + ' SET uses = uses + 1 WHERE id = ?').run(id);
-    log(get(id), 'used', ok !== false, what || null);
+    var r = get(id);
+    log(r, 'used', ok !== false, what || null);
+    if (r && r.max_uses != null && r.uses >= r.max_uses && OPEN.indexOf(r.status) !== -1) { endUsedUp(r); return { ended: true, roomId: r.room_id }; }
+    return { ended: false };
   }
   // A lent channel started (or restarted) sending the show.
   function note(id, event, ok, detail) { log(get(id), event, ok, detail); }
@@ -169,7 +210,7 @@ function create(deps) {
   function purgeUser(lenderId) { db.prepare('DELETE FROM ' + T + ' WHERE lender_id = ?').run(lenderId); db.prepare('DELETE FROM ' + E + ' WHERE lender_id = ?').run(lenderId); }
 
   return { offer: offer, decide: decide, revoke: revoke, revokePlatform: revokePlatform, fail: fail, endRoom: endRoom, forRoom: forRoom,
-    approved: approved, roomsWithApproved: roomsWithApproved, mine: mine, get: function(id) { var r = get(id); return r ? view(r) : null; }, purgeUser: purgeUser, activity: activity, note: note, bump: bump,
+    approved: approved, roomsWithApproved: roomsWithApproved, mine: mine, get: function(id) { var r = get(id); return r ? view(r) : null; }, purgeUser: purgeUser, setRules: setRules, allows: allows, activity: activity, note: note, bump: bump,
     MAX_PER_LENDER: MAX_PER_LENDER, MAX_PER_ROOM: MAX_PER_ROOM };
 }
 

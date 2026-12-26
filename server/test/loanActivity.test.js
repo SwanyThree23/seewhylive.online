@@ -43,9 +43,9 @@ test('take back, show end and key deletion are logged', function() {
 
 test('the server labels each AI use and serves the lender activity', function() {
   var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
-  assert.match(src, /aiKeys\.used\(id, ok, status, 'AURA'\)/);
-  assert.match(src, /aiKeys\.used\(loanId, ok, status, 'AI co-host'\)/);
-  assert.match(src, /'Captions'\)/);
+  assert.match(src, /_aiUsed\(id, ok, status, 'aura'\)/);
+  assert.match(src, /_aiUsed\(loanId, ok, status, 'cohost'\)/);
+  assert.match(src, /_aiUsed\(lent\.loanId, true, null, 'captions'\)/);
   assert.match(src, /app\.get\('\/api\/loan-activity', requireAuth/);
   assert.match(src, /channelLend\.note\(l\.id, 'sending'\)/);
 });

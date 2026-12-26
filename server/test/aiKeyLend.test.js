@@ -64,8 +64,8 @@ test('deleting the saved key ends its loans; a vanished key fails its loan; take
 test('wiring: crew-only, AURA/co-host/captions ask the room first, no key no request, greetings server-key only', function() {
   var src = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
   assert.match(src, /socket\.on\('aikey:offer'[\s\S]{0,200}var g = _lendGate\(\);/);
-  assert.match(src, /keyFor: function\(roomId\) \{ return aiKeys\.keyFor\(roomId, 'openrouter'\); \}/);
-  assert.match(src, /aiKeys\.keyFor\(roomId, 'openai'\)/);
+  assert.match(src, /keyFor: function\(roomId\) \{ return aiKeys\.keyFor\(roomId, 'openrouter', 'cohost'\); \}/);
+  assert.match(src, /aiKeys\.keyFor\(roomId, 'openai', 'captions'\)/);
   assert.match(src, /aura\.setKeyResolver\(/);
   assert.match(src, /aiKeys\.endRoom\(roomId\)/);
   var llm = fs.readFileSync(path.join(__dirname, '..', 'llm.js'), 'utf8');

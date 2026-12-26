@@ -67,7 +67,7 @@ test('index.js: encoder rooms only, browser lines win, needs the key, lines stay
   assert.match(block, /_hostCaptionAt\.get\(id\)/);
   assert.match(block, /process\.env\.TRANSCRIBE_OBS === 'off'/);
   // The server's key, or one the show's crew lent (lib/aiKeyLend.js).
-  assert.match(block, /if \(!process\.env\.OPENAI_API_KEY && !aiKeys\.keyFor\(id, 'openai'\)\) return;/);
+  assert.match(block, /if \(!process\.env\.OPENAI_API_KEY && !aiKeys\.keyFor\(id, 'openai', 'captions'\)\) return;/);
   assert.match(block, /silent: true/);
   assert.match(block, /if \(!rooms\.has\(roomId\)\) return;/);
 });
