@@ -3258,9 +3258,10 @@ export default function LiveRoomPage({
     var gid = g.guestId || g.userId;
     if (g.backstage) return false;
     // g.reconnecting: their connection dropped; the server holds the seat.
-    return (gid === userId && !isStageDisplay) || g.producerId || g.audioProducerId || g.reconnecting;
+    // Viewers get no own tile (so no camera) until they join on camera.
+    return (gid === userId && !isStageDisplay && role !== 'viewer') || g.producerId || g.audioProducerId || g.reconnecting;
   });
-  if (onStage.length === 0 && !iAmBackstage && !iAmProducer && !isStageDisplay) {
+  if (onStage.length === 0 && !iAmBackstage && !iAmProducer && !isStageDisplay && role !== 'viewer') {
     onStage = [allGuestMap[userId] || { guestId: userId, username: username, role: role }];
   }
 
@@ -6198,7 +6199,7 @@ export default function LiveRoomPage({
 
         {/* ── Ask to Speak bar — shown to non-host users not yet on stage ── */}
         {role !== 'host' && role !== 'cohost' && onStage.every(function(g) { return (g.guestId || g.userId) !== userId; }) && (
-          <div style={{ padding: '0 14px 10px' }}>
+          <div className="sw-adv" style={{ padding: '0 14px 10px' }}>
             <button
               onClick={raiseHand}
               style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 16px', borderRadius: 14, cursor: 'pointer', border: 'none', background: handRaised ? 'rgba(255,140,0,.18)' : 'rgba(var(--gold-rgb),.12)', outline: '1.5px solid ' + (handRaised ? 'rgba(255,140,0,.55)' : 'rgba(var(--gold-rgb),.4)'), animation: handRaised ? 'handBadgePulse 1.4s ease-in-out infinite' : 'none' }}>
@@ -9169,7 +9170,7 @@ export default function LiveRoomPage({
 
       {/* ════════════════ FLOATING MIC BUTTON ════════════════ */}
       {/* Visible for non-host/cohost panel participants with RTC active */}
-      {rtcReady && !isStageDisplay && role !== 'host' && role !== 'cohost' && (
+      {rtcReady && !isStageDisplay && role !== 'host' && role !== 'cohost' && role !== 'viewer' && !simpleView && (
         <GlobalMicButtonV49
           audioEnabled={!isMuted}
           toggleAudio={toggleMute}
