@@ -9,6 +9,20 @@ on:
       - main
 
 jobs:
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      # Fails if a real-looking API key, private key or .env file is committed
+      # (prints where, never the value). scripts/secret-scan.cjs
+      - name: Scan for committed keys
+        run: node scripts/secret-scan.cjs
+
   build-base44:
     name: Build Base44 app (src/)
     runs-on: ubuntu-latest
