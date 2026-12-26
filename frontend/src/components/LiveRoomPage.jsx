@@ -763,6 +763,7 @@ export default function LiveRoomPage({
   var setSimpleView = function(v) { setSimpleViewState(v); try { localStorage.setItem('sw_room_view', v ? 'simple' : 'full'); } catch (e) {} };
   var [moreOpen, setMoreOpen] = useState(false);
   var [panelFromMore, setPanelFromMore] = useState(false);
+  var [destOpen, setDestOpen] = useState(false);
   var [stageEmptyHidden, setStageEmptyHidden] = useState(false);
   var [panelMode,      setPanelMode]      = useState('grid'); // grid | list — for 20-person layout hint
   var [raisedHands,    setRaisedHands]    = useState({});
@@ -7260,9 +7261,20 @@ export default function LiveRoomPage({
             {/* Multi-platform fanout */}
             <div style={{ marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>MULTISTREAM DESTINATIONS</div>
+                <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>{simpleView ? 'ALSO STREAM TO' : 'MULTISTREAM DESTINATIONS'}</div>
                 <button onClick={function() { setLiveKeys({}); setCustomRtmpUrl(''); setCustomRtmpKey(''); setLiveDestinations({}); try { localStorage.removeItem('sw_stream_keys'); localStorage.removeItem('sw_custom_rtmp_url'); localStorage.removeItem('sw_custom_rtmp_key'); localStorage.removeItem('sw_stream_dests'); } catch(e) {} }} style={{ background: 'none', border: 'none', fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, cursor: 'pointer', padding: 0 }}>clear all</button>
               </div>
+              {simpleView && !destOpen && !customRtmpEnabled && !Object.keys(liveDestinations).some(function(k) { return liveDestinations[k]; }) ? (
+                <button data-testid="golive-dest-open" onClick={function() { setDestOpen(true); }}
+                  style={{ width: '100%', minHeight: 48, display: 'flex', alignItems: 'center', gap: 10, background: BG, border: '1px solid ' + BORDER, borderRadius: 10, padding: '10px 12px', cursor: 'pointer', color: TEXT, textAlign: 'left' }}>
+                  <span style={{ fontSize: 18 }}>📡</span>
+                  <span style={{ flex: 1 }}>
+                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600, fontFamily: "Inter,'DM Sans',system-ui,sans-serif" }}>Only here on SeeWhy</span>
+                    <span style={{ display: 'block', fontSize: 12, color: MUTED, fontFamily: "Inter,'DM Sans',system-ui,sans-serif" }}>Tap to add YouTube, Twitch, TikTok…</span>
+                  </span>
+                  <span style={{ color: MUTED, fontSize: 18 }}>›</span>
+                </button>
+              ) : <div data-testid="golive-dest-list">
               {[
                 { id: 'youtube',  label: 'YouTube',  emoji: '▶️', placeholder: 'YouTube stream key',  keyHint: 'youtube.com/live_dashboard' },
                 { id: 'twitch',   label: 'Twitch',   emoji: '💜', placeholder: 'Twitch stream key',   keyHint: 'dashboard.twitch.tv/settings/stream' },
@@ -7346,10 +7358,11 @@ export default function LiveRoomPage({
                   </div>
                 )}
               </div>
+              </div>}
             </div>
 
-            {/* Co-streaming invite panel */}
-            <div style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '10px 12px', marginBottom: 16 }}>
+            {/* Co-streaming invite panel (simple view: Share / Invite covers it) */}
+            <div className="sw-adv" style={{ background: 'rgba(var(--gold-rgb),.06)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 8, padding: '10px 12px', marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <div style={{ fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontWeight: 600, fontSize: 9, color: 'var(--gold-ink)', letterSpacing: 1.2 }}>CO-STREAMING</div>
                 {guests && guests.filter(function(g) { return g.role === 'cohost'; }).length > 0 && (
