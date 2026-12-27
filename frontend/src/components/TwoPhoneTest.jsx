@@ -14,7 +14,7 @@ function auth() {
 
 var STEPS = [
   'On this phone (or computer): tap Open my room, then Go live with your camera on.',
-  'On the second phone: turn Wi\u2011Fi off so it uses mobile data, then scan the code.',
+  'On the second phone: turn Wi\u2011Fi off so it uses mobile data, then scan the code or tap the link under it.',
   'On the second phone: tap Raise hand. On this phone: bring them on stage with their camera.',
   'Talk for a minute. You should see and hear each other on both phones.',
   'When "Two or more cameras on one stage" turns green, tap Mark done above.'
@@ -50,8 +50,15 @@ export default function TwoPhoneTest(props) {
       {error && <div role="alert" style={{ fontSize: 13, color: '#C0392B', marginTop: 6 }}>{error}</div>}
       {link && (
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }}>
-          <div data-testid="two-phone-qr" title={link} style={{ background: '#fff', padding: 6, borderRadius: 8, lineHeight: 0 }}>
-            <QRCodeCanvas value={link} size={112} level="M" marginSize={0} />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, maxWidth: 160 }}>
+            <div data-testid="two-phone-qr" title={link} style={{ background: '#fff', padding: 6, borderRadius: 8, lineHeight: 0 }}>
+              <QRCodeCanvas value={link} size={112} level="M" marginSize={0} />
+            </div>
+            {/* Same address as the QR: tap it on phone 2 instead of scanning. */}
+            <a data-testid="two-phone-link" href={link} target="_blank" rel="noopener noreferrer"
+              style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--gold)', textDecoration: 'underline', wordBreak: 'break-all', textAlign: 'center', minHeight: 24 }}>
+              {link.replace(/^https?:\/\//, '')}
+            </a>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <a data-testid="two-phone-open" href={path} style={Object.assign({}, btn, { background: 'var(--gold)', color: '#0E0C09' })}>Open my room</a>
