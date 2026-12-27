@@ -271,7 +271,7 @@ function Step2({ onboarding, onDone, setStep }) {
 
 // ── STEP 3: Streaming Setup ──────────────────────────────────────
 function Step3({ onboarding, onDone, setStep }) {
-  var RTMP = 'rtmp://ingest.seewhy.live/live';
+  var RTMP = 'rtmp://ingest.seewhylive.online/live';
   var [streamKey] = useState(function() {
     var arr = new Uint8Array(9);
     crypto.getRandomValues(arr);

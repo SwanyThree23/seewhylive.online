@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Server, Copy, RefreshCw, Eye, EyeOff, Radio, Tv2, Wifi, Zap, Terminal, Globe, Lock, Layers } from 'lucide-react';
+import { ArrowLeft, Server, Copy, RefreshCw, Eye, EyeOff, Radio, Tv2, Zap, Terminal, Globe, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { toast } from 'sonner';
@@ -22,6 +22,7 @@ import SwanAIRecommendations from '../components/live/SwanAIRecommendations';
 import MilestoneAlerts from '../components/creator/MilestoneAlerts';
 import StreamGoals from '../components/live/StreamGoals';
 import { useStreamGoalMetrics } from '../hooks/useStreamGoalMetrics';
+import { loadIngestCredentials, ensureMediaToken, authHeaders, whepUrl, whepRoom, API_ORIGIN } from '@/lib/ingestApi';
 import CollaborationMatcher from '../components/social/CollaborationMatcher';
 import SwanyBotWidget from '../components/guide/ARIAWidget';
 import AlertConfig from '../components/live/AlertConfig';
@@ -39,11 +40,6 @@ function getToken() {
   return localStorage.getItem('sw_token') || localStorage.getItem('auth_token') || '';
 }
 
-function cryptoHex(len) {
-  var l = len === undefined ? 16 : len;
-  var arr = crypto.getRandomValues(new Uint8Array(Math.ceil(l / 2)));
-  return Array.from(arr, function(b) { return b.toString(16).padStart(2, '0'); }).join('').slice(0, l);
-}
 
 var PLATFORMS = [
   { name: 'OBS Studio', logo: '🎬', url: 'https://obsproject.com', port: 1935, protocol: 'RTMP' },
@@ -106,35 +102,34 @@ export default function RTMPServer() {
   var activeRoomId = (activeRoom && activeRoom.id) || null;
   var goalMetrics = useStreamGoalMetrics((user && user.id) || null, activeRoomId);
   var [regenerating, setRegenerating] = useState(false);
-  var [streamKey, setStreamKey] = useState('');
+  var [creds, setCreds] = useState(null);
+  var [keyError, setKeyError] = useState('');
   var [activeTab, setActiveTab] = useState('setup');
 
-  function getEvmuxKeyInitial() {
-    try { return localStorage.getItem('swl_evmux_key') || ''; } catch (_e) { return ''; }
+  // The real key and server come from the media server (Bearer-authenticated);
+  // this page never makes up its own.
+  function loadCreds() {
+    setKeyError('');
+    return loadIngestCredentials()
+      .then(function(d) { setCreds(d && d.key ? d : null); if (!d || !d.key) setKeyError('Could not load your stream key.'); })
+      .catch(function(e) { setCreds(null); setKeyError(e && e.code === 401 ? 'Sign in again to see your stream key.' : 'Could not reach the streaming server.'); });
   }
-  var [evmuxKey, setEvmuxKey] = useState(getEvmuxKeyInitial);
-  var [evmuxSaved, setEvmuxSaved] = useState(false);
+  useEffect(function() { loadCreds(); }, []);
 
-  useEffect(function() {
-    if (!user) return;
-    if (user.stream_key) {
-      setStreamKey(user.stream_key);
-    } else {
-      var newKey = 'sk_live_' + cryptoHex(24);
-      setStreamKey(newKey);
-      fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_key: newKey }) }).then(function(r) { return r.ok ? r.json() : {}; });
-    }
-  }, [(user && user.id)]);
-
-  var RTMP_SERVER = 'rtmp://ingest.seewhy.live/live';
-  var SRT_SERVER = 'srt://ingest.seewhy.live:9710';
-  var PLAYBACK_URL = 'https://cdn.seewhy.live/hls/' + streamKey + '/index.m3u8';
+  var RTMP_SERVER = (creds && creds.obs_server) || '';
+  var streamKey = (creds && creds.obs_stream_key) || '';
+  var ownRoom = whepRoom(null, creds);
+  var WATCH_URL = ownRoom ? API_ORIGIN + '/embed/' + ownRoom : '';
 
   function regenerateKey() {
+    if (!window.confirm('Make a new stream key? Anything using the old key (OBS, an encoder) stops and needs the new one.')) return;
     setRegenerating(true);
-    var newKey = 'sk_live_' + cryptoHex(24);
-    setStreamKey(newKey);
-    fetch(API_BASE + '/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }, body: JSON.stringify({ stream_key: newKey }) }).then(function(r) { return r.ok ? r.json() : {}; });
+    ensureMediaToken()
+      .then(function() { return fetch(API_BASE + '/ingest-credentials/rotate', { method: 'POST', headers: authHeaders() }); })
+      .then(function(r) { if (!r.ok) throw new Error('rotate ' + r.status); return r.json(); })
+      .then(function(d) { setCreds(d); toast.success('New stream key ready. Paste it into OBS.'); })
+      .catch(function() { toast.error('Could not make a new key. Try again.'); })
+      .then(function() { setRegenerating(false); });
   }
 
   return (
@@ -174,7 +169,7 @@ export default function RTMPServer() {
                     : 'border-transparent text-white/40 hover:text-white/60'
                 )}
               >
-                {tab}
+                {tab === 'evmux' ? 'EvMux / Chatter' : tab}
               </button>
             );
           })}
@@ -201,7 +196,7 @@ export default function RTMPServer() {
                   <h2 className="font-bold text-sm">RTMP Ingest</h2>
                   <span style={{ background: 'rgba(21,128,61,0.5)', color: '#6DBF7E', fontSize: 11, fontWeight: 900, padding: '2px 6px', borderRadius: 99, fontFamily: 'Barlow Condensed, sans-serif' }}>RECOMMENDED</span>
                 </div>
-                <CopyField label="Server URL" value={RTMP_SERVER} />
+                <CopyField label="Server URL" value={RTMP_SERVER || (keyError ? '—' : 'Loading…')} />
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <label className="text-[11px] text-white/40 uppercase tracking-wider font-semibold">Stream Key</label>
@@ -215,31 +210,26 @@ export default function RTMPServer() {
                     </button>
                   </div>
                   <div className="flex items-center gap-2 bg-black/40 border border-white/10 rounded-lg px-3 py-2">
-                    <code className="flex-1 text-sm font-mono text-white/80 truncate">{'•'.repeat(24)}</code>
-                    <button onClick={function() { navigator.clipboard.writeText(streamKey).then(function() { toast.success('Stream key copied!'); }).catch(function() { toast.error('Copy failed.'); }); }} className="text-[#d4af37]/60 hover:text-[#d4af37]">
+                    <code className="flex-1 text-sm font-mono text-white/80 truncate">{streamKey ? '•'.repeat(24) : (keyError ? '—' : 'Loading…')}</code>
+                    <button disabled={!streamKey} onClick={function() { navigator.clipboard.writeText(streamKey).then(function() { toast.success('Stream key copied!'); }).catch(function() { toast.error('Copy failed.'); }); }} className="text-[#d4af37]/60 hover:text-[#d4af37]">
                       <Copy className="w-4 h-4" />
                     </button>
                   </div>
-                  <p className="text-[10px] text-white/25">Hidden for security — click copy to use it</p>
+                  {keyError
+                    ? <p className="text-[11px]" style={{ color: '#FF6B81' }}>{keyError} <button onClick={loadCreds} className="underline">Retry</button></p>
+                    : <p className="text-[10px] text-white/25">Hidden for security — click copy to use it</p>}
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="bg-white/5 border border-white/10 rounded-xl p-5 space-y-4">
                   <div className="flex items-center gap-2 mb-1">
-                    <Wifi className="w-4 h-4 text-[#D4AF37]" />
-                    <h2 className="font-bold text-sm">SRT Ingest</h2>
-                    <span style={{ background: 'rgba(128,0,32,0.2)', color: '#C9A84C', fontSize: 11, fontWeight: 900, padding: '2px 6px', borderRadius: 99, fontFamily: 'Barlow Condensed, sans-serif' }}>LOW LATENCY</span>
-                  </div>
-                  <CopyField label="SRT URL" value={SRT_SERVER} />
-                  <CopyField label="Stream ID (passphrase)" value={streamKey} secret />
-                </div>
-                <div className="bg-white/5 border border-white/10 rounded-xl p-5 space-y-4">
-                  <div className="flex items-center gap-2 mb-1">
                     <Tv2 className="w-4 h-4 text-[#D4854A]" />
-                    <h2 className="font-bold text-sm">HLS Playback</h2>
+                    <h2 className="font-bold text-sm">Watch links</h2>
                   </div>
-                  <CopyField label="HLS URL" value={PLAYBACK_URL} />
+                  <CopyField label="Player (share or embed)" value={WATCH_URL || '—'} />
+                  <CopyField label="Low-latency WHEP (outside players)" value={ownRoom ? whepUrl(ownRoom) : '—'} />
+                  <p className="text-[10px] text-white/30">Both point at your own room. Open rooms play for anyone; private, paid and subscriber rooms need a signed-in viewer or an audience token.</p>
                 </div>
               </div>
             </div>
@@ -327,126 +317,6 @@ export default function RTMPServer() {
               </div>
             </div>
 
-            {/* EVMux push intro */}
-            <div className="flex items-start gap-3 bg-purple-900/20 border border-purple-500/30 rounded-xl p-4">
-              <Layers className="w-4 h-4 text-purple-400 mt-0.5 shrink-0" />
-              <div>
-                <p className="text-sm font-semibold text-purple-300">EVMux Adaptive Streaming</p>
-                <p className="text-xs text-white/50 mt-0.5">EVMux transcodes your RTMP ingest into multiple quality tiers (1080p / 720p / 480p / 360p) and distributes via CDN. Push once — viewers get automatic ABR.</p>
-              </div>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-5 space-y-4">
-                <div className="flex items-center gap-2 mb-1">
-                  <Radio className="w-4 h-4 text-purple-400" />
-                  <h2 className="font-bold text-sm">EVMux Push Ingest</h2>
-                  <span style={{ background: 'rgba(139,92,246,0.2)', color: '#a78bfa', fontSize: 11, fontWeight: 900, padding: '2px 6px', borderRadius: 99, fontFamily: 'Barlow Condensed, sans-serif' }}>PRIMARY</span>
-                </div>
-                <CopyField label="RTMP Server" value="rtmp://live.evmux.com/live" />
-                <div className="space-y-1">
-                  <label className="text-[11px] text-white/40 uppercase tracking-wider font-semibold">Push Stream Key</label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={evmuxKey}
-                      onChange={function(e) { setEvmuxKey(e.target.value); }}
-                      placeholder="Paste your EVMux push key here…"
-                      className="flex-1 bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm font-mono text-white/80 outline-none"
-                    />
-                    <button
-                      onClick={function() {
-                        try { localStorage.setItem('swl_evmux_key', evmuxKey); setEvmuxSaved(true); setTimeout(function() { setEvmuxSaved(false); }, 2000); } catch (_e) {}
-                        toast.success('EVMux key saved.');
-                      }}
-                      className="px-3 py-2 rounded-lg text-xs font-bold"
-                      style={{ background: 'rgba(139,92,246,0.15)', border: '1px solid rgba(139,92,246,0.3)', color: '#a78bfa' }}
-                    >
-                      {evmuxSaved ? '✓' : 'Save'}
-                    </button>
-                  </div>
-                  <p className="text-[10px] text-white/25">Find this in your EVMux dashboard → Channels → Push Key</p>
-                </div>
-                {evmuxKey && <CopyField label="Full Ingest String (OBS)" value={'rtmp://live.evmux.com/live/' + evmuxKey} secret />}
-              </div>
-
-              <div className="space-y-4">
-                <div className="bg-white/5 border border-white/10 rounded-xl p-5 space-y-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Tv2 className="w-4 h-4 text-blue-400" />
-                    <h2 className="font-bold text-sm">Playback / Pull URLs</h2>
-                  </div>
-                  {[
-                    { label: 'HLS (ABR)',  value: evmuxKey ? 'https://cdn.evmux.com/hls/' + evmuxKey + '/index.m3u8' : 'Add push key above to generate' },
-                    { label: 'DASH',       value: evmuxKey ? 'https://cdn.evmux.com/dash/' + evmuxKey + '/manifest.mpd' : '—' },
-                    { label: 'RTMP Pull',  value: evmuxKey ? 'rtmp://pull.evmux.com/live/' + evmuxKey : '—' },
-                  ].map(function(u) {
-                    return <CopyField key={u.label} label={u.label} value={u.value} />;
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-              <h2 className="font-bold text-sm mb-4 flex items-center gap-2">
-                <Layers className="w-4 h-4 text-purple-400" /> Adaptive Bitrate Ladder
-              </h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="text-white/30 border-b border-white/10">
-                      {['Quality', 'Resolution', 'Video Bitrate', 'Audio', 'Frame Rate'].map(function(h) {
-                        return <th key={h} className="text-left py-2 pr-4 font-semibold uppercase tracking-wider">{h}</th>;
-                      })}
-                    </tr>
-                  </thead>
-                  <tbody className="text-white/70">
-                    {[
-                      { q: '1080p', res: '1920×1080', vbr: '5500 kbps', audio: '192 kbps', fps: '60' },
-                      { q: '720p',  res: '1280×720',  vbr: '3000 kbps', audio: '128 kbps', fps: '60' },
-                      { q: '480p',  res: '854×480',   vbr: '1200 kbps', audio: '128 kbps', fps: '30' },
-                      { q: '360p',  res: '640×360',   vbr: '600 kbps',  audio: '96 kbps',  fps: '30' },
-                    ].map(function(r) {
-                      return (
-                        <tr key={r.q} className="border-b border-white/5">
-                          <td className="py-2 pr-4 font-bold" style={{ color: r.q === '1080p' ? '#a78bfa' : undefined }}>{r.q}</td>
-                          <td className="py-2 pr-4 font-mono">{r.res}</td>
-                          <td className="py-2 pr-4">{r.vbr}</td>
-                          <td className="py-2 pr-4">{r.audio}</td>
-                          <td className="py-2 pr-4">{r.fps} fps</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              <p className="text-[11px] text-white/30 mt-3">EVMux auto-transcodes from your 1080p source. Push at 6000+ kbps for best results. Ingest must be H.264 + AAC.</p>
-            </div>
-
-            <div className="bg-white/5 border border-white/10 rounded-xl p-5">
-              <h2 className="font-bold text-sm mb-4 flex items-center gap-2">
-                <span className="text-xl">🎬</span> OBS → EVMux Quick Setup
-              </h2>
-              <ol className="space-y-2">
-                {[
-                  'Create a Channel in your EVMux dashboard and copy the Push Key',
-                  'Open OBS → Settings → Stream',
-                  'Set Service to "Custom..."',
-                  'Set Server to: rtmp://live.evmux.com/live',
-                  'Paste your EVMux Push Key as the Stream Key',
-                  'Set encoder to x264, bitrate ≥ 5500 kbps, keyframe 2s',
-                  'Click Apply & OK, then Start Streaming',
-                  'Embed the HLS playback URL on your SeeWhy LIVE page',
-                ].map(function(step, i) {
-                  return (
-                    <li key={i} className="flex items-start gap-3 text-sm text-white/70">
-                      <span className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold" style={{ background: 'rgba(139,92,246,0.2)', color: '#a78bfa' }}>{i + 1}</span>
-                      {step}
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
           </div>
         )}
 
