@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { StylePicker, CostMeter, ComicPage, renderPage } from './ComicExtras.jsx';
 import TemplatePicker from './TemplatePicker.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 import { ensureMotion, shake } from '../motion.js';
@@ -222,9 +223,12 @@ function Storyboard(props) {
   var [art, setArt] = useState(null);
   var [pics, setPics] = useState({});
   var [drawing, setDrawing] = useState(false);
+  var [style, setStyle] = useState('bold');
+  var [redrawOpen, setRedrawOpen] = useState(false);
+  var [pageBusy, setPageBusy] = useState(false);
   useEffect(function () {
     var off = false;
-    if (props.remixId) api('/make/' + props.remixId + '/comic').then(function (j) { if (!off) setArt(j); }).catch(function () {});
+    if (props.remixId) api('/make/' + props.remixId + '/comic').then(function (j) { if (!off) { setArt(j); if (j && j.style) setStyle(j.style); } }).catch(function () {});
     return function () { off = true; };
   }, [props.remixId]);
   useEffect(function () {
@@ -241,14 +245,44 @@ function Storyboard(props) {
     });
     return function () { off = true; urls.forEach(function (u) { URL.revokeObjectURL(u); }); };
   }, [art && art.panels && art.panels.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
-  var drawAll = function () {
+  var drawAll = function (redraw) {
     setDrawing(true);
-    api('/make/' + props.remixId + '/comic', { method: 'POST', body: {} })
-      .then(function (j) { setArt(j); toast('Your comic is drawn', 'success'); })
+    api('/make/' + props.remixId + '/comic', { method: 'POST', body: { style: style, redraw: !!redraw } })
+      .then(function (j) { setPics({}); setArt(j); setRedrawOpen(false); toast('Your comic is drawn', 'success'); })
       .catch(function (e) { toast(e.message, 'error'); })
       .then(function () { setDrawing(false); });
   };
   var hasPics = art && art.panels && art.panels.some(Boolean);
+  var downloadPage = function () {
+    setPageBusy(true);
+    Promise.all(sb.panels.map(function (p) {
+      return new Promise(function (res) {
+        if (!pics[p.n]) return res(null);
+        var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = pics[p.n];
+      });
+    })).then(function (imgs) { return renderPage(sb.title, sb.panels, imgs); })
+      .then(function (b) {
+        var u = URL.createObjectURL(b), a = document.createElement('a');
+        a.href = u; a.download = 'comic-page.png'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      })
+      .catch(function (e) { toast(e.message, 'error'); })
+      .then(function () { setPageBusy(false); });
+  };
+  var outOfComics = art && art.usedToday >= art.perDay;
+  var drawBox = function (redraw) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Pick a picture style</div>
+        <StylePicker styles={art.styles} value={style} onChange={setStyle} disabled={drawing} />
+        <CostMeter used={art.usedToday} perDay={art.perDay} freesAt={art.freesAt} maxPanels={art.maxPanels} />
+        <button data-testid={redraw ? 'storyboard-redraw-go' : 'storyboard-draw'} disabled={drawing || outOfComics} onClick={function () { drawAll(redraw); }}
+          style={{ minHeight: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 700, fontSize: 15, cursor: drawing ? 'wait' : 'pointer', opacity: drawing || outOfComics ? .6 : 1 }}>
+          {drawing ? 'Drawing your comic… (about a minute)' : redraw ? '🎨 Redraw in this style (uses 1)' : '🎨 Draw the pictures (uses 1)'}
+        </button>
+      </div>
+    );
+  };
   if (!sb.panels.length) return <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: FONT, fontSize: 14, lineHeight: 1.55 }}>{props.text}</pre>;
   var copyPrompts = function () {
     var t = sb.panels.map(function (p) { return 'Panel ' + p.n + ': ' + p.prompt; }).join('\n');
@@ -256,18 +290,23 @@ function Storyboard(props) {
   };
   return (
     <div data-testid="storyboard" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {sb.title && <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, letterSpacing: 1, color: 'var(--text)' }}>{sb.title}</div>}
+      {hasPics && <ComicPage title={sb.title} panels={sb.panels} pics={pics} onDownload={downloadPage} busy={pageBusy} />}
+      {hasPics && art.premium && (
+        <div data-testid="storyboard-redraw" style={{ padding: 10, borderRadius: 10, border: '1px solid rgba(var(--gold-rgb),.45)', background: 'rgba(var(--gold-rgb),.06)' }}>
+          {redrawOpen ? drawBox(true) : (
+            <button type="button" data-testid="storyboard-redraw-open" onClick={function () { setRedrawOpen(true); }}
+              style={{ minHeight: 40, padding: '0 12px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.5)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontSize: 14, cursor: 'pointer' }}>
+              🎨 Redraw in another style
+            </button>
+          )}
+        </div>
+      )}
+      {sb.title && !hasPics && <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, letterSpacing: 1, color: 'var(--text)' }}>{sb.title}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 8 }}>
         {sb.panels.map(function (p) {
           return (
             <div key={p.n} data-testid="storyboard-panel" style={{ border: '2px solid var(--text)', borderRadius: 6, padding: 10, background: 'var(--bg)', display: 'flex', flexDirection: 'column', gap: 6, fontFamily: FONT }}>
               <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: 'var(--muted)' }}>PANEL {p.n}</div>
-              {pics[p.n] && (
-                <div style={{ position: 'relative' }}>
-                  <img src={pics[p.n]} alt={'Panel ' + p.n + ': ' + p.scene} data-testid="storyboard-picture" style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: 4, border: '1.5px solid var(--text)', display: 'block' }} />
-                  <a href={pics[p.n]} download={'comic-panel-' + p.n + '.png'} style={{ position: 'absolute', right: 6, bottom: 6, background: 'rgba(0,0,0,.6)', color: '#fff', fontSize: 11, padding: '3px 7px', borderRadius: 6, textDecoration: 'none' }}>Download</a>
-                </div>
-              )}
               {p.caption && <div style={{ alignSelf: 'flex-start', background: '#FFF3C4', color: '#222', border: '1px solid #222', padding: '4px 8px', fontSize: 12, fontWeight: 600 }}>{p.caption}</div>}
               <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.45 }}>{p.scene}</div>
               {p.dialogue && p.dialogue.split('\n').map(function (d, i) {
@@ -281,15 +320,7 @@ function Storyboard(props) {
       {art && art.ready && !hasPics && (
         <div data-testid="storyboard-premium" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: 10, borderRadius: 10, border: '1px solid rgba(var(--gold-rgb),.45)', background: 'rgba(var(--gold-rgb),.08)' }}>
           <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: 'var(--on-gold)', background: 'var(--gold)', borderRadius: 6, padding: '2px 7px' }}>PREMIUM</span>
-          {art.premium ? (
-            <>
-              <button data-testid="storyboard-draw" disabled={drawing || art.usedToday >= art.perDay} onClick={drawAll}
-                style={{ minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: drawing ? 'wait' : 'pointer', opacity: drawing || art.usedToday >= art.perDay ? .6 : 1 }}>
-                {drawing ? 'Drawing your comic… (about a minute)' : '🎨 Draw the pictures'}
-              </button>
-              <span style={{ fontSize: 12, color: 'var(--muted)' }}>{art.usedToday} of {art.perDay} comics drawn today</span>
-            </>
-          ) : (
+          {art.premium ? drawBox(false) : (
             <span style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.45 }}>Draw every panel as a picture, right here. Comes with the <b>Pro</b> and <b>Studio</b> plans.</span>
           )}
         </div>

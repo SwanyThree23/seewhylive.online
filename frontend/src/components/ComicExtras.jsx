@@ -1,0 +1,160 @@
+import React from 'react';
+import { pageLayout, wrapLines, untilText } from '../storyboard.js';
+
+// Premium comic pictures: the style picker (with a small preview of each
+// style, drawn here in SVG, so it costs nothing), the daily allowance meter,
+// and the finished comic page with a one-picture download.
+
+export var STYLE_INFO = {
+  bold:       { name: 'Bold comic', blurb: 'Clean outlines, flat colour' },
+  manga:      { name: 'Ink & tone', blurb: 'Black and white, screentones' },
+  watercolor: { name: 'Watercolour', blurb: 'Soft storybook washes' },
+  retro:      { name: 'Pop art', blurb: 'Halftone dots, bright colour' },
+  noir:       { name: 'Noir', blurb: 'Deep shadows, high contrast' }
+};
+
+// The same little scene (a host at a mic under a lamp) in each style.
+function Preview({ id }) {
+  var f = 'pv-' + id;
+  var P = {
+    bold:       { sky: '#7EC8F0', wall: '#FFD166', body: '#EF476F', skin: '#F4C7A1', line: '#111', lw: 3 },
+    manga:      { sky: '#fff', wall: '#ddd', body: '#333', skin: '#fff', line: '#111', lw: 2.5 },
+    watercolor: { sky: '#BFE3F2', wall: '#F6DDB8', body: '#C58BB8', skin: '#F7D9C4', line: 'rgba(80,60,60,.35)', lw: 1.2 },
+    retro:      { sky: '#FFE14D', wall: '#FF4D6D', body: '#2D7FF9', skin: '#FFC9A8', line: '#111', lw: 3.5 },
+    noir:       { sky: '#111', wall: '#2a2a2a', body: '#000', skin: '#ddd', line: '#000', lw: 2 }
+  }[id] || {};
+  return (
+    <svg viewBox="0 0 80 60" width="100%" height="100%" aria-hidden="true" style={{ display: 'block' }}>
+      <defs>
+        <pattern id={f + '-dots'} width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r={id === 'retro' ? 1.1 : .7} fill={id === 'retro' ? 'rgba(0,0,0,.25)' : 'rgba(0,0,0,.35)'} /></pattern>
+        <filter id={f + '-soft'}><feGaussianBlur stdDeviation=".9" /></filter>
+        <radialGradient id={f + '-lamp'} cx=".7" cy=".05" r=".9"><stop offset="0" stopColor="#fff" stopOpacity=".95" /><stop offset=".5" stopColor="#fff" stopOpacity=".15" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
+      </defs>
+      <g filter={id === 'watercolor' ? 'url(#' + f + '-soft)' : undefined}>
+        <rect width="80" height="60" fill={P.sky} />
+        <rect y="34" width="80" height="26" fill={P.wall} />
+        {(id === 'manga' || id === 'retro') && <rect y="34" width="80" height="26" fill={'url(#' + f + '-dots)'} />}
+        <path d="M22 60 C22 42 48 42 48 60 Z" fill={P.body} stroke={P.line} strokeWidth={P.lw} />
+        <circle cx="35" cy="30" r="9" fill={P.skin} stroke={P.line} strokeWidth={P.lw} />
+        <rect x="52" y="30" width="5" height="12" rx="2.5" fill={id === 'noir' ? '#555' : '#444'} stroke={P.line} strokeWidth={P.lw * .6} />
+        <line x1="54.5" y1="42" x2="54.5" y2="60" stroke={P.line} strokeWidth={P.lw * .8} />
+      </g>
+      {id === 'noir' && <rect width="80" height="60" fill={'url(#' + f + '-lamp)'} />}
+      {id === 'noir' && <path d="M0 0 L80 0 L80 60 L58 60 L30 0 Z" fill="rgba(0,0,0,.35)" />}
+      <rect x="1" y="1" width="78" height="58" fill="none" stroke="#111" strokeWidth="2" />
+    </svg>
+  );
+}
+
+export function StylePicker({ styles, value, onChange, disabled }) {
+  var list = (styles && styles.length ? styles : Object.keys(STYLE_INFO)).filter(function(s) { return STYLE_INFO[s]; });
+  return (
+    <div role="radiogroup" aria-label="Picture style" data-testid="comic-styles"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(104px,1fr))', gap: 8 }}>
+      {list.map(function(s) {
+        var on = s === value;
+        return (
+          <button key={s} type="button" role="radio" aria-checked={on} data-testid={'comic-style-' + s} disabled={disabled}
+            onClick={function() { onChange(s); }}
+            style={{ padding: 6, borderRadius: 10, cursor: disabled ? 'default' : 'pointer', textAlign: 'left', background: on ? 'rgba(var(--gold-rgb),.12)' : 'var(--bg)',
+              border: '2px solid ' + (on ? 'var(--gold)' : 'rgba(127,127,127,.25)'), color: 'var(--text)' }}>
+            <div style={{ aspectRatio: '4 / 3', borderRadius: 6, overflow: 'hidden' }}><Preview id={s} /></div>
+            <div style={{ fontSize: 13, fontWeight: 700, marginTop: 5 }}>{STYLE_INFO[s].name}</div>
+            <div style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.3 }}>{STYLE_INFO[s].blurb}</div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// How many comics are left today, as a row of dots plus words.
+export function CostMeter({ used, perDay, freesAt, maxPanels, now }) {
+  var left = Math.max(0, perDay - used);
+  var dots = Math.min(perDay, 10);
+  return (
+    <div data-testid="comic-meter" role="group" aria-label={left + ' of ' + perDay + ' comics left today'}
+      style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }} aria-hidden="true">
+        {Array.from({ length: dots }, function(_, i) {
+          var spent = i < used;
+          return <span key={i} style={{ width: 14, height: 14, borderRadius: 7, background: spent ? 'rgba(127,127,127,.25)' : 'var(--gold)', border: '1.5px solid ' + (spent ? 'rgba(127,127,127,.35)' : 'var(--gold)') }} />;
+        })}
+        <span style={{ marginLeft: 6, fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{left} of {perDay} left today</span>
+      </div>
+      <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>
+        Each comic is up to {maxPanels || 6} pictures and uses 1.
+        {left === 0 && freesAt ? ' The next one frees up ' + untilText(freesAt, now || Date.now()) + '.' : ''}
+        {left > 0 && used > 0 && freesAt ? ' One comes back ' + untilText(freesAt, now || Date.now()) + '.' : ''}
+      </div>
+    </div>
+  );
+}
+
+function bubble(ctx, x, y, w, lines, lh, fill) {
+  var h = lines.length * lh + 20;
+  ctx.fillStyle = fill; ctx.strokeStyle = '#111'; ctx.lineWidth = 4;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, 18); else ctx.rect(x, y, w, h);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#111';
+  lines.forEach(function(l, i) { ctx.fillText(l, x + 16, y + 12 + lh * (i + 1) - 8); });
+  return h;
+}
+
+// Draws the whole page (pictures, captions, the first line of speech) on a canvas → PNG blob.
+export function renderPage(title, panels, images) {
+  return new Promise(function(resolve, reject) {
+    var L = pageLayout(panels.length);
+    var cv = document.createElement('canvas');
+    cv.width = L.width; cv.height = L.height;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, L.width, L.height);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 64px system-ui, sans-serif'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(String(title || 'My comic').slice(0, 40), 40, 88);
+    panels.forEach(function(p, i) {
+      var c = L.cells[i], img = images[i];
+      ctx.fillStyle = '#eee'; ctx.fillRect(c.x, c.y, c.size, c.size);
+      if (img) ctx.drawImage(img, c.x, c.y, c.size, c.size);
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 8; ctx.strokeRect(c.x, c.y, c.size, c.size);
+      ctx.font = 'bold 30px system-ui, sans-serif';
+      var measure = function(t) { return ctx.measureText(t).width; };
+      if (p.caption) bubble(ctx, c.x + 14, c.y + 14, c.size * .7, wrapLines(p.caption, c.size * .7 - 32, measure, 3), 38, '#FFF3C4');
+      var say = (p.dialogue || '').split('\n')[0];
+      if (say) {
+        ctx.font = '28px system-ui, sans-serif';
+        var lines = wrapLines(say, c.size * .8 - 32, measure, 3);
+        bubble(ctx, c.x + c.size * .18, c.y + c.size - 24 - (lines.length * 36 + 20), c.size * .8 - 14, lines, 36, '#fff');
+      }
+    });
+    cv.toBlob(function(b) { if (b) resolve(b); else reject(new Error('Could not make the picture')); }, 'image/png');
+  });
+}
+
+// The drawn comic as a page: panels in a grid with gutters, captions and the
+// first speech bubble on top of each picture.
+export function ComicPage({ title, panels, pics, onDownload, busy }) {
+  return (
+    <div data-testid="comic-page" style={{ background: '#fff', border: '3px solid #111', borderRadius: 6, padding: 10 }}>
+      {title && <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, letterSpacing: 1, color: '#111', margin: '0 2px 8px' }}>{title}</div>}
+      <div style={{ display: 'grid', gridTemplateColumns: panels.length <= 1 ? '1fr' : '1fr 1fr', gap: 8 }}>
+        {panels.map(function(p) {
+          var say = (p.dialogue || '').split('\n')[0];
+          return (
+            <figure key={p.n} data-testid="comic-page-panel" style={{ margin: 0, position: 'relative', aspectRatio: '1 / 1', border: '3px solid #111', background: '#eee', overflow: 'hidden' }}>
+              {pics[p.n] ? <img src={pics[p.n]} alt={'Panel ' + p.n + ': ' + p.scene} data-testid="storyboard-picture" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#666', padding: 10, textAlign: 'center' }}>Panel {p.n} wasn’t drawn</div>}
+              {p.caption && <div style={{ position: 'absolute', left: 6, top: 6, maxWidth: 'calc(100% - 46px)', background: '#FFF3C4', color: '#111', border: '2px solid #111', padding: '3px 6px', fontSize: 11, fontWeight: 700, lineHeight: 1.3 }}>{p.caption}</div>}
+              {say && <figcaption style={{ position: 'absolute', right: 6, bottom: 6, maxWidth: '80%', background: '#fff', color: '#111', border: '2px solid #111', borderRadius: 12, padding: '4px 8px', fontSize: 11, lineHeight: 1.3 }}>{say}</figcaption>}
+              {pics[p.n] && <a href={pics[p.n]} download={'comic-panel-' + p.n + '.png'} aria-label={'Download panel ' + p.n} style={{ position: 'absolute', right: 6, top: 6, minWidth: 28, minHeight: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.55)', color: '#fff', fontSize: 13, borderRadius: 14, textDecoration: 'none' }}>⬇</a>}
+            </figure>
+          );
+        })}
+      </div>
+      <button type="button" data-testid="comic-page-download" onClick={onDownload} disabled={busy}
+        style={{ marginTop: 10, width: '100%', minHeight: 44, borderRadius: 10, border: 'none', background: '#111', color: '#fff', fontSize: 15, fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>
+        {busy ? 'Making the page…' : '⬇ Download the whole page'}
+      </button>
+    </div>
+  );
+}

@@ -90,3 +90,43 @@ test('a refused panel is skipped; if every panel is refused the day is not charg
   assert.strictEqual(s2.comic.usedToday(HOST), 0);
   s2.comic.purgeUser(HOST);
 });
+
+test('picture styles: chosen style is used and saved, unknown falls back, redraw replaces and counts', async () => {
+  const { remix, comic, drawn } = setup();
+  const id = await board(remix);
+  let st = comic.status(HOST, id);
+  assert.deepStrictEqual(st.styles, ['bold', 'manga', 'watercolor', 'retro', 'noir']);
+  assert.strictEqual(st.style, null);
+  assert.strictEqual(st.freesAt, null);
+  assert.strictEqual(st.maxPanels, 6);
+  st = await comic.drawAll(HOST, id, { style: 'manga' });
+  assert.strictEqual(st.style, 'manga');
+  drawn.forEach((p) => { assert.match(p, /screentone/); assert.match(p, /Do not draw any text/); assert.match(p, /real or famous person/); });
+  assert.ok(st.freesAt > Date.now() - 1e13 && st.freesAt === 1700000000000 + 3600000 + 86400000, 'frees 24 h after the drawing');
+  const before = fs.readFileSync(comic.panelPath(HOST, id, 1), 'utf8');
+  // Same comic, no redraw: nothing new.
+  await comic.drawAll(HOST, id, { style: 'noir' });
+  assert.strictEqual(drawn.length, 3);
+  // Redraw in another style: new pictures, another comic for the day.
+  st = await comic.drawAll(HOST, id, { style: 'noir', redraw: true });
+  assert.strictEqual(st.style, 'noir');
+  assert.strictEqual(st.usedToday, 2);
+  assert.strictEqual(drawn.length, 6);
+  assert.match(drawn[5], /deep shadows/);
+  assert.notStrictEqual(fs.readFileSync(comic.panelPath(HOST, id, 1), 'utf8'), before);
+  // Unknown style: the default.
+  const id2 = await board(remix);
+  assert.strictEqual((await comic.drawAll(HOST, id2, { style: '<script>' })).style, 'bold');
+  assert.ok(comicLib.promptFor('nope', 'x').startsWith(comicLib.STYLE));
+});
+
+test('a redraw removes the earlier picture files', async () => {
+  const { remix, comic, tick } = setup();
+  const id = await board(remix);
+  await comic.drawAll(HOST, id, { style: 'bold' });
+  const oldFile = comic.panelPath(HOST, id, 1);
+  tick(1000);
+  await comic.drawAll(HOST, id, { style: 'retro', redraw: true });
+  assert.strictEqual(fs.existsSync(oldFile), false);
+  assert.strictEqual(fs.existsSync(comic.panelPath(HOST, id, 1)), true);
+});
