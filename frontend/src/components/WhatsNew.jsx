@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 // "What's new" carousel — shown once per release. Bump WHATS_NEW_VERSION and
 // edit SLIDES when shipping new features worth announcing.
 
-export var WHATS_NEW_VERSION = '2026-12-door-styles';
+export var WHATS_NEW_VERSION = '2026-12-show-plan';
 var STORAGE_KEY = 'sw_whats_new_seen';
 
 var GOLD = 'var(--gold)';
@@ -12,7 +12,18 @@ var MUTED = 'var(--muted)';
 var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 
-export var SLIDES = [
+// Newest first. Only the newest MAX_SLIDES are shown, so the carousel stays short.
+var MAX_SLIDES = 8;
+var ALL_SLIDES = [
+  { art: '📋', title: 'Plan your show',
+    body: 'Tap 📋 in your room for a show plan: the parts of your show with a timer. Start from a ready-made plan for podcasts, sets, Q&As, game nights and more. A strip shows what\u2019s on, the time left and what\u2019s next. Your co-hosts see it too; viewers don\u2019t.',
+    cta: null },
+  { art: '🎛', title: 'Fine-tune your comic style',
+    body: 'Under the style picker, tap Fine-tune to set the lines, colours, light and texture, and add a subtle touch of a second style. Your style card is saved, so every comic in a series looks the same.',
+    cta: 'Open Remix Studio', tab: 'remix' },
+  { art: '📱', title: 'Comics for Stories & Reels',
+    body: 'Download your comic at 1080 \u00d7 1920 for Stories, Reels and TikTok, with the bottom left clear for your captions. Check panel 1 before drawing the rest, and fix just one panel if something\u2019s off.',
+    cta: 'Open Remix Studio', tab: 'remix' },
   { art: '🚪', title: 'Private rooms with a door',
     body: 'Tap 🌐 Public next to SHARE to make your room private. New people knock and you tap Let in, or add them to your guest list by @name so they walk straight in. Your invite link still works too.',
     cta: null },
@@ -92,6 +103,7 @@ export var SLIDES = [
     body: 'Type !clip in chat to mark a moment. It shows up in the Moments feed once the replay is published — with a Full replay button.',
     cta: 'See Moments', tab: 'vod' },
 ];
+export var SLIDES = ALL_SLIDES.slice(0, MAX_SLIDES);
 
 export function shouldShowWhatsNew(storage) {
   try { return (storage || window.localStorage).getItem(STORAGE_KEY) !== WHATS_NEW_VERSION; }
