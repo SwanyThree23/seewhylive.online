@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
 
       - name: Setup Node 22
         uses: actions/setup-node@v5
@@ -53,6 +55,15 @@ jobs:
           # from a fresh runner instead of failing the run.
           if [ "$code" = 2 ]; then echo "unreached=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           exit $code
+
+      # Warns (never fails) when the server's nginx settings are behind the
+      # repo: the deploy does not install nginx/nginx.conf (docs/NGINX.md).
+      - name: Check the site's nginx settings
+        if: success() && steps.ship.outputs.unreached != '1'
+        run: |
+          CHANGED_NGINX=0
+          if git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -q '^nginx/.*\.conf$'; then CHANGED_NGINX=1; fi
+          CHANGED_NGINX=$CHANGED_NGINX bash scripts/site-check.sh
 
   # Runs only when the first runner never got an answer from the server
   # (it happened twice: the server was up, that runner couldn't reach it).
