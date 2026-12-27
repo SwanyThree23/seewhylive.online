@@ -6171,7 +6171,12 @@ if (process.env.BACKUP_INTERVAL_HOURS !== '0' && process.env.NODE_ENV !== 'test'
 app.use('/api/replay-sales', require('./routes/replayShop')(replayShop));
 app.use('/api/gift-cards', require('./routes/giftCards')(giftCards, { songShop: songShop, replayShop: replayShop }));
 stripeModule.onGiftCardSale(function(s) {
-  giftCards.claim(s.sessionId).catch(function(e) { logger.warn('[giftCards] card not made from webhook: ' + e.message); });
+  giftCards.claim(s.sessionId).then(function(c) {
+    // The buyer's receipt with the gift link. The address is used only here: never stored or logged.
+    if (!s.buyerEmail || !/@/.test(s.buyerEmail)) return;
+    var m = require('./lib/giftCards').receiptEmail({ cents: c.cents, creatorName: c.creatorName, link: c.link });
+    return notifications.sendEmail(s.buyerEmail, m.subject, m.html);
+  }).catch(function(e) { logger.warn('[giftCards] card or receipt from webhook: ' + e.message); });
   io.to('user:' + s.creatorId).emit('notification', { type: 'sale', message: '🎁 Someone bought a $' + (s.amountCents / 100).toFixed(2) + ' gift card for your shop', ts: Date.now() });
 });
 // A creator's own discount codes: make, list, switch off, delete.

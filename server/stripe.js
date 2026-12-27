@@ -513,7 +513,9 @@ async function processEvent(event, stripe, db) {
           if (gcPi) gcAnalytics.linkPayment(gcPi, 'cs:' + session.id);
           if (gcNew) {
             _giftCardHooks.forEach(function(fn) {
-              try { fn({ creatorId: gc.creatorId, amountCents: gcCents, sessionId: session.id }); }
+              // buyerEmail is passed on only so the gift link can be sent; it is never stored or logged.
+              try { fn({ creatorId: gc.creatorId, amountCents: gcCents, sessionId: session.id,
+                buyerEmail: (session.customer_details && session.customer_details.email) || session.customer_email || '' }); }
               catch (hookErr) { logger.warn('[stripe] gift card hook failed', { err: hookErr.message }); }
             });
           }
