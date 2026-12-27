@@ -4204,6 +4204,7 @@ app.locals.ingestKeyOwner = function(key) {
 };
 // Personal RTMP channel (OBS: <channel_id>?key=<personal key>), see lib/personalIngest.js.
 var p2pRelay = require('./lib/p2pRelay');
+var stageLeave = require('./lib/stageLeave');
 // A media worker died mid-show: its rooms' connections are gone. After the
 // replacement had time to start, everyone in each room reconnects: on the
 // media server if it can take the room again, else in direct mode.
@@ -8617,6 +8618,44 @@ io.on('connection', function(socket) {
     guestFanout.stop(roomId, guestId, null, 'removed from stage');
     io.to(roomId).emit('stage-remove', { guestId: guestId });
     _auditRole(roomId, socket, guestId, 'stage', 'audience');
+  });
+
+  // ── leave-stage (self) ────────────────────────────────────────────────
+  // "Leave room" on a device that's on camera. The socket stays connected
+  // (the app keeps one connection), so without this the camera kept going
+  // out to the room until the tab closed. Only THIS device steps down: the
+  // same person on camera on another device stays on.
+  socket.on('leave-stage', function(ack) {
+    var done = function(r) { if (typeof ack === 'function') ack(r); };
+    var roomId = socket.data.roomId;
+    var room = roomId && rooms.get(roomId);
+    var seat = room && room.guests.get(socket.id);
+    if (!seat || seat.role === 'host') return done({ ok: false });
+    var closed = stageLeave.closeOwnProducers(socket, {
+      info: function(pid) { return mediasoup.getProducerInfo(pid); },
+      close: function(pid) { producerOwners.delete(pid); mediasoup.closeProducer(pid); },
+      isStage: function(i) { return audioStage.isStageProducer(i); }
+    });
+    closed.forEach(function(pid) { io.to(roomId).emit('producer-closed', { producerId: pid }); });
+    if (p2pRelay.isP2P(room)) {
+      var f = p2pRelay.forgetSocket(room, socket.id);
+      f.removed.forEach(function(id) { io.to(roomId).emit('producer-closed', { producerId: id }); });
+      f.peers.forEach(function(peer) { io.to(peer).emit('p2p:peer-left', { peer: socket.id }); });
+    }
+    var guestId = seat.guestId;
+    // Co-hosts keep their role (the crew gave it); only their camera and mic stop.
+    if (seat.role !== 'guest') { maybeRefreshForHost(roomId, guestId); return done({ ok: true, kept: seat.role }); }
+    var stillOn = stageLeave.moveToViewers(room, socket);
+    if (!stillOn) {
+      if (room.stageApproved) room.stageApproved.delete(guestId);
+      backstage.forget(room, guestId);
+      if (panelMode.isAsker(room, guestId)) _panelEndAsk(roomId, room, 'ended', guestId);
+      guestFanout.stop(roomId, String(guestId), null, 'left the stage');
+    }
+    (stillOn ? socket : io.to(roomId)).emit('role-changed', { guestId: guestId, role: 'viewer' });
+    emitRoster(roomId, room);
+    maybeRefreshForHost(roomId, guestId);
+    done({ ok: true });
   });
 
   // ── toggle-cam (self) ─────────────────────────────────────────────────
