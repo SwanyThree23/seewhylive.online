@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 // "What's new" carousel — shown once per release. Bump WHATS_NEW_VERSION and
 // edit SLIDES when shipping new features worth announcing.
 
-export var WHATS_NEW_VERSION = '2026-12-gifts-comics';
+export var WHATS_NEW_VERSION = '2026-12-door-styles';
 var STORAGE_KEY = 'sw_whats_new_seen';
 
 var GOLD = 'var(--gold)';
@@ -13,6 +13,15 @@ var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 
 export var SLIDES = [
+  { art: '🚪', title: 'Private rooms with a door',
+    body: 'Tap 🌐 Public next to SHARE to make your room private. New people knock and you tap Let in, or add them to your guest list by @name so they walk straight in. Your invite link still works too.',
+    cta: null },
+  { art: '🏷', title: 'Names on screen',
+    body: 'Tap 🏷 in your room to add a short label under each guest’s tile, like a job title or where they’re calling from. Everyone watching sees it.',
+    cta: null },
+  { art: '🎨', title: 'Pick your comic’s style',
+    body: 'On Pro and Studio, choose Bold comic, Ink & tone, Watercolour, Pop art or Noir before you draw. The meter shows how many comics you have left today, and you can download the finished comic as one page.',
+    cta: 'Open Remix Studio', tab: 'remix' },
   { art: '🎛', title: 'Customise your podcast',
     body: 'In Remix Studio, open a show or a notebook and tap Customise a podcast. Pick a recap, debate, news desk, drama or solo show, the hosts\u2019 voices, the tone, 2 to 8 minutes, the language, and add your own direction.',
     cta: 'Open Remix Studio', tab: 'remix' },
