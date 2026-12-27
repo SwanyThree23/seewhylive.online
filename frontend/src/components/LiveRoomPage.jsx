@@ -2033,6 +2033,10 @@ export default function LiveRoomPage({
     return function() {
       mounted = false;
       clearInterval(slowWaitRef.current);
+      // Leaving the room (or the room tab) while on camera: tell the server
+      // this device has stepped down, so nobody is left watching a camera
+      // the person thinks is off. The host's own camera keeps the show going.
+      if (roleRef.current === 'guest' || roleRef.current === 'cohost') socket.emit('leave-stage');
       rtcManager.off('stats', onStatsUpdate);
       rtcManager.off('directRefused', onDirectRefused);
       rtcManager.destroy();
