@@ -24,6 +24,14 @@ export function overall(tiles) {
 var PIC = { ok: 'moving picture', frozen: 'FROZEN', none: 'NO PICTURE', off: 'camera off' };
 var SND = { ok: 'sound', quiet: 'connected, quiet', none: 'NO SOUND' };
 
+// "relayed through TURN (UDP) · 42 ms" / "direct · 18 ms" for one transport
+// route from rtcManager.connectionRoute(); '' when unknown.
+export function routeLabel(r) {
+  if (!r || r.route === 'unknown') return '';
+  var p = r.protocol ? ' (' + String(r.protocol).toUpperCase() + ')' : '';
+  return (r.route === 'relay' ? 'relayed through TURN' + p : 'direct' + p) + (r.rttMs != null ? ' \u00b7 ' + r.rttMs + ' ms' : '');
+}
+
 // The text testers paste into the results sheet. Never includes keys or links.
 export function resultsText(r) {
   var lines = [
@@ -32,6 +40,9 @@ export function resultsText(r) {
     'This device: ' + r.device + ' · ' + r.network + ' · ' + r.role + (r.direct ? ' · DIRECT mode' : ''),
     'Result: ' + r.summary
   ];
+  if (r.route && (routeLabel(r.route.receive) || routeLabel(r.route.send))) {
+    lines.splice(3, 0, 'Connection: receiving ' + (routeLabel(r.route.receive) || 'unknown') + (r.route.send ? ' / sending ' + (routeLabel(r.route.send) || 'unknown') : ''));
+  }
   r.tiles.forEach(function (t) {
     if (t.own) { lines.push('- ' + t.name + ' (me): ' + PIC[t.picture]); return; }
     lines.push('- ' + t.name + ': ' + PIC[t.picture] + (t.secs != null ? ' after ' + t.secs + ' s' : '') + ', ' + SND[t.sound]);
