@@ -16,9 +16,23 @@ var fs = require('fs');
 var path = require('path');
 
 var MAX_PANELS = 6;
-var STYLE = 'A single comic book panel in a clean, bold comic art style with clear outlines and flat colours. ' +
-  'Do not draw any text, letters, words, captions, speech bubbles, logos or watermarks. ' +
-  'Do not depict any real or famous person; people are ordinary invented characters. Scene: ';
+// Picture styles the creator picks from (the app shows a small preview of each).
+// Plain descriptions of a look, never a named artist, studio or series.
+var STYLES = {
+  bold:       'a clean, bold comic art style with clear outlines and flat colours',
+  manga:      'a black-and-white ink style with screentone shading and expressive linework',
+  watercolor: 'a soft watercolour storybook style with gentle washes of colour',
+  retro:      'a retro pop-art comic style with halftone dots and bright primary colours',
+  noir:       'a high-contrast black-and-white style with deep shadows and dramatic lighting'
+};
+var DEFAULT_STYLE = 'bold';
+function styleOf(s) { return Object.prototype.hasOwnProperty.call(STYLES, s) ? s : DEFAULT_STYLE; }
+function promptFor(style, scene) {
+  return 'A single comic book panel in ' + STYLES[styleOf(style)] + '. ' +
+    'Do not draw any text, letters, words, captions, speech bubbles, logos or watermarks. ' +
+    'Do not depict any real or famous person; people are ordinary invented characters. Scene: ' + scene;
+}
+var STYLE = promptFor(DEFAULT_STYLE, '');
 
 // The picture prompts of a storyboard (lib/showRemix.js KINDS.storyboard), in panel order.
 function panelPrompts(text) {
@@ -44,12 +58,22 @@ function create(deps) {
   db.exec('CREATE TABLE IF NOT EXISTS comic_art (remix_id TEXT PRIMARY KEY, host_user_id TEXT NOT NULL, files TEXT NOT NULL, created_at INTEGER NOT NULL)');
   db.exec('CREATE TABLE IF NOT EXISTS comic_art_uses (host_user_id TEXT NOT NULL, at INTEGER NOT NULL)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_comic_art_uses ON comic_art_uses (host_user_id, at)');
+  try { db.exec("ALTER TABLE comic_art ADD COLUMN style TEXT NOT NULL DEFAULT 'bold'"); } catch (e) { /* already there */ }
   var busy = new Set();
 
   function err(status, msg, extra) { var e = new Error(msg); e.status = status; if (extra) Object.assign(e, extra); return e; }
   function draw() { return typeof deps.draw === 'function' ? deps.draw : null; }
   function usedToday(userId) {
     return db.prepare('SELECT COUNT(*) AS n FROM comic_art_uses WHERE host_user_id = ? AND at > ?').get(String(userId), now() - 86400000).n;
+  }
+  // When the oldest drawing of the last day stops counting (ms), or null.
+  function frees(userId) {
+    var r = db.prepare('SELECT MIN(at) AS at FROM comic_art_uses WHERE host_user_id = ? AND at > ?').get(String(userId), now() - 86400000);
+    return r && r.at ? r.at + 86400000 : null;
+  }
+  function styleSaved(remixId) {
+    var r = db.prepare('SELECT style FROM comic_art WHERE remix_id = ?').get(String(remixId));
+    return r ? styleOf(r.style) : null;
   }
   function filesOf(remixId) {
     var r = db.prepare('SELECT files FROM comic_art WHERE remix_id = ?').get(String(remixId));
@@ -65,16 +89,22 @@ function create(deps) {
   function status(userId, remixId) {
     storyboard(userId, remixId);
     var per = deps.perDay(userId) || 0;
-    return { ready: !!draw(), premium: per > 0, perDay: per, usedToday: usedToday(userId),
+    var used = usedToday(userId);
+    return { ready: !!draw(), premium: per > 0, perDay: per, usedToday: used, freesAt: used ? frees(userId) : null,
+      maxPanels: MAX_PANELS, styles: Object.keys(STYLES), style: styleSaved(remixId),
       drawing: busy.has(String(remixId)), panels: filesOf(remixId).map(function(f) { return !!f; }) };
   }
 
-  async function drawAll(userId, remixId) {
+  // opts: { style, redraw }. A redraw (another style) counts as another comic for the day.
+  async function drawAll(userId, remixId, opts) {
+    opts = opts || {};
+    var style = styleOf(opts.style);
     var r = storyboard(userId, remixId);
     var per = deps.perDay(userId) || 0;
     if (!per) throw err(402, 'Drawing the pictures is a Premium feature: Pro and Studio plans.', { upgrade: true });
     if (!draw()) throw err(503, 'Pictures are not switched on for this server yet (OPENAI_API_KEY).');
-    if (filesOf(r.id).some(Boolean)) return status(userId, r.id);
+    var old = filesOf(r.id);
+    if (old.some(Boolean) && !opts.redraw) return status(userId, r.id);
     if (busy.has(r.id)) throw err(409, 'Already drawing this comic. It takes about a minute.');
     if (usedToday(userId) >= per) throw err(429, 'You\u2019ve drawn ' + per + ' comic' + (per === 1 ? '' : 's') + ' today, your plan\u2019s limit. Try again tomorrow.');
     var prompts = panelPrompts(r.output);
@@ -90,8 +120,8 @@ function create(deps) {
       for (var i = 0; i < prompts.length; i += 3) {
         await Promise.all(prompts.slice(i, i + 3).map(function(p, j) {
           var n = i + j;
-          return draw()(STYLE + p).then(function(png) {
-            var file = 'comic-' + r.id + '-' + (n + 1) + '.png';
+          return draw()(promptFor(style, p)).then(function(png) {
+            var file = 'comic-' + r.id + '-' + style + '-' + useAt + '-' + (n + 1) + '.png';
             fs.writeFileSync(path.join(dir, file), png);
             files[n] = file;
           }, function(e) { refused++; logger.warn('[comic] panel ' + (n + 1) + ' of ' + r.id.slice(0, 8) + ' not drawn: ' + e.message); });
@@ -102,7 +132,9 @@ function create(deps) {
         db.prepare('DELETE FROM comic_art_uses WHERE host_user_id = ? AND at = ?').run(String(userId), useAt);
         throw err(502, 'The picture service turned down these panels. Try making the storyboard again.');
       }
-      db.prepare('INSERT OR REPLACE INTO comic_art (remix_id, host_user_id, files, created_at) VALUES (?,?,?,?)').run(r.id, String(userId), JSON.stringify(files), now());
+      db.prepare('INSERT OR REPLACE INTO comic_art (remix_id, host_user_id, files, created_at, style) VALUES (?,?,?,?,?)').run(r.id, String(userId), JSON.stringify(files), now(), style);
+      // A redraw replaces the earlier pictures.
+      removeFiles([{ files: JSON.stringify(old.filter(function(f) { return f && files.indexOf(f) < 0; })) }]);
       logger.info('[comic] drew ' + (files.length - refused) + '/' + files.length + ' panels for ' + r.id.slice(0, 8));
       return status(userId, r.id);
     } finally { busy.delete(r.id); }
@@ -130,4 +162,4 @@ function create(deps) {
   return { status: status, drawAll: drawAll, panelPath: panelPath, purgeUser: purgeUser, usedToday: usedToday };
 }
 
-module.exports = { create: create, panelPrompts: panelPrompts, STYLE: STYLE, MAX_PANELS: MAX_PANELS };
+module.exports = { create: create, panelPrompts: panelPrompts, STYLE: STYLE, STYLES: STYLES, promptFor: promptFor, MAX_PANELS: MAX_PANELS };

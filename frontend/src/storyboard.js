@@ -17,3 +17,36 @@ export function parseStoryboard(text) {
   });
   return out;
 }
+
+// The comic page download: where each panel goes on one picture.
+// Two columns (one for a single panel), square panels, a title band on top.
+export function pageLayout(count, width) {
+  var W = width || 1600, pad = 40, gutter = 24, head = 120;
+  var cols = count <= 1 ? 1 : 2;
+  var cell = Math.floor((W - pad * 2 - gutter * (cols - 1)) / cols);
+  var rows = Math.ceil(Math.max(count, 0) / cols);
+  var cells = [];
+  for (var i = 0; i < count; i++) {
+    var c = i % cols, r = Math.floor(i / cols);
+    cells.push({ x: pad + c * (cell + gutter), y: head + r * (cell + gutter), size: cell });
+  }
+  return { width: W, height: head + rows * cell + Math.max(rows - 1, 0) * gutter + pad, head: head, cells: cells };
+}
+
+// Words split into lines that fit maxWidth, by a measure(text) function.
+export function wrapLines(text, maxWidth, measure, maxLines) {
+  var words = String(text || '').split(/\s+/).filter(Boolean), lines = [], cur = '';
+  words.forEach(function(w) {
+    var t = cur ? cur + ' ' + w : w;
+    if (measure(t) <= maxWidth || !cur) cur = t; else { lines.push(cur); cur = w; }
+  });
+  if (cur) lines.push(cur);
+  if (maxLines && lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S*$/, '') + '\u2026'; }
+  return lines;
+}
+
+// "in 5 h", "in 40 min" until a time (ms), from now (ms).
+export function untilText(at, now) {
+  var m = Math.max(1, Math.round((at - now) / 60000));
+  return m >= 60 ? 'in ' + Math.round(m / 60) + ' h' : 'in ' + m + ' min';
+}
