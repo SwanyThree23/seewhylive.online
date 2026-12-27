@@ -29,9 +29,11 @@ export default function StageTranscript(props) {
 
   if (!socket || !onStage) return null;
 
-  var setOn = function(v) {
+  var setOn = function(v, always) {
     setBusy(true); setNote('');
-    socket.emit('stage-transcribe:set', { on: v }, function(r) {
+    var msg = { on: v };
+    if (typeof always === 'boolean') msg.always = always;
+    socket.emit('stage-transcribe:set', msg, function(r) {
       setBusy(false);
       if (!r || !r.ok) { setNote((r && r.error) || 'Could not change it.'); return; }
       setSt(r.state);
@@ -64,6 +66,11 @@ export default function StageTranscript(props) {
           Everyone on stage, with their names, goes into this show’s transcript for your Remix Studio: AI podcasts, songs, mini dramas and notebooks.
           Each guest is asked first and only transcribed after they tap Allow. Audio isn’t kept.
         </div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer', minHeight: 32 }}>
+          <input data-testid="stage-transcript-always" type="checkbox" disabled={busy} checked={!!st.always}
+            onChange={function(e) { setOn(e.target.checked ? true : st.on, e.target.checked); }} style={{ width: 18, height: 18, accentColor: GOLD }} />
+          Always on for my shows (guests are still asked each time)
+        </label>
         {st.on && <div data-testid="stage-transcript-allowed" style={{ fontSize: 12 }}>Transcribing: {st.allowed && st.allowed.length ? st.allowed.join(', ') : 'nobody yet'}</div>}
         {note && <div role="alert" style={{ fontSize: 12, color: '#FF6B6B' }}>{note}</div>}
       </div>

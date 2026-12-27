@@ -274,6 +274,27 @@ function RemixCard(props) {
   );
 }
 
+// "Always on for my shows": the whole-stage AI transcript starts by itself.
+function StageAlways() {
+  var [always, setAlways] = useState(null);
+  var auth = function() { var t = ''; try { t = localStorage.getItem('sw_token') || ''; } catch (e) {} return t ? { Authorization: 'Bearer ' + t } : {}; };
+  useEffect(function() {
+    fetch('/api/me/stage-transcript', { headers: auth() }).then(function(r) { return r.ok ? r.json() : null; }).then(function(j) { if (j) setAlways(!!j.always); }).catch(function() {});
+  }, []);
+  if (always === null) return null;
+  var flip = function(v) {
+    setAlways(v);
+    fetch('/api/me/stage-transcript', { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, auth()), body: JSON.stringify({ always: v }) })
+      .then(function(r) { return r.json(); }).then(function(j) { setAlways(!!j.always); }).catch(function() { setAlways(!v); });
+  };
+  return (
+    <label data-testid="remix-stage-always" style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surf)', border: '1px solid rgba(var(--gold-rgb),.2)', borderRadius: 12, padding: 12, marginTop: 8, fontSize: 14, cursor: 'pointer', color: 'var(--text)' }}>
+      <input type="checkbox" checked={always} onChange={function(e) { flip(e.target.checked); }} style={{ width: 18, height: 18, accentColor: 'var(--gold)' }} />
+      📝 Transcribe my whole stage in every show (each guest is asked first)
+    </label>
+  );
+}
+
 export default function RemixStudioTab(props) {
   var addToast = props.addToast || function () {};
   var [info, setInfo] = useState(null);
@@ -346,6 +367,7 @@ export default function RemixStudioTab(props) {
         <span><strong>Transcribe my shows automatically</strong><br />
           <span style={{ color: 'var(--muted)', fontSize: 13 }}>Uses your browser&rsquo;s speech recognition while you&rsquo;re live (best in Chrome or Edge). Viewers only see captions if you turn CC on. Shows sent from OBS or other streaming software are transcribed on the server. To include your guests, turn on 📝 AI transcript of the whole stage in your room: each guest is asked first, and their lines carry their name.</span></span>
       </label>
+      <StageAlways />
 
       {info && <AutoRemix ai={info.ai} music={info.music} dailyLimit={info.dailyLimit} addToast={addToast} />}
 
