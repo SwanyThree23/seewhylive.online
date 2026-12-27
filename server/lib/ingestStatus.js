@@ -28,9 +28,14 @@ var state = new Map(); // roomId → { connected, source, since, updatedAt }
 var readerCounts = new Map();
 var now = function() { return Date.now(); };
 
+// Called once each time an encoder connects (was not connected before).
+var connectListeners = [];
+function onConnect(fn) { if (typeof fn === 'function') connectListeners.push(fn); }
+
 function mark(roomId, connected, source) {
   if (!roomId) return;
   var prev = state.get(roomId);
+  if (connected && !(prev && prev.connected)) connectListeners.forEach(function(fn) { try { fn(roomId, source || null); } catch (e) {} });
   state.set(roomId, {
     connected: !!connected,
     source: source || (prev && prev.source) || null,
@@ -133,4 +138,4 @@ function create(opts) {
   return { router: router, mark: mark, read: read };
 }
 
-module.exports = { create: create, observe: observe, mark: mark, read: read, readers: readers, refresh: refresh, STALE_MS: STALE_MS, _setNow: function(fn) { now = fn || function() { return Date.now(); }; }, _reset: function() { state.clear(); readerCounts.clear(); } };
+module.exports = { create: create, observe: observe, mark: mark, onConnect: onConnect, read: read, readers: readers, refresh: refresh, STALE_MS: STALE_MS, _setNow: function(fn) { now = fn || function() { return Date.now(); }; }, _reset: function() { state.clear(); readerCounts.clear(); } };

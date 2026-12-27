@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AvatarPortrait from './AvatarPortrait.jsx';
 import ServerSetupCard from './ServerSetupCard.jsx';
+import LaunchChecklistCard from './LaunchChecklistCard.jsx';
 import ServerKeysCard from './ServerKeysCard.jsx';
 import AdminErrorsCard from './AdminErrorsCard.jsx';
 
@@ -109,6 +110,7 @@ export default function AdminDashboard({ addToast }) {
         </button>
       </div>
 
+      <LaunchChecklistCard />
       {!error && <ServerKeysCard addToast={addToast} />}
       {!error && <AdminErrorsCard />}
       {!error && <ServerSetupCard />}
