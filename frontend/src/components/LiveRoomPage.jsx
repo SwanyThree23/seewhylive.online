@@ -61,6 +61,7 @@ import { startSubscribeCheckout, checkoutResult, priceLabel } from '../subscribe
 import { inviteLink } from '../roomInvite.js';
 import RoomDoorSheet from './RoomDoorSheet.jsx';
 import StageNamesSheet from './StageNamesSheet.jsx';
+import ShowPlanSheet, { ShowPlanStrip, useShowPlan } from './ShowPlan.jsx';
 import SwSelect from './SwSelect.jsx';
 import { PollStarters, VersusStarters } from './RoomTemplates.jsx';
 import { ReplayConsentBar } from './ReplaySale.jsx';
@@ -1015,6 +1016,8 @@ export default function LiveRoomPage({
   var [door,               setDoor]               = useState({ waiting: [], guests: [] }); // locked room: knocks + guest list (crew)
   var [doorOpen,           setDoorOpen]           = useState(false);
   var [namesOpen,          setNamesOpen]          = useState(false);
+  var [planOpen,           setPlanOpen]           = useState(false);
+  var showPlanState = useShowPlan(socket, role === 'host' || role === 'cohost');
   var doorSeenRef = useRef({});
   // Back from Stripe Checkout (?sub=success|cancel): say so once.
   useEffect(function() {
@@ -4541,6 +4544,8 @@ export default function LiveRoomPage({
           {!isStageDisplay && !simpleView && <RolesLegend myRole={role} />}
           {!isStageDisplay && role && role !== 'host' && role !== 'viewer' && <ReplayConsentBar socket={socket} state={replayRec} addToast={addToast} />}
 
+          {!isStageDisplay && (role === 'host' || role === 'cohost') && <ShowPlanStrip sp={showPlanState} onOpen={function() { setPlanOpen(true); }} />}
+
           {/* Stage header */}
           {!isStageDisplay && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
@@ -4572,6 +4577,13 @@ export default function LiveRoomPage({
                 <RoomDoorSheet socket={socket} locked={privateMode} inviteKey={roomInviteKey} door={door} addToast={addToast}
                   onToggle={setRoomPrivate} onClose={function() { setDoorOpen(false); }} />
               )}
+              {(role === 'host' || role === 'cohost') && (
+                <button type="button" data-testid="open-show-plan" onClick={function() { setPlanOpen(true); }} aria-label="Show plan" title="Show plan"
+                  style={{ display: 'inline-flex', alignItems: 'center', background: showPlanState.running ? 'rgba(var(--gold-rgb),.15)' : 'transparent', border: '1px solid rgba(var(--ink-rgb),.2)', borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: 'var(--text)', fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
+                  📋
+                </button>
+              )}
+              {planOpen && <ShowPlanSheet sp={showPlanState} addToast={addToast} onClose={function() { setPlanOpen(false); }} />}
               {namesOpen && (
                 <StageNamesSheet socket={socket} labels={tileLabels} addToast={addToast} onClose={function() { setNamesOpen(false); }}
                   people={onStage.map(function(g) { var gid = g.guestId || g.userId; return { id: gid, name: g.username || 'Guest' }; }).filter(function(p) { return p.id; })} />

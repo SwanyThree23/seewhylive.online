@@ -1219,6 +1219,7 @@ var roomPrivateMap      = new Map();  // roomId → true when room is private
 var roomInvite          = require('./lib/roomInvite').create();
 // Knocks, the guest list and tile names (lib/roomDoor.js).
 var roomDoor            = require('./lib/roomDoor').create();
+var showPlan            = require('./lib/showPlan').create();
 var _knockSockets       = new Map();  // roomId + ':' + userId -> socket id of the person knocking
 function _crewEmit(roomId, ev, payload) {
   var sids = io.sockets.adapter.rooms.get(roomId);
@@ -10645,6 +10646,22 @@ io.on('connection', function(socket) {
     done({ ok: true });
   });
 
+  // Host/co-host: the show plan (segments + timer), shared by the crew.
+  socket.on('show-plan', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || (socket.data.role !== 'host' && socket.data.role !== 'cohost')) return done({ error: 'forbidden' });
+    var op = data && data.op, st;
+    if (op === 'get') return done({ ok: true, plan: showPlan.get(roomId) });
+    if (op === 'set') st = showPlan.set(roomId, data.items);
+    else if (op === 'go') st = showPlan.go(roomId, data.idx);
+    else if (op === 'next') st = showPlan.next(roomId);
+    else return done({ error: 'unknown' });
+    if (!st) return done({ error: 'Could not update the show plan' });
+    _crewEmit(roomId, 'show-plan', st);
+    done({ ok: true, plan: st });
+  });
+
   // Host/co-host: the current invite key of their locked room.
   socket.on('room-invite-get', function(data, ack) {
     if (typeof ack !== 'function') return;
@@ -12564,6 +12581,7 @@ io.on('connection', function(socket) {
     roomPrivateMap.delete(roomId);
     roomInvite.forget(roomId);
     roomDoor.forget(roomId);
+    showPlan.forget(roomId);
     roomPaywallMap.delete(roomId);
     pkBattleState.delete(roomId);
     screenShareState.delete(roomId);
