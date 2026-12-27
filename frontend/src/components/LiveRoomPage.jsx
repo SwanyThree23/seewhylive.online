@@ -1031,6 +1031,7 @@ export default function LiveRoomPage({
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   var [shoutout,           setShoutout]           = useState(null); // { username, by } | null
   var [slowModeSec,        setSlowModeSec]        = useState(0);   // room slow mode (seconds)
+  var [chatPausedOn,       setChatPausedOn]       = useState(false); // ⏸ only the crew can chat
   var [slowWaitSec,        setSlowWaitSec]        = useState(0);   // viewer countdown until next message
   var slowWaitRef = useRef(null);
   var [kicked,             setKicked]             = useState(false);
@@ -1231,6 +1232,7 @@ export default function LiveRoomPage({
       if (data.pinnedMessage && data.pinnedMessage.message) {
         setPinnedMsg({ id: data.pinnedMessage.id || '', username: data.pinnedMessage.username || '', message: String(data.pinnedMessage.message).slice(0, 300), ts: data.pinnedMessage.ts || 0 });
       }
+      setChatPausedOn(!!data.chatPaused);
       if (data.slowMode && data.slowMode > 0) {
         setSlowModeSec(data.slowMode);
       }
@@ -1708,6 +1710,12 @@ export default function LiveRoomPage({
       if (addToastRef.current) addToastRef.current((data.username || 'Viewer') + ' declined the stage invite', 'info');
     });
 
+    socket.on('chat-paused-update', function(data) {
+      var on = !!(data && data.paused);
+      setChatPausedOn(on);
+      if (addToastRef.current) addToastRef.current(on ? '⏸ Chat paused: only the crew can write for now' : '▶ Chat is open again', 'info');
+    });
+    socket.on('chat-paused', function() { setChatPausedOn(true); });
     socket.on('slow-mode-update', function(data) {
       if (!data) return;
       setSlowModeSec(data.seconds || 0);
@@ -2100,6 +2108,8 @@ export default function LiveRoomPage({
       socket.off('stage-invite-declined');
       socket.off('slow-mode-update');
       socket.off('chat-slow-mode');
+      socket.off('chat-paused-update');
+      socket.off('chat-paused');
       socket.off('shoutout');
       socket.off('qa-answering');
       socket.off('qa-answering-cleared');
@@ -6702,6 +6712,7 @@ export default function LiveRoomPage({
           <div style={{ padding: '10px 14px', borderBottom: '1px solid ' + BORDER, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontWeight: 700, fontSize: 18, color: TEXT, letterSpacing: .3 }}>Chat</span>
+              {chatPausedOn && <span data-testid="chat-paused-badge" style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: '#C2334D', background: 'rgba(194,51,77,.1)', borderRadius: 4, padding: '2px 5px', letterSpacing: 1 }}>⏸ PAUSED</span>}
               {slowModeSec > 0 && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: MUTED, background: 'rgba(var(--ink-rgb),.07)', borderRadius: 4, padding: '2px 5px', letterSpacing: 1 }}>🐌 {slowModeSec}s</span>}
               {subscriberOnly && <span style={{ fontFamily: "'DM Mono',monospace", fontSize: 7, color: 'var(--gold-ink)', background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.3)', borderRadius: 4, padding: '2px 5px', letterSpacing: 1 }}>⭐ SUB ONLY</span>}
               {(function() {
@@ -6720,6 +6731,13 @@ export default function LiveRoomPage({
               })()}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {canModChat && (
+                <button type="button" data-testid="chat-pause-toggle" onClick={function() { if (socket) socket.emit('set-chat-paused', { paused: !chatPausedOn }); }}
+                  aria-pressed={chatPausedOn} title={chatPausedOn ? 'Open chat to everyone again' : 'Pause chat: only the crew and people on camera can write'}
+                  style={{ background: chatPausedOn ? 'rgba(194,51,77,.12)' : 'rgba(var(--ink-rgb),.05)', border: '1px solid ' + (chatPausedOn ? 'rgba(194,51,77,.45)' : 'rgba(var(--ink-rgb),.1)'), borderRadius: 6, padding: '3px 7px', color: chatPausedOn ? '#C2334D' : MUTED, fontSize: 11, cursor: 'pointer', minHeight: 28 }}>
+                  {chatPausedOn ? '▶ Resume' : '⏸ Pause'}
+                </button>
+              )}
               {canModChat && (
                 <button onClick={function() {
                   var steps = [0, 3, 5, 10, 30, 60];
@@ -7116,7 +7134,8 @@ export default function LiveRoomPage({
               onChange={function(e) { setChatInput(e.target.value); setChatCmdHint((role === 'host' || role === 'cohost') && e.target.value.charAt(0) === '/'); noteTyping(e.target.value); }}
               onBlur={function() { noteTyping(''); }}
               onKeyDown={function(e) { if (e.key === 'Enter') sendChat(); if (e.key === 'Escape') { setChatCmdHint(false); setReplyTarget(null); } }}
-              placeholder={(role === 'host' || role === 'cohost') ? 'Say something or /command…' : 'Say something...'}
+              disabled={chatPausedOn && !canModChat && role !== 'guest'}
+              placeholder={chatPausedOn && !canModChat && role !== 'guest' ? '⏸ Chat is paused by the host' : (role === 'host' || role === 'cohost') ? 'Say something or /command…' : 'Say something...'}
               style={{
                 flex: 1, background: CARD2, border: '1px solid ' + DIM, borderRadius: 999,
                 padding: '9px 16px', fontSize: 13, color: TEXT, outline: 'none',
