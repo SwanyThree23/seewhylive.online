@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { pageLayout, wrapLines, untilText } from '../storyboard.js';
+import { pageLayout, storyLayout, wrapLines, untilText } from '../storyboard.js';
 
 // Premium comic pictures: the style picker (with a small preview of each
 // style, drawn here in SVG, so it costs nothing), the daily allowance meter,
@@ -103,28 +103,41 @@ function bubble(ctx, x, y, w, lines, lh, fill) {
 }
 
 // Draws the whole page (pictures, captions, the first line of speech) on a canvas → PNG blob.
-export function renderPage(title, panels, images) {
+// format: 'page' (square-ish sheet) or 'story' (1080 x 1920, bottom kept clear for captions).
+export function renderPage(title, panels, images, format) {
   return new Promise(function(resolve, reject) {
-    var L = pageLayout(panels.length);
+    var story = format === 'story';
+    var L = story ? storyLayout(panels.length) : pageLayout(panels.length);
     var cv = document.createElement('canvas');
     cv.width = L.width; cv.height = L.height;
     var ctx = cv.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, L.width, L.height);
-    ctx.fillStyle = '#111'; ctx.font = 'bold 64px system-ui, sans-serif'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText(String(title || 'My comic').slice(0, 40), 40, 88);
+    ctx.fillStyle = '#111'; ctx.textBaseline = 'alphabetic';
+    if (story) {
+      // Title centred and wrapped inside the top band.
+      ctx.font = 'bold 64px system-ui, sans-serif'; ctx.textAlign = 'center';
+      var tl = wrapLines(String(title || 'My comic').slice(0, 60), L.width - 120, function(t) { return ctx.measureText(t).width; }, 2);
+      tl.forEach(function(l, i) { ctx.fillText(l, L.width / 2, 110 + i * 72 - (tl.length - 1) * 30); });
+      ctx.textAlign = 'left';
+    } else {
+      ctx.font = 'bold 64px system-ui, sans-serif';
+      ctx.fillText(String(title || 'My comic').slice(0, 40), 40, 88);
+    }
     panels.forEach(function(p, i) {
       var c = L.cells[i], img = images[i];
       ctx.fillStyle = '#eee'; ctx.fillRect(c.x, c.y, c.size, c.size);
       if (img) ctx.drawImage(img, c.x, c.y, c.size, c.size);
       ctx.strokeStyle = '#111'; ctx.lineWidth = 8; ctx.strokeRect(c.x, c.y, c.size, c.size);
-      ctx.font = 'bold 30px system-ui, sans-serif';
+      var k = Math.max(.6, c.size / 748); // text size follows the panel size
+      ctx.font = 'bold ' + Math.round(30 * k) + 'px system-ui, sans-serif';
       var measure = function(t) { return ctx.measureText(t).width; };
-      if (p.caption) bubble(ctx, c.x + 14, c.y + 14, c.size * .7, wrapLines(p.caption, c.size * .7 - 32, measure, 3), 38, '#FFF3C4');
+      if (p.caption) bubble(ctx, c.x + 14, c.y + 14, c.size * .72, wrapLines(p.caption, c.size * .72 - 32, measure, 3), Math.round(38 * k), '#FFF3C4');
       var say = (p.dialogue || '').split('\n')[0];
       if (say) {
-        ctx.font = '28px system-ui, sans-serif';
+        ctx.font = Math.round(28 * k) + 'px system-ui, sans-serif';
         var lines = wrapLines(say, c.size * .8 - 32, measure, 3);
-        bubble(ctx, c.x + c.size * .18, c.y + c.size - 24 - (lines.length * 36 + 20), c.size * .8 - 14, lines, 36, '#fff');
+        var lh = Math.round(36 * k);
+        bubble(ctx, c.x + c.size * .18, c.y + c.size - 24 - (lines.length * lh + 20), c.size * .8 - 14, lines, lh, '#fff');
       }
     });
     cv.toBlob(function(b) { if (b) resolve(b); else reject(new Error('Could not make the picture')); }, 'image/png');
@@ -162,6 +175,7 @@ function FixBox({ n, left, onFix, onClose }) {
 }
 
 export function ComicPage({ title, panels, pics, onDownload, busy, fixesLeft, onFix }) {
+  // onDownload(format): 'page' or 'story'
   var [fixing, setFixing] = useState(0);
   return (
     <div data-testid="comic-page" style={{ background: '#fff', border: '3px solid #111', borderRadius: 6, padding: 10 }}>
@@ -193,10 +207,17 @@ export function ComicPage({ title, panels, pics, onDownload, busy, fixesLeft, on
           return acc;
         }, [])}
       </div>
-      <button type="button" data-testid="comic-page-download" onClick={onDownload} disabled={busy}
-        style={{ marginTop: 10, width: '100%', minHeight: 44, borderRadius: 10, border: 'none', background: '#111', color: '#fff', fontSize: 15, fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>
-        {busy ? 'Making the page…' : '⬇ Download the whole page'}
-      </button>
+      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+        <button type="button" data-testid="comic-page-download" onClick={function() { onDownload('page'); }} disabled={!!busy}
+          style={{ flex: '1 1 150px', minHeight: 44, borderRadius: 10, border: 'none', background: '#111', color: '#fff', fontSize: 15, fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>
+          {busy === 'page' ? 'Making the page…' : '⬇ Whole page'}
+        </button>
+        <button type="button" data-testid="comic-story-download" onClick={function() { onDownload('story'); }} disabled={!!busy}
+          style={{ flex: '1 1 150px', minHeight: 44, borderRadius: 10, border: '2px solid #111', background: '#fff', color: '#111', fontSize: 15, fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>
+          {busy === 'story' ? 'Making it…' : '📱 For Stories & Reels'}
+        </button>
+      </div>
+      <div style={{ fontSize: 11, color: '#666', marginTop: 6 }}>Stories &amp; Reels: 1080 × 1920, with the bottom left clear for your captions.</div>
     </div>
   );
 }

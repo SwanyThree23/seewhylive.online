@@ -50,3 +50,23 @@ export function untilText(at, now) {
   var m = Math.max(1, Math.round((at - now) / 60000));
   return m >= 60 ? 'in ' + Math.round(m / 60) + ' h' : 'in ' + m + ' min';
 }
+
+// The phone-shaped download (1080 x 1920, for Stories, Reels and TikTok):
+// panels in a centred grid, a title band on top, and the bottom kept empty
+// so captions and the app's own buttons never cover a panel.
+export var STORY = { width: 1080, height: 1920, top: 220, safeBottom: 340, pad: 40, gutter: 20 };
+export function storyLayout(count) {
+  var S = STORY, n = Math.max(count, 0);
+  var cols = n <= 1 ? 1 : 2, rows = Math.max(1, Math.ceil(n / cols));
+  var room = S.height - S.top - S.safeBottom;
+  var size = Math.floor(Math.min((S.width - S.pad * 2 - S.gutter * (cols - 1)) / cols, (room - S.gutter * (rows - 1)) / rows));
+  var gridW = cols * size + (cols - 1) * S.gutter, gridH = rows * size + (rows - 1) * S.gutter;
+  var x0 = Math.round((S.width - gridW) / 2), y0 = S.top + Math.min(40, Math.round((room - gridH) / 2));
+  var cells = [];
+  for (var i = 0; i < n; i++) {
+    // A lone panel on the last row sits in the middle.
+    var lone = cols === 2 && n % 2 === 1 && i === n - 1;
+    cells.push({ x: lone ? Math.round((S.width - size) / 2) : x0 + (i % cols) * (size + S.gutter), y: y0 + Math.floor(i / cols) * (size + S.gutter), size: size });
+  }
+  return { width: S.width, height: S.height, head: S.top, safeTop: S.height - S.safeBottom, cells: cells };
+}

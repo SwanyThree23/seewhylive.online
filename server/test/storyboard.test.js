@@ -45,3 +45,24 @@ test('comic page layout, text wrapping and "frees up" wording', async () => {
   assert.strictEqual(m.untilText(40 * 60000, 0), 'in 40 min');
   assert.strictEqual(m.untilText(-5, 0), 'in 1 min');
 });
+
+test('phone-shaped comic download: 1080x1920, panels inside the frame, bottom left clear', async () => {
+  const m = await import(pathToFileURL(path.join(__dirname, '..', '..', 'frontend', 'src', 'storyboard.js')).href);
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    const L = m.storyLayout(n);
+    assert.strictEqual(L.width, 1080); assert.strictEqual(L.height, 1920);
+    assert.strictEqual(L.cells.length, n);
+    L.cells.forEach((c) => {
+      assert.ok(c.x >= 40 && c.x + c.size <= 1040, n + ': inside the sides');
+      assert.ok(c.y >= m.STORY.top, n + ': below the title band');
+      assert.ok(c.y + c.size <= L.safeTop, n + ': the caption area stays clear');
+      assert.ok(c.size >= 300, n + ': panels stay big enough to read');
+    });
+  }
+  assert.strictEqual(m.storyLayout(1).cells[0].size, 1000);
+  const six = m.storyLayout(6).cells;
+  assert.strictEqual(six[0].x + six[1].x + six[1].size, 1080, 'centred');
+  const three = m.storyLayout(3).cells;
+  assert.strictEqual(three[2].x * 2 + three[2].size, 1080, 'a lone last panel is centred');
+  assert.ok(m.storyLayout(2).cells[0].y <= m.STORY.top + 40, 'starts just under the title');
+});
