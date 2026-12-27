@@ -22,7 +22,7 @@ export function stageRoleLabel(isHost, role) {
   return 'Guest';
 }
 
-function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onTap, socket, roomId, userId, rtcManager, mediaConfig, isMuted, isCamOff, onMuteToggle, onCamToggle, onCameraTrack, giftTotal, activeEffect, onPowerPlay, isScreenSharing, remoteQuality, mirrorOverride, remoteVolume, crew, radio, onRadio }) {
+function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onTap, socket, roomId, userId, rtcManager, mediaConfig, isMuted, isCamOff, onMuteToggle, onCamToggle, onCameraTrack, giftTotal, activeEffect, onPowerPlay, isScreenSharing, remoteQuality, mirrorOverride, remoteVolume, crew, radio, onRadio, tileLabel }) {
   var videoRef       = useRef(null);
   var analyserRef    = useRef(null);
   var animRef        = useRef(null);
@@ -593,6 +593,13 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
           style={{ width: '100%', height: '100%', objectFit: (!isOwnCell && isScreenSharing) ? 'contain' : 'cover', display: (online && !isCamOff && !(isOwnCell && !hasVideo) && !(guest && guest.remoteCamOff)) ? 'block' : 'none', transform: (isOwnCell && (mirrorOverride !== undefined ? mirrorOverride : (facingFront && !isScreenSharing))) ? 'scaleX(-1)' : 'none' }}
         />
 
+        {/* The crew's label for this person ("Economist, LSE"): everyone sees it */}
+        {tileLabel ? (
+          <div data-testid="tile-label" style={{ position: 'absolute', left: 6, bottom: 6, maxWidth: 'calc(100% - 12px)', zIndex: 3, pointerEvents: 'none',
+            background: 'rgba(0,0,0,.62)', color: '#fff', borderRadius: 6, padding: '3px 8px', fontSize: 12, fontWeight: 600, lineHeight: 1.3,
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tileLabel}</div>
+        ) : null}
+
         {/* Cam off overlay — own cell */}
         {online && isCamOff && isOwnCell && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)', gap: 4 }}>
@@ -971,6 +978,7 @@ function areOctCellPropsEqual(prev, next) {
     prev.isMuted        === next.isMuted       &&
     prev.isCamOff       === next.isCamOff      &&
     prev.giftTotal      === next.giftTotal     &&
+    prev.tileLabel      === next.tileLabel     &&
     prev.handRaised     === next.handRaised    &&
     (prev.radio ? prev.radio.count + ':' + prev.radio.mine : '') === (next.radio ? next.radio.count + ':' + next.radio.mine : '') &&
     !!prev.onRadio      === !!next.onRadio     &&

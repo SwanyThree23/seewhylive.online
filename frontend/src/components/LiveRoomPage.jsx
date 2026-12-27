@@ -59,6 +59,8 @@ import { timeLeft as musicTimeLeft } from '../musicBed.js';
 import { createLookPipeline, lookFilter, drawOverlays, isNeutral, loadLook, saveLook } from '../cameraLook.js';
 import { startSubscribeCheckout, checkoutResult, priceLabel } from '../subscribeCheckout.js';
 import { inviteLink } from '../roomInvite.js';
+import RoomDoorSheet from './RoomDoorSheet.jsx';
+import StageNamesSheet from './StageNamesSheet.jsx';
 import SwSelect from './SwSelect.jsx';
 import { PollStarters, VersusStarters } from './RoomTemplates.jsx';
 import { ReplayConsentBar } from './ReplaySale.jsx';
@@ -1009,6 +1011,11 @@ export default function LiveRoomPage({
   var [subConfirmed,       setSubConfirmed]       = useState(null); // tier id after a paid checkout
   var [subStarting,        setSubStarting]        = useState(null); // tier id while checkout opens
   var [roomInviteKey,      setRoomInviteKey]      = useState('');   // locked room's invite key (host/co-host)
+  var [tileLabels,         setTileLabels]         = useState({});   // guestId -> the crew's label on their tile
+  var [door,               setDoor]               = useState({ waiting: [], guests: [] }); // locked room: knocks + guest list (crew)
+  var [doorOpen,           setDoorOpen]           = useState(false);
+  var [namesOpen,          setNamesOpen]          = useState(false);
+  var doorSeenRef = useRef({});
   // Back from Stripe Checkout (?sub=success|cancel): say so once.
   useEffect(function() {
     var res = checkoutResult(typeof window !== 'undefined' ? window.location.search : '');
@@ -1918,9 +1925,22 @@ export default function LiveRoomPage({
       if (addToastRef.current) addToastRef.current(data.enabled ? '★ Room is now followers-only. Everyone here stays.' : 'Room is open to everyone again', 'info');
     });
 
+    socket.on('tile-labels', function(d) { if (d && typeof d === 'object') setTileLabels(d); });
+    socket.on('room-door', function(d) {
+      if (!d) return;
+      var w = Array.isArray(d.waiting) ? d.waiting : [];
+      // A toast for each new knock (not for ones already shown).
+      w.forEach(function(k) {
+        if (doorSeenRef.current[k.userId + ':' + k.ts]) return;
+        doorSeenRef.current[k.userId + ':' + k.ts] = 1;
+        if (addToastRef.current) addToastRef.current('✊ ' + k.name + ' is knocking. Tap 🔒 to let them in.', 'info');
+      });
+      setDoor({ waiting: w, guests: Array.isArray(d.guests) ? d.guests : [] });
+    });
     socket.on('room-private', function(data) {
       if (!data) return;
       setPrivateMode(Boolean(data.enabled));
+      if (!data.enabled) setDoor({ waiting: [], guests: [] });
       if (addToastRef.current) addToastRef.current(data.enabled ? '🔒 Room is now invite-only' : '🔓 Room is now open to all', 'info');
     });
 
@@ -2061,6 +2081,8 @@ export default function LiveRoomPage({
       socket.off('backstage-moved');
       socket.off('room-audio-only');
       socket.off('room-private');
+      socket.off('tile-labels');
+      socket.off('room-door');
       socket.off('room-followers-only');
       socket.off('subscriber-only-changed');
       socket.off('user-banned');
@@ -2864,6 +2886,20 @@ export default function LiveRoomPage({
     if (addToast) addToast('Invited ' + (g.username || 'them') + ' up — waiting for them to accept', 'info');
   };
   var _handoffState = useState(null); var handoff = _handoffState[0]; var setHandoff = _handoffState[1];
+  // Public / invite-only (the door sheet and the access controls both use it).
+  var setRoomPrivate = function(next) {
+    setPrivateMode(next);
+    if (!next) setRoomInviteKey('');
+    if (socket) socket.emit('room-private', { enabled: next }, function(r) { if (r && r.inviteKey) setRoomInviteKey(r.inviteKey); });
+    if (addToast) addToast(next ? '🔒 Room locked. New people knock or use your invite link.' : '🔓 Room open to everyone', next ? 'success' : 'info');
+  };
+  // Crew: the current knocks, guest list and invite key whenever the room is locked.
+  useEffect(function() {
+    if (!socket || !privateMode || (role !== 'host' && role !== 'cohost')) return;
+    socket.emit('room-door-get', {}, function(r) { if (r && r.ok) setDoor({ waiting: r.waiting || [], guests: r.guests || [] }); });
+    if (!roomInviteKey) socket.emit('room-invite-get', {}, function(r) { if (r && r.inviteKey) setRoomInviteKey(r.inviteKey); });
+  }, [socket, privateMode, role]); // eslint-disable-line react-hooks/exhaustive-deps
+
   var shareRoomLink = function() {
     setShowShareSheet(true);
   };
@@ -4185,6 +4221,7 @@ export default function LiveRoomPage({
                   <div key={'bs-' + gid} data-testid="backstage-tile" style={{ width: 150, flexShrink: 0 }}>
                     <div style={{ width: 150, height: 112, borderRadius: 10, overflow: 'hidden', background: BG, border: '1px solid ' + BORDER }}>
                       <OctCell
+                        tileLabel={tileLabels[gid]}
                         guest={g}
                         radio={tileRadio(g)}
                         onRadio={openCoStream}
@@ -4517,6 +4554,28 @@ export default function LiveRoomPage({
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'rgba(var(--gold-rgb),.12)', border: '1px solid rgba(var(--gold-rgb),.4)', borderRadius: 999, padding: '0 12px', minHeight: 32, color: 'var(--gold-ink)', fontFamily: "'DM Mono',monospace", fontSize: 10, fontWeight: 700, letterSpacing: .5, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
                 🔗 SHARE
               </button>
+              {(role === 'host' || role === 'cohost') && (
+                <button type="button" data-testid="open-room-door" onClick={function() { setDoorOpen(true); }}
+                  aria-label={(privateMode ? 'Invite only' : 'Public') + (door.waiting.length ? ', ' + door.waiting.length + ' knocking' : '') + '. Change who can come in'}
+                  style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 4, background: privateMode ? 'rgba(var(--ink-rgb),.08)' : 'transparent', border: '1px solid rgba(var(--ink-rgb),.2)', borderRadius: 999, padding: '0 10px', minHeight: 32, color: 'var(--text)', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                  {privateMode ? '🔒 Private' : '🌐 Public'}
+                  {door.waiting.length > 0 && <span data-testid="door-knock-count" style={{ marginLeft: 2, minWidth: 18, height: 18, borderRadius: 9, background: '#C2334D', color: '#fff', fontSize: 11, lineHeight: '18px', textAlign: 'center', padding: '0 5px' }}>{door.waiting.length}</span>}
+                </button>
+              )}
+              {(role === 'host' || role === 'cohost') && onStage.length > 0 && (
+                <button type="button" data-testid="open-stage-names" onClick={function() { setNamesOpen(true); }} aria-label="Names on screen" title="Names on screen"
+                  style={{ display: 'inline-flex', alignItems: 'center', background: 'transparent', border: '1px solid rgba(var(--ink-rgb),.2)', borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: 'var(--text)', fontSize: 13, cursor: 'pointer' }}>
+                  🏷
+                </button>
+              )}
+              {doorOpen && (
+                <RoomDoorSheet socket={socket} locked={privateMode} inviteKey={roomInviteKey} door={door} addToast={addToast}
+                  onToggle={setRoomPrivate} onClose={function() { setDoorOpen(false); }} />
+              )}
+              {namesOpen && (
+                <StageNamesSheet socket={socket} labels={tileLabels} addToast={addToast} onClose={function() { setNamesOpen(false); }}
+                  people={onStage.map(function(g) { var gid = g.guestId || g.userId; return { id: gid, name: g.username || 'Guest' }; }).filter(function(p) { return p.id; })} />
+              )}
               {(role === 'host' || role === 'cohost') && !simpleView && <JoinCodeButton roomId={roomId} kind="room" addToast={addToast} />}
               {(role === 'host' || role === 'cohost') && (!simpleView || panelFromMore || (panel && panel.on)) && <PanelSetup socket={socket} panel={panel} addToast={addToast} autoOpen={simpleView && panelFromMore} />}
               {(role === 'host' || role === 'cohost') && !simpleView && (
@@ -5169,6 +5228,7 @@ export default function LiveRoomPage({
                           </div>
                         ) : (
                           <OctCell
+                            tileLabel={tileLabels[gid]}
                             guest={g}
                             radio={tileRadio(g)}
                             onRadio={openCoStream}
@@ -5765,6 +5825,7 @@ export default function LiveRoomPage({
                               </div>
                             ) : (
                               <OctCell
+                                tileLabel={tileLabels[gid]}
                                 guest={g}
                                 radio={tileRadio(g)}
                                 onRadio={openCoStream}
@@ -5891,6 +5952,7 @@ export default function LiveRoomPage({
                   <div style={{ position: 'relative', width: '100%', paddingBottom: '56.25%' }}>
                     <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
                       <OctCell
+                        tileLabel={tileLabels[featuredGid]}
                         guest={featuredGuest}
                         radio={tileRadio(featuredGuest)}
                         onRadio={openCoStream}
@@ -5948,6 +6010,7 @@ export default function LiveRoomPage({
                 ) : (
                 <div style={{ position: 'relative' }}>
                   <OctCell
+                    tileLabel={tileLabels[featuredGid]}
                     guest={featuredGuest}
                     radio={tileRadio(featuredGuest)}
                     onRadio={openCoStream}
@@ -6043,6 +6106,7 @@ export default function LiveRoomPage({
                           </div>
                         )}
                         <OctCell
+                          tileLabel={tileLabels[gid]}
                           guest={g}
                           radio={tileRadio(g)}
                           onRadio={openCoStream}
@@ -8734,6 +8798,7 @@ export default function LiveRoomPage({
               ) : (
                 <div style={{ width: '100%', maxWidth: 380, borderRadius: 20, overflow: 'hidden', border: '2px solid ' + (isSp ? 'color-mix(in srgb,' + TEAL + ' 53%,transparent)' : BORDER), boxShadow: isSp ? ('0 0 40px ' + 'color-mix(in srgb,' + TEAL + ' 20%,transparent)') : 'none' }}>
                   <OctCell
+                    tileLabel={tileLabels[gid]}
                     guest={g}
                     radio={tileRadio(g)}
                     onRadio={openCoStream}
@@ -8843,13 +8908,7 @@ export default function LiveRoomPage({
                   <div style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 700, fontSize: 16, color: TEXT }}>🔒 Private Room</div>
                   <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 8, color: MUTED, marginTop: 2 }}>{privateMode ? 'Only invited guests can join' : 'Anyone with the link can join'}</div>
                 </div>
-                <button onClick={function() {
-                  var next = !privateMode;
-                  setPrivateMode(next);
-                  if (!next) setRoomInviteKey('');
-                  if (socket) socket.emit('room-private', { enabled: next }, function(r) { if (r && r.inviteKey) setRoomInviteKey(r.inviteKey); });
-                  if (addToast) addToast(next ? '🔒 Room locked — share your invite link with new viewers' : '🔓 Room opened', next ? 'success' : 'info');
-                }} style={{ background: privateMode ? 'rgba(109,30,212,.7)' : 'rgba(var(--ink-rgb),.08)', border: '1px solid ' + (privateMode ? 'rgba(109,30,212,.5)' : BORDER), borderRadius: 8, padding: '6px 14px', color: privateMode ? '#fff' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
+                <button onClick={function() { setRoomPrivate(!privateMode); }} style={{ background: privateMode ? 'rgba(109,30,212,.7)' : 'rgba(var(--ink-rgb),.08)', border: '1px solid ' + (privateMode ? 'rgba(109,30,212,.5)' : BORDER), borderRadius: 8, padding: '6px 14px', color: privateMode ? '#fff' : MUTED, fontFamily: "'DM Mono',monospace", fontSize: 9, cursor: 'pointer', letterSpacing: 1, flexShrink: 0 }}>
                   {privateMode ? 'LOCKED' : 'OPEN'}
                 </button>
               </div>

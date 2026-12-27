@@ -1217,6 +1217,15 @@ var roomPrivateMap      = new Map();  // roomId → true when room is private
 // Private ("locked") rooms: new people need the room's invite key; anyone who
 // was already in the room keeps their way back in. lib/roomInvite.js.
 var roomInvite          = require('./lib/roomInvite').create();
+// Knocks, the guest list and tile names (lib/roomDoor.js).
+var roomDoor            = require('./lib/roomDoor').create();
+var _knockSockets       = new Map();  // roomId + ':' + userId -> socket id of the person knocking
+function _crewEmit(roomId, ev, payload) {
+  var sids = io.sockets.adapter.rooms.get(roomId);
+  if (sids) sids.forEach(function(sid) { var s = io.sockets.sockets.get(sid); if (s && s.data && (s.data.role === 'host' || s.data.role === 'cohost')) s.emit(ev, payload); });
+}
+function _doorState(roomId) { return { waiting: roomDoor.waiting(roomId), guests: roomDoor.guestList(roomId) }; }
+function _sendDoor(roomId) { _crewEmit(roomId, 'room-door', _doorState(roomId)); }
 // Role-change log for the crew's audit strip (lib/roleAudit.js).
 var roleAudit           = require('./lib/roleAudit').create();
 var CREW_ROLES = { host: 1, cohost: 1, owner: 1, admin: 1 };
@@ -1868,6 +1877,8 @@ function seedEphemeralState(socketId, roomId) {
   if (_brb) io.to(socketId).emit('brb', { active: true, msg: _brb.msg, from: '', ts: _brb.ts });
   if (roomAudioOnly.has(roomId))  io.to(socketId).emit('room-audio-only', { enabled: true });
   if (roomPrivateMap.has(roomId)) io.to(socketId).emit('room-private',    { enabled: true });
+  var _tl = roomDoor.labels(roomId);
+  if (Object.keys(_tl).length) io.to(socketId).emit('tile-labels', _tl);
   if (followersGate.isOn(roomId)) io.to(socketId).emit('room-followers-only', { enabled: true });
   var _pw = roomPaywallMap.get(roomId);
   if (_pw) io.to(socketId).emit('room-paywall', { enabled: true, amountCents: _pw.amountCents });
@@ -7170,8 +7181,10 @@ io.on('connection', function(socket) {
     // Locked room: the host, co-hosts, site operators, invited co-stream guests,
     // people already admitted, or holders of the invite key.
     if (roomPrivateMap.has(roomId) && role !== 'host' && role !== 'cohost' && !_operator && _acctRole !== 'guest' &&
-        !roomInvite.mayEnter(roomId, guestId, data.invite)) {
-      if (ack) ack({ error: 'This room is invite-only. Ask the host for an invite link.', private: true });
+        !roomInvite.mayEnter(roomId, guestId, data.invite) && !roomDoor.isGuest(roomId, guestId)) {
+      // Remembered so this socket can knock on this room's door (and only this one).
+      socket.data.knockRoom = roomId;
+      if (ack) ack({ error: 'This room is invite-only. Ask the host for an invite link.', private: true, canKnock: !!guestId });
       return;
     }
     roomInvite.admit(roomId, guestId);
@@ -10523,6 +10536,15 @@ io.on('connection', function(socket) {
     var roomId = socket.data.roomId;
     if (!roomId) return;
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost') return;
+    if (!data.enabled && roomPrivateMap.has(roomId)) {
+      // Opening the room: everyone still knocking may come in now.
+      roomDoor.waiting(roomId).forEach(function(k) {
+        var sid = _knockSockets.get(roomId + ':' + k.userId);
+        if (sid) io.to(sid).emit('room-knock-result', { roomId: roomId, allow: true });
+        _knockSockets.delete(roomId + ':' + k.userId);
+      });
+      roomDoor.unlock(roomId);
+    }
     if (data.enabled) roomPrivateMap.set(roomId, true); else roomPrivateMap.delete(roomId);
     if (data.enabled) _markRoomGated(roomId);
     // Locking: everyone in the room now stays admitted; a fresh invite key is
@@ -10538,6 +10560,84 @@ io.on('connection', function(socket) {
     io.to(roomId).emit('room-private', { enabled: Boolean(data.enabled), ts: Math.floor(Date.now() / 1000) });
     if (_inviteKey) socket.emit('room-invite', { roomId: roomId, key: _inviteKey });
     if (typeof ack === 'function') ack({ ok: true, inviteKey: _inviteKey });
+    _sendDoor(roomId);
+  });
+
+  // ── The locked room's door (lib/roomDoor.js) ──────────────────────────────
+  // Someone refused at a locked room knocks; the crew is told.
+  socket.on('room-knock', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.knockRoom, uid = socket.data.userId;
+    if (!roomId || !roomPrivateMap.has(roomId)) return done({ error: 'This room is open now. Try joining again.', open: true });
+    var r = roomDoor.knock(roomId, uid, (data && data.name) || socket.data.username);
+    if (r.error) return done(r);
+    _knockSockets.set(roomId + ':' + uid, socket.id);
+    if (_knockSockets.size > 5000) _knockSockets.clear();
+    _sendDoor(roomId);
+    done({ ok: true });
+  });
+  // Crew: let someone in, or not now.
+  socket.on('room-knock-answer', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || (socket.data.role !== 'host' && socket.data.role !== 'cohost')) return done({ error: 'forbidden' });
+    var uid = String((data && data.userId) || '').slice(0, 128);
+    var k = roomDoor.answer(roomId, uid);
+    if (!k) return done({ error: 'They already left' });
+    var allow = !!(data && data.allow);
+    if (allow) roomInvite.admit(roomId, uid);
+    var sid = _knockSockets.get(roomId + ':' + uid);
+    _knockSockets.delete(roomId + ':' + uid);
+    if (sid) io.to(sid).emit('room-knock-result', { roomId: roomId, allow: allow });
+    _sendDoor(roomId);
+    done({ ok: true });
+  });
+  // Crew: the guest list, by @handle.
+  socket.on('room-guest-add', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || (socket.data.role !== 'host' && socket.data.role !== 'cohost')) return done({ error: 'forbidden' });
+    var handle = String((data && data.handle) || '').replace(/^@+/, '').trim().slice(0, 32);
+    if (!handle) return done({ error: 'Type their @name' });
+    var row = null;
+    try { row = db.prepare('SELECT user_id, username FROM user_profiles WHERE lower(username) = lower(?)').get(handle); } catch (e) { row = null; }
+    if (!row) return done({ error: 'No one is called @' + handle });
+    var r = roomDoor.addGuest(roomId, row.user_id, row.username);
+    if (r.error) return done(r);
+    // Already knocking? Let them straight in.
+    if (roomDoor.answer(roomId, row.user_id)) {
+      roomInvite.admit(roomId, row.user_id);
+      var sid = _knockSockets.get(roomId + ':' + row.user_id);
+      _knockSockets.delete(roomId + ':' + row.user_id);
+      if (sid) io.to(sid).emit('room-knock-result', { roomId: roomId, allow: true });
+    }
+    _sendDoor(roomId);
+    done({ ok: true, handle: row.username });
+  });
+  socket.on('room-guest-remove', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || (socket.data.role !== 'host' && socket.data.role !== 'cohost')) return done({ error: 'forbidden' });
+    roomDoor.removeGuest(roomId, String((data && data.userId) || '').slice(0, 128));
+    _sendDoor(roomId);
+    done({ ok: true });
+  });
+  socket.on('room-door-get', function(data, ack) {
+    if (typeof ack !== 'function') return;
+    var roomId = socket.data.roomId;
+    if (!roomId || (socket.data.role !== 'host' && socket.data.role !== 'cohost')) return ack({ error: 'forbidden' });
+    ack(Object.assign({ ok: true, locked: roomPrivateMap.has(roomId) }, _doorState(roomId)));
+  });
+  // Crew: a label under a guest's name on their stage tile. Everyone sees it.
+  socket.on('tile-label', function(data, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || (socket.data.role !== 'host' && socket.data.role !== 'cohost')) return done({ error: 'forbidden' });
+    var gid = String((data && data.guestId) || '').slice(0, 128);
+    var labels = roomDoor.setLabel(roomId, gid, data && data.label);
+    if (!labels) return done({ error: 'Could not save that name' });
+    io.to(roomId).emit('tile-labels', labels);
+    done({ ok: true });
   });
 
   // Host/co-host: the current invite key of their locked room.
@@ -12458,6 +12558,7 @@ io.on('connection', function(socket) {
     roomAudioOnly.delete(roomId);
     roomPrivateMap.delete(roomId);
     roomInvite.forget(roomId);
+    roomDoor.forget(roomId);
     roomPaywallMap.delete(roomId);
     pkBattleState.delete(roomId);
     screenShareState.delete(roomId);

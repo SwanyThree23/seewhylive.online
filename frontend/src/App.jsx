@@ -45,6 +45,7 @@ import AgeGate from './components/AgeGate.jsx';
 import LoveTap from './components/LoveTap.jsx';
 import StreamGoalBar from './components/StreamGoalBar.jsx';
 import WhatsNew, { shouldShowWhatsNew } from './components/WhatsNew.jsx';
+import LockedDoor from './components/LockedDoor.jsx';
 import { inviteFromUrl } from './roomInvite.js';
 import MiniAudioPlayer, { miniAudioEnabled } from './components/MiniAudioPlayer.jsx';
 import { swipeDirection, neighborTab } from './design/gestures.js';
@@ -604,6 +605,7 @@ export default function App() {
   var ppvBlockedRef = useRef(false);   // join-room was refused for paid entry
   var rejoinRef     = useRef(null);    // re-sends join-room (after a Stripe unlock)
   var [followGate, setFollowGate] = useState(null); // { hostId } when a followers-only room refused us
+  var [lockedDoor, setLockedDoor] = useState(null); // { canKnock } when an invite-only room refused us
   var onPpvUnlocked = function() {
     setPaidUnlocked(true);
     if (ppvBlockedRef.current && rejoinRef.current) { ppvBlockedRef.current = false; rejoinRef.current(); }
@@ -948,7 +950,8 @@ export default function App() {
           setPaidUnlocked(false);
           return;
         }
-        if (ack && ack.private) { addToast('🔒 ' + ack.error, 'error'); return; }
+        if (ack && ack.private) { setLockedDoor({ canKnock: !!ack.canKnock }); return; }
+        setLockedDoor(null);
         if (ack && ack.error && ack.followRequired) { setFollowGate({ hostId: ack.hostId || '' }); return; }
         setFollowGate(null);
         if (ack && ack.error) { addToast('Room join failed: ' + ack.error, 'error'); return; }
@@ -1929,6 +1932,10 @@ export default function App() {
             <FollowGateScreen hostId={followGate.hostId} addToast={addToast}
               onSignIn={function() { setShowLoginModal(true); }}
               onFollowed={function() { setFollowGate(null); if (rejoinRef.current) rejoinRef.current(); }} />
+          ) : lockedDoor ? (
+            <LockedDoor socket={socketRef.current} canKnock={lockedDoor.canKnock}
+              onIn={function() { setLockedDoor(null); if (rejoinRef.current) rejoinRef.current(); }}
+              onFindRooms={function() { setLockedDoor(null); leftRoomRef.current = true; setActiveTab('discover'); }} />
           ) : paidRoom.enabled && !paidUnlocked ? (
             <PaywallScreen priceCents={paidRoom.priceCents} onUnlock={onPpvUnlocked} addToast={addToast} />
           ) : (
@@ -2428,14 +2435,19 @@ export default function App() {
             onSignIn={function() { setShowLoginModal(true); }}
             onFollowed={function() { setFollowGate(null); if (rejoinRef.current) rejoinRef.current(); }} />
         )}
-        {activeTab === 'room' && !followGate && paidRoom.enabled && !paidUnlocked && (
+        {activeTab === 'room' && !followGate && lockedDoor && (
+          <LockedDoor socket={socketRef.current} canKnock={lockedDoor.canKnock}
+              onIn={function() { setLockedDoor(null); if (rejoinRef.current) rejoinRef.current(); }}
+              onFindRooms={function() { setLockedDoor(null); leftRoomRef.current = true; setActiveTab('discover'); }} />
+        )}
+        {activeTab === 'room' && !followGate && !lockedDoor && paidRoom.enabled && !paidUnlocked && (
           <PaywallScreen
             priceCents={paidRoom.priceCents}
             onUnlock={onPpvUnlocked}
             addToast={addToast}
           />
         )}
-        {activeTab === 'room' && !followGate && (!paidRoom.enabled || paidUnlocked) && (
+        {activeTab === 'room' && !followGate && !lockedDoor && (!paidRoom.enabled || paidUnlocked) && (
           <PullToRefresh onRefresh={refreshLiveRoomData}>
           <LiveRoomPage
             socket={socketRef.current}
