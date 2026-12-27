@@ -151,10 +151,10 @@ function StreamTab({ user }) {
     record_consent: true,
   });
 
-  var rtmpUrl = 'rtmp://ingest.seewhy.live/live';
+  var rtmpUrl = 'rtmp://ingest.seewhylive.online/live';
   var guestUrl = 'https://vdo.ninja/?push=' + vdoRoom + '&room=seewhy&quality=0';
   var directorUrl = 'https://vdo.ninja/?view=' + vdoRoom + '&room=seewhy';
-  var webhookBase = (typeof window !== 'undefined' ? window.location.origin : 'https://seewhy.live') + '/api/hooks/';
+  var webhookBase = (typeof window !== 'undefined' ? window.location.origin : 'https://seewhylive.online') + '/api/hooks/';
 
   function togglePerm(key) {
     setPerms(function(p) {

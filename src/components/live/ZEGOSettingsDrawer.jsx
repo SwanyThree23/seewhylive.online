@@ -14,7 +14,7 @@ var C = {
   fRaj: "'Rajdhani',sans-serif",
   fMon: "'Share Tech Mono',monospace"
 };
-var RTMP_BASE = "rtmp://ingest.seewhy.live/live";
+var RTMP_BASE = "rtmp://ingest.seewhylive.online/live";
 export default function ZEGOSettingsDrawer({
   roomId,
   streamKey,
