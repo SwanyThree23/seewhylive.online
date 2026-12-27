@@ -34,6 +34,7 @@ import WaitingForHostCard from './WaitingForHostCard.jsx';
 import { setMediaRtt, getNetState, onNetState, fmtMs, fmtSince, rttColor } from '../netStats.js';
 import TTSSuperChatModal from './TTSSuperChatModal.jsx';
 import WrapScreen from './WrapScreen.jsx';
+import ReadyCheckSheet, { readyCheckSkipped } from './ReadyCheckSheet.jsx';
 import NewsletterSignup from './NewsletterSignup.jsx';
 import VoiceChangerSheet from './VoiceChangerSheet.jsx';
 import { createVoiceFx } from '../voiceFx.js';
@@ -707,6 +708,7 @@ export default function LiveRoomPage({
   var [featuredId,     setFeaturedId]     = useState(userId);
   var [cinemaMode,     setCinemaMode]     = useState(false);  // hide thumbnail strip in featured layout
   var [stageLocked,    setStageLocked]    = useState(false);  // stage entry locked by host
+  var [readyCheck,     setReadyCheck]     = useState(false);  // camera/mic/connection check before joining the stage
   var [showLiveModal,  setShowLiveModal]  = useState(false);
   var [liveTitle,       setLiveTitle]       = useState(function() {
     try { return localStorage.getItem('sw_stream_title') || ''; } catch(e) { return ''; }
@@ -4602,6 +4604,9 @@ export default function LiveRoomPage({
               )}
               {!stageLocked && role === 'viewer' && !isStageDisplay && (
                 <button data-testid="join-on-camera" onClick={function() {
+                  // First a quick ready check (see yourself, mic, connection)
+                  // unless they chose to skip it.
+                  if (!readyCheckSkipped()) { setReadyCheck(true); return; }
                   // Ask for camera and mic first; once granted, join the stage so
                   // everyone in the room sees and hears you (live or not).
                   var md = navigator.mediaDevices;
@@ -7088,6 +7093,12 @@ export default function LiveRoomPage({
             <button onClick={function() { setShowSubModal(false); }} style={{ width: '100%', background: 'transparent', border: 'none', padding: '10px', fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 15, color: MUTED, cursor: 'pointer' }}>Cancel</button>
           </div>
         </div>
+      )}
+
+      {readyCheck && (
+        <ReadyCheckSheet socket={socket} addToast={addToast}
+          onClose={function() { setReadyCheck(false); }}
+          onJoin={function() { setReadyCheck(false); if (socket) socket.emit('stage-join-request', { roomId: roomId }); }} />
       )}
 
       {wrapInfo && (
