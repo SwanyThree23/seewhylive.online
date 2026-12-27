@@ -44,6 +44,23 @@ function randomAlnum(n) {
  * deps: db, getStripe(), lookupCreator(id) → { name, acct }, origin, secret,
  * now (optional).
  */
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+// The buyer's receipt, with the gift link to pass on (they may have closed the page).
+function receiptEmail(o) {
+  var amt = '$' + (o.cents / 100).toFixed(o.cents % 100 ? 2 : 0);
+  return {
+    subject: 'Your ' + amt + ' gift card for ' + String(o.creatorName).slice(0, 40) + '\u2019s shop',
+    html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1a140c">' +
+      '<h1 style="font-size:22px;margin:0 0 6px">Your gift card is ready</h1>' +
+      '<p style="font-size:15px;margin:0 0 18px;color:#4a3f2e">' + esc(amt) + ' for ' + esc(o.creatorName) + '\u2019s shop \u00b7 90% went to the creator \u00b7 never expires</p>' +
+      '<p style="font-size:15px;line-height:1.5">Send this link to the person it\u2019s for. They can spend it on ' + esc(o.creatorName) + '\u2019s songs, episodes and replays.</p>' +
+      '<p><a href="' + esc(o.link) + '" style="background:#b8902f;color:#1a140c;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">Open the gift card</a></p>' +
+      '<p style="font-size:13px;color:#6b5d48;line-height:1.5;word-break:break-all">' + esc(o.link) + '</p>' +
+      '<p style="font-size:13px;color:#6b5d48;line-height:1.5">Anyone with this link can spend the card, so share it only with them, and keep this email.</p>' +
+      '<p style="font-size:12px;color:#6b5d48;margin-top:24px">You got this receipt because you bought a gift card on SeeWhy LIVE. Your card statement shows the charge from Stripe.</p></div>',
+  };
+}
+
 function create(deps) {
   var db = deps.db;
   var now = deps.now || Date.now;
@@ -208,4 +225,4 @@ function create(deps) {
     spendAll: spendAll, holdPart: holdPart, attachSession: attachSession, release: release, confirm: confirm, grant: grant, mine: mine, purgeUser: purgeUser };
 }
 
-module.exports = { create: create, AMOUNTS: AMOUNTS, MIN_CENTS: MIN_CENTS, HOLD_MS: HOLD_MS, TOKEN_RE: TOKEN_RE, GRANT_RE: GRANT_RE };
+module.exports = { create: create, receiptEmail: receiptEmail, AMOUNTS: AMOUNTS, MIN_CENTS: MIN_CENTS, HOLD_MS: HOLD_MS, TOKEN_RE: TOKEN_RE, GRANT_RE: GRANT_RE };

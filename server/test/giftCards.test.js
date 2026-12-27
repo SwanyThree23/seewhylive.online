@@ -153,3 +153,11 @@ test('a card only works in its own creator\u2019s shop, and the creator sees tot
   gifts.purgeUser(HOST);
   assert.strictEqual(gifts.mine(HOST).sold, 0);
 });
+
+test('the buyer\u2019s receipt carries the gift link, escaped', () => {
+  const m = giftLib.receiptEmail({ cents: 2500, creatorName: 'Sam <b>', link: 'https://seewhylive.online/gift.html?card=' + 'Q'.repeat(24) });
+  assert.strictEqual(m.subject, 'Your $25 gift card for Sam <b>\u2019s shop');
+  assert.match(m.html, /gift\.html\?card=Q{24}/);
+  assert.match(m.html, /Sam &lt;b&gt;/);
+  assert.doesNotMatch(m.html, /Sam <b>/);
+});
