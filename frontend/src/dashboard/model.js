@@ -206,6 +206,8 @@ export function activityText(e) {
     case 'live.producer_joined': return who + ' joined the live room as producer (off camera)';
     case 'live.moderator_joined': return who + ' joined the live room as moderator';
     case 'chat.message_deleted': return who + ' deleted a chat message';
+    case 'chat.paused': return who + ' paused the chat';
+    case 'chat.resumed': return who + ' opened the chat again';
     case 'chat.user_banned': return who + ' banned ' + (n.username || 'someone') + ' from chat';
     case 'chat.user_unbanned': return who + ' lifted the ban on ' + (n.username || 'someone');
     case 'destination.stopped': return who + ' stopped streaming to ' + (o.label || 'a destination');
