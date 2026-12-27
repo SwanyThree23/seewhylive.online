@@ -499,6 +499,28 @@ async function processEvent(event, stripe, db) {
           logger.error('[stripe] replay sale recording failed', { sessionId: session.id, err: rpErr.message });
         }
       }
+    } else if (sessionType === 'giftcard') {
+      // Gift card for one creator's shop (lib/giftCards.js): 90% already sent
+      // to the creator by Stripe. Recorded once; the card itself is made by
+      // the hook (idempotent, also made when the buyer comes back).
+      var gc = session.metadata || {};
+      var gcCents = parseInt(session.amount_total, 10);
+      if (gc.creatorId && session.payment_status === 'paid' && Number.isFinite(gcCents) && gcCents > 0) {
+        try {
+          var gcAnalytics = require('./analytics');
+          var gcNew = gcAnalytics.recordEarning(gc.creatorId, null, 'giftcard', gcCents, String(gc.title || 'Gift card').slice(0, 80), 'cs:' + session.id);
+          var gcPi = typeof session.payment_intent === 'string' ? session.payment_intent : (session.payment_intent && session.payment_intent.id);
+          if (gcPi) gcAnalytics.linkPayment(gcPi, 'cs:' + session.id);
+          if (gcNew) {
+            _giftCardHooks.forEach(function(fn) {
+              try { fn({ creatorId: gc.creatorId, amountCents: gcCents, sessionId: session.id }); }
+              catch (hookErr) { logger.warn('[stripe] gift card hook failed', { err: hookErr.message }); }
+            });
+          }
+        } catch (gcErr) {
+          logger.error('[stripe] gift card recording failed', { sessionId: session.id, err: gcErr.message });
+        }
+      }
     } else if (sessionType === 'tipjar') {
       // Tip jar (routes/tipJar.js): a one-off tip, 90% already sent to the
       // creator by Stripe. Record it once; the earning's source id makes a
@@ -718,6 +740,8 @@ function onPaidEntry(fn) { if (typeof fn === 'function') _paidEntryHooks.push(fn
 var _tipJarHooks = [];
 var _songSaleHooks = [];
 function onSongSale(fn) { if (typeof fn === 'function') _songSaleHooks.push(fn); }
+var _giftCardHooks = [];
+function onGiftCardSale(fn) { if (typeof fn === 'function') _giftCardHooks.push(fn); }
 var _replaySaleHooks = [];
 function onReplaySale(fn) { if (typeof fn === 'function') _replaySaleHooks.push(fn); }
 function onTipJarTip(fn) { if (typeof fn === 'function') _tipJarHooks.push(fn); }
@@ -783,6 +807,7 @@ module.exports = {
   onCreatorSubscription: onCreatorSubscription,
   onTipJarTip: onTipJarTip,
   onSongSale: onSongSale,
+  onGiftCardSale: onGiftCardSale,
   onReplaySale: onReplaySale,
   onPaidEntry: onPaidEntry,
   createPanelTipIntent: createPanelTipIntent,

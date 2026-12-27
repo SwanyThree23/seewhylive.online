@@ -872,6 +872,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { channelLend.purgeUser(uid); aiKeys.purgeUser(uid); } catch (e) { logger.warn('[account-delete] channel loans: ' + e.message); }
     try { viewerSources.purgeUser(uid); } catch (e) { logger.warn('[account-delete] viewer sources: ' + e.message); }
     try { fanCodes.purgeUser(uid); } catch (e) { logger.warn('[account-delete] fan codes: ' + e.message); }
+    try { giftCards.purgeUser(uid); } catch (e) { logger.warn('[account-delete] gift cards: ' + e.message); }
     try { aiClipStyles.purgeUser(uid); } catch (e) { logger.warn('[account-delete] ai clips: ' + e.message); }
     try { newsletter.purgeUser(uid); } catch (e) { logger.warn('[account-delete] newsletter: ' + e.message); }
   });
@@ -6116,8 +6117,14 @@ app.use('/api/tipjar', require('./routes/tipJar').create({
 // ─── Song shop (lib/songShop.js): sell a Remix Studio song as an MP3 ──────────
 // Creator discount codes for replays and songs (lib/fanCodes.js).
 var fanCodes = require('./lib/fanCodes').create({ db: db });
+// Gift cards for one creator's shop (lib/giftCards.js). Sold like any sale: 90/10, paid to the creator at once.
+var giftCards = require('./lib/giftCards').create({
+  db: db, getStripe: stripeModule.getStripe, secret: process.env.JWT_SECRET,
+  origin: String(process.env.PUBLIC_APP_URL || process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').replace(/\/+$/, ''),
+  lookupCreator: function(id) { return songShop._lookupCreator(id); },
+});
 var songShop = require('./lib/songShop').create({
-  fanCodes: fanCodes,
+  fanCodes: fanCodes, giftCards: giftCards,
   db: db, remix: showRemix, getStripe: stripeModule.getStripe, logger: logger,
   dataDir: path.join(__dirname, 'data'),
   origin: String(process.env.PUBLIC_APP_URL || process.env.FRONTEND_ORIGIN || 'https://seewhylive.online').replace(/\/+$/, ''),
@@ -6145,7 +6152,7 @@ app.use('/api/songs', require('./routes/songShop')(songShop));
 // Everyone on air must turn on "Allow selling"; the server enforces it.
 var _objectStore = require('./lib/objectStore').create(process.env);
 var replayShop = require('./lib/replayShop').create({
-  fanCodes: fanCodes,
+  fanCodes: fanCodes, giftCards: giftCards,
   db: db, getStripe: stripeModule.getStripe, logger: logger,
   dataDir: path.join(__dirname, 'data'),
   secret: process.env.JWT_SECRET, // signs the host's own download links
@@ -6162,6 +6169,11 @@ var dbBackup = require('./lib/dbBackup').create({ db: db, Database: Database, di
   keep: parseInt(process.env.BACKUP_KEEP, 10) || 4 });
 if (process.env.BACKUP_INTERVAL_HOURS !== '0' && process.env.NODE_ENV !== 'test') dbBackup.schedule(parseFloat(process.env.BACKUP_INTERVAL_HOURS) || 6);
 app.use('/api/replay-sales', require('./routes/replayShop')(replayShop));
+app.use('/api/gift-cards', require('./routes/giftCards')(giftCards, { songShop: songShop, replayShop: replayShop }));
+stripeModule.onGiftCardSale(function(s) {
+  giftCards.claim(s.sessionId).catch(function(e) { logger.warn('[giftCards] card not made from webhook: ' + e.message); });
+  io.to('user:' + s.creatorId).emit('notification', { type: 'sale', message: '🎁 Someone bought a $' + (s.amountCents / 100).toFixed(2) + ' gift card for your shop', ts: Date.now() });
+});
 // A creator's own discount codes: make, list, switch off, delete.
 app.get('/api/fan-codes', requireAuth, function(req, res) {
   res.set('Cache-Control', 'no-store');
@@ -6290,6 +6302,7 @@ app.delete('/api/channel-loans/:id', requireAuth, function(req, res) {
 });
 stripeModule.onReplaySale(function(s) {
   try { replayShop.recordSale(s.replayId); } catch (e) { logger.warn('[replayShop] sale count: ' + e.message); }
+  try { giftCards.confirm(s.sessionId); } catch (e) { logger.warn('[giftCards] confirm: ' + e.message); }
   io.to('user:' + s.creatorId).emit('notification', { type: 'sale', message: '🎬 Someone bought your replay "' + s.title + '" for $' + (s.amountCents / 100).toFixed(2), ts: Date.now() });
   if (s.buyerEmail && /@/.test(s.buyerEmail)) {
     replayShop.receipt(s.replayId, s.sessionId, s.amountCents).then(function(m) {
@@ -6325,6 +6338,7 @@ app.use('/api/newsletter', require('./routes/newsletter')(newsletter, {
 }));
 stripeModule.onSongSale(function(s) {
   try { songShop.recordSale(s.listingId); } catch (e) { logger.warn('[songShop] sale count: ' + e.message); }
+  try { giftCards.confirm(s.sessionId); } catch (e) { logger.warn('[giftCards] confirm: ' + e.message); }
   io.to('user:' + s.creatorId).emit('notification', { type: 'sale', message: '🎵 Someone bought "' + s.title + '" for $' + (s.amountCents / 100).toFixed(2), ts: Date.now() });
   // The buyer's receipt with their download link. The address is used only here: never stored or logged.
   if (s.buyerEmail && /@/.test(s.buyerEmail)) {

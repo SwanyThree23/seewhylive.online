@@ -237,28 +237,57 @@ function create(deps) {
     return { code: q.code, percentOff: q.percentOff, fullCents: q.fullCents, priceCents: q.priceCents };
   }
 
-  async function checkout(id, code) {
+  // What a gift card (lib/giftCards.js) covers here, after any code.
+  function giftQuote(id, code, token) {
+    var l = liveListing(id);
+    if (!l || !l.price_cents) throw err(404, 'This song isn\u2019t for sale.');
+    if (!deps.giftCards) throw err(400, 'Gift cards aren\u2019t available.');
+    return deps.giftCards.quote(token, l.host_user_id, code ? codeQuote(l, code).priceCents : l.price_cents);
+  }
+  function hostOf(id) { var l = liveListing(id); return l && l.price_cents ? l.host_user_id : null; }
+
+  async function checkout(id, code, giftToken) {
     var l = liveListing(id);
     if (!l) throw err(404, 'This song isn\u2019t for sale.');
     if (l.price_cents === 0) throw err(400, 'This episode is free: no checkout needed.');
     var q = code ? codeQuote(l, code) : null;
     var price = q ? q.priceCents : l.price_cents;
+    // A gift card for this creator's shop (lib/giftCards.js), on what's left after any code.
+    var gift = giftToken && deps.giftCards ? giftToken : null;
+    var hold = null;
+    if (gift) {
+      if (deps.giftCards.quote(gift, l.host_user_id, price).payCents === 0) {
+        // The card covers it all: the creator was paid when the card sold, so no second payment.
+        var ref = deps.giftCards.spendAll(gift, l.host_user_id, 'song', l.id, price);
+        if (q) deps.fanCodes.redeem(q.codeId, ref);
+        recordSale(l.id);
+        return { url: '/song.html?id=' + l.id + '&song_session=' + ref, gift: true };
+      }
+      hold = deps.giftCards.holdPart(gift, l.host_user_id, 'song', l.id, price);
+      price = hold.payCents;
+    }
     var c = await Promise.resolve(deps.lookupCreator(l.host_user_id)).catch(function() { return null; });
-    if (!c || !(await accountReady(c.acct))) throw err(409, 'This creator can\u2019t take payments yet. Nothing was charged.');
-    // The 90/10 split is worked out on what the fan actually pays.
+    if (!c || !(await accountReady(c.acct))) { if (hold) deps.giftCards.release(hold.ref); throw err(409, 'This creator can\u2019t take payments yet. Nothing was charged.'); }
+    // The 90/10 split is worked out on what the fan actually pays (after any gift card).
     var s = split(price);
     var metadata = { type: 'song', listingId: l.id, creatorId: l.host_user_id, title: l.title.slice(0, 80),
       creatorCents: String(s.creatorCents), platformCents: String(s.platformCents) };
     if (q) { metadata.fanCodeId = q.codeId; metadata.fanCode = q.code; metadata.fullCents = String(q.fullCents); }
+    if (hold) metadata.giftCents = String(hold.useCents);
     var back = String(deps.origin || '') + '/song.html?id=' + l.id;
-    var session = await deps.getStripe().checkout.sessions.create({
+    var params = {
       mode: 'payment',
       line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: price, product_data: { name: l.title + ' (MP3)', description: 'by ' + clean(c.name, 40) } } }],
       payment_intent_data: { application_fee_amount: s.platformCents, transfer_data: { destination: c.acct }, metadata: metadata },
       metadata: metadata,
       success_url: back + '&song_session={CHECKOUT_SESSION_ID}',
       cancel_url: back,
-    });
+    };
+    // A held gift card part is released if this Checkout isn't paid within 30 minutes.
+    if (hold) params.expires_at = Math.floor(now() / 1000) + 30 * 60;
+    var session;
+    try { session = await deps.getStripe().checkout.sessions.create(params); } catch (e) { if (hold) deps.giftCards.release(hold.ref); throw e; }
+    if (hold) deps.giftCards.attachSession(hold.ref, session.id);
     return { url: session.url };
   }
 
@@ -268,9 +297,14 @@ function create(deps) {
     if (!l) throw err(404, 'This song isn\u2019t available any more.');
     var safeName = l.title.replace(/[^A-Za-z0-9 ._-]+/g, '').trim().slice(0, 60) || 'song';
     if (l.price_cents === 0) return { file: deps.remix.songFile(l.host_user_id, l.remix_id).file, name: safeName };   // a free episode
-    if (!SESSION_RE.test(String(sessionId || ''))) throw err(400, 'Bad download link.');
-    var s = await deps.getStripe().checkout.sessions.retrieve(String(sessionId)).catch(function() { return null; });
+    // Paid in full with a gift card: a gc_ grant stands in for the Checkout Session.
+    var g = deps.giftCards ? deps.giftCards.grant(sessionId) : null;
+    if (g && (g.itemType !== 'song' || g.itemId !== l.id)) throw err(403, 'This download link isn\u2019t paid for.');
+    if (!g && !SESSION_RE.test(String(sessionId || ''))) throw err(400, 'Bad download link.');
+    var s = g ? { id: String(sessionId), payment_status: 'paid', metadata: { type: 'song', listingId: l.id } }
+      : await deps.getStripe().checkout.sessions.retrieve(String(sessionId)).catch(function() { return null; });
     var m = (s && s.metadata) || {};
+    if (!g && s && m.type === 'song' && m.listingId === l.id && s.payment_status === 'paid' && m.giftCents && deps.giftCards) deps.giftCards.confirm(s.id);
     if (s && m.type === 'song' && m.listingId === l.id && s.payment_status === 'paid' && m.fanCodeId && deps.fanCodes) deps.fanCodes.redeem(m.fanCodeId, s.id);
     if (!s || m.type !== 'song' || m.listingId !== l.id || s.payment_status !== 'paid') throw err(403, 'This download link isn\u2019t paid for.');
     var row = db.prepare('SELECT * FROM song_downloads WHERE session_id = ?').get(s.id);
@@ -299,7 +333,7 @@ function create(deps) {
     return rows.length;
   }
 
-  return { list: list, unlist: unlist, byRemix: byRemix, byHost: byHost, freeListen: freeListen, receipt: receipt, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout, quote: quote,
+  return { list: list, unlist: unlist, byRemix: byRemix, byHost: byHost, freeListen: freeListen, receipt: receipt, publicInfo: publicInfo, previewPath: previewPath, checkout: checkout, quote: quote, giftQuote: giftQuote, hostOf: hostOf,
     download: download, recordSale: recordSale, purgeUser: purgeUser };
 }
 

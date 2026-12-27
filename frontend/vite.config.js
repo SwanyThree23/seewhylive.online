@@ -23,6 +23,8 @@ export default defineConfig({
         song: resolve(__dirname, 'song.html'),
         // replay.html: the public replay page, replay shop.
         replay: resolve(__dirname, 'replay.html'),
+        // gift.html: buy, receive and spend a gift card for one creator's shop.
+        gift: resolve(__dirname, 'gift.html'),
         // status.html: the public status page (/status), server/lib/statusMonitor.js.
         status: resolve(__dirname, 'status.html')
       },

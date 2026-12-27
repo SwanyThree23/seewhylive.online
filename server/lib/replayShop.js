@@ -373,27 +373,56 @@ function create(deps) {
     return { code: q.code, percentOff: q.percentOff, fullCents: q.fullCents, priceCents: q.priceCents };
   }
 
-  async function checkout(id, code) {
+  // What a gift card (lib/giftCards.js) covers here, after any code.
+  function giftQuote(id, code, token) {
+    var r = sellable(id);
+    if (!r) throw err(404, 'This replay isn\u2019t for sale.');
+    if (!deps.giftCards) throw err(400, 'Gift cards aren\u2019t available.');
+    return deps.giftCards.quote(token, r.host_id, code ? codeQuote(r, code).priceCents : r.price_cents);
+  }
+  function hostOf(id) { var r = sellable(id); return r ? r.host_id : null; }
+
+  async function checkout(id, code, giftToken) {
     var r = sellable(id);
     if (!r) throw err(404, 'This replay isn\u2019t for sale.');
     var q = code ? codeQuote(r, code) : null;
     var price = q ? q.priceCents : r.price_cents;
+    // A gift card for this creator's shop (lib/giftCards.js), on what's left after any code.
+    var gift = giftToken && deps.giftCards ? giftToken : null;
+    var hold = null;
+    if (gift) {
+      if (deps.giftCards.quote(gift, r.host_id, price).payCents === 0) {
+        // The card covers it all: the creator was paid when the card sold, so no second payment.
+        var ref = deps.giftCards.spendAll(gift, r.host_id, 'replay', r.id, price);
+        if (q) deps.fanCodes.redeem(q.codeId, ref);
+        recordSale(r.id);
+        return { url: '/replay.html?id=' + r.id + '&replay_session=' + ref, gift: true };
+      }
+      hold = deps.giftCards.holdPart(gift, r.host_id, 'replay', r.id, price);
+      price = hold.payCents;
+    }
     var c = await Promise.resolve(deps.lookupCreator(r.host_id)).catch(function() { return null; });
-    if (!c || !(await accountReady(c.acct))) throw err(409, 'This creator can\u2019t take payments yet. Nothing was charged.');
-    // The 90/10 split is worked out on what the fan actually pays.
+    if (!c || !(await accountReady(c.acct))) { if (hold) deps.giftCards.release(hold.ref); throw err(409, 'This creator can\u2019t take payments yet. Nothing was charged.'); }
+    // The 90/10 split is worked out on what the fan actually pays (after any gift card).
     var s = songShop.split(price);
     var metadata = { type: 'replay', replayId: r.id, creatorId: r.host_id, title: r.title.slice(0, 80),
       creatorCents: String(s.creatorCents), platformCents: String(s.platformCents) };
     if (q) { metadata.fanCodeId = q.codeId; metadata.fanCode = q.code; metadata.fullCents = String(q.fullCents); }
+    if (hold) metadata.giftCents = String(hold.useCents);
     var back = String(deps.origin || '') + '/replay.html?id=' + r.id;
-    var session = await deps.getStripe().checkout.sessions.create({
+    var params = {
       mode: 'payment',
       line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: price, product_data: { name: r.title + ' (replay)', description: 'by ' + clean(c.name, 40) } } }],
       payment_intent_data: { application_fee_amount: s.platformCents, transfer_data: { destination: c.acct }, metadata: metadata },
       metadata: metadata,
       success_url: back + '&replay_session={CHECKOUT_SESSION_ID}',
       cancel_url: back,
-    });
+    };
+    // A held gift card part is released if this Checkout isn't paid within 30 minutes.
+    if (hold) params.expires_at = Math.floor(now() / 1000) + 30 * 60;
+    var session;
+    try { session = await deps.getStripe().checkout.sessions.create(params); } catch (e) { if (hold) deps.giftCards.release(hold.ref); throw e; }
+    if (hold) deps.giftCards.attachSession(hold.ref, session.id);
     return { url: session.url };
   }
 
@@ -427,9 +456,14 @@ function create(deps) {
   async function download(id, sessionId) {
     var r = rec(id);
     if (!r || r.status !== 'ready' || !has(r, 'file')) throw err(404, 'This replay isn\u2019t available any more.');
-    if (!SESSION_RE.test(String(sessionId || ''))) throw err(400, 'Bad download link.');
-    var s = await deps.getStripe().checkout.sessions.retrieve(String(sessionId)).catch(function() { return null; });
+    // Paid in full with a gift card: a gc_ grant stands in for the Checkout Session.
+    var g = deps.giftCards ? deps.giftCards.grant(sessionId) : null;
+    if (g && (g.itemType !== 'replay' || g.itemId !== r.id)) throw err(403, 'This download link isn\u2019t paid for.');
+    if (!g && !SESSION_RE.test(String(sessionId || ''))) throw err(400, 'Bad download link.');
+    var s = g ? { id: String(sessionId), payment_status: 'paid', metadata: { type: 'replay', replayId: r.id } }
+      : await deps.getStripe().checkout.sessions.retrieve(String(sessionId)).catch(function() { return null; });
     var m = (s && s.metadata) || {};
+    if (!g && s && m.type === 'replay' && m.replayId === r.id && s.payment_status === 'paid' && m.giftCents && deps.giftCards) deps.giftCards.confirm(s.id);
     if (s && m.type === 'replay' && m.replayId === r.id && s.payment_status === 'paid' && m.fanCodeId && deps.fanCodes) deps.fanCodes.redeem(m.fanCodeId, s.id);
     if (!s || m.type !== 'replay' || m.replayId !== r.id || s.payment_status !== 'paid') throw err(403, 'This download link isn\u2019t paid for.');
     var row = db.prepare('SELECT * FROM replay_downloads WHERE session_id = ?').get(s.id);
@@ -468,7 +502,7 @@ function create(deps) {
   function idle() { return active.size === 0; }
 
   return { start: start, stop: stop, state: state, onAir: onAir, roomConsent: roomConsent, roomChoiceOf: roomChoiceOf, consent: consent,
-    mine: mine, imIn: imIn, byHost: byHost, list: list, unlist: unlist, remove: remove, publicInfo: publicInfo, preview: preview, upload: upload, sweep: sweep, checkout: checkout, quote: quote,
+    mine: mine, imIn: imIn, byHost: byHost, list: list, unlist: unlist, remove: remove, publicInfo: publicInfo, preview: preview, upload: upload, sweep: sweep, checkout: checkout, quote: quote, giftQuote: giftQuote, hostOf: hostOf,
     download: download, ownLink: ownLink, ownFile: ownFile, recordSale: recordSale, receipt: receipt, purgeUser: purgeUser, idle: idle };
 }
 

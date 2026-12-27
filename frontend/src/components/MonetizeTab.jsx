@@ -1,6 +1,7 @@
 'use strict';
 import PaymentModeBanner from './PaymentModeBanner.jsx';
 import FanCodesCard from './FanCodesCard.jsx';
+import GiftCardsCard from './GiftCardsCard.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 import PayoutDashboard from './PayoutDashboard.jsx';
 import { startSubscribeCheckout } from '../subscribeCheckout.js';
@@ -335,6 +336,7 @@ export default function MonetizeTab({ addToast, isLive, socket, roomId, username
               );
             })}
             <FanCodesCard addToast={addToast} />
+            <GiftCardsCard addToast={addToast} />
 
             {/* Tips widget */}
             <div style={{ background: SURF, border: '1px solid ' + BORDER, borderRadius: 12, padding: '14px 16px', marginTop: 4 }}>
