@@ -140,7 +140,12 @@ function fetchMyRoom() {
   if (!t) return Promise.resolve(null);
   return fetch('/api/rooms/mine', { headers: { Authorization: 'Bearer ' + t } })
     .then(function(r) { return r.ok ? r.json() : null; })
-    .then(function(d) { return d && d.roomId && ROOM_ID_RE.test(d.roomId) ? d.roomId : null; }, function() { return null; });
+    .then(function(d) {
+      var id = d && d.roomId && ROOM_ID_RE.test(d.roomId) ? d.roomId : null;
+      // Remembered so this page can tell "my own room" from a room link someone shared.
+      if (id) { try { localStorage.setItem('sw_my_room', id); } catch (e) {} }
+      return id;
+    }, function() { return null; });
 }
 var URL_ROOM = roomFromUrl();
 var APP_ID = URL_ROOM || MAIN_ROOM_ID;
@@ -453,11 +458,13 @@ export default function App() {
   // The team dashboard is its own page (src/dashboard/Dashboard.jsx).
   useEffect(function() { if (activeTab === 'team-dash') window.location.assign('/dashboard'); }, [activeTab]);
   var [isLive, setIsLive] = useState(false);
-  // "What's new" carousel: once per release, not over a shared ?vod / ?room deep link
+  // "What's new" carousel: once per release, not over a shared ?vod / ?room deep link.
+  // A creator is sent to ?room=<their own room> on every visit: that one still counts as home.
   var [showWhatsNew, setShowWhatsNew] = useState(function() {
     try {
       var q = new URLSearchParams(window.location.search);
-      if (q.get('vod') || q.get('room')) return false;
+      var mine = ''; try { mine = localStorage.getItem('sw_my_room') || ''; } catch (e2) {}
+      if (q.get('vod') || (q.get('room') && q.get('room') !== mine)) return false;
     } catch (e) {}
     return shouldShowWhatsNew();
   });

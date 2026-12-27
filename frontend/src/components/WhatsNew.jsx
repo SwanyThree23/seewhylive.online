@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 // "What's new" carousel — shown once per release. Bump WHATS_NEW_VERSION and
 // edit SLIDES when shipping new features worth announcing.
 
-export var WHATS_NEW_VERSION = '2026-12-stage-transcript';
+export var WHATS_NEW_VERSION = '2026-12-gifts-comics';
 var STORAGE_KEY = 'sw_whats_new_seen';
 
 var GOLD = 'var(--gold)';
@@ -13,6 +13,18 @@ var FONT = "'Barlow Condensed',sans-serif";
 var MONO = "'DM Mono',monospace";
 
 export var SLIDES = [
+  { art: '🎛', title: 'Customise your podcast',
+    body: 'In Remix Studio, open a show or a notebook and tap Customise a podcast. Pick a recap, debate, news desk, drama or solo show, the hosts\u2019 voices, the tone, 2 to 8 minutes, the language, and add your own direction.',
+    cta: 'Open Remix Studio', tab: 'remix' },
+  { art: '🖼', title: 'Your show as a comic',
+    body: 'Comic storyboard turns a show into 6 comic panels with captions and speech bubbles. On Pro and Studio, tap Draw the pictures and every panel is drawn for you. On any plan, copy the picture prompts into your favourite image tool.',
+    cta: 'Open Remix Studio', tab: 'remix' },
+  { art: '🎁', title: 'Gift cards for your shop',
+    body: 'Fans can buy a $5 to $50 gift card on your song and replay pages and send it to a friend. You get 90% as soon as it\u2019s bought, and cards never expire. Turn them on or off under Earn.',
+    cta: 'Open Earn', tab: 'money' },
+  { art: '✅', title: 'Ready before you join',
+    body: 'Before a guest joins your stage on camera, they see their camera, a mic level meter and a connection check, so problems show up before the audience sees them. OBS users who can\u2019t connect get a one-tap switch to WHIP.',
+    cta: null },
   { art: '📝', title: 'Your whole stage, transcribed',
     body: 'Turn on \u{1F4DD} AI transcript in your room and everyone on stage goes into the show\u2019s transcript with their name, not just you. Then make AI podcasts, songs and mini dramas, or ask a notebook about it, in Remix Studio.',
     cta: 'Open Remix Studio', tab: 'remix' },
