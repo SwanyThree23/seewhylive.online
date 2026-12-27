@@ -501,7 +501,7 @@ function create(deps) {
     podcastAudio: podcastAudio, songAudio: songAudio, makeAudio: makeAudio, audioPath: audioPath, songFile: songFile, status: status, usedToday: usedToday, overLimit: overLimit, limitFor: limitFor,
     getAuto: getAuto, setAuto: setAuto, idle: function() { return Promise.all(autoRuns.slice()); },
     // For lib/showNotebook.js: the same AI, ownership check and daily limit.
-    ask: ask, ownShow: own, aiReady: aiReady, addUse: function(f) { extraUse.push(f); }, tts: deps.tts || null, now: now, uuid: uuid, audioDir: audioDir,
+    ask: ask, ownShow: own, ownRemix: ownRemix, aiReady: aiReady, addUse: function(f) { extraUse.push(f); }, tts: deps.tts || null, now: now, uuid: uuid, audioDir: audioDir,
     SYSTEM: SYSTEM, DAILY_LIMIT: DAILY_LIMIT };
 }
 

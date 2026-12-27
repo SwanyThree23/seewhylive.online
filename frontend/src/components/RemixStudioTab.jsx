@@ -218,6 +218,37 @@ function SellSong(props) {
 function Storyboard(props) {
   var sb = parseStoryboard(props.text);
   var toast = props.addToast || function () {};
+  // Premium (Pro and Studio): the panels drawn as pictures (server lib/comicArt.js).
+  var [art, setArt] = useState(null);
+  var [pics, setPics] = useState({});
+  var [drawing, setDrawing] = useState(false);
+  useEffect(function () {
+    var off = false;
+    if (props.remixId) api('/make/' + props.remixId + '/comic').then(function (j) { if (!off) setArt(j); }).catch(function () {});
+    return function () { off = true; };
+  }, [props.remixId]);
+  useEffect(function () {
+    if (!art || !art.panels) return;
+    var urls = [];
+    var off = false;
+    art.panels.forEach(function (has, i) {
+      if (!has) return;
+      api('/make/' + props.remixId + '/comic/' + (i + 1), { blob: true }).then(function (b) {
+        if (off) return;
+        var u = URL.createObjectURL(b); urls.push(u);
+        setPics(function (p) { var n = Object.assign({}, p); n[i + 1] = u; return n; });
+      }).catch(function () {});
+    });
+    return function () { off = true; urls.forEach(function (u) { URL.revokeObjectURL(u); }); };
+  }, [art && art.panels && art.panels.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  var drawAll = function () {
+    setDrawing(true);
+    api('/make/' + props.remixId + '/comic', { method: 'POST', body: {} })
+      .then(function (j) { setArt(j); toast('Your comic is drawn', 'success'); })
+      .catch(function (e) { toast(e.message, 'error'); })
+      .then(function () { setDrawing(false); });
+  };
+  var hasPics = art && art.panels && art.panels.some(Boolean);
   if (!sb.panels.length) return <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: FONT, fontSize: 14, lineHeight: 1.55 }}>{props.text}</pre>;
   var copyPrompts = function () {
     var t = sb.panels.map(function (p) { return 'Panel ' + p.n + ': ' + p.prompt; }).join('\n');
@@ -231,6 +262,12 @@ function Storyboard(props) {
           return (
             <div key={p.n} data-testid="storyboard-panel" style={{ border: '2px solid var(--text)', borderRadius: 6, padding: 10, background: 'var(--bg)', display: 'flex', flexDirection: 'column', gap: 6, fontFamily: FONT }}>
               <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: 'var(--muted)' }}>PANEL {p.n}</div>
+              {pics[p.n] && (
+                <div style={{ position: 'relative' }}>
+                  <img src={pics[p.n]} alt={'Panel ' + p.n + ': ' + p.scene} data-testid="storyboard-picture" style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: 4, border: '1.5px solid var(--text)', display: 'block' }} />
+                  <a href={pics[p.n]} download={'comic-panel-' + p.n + '.png'} style={{ position: 'absolute', right: 6, bottom: 6, background: 'rgba(0,0,0,.6)', color: '#fff', fontSize: 11, padding: '3px 7px', borderRadius: 6, textDecoration: 'none' }}>Download</a>
+                </div>
+              )}
               {p.caption && <div style={{ alignSelf: 'flex-start', background: '#FFF3C4', color: '#222', border: '1px solid #222', padding: '4px 8px', fontSize: 12, fontWeight: 600 }}>{p.caption}</div>}
               <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.45 }}>{p.scene}</div>
               {p.dialogue && p.dialogue.split('\n').map(function (d, i) {
@@ -241,6 +278,22 @@ function Storyboard(props) {
           );
         })}
       </div>
+      {art && art.ready && !hasPics && (
+        <div data-testid="storyboard-premium" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: 10, borderRadius: 10, border: '1px solid rgba(var(--gold-rgb),.45)', background: 'rgba(var(--gold-rgb),.08)' }}>
+          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: 'var(--on-gold)', background: 'var(--gold)', borderRadius: 6, padding: '2px 7px' }}>PREMIUM</span>
+          {art.premium ? (
+            <>
+              <button data-testid="storyboard-draw" disabled={drawing || art.usedToday >= art.perDay} onClick={drawAll}
+                style={{ minHeight: 40, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: drawing ? 'wait' : 'pointer', opacity: drawing || art.usedToday >= art.perDay ? .6 : 1 }}>
+                {drawing ? 'Drawing your comic… (about a minute)' : '🎨 Draw the pictures'}
+              </button>
+              <span style={{ fontSize: 12, color: 'var(--muted)' }}>{art.usedToday} of {art.perDay} comics drawn today</span>
+            </>
+          ) : (
+            <span style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.45 }}>Draw every panel as a picture, right here. Comes with the <b>Pro</b> and <b>Studio</b> plans.</span>
+          )}
+        </div>
+      )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>
         <button data-testid="storyboard-copy-prompts" onClick={copyPrompts} style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, cursor: 'pointer' }}>🎨 Copy picture prompts</button>
         <span>Paste them into any image or video tool to draw or animate each panel, then add your podcast audio.</span>
@@ -308,7 +361,7 @@ function RemixCard(props) {
           </div>
         </div>
       )}
-      {r.kind === 'storyboard' && <Storyboard text={r.output} addToast={props.addToast} />}
+      {r.kind === 'storyboard' && <Storyboard text={r.output} remixId={r.id} addToast={props.addToast} />}
       {r.kind !== 'storyboard' && <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: FONT, fontSize: 14, lineHeight: 1.55, color: 'var(--text)', maxHeight: 360, overflow: 'auto' }}>{r.output}</pre>}
     </div>
   );
