@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Radio, Copy, Eye, EyeOff, Lock, CheckCircle2, AlertCircle, Waves } from 'lucide-react';
-import { fetchIngestCredentials, whepUrl } from '@/lib/ingestApi';
+import { loadIngestCredentials, whepUrl, whepRoom } from '@/lib/ingestApi';
 
 var inputStyle = { width:'100%', padding:'10px 14px', background:'rgba(3,3,10,0.85)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, color:'#fff', fontSize:13, outline:'none', boxSizing:'border-box', fontFamily:'Barlow Condensed, sans-serif' };
 import { toast } from 'sonner';
@@ -27,28 +27,31 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
   var [rtmpKey, setRtmpKey] = useState(null);   // null = loading, '' = unavailable
   var [keyError, setKeyError] = useState('');
   var [keyLoading, setKeyLoading] = useState(true);
+  var [creds, setCreds] = useState(null);
 
-  // The key endpoint is Bearer-authenticated — the session cookie alone gets a 401,
-  // which used to leave the field stuck on "Loading…" forever.
+  // The key endpoint is Bearer-authenticated: get a media token first (Google,
+  // Apple and email sign-ins have none yet), then fetch. Never stuck on Loading.
   var loadIngestKey = useCallback(function() {
     setKeyLoading(true);
-    fetchIngestCredentials()
+    setKeyError('');
+    loadIngestCredentials()
       .then(function(d) {
+        setCreds(d || null);
         if (d && d.key) {
           setRtmpKey(d.key);
           if (d.rtmp_url) setRtmpUrl(d.rtmp_url);
-          setKeyError('');
         } else {
           setRtmpKey('');
           setKeyError('Could not load your stream key.');
         }
       })
-      .catch(function() {
+      .catch(function(e) {
         setRtmpKey('');
-        setKeyError('Could not reach the streaming server.');
+        setKeyError(e && e.code === 401 ? 'Sign in again to see your stream key.' : 'Could not reach the streaming server.');
       })
       .then(function() { setKeyLoading(false); });
   }, []);
+  var watchRoom = whepRoom(roomId, creds);
 
   useEffect(function() { loadIngestKey(); }, [loadIngestKey]);
   var [bitrate, setBitrate] = useState(3000);
@@ -102,7 +105,7 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
                 <div className="w-6 h-6 rounded bg-gradient-to-br from-[#5B7FA6] to-[#00F5FF] flex items-center justify-center text-xs font-bold text-white">⚡</div>
                 <h4 className="text-sm font-bold text-white">RTMP Server</h4>
               </div>
-              <p className="text-[10px] text-white/50 mb-3">Send any RTMP stream directly into evmux. Perfect for OBS, Streamlabs, etc.</p>
+              <p className="text-[10px] text-white/50 mb-3">Send any RTMP stream straight into your SeeWhy room: OBS, Streamlabs, vMix or a hardware encoder.</p>
 
               <div className="space-y-2">
                 <div>
@@ -164,7 +167,7 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
                 </div>
 
                 {/* WHEP playback endpoint — deterministic per room, so every host sees it */}
-                {roomId && (
+                {watchRoom && (
                   <div>
                     <label className="text-[10px] text-white/60 mb-1 flex items-center gap-1">
                       <Waves className="w-3 h-3 text-[#00F5FF]" /> Low-latency watch link (WHEP)
@@ -172,11 +175,11 @@ export default function EnhancedIngestPanel({ roomId, isHost }) {
                     <div className="flex gap-1.5 items-center">
                       <input
                         readOnly
-                        value={whepUrl(roomId)}
+                        value={whepUrl(watchRoom)}
                         style={{ ...inputStyle, fontFamily:'monospace', fontSize:12, height:32, flex:1 }}
                       />
                       <button
-                        onClick={function() { copyToClipboard(whepUrl(roomId), 'WHEP link'); }}
+                        onClick={function() { copyToClipboard(whepUrl(watchRoom), 'WHEP link'); }}
                         className="w-8 h-8 rounded border border-[#ffb800]/30 flex items-center justify-center hover:bg-[#ffb800]/10"
                       >
                         {copied === 'WHEP link' ? <CheckCircle2 className="w-4 h-4 text-[#00FF88]" /> : <Copy className="w-4 h-4 text-[#ffb800]" />}

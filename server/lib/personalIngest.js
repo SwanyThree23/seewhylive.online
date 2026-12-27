@@ -97,6 +97,8 @@ function create(opts) {
       obs_stream_key: i.obs_stream_key,
       ingest_url: i.ingest_url,
       // Viewers: the room's player (index.js /embed/:roomId → HLS).
+      // The room this key publishes into (WHEP: /api/whep/<room_id>).
+      room_id: room,
       watch_path: '/embed/' + room,
       created_at: row.created_at
     };

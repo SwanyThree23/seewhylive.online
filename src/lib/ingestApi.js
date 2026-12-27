@@ -45,6 +45,25 @@ export function fetchIngestCredentials() {
   });
 }
 
+// The same, made sure of a Bearer token first: a Google, Apple or email
+// sign-in has no media token until ensureMediaToken trades for one. A stale
+// token (401) is dropped and traded once more.
+export function loadIngestCredentials() {
+  return ensureMediaToken().then(function () {
+    return fetch(API_BASE + '/ingest-credentials', { headers: authHeaders() });
+  }).then(function (r) {
+    if (r.status !== 401) return r;
+    localStorage.removeItem(MEDIA_TOKEN_KEY);
+    return ensureMediaToken().then(function () { return fetch(API_BASE + '/ingest-credentials', { headers: authHeaders() }); });
+  }).then(function (r) {
+    if (r.status === 401) throw Object.assign(new Error('signed out'), { code: 401 });
+    if (!r.ok) throw new Error('ingest credentials: ' + r.status);
+    return r.json();
+  });
+}
+
+export { whepRoom } from './whepRoom.js';
+
 // WHIP = publish from OBS / ffmpeg, WHEP = low-latency playback for outside players.
 // Both are deterministic per room, so any host can show them without a lookup.
 export function whipUrl(roomId) {
