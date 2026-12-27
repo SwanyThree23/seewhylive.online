@@ -7188,6 +7188,7 @@ io.on('connection', function(socket) {
       return;
     }
     roomInvite.admit(roomId, guestId);
+    socket.data.knockRoom = null;
 
     // Followers-only room: the host, co-hosts, site operators, invited
     // co-stream guests, people on stage, anyone present when it was turned
@@ -10544,6 +10545,10 @@ io.on('connection', function(socket) {
         _knockSockets.delete(roomId + ':' + k.userId);
       });
       roomDoor.unlock(roomId);
+      // Anyone still looking at the locked door (knocked or not) may come in now.
+      io.sockets.sockets.forEach(function(_ds) {
+        if (_ds.data && _ds.data.knockRoom === roomId && _ds.data.roomId !== roomId) _ds.emit('room-knock-result', { roomId: roomId, allow: true, opened: true });
+      });
     }
     if (data.enabled) roomPrivateMap.set(roomId, true); else roomPrivateMap.delete(roomId);
     if (data.enabled) _markRoomGated(roomId);
