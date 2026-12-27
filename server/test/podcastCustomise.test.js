@@ -66,3 +66,27 @@ test('the studio lists the choices and today’s use for the usage bar', () => {
   assert.strictEqual(s.usedToday, 0);
   assert.ok(s.podcast.formats.length >= 6 && s.podcast.voices.includes('nova') && s.podcast.minutes.includes(8));
 });
+
+test('notebooks: a customised podcast across several shows, with the chosen voices', async () => {
+  process.env.OPENROUTER_API_KEY = 'test';
+  const calls = []; const spoken = [];
+  const db = new Database(':memory:');
+  const llm = { messages: { create: async (p) => { calls.push(p); return { content: [{ text: 'Ava: Two shows.\nBen: Both great.' }] }; } } };
+  const remix = lib.create({ db, llm, tts: async (t, v) => { spoken.push(v); return Buffer.from('x'); }, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pcnb-')), now: () => T0 + 3600000 });
+  const nb = require('../lib/showNotebook').create({ db, remix });
+  const a = remix.saveShow({ roomId: 'r1', hostUserId: HOST, title: 'Beat night', startedAt: T0, lines: speech(10) });
+  const b = remix.saveShow({ roomId: 'r2', hostUserId: HOST, title: 'Bass night', startedAt: T0, lines: speech(10) });
+  const n = nb.create(HOST, { title: 'Season one', showIds: [a, b] });
+  const out = await nb.make(HOST, n.id, 'podcast', { format: 'desk', minutes: 2, lang: 'French', voiceA: 'sage', voiceB: 'echo' });
+  const p = calls[0].messages[0].content;
+  assert.match(p, /news-desk bulletin/);
+  assert.match(p, /what these sources cover together/);
+  assert.match(p, /Write it in French/);
+  assert.match(p, /<source id="S1"/);
+  assert.strictEqual(out.label, 'News desk · 2 min · French');
+  await nb.podcastAudio(HOST, out.id);
+  assert.deepStrictEqual(spoken, ['sage', 'echo']);
+  // The plain button still uses the notebook's own podcast prompt.
+  await nb.make(HOST, n.id, 'podcast');
+  assert.doesNotMatch(calls[1].messages[0].content, /news-desk/);
+});

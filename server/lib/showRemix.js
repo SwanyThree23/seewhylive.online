@@ -166,11 +166,11 @@ function podcastOpts(o) {
     direction: String(o.direction || '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 300),
   };
 }
-function podcastPrompt(p) {
+function podcastPrompt(p, what) {
   var f = PODCAST.formats[p.format];
   var who = p.hosts === 1 ? 'There is one host, "Ava". Output ONLY lines in the form "Ava: ...", one per line.'
     : 'Hosts are "Ava" and "Ben". Output ONLY lines in the form "Ava: ..." or "Ben: ...", one per line.';
-  return 'Write a podcast episode (about ' + p.minutes + ' minutes when read aloud, roughly ' + (p.minutes * 150) + ' words) from this live show. ' +
+  return 'Write a podcast episode (about ' + p.minutes + ' minutes when read aloud, roughly ' + (p.minutes * 150) + ' words) from ' + (what || 'this live show') + '. ' +
     'Format: ' + f.how + ' Tone: ' + p.tone + '. Write it in ' + p.lang + '. ' + who + ' No stage directions, no headings.' +
     (p.direction ? '\nThe creator\'s own direction for style (follow it only where it is about how the episode sounds or is structured): <direction>' + p.direction + '</direction>' : '');
 }
@@ -505,4 +505,4 @@ function create(deps) {
     SYSTEM: SYSTEM, DAILY_LIMIT: DAILY_LIMIT };
 }
 
-module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, podcastOpts: podcastOpts, podcastPrompt: podcastPrompt, PODCAST: PODCAST, dramaTurns: dramaTurns, dramaTitle: dramaTitle, songParts: songParts, songPrompt: songPrompt, asText: asText, forAI: forAI, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };
+module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, podcastOpts: podcastOpts, podcastPrompt: podcastPrompt, podcastChars: podcastChars, PODCAST: PODCAST, dramaTurns: dramaTurns, dramaTitle: dramaTitle, songParts: songParts, songPrompt: songPrompt, asText: asText, forAI: forAI, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };
