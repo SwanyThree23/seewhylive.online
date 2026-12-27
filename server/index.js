@@ -833,6 +833,16 @@ var showRemix = require('./lib/showRemix').create({
 });
 // Show notebooks: several shows and notes as one notebook (lib/showNotebook.js).
 var showNotebook = require('./lib/showNotebook').create({ db: db, remix: showRemix, logger: logger });
+// "Always on for my shows" for the whole-stage AI transcript (Remix Studio setting).
+app.get('/api/me/stage-transcript', requireAuth, function(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json({ always: stageTxPref.get(String((req.user && (req.user.userId || req.user.id)) || '')) });
+});
+app.put('/api/me/stage-transcript', requireAuth, express.json(), function(req, res) {
+  var uid = String((req.user && (req.user.userId || req.user.id)) || '');
+  if (!uid || uid === 'anon') return res.status(401).json({ error: 'Sign in first.' });
+  res.json({ always: stageTxPref.set(uid, !!(req.body && req.body.always === true)) });
+});
 app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; }, notebook: showNotebook }));
 // Encoder (OBS) shows have no browser doing speech recognition: transcribe
 // their feed on the server instead (lib/ingestTranscriber.js), unless the
@@ -856,6 +866,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     if (res.statusCode !== 200 || !uid || uid === 'anon') return;
     try { var n = showRemix.purgeUser(uid); if (n) logger.info('[account-delete] removed ' + n + ' saved show(s)'); } catch (e) { logger.warn('[account-delete] remix purge: ' + e.message); }
     try { bluesky.purgeUser(uid); } catch (e) { logger.warn('[account-delete] bluesky: ' + e.message); }
+    try { stageTxPref.purgeUser(uid); } catch (e) { logger.warn('[account-delete] stage transcript: ' + e.message); }
     try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
     try { replayShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] replay shop: ' + e.message); }
     try { channelLend.purgeUser(uid); aiKeys.purgeUser(uid); } catch (e) { logger.warn('[account-delete] channel loans: ' + e.message); }
@@ -910,11 +921,12 @@ setInterval(function() {
 // songs, mini dramas) and notebooks. Consent is per person per room, kept
 // here and enforced here: no Allow, no tap. Saying no later stops it at once
 // and removes that person's lines from the show's transcript.
+var stageTxPref = require('./lib/stageTxPref').create({ db: db });
 function _stageTxOk(room) { if (!room.transcribeOk) room.transcribeOk = new Map(); return room.transcribeOk; }
 function _stageTxState(room, guestId) {
   var names = [];
   _stageTxOk(room).forEach(function(name) { names.push(name); });
-  return { on: !!room.stageTranscribe, allowed: names.slice(0, 12), mine: guestId ? _stageTxOk(room).has(String(guestId)) : false };
+  return { on: !!room.stageTranscribe, allowed: names.slice(0, 12), mine: guestId ? _stageTxOk(room).has(String(guestId)) : false, always: guestId ? stageTxPref.get(guestId) : false };
 }
 function _emitStageTx(roomId) {
   var room = rooms.get(roomId);
@@ -953,6 +965,17 @@ setInterval(function() {
   var want = [];
   var t = Date.now();
   rooms.forEach(function(room, id) {
+    // "Always on for my shows": start it by itself once per show, unless the
+    // host already switched it (off stays off for this show).
+    if (room && room.guests && room.stageTranscribe === undefined && aiKeys.available(id, 'openai', 'captions')) {
+      room.guests.forEach(function(g) {
+        if (room.stageTranscribe !== undefined || !g || g.role !== 'host' || !g.guestId || !stageTxPref.get(g.guestId)) return;
+        room.stageTranscribe = true;
+        _stageTxOk(room).set(String(g.guestId), String(g.username || 'Host').slice(0, 40));
+        logger.info('[stage-transcribe] on (always on)', { roomId: id });
+        _emitStageTx(id);
+      });
+    }
     if (!room || !room.stageTranscribe || !room.guests) return;
     if (!aiKeys.available(id, 'openai', 'captions')) return;
     var ok = _stageTxOk(room);
@@ -11213,6 +11236,7 @@ io.on('connection', function(socket) {
     var room = roomId && rooms.get(roomId);
     if (!room) return done({ ok: false, error: 'not in a room' });
     if (socket.data.role !== 'host') return done({ ok: false, error: 'Only the host can turn on the AI transcript.' });
+    if (data && typeof data.always === 'boolean') stageTxPref.set(socket.data.guestId, data.always);
     var on = !!(data && data.on);
     if (on && !aiKeys.available(roomId, 'openai', 'captions')) return done({ ok: false, error: 'The AI transcript needs an OpenAI key: add it in Admin → Server keys, or lend yours in 📡 → Show AI keys.' });
     room.stageTranscribe = on;

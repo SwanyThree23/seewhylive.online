@@ -115,3 +115,29 @@ test('index.js: host-only switch, consent enforced server-side, withdrawal remov
   assert.match(idx, /if \(!room \|\| !room\.stageTranscribe \|\| !_stageTxOk\(room\)\.has\(String\(speakerId\)\)\) return;/);
   assert.match(idx, /speaker: String\(speakerId\)/);
 });
+
+test('"Always on for my shows": saved per host, anonymous refused, removed with the account', function() {
+  var Database = require('better-sqlite3');
+  var pref = require('../lib/stageTxPref').create({ db: new Database(':memory:') });
+  assert.strictEqual(pref.get('host-1'), false);
+  assert.strictEqual(pref.set('host-1', true), true);
+  assert.strictEqual(pref.get('host-1'), true);
+  assert.strictEqual(pref.set('anon-123', true), false);
+  assert.strictEqual(pref.set('../x', true), false);
+  pref.set('host-1', false);
+  assert.strictEqual(pref.get('host-1'), false);
+  pref.set('host-2', true); pref.purgeUser('host-2');
+  assert.strictEqual(pref.get('host-2'), false);
+});
+
+test('index.js: always-on starts once per show for the host only; guests are still asked', function() {
+  var idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  var auto = idx.slice(idx.indexOf('"Always on for my shows": start it by itself'), idx.indexOf("if (!room || !room.stageTranscribe || !room.guests) return;"));
+  assert.match(auto, /room\.stageTranscribe === undefined/, 'a host who switched it off this show stays off');
+  assert.match(auto, /g\.role !== 'host'/);
+  assert.match(auto, /_stageTxOk\(room\)\.set\(String\(g\.guestId\)/, 'only the host is added');
+  assert.strictEqual((auto.match(/_stageTxOk\(room\)\.set/g) || []).length, 1);
+  assert.match(idx, /app\.get\('\/api\/me\/stage-transcript', requireAuth,/);
+  assert.match(idx, /app\.put\('\/api\/me\/stage-transcript', requireAuth,/);
+  assert.match(idx, /stageTxPref\.purgeUser\(uid\)/);
+});
