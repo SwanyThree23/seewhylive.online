@@ -75,7 +75,7 @@ module.exports = function(remix, opts) {
     var comicLimit = rateLimit({ windowMs: 60 * 1000, max: 2, keyGenerator: uid, standardHeaders: true, legacyHeaders: false,
       message: { error: 'One moment: the pictures are being drawn.' } });
     router.get('/make/:remixId/comic', wrap(function(req, res) { res.json(o.comic.status(uid(req), req.params.remixId)); }));
-    router.post('/make/:remixId/comic', comicLimit, wrap(async function(req, res) { var b = req.body || {}; res.json(await o.comic.drawAll(uid(req), req.params.remixId, { style: String(b.style || '').slice(0, 20), redraw: b.redraw === true, preview: b.preview === true })); }));
+    router.post('/make/:remixId/comic', comicLimit, wrap(async function(req, res) { var b = req.body || {}; res.json(await o.comic.drawAll(uid(req), req.params.remixId, { style: String(b.style || '').slice(0, 20), redraw: b.redraw === true, preview: b.preview === true, card: b.card && typeof b.card === 'object' ? b.card : null })); }));
     router.post('/make/:remixId/comic/:n/fix', comicLimit, wrap(async function(req, res) { res.json(await o.comic.fixPanel(uid(req), req.params.remixId, req.params.n, (req.body || {}).note)); }));
     router.post('/make/:remixId/comic/versions/:v/restore', wrap(function(req, res) { res.json(o.comic.restore(uid(req), req.params.remixId, req.params.v)); }));
     router.get('/make/:remixId/comic/:n', wrap(function(req, res) {

@@ -30,8 +30,30 @@ var STYLES = {
 };
 var DEFAULT_STYLE = 'bold';
 function styleOf(s) { return Object.prototype.hasOwnProperty.call(STYLES, s) ? s : DEFAULT_STYLE; }
-function promptFor(style, scene) {
-  return 'A single comic book panel in ' + STYLES[styleOf(style)] + '. ' +
+// Style card: fine-tune dials on top of the main style, plus an optional
+// subtle "guest" style. Every value is from these fixed lists.
+var DIALS = {
+  lines:   { none: 'no outlines', thin: 'thin, clean outlines', thick: 'thick, bold outlines' },
+  colours: { full: 'a full, rich colour palette', limited: 'a limited palette of three or four colours', mono: 'only black, white and one accent colour' },
+  light:   { soft: 'soft, even light', dramatic: 'dramatic side light with strong shadows', glow: 'glowing neon light with a soft bloom' },
+  texture: { smooth: 'smooth, clean surfaces', paper: 'a papery, printed texture', grain: 'a fine film-grain texture' }
+};
+function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+// A clean style card from anything sent: only known dials and values.
+function cardOf(raw, mainStyle) {
+  var out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  Object.keys(DIALS).forEach(function(d) { var v = String(raw[d] || ''); if (has(DIALS[d], v)) out[d] = v; });
+  var g = String(raw.guest || '');
+  if (has(STYLES, g) && g !== styleOf(mainStyle)) out.guest = g;
+  return out;
+}
+function promptFor(style, scene, card) {
+  var c = cardOf(card, style);
+  var dials = Object.keys(DIALS).filter(function(d) { return c[d]; }).map(function(d) { return DIALS[d][c[d]]; });
+  return 'A single comic book panel in ' + STYLES[styleOf(style)] +
+    (dials.length ? ', with ' + dials.join(', ') : '') +
+    (c.guest ? ', and a subtle touch of ' + STYLES[c.guest] : '') + '. ' +
     'Do not draw any text, letters, words, captions, speech bubbles, logos or watermarks. ' +
     'Do not depict any real or famous person; people are ordinary invented characters. Scene: ' + scene;
 }
@@ -65,6 +87,9 @@ function create(deps) {
   try { db.exec('ALTER TABLE comic_art ADD COLUMN partial INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* already there */ }
   try { db.exec('ALTER TABLE comic_art ADD COLUMN fixes INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* already there */ }
   db.exec('CREATE TABLE IF NOT EXISTS comic_art_versions (remix_id TEXT NOT NULL, v INTEGER NOT NULL, files TEXT NOT NULL, style TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (remix_id, v))');
+  try { db.exec("ALTER TABLE comic_art ADD COLUMN card TEXT NOT NULL DEFAULT '{}'"); } catch (e) { /* already there */ }
+  try { db.exec("ALTER TABLE comic_art_versions ADD COLUMN card TEXT NOT NULL DEFAULT '{}'"); } catch (e) { /* already there */ }
+  function parseCard(t, st) { try { return cardOf(JSON.parse(t || '{}'), st); } catch (e) { return {}; } }
   var busy = new Set();
 
   function err(status, msg, extra) { var e = new Error(msg); e.status = status; if (extra) Object.assign(e, extra); return e; }
@@ -95,17 +120,17 @@ function create(deps) {
     var r = db.prepare('SELECT * FROM comic_art WHERE remix_id = ?').get(String(remixId));
     if (!r) return null;
     var files = []; try { files = JSON.parse(r.files); } catch (e) { files = []; }
-    return { files: files, style: styleOf(r.style), partial: !!r.partial, fixes: r.fixes || 0, created_at: r.created_at };
+    return { files: files, style: styleOf(r.style), card: parseCard(r.card, r.style), partial: !!r.partial, fixes: r.fixes || 0, created_at: r.created_at };
   }
   function save(remixId, userId, rec) {
-    db.prepare('INSERT OR REPLACE INTO comic_art (remix_id, host_user_id, files, created_at, style, partial, fixes) VALUES (?,?,?,?,?,?,?)')
-      .run(String(remixId), String(userId), JSON.stringify(rec.files), rec.created_at || now(), rec.style, rec.partial ? 1 : 0, rec.fixes || 0);
+    db.prepare('INSERT OR REPLACE INTO comic_art (remix_id, host_user_id, files, created_at, style, partial, fixes, card) VALUES (?,?,?,?,?,?,?,?)')
+      .run(String(remixId), String(userId), JSON.stringify(rec.files), rec.created_at || now(), rec.style, rec.partial ? 1 : 0, rec.fixes || 0, JSON.stringify(cardOf(rec.card, rec.style)));
   }
   // Earlier versions, newest first: { v, files, style, at }.
   function versionsOf(remixId) {
-    return db.prepare('SELECT v, files, style, created_at FROM comic_art_versions WHERE remix_id = ? ORDER BY v DESC').all(String(remixId)).map(function(r) {
+    return db.prepare('SELECT v, files, style, card, created_at FROM comic_art_versions WHERE remix_id = ? ORDER BY v DESC').all(String(remixId)).map(function(r) {
       var f = []; try { f = JSON.parse(r.files); } catch (e) { f = []; }
-      return { v: r.v, files: f, style: styleOf(r.style), at: r.created_at };
+      return { v: r.v, files: f, style: styleOf(r.style), card: parseCard(r.card, r.style), at: r.created_at };
     });
   }
   // Deletes picture files of this comic that no version uses any more.
@@ -120,8 +145,8 @@ function create(deps) {
   function archive(remixId, cur) {
     if (!cur || !cur.files.some(Boolean)) return;
     var top = db.prepare('SELECT MAX(v) AS v FROM comic_art_versions WHERE remix_id = ?').get(String(remixId));
-    db.prepare('INSERT INTO comic_art_versions (remix_id, v, files, style, created_at) VALUES (?,?,?,?,?)')
-      .run(String(remixId), ((top && top.v) || 0) + 1, JSON.stringify(cur.files), cur.style, cur.created_at || now());
+    db.prepare('INSERT INTO comic_art_versions (remix_id, v, files, style, created_at, card) VALUES (?,?,?,?,?,?)')
+      .run(String(remixId), ((top && top.v) || 0) + 1, JSON.stringify(cur.files), cur.style, cur.created_at || now(), JSON.stringify(cur.card || {}));
     var old = versionsOf(remixId).slice(MAX_VERSIONS);
     old.forEach(function(o) { db.prepare('DELETE FROM comic_art_versions WHERE remix_id = ? AND v = ?').run(String(remixId), o.v); });
     old.forEach(function(o) { sweep(remixId, o.files); });
@@ -134,9 +159,10 @@ function create(deps) {
     var used = usedToday(userId);
     var rec = record(remixId);
     return { ready: !!draw(), premium: per > 0, perDay: per, usedToday: used, freesAt: used ? frees(userId) : null,
-      maxPanels: MAX_PANELS, styles: Object.keys(STYLES), style: rec ? rec.style : null,
+      maxPanels: MAX_PANELS, styles: Object.keys(STYLES), style: rec ? rec.style : null, card: rec ? rec.card : null,
+      dials: Object.keys(DIALS).reduce(function(o, d) { o[d] = Object.keys(DIALS[d]); return o; }, {}),
       partial: rec ? rec.partial : false, fixesLeft: rec ? Math.max(0, FIXES_PER_COMIC - rec.fixes) : FIXES_PER_COMIC,
-      versions: versionsOf(remixId).map(function(v) { return { v: v.v, style: v.style, at: v.at, panels: v.files.filter(Boolean).length }; }),
+      versions: versionsOf(remixId).map(function(v) { return { v: v.v, style: v.style, card: v.card, at: v.at, panels: v.files.filter(Boolean).length }; }),
       rev: rec ? rec.created_at : 0,
       drawing: busy.has(String(remixId)), panels: rec ? rec.files.map(function(f) { return !!f; }) : [] };
   }
@@ -149,12 +175,12 @@ function create(deps) {
     return per;
   }
   // Draws the given panel numbers (0-based) into files; returns how many were refused.
-  async function drawPanels(r, prompts, which, style, files, stamp, extra) {
+  async function drawPanels(r, prompts, which, style, files, stamp, extra, card) {
     fs.mkdirSync(dir, { recursive: true });
     var refused = 0;
     for (var i = 0; i < which.length; i += 3) {
       await Promise.all(which.slice(i, i + 3).map(function(n) {
-        return draw()(promptFor(style, prompts[n] + (extra || ''))).then(function(png) {
+        return draw()(promptFor(style, prompts[n] + (extra || ''), card)).then(function(png) {
           var file = 'comic-' + r.id + '-' + style + '-' + stamp + '-' + (n + 1) + '.png';
           fs.writeFileSync(path.join(dir, file), png);
           files[n] = file;
@@ -183,28 +209,29 @@ function create(deps) {
       try {
         var files0 = prompts.map(function(_, n) { return cur.files[n] || null; });
         var todo = []; files0.forEach(function(f, n) { if (!f) todo.push(n); });
-        await drawPanels(r, prompts, todo, cur.style, files0, now());
-        save(r.id, userId, { files: files0, style: cur.style, partial: false, fixes: cur.fixes, created_at: cur.created_at });
+        await drawPanels(r, prompts, todo, cur.style, files0, now(), '', cur.card);
+        save(r.id, userId, { files: files0, style: cur.style, card: cur.card, partial: false, fixes: cur.fixes, created_at: cur.created_at });
         return status(userId, r.id);
       } finally { busy.delete(r.id); }
     }
     if (has && !opts.redraw) return status(userId, r.id);
     if (usedToday(userId) >= per) throw err(429, 'You\u2019ve drawn ' + per + ' comic' + (per === 1 ? '' : 's') + ' today, your plan\u2019s limit. Try again tomorrow.');
     var style = styleOf(opts.style);
+    var card = cardOf(opts.card, style);
     busy.add(r.id);
     var useAt = now();
     db.prepare('INSERT INTO comic_art_uses (host_user_id, at) VALUES (?, ?)').run(String(userId), useAt);
     try {
       var files = new Array(prompts.length).fill(null);
       var which = opts.preview ? [0] : prompts.map(function(_, n) { return n; });
-      var refused = await drawPanels(r, prompts, which, style, files, useAt);
+      var refused = await drawPanels(r, prompts, which, style, files, useAt, '', card);
       if (!files.some(Boolean)) {
         // Nothing drawn: this one doesn't count toward the day.
         db.prepare('DELETE FROM comic_art_uses WHERE host_user_id = ? AND at = ?').run(String(userId), useAt);
         throw err(502, 'The picture service turned down these panels. Try making the storyboard again.');
       }
       archive(r.id, cur);
-      save(r.id, userId, { files: files, style: style, partial: !!opts.preview && prompts.length > 1, fixes: 0, created_at: now() });
+      save(r.id, userId, { files: files, style: style, card: card, partial: !!opts.preview && prompts.length > 1, fixes: 0, created_at: now() });
       logger.info('[comic] drew ' + (which.length - refused) + '/' + which.length + ' panels for ' + r.id.slice(0, 8));
       return status(userId, r.id);
     } finally { busy.delete(r.id); }
@@ -227,10 +254,10 @@ function create(deps) {
       var files = cur.files.slice();
       var stamp = now();
       await drawPanels(r, prompts, [i], cur.style, files, stamp + '-fix',
-        ' Change only this: ' + nt + '. Keep the same characters, setting, colours and composition otherwise.');
+        ' Change only this: ' + nt + '. Keep the same characters, setting, colours and composition otherwise.', cur.card);
       if (files[i] === cur.files[i]) throw err(502, 'The picture service turned down this change. Try saying it another way.');
       archive(r.id, cur);
-      save(r.id, userId, { files: files, style: cur.style, partial: cur.partial, fixes: cur.fixes + 1, created_at: stamp });
+      save(r.id, userId, { files: files, style: cur.style, card: cur.card, partial: cur.partial, fixes: cur.fixes + 1, created_at: stamp });
       return status(userId, r.id);
     } finally { busy.delete(r.id); }
   }
@@ -246,7 +273,7 @@ function create(deps) {
     archive(r.id, cur);
     // Going back never gives fixes back, and never reopens a free "draw the rest"
     // (both would let someone draw over and over without using a comic).
-    save(r.id, userId, { files: ver.files, style: ver.style, partial: false, fixes: cur ? cur.fixes : FIXES_PER_COMIC, created_at: ver.at });
+    save(r.id, userId, { files: ver.files, style: ver.style, card: ver.card, partial: false, fixes: cur ? cur.fixes : FIXES_PER_COMIC, created_at: ver.at });
     return status(userId, r.id);
   }
 
@@ -274,4 +301,4 @@ function create(deps) {
   return { status: status, drawAll: drawAll, fixPanel: fixPanel, restore: restore, panelPath: panelPath, purgeUser: purgeUser, usedToday: usedToday };
 }
 
-module.exports = { create: create, panelPrompts: panelPrompts, STYLE: STYLE, STYLES: STYLES, promptFor: promptFor, MAX_PANELS: MAX_PANELS, FIXES_PER_COMIC: FIXES_PER_COMIC, MAX_VERSIONS: MAX_VERSIONS };
+module.exports = { create: create, panelPrompts: panelPrompts, STYLE: STYLE, STYLES: STYLES, promptFor: promptFor, cardOf: cardOf, DIALS: DIALS, MAX_PANELS: MAX_PANELS, FIXES_PER_COMIC: FIXES_PER_COMIC, MAX_VERSIONS: MAX_VERSIONS };
