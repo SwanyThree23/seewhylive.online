@@ -120,13 +120,82 @@ test('picture styles: chosen style is used and saved, unknown falls back, redraw
   assert.ok(comicLib.promptFor('nope', 'x').startsWith(comicLib.STYLE));
 });
 
-test('a redraw removes the earlier picture files', async () => {
-  const { remix, comic, tick } = setup();
+test('a redraw keeps the earlier pictures as a version; only 3 versions are kept, older files are deleted', async () => {
+  const { remix, comic, tick, plans } = setup();
+  plans[HOST] = 'studio';
   const id = await board(remix);
   await comic.drawAll(HOST, id, { style: 'bold' });
-  const oldFile = comic.panelPath(HOST, id, 1);
+  const first = comic.panelPath(HOST, id, 1);
+  for (const st of ['retro', 'noir', 'manga']) { tick(1000); await comic.drawAll(HOST, id, { style: st, redraw: true }); }
+  let s = comic.status(HOST, id);
+  assert.deepStrictEqual(s.versions.map((v) => v.style), ['noir', 'retro', 'bold'], 'newest first');
+  assert.strictEqual(fs.existsSync(first), true, 'still used by a version');
+  tick(1000); await comic.drawAll(HOST, id, { style: 'watercolor', redraw: true });
+  s = comic.status(HOST, id);
+  assert.strictEqual(s.versions.length, 3);
+  assert.deepStrictEqual(s.versions.map((v) => v.style), ['manga', 'noir', 'retro']);
+  assert.strictEqual(fs.existsSync(first), false, 'the oldest version\u2019s files are deleted');
+});
+
+test('try panel 1 first: uses one comic, the rest is free and in the same style', async () => {
+  const { remix, comic, drawn } = setup();
+  const id = await board(remix);
+  let s = await comic.drawAll(HOST, id, { style: 'noir', preview: true });
+  assert.deepStrictEqual(s.panels, [true, null, null].map(Boolean));
+  assert.strictEqual(s.partial, true);
+  assert.strictEqual(s.usedToday, 1);
+  assert.strictEqual(drawn.length, 1);
+  s = await comic.drawAll(HOST, id, { style: 'bold' });
+  assert.deepStrictEqual(s.panels, [true, true, true]);
+  assert.strictEqual(s.partial, false);
+  assert.strictEqual(s.usedToday, 1, 'the rest is free');
+  assert.strictEqual(s.style, 'noir', 'same style as the preview');
+  drawn.slice(1).forEach((p) => assert.match(p, /deep shadows/));
+  // Going back to the panel-1-only version does not make "the rest" free again.
+  const id2 = await board(remix);
+  await comic.drawAll(HOST, id2, { style: 'noir', preview: true });
+  s = await comic.drawAll(HOST, id2, { style: 'bold', redraw: true });
+  assert.strictEqual(s.versions.length, 1, 'the preview became a version');
+  const n = drawn.length;
+  s = comic.restore(HOST, id2, s.versions[0].v);
+  assert.deepStrictEqual(s.panels.filter(Boolean).length, 1);
+  assert.strictEqual(s.partial, false);
+  await comic.drawAll(HOST, id2, {});
+  assert.strictEqual(drawn.length, n, 'nothing drawn for free');
+});
+
+test('fix one panel with a note: keeps the rest, 3 per comic, can go back', async () => {
+  const { remix, comic, drawn, tick } = setup();
+  const id = await board(remix);
+  await comic.drawAll(HOST, id, { style: 'bold' });
+  const p1 = fs.readFileSync(comic.panelPath(HOST, id, 1), 'utf8');
+  const p2 = fs.readFileSync(comic.panelPath(HOST, id, 2), 'utf8');
+  await assert.rejects(comic.fixPanel(HOST, id, 2, 'x'), /Say what to change/);
+  await assert.rejects(comic.fixPanel(HOST, id, 9, 'make it red'), /Draw this panel first/);
+  await assert.rejects(comic.fixPanel(OTHER, id, 2, 'make it red'), (e) => e.status === 402 || /not found/i.test(e.message));
   tick(1000);
-  await comic.drawAll(HOST, id, { style: 'retro', redraw: true });
-  assert.strictEqual(fs.existsSync(oldFile), false);
-  assert.strictEqual(fs.existsSync(comic.panelPath(HOST, id, 1)), true);
+  let s = await comic.fixPanel(HOST, id, 2, 'make the jacket <b>deep ruby red</b>');
+  const prompt = drawn[drawn.length - 1];
+  assert.match(prompt, /Change only this: make the jacket b deep ruby red \/b\. Keep the same characters/);
+  assert.match(prompt, /Do not draw any text/);
+  assert.strictEqual(s.fixesLeft, 2);
+  assert.strictEqual(s.usedToday, 1, 'fixes are free');
+  assert.notStrictEqual(fs.readFileSync(comic.panelPath(HOST, id, 2), 'utf8'), p2);
+  assert.strictEqual(fs.readFileSync(comic.panelPath(HOST, id, 1), 'utf8'), p1, 'other panels unchanged');
+  assert.strictEqual(s.versions.length, 1);
+  tick(1000); await comic.fixPanel(HOST, id, 2, 'again one');
+  tick(1000); s = await comic.fixPanel(HOST, id, 2, 'again two');
+  assert.strictEqual(s.fixesLeft, 0);
+  await assert.rejects(comic.fixPanel(HOST, id, 2, 'again three'), (e) => e.status === 429);
+  // Go back to the version before the first fix.
+  const before = s.versions[s.versions.length - 1];
+  s = comic.restore(HOST, id, before.v);
+  assert.strictEqual(fs.readFileSync(comic.panelPath(HOST, id, 2), 'utf8'), p2, 'back to the original panel 2');
+  assert.strictEqual(s.fixesLeft, 0, 'going back does not give fixes back');
+  await assert.rejects(comic.fixPanel(HOST, id, 2, 'sneaky extra fix'), (e) => e.status === 429);
+  assert.ok(s.versions.length <= 3);
+  assert.throws(() => comic.restore(HOST, id, 999), /gone/);
+  assert.throws(() => comic.restore(OTHER, id, before.v), /not found/i);
+  comic.purgeUser(HOST);
+  assert.strictEqual(comic.status, comic.status);
 });
