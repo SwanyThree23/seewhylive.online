@@ -228,6 +228,9 @@ function Storyboard(props) {
   var setStyle = function (v) { setStyleRaw(v); try { localStorage.setItem('sw_comic_style', v); } catch (e) { /* private mode */ } };
   // The style card (fine-tune dials + a subtle guest style), saved for the next comic too.
   var [card, setCardRaw] = useState(function () { try { return JSON.parse(localStorage.getItem('sw_comic_card') || '{}') || {}; } catch (e) { return {}; } });
+  // The look of downloads (clean or printed paper), remembered on this device.
+  var [finish, setFinishRaw] = useState(function () { try { return localStorage.getItem('sw_comic_finish') === 'paper' ? 'paper' : 'clean'; } catch (e) { return 'clean'; } });
+  var setFinish = function (f) { setFinishRaw(f); try { localStorage.setItem('sw_comic_finish', f); } catch (e) { /* private mode */ } };
   var setCard = function (c) { setCardRaw(c); try { localStorage.setItem('sw_comic_card', JSON.stringify(c)); } catch (e) { /* private mode */ } };
   var [redrawOpen, setRedrawOpen] = useState(false);
   var [pageBusy, setPageBusy] = useState(false);
@@ -265,7 +268,7 @@ function Storyboard(props) {
         if (!pics[p.n]) return res(null);
         var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = pics[p.n];
       });
-    })).then(function (imgs) { return renderPage(sb.title, sb.panels, imgs, format); })
+    })).then(function (imgs) { return renderPage(sb.title, sb.panels, imgs, format, finish); })
       .then(function (b) {
         var u = URL.createObjectURL(b), a = document.createElement('a');
         a.href = u; a.download = format === 'story' ? 'comic-story.png' : 'comic-page.png'; document.body.appendChild(a); a.click(); a.remove();
@@ -323,7 +326,7 @@ function Storyboard(props) {
           </button>
         </div>
       )}
-      {hasPics && <ComicPage title={sb.title} panels={sb.panels} pics={pics} onDownload={downloadPage} busy={pageBusy}
+      {hasPics && <ComicPage title={sb.title} panels={sb.panels} pics={pics} onDownload={downloadPage} busy={pageBusy} finish={finish} onFinish={setFinish}
         fixesLeft={art.premium ? art.fixesLeft : 0} onFix={fixPanel} />}
       {hasPics && art.versions && art.versions.length > 0 && (
         <div data-testid="storyboard-versions" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
