@@ -421,7 +421,7 @@ export default function RemixStudioTab(props) {
           })}
         </div>
       )}
-      {!openId && view === 'notebooks' && info && <ShowNotebook shows={info.shows} ai={info.ai} voices={info.voices} addToast={addToast} />}
+      {!openId && view === 'notebooks' && info && <ShowNotebook shows={info.shows} ai={info.ai} voices={info.voices} podcast={info.podcast} usedToday={info.usedToday} dailyLimit={info.dailyLimit} onUsed={load} addToast={addToast} />}
 
       {info && !info.ai && (
         <div role="status" style={{ fontSize: 13, color: 'var(--gold-ink)' }}>AI remixes are not switched on for this server yet. Transcripts are still saved.</div>

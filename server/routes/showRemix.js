@@ -48,7 +48,7 @@ module.exports = function(remix, opts) {
     router.post('/notebooks/:nb/shows', wrap(function(req, res) { res.json(nb.addShow(uid(req), req.params.nb, String((req.body && req.body.showId) || ''))); }));
     router.post('/notebooks/:nb/notes', wrap(function(req, res) { res.json(nb.addNote(uid(req), req.params.nb, req.body || {})); }));
     router.delete('/notebooks/:nb/sources/:sid', wrap(function(req, res) { res.json(nb.removeSource(uid(req), req.params.nb, req.params.sid)); }));
-    router.post('/notebooks/:nb/make', planGate, aiLimit, wrap(async function(req, res) { res.json(await nb.make(uid(req), req.params.nb, String((req.body && req.body.kind) || ''))); }));
+    router.post('/notebooks/:nb/make', planGate, aiLimit, wrap(async function(req, res) { res.json(await nb.make(uid(req), req.params.nb, String((req.body && req.body.kind) || ''), req.body && req.body.podcast)); }));
     router.post('/notebooks/:nb/ask', planGate, aiLimit, wrap(async function(req, res) { res.json({ answer: await nb.question(uid(req), req.params.nb, req.body && req.body.question) }); }));
     router.post('/notebook-outputs/:oid/audio', planGate, aiLimit, wrap(async function(req, res) { res.json(await nb.podcastAudio(uid(req), req.params.oid)); }));
     router.get('/notebook-outputs/:oid/audio', wrap(function(req, res) { res.type('audio/mpeg').sendFile(nb.audioPath(uid(req), req.params.oid)); }));

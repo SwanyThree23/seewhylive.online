@@ -46,6 +46,7 @@ function create(deps) {
     'CREATE INDEX IF NOT EXISTS idx_notebook_outputs_nb ON notebook_outputs(notebook_id, created_at);' +
     'CREATE TABLE IF NOT EXISTS notebook_asks (host_user_id TEXT NOT NULL, at INTEGER NOT NULL);'
   );
+  try { db.exec('ALTER TABLE notebook_outputs ADD COLUMN opts TEXT'); } catch (e) { /* already there */ }
   // Notebook outputs and questions count toward Remix Studio's daily limit.
   remix.addUse(function(userId, since) {
     return db.prepare('SELECT COUNT(*) AS n FROM notebook_outputs WHERE host_user_id = ? AND created_at > ?').get(userId, since).n +
@@ -63,7 +64,13 @@ function create(deps) {
   function touch(id) { db.prepare('UPDATE show_notebooks SET updated_at = ? WHERE id = ?').run(now(), id); }
 
   function sourcesOf(nbId) { return db.prepare('SELECT * FROM notebook_sources WHERE notebook_id = ? ORDER BY added_at').all(nbId); }
-  function outputView(o) { return { id: o.id, kind: o.kind, label: (KINDS[o.kind] || {}).label || o.kind, output: o.output, hasAudio: !!o.audio_file, createdAt: o.created_at }; }
+  function optsOf(o) { try { return o.opts ? JSON.parse(o.opts) : null; } catch (e) { return null; } }
+  function outputView(o) {
+    var po = optsOf(o);
+    var f = po && showRemixLib.PODCAST.formats[po.format];
+    var label = f ? f.label + ' · ' + po.minutes + ' min' + (po.lang && po.lang !== 'English' ? ' · ' + po.lang : '') : (KINDS[o.kind] || {}).label || o.kind;
+    return { id: o.id, kind: o.kind, label: label, output: o.output, hasAudio: !!o.audio_file, createdAt: o.created_at, options: po };
+  }
 
   function list(userId) {
     return db.prepare('SELECT * FROM show_notebooks WHERE host_user_id = ? ORDER BY updated_at DESC LIMIT 100').all(String(userId)).map(function(nb) {
@@ -175,15 +182,19 @@ function create(deps) {
     if (remix.overLimit(userId)) throw err(429, 'Daily limit reached (' + remix.limitFor(userId) + ' a day). Try again tomorrow.');
   }
 
-  async function make(userId, id, kind) {
+  // opts: for a podcast, the Customise choices (showRemix podcastOpts).
+  async function make(userId, id, kind, opts) {
     var k = KINDS[kind];
     if (!k) throw err(400, 'Pick briefing, faq, timeline, study or podcast.');
     var nb = own(userId, id);
     checkLimit(userId);
     var text = sourcesText(userId, nb);
-    var output = await remix.ask(SYSTEM_NB, k.prompt + '\n\nNotebook: ' + nb.title + '\n\n' + text, k.tokens, userId);
+    var po = kind === 'podcast' ? showRemixLib.podcastOpts(opts) : null;
+    var prompt = po ? showRemixLib.podcastPrompt(po, 'what these sources cover together (say which source a point comes from where it helps)') : k.prompt;
+    var tokens = po ? Math.min(4500, 600 + po.minutes * 420) : k.tokens;
+    var output = await remix.ask(SYSTEM_NB, prompt + '\n\nNotebook: ' + nb.title + '\n\n' + text, tokens, userId);
     var oid = uuid();
-    db.prepare('INSERT INTO notebook_outputs (id, notebook_id, host_user_id, kind, output, created_at) VALUES (?,?,?,?,?,?)').run(oid, nb.id, String(userId), kind, output, now());
+    db.prepare('INSERT INTO notebook_outputs (id, notebook_id, host_user_id, kind, output, created_at, opts) VALUES (?,?,?,?,?,?,?)').run(oid, nb.id, String(userId), kind, output, now(), po ? JSON.stringify(po) : null);
     touch(nb.id);
     return outputView(db.prepare('SELECT * FROM notebook_outputs WHERE id = ?').get(oid));
   }
@@ -211,7 +222,9 @@ function create(deps) {
     if (o.audio_file) return outputView(o);
     if (!remix.tts) throw err(503, 'Voices are not switched on for this server yet (OPENAI_API_KEY).');
     var total = 0;
-    var turns = showRemixLib.podcastTurns(o.output).filter(function(t) { total += t.text.length; return total <= 6000; });
+    var po = optsOf(o);
+    var cap = po ? showRemixLib.podcastChars(po) : 6000;
+    var turns = showRemixLib.podcastTurns(o.output, po ? { A: po.voiceA, B: po.voiceB } : null).filter(function(t) { total += t.text.length; return total <= cap; });
     if (!turns.length) throw err(400, 'This script has no "Ava:" or "Ben:" lines to read.');
     var parts = [];
     for (var i = 0; i < turns.length; i++) parts.push(await remix.tts(turns[i].text.slice(0, 1000), turns[i].voice));

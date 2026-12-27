@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import CustomisePodcastSheet from './CustomisePodcastSheet.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 
 // Show notebooks: several of your shows and your own notes as the sources of
@@ -77,6 +78,7 @@ export default function ShowNotebook(props) {
   var addToast = props.addToast || function () {};
   var shows = props.shows || [];
   var ai = props.ai;
+  var [customise, setCustomise] = useState(false); // Customise podcast sheet
   var [list, setList] = useState(null);
   var [openId, setOpenId] = useState(null);
   var [nb, setNb] = useState(null);
@@ -111,11 +113,11 @@ export default function ShowNotebook(props) {
       .then(function (j) { setNb(j); setNoteOpen(false); setNoteTitle(''); setNoteBody(''); }).catch(fail);
   };
   var removeSource = function (sid) { api('/notebooks/' + nb.id + '/sources/' + sid, { method: 'DELETE' }).then(setNb).catch(fail); };
-  var make = function (kind) {
+  var make = function (kind, podcast) {
     if (making) return;
     setMaking(kind);
-    api('/notebooks/' + nb.id + '/make', { method: 'POST', body: { kind: kind } })
-      .then(function (o) { setNb(function (n) { return n && Object.assign({}, n, { outputs: [o].concat(n.outputs) }); }); })
+    api('/notebooks/' + nb.id + '/make', { method: 'POST', body: podcast ? { kind: kind, podcast: podcast } : { kind: kind } })
+      .then(function (o) { setCustomise(false); setNb(function (n) { return n && Object.assign({}, n, { outputs: [o].concat(n.outputs) }); }); if (props.onUsed) props.onUsed(); })
       .catch(fail).then(function () { setMaking(''); });
   };
   var ask = function () {
@@ -238,6 +240,19 @@ export default function ShowNotebook(props) {
               );
             })}
           </div>
+          {props.podcast && (
+            <button type="button" data-testid="nb-customise-podcast" onClick={function () { setCustomise(true); }} disabled={!!making || !ai || !nb.sources.length}
+              style={Object.assign({}, chip, { flexDirection: 'row', alignItems: 'center', gap: 10 }, making || !ai || !nb.sources.length ? { opacity: .5, cursor: 'not-allowed' } : null)}>
+              <span aria-hidden="true" style={{ fontSize: 20 }}>🎛</span>
+              <span style={{ flex: 1 }}><span style={{ display: 'block', fontWeight: 600, fontSize: 15 }}>Customise a podcast from all sources</span>
+                <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)' }}>Format, voices, tone, length, language and your own direction</span></span>
+              <span aria-hidden="true" style={{ color: 'var(--muted)' }}>›</span>
+            </button>
+          )}
+          {customise && props.podcast && (
+            <CustomisePodcastSheet choices={props.podcast} usedToday={props.usedToday} dailyLimit={props.dailyLimit} voicesOn={!!props.voices}
+              busy={making === 'podcast'} onClose={function () { setCustomise(false); }} onMake={function (o) { make('podcast', o); }} />
+          )}
 
           <div style={{ display: 'flex', gap: 8 }}>
             <VoiceTypeButton testid="nb-question-voice" addToast={addToast} onText={function (t) { setQuestion(function (q) { return appendText(q, t).slice(0, 500); }); }} />
