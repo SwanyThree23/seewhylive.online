@@ -16,7 +16,7 @@ var STEPS = [
   'On this phone (or computer): tap Open my room, then Go live with your camera on.',
   'On the second phone: turn Wi\u2011Fi off so it uses mobile data, then scan the code or tap the link under it.',
   'On the second phone: tap Raise hand. On this phone: bring them on stage with their camera.',
-  'Talk for a minute. You should see and hear each other on both phones.',
+  'Talk for a minute. On the second phone, the 🩺 Room check should say every camera is coming through, with sound. Tap Copy results to keep a record.',
   'When "Two or more cameras on one stage" turns green, tap Mark done above.'
 ];
 
@@ -35,7 +35,8 @@ export default function TwoPhoneTest(props) {
     var iv = setInterval(props.onRefresh, 10000);
     return function() { clearInterval(iv); };
   }, [props.proofOk]);
-  var link = path ? window.location.origin + path : '';
+  // &check=1 opens the 🩺 Room check on phone 2: it shows whether your camera really arrives.
+  var link = path ? window.location.origin + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'check=1' : '';
   var copy = function() {
     if (!link || !navigator.clipboard) return;
     navigator.clipboard.writeText(link).then(function() { setCopied(true); setTimeout(function() { setCopied(false); }, 1500); }).catch(function() {});

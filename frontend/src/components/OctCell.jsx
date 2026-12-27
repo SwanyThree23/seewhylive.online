@@ -589,6 +589,9 @@ function OctCell({ guest, sz, fill, handRaised, isHost, fadesMode, branding, onT
           ref={videoRef}
           autoPlay
           playsInline
+          data-tile-name={guestName || ''}
+          data-own={isOwnCell ? '1' : '0'}
+          data-camoff={(isCamOff || (guest && guest.remoteCamOff)) ? '1' : '0'}
           muted={isOwnCell || localSilenced}
           style={{ width: '100%', height: '100%', objectFit: (!isOwnCell && isScreenSharing) ? 'contain' : 'cover', display: (online && !isCamOff && !(isOwnCell && !hasVideo) && !(guest && guest.remoteCamOff)) ? 'block' : 'none', transform: (isOwnCell && (mirrorOverride !== undefined ? mirrorOverride : (facingFront && !isScreenSharing))) ? 'scaleX(-1)' : 'none' }}
         />

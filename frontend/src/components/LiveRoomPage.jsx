@@ -61,6 +61,7 @@ import { startSubscribeCheckout, checkoutResult, priceLabel } from '../subscribe
 import { inviteLink } from '../roomInvite.js';
 import RoomDoorSheet from './RoomDoorSheet.jsx';
 import StageNamesSheet from './StageNamesSheet.jsx';
+import RoomCheck from './RoomCheck.jsx';
 import ShowPlanSheet, { ShowPlanStrip, useShowPlan } from './ShowPlan.jsx';
 import SwSelect from './SwSelect.jsx';
 import { PollStarters, VersusStarters } from './RoomTemplates.jsx';
@@ -1017,6 +1018,8 @@ export default function LiveRoomPage({
   var [doorOpen,           setDoorOpen]           = useState(false);
   var [namesOpen,          setNamesOpen]          = useState(false);
   var [planOpen,           setPlanOpen]           = useState(false);
+  // 🩺 Room check: crew open it from the header; testers get it from a room link with &check=1.
+  var [checkOpen,          setCheckOpen]          = useState(function() { try { return new URLSearchParams(window.location.search).get('check') === '1'; } catch (e) { return false; } });
   var showPlanState = useShowPlan(socket, role === 'host' || role === 'cohost');
   var doorSeenRef = useRef({});
   // Back from Stripe Checkout (?sub=success|cancel): say so once.
@@ -4583,6 +4586,13 @@ export default function LiveRoomPage({
                   📋
                 </button>
               )}
+              {(role === 'host' || role === 'cohost') && (
+                <button type="button" data-testid="open-room-check" onClick={function() { setCheckOpen(!checkOpen); }} aria-label="Room check" title="Room check: is every camera coming through?"
+                  style={{ display: 'inline-flex', alignItems: 'center', background: checkOpen ? 'rgba(var(--gold-rgb),.15)' : 'transparent', border: '1px solid rgba(var(--ink-rgb),.2)', borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: 'var(--text)', fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
+                  🩺
+                </button>
+              )}
+              {checkOpen && !isStageDisplay && <RoomCheck role={role} direct={!!directMode} onClose={function() { setCheckOpen(false); }} />}
               {planOpen && <ShowPlanSheet sp={showPlanState} addToast={addToast} onClose={function() { setPlanOpen(false); }} />}
               {namesOpen && (
                 <StageNamesSheet socket={socket} labels={tileLabels} addToast={addToast} onClose={function() { setNamesOpen(false); }}
