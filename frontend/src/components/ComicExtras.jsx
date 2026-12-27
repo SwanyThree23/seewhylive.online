@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { pageLayout, wrapLines, untilText } from '../storyboard.js';
 
 // Premium comic pictures: the style picker (with a small preview of each
@@ -133,23 +133,65 @@ export function renderPage(title, panels, images) {
 
 // The drawn comic as a page: panels in a grid with gutters, captions and the
 // first speech bubble on top of each picture.
-export function ComicPage({ title, panels, pics, onDownload, busy }) {
+// Fix one panel: say what's wrong; everything else stays the same.
+function FixBox({ n, left, onFix, onClose }) {
+  var [note, setNote] = useState('');
+  var [busy, setBusy] = useState(false);
+  var go = function(e) {
+    if (e) e.preventDefault();
+    if (note.trim().length < 3 || busy) return;
+    setBusy(true);
+    onFix(n, note.trim()).then(function(ok) { setBusy(false); if (ok) onClose(); });
+  };
+  return (
+    <form onSubmit={go} data-testid="comic-fix-box" style={{ gridColumn: '1 / -1', background: '#FFF8E1', border: '2px solid #111', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, color: '#111' }}>
+      <label htmlFor={'fix-' + n} style={{ fontSize: 13, fontWeight: 700 }}>What should change in panel {n}?</label>
+      <input id={'fix-' + n} data-testid="comic-fix-input" value={note} maxLength={200} autoFocus onChange={function(e) { setNote(e.target.value); }}
+        placeholder="e.g. make the jacket deep red, not pink"
+        style={{ minHeight: 44, padding: '0 10px', borderRadius: 8, border: '1px solid #999', fontSize: 15, background: '#fff', color: '#111' }} />
+      <div style={{ fontSize: 12, color: '#555' }}>Say exactly what looks wrong. The scene, style and the other panels stay the same. {left} fix{left === 1 ? '' : 'es'} left for this comic, free.</div>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="submit" data-testid="comic-fix-go" disabled={busy || note.trim().length < 3}
+          style={{ flex: 1, minHeight: 44, borderRadius: 8, border: 'none', background: '#111', color: '#fff', fontWeight: 700, fontSize: 14, cursor: busy ? 'wait' : 'pointer', opacity: note.trim().length < 3 ? .5 : 1 }}>
+          {busy ? 'Redrawing panel ' + n + '…' : 'Redraw panel ' + n}
+        </button>
+        <button type="button" onClick={onClose} style={{ minHeight: 44, padding: '0 14px', borderRadius: 8, border: '1px solid #999', background: 'transparent', color: '#111', fontSize: 14, cursor: 'pointer' }}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+export function ComicPage({ title, panels, pics, onDownload, busy, fixesLeft, onFix }) {
+  var [fixing, setFixing] = useState(0);
   return (
     <div data-testid="comic-page" style={{ background: '#fff', border: '3px solid #111', borderRadius: 6, padding: 10 }}>
       {title && <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 24, letterSpacing: 1, color: '#111', margin: '0 2px 8px' }}>{title}</div>}
+      {onFix && fixesLeft > 0 && <div style={{ fontSize: 12, color: '#555', margin: '-4px 2px 8px' }}>Something off in one panel? Tap ✏️ on it to fix just that panel ({fixesLeft} left).</div>}
       <div style={{ display: 'grid', gridTemplateColumns: panels.length <= 1 ? '1fr' : '1fr 1fr', gap: 8 }}>
         {panels.map(function(p) {
           var say = (p.dialogue || '').split('\n')[0];
           return (
             <figure key={p.n} data-testid="comic-page-panel" style={{ margin: 0, position: 'relative', aspectRatio: '1 / 1', border: '3px solid #111', background: '#eee', overflow: 'hidden' }}>
               {pics[p.n] ? <img src={pics[p.n]} alt={'Panel ' + p.n + ': ' + p.scene} data-testid="storyboard-picture" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#666', padding: 10, textAlign: 'center' }}>Panel {p.n} wasn’t drawn</div>}
-              {p.caption && <div style={{ position: 'absolute', left: 6, top: 6, maxWidth: 'calc(100% - 46px)', background: '#FFF3C4', color: '#111', border: '2px solid #111', padding: '3px 6px', fontSize: 11, fontWeight: 700, lineHeight: 1.3 }}>{p.caption}</div>}
+                : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#666', padding: 10, textAlign: 'center' }}>Panel {p.n}: not drawn yet</div>}
+              {p.caption && <div style={{ position: 'absolute', left: 6, top: 6, maxWidth: fixesLeft > 0 && onFix ? 'calc(100% - 84px)' : 'calc(100% - 46px)', background: '#FFF3C4', color: '#111', border: '2px solid #111', padding: '3px 6px', fontSize: 11, fontWeight: 700, lineHeight: 1.3 }}>{p.caption}</div>}
               {say && <figcaption style={{ position: 'absolute', right: 6, bottom: 6, maxWidth: '80%', background: '#fff', color: '#111', border: '2px solid #111', borderRadius: 12, padding: '4px 8px', fontSize: 11, lineHeight: 1.3 }}>{say}</figcaption>}
+              {pics[p.n] && onFix && fixesLeft > 0 && (
+                <button type="button" data-testid="comic-fix-open" onClick={function() { setFixing(fixing === p.n ? 0 : p.n); }} aria-label={'Fix panel ' + p.n}
+                  style={{ position: 'absolute', right: 40, top: 6, minWidth: 28, minHeight: 28, borderRadius: 14, border: 'none', background: 'rgba(0,0,0,.55)', color: '#fff', fontSize: 13, cursor: 'pointer' }}>✏️</button>
+              )}
               {pics[p.n] && <a href={pics[p.n]} download={'comic-panel-' + p.n + '.png'} aria-label={'Download panel ' + p.n} style={{ position: 'absolute', right: 6, top: 6, minWidth: 28, minHeight: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.55)', color: '#fff', fontSize: 13, borderRadius: 14, textDecoration: 'none' }}>⬇</a>}
             </figure>
           );
-        })}
+        }).reduce(function(acc, el, i) {
+          acc.push(el);
+          var p = panels[i];
+          // The fix box opens under the row holding that panel.
+          var rowEnd = panels.length <= 1 || i % 2 === 1 || i === panels.length - 1;
+          var inRow = fixing && (panels.length <= 1 ? fixing === p.n : (fixing === p.n || (i % 2 === 1 && panels[i - 1] && fixing === panels[i - 1].n)));
+          if (rowEnd && inRow) acc.push(<FixBox key={'fix-' + fixing} n={fixing} left={fixesLeft} onFix={onFix} onClose={function() { setFixing(0); }} />);
+          return acc;
+        }, [])}
       </div>
       <button type="button" data-testid="comic-page-download" onClick={onDownload} disabled={busy}
         style={{ marginTop: 10, width: '100%', minHeight: 44, borderRadius: 10, border: 'none', background: '#111', color: '#fff', fontSize: 15, fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>

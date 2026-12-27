@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { StylePicker, CostMeter, ComicPage, renderPage } from './ComicExtras.jsx';
+import { StylePicker, CostMeter, ComicPage, renderPage, STYLE_INFO } from './ComicExtras.jsx';
 import TemplatePicker from './TemplatePicker.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 import { ensureMotion, shake } from '../motion.js';
@@ -244,11 +244,11 @@ function Storyboard(props) {
       }).catch(function () {});
     });
     return function () { off = true; urls.forEach(function (u) { URL.revokeObjectURL(u); }); };
-  }, [art && art.panels && art.panels.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
-  var drawAll = function (redraw) {
+  }, [art && art.panels && art.panels.join(','), art && art.rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  var drawAll = function (redraw, preview) {
     setDrawing(true);
-    api('/make/' + props.remixId + '/comic', { method: 'POST', body: { style: style, redraw: !!redraw } })
-      .then(function (j) { setPics({}); setArt(j); setRedrawOpen(false); toast('Your comic is drawn', 'success'); })
+    api('/make/' + props.remixId + '/comic', { method: 'POST', body: { style: style, redraw: !!redraw, preview: !!preview } })
+      .then(function (j) { setPics({}); setArt(j); setRedrawOpen(false); toast(preview ? 'Panel 1 is drawn. Check it before the rest.' : 'Your comic is drawn', 'success'); })
       .catch(function (e) { toast(e.message, 'error'); })
       .then(function () { setDrawing(false); });
   };
@@ -270,6 +270,17 @@ function Storyboard(props) {
       .then(function () { setPageBusy(false); });
   };
   var outOfComics = art && art.usedToday >= art.perDay;
+  var fixPanel = function (n, note) {
+    return api('/make/' + props.remixId + '/comic/' + n + '/fix', { method: 'POST', body: { note: note } })
+      .then(function (j) { setArt(j); toast('Panel ' + n + ' redrawn. The rest stayed the same.', 'success'); return true; })
+      .catch(function (e) { toast(e.message, 'error'); return false; });
+  };
+  var goBack = function (v) {
+    api('/make/' + props.remixId + '/comic/versions/' + v + '/restore', { method: 'POST', body: {} })
+      .then(function (j) { setPics({}); setArt(j); toast('Back to the earlier version', 'success'); })
+      .catch(function (e) { toast(e.message, 'error'); });
+  };
+  var restCount = art && art.panels ? sb.panels.length - art.panels.filter(Boolean).length : 0;
   var drawBox = function (redraw) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
@@ -280,6 +291,12 @@ function Storyboard(props) {
           style={{ minHeight: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 700, fontSize: 15, cursor: drawing ? 'wait' : 'pointer', opacity: drawing || outOfComics ? .6 : 1 }}>
           {drawing ? 'Drawing your comic… (about a minute)' : redraw ? '🎨 Redraw in this style (uses 1)' : '🎨 Draw the pictures (uses 1)'}
         </button>
+        {sb.panels.length > 1 && !drawing && (
+          <button data-testid={redraw ? 'storyboard-redraw-preview' : 'storyboard-preview'} disabled={outOfComics} onClick={function () { drawAll(redraw, true); }}
+            style={{ minHeight: 44, padding: '0 14px', borderRadius: 10, border: '1px solid rgba(var(--gold-rgb),.6)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontWeight: 600, fontSize: 14, cursor: 'pointer', opacity: outOfComics ? .6 : 1 }}>
+            👀 Try panel 1 first (uses 1, the rest is then free)
+          </button>
+        )}
       </div>
     );
   };
@@ -290,7 +307,32 @@ function Storyboard(props) {
   };
   return (
     <div data-testid="storyboard" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {hasPics && <ComicPage title={sb.title} panels={sb.panels} pics={pics} onDownload={downloadPage} busy={pageBusy} />}
+      {hasPics && art.partial && restCount > 0 && (
+        <div data-testid="storyboard-preview-check" style={{ padding: 12, borderRadius: 10, border: '2px solid var(--gold)', background: 'rgba(var(--gold-rgb),.1)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>Check panel 1 before the rest</div>
+          <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.45 }}>Happy with the look? Draw the other {restCount} panels in the same style for free. Something off? Fix panel 1 with a note, or try another style below.</div>
+          <button data-testid="storyboard-draw-rest" disabled={drawing} onClick={function () { drawAll(false, false); }}
+            style={{ minHeight: 44, borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 700, fontSize: 15, cursor: drawing ? 'wait' : 'pointer' }}>
+            {drawing ? 'Drawing the rest…' : '✅ Looks right: draw the other ' + restCount + ' (free)'}
+          </button>
+        </div>
+      )}
+      {hasPics && <ComicPage title={sb.title} panels={sb.panels} pics={pics} onDownload={downloadPage} busy={pageBusy}
+        fixesLeft={art.premium ? art.fixesLeft : 0} onFix={fixPanel} />}
+      {hasPics && art.versions && art.versions.length > 0 && (
+        <div data-testid="storyboard-versions" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>Earlier versions</div>
+          {art.versions.map(function (v) {
+            return (
+              <div key={v.v} data-testid="storyboard-version" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)' }}>
+                <span style={{ flex: 1 }}>{(STYLE_INFO[v.style] ? STYLE_INFO[v.style].name : v.style) + ' · ' + v.panels + ' picture' + (v.panels === 1 ? '' : 's') + ' · ' + new Date(v.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+                <button type="button" data-testid="storyboard-go-back" onClick={function () { goBack(v.v); }}
+                  style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid rgba(127,127,127,.35)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontSize: 13, cursor: 'pointer' }}>↩ Go back</button>
+              </div>
+            );
+          })}
+        </div>
+      )}
       {hasPics && art.premium && (
         <div data-testid="storyboard-redraw" style={{ padding: 10, borderRadius: 10, border: '1px solid rgba(var(--gold-rgb),.45)', background: 'rgba(var(--gold-rgb),.06)' }}>
           {redrawOpen ? drawBox(true) : (
