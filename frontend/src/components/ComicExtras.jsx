@@ -221,3 +221,66 @@ export function ComicPage({ title, panels, pics, onDownload, busy, fixesLeft, on
     </div>
   );
 }
+
+// Style card: fine-tune dials on top of the main style, plus one subtle guest
+// style. Tap a chosen value again to leave that dial to the style.
+export var DIAL_INFO = {
+  lines:   { name: 'Lines',   opts: { none: 'None', thin: 'Thin', thick: 'Thick' } },
+  colours: { name: 'Colours', opts: { full: 'Full colour', limited: '3–4 colours', mono: 'B&W + 1' } },
+  light:   { name: 'Light',   opts: { soft: 'Soft', dramatic: 'Dramatic', glow: 'Neon glow' } },
+  texture: { name: 'Texture', opts: { smooth: 'Smooth', paper: 'Paper', grain: 'Film grain' } }
+};
+export function cardSummary(style, card) {
+  var c = card || {}, bits = [STYLE_INFO[style] ? STYLE_INFO[style].name : style];
+  Object.keys(DIAL_INFO).forEach(function(d) { if (c[d] && DIAL_INFO[d].opts[c[d]]) bits.push(DIAL_INFO[d].opts[c[d]].toLowerCase() + (d === 'lines' ? ' lines' : d === 'light' ? ' light' : '')); });
+  if (c.guest && STYLE_INFO[c.guest]) bits.push('a touch of ' + STYLE_INFO[c.guest].name);
+  return bits.join(' · ');
+}
+export function StyleCard({ style, card, onChange, disabled }) {
+  var [open, setOpen] = useState(false);
+  var c = card || {};
+  var set = function(k, v) { var n = Object.assign({}, c); if (!v || n[k] === v) delete n[k]; else n[k] = v; onChange(n); };
+  var count = Object.keys(c).length;
+  var chip = function(on) {
+    return { minHeight: 36, padding: '0 10px', borderRadius: 18, fontSize: 13, cursor: disabled ? 'default' : 'pointer',
+      border: '1.5px solid ' + (on ? 'var(--gold)' : 'rgba(127,127,127,.3)'), background: on ? 'rgba(var(--gold-rgb),.15)' : 'var(--bg)', color: 'var(--text)', fontWeight: on ? 700 : 500 };
+  };
+  return (
+    <div data-testid="comic-style-card" style={{ border: '1px solid rgba(127,127,127,.25)', borderRadius: 10, padding: '8px 10px', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box', overflow: 'hidden' }}>
+      <button type="button" data-testid="comic-card-toggle" aria-expanded={open} onClick={function() { setOpen(!open); }}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', padding: 0, minHeight: 36, color: 'var(--text)', cursor: 'pointer', textAlign: 'left' }}>
+        <span style={{ fontSize: 14, fontWeight: 700 }}>🎛 Fine-tune{count ? ' (' + count + ')' : ''}</span>
+        <span style={{ flex: 1, minWidth: 0, contain: 'inline-size', fontSize: 12, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cardSummary(style, c)}</span>
+        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+          {Object.keys(DIAL_INFO).map(function(d) {
+            return (
+              <div key={d} role="radiogroup" aria-label={DIAL_INFO[d].name}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)', marginBottom: 4 }}>{DIAL_INFO[d].name}</div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {Object.keys(DIAL_INFO[d].opts).map(function(v) {
+                    return <button key={v} type="button" role="radio" aria-checked={c[d] === v} data-testid={'comic-dial-' + d + '-' + v} disabled={disabled}
+                      onClick={function() { set(d, v); }} style={chip(c[d] === v)}>{DIAL_INFO[d].opts[v]}</button>;
+                  })}
+                </div>
+              </div>
+            );
+          })}
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)', marginBottom: 4 }}>A subtle touch of another style</div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {Object.keys(STYLE_INFO).filter(function(s) { return s !== style; }).map(function(s) {
+                return <button key={s} type="button" data-testid={'comic-guest-' + s} aria-pressed={c.guest === s} disabled={disabled}
+                  onClick={function() { set('guest', s); }} style={chip(c.guest === s)}>{STYLE_INFO[s].name}</button>;
+              })}
+            </div>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.45 }}>Leave a row empty to let the style decide. Your card is saved for your next comic, so a series stays the same.</div>
+          {count > 0 && <button type="button" onClick={function() { onChange({}); }} style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--muted)', textDecoration: 'underline', fontSize: 13, cursor: 'pointer', padding: 0 }}>Clear fine-tuning</button>}
+        </div>
+      )}
+    </div>
+  );
+}

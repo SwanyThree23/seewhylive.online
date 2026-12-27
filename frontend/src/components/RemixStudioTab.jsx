@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { StylePicker, CostMeter, ComicPage, renderPage, STYLE_INFO } from './ComicExtras.jsx';
+import { StylePicker, CostMeter, ComicPage, renderPage, STYLE_INFO, StyleCard, cardSummary } from './ComicExtras.jsx';
 import TemplatePicker from './TemplatePicker.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 import { ensureMotion, shake } from '../motion.js';
@@ -226,11 +226,14 @@ function Storyboard(props) {
   // New comics start in the creator's last style, so a series looks the same.
   var [style, setStyleRaw] = useState(function () { try { return localStorage.getItem('sw_comic_style') || 'bold'; } catch (e) { return 'bold'; } });
   var setStyle = function (v) { setStyleRaw(v); try { localStorage.setItem('sw_comic_style', v); } catch (e) { /* private mode */ } };
+  // The style card (fine-tune dials + a subtle guest style), saved for the next comic too.
+  var [card, setCardRaw] = useState(function () { try { return JSON.parse(localStorage.getItem('sw_comic_card') || '{}') || {}; } catch (e) { return {}; } });
+  var setCard = function (c) { setCardRaw(c); try { localStorage.setItem('sw_comic_card', JSON.stringify(c)); } catch (e) { /* private mode */ } };
   var [redrawOpen, setRedrawOpen] = useState(false);
   var [pageBusy, setPageBusy] = useState(false);
   useEffect(function () {
     var off = false;
-    if (props.remixId) api('/make/' + props.remixId + '/comic').then(function (j) { if (!off) { setArt(j); if (j && j.style) setStyleRaw(j.style); } }).catch(function () {});
+    if (props.remixId) api('/make/' + props.remixId + '/comic').then(function (j) { if (!off) { setArt(j); if (j && j.style) setStyleRaw(j.style); if (j && j.card) setCardRaw(j.card); } }).catch(function () {});
     return function () { off = true; };
   }, [props.remixId]);
   useEffect(function () {
@@ -249,7 +252,7 @@ function Storyboard(props) {
   }, [art && art.panels && art.panels.join(','), art && art.rev]); // eslint-disable-line react-hooks/exhaustive-deps
   var drawAll = function (redraw, preview) {
     setDrawing(true);
-    api('/make/' + props.remixId + '/comic', { method: 'POST', body: { style: style, redraw: !!redraw, preview: !!preview } })
+    api('/make/' + props.remixId + '/comic', { method: 'POST', body: { style: style, card: card, redraw: !!redraw, preview: !!preview } })
       .then(function (j) { setPics({}); setArt(j); setRedrawOpen(false); toast(preview ? 'Panel 1 is drawn. Check it before the rest.' : 'Your comic is drawn', 'success'); })
       .catch(function (e) { toast(e.message, 'error'); })
       .then(function () { setDrawing(false); });
@@ -285,9 +288,10 @@ function Storyboard(props) {
   var restCount = art && art.panels ? sb.panels.length - art.panels.filter(Boolean).length : 0;
   var drawBox = function (redraw) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', minWidth: 0 }}>
         <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Pick a picture style</div>
-        <StylePicker styles={art.styles} value={style} onChange={setStyle} disabled={drawing} />
+        <StylePicker styles={art.styles} value={style} onChange={function (v) { setStyle(v); if (card.guest === v) { var n = Object.assign({}, card); delete n.guest; setCard(n); } }} disabled={drawing} />
+        <StyleCard style={style} card={card} onChange={setCard} disabled={drawing} />
         <CostMeter used={art.usedToday} perDay={art.perDay} freesAt={art.freesAt} maxPanels={art.maxPanels} />
         <button data-testid={redraw ? 'storyboard-redraw-go' : 'storyboard-draw'} disabled={drawing || outOfComics} onClick={function () { drawAll(redraw); }}
           style={{ minHeight: 44, padding: '0 14px', borderRadius: 10, border: 'none', background: 'var(--gold)', color: 'var(--on-gold)', fontFamily: FONT, fontWeight: 700, fontSize: 15, cursor: drawing ? 'wait' : 'pointer', opacity: drawing || outOfComics ? .6 : 1 }}>
@@ -327,7 +331,7 @@ function Storyboard(props) {
           {art.versions.map(function (v) {
             return (
               <div key={v.v} data-testid="storyboard-version" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)' }}>
-                <span style={{ flex: 1 }}>{(STYLE_INFO[v.style] ? STYLE_INFO[v.style].name : v.style) + ' · ' + v.panels + ' picture' + (v.panels === 1 ? '' : 's') + ' · ' + new Date(v.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+                <span style={{ flex: 1 }}>{cardSummary(v.style, v.card) + ' · ' + v.panels + ' picture' + (v.panels === 1 ? '' : 's') + ' · ' + new Date(v.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
                 <button type="button" data-testid="storyboard-go-back" onClick={function () { goBack(v.v); }}
                   style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid rgba(127,127,127,.35)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontSize: 13, cursor: 'pointer' }}>↩ Go back</button>
               </div>

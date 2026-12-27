@@ -199,3 +199,30 @@ test('fix one panel with a note: keeps the rest, 3 per comic, can go back', asyn
   comic.purgeUser(HOST);
   assert.strictEqual(comic.status, comic.status);
 });
+
+test('style card: only known dials and a different guest style reach the prompt, and it sticks to the comic', async () => {
+  assert.deepStrictEqual(comicLib.cardOf({ lines: 'thick', colours: 'neon<script>', light: 'glow', texture: 'paper', guest: 'noir', extra: 'x' }, 'bold'),
+    { lines: 'thick', light: 'glow', texture: 'paper', guest: 'noir' });
+  assert.deepStrictEqual(comicLib.cardOf({ guest: 'noir' }, 'noir'), {}, 'guest must differ from the main style');
+  assert.deepStrictEqual(comicLib.cardOf('nope'), {});
+  const p = comicLib.promptFor('bold', 'A host.', { lines: 'thick', light: 'glow', guest: 'watercolor' });
+  assert.match(p, /bold comic art style.*with thick, bold outlines, glowing neon light with a soft bloom, and a subtle touch of a soft watercolour/);
+  assert.match(p, /Do not draw any text/); assert.match(p, /real or famous person/);
+  assert.strictEqual(comicLib.promptFor('bold', 'x', {}), comicLib.promptFor('bold', 'x'), 'no card, same prompt as before');
+
+  const { remix, comic, drawn, tick } = setup();
+  const id = await board(remix);
+  let s = await comic.drawAll(HOST, id, { style: 'retro', preview: true, card: { lines: 'thick', colours: 'mono', guest: 'noir' } });
+  assert.deepStrictEqual(s.card, { lines: 'thick', colours: 'mono', guest: 'noir' });
+  assert.deepStrictEqual(Object.keys(s.dials), ['lines', 'colours', 'light', 'texture']);
+  s = await comic.drawAll(HOST, id, {});
+  drawn.forEach((x) => { assert.match(x, /only black, white and one accent colour/); assert.match(x, /subtle touch of a high-contrast/); });
+  tick(1000);
+  await comic.fixPanel(HOST, id, 2, 'bigger smile');
+  assert.match(drawn[drawn.length - 1], /thick, bold outlines/, 'a fix keeps the card');
+  tick(1000);
+  s = await comic.drawAll(HOST, id, { style: 'bold', redraw: true });
+  assert.deepStrictEqual(s.card, {});
+  s = comic.restore(HOST, id, s.versions[0].v);
+  assert.deepStrictEqual(s.card, { lines: 'thick', colours: 'mono', guest: 'noir' }, 'going back brings its card back');
+});
