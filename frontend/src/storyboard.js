@@ -4,7 +4,7 @@ export function parseStoryboard(text) {
   var out = { title: '', panels: [] };
   var cur = null;
   String(text || '').split('\n').forEach(function(raw) {
-    var l = raw.replace(/^\s*[*_]+|[*_]+\s*$/g, '').trim();
+    var l = raw.replace(/\*\*|__/g, '').replace(/^\s*[*_]+|[*_]+\s*$/g, '').trim(); // markdown bold, e.g. **Picture prompt:**
     var m;
     if ((m = /^title\s*:\s*(.+)$/i.exec(l)) && !out.panels.length) { out.title = m[1].trim(); return; }
     if ((m = /^#*\s*panel\s*(\d+)/i.exec(l))) { cur = { n: parseInt(m[1], 10), scene: '', caption: '', dialogue: '', prompt: '' }; out.panels.push(cur); return; }

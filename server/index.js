@@ -843,7 +843,32 @@ app.put('/api/me/stage-transcript', requireAuth, express.json(), function(req, r
   if (!uid || uid === 'anon') return res.status(401).json({ error: 'Sign in first.' });
   res.json({ always: stageTxPref.set(uid, !!(req.body && req.body.always === true)) });
 });
-app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; }, notebook: showNotebook }));
+// Premium comic pictures (lib/comicArt.js): OpenAI Images with the server's OPENAI_API_KEY.
+function _comicDraw(prompt) {
+  return fetch('https://api.openai.com/v1/images/generations', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: process.env.COMIC_IMAGE_MODEL || 'gpt-image-1', prompt: prompt, size: '1024x1024', quality: process.env.COMIC_IMAGE_QUALITY || 'medium', n: 1 }),
+    signal: AbortSignal.timeout(150000),
+  }).then(function(res) {
+    return res.json().catch(function() { return {}; }).then(function(j) {
+      if (!res.ok) { var e = new Error('picture service ' + res.status + ((j.error && j.error.code) ? ' ' + String(j.error.code).slice(0, 40) : '')); e.status = 502; throw e; }
+      var b64 = j.data && j.data[0] && j.data[0].b64_json;
+      if (!b64) { var e2 = new Error('picture service sent no image'); e2.status = 502; throw e2; }
+      return Buffer.from(b64, 'base64');
+    });
+  });
+}
+var comicArt = require('./lib/comicArt').create({
+  db: db, remix: showRemix, logger: logger, dir: path.join(require('path').dirname(DB_PATH), 'comic-art'),
+  get draw() { return process.env.OPENAI_API_KEY ? _comicDraw : null; },
+  // Always the real plan (pictures cost money), even with plan enforcement off.
+  // An admin can give an account Pro or Studio from the admin plans page.
+  perDay: function(u) {
+    try { return require('./lib/billing').PLANS[billing.planFor(u).plan].limits.comicsPerDay || 0; } catch (e) { return 0; }
+  },
+});
+app.use('/api/remix', require('./routes/showRemix')(showRemix, { billing: function() { return billing; }, notebook: showNotebook, comic: comicArt }));
 // Encoder (OBS) shows have no browser doing speech recognition: transcribe
 // their feed on the server instead (lib/ingestTranscriber.js), unless the
 // host's browser is already sending lines. Needs OPENAI_API_KEY; set
@@ -873,6 +898,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { viewerSources.purgeUser(uid); } catch (e) { logger.warn('[account-delete] viewer sources: ' + e.message); }
     try { fanCodes.purgeUser(uid); } catch (e) { logger.warn('[account-delete] fan codes: ' + e.message); }
     try { giftCards.purgeUser(uid); } catch (e) { logger.warn('[account-delete] gift cards: ' + e.message); }
+    try { comicArt.purgeUser(uid); } catch (e) { logger.warn('[account-delete] comic art: ' + e.message); }
     try { aiClipStyles.purgeUser(uid); } catch (e) { logger.warn('[account-delete] ai clips: ' + e.message); }
     try { newsletter.purgeUser(uid); } catch (e) { logger.warn('[account-delete] newsletter: ' + e.message); }
   });

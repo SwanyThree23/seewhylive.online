@@ -28,7 +28,7 @@ module.exports = function(remix, opts) {
   var wrap = function(fn) {
     return function(req, res) {
       Promise.resolve().then(function() { return fn(req, res); }).catch(function(e) {
-        res.status(e.status || 500).json({ error: e.status ? e.message : 'Something went wrong. Try again.' });
+        res.status(e.status || 500).json(Object.assign({ error: e.status ? e.message : 'Something went wrong. Try again.' }, e.upgrade ? { upgrade: true } : {}));
       });
     };
   };
@@ -70,5 +70,16 @@ module.exports = function(remix, opts) {
   router.get('/make/:remixId/audio', wrap(function(req, res) {
     res.type('audio/mpeg').sendFile(remix.audioPath(uid(req), req.params.remixId));
   }));
+  // Premium: a comic storyboard's panels drawn as pictures (lib/comicArt.js).
+  if (o.comic) {
+    var comicLimit = rateLimit({ windowMs: 60 * 1000, max: 2, keyGenerator: uid, standardHeaders: true, legacyHeaders: false,
+      message: { error: 'One moment: the pictures are being drawn.' } });
+    router.get('/make/:remixId/comic', wrap(function(req, res) { res.json(o.comic.status(uid(req), req.params.remixId)); }));
+    router.post('/make/:remixId/comic', comicLimit, wrap(async function(req, res) { res.json(await o.comic.drawAll(uid(req), req.params.remixId)); }));
+    router.get('/make/:remixId/comic/:n', wrap(function(req, res) {
+      if (!/^[1-6]$/.test(String(req.params.n))) return res.status(404).json({ error: 'No such panel.' });
+      res.type('image/png').sendFile(o.comic.panelPath(uid(req), req.params.remixId, req.params.n));
+    }));
+  }
   return router;
 };
