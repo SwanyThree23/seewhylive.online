@@ -82,6 +82,11 @@ export default function IsoRecordCard(props) {
   sessions.forEach(function(s) { s.order.forEach(function(g) { s.guests[g].files.sort(function(a, b) { return a.take - b.take || a.seq - b.seq; }); }); });
 
   var label = { fontFamily: "'DM Mono',monospace", fontSize: 9, color: MUTED, letterSpacing: 1 };
+  // 🎧 one clean sound file per person per take (the server joins the parts).
+  var soundFor = function(sessionId, guestId) {
+    return ((data && data.takes) || []).filter(function(t) { return t.sessionId === sessionId && t.guestId === guestId; })
+      .sort(function(a, b) { return a.take - b.take; });
+  };
 
   return (
     <div data-testid="iso-record-card" style={{ borderTop: '1px solid ' + BORDER, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -130,6 +135,15 @@ export default function IsoRecordCard(props) {
                   return (
                     <div key={gid} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5 }}>
                       <span style={{ fontFamily: "'Barlow Condensed',sans-serif", fontWeight: 600, fontSize: 13, color: TEXT, minWidth: 80 }}>{g.name}</span>
+                      {soundFor(s.id, gid).map(function(t, i, all) {
+                        return (
+                          <a key={'snd' + t.take} href={t.audioUrl} download data-testid="iso-audio-link"
+                            title="Their sound only, as one file from the start (.ogg). For podcast editing."
+                            style={{ fontSize: 11, fontWeight: 700, color: TEXT, border: '1px solid ' + BORDER, borderRadius: 5, padding: '1px 7px', textDecoration: 'none', background: 'rgba(var(--gold-rgb),.1)' }}>
+                            🎧 Sound{all.length > 1 ? ' ' + t.take : ''}
+                          </a>
+                        );
+                      })}
                       {g.files.map(function(f) {
                         var lbl = (f.take > 1 ? 't' + f.take + '·' : '') + (f.seq + 1);
                         return f.url
