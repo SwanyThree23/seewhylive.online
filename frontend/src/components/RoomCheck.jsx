@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { tileVerdict, overall, resultsText, deviceLabel } from '../roomCheck.js';
+import { tileVerdict, overall, resultsText, deviceLabel, routeLabel } from '../roomCheck.js';
+import rtcManager from '../webrtc.js';
 
 // 🩺 Room check: on THIS device, is every camera in the room really coming
 // through (moving picture, sound), how long did it take, and is the room in
@@ -13,6 +14,15 @@ function sample(v) {
 export default function RoomCheck({ role, direct, onClose }) {
   var [tiles, setTiles] = useState([]);
   var [health, setHealth] = useState(null);
+  var [route, setRoute] = useState(null); // { receive, send } from the browser's connection stats
+  useEffect(function () {
+    if (direct || !rtcManager.connectionRoute) return undefined;
+    var live = true;
+    var run = function () { rtcManager.connectionRoute().then(function (r) { if (live) setRoute(r); }).catch(function () {}); };
+    run();
+    var iv = setInterval(run, 3000);
+    return function () { live = false; clearInterval(iv); };
+  }, [direct]);
   var [copied, setCopied] = useState(false);
   var conn = typeof navigator !== 'undefined' && navigator.connection;
   var guessNet = conn && conn.type === 'cellular' ? 'mobile data' : conn && conn.type === 'wifi' ? 'Wi-Fi' : '';
@@ -76,7 +86,7 @@ export default function RoomCheck({ role, direct, onClose }) {
       when: new Date().toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }),
       commit: health && health.commit ? String(health.commit).slice(0, 7) : '', turn: health ? health.turn : undefined,
       device: deviceLabel(navigator.userAgent), network: network || 'network not set', role: role || 'viewer', direct: !!direct,
-      summary: res.text, tiles: tiles
+      summary: res.text, tiles: tiles, route: route
     });
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { setCopied(true); setTimeout(function () { setCopied(false); }, 1800); }).catch(function () {});
   };
@@ -96,6 +106,12 @@ export default function RoomCheck({ role, direct, onClose }) {
       <div data-testid="room-check-summary" style={{ fontSize: 14, fontWeight: 700, margin: '2px 0 8px', color: res.pass === false ? '#C2334D' : res.pass ? '#2E7D32' : 'var(--muted)' }}>
         {res.pass === false ? '✗ ' : res.pass ? '✓ ' : ''}{res.text}
       </div>
+      {route && routeLabel(route.receive) && (
+        <div data-testid="room-check-route" style={{ fontSize: 13, margin: '-4px 0 8px' }}>
+          Connection: <b style={{ color: route.receive.route === 'relay' ? '#B9770E' : '#2E7D32' }}>{routeLabel(route.receive)}</b>
+          {route.send && routeLabel(route.send) ? <span style={{ color: 'var(--muted)' }}> · your camera: {routeLabel(route.send)}</span> : null}
+        </div>
+      )}
       {tiles.map(function (t) {
         return (
           <div key={t.name} data-testid="room-check-row" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: '1px solid rgba(var(--ink-rgb),.08)', fontSize: 13 }}>

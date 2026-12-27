@@ -434,6 +434,36 @@ class SeeWhyRTC {
     return pending;
   }
 
+  // Room check: which way this device's media travels. 'relay' means through
+  // the TURN relay, 'direct' means a direct route to the media server. Reads
+  // candidate types from browser stats only; never addresses.
+  async _routeOf(transport) {
+    if (!transport || transport.closed) return null;
+    var out = { route: 'unknown', state: transport.connectionState || 'new', protocol: null, rttMs: null };
+    try {
+      var stats = await transport.getStats();
+      var byId = {}; var pairId = null; var pair = null;
+      stats.forEach(function(r) {
+        byId[r.id] = r;
+        if (r.type === 'transport' && r.selectedCandidatePairId) pairId = r.selectedCandidatePairId;
+        if (r.type === 'candidate-pair' && r.selected && !pair) pair = r; // Firefox
+      });
+      if (pairId && byId[pairId]) pair = byId[pairId];
+      if (!pair) stats.forEach(function(r) { if (!pair && r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; });
+      if (pair) {
+        var l = byId[pair.localCandidateId] || {}; var rm = byId[pair.remoteCandidateId] || {};
+        out.route = (l.candidateType === 'relay' || rm.candidateType === 'relay') ? 'relay' : (l.candidateType ? 'direct' : 'unknown');
+        out.protocol = l.candidateType === 'relay' ? (l.relayProtocol || l.protocol || null) : (l.protocol || null);
+        out.rttMs = pair.currentRoundTripTime != null ? Math.round(pair.currentRoundTripTime * 1000) : null;
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  async connectionRoute() {
+    return { receive: await this._routeOf(this.recvTransport), send: await this._routeOf(this.sendTransport) };
+  }
+
   on(event, cb) {
     if (!this.listeners[event]) this.listeners[event] = [];
     this.listeners[event].push(cb);

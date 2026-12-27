@@ -32,3 +32,19 @@ test('room check: verdicts, overall result and the results text', async () => {
   assert.strictEqual(rc.deviceLabel('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0'), 'Edge 131 on Windows');
   assert.strictEqual(rc.deviceLabel('Mozilla/5.0 (Macintosh; Intel Mac OS X 14.1; rv:133.0) Gecko/20100101 Firefox/133.0'), 'Firefox 133 on Mac');
 });
+
+test('room check: relayed or direct connection, in the card and the results text', async () => {
+  const rc = await import('../../frontend/src/roomCheck.js');
+  assert.strictEqual(rc.routeLabel({ route: 'relay', protocol: 'udp', rttMs: 42 }), 'relayed through TURN (UDP) \u00b7 42 ms');
+  assert.strictEqual(rc.routeLabel({ route: 'direct', protocol: 'udp', rttMs: null }), 'direct (UDP)');
+  assert.strictEqual(rc.routeLabel({ route: 'unknown' }), '');
+  assert.strictEqual(rc.routeLabel(null), '');
+  const base = { when: 'now', commit: 'abc1234', device: 'd', network: 'Wi-Fi', role: 'guest', summary: 'ok', tiles: [] };
+  const txt = rc.resultsText(Object.assign({ route: { receive: { route: 'relay', protocol: 'tcp', rttMs: 90 }, send: { route: 'direct', rttMs: 20 } } }, base));
+  assert.match(txt, /^Connection: receiving relayed through TURN \(TCP\) · 90 ms \/ sending direct · 20 ms$/m);
+  assert.ok(!/Connection:/.test(rc.resultsText(base)), 'no line when the route is unknown');
+  const fs = require('fs'); const path = require('path');
+  const w = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', 'webrtc.js'), 'utf8');
+  const fn = w.slice(w.indexOf('async _routeOf('), w.indexOf('async connectionRoute()'));
+  assert.ok(!/\.address\b|\.ip\b|\.port\b/.test(fn), 'reads candidate types only, never addresses');
+});
