@@ -71,3 +71,10 @@ test('ingestStatus tells listeners once per connect, not on every refresh', () =
   assert.deepStrictEqual(seen, ['room-a:encoder', 'room-a:encoder']);
   ing._reset();
 });
+
+test('OBS over WHIP also counts as "OBS connected"', () => {
+  const idx = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
+  assert.match(idx, /require\('\.\/lib\/whip'\)\.create\(\{\n  onPublish: function\(\) \{ launchChecklist\.note\('obs-in'\); \}/);
+  const whip = fs.readFileSync(path.join(__dirname, '..', 'lib', 'whip.js'), 'utf8');
+  assert.match(whip, /opts\.onPublish\(roomId\)/);
+});

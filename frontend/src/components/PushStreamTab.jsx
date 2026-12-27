@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { copyText as copyToClipboard } from '../clipboard';
+import ObsWhipCard from './ObsWhipCard.jsx';
 
 var RTMP_URL = 'rtmp://seewhylive.online/live';
 var STREAM_KEY_PLACEHOLDER = '— not loaded —';
@@ -243,6 +244,21 @@ export default function PushStreamTab({ isLive, addToast, roomId }) {
           })}
         </div>
       </div>
+
+      {/* When OBS can't connect over RTMP */}
+      <details data-testid="obs-trouble" style={{ background: 'rgba(var(--surf-rgb),.8)', border: '1px solid var(--dim)', borderRadius: 10, padding: '10px 12px' }}>
+        <summary style={{ cursor: 'pointer', minHeight: 32, display: 'flex', alignItems: 'center', fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>
+          OBS says “Failed to connect”?
+        </summary>
+        <ol style={{ margin: '8px 0 0', paddingLeft: 20, fontFamily: "Inter,'DM Sans',system-ui,sans-serif", fontSize: 13, color: 'var(--muted)', lineHeight: 1.55 }}>
+          <li>Check the Stream Key is the <b style={{ color: 'var(--text)' }}>whole</b> key, including <code>?key=</code>. Copy it again with the button above.</li>
+          <li>Some networks (and the server’s firewall) block the RTMP port, 1935. Server owner: open TCP 1935 in the hosting firewall (hPanel → VPS → Firewall).</li>
+          <li><b style={{ color: 'var(--text)' }}>Easiest: use WHIP instead.</b> It goes over the normal web port, so firewalls don’t block it. Needs OBS 30 or newer: Settings → Stream → Service: <b style={{ color: 'var(--text)' }}>WHIP</b>, then paste the Server and Bearer Token below.</li>
+        </ol>
+        {roomId
+          ? <div style={{ marginTop: 10 }}><ObsWhipCard roomId={roomId} addToast={addToast} /></div>
+          : <div style={{ marginTop: 8, fontSize: 13, color: 'var(--muted)' }}>Open your room first to get the WHIP address.</div>}
+      </details>
 
     </div>
   );

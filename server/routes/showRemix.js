@@ -59,7 +59,7 @@ module.exports = function(remix, opts) {
   router.get('/:id', wrap(function(req, res) { res.json(remix.get(uid(req), req.params.id)); }));
   router.delete('/:id', wrap(function(req, res) { remix.remove(uid(req), req.params.id); res.json({ ok: true }); }));
   router.post('/:id/make', planGate, aiLimit, wrap(async function(req, res) {
-    res.json(await remix.remix(uid(req), req.params.id, String((req.body && req.body.kind) || '')));
+    res.json(await remix.remix(uid(req), req.params.id, String((req.body && req.body.kind) || ''), req.body && req.body.podcast));
   }));
   router.post('/:id/ask', planGate, aiLimit, wrap(async function(req, res) {
     res.json({ answer: await remix.question(uid(req), req.params.id, req.body && req.body.question) });

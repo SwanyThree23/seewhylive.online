@@ -4,6 +4,7 @@ import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 import { ensureMotion, shake } from '../motion.js';
 import ShowNotebook from './ShowNotebook.jsx';
 import { parseStoryboard } from '../storyboard.js';
+import CustomisePodcastSheet from './CustomisePodcastSheet.jsx';
 
 // Remix Studio: every show you host is transcribed automatically and saved
 // here (only you can see it). Turn a show into a podcast episode you can
@@ -275,7 +276,7 @@ function RemixCard(props) {
     <div data-testid={'remix-' + r.kind} style={{ background: 'var(--card)', border: '1px solid rgba(var(--gold-rgb),.22)', borderRadius: 12, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span aria-hidden="true">{kind.icon}</span>
-        <strong style={{ fontFamily: FONT, fontSize: 15, color: 'var(--text)' }}>{kind.label}</strong>
+        <strong style={{ fontFamily: FONT, fontSize: 15, color: 'var(--text)' }}>{r.options && r.label ? r.label : kind.label}</strong>
         <span style={{ fontSize: 11, color: 'var(--muted)' }}>{when(r.createdAt)}</span>
         <button onClick={copy} style={{ marginLeft: 'auto', minHeight: 32, padding: '0 10px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, fontSize: 12, cursor: 'pointer' }}>Copy</button>
       </div>
@@ -348,6 +349,7 @@ export default function RemixStudioTab(props) {
   var [auto, setAuto] = useState(function () { try { return localStorage.getItem('sw_auto_transcribe') !== '0'; } catch (e) { return true; } });
   var openRef = useRef(null);
   var [view, setView] = useState('shows'); // shows | notebooks
+  var [customise, setCustomise] = useState(false); // the Customise podcast sheet
 
   var load = function () {
     api('/').then(function (j) { setInfo(j); setError(''); }).catch(function (e) { setError(e.message); });
@@ -365,11 +367,11 @@ export default function RemixStudioTab(props) {
     try { localStorage.setItem('sw_auto_transcribe', on ? '1' : '0'); } catch (e) { /* ignore */ }
   };
 
-  var make = function (kind) {
+  var make = function (kind, podcast) {
     if (making || !show) return;
     setMaking(kind);
-    api('/' + show.id + '/make', { method: 'POST', body: { kind: kind } })
-      .then(function (r) { setShow(function (s) { return s && Object.assign({}, s, { remixes: [r].concat(s.remixes) }); }); load(); })
+    api('/' + show.id + '/make', { method: 'POST', body: podcast ? { kind: kind, podcast: podcast } : { kind: kind } })
+      .then(function (r) { setCustomise(false); setShow(function (s) { return s && Object.assign({}, s, { remixes: [r].concat(s.remixes) }); }); load(); })
       .catch(function (e) { addToast(e.message, 'error'); })
       .then(function () { setMaking(''); });
   };
@@ -469,6 +471,19 @@ export default function RemixStudioTab(props) {
                   );
                 })}
               </div>
+              {info && info.podcast && (
+                <button type="button" data-testid="remix-customise-podcast" onClick={function () { setCustomise(true); }} disabled={!!making || !info.ai}
+                  style={Object.assign({}, chip, { flexDirection: 'row', alignItems: 'center', gap: 10, opacity: making || !info.ai ? .5 : 1 })}>
+                  <span aria-hidden="true" style={{ fontSize: 20 }}>🎛</span>
+                  <span style={{ flex: 1 }}><span style={{ display: 'block', fontWeight: 600, fontSize: 15 }}>Customise a podcast</span>
+                    <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)' }}>Format, voices, tone, length, language and your own direction</span></span>
+                  <span aria-hidden="true" style={{ color: 'var(--muted)' }}>›</span>
+                </button>
+              )}
+              {customise && info && info.podcast && (
+                <CustomisePodcastSheet choices={info.podcast} usedToday={info.usedToday} dailyLimit={info.dailyLimit} voicesOn={!!info.voices}
+                  busy={making === 'podcast'} onClose={function () { setCustomise(false); }} onMake={function (o) { make('podcast', o); }} />
+              )}
 
               <div style={{ display: 'flex', gap: 8 }}>
                 <VoiceTypeButton testid="remix-voice" addToast={addToast} onText={function (t) { setQuestion(function (q) { return appendText(q, t).slice(0, 500); }); }} />
