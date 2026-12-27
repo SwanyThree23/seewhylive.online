@@ -5626,6 +5626,7 @@ function _whipKeyOwner(key) {
   return row ? row.user_id : null;
 }
 var whip = require('./lib/whip').create({
+  onPublish: function() { launchChecklist.note('obs-in'); }, // launch checklist: OBS connected over WHIP
   mediasoup: mediasoup,
   logger: logger,
   limits: {
