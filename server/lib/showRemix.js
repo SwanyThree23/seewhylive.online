@@ -60,6 +60,16 @@ var KINDS = {
       'an Instagram caption with 5 hashtags, a YouTube title and description, and 3 short-clip ideas with the timestamp to cut from. ' +
       'Use a heading for each.',
   },
+  storyboard: {
+    label: 'Comic storyboard',
+    tokens: 2200,
+    prompt: 'Turn this live show into a 6-panel comic storyboard that retells its best moments in order. ' +
+      'First line: "Title: <title>". Then for each panel exactly these lines:\n' +
+      '"## Panel <n>"\n"Scene: <what we see: setting, who is there, action, camera angle>"\n"Caption: <one short narration box, or none>"\n' +
+      '"Dialogue: <Name: short speech bubble> (at most two bubbles, or none)"\n' +
+      '"Picture prompt: <one self-contained sentence an image or video tool can draw: describe people by role and look (e.g. a host with headphones), never by real name; clean comic style>"\n' +
+      'Use only what happens in the show. Keep speech bubbles under 15 words.',
+  },
   clean: {
     label: 'Clean transcript',
     tokens: 6000,
@@ -369,7 +379,7 @@ function create(deps) {
   // opts: for a podcast, the Customise choices (podcastOpts); ignored otherwise.
   async function remix(userId, id, kind, opts) {
     var k = KINDS[kind];
-    if (!k) throw err(400, 'Pick podcast, song, drama, notes, posts or clean.');
+    if (!k) throw err(400, 'Pick podcast, song, drama, notes, posts, storyboard or clean.');
     var row = own(userId, id);
     if (overLimit(userId)) throw err(429, 'Daily limit reached (' + limitFor(userId) + ' a day). Try again tomorrow.');
     var po = kind === 'podcast' ? podcastOpts(opts) : null;

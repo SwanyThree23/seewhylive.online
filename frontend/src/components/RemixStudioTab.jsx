@@ -3,6 +3,7 @@ import TemplatePicker from './TemplatePicker.jsx';
 import VoiceTypeButton, { appendText } from './VoiceTypeButton.jsx';
 import { ensureMotion, shake } from '../motion.js';
 import ShowNotebook from './ShowNotebook.jsx';
+import { parseStoryboard } from '../storyboard.js';
 import CustomisePodcastSheet from './CustomisePodcastSheet.jsx';
 
 // Remix Studio: every show you host is transcribed automatically and saved
@@ -16,6 +17,7 @@ var KINDS = [
   { id: 'song', icon: '🎵', label: 'Song', blurb: 'Lyrics and a style from the show\u2019s mood and lines, then the song itself.' },
   { id: 'drama', icon: '🎭', label: 'Mini drama', blurb: 'A 3-scene script inspired by your show.' },
   { id: 'notes', icon: '📒', label: 'Study guide', blurb: 'Summary, key points, chapters, quotes and FAQ.' },
+  { id: 'storyboard', icon: '🖼', label: 'Comic storyboard', blurb: '6 comic panels: scene, caption, speech bubbles and a picture prompt for each.' },
   { id: 'posts', icon: '📣', label: 'Social posts', blurb: 'Posts for X, Bluesky, Instagram and YouTube, plus clip ideas.' },
   { id: 'clean', icon: '🧹', label: 'Clean transcript', blurb: 'No filler words, proper punctuation, paragraphs.' },
 ];
@@ -211,6 +213,42 @@ function SellSong(props) {
   );
 }
 
+// A comic storyboard as panels: what we see, the caption box and speech
+// bubbles, and each panel's picture prompt for an image or video tool.
+function Storyboard(props) {
+  var sb = parseStoryboard(props.text);
+  var toast = props.addToast || function () {};
+  if (!sb.panels.length) return <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: FONT, fontSize: 14, lineHeight: 1.55 }}>{props.text}</pre>;
+  var copyPrompts = function () {
+    var t = sb.panels.map(function (p) { return 'Panel ' + p.n + ': ' + p.prompt; }).join('\n');
+    try { navigator.clipboard.writeText(t); toast('Picture prompts copied', 'success'); } catch (e) { toast('Copy failed', 'error'); }
+  };
+  return (
+    <div data-testid="storyboard" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {sb.title && <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 22, letterSpacing: 1, color: 'var(--text)' }}>{sb.title}</div>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 8 }}>
+        {sb.panels.map(function (p) {
+          return (
+            <div key={p.n} data-testid="storyboard-panel" style={{ border: '2px solid var(--text)', borderRadius: 6, padding: 10, background: 'var(--bg)', display: 'flex', flexDirection: 'column', gap: 6, fontFamily: FONT }}>
+              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: 'var(--muted)' }}>PANEL {p.n}</div>
+              {p.caption && <div style={{ alignSelf: 'flex-start', background: '#FFF3C4', color: '#222', border: '1px solid #222', padding: '4px 8px', fontSize: 12, fontWeight: 600 }}>{p.caption}</div>}
+              <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.45 }}>{p.scene}</div>
+              {p.dialogue && p.dialogue.split('\n').map(function (d, i) {
+                return <div key={i} style={{ alignSelf: i % 2 ? 'flex-end' : 'flex-start', maxWidth: '92%', background: '#fff', color: '#222', border: '1.5px solid #222', borderRadius: 14, padding: '5px 10px', fontSize: 13, lineHeight: 1.35 }}>{d}</div>;
+              })}
+              {p.prompt && <div style={{ fontSize: 11, color: 'var(--muted)', borderTop: '1px dashed rgba(127,127,127,.4)', paddingTop: 5, lineHeight: 1.4 }}>🎨 {p.prompt}</div>}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>
+        <button data-testid="storyboard-copy-prompts" onClick={copyPrompts} style={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid rgba(var(--gold-rgb),.3)', background: 'transparent', color: 'var(--text)', fontFamily: FONT, cursor: 'pointer' }}>🎨 Copy picture prompts</button>
+        <span>Paste them into any image or video tool to draw or animate each panel, then add your podcast audio.</span>
+      </div>
+    </div>
+  );
+}
+
 function RemixCard(props) {
   var r = props.remix;
   var [busy, setBusy] = useState(false);
@@ -270,7 +308,8 @@ function RemixCard(props) {
           </div>
         </div>
       )}
-      <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: FONT, fontSize: 14, lineHeight: 1.55, color: 'var(--text)', maxHeight: 360, overflow: 'auto' }}>{r.output}</pre>
+      {r.kind === 'storyboard' && <Storyboard text={r.output} addToast={props.addToast} />}
+      {r.kind !== 'storyboard' && <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: FONT, fontSize: 14, lineHeight: 1.55, color: 'var(--text)', maxHeight: 360, overflow: 'auto' }}>{r.output}</pre>}
     </div>
   );
 }
