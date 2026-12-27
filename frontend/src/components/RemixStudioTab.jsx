@@ -223,12 +223,14 @@ function Storyboard(props) {
   var [art, setArt] = useState(null);
   var [pics, setPics] = useState({});
   var [drawing, setDrawing] = useState(false);
-  var [style, setStyle] = useState('bold');
+  // New comics start in the creator's last style, so a series looks the same.
+  var [style, setStyleRaw] = useState(function () { try { return localStorage.getItem('sw_comic_style') || 'bold'; } catch (e) { return 'bold'; } });
+  var setStyle = function (v) { setStyleRaw(v); try { localStorage.setItem('sw_comic_style', v); } catch (e) { /* private mode */ } };
   var [redrawOpen, setRedrawOpen] = useState(false);
   var [pageBusy, setPageBusy] = useState(false);
   useEffect(function () {
     var off = false;
-    if (props.remixId) api('/make/' + props.remixId + '/comic').then(function (j) { if (!off) { setArt(j); if (j && j.style) setStyle(j.style); } }).catch(function () {});
+    if (props.remixId) api('/make/' + props.remixId + '/comic').then(function (j) { if (!off) { setArt(j); if (j && j.style) setStyleRaw(j.style); } }).catch(function () {});
     return function () { off = true; };
   }, [props.remixId]);
   useEffect(function () {
@@ -253,17 +255,17 @@ function Storyboard(props) {
       .then(function () { setDrawing(false); });
   };
   var hasPics = art && art.panels && art.panels.some(Boolean);
-  var downloadPage = function () {
-    setPageBusy(true);
+  var downloadPage = function (format) {
+    setPageBusy(format || 'page');
     Promise.all(sb.panels.map(function (p) {
       return new Promise(function (res) {
         if (!pics[p.n]) return res(null);
         var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = pics[p.n];
       });
-    })).then(function (imgs) { return renderPage(sb.title, sb.panels, imgs); })
+    })).then(function (imgs) { return renderPage(sb.title, sb.panels, imgs, format); })
       .then(function (b) {
         var u = URL.createObjectURL(b), a = document.createElement('a');
-        a.href = u; a.download = 'comic-page.png'; document.body.appendChild(a); a.click(); a.remove();
+        a.href = u; a.download = format === 'story' ? 'comic-story.png' : 'comic-page.png'; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
       })
       .catch(function (e) { toast(e.message, 'error'); })
