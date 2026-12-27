@@ -293,7 +293,10 @@ function create(opts) {
         return res.status(auth && auth.status || 401).type('text/plain').send(auth && auth.error || 'unauthorized');
       }
       if (countBy('whip', roomId) >= limits.whipPerRoom) return res.status(503).type('text/plain').send('too many WHIP feeds in this room');
-      return publish(roomId, req.body, auth).then(function(r) { sdpResponse(res, 'whip', r); });
+      return publish(roomId, req.body, auth).then(function(r) {
+        if (typeof opts.onPublish === 'function') { try { opts.onPublish(roomId); } catch (e) {} }
+        sdpResponse(res, 'whip', r);
+      });
     }).catch(function(e) { fail(res, e, 'whip'); });
   });
 
