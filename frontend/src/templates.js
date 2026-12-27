@@ -142,3 +142,17 @@ export function forKit(list, kitId) {
     .concat(list.filter(function (x) { return x.kit === 'any'; }))
     .concat(list.filter(function (x) { return x.kit !== 'any' && x.kit !== kitId; }));
 }
+
+// Show plans: ready-made segments (title, minutes) for each kind of show.
+// Something new every few minutes keeps people watching.
+export var PLANS = [
+  { id: 'pl-podcast', kit: 'podcast', label: 'Podcast episode', items: [['Hello + what today is about', 3], ['Guest intro', 5], ['Main conversation', 20], ['Questions from chat', 10], ['Wrap up + next episode', 3]] },
+  { id: 'pl-music', kit: 'music', label: 'Live set', items: [['Warm-up song', 5], ['Set part 1', 15], ['Requests from chat', 10], ['New song + its story', 6], ['Set part 2', 15], ['Thank you + where to find my music', 3]] },
+  { id: 'pl-qa', kit: 'qa', label: 'Q&A', items: [['Hello + how it works', 2], ['Questions sent in before', 10], ['Live questions on stage', 20], ['Quick-fire round', 5], ['Wrap up', 3]] },
+  { id: 'pl-gaming', kit: 'gaming', label: 'Game night', items: [['Hello + tonight\u2019s goal', 3], ['Main game', 40], ['Chat picks a challenge', 15], ['Viewer battles', 15], ['Best moments + goodnight', 5]] },
+  { id: 'pl-class', kit: 'class', label: 'Workshop', items: [['Welcome + what you\u2019ll learn', 3], ['Step 1', 10], ['Step 2', 10], ['Try it yourself', 10], ['Step 3', 10], ['Questions', 10], ['Recap + replay link', 3]] },
+  { id: 'pl-watch', kit: 'watchparty', label: 'Watch party', items: [['Hello + what we\u2019re watching', 5], ['Watch together', 45], ['Break: poll and chat', 5], ['Watch together', 45], ['Reactions + next pick', 10]] },
+  { id: 'pl-battle', kit: 'battle', label: 'Tournament', items: [['Rules + players', 5], ['Round 1', 10], ['Round 2', 10], ['Semi-finals', 10], ['Final', 10], ['Winner + prizes', 5]] },
+  { id: 'pl-story', kit: 'story', label: 'Story night', items: [['Hello + tonight\u2019s story', 3], ['Part 1', 12], ['Chat votes what happens', 3], ['Part 2', 12], ['Chat votes again', 3], ['The ending', 10], ['Talk about it', 5]] },
+  { id: 'pl-any', kit: 'any', label: 'Simple show', items: [['Hello', 3], ['Main part', 25], ['Questions from chat', 10], ['Goodbye + next show', 2]] }
+];
