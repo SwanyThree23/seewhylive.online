@@ -67,4 +67,7 @@ test('server wiring: crew only, knock only where refused, cleaned up with the ro
   assert.match(src, /roomDoor\.forget\(roomId\);/);
   // The guest list never sends knockers' socket ids to anyone.
   assert.doesNotMatch(src.slice(src.indexOf('function _doorState'), src.indexOf('function _sendDoor')), /_knockSockets/);
+  // Opening the room tells everyone at the door, knocked or not.
+  const unlock = src.slice(src.indexOf("socket.on('room-private',"), src.indexOf("socket.on('room-knock',"));
+  assert.match(unlock, /_ds\.data\.knockRoom === roomId && _ds\.data\.roomId !== roomId/);
 });

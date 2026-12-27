@@ -41,6 +41,13 @@ export default function LockedDoor({ socket, canKnock, onIn, onFindRooms }) {
     return function() { socket.off('room-knock-result', onResult); };
   }, [socket]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A knock is forgotten after 10 minutes on the server: offer to knock again.
+  useEffect(function() {
+    if (stage !== 'waiting') return undefined;
+    var t = setTimeout(function() { setStage('notnow'); setProblem('No answer yet. The host may be busy: knock again.'); }, 9.5 * 60 * 1000);
+    return function() { clearTimeout(t); };
+  }, [stage]);
+
   var knock = function() {
     if (!socket) return;
     setProblem(''); setKnocking(true); setTimeout(function() { setKnocking(false); }, 950);
