@@ -62,6 +62,7 @@ import { inviteLink } from '../roomInvite.js';
 import RoomDoorSheet from './RoomDoorSheet.jsx';
 import StageNamesSheet from './StageNamesSheet.jsx';
 import RoomCheck from './RoomCheck.jsx';
+import RoomSettingsSheet from './RoomSettingsSheet.jsx';
 import ShowPlanSheet, { ShowPlanStrip, useShowPlan } from './ShowPlan.jsx';
 import SwSelect from './SwSelect.jsx';
 import { PollStarters, VersusStarters } from './RoomTemplates.jsx';
@@ -1019,6 +1020,7 @@ export default function LiveRoomPage({
   var [namesOpen,          setNamesOpen]          = useState(false);
   var [planOpen,           setPlanOpen]           = useState(false);
   // 🩺 Room check: crew open it from the header; testers get it from a room link with &check=1.
+  var [roomSettingsOpen,   setRoomSettingsOpen]   = useState(false); // ⚙ one place for the room's switches
   var [checkOpen,          setCheckOpen]          = useState(function() { try { return new URLSearchParams(window.location.search).get('check') === '1'; } catch (e) { return false; } });
   var showPlanState = useShowPlan(socket, role === 'host' || role === 'cohost');
   var doorSeenRef = useRef({});
@@ -2913,6 +2915,22 @@ export default function LiveRoomPage({
     if (socket) socket.emit('room-private', { enabled: next }, function(r) { if (r && r.inviteKey) setRoomInviteKey(r.inviteKey); });
     if (addToast) addToast(next ? '🔒 Room locked. New people knock or use your invite link.' : '🔓 Room open to everyone', next ? 'success' : 'info');
   };
+  // ⚙ Room settings: one place for every switch, using the same calls as
+  // the scattered controls (so the server's rules and everyone's view stay the same).
+  var applyRoomSetting = function(key, value) {
+    if (!socket) return;
+    if (key === 'stageLocked') socket.emit('lock-stage', { roomId: roomId, locked: !!value });
+    else if (key === 'privateMode') setRoomPrivate(!!value);
+    else if (key === 'chatPaused') socket.emit('set-chat-paused', { paused: !!value });
+    else if (key === 'slowMode') socket.emit('set-slow-mode', { seconds: value });
+    else if (key === 'subscriberOnly') socket.emit('subscriber-only-changed', { enabled: !!value });
+    else if (key === 'followersOnly') {
+      socket.emit('room-followers-only', { enabled: !!value }, function(r) {
+        if (r && r.ok) { setFollowersOnly(!!r.enabled); return; }
+        if (addToast) addToast((r && r.error) || 'Could not change followers-only', 'error');
+      });
+    }
+  };
   // Crew: the current knocks, guest list and invite key whenever the room is locked.
   useEffect(function() {
     if (!socket || !privateMode || (role !== 'host' && role !== 'cohost')) return;
@@ -4605,6 +4623,18 @@ export default function LiveRoomPage({
                   style={{ display: 'inline-flex', alignItems: 'center', background: checkOpen ? 'rgba(var(--gold-rgb),.15)' : 'transparent', border: '1px solid rgba(var(--ink-rgb),.2)', borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: 'var(--text)', fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
                   🩺
                 </button>
+              )}
+              {(role === 'host' || role === 'cohost') && (
+                <button type="button" data-testid="open-room-settings" onClick={function() { setRoomSettingsOpen(true); }} aria-label="Room settings" title="Room settings and quick setup"
+                  style={{ display: 'inline-flex', alignItems: 'center', background: 'transparent', border: '1px solid rgba(var(--ink-rgb),.2)', borderRadius: 999, padding: '0 10px', minHeight: 32, minWidth: 32, justifyContent: 'center', color: 'var(--text)', fontSize: 13, cursor: 'pointer', flexShrink: 0 }}>
+                  ⚙
+                </button>
+              )}
+              {roomSettingsOpen && (
+                <RoomSettingsSheet
+                  state={{ stageLocked: stageLocked, privateMode: privateMode, followersOnly: followersOnly, subscriberOnly: subscriberOnly, chatPaused: chatPausedOn, slowMode: slowModeSec }}
+                  apply={applyRoomSetting}
+                  onClose={function() { setRoomSettingsOpen(false); }} />
               )}
               {checkOpen && !isStageDisplay && <RoomCheck role={role} direct={!!directMode} onClose={function() { setCheckOpen(false); }} />}
               {planOpen && <ShowPlanSheet sp={showPlanState} addToast={addToast} onClose={function() { setPlanOpen(false); }} />}
@@ -7714,6 +7744,7 @@ export default function LiveRoomPage({
             { icon: '🛋', label: 'Lounge tables', on: go(function() { setShowLounge(true); }) },
           ] },
           { title: 'Stage', items: [
+            { icon: '⚙', label: 'Room settings', on: go(function() { setRoomSettingsOpen(true); }) },
             { icon: stageLocked ? '🔓' : '🔒', label: stageLocked ? 'Open the stage' : 'Lock the stage', on: go(function() { if (socket) socket.emit('lock-stage', { roomId: roomId, locked: !stageLocked }); }) },
             { icon: '🎙', label: panel && panel.on ? 'Panel mode (on)' : 'Panel mode', on: go(function() { setPanelFromMore(true); }) },
             { icon: '🔇', label: 'Mute everyone', on: go(function() { if (socket) socket.emit('mute-all', { roomId: roomId }); if (addToast) addToast('🔇 All participants muted', 'info'); }) },
