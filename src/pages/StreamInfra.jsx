@@ -192,7 +192,7 @@ function StreamTab({ user }) {
   return (
     <div className="space-y-4">
       {/* Enhanced Ingest Panel */}
-      <EnhancedIngestPanel roomId="main" isHost={true} />
+      <EnhancedIngestPanel roomId={null} isHost={true} />
 
       {/* Status grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
