@@ -70,3 +70,37 @@ export function storyLayout(count) {
   }
   return { width: S.width, height: S.height, head: S.top, safeTop: S.height - S.safeBottom, cells: cells };
 }
+
+// "Printed paper" finish for comic downloads: small, repeatable randomness so
+// every hand-drawn line differs but the same comic always looks the same.
+export function seeded(seedText) {
+  var h = 2166136261;
+  var s = String(seedText || 'comic');
+  for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return function () {
+    h += 0x6D2B79F5;
+    var t = h;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// Points around a square, nudged by up to amp so the border looks hand-inked.
+// Corners stay within amp of the true corner; each side gets steps points.
+export function wobblySquare(x, y, size, rnd, amp, steps) {
+  var n = steps || 6, a = amp == null ? 3 : amp, pts = [];
+  var j = function () { return (rnd() * 2 - 1) * a; };
+  var corners = [[x, y], [x + size, y], [x + size, y + size], [x, y + size]];
+  for (var c = 0; c < 4; c++) {
+    var p = corners[c], q = corners[(c + 1) % 4];
+    for (var i = 0; i < n; i++) {
+      var t = i / n;
+      pts.push([p[0] + (q[0] - p[0]) * t + j(), p[1] + (q[1] - p[1]) * t + j()]);
+    }
+  }
+  return pts;
+}
+// A small tilt (radians) and stroke width per panel, so no two look the same.
+export function panelLook(rnd) {
+  return { tilt: (rnd() * 2 - 1) * 0.006, width: 6 + rnd() * 3, shadow: 6 + rnd() * 4 };
+}

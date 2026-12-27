@@ -66,3 +66,22 @@ test('phone-shaped comic download: 1080x1920, panels inside the frame, bottom le
   assert.strictEqual(three[2].x * 2 + three[2].size, 1080, 'a lone last panel is centred');
   assert.ok(m.storyLayout(2).cells[0].y <= m.STORY.top + 40, 'starts just under the title');
 });
+
+test('printed-paper finish: repeatable, every panel slightly different, never far off the grid', async () => {
+  const sb = await import('../../frontend/src/storyboard.js');
+  const a = sb.seeded('My comic'), b = sb.seeded('My comic'), c = sb.seeded('Other');
+  const sa = [a(), a(), a()], sbv = [b(), b(), b()];
+  assert.deepStrictEqual(sa, sbv, 'same title, same marks');
+  assert.notDeepStrictEqual(sa, [c(), c(), c()]);
+  for (let i = 0; i < 200; i++) { const v = a(); assert.ok(v >= 0 && v < 1); }
+  const r = sb.seeded('x');
+  const p1 = sb.wobblySquare(100, 200, 500, r, 3, 6), p2 = sb.wobblySquare(100, 200, 500, r, 3, 6);
+  assert.strictEqual(p1.length, 24);
+  assert.notDeepStrictEqual(p1, p2, 'two borders never identical');
+  p1.concat(p2).forEach(([x, y]) => { assert.ok(x >= 97 && x <= 603 && y >= 197 && y <= 703, 'stays within 3px of the square'); });
+  assert.ok(Math.abs(p1[0][0] - 100) <= 3 && Math.abs(p1[0][1] - 200) <= 3, 'starts at the corner');
+  for (let i = 0; i < 50; i++) {
+    const L = sb.panelLook(r);
+    assert.ok(Math.abs(L.tilt) <= 0.006 && L.width >= 6 && L.width <= 9 && L.shadow >= 6 && L.shadow <= 10);
+  }
+});

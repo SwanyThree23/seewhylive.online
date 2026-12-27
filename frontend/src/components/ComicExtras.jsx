@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { pageLayout, storyLayout, wrapLines, untilText } from '../storyboard.js';
+import { pageLayout, storyLayout, wrapLines, untilText, seeded, wobblySquare, panelLook } from '../storyboard.js';
 
 // Premium comic pictures: the style picker (with a small preview of each
 // style, drawn here in SVG, so it costs nothing), the daily allowance meter,
@@ -104,15 +104,64 @@ function bubble(ctx, x, y, w, lines, lh, fill) {
 
 // Draws the whole page (pictures, captions, the first line of speech) on a canvas → PNG blob.
 // format: 'page' (square-ish sheet) or 'story' (1080 x 1920, bottom kept clear for captions).
-export function renderPage(title, panels, images, format) {
+// "Printed paper" finish: paper grain and fibres, halftone dots on the
+// pictures, hand-inked borders that are never identical, a soft shadow and a
+// tiny tilt per panel, and darker page edges. All drawn here, in the browser.
+function paperBackground(ctx, w, h, rnd) {
+  ctx.fillStyle = '#F4ECD8'; ctx.fillRect(0, 0, w, h);
+  var img = ctx.getImageData(0, 0, w, h), d = img.data;
+  for (var i = 0; i < d.length; i += 4) { var n = (rnd() - 0.5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  ctx.putImageData(img, 0, 0);
+  ctx.lineCap = 'round';
+  for (var f = 0; f < Math.round(w * h / 9000); f++) {
+    var x = rnd() * w, y = rnd() * h, len = 8 + rnd() * 26, ang = rnd() * Math.PI * 2;
+    ctx.strokeStyle = 'rgba(110,90,60,' + (0.05 + rnd() * 0.07).toFixed(3) + ')'; ctx.lineWidth = 0.6 + rnd() * 0.8;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + Math.cos(ang + 0.6) * len * 0.6, y + Math.sin(ang + 0.6) * len * 0.6, x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    ctx.stroke();
+  }
+}
+function pageEdges(ctx, w, h) {
+  var g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.hypot(w, h) * 0.62);
+  g.addColorStop(0, 'rgba(60,40,10,0)'); g.addColorStop(1, 'rgba(60,40,10,0.22)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+}
+var _dots = null;
+function halftone(ctx, c) {
+  if (!_dots) {
+    _dots = document.createElement('canvas'); _dots.width = _dots.height = 9;
+    var dc = _dots.getContext('2d'); dc.fillStyle = '#000';
+    dc.beginPath(); dc.arc(4.5, 4.5, 1.9, 0, Math.PI * 2); dc.fill();
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(c.x, c.y, c.size, c.size); ctx.clip();
+  ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.13;
+  ctx.fillStyle = ctx.createPattern(_dots, 'repeat'); ctx.fillRect(c.x, c.y, c.size, c.size);
+  ctx.restore();
+}
+function inkBorder(ctx, c, rnd, width) {
+  var pts = wobblySquare(c.x, c.y, c.size, rnd, Math.max(1.5, c.size / 260), 7);
+  ctx.strokeStyle = '#15120E'; ctx.lineWidth = width; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  // Straight segments between slightly-off points: sharp corners, a hand line.
+  for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath(); ctx.stroke();
+}
+
+export var FINISHES = { clean: 'Clean', paper: 'Printed paper' };
+
+export function renderPage(title, panels, images, format, finish) {
   return new Promise(function(resolve, reject) {
-    var story = format === 'story';
+    var story = format === 'story', paper = finish === 'paper';
     var L = story ? storyLayout(panels.length) : pageLayout(panels.length);
+    var rnd = seeded((title || '') + '|' + panels.length + '|' + format);
     var cv = document.createElement('canvas');
     cv.width = L.width; cv.height = L.height;
     var ctx = cv.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, L.width, L.height);
-    ctx.fillStyle = '#111'; ctx.textBaseline = 'alphabetic';
+    var ink = paper ? '#15120E' : '#111';
+    if (paper) paperBackground(ctx, L.width, L.height, rnd);
+    else { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, L.width, L.height); }
+    ctx.fillStyle = ink; ctx.textBaseline = 'alphabetic';
     if (story) {
       // Title centred and wrapped inside the top band.
       ctx.font = 'bold 64px system-ui, sans-serif'; ctx.textAlign = 'center';
@@ -125,21 +174,32 @@ export function renderPage(title, panels, images, format) {
     }
     panels.forEach(function(p, i) {
       var c = L.cells[i], img = images[i];
-      ctx.fillStyle = '#eee'; ctx.fillRect(c.x, c.y, c.size, c.size);
+      var look = paper ? panelLook(rnd) : null;
+      ctx.save();
+      if (paper) {
+        var cx = c.x + c.size / 2, cy = c.y + c.size / 2;
+        ctx.translate(cx, cy); ctx.rotate(look.tilt); ctx.translate(-cx, -cy);
+        ctx.fillStyle = 'rgba(40,25,5,0.16)';
+        ctx.fillRect(c.x + look.shadow * 0.6, c.y + look.shadow, c.size, c.size);
+      }
+      ctx.fillStyle = paper ? '#E9E0CB' : '#eee'; ctx.fillRect(c.x, c.y, c.size, c.size);
       if (img) ctx.drawImage(img, c.x, c.y, c.size, c.size);
-      ctx.strokeStyle = '#111'; ctx.lineWidth = 8; ctx.strokeRect(c.x, c.y, c.size, c.size);
+      if (paper) { halftone(ctx, c); inkBorder(ctx, c, rnd, look.width); }
+      else { ctx.strokeStyle = '#111'; ctx.lineWidth = 8; ctx.strokeRect(c.x, c.y, c.size, c.size); }
       var k = Math.max(.6, c.size / 748); // text size follows the panel size
       ctx.font = 'bold ' + Math.round(30 * k) + 'px system-ui, sans-serif';
       var measure = function(t) { return ctx.measureText(t).width; };
-      if (p.caption) bubble(ctx, c.x + 14, c.y + 14, c.size * .72, wrapLines(p.caption, c.size * .72 - 32, measure, 3), Math.round(38 * k), '#FFF3C4');
+      if (p.caption) bubble(ctx, c.x + 14, c.y + 14, c.size * .72, wrapLines(p.caption, c.size * .72 - 32, measure, 3), Math.round(38 * k), paper ? '#F7E7B0' : '#FFF3C4');
       var say = (p.dialogue || '').split('\n')[0];
       if (say) {
         ctx.font = Math.round(28 * k) + 'px system-ui, sans-serif';
         var lines = wrapLines(say, c.size * .8 - 32, measure, 3);
         var lh = Math.round(36 * k);
-        bubble(ctx, c.x + c.size * .18, c.y + c.size - 24 - (lines.length * lh + 20), c.size * .8 - 14, lines, lh, '#fff');
+        bubble(ctx, c.x + c.size * .18, c.y + c.size - 24 - (lines.length * lh + 20), c.size * .8 - 14, lines, lh, paper ? '#FBF6EA' : '#fff');
       }
+      ctx.restore();
     });
+    if (paper) pageEdges(ctx, L.width, L.height);
     cv.toBlob(function(b) { if (b) resolve(b); else reject(new Error('Could not make the picture')); }, 'image/png');
   });
 }
@@ -174,7 +234,7 @@ function FixBox({ n, left, onFix, onClose }) {
   );
 }
 
-export function ComicPage({ title, panels, pics, onDownload, busy, fixesLeft, onFix }) {
+export function ComicPage({ title, panels, pics, onDownload, busy, fixesLeft, onFix, finish, onFinish }) {
   // onDownload(format): 'page' or 'story'
   var [fixing, setFixing] = useState(0);
   return (
@@ -207,6 +267,19 @@ export function ComicPage({ title, panels, pics, onDownload, busy, fixesLeft, on
           return acc;
         }, [])}
       </div>
+      {onFinish && (
+        <div role="radiogroup" aria-label="Look of the download" style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 13, fontWeight: 700, color: '#111' }}>Look:</span>
+          {Object.keys(FINISHES).map(function(f) {
+            var on = (finish || 'clean') === f;
+            return <button key={f} type="button" role="radio" aria-checked={on} data-testid={'comic-finish-' + f} onClick={function() { onFinish(f); }}
+              style={{ minHeight: 36, padding: '0 12px', borderRadius: 18, fontSize: 13, cursor: 'pointer', fontWeight: on ? 700 : 500,
+                border: '1.5px solid ' + (on ? '#111' : '#bbb'), background: on ? (f === 'paper' ? '#F4ECD8' : '#111') : '#fff', color: on && f !== 'paper' ? '#fff' : '#111' }}>
+              {f === 'paper' ? '📜 ' : ''}{FINISHES[f]}</button>;
+          })}
+          {(finish || 'clean') === 'paper' && <span style={{ fontSize: 12, color: '#555', flexBasis: '100%' }}>Paper grain, print dots and hand-inked borders: feels like a real comic. Free.</span>}
+        </div>
+      )}
       <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
         <button type="button" data-testid="comic-page-download" onClick={function() { onDownload('page'); }} disabled={!!busy}
           style={{ flex: '1 1 150px', minHeight: 44, borderRadius: 10, border: 'none', background: '#111', color: '#fff', fontSize: 15, fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>
