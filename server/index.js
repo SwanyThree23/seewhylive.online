@@ -5434,6 +5434,14 @@ app.patch('/api/rooms/:roomId/join-requests/:requestId', requireAuth, function(r
 });
 
 // ─── Live Rooms — active rooms with viewer counts for DiscoverTab ─────────
+// Who can watch, for the badge on Discover cards (never shown for private rooms,
+// which are left out of discovery altogether).
+function _roomAccess(roomId) {
+  if (roomPaywallMap.has(roomId)) return 'paid';
+  if (subOnlyRooms.has(roomId)) return 'subscribers';
+  if (followersGate.isOn(roomId)) return 'followers';
+  return 'free';
+}
 function liveRoomList() {
   var result = [];
   rooms.forEach(function(room, roomId) {
@@ -5459,7 +5467,9 @@ function liveRoomList() {
       hereNow:   hereNow,
       total:     liveCards.totalVisitors(room, hereNow),
       stageCount: _stage.stageCount,
-      stage:     _stage.stage
+      stage:     _stage.stage,
+      access:    _roomAccess(roomId),
+      priceCents: roomPaywallMap.has(roomId) ? (Math.floor(roomPaywallMap.get(roomId).amountCents) || 0) : 0
     });
   });
   result.sort(function(a, b) { return b.hereNow - a.hereNow; });

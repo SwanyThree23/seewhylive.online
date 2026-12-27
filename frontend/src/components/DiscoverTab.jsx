@@ -56,6 +56,15 @@ function _discoverAuthHeaders() {
   return tok ? { 'Authorization': 'Bearer ' + tok } : {};
 }
 
+// Badge text for who can watch a live room: FREE, FOLLOWERS, SUBSCRIBERS or the
+// entry price. Comes from the server (/api/rooms/live access + priceCents).
+export var accessLabel = function(access, priceCents) {
+  if (access === 'paid') return priceCents > 0 ? '$' + (Math.floor(priceCents) / 100).toFixed(2) : 'paid';
+  if (access === 'subscribers') return 'subscribers';
+  if (access === 'followers') return 'followers';
+  return 'free';
+};
+
 export default function DiscoverTab(props) {
   // Phones: fewer rows (the bottom bar has Go Live; the top tabs have Creators).
   var isPhone = typeof window !== 'undefined' && window.innerWidth < 760;
@@ -186,7 +195,7 @@ export default function DiscoverTab(props) {
                 genre:        room.category || 'Domino',
                 isLive:       room.isLive,
                 durationMins: room.startedAt ? Math.floor((Date.now() / 1000 - room.startedAt) / 60) : 0,
-                tier:         'free',
+                tier:         accessLabel(room.access, room.priceCents),
                 category:     room.category || 'SPORTS',
                 fromApi:      true
               };
