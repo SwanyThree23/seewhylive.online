@@ -1201,6 +1201,7 @@ var pinChatThrottle         = new Map();  // socketId → lastPinTs ms (3s throt
 var producerOwners      = new Map();  // producerId → guestId (ownership for close/pause/resume)
 var chatMsgThrottle     = new Map();  // socketId → lastChatTs ms (500ms throttle)
 var slowModeSeconds     = new Map();  // roomId → seconds (0 = off)
+var chatPaused          = new Set();  // roomIds where only the crew can chat (⏸ Pause chat)
 var slowModeUserTs      = new Map();  // roomId+':'+userId → last message timestamp ms
 var pinnedMessages      = new Map();  // roomId → { id, username, message, ts } | undefined
 var streamGoals         = new Map();  // roomId → { type, target, label } | undefined
@@ -1848,6 +1849,7 @@ function getJoinStateForRoom(roomId) {
   state.giftLeaderboard = (giftLeaderboards.get(roomId) || []).slice(0, 10);
   state.pinnedMessage   = pinnedMessages.get(roomId) || null;
   state.slowMode        = slowModeSeconds.get(roomId) || 0;
+  state.chatPaused      = chatPaused.has(roomId);
   state.streamGoal      = streamGoals.get(roomId) || null;
   var _isLiveRoom = rooms.get(roomId);
   state.isLive          = !!(_isLiveRoom && _isLiveRoom.isLive);
@@ -8596,6 +8598,19 @@ io.on('connection', function(socket) {
     io.to(roomId).emit('slow-mode-update', { seconds: sec });
   });
 
+  // ── set-chat-paused ────────────────────────────────────────────────────
+  // ⏸ Pause chat: only the crew and people on camera can write until it's
+  // resumed. For a moment that needs quiet, or a pile-on.
+  socket.on('set-chat-paused', function(data) {
+    if (!_canModChat(socket)) return;
+    var roomId = socket.data.roomId;
+    if (!roomId) return;
+    var on = !!(data && data.paused);
+    if (on) chatPaused.add(roomId); else chatPaused.delete(roomId);
+    io.to(roomId).emit('chat-paused-update', { paused: on });
+    _auditTeamMod(socket, on ? 'chat.paused' : 'chat.resumed');
+  });
+
   // ── stage-remove ───────────────────────────────────────────────────────
   socket.on('stage-remove', function(data) {
     if (socket.data.role !== 'host' && socket.data.role !== 'cohost' && socket.data.role !== 'owner' && socket.data.role !== 'admin') return;
@@ -9139,6 +9154,11 @@ io.on('connection', function(socket) {
     var _swKey = socket.data.userId || socket.id;
     if (swanybot.isSocketMuted(_swKey)) {
       io.to(socket.id).emit('muted', { reason: 'Too many messages' });
+      return;
+    }
+    // Chat paused: the crew and people on camera can still write.
+    if (chatPaused.has(roomId) && !_canModChat(socket) && socket.data.role !== 'guest') {
+      io.to(socket.id).emit('chat-paused', { paused: true });
       return;
     }
     // Slow mode check — skip for host/cohost
@@ -12620,6 +12640,7 @@ io.on('connection', function(socket) {
     loveEarnings.delete(roomId);
     giftLeaderboards.delete(roomId);
     slowModeSeconds.delete(roomId);
+    chatPaused.delete(roomId);
     slowModeUserTs.forEach(function(_, k) { if (k.startsWith(roomId + ':')) slowModeUserTs.delete(k); });
     pinnedMessages.delete(roomId);
     streamGoals.delete(roomId);

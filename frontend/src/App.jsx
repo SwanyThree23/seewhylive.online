@@ -1095,6 +1095,7 @@ export default function App() {
     socket.onAnyOutgoing(onOutgoing);
     var onRefused = function() { setChat(function(prev) { return dropNewestPending(prev, usernameRef.current); }); };
     socket.on('chat-slow-mode', onRefused);
+    socket.on('chat-paused', onRefused);
     // Sent too soon after the last one: send it again shortly instead of failing.
     var onChatRefused = function(d) {
       var reason = d && d.reason;
@@ -1768,6 +1769,7 @@ export default function App() {
       socket.off('chat-message');
       socket.offAnyOutgoing(onOutgoing);
       socket.off('chat-slow-mode', onRefused);
+      socket.off('chat-paused', onRefused);
       socket.off('chat-refused', onChatRefused);
       window.removeEventListener('sw-chat-retry', onRetry);
       socket.off('room-paywall');
