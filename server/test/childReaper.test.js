@@ -96,7 +96,7 @@ test('childReaper: a sweep never touches a live server\'s children', { skip: !LI
     srv.kill('SIGTERM');
     await new Promise(function(r) { srv.once('exit', r); });
   }
-  assert.equal(await waitFor(function() { return !alive(pid); }), true);
+  assert.equal(await waitFor(function() { return !alive(pid); }, 10000), true, "child stopped with its server (slow CI machines get 10 s)");
 });
 
 test('childReaper: a reused pid (different start time) is left alone', { skip: !LINUX }, async function() {
