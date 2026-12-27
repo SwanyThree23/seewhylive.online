@@ -5745,6 +5745,19 @@ app.get('/api/recordings/iso/:roomId', requireAuth, function(req, res) {
   res.json({
     status: iso.status(roomId),
     storage: _isoStore ? 'supabase' : 'local',
+    // One sound file per person per take (🎧): joined and cleaned on download.
+    takes: (function() {
+      var seen = {}, out = [];
+      rows.forEach(function(r) {
+        var k = r.session_id + '/' + r.guest_id + '/take' + r.take;
+        if (seen[k] || r.status === 'pending') return;
+        seen[k] = 1;
+        var tk = roomId + '/' + k;
+        out.push({ sessionId: r.session_id, guestId: r.guest_id, take: r.take,
+          audioUrl: '/api/recordings/iso-audio?k=' + encodeURIComponent(tk) + '&e=' + exp + '&t=' + _isoToken('audio:' + tk, exp) });
+      });
+      return out;
+    })(),
     files: rows.map(function(r) {
       return {
         sessionId: r.session_id, guestId: r.guest_id, name: r.guest_name || r.guest_id, take: r.take, seq: r.seq,
@@ -5773,6 +5786,45 @@ app.get('/api/recordings/iso-file', function(req, res) {
   var local = path.join(ISO_DIR, parts[0], parts[1], parts[2], parts[3]);
   if (!fs.existsSync(local)) return res.status(404).end();
   res.download(local, parts[2] + '-' + parts[3]);
+});
+
+// 🎧 One person's sound for one take, as a single .ogg from 0:00. The link
+// is the credential (HMAC over "audio:<room>/<session>/<guest>/take<N>", 1 hour).
+app.get('/api/recordings/iso-audio', function(req, res) {
+  var key = String(req.query.k || ''), exp = parseInt(req.query.e, 10), tok = String(req.query.t || '');
+  var parts = key.split('/');
+  if (parts.length !== 4 || !parts.slice(0, 3).every(function(p) { return /^[A-Za-z0-9_-]{1,64}$/.test(p); }) || !/^take[1-9][0-9]{0,3}$/.test(parts[3])) return res.status(400).end();
+  if (!exp || exp < Date.now() / 1000) return res.status(410).json({ error: 'link expired' });
+  var want = _isoToken('audio:' + key, exp);
+  if (tok.length !== want.length || !crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(want))) return res.status(403).end();
+  var take = parseInt(parts[3].slice(4), 10);
+  var rows = db.prepare("SELECT key, storage, guest_name FROM iso_recordings WHERE room_id = ? AND session_id = ? AND guest_id = ? AND take = ? AND status != 'pending' ORDER BY seq ASC").all(parts[0], parts[1], parts[2], take);
+  if (!rows.length) return res.status(404).json({ error: 'No recording' });
+  var name = (rows[0].guest_name || parts[2]) + ' ' + parts[1] + (take > 1 ? ' take ' + take : '');
+  Promise.all(rows.map(function(r) {
+    var kp = r.key.split('/');
+    if (r.storage === 'supabase' && _isoStore) return _isoStore.signedUrl(r.key, kp[2] + '-' + kp[3], 900);
+    var local = path.join(ISO_DIR, kp[0], kp[1], kp[2], kp[3]);
+    return fs.existsSync(local) ? local : null;
+  })).then(function(inputs) {
+    inputs = inputs.filter(Boolean);
+    var isoA = require('./lib/isoAudio');
+    var job = isoA.stream(inputs, {
+      start: function() {
+        res.set('Content-Type', 'audio/ogg');
+        res.set('Content-Disposition', 'attachment; filename="' + isoA.audioName(name) + '"');
+      },
+      data: function(d) { res.write(d); },
+      end: function(err) {
+        if (!err) return res.end();
+        if (res.headersSent) return res.end();
+        res.status(err.code === 'busy' ? 503 : err.code === 'none' ? 404 : err.code === 'too-many' ? 413 : 500)
+          .json({ error: err.code === 'none' ? 'This recording has no sound' : err.code === 'busy' ? 'Busy, try again in a moment' : 'Could not make the sound file' });
+        if (err.code !== 'none' && err.code !== 'busy') logger.warn('[iso] sound file failed', { key: key, code: err.code });
+      }
+    });
+    void job;
+  }).catch(function() { res.status(502).json({ error: 'storage' }); });
 });
 
 app.get('/api/whip/info/:roomId', requireAuth, function(req, res) {
