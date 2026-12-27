@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import TwoPhoneTest from './TwoPhoneTest.jsx';
 
 // Admin launch checklist (GET /api/admin/launch, lib/launchChecklist.js).
 // Green: done. Amber: needs attention now. Grey: still to do.
@@ -33,6 +34,7 @@ export default function LaunchChecklistCard() {
   if (error && !data) return <div role="alert" data-testid="launch-error" style={{ fontSize: 13, color: '#C0392B', marginBottom: 12 }}>{error}</div>;
   if (!data) return null;
   var pct = Math.round(data.done / Math.max(1, data.total) * 100);
+  var proofOk = data.groups.some(function(g) { return g.items.some(function(i) { return i.id === 'multi-camera' && i.state === 'ok'; }); });
   return (
     <div data-testid="launch-checklist" style={{ background: 'var(--surf)', border: '1px solid ' + (data.warnings ? 'rgba(214,137,16,.5)' : 'rgba(var(--gold-rgb),.25)'), borderRadius: 12, padding: 14, marginBottom: 12, fontFamily: "Inter,'DM Sans',system-ui,sans-serif" }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
@@ -74,6 +76,7 @@ export default function LaunchChecklistCard() {
                     <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.5, padding: '2px 0 6px 34px' }}>
                       {i.how ? <div style={{ color: 'var(--text)' }}>{i.how}</div> : <div>Nothing to do.</div>}
                       <div style={{ fontSize: 12, marginTop: 2 }}>This one is {KIND[i.kind] || KIND.auto}.</div>
+                      {i.id === 'two-phone-test' && <TwoPhoneTest proofOk={proofOk} onRefresh={load} />}
                     </div>
                   )}
                 </div>
