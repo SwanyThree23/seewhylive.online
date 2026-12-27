@@ -1,13 +1,14 @@
 // The public song page (song.html?id=<listing>): preview, buy, download.
-import { attachCode, showMore } from '../saleCode.js';
+import { attachCode, attachGift, showMore } from '../saleCode.js';
 var ID_RE = /^[A-Za-z0-9_-]{12}$/;
-var SESSION_RE = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
+var SESSION_RE = /^(cs_(test|live)_[A-Za-z0-9]{10,200}|gc_[A-Za-z0-9]{24})$/; // gc_: paid in full with a gift card
 var q = new URLSearchParams(window.location.search);
 var id = ID_RE.test(q.get('id') || '') ? q.get('id') : '';
 var session = SESSION_RE.test(q.get('song_session') || '') ? q.get('song_session') : '';
 var $ = function(k) { return document.getElementById(k); };
 var base = '/api/songs/' + encodeURIComponent(id);
-var codeBox = attachCode({ base: base, buy: document.getElementById('buy'), label: function(p) { return (kind === 'drama' ? 'Buy episode · ' : 'Buy MP3 · ') + p; } });
+var codeBox = attachCode({ onChange: function() { if (giftBox) giftBox.refresh(); }, base: base, buy: document.getElementById('buy'), label: function(p) { return (kind === 'drama' ? 'Buy episode · ' : 'Buy MP3 · ') + p; } });
+var giftBox = attachGift({ base: base, buy: document.getElementById('buy'), codeBox: codeBox, give: '/gift.html?song=' + encodeURIComponent(id), label: function(p) { return (kind === 'drama' ? 'Buy episode · ' : 'Buy MP3 · ') + p; } });
 var kind = 'song';
 
 function show(k) { ['loading', 'none', 'song'].forEach(function(x) { $(x).hidden = x !== k; }); }
@@ -50,10 +51,11 @@ else fetch(base).then(function(r) { return r.ok ? r.json() : null; }).then(funct
   $('buy').textContent = (s.kind === 'drama' ? 'Buy episode · ' : 'Buy MP3 · ') + dollars(s.priceCents);
   $('buy').disabled = !s.open;
   kind = s.kind;
-  if (s.open && !session) codeBox.setPrice(s.priceCents); else codeBox.hide();
+  if (s.open && !session) { codeBox.setPrice(s.priceCents); giftBox.start(); } else { codeBox.hide(); giftBox.hide(); }
   $('closed').hidden = !!s.open;
   if (session) {
     $('paid').hidden = false;
+    if (/^gc_/.test(session)) { var pn = $('paid').querySelector('.note'); if (pn) pn.textContent = 'Paid with your gift card. Bookmark this page: the download link works 5 times for 30 days.'; }
     $('dl').href = base + '/download?session=' + encodeURIComponent(session);
     $('buy').hidden = true;
     showMore($('paid'), s.creatorName, s.more);
@@ -64,10 +66,12 @@ else fetch(base).then(function(r) { return r.ok ? r.json() : null; }).then(funct
 $('buy').addEventListener('click', function() {
   $('buy').disabled = true;
   $('msg').textContent = '';
-  fetch(base + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: codeBox.code() }) }).then(function(r) {
+  fetch(base + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: codeBox.code(), gift: giftBox.gift() }) }).then(function(r) {
     return r.json().catch(function() { return {}; }).then(function(j) { if (!r.ok || !j.url) throw new Error(j.error || 'Checkout could not open.'); return j; });
   }).then(function(j) {
-    if (!/^https:\/\/checkout\.stripe\.com\//.test(j.url)) throw new Error('Checkout could not open.');
+    // A gift card that covers it all comes straight back to this page, already paid.
+    var same = new RegExp('^/song\\.html\\?id=[A-Za-z0-9_-]{12}&song_session=gc_[A-Za-z0-9]{24}$');
+    if (!/^https:\/\/checkout\.stripe\.com\//.test(j.url) && !same.test(j.url)) throw new Error('Checkout could not open.');
     window.location.href = j.url;
   }).catch(function(e) { $('msg').textContent = e.message + ' Nothing was charged.'; $('buy').disabled = false; });
 });
