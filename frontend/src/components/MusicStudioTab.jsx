@@ -321,8 +321,8 @@ export default function MusicStudioTab(props) {
     return [];
   });
   var [playingId,    setPlayingId]   = useState(null);
-  var [songInfo,     setSongInfo]    = useState(null);
-  var [shortsTrack,  setShortsTrack] = useState(null); // { music, left } from the server
+  var [songInfo,     setSongInfo]    = useState(null); // { music, left } from the server
+  var [shortsTrack,  setShortsTrack] = useState(null);
   var audioRef = useRef(null);
   var blobUrls = useRef({});
 
