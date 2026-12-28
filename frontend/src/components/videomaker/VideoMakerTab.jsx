@@ -19,6 +19,39 @@ var FORMATS = [
   { id: 'story', label: '👤 A story about a person', hint: 'Your own photos, ones you have rights to, or AI pictures. Never film or TV clips.' },
   { id: 'unseen', label: '🔭 Show what you can’t film', hint: 'Deep space, history, inside things: shown with AI pictures.' },
 ];
+// Little drawn thumbnails for each format, so the choice is visual (CSS only, no images).
+function FormatThumb(props) {
+  var box = { position: 'relative', height: 74, borderRadius: 10, overflow: 'hidden', marginBottom: 8 };
+  if (props.id === 'answer') return (
+    <div aria-hidden="true" style={Object.assign({}, box, { background: 'linear-gradient(160deg,#f6e7c8,#e9cf98)' })}>
+      <div style={{ position: 'absolute', left: '38%', top: 16, width: 22, height: 40, borderRadius: 6, background: '#c0392b', boxShadow: 'inset 0 -8px 0 #922b21' }} />
+      <div style={{ position: 'absolute', left: '38%', top: 10, width: 22, height: 8, borderRadius: 3, background: '#555' }} />
+      <div style={{ position: 'absolute', left: '14%', bottom: -6, width: 34, height: 30, borderRadius: '50% 50% 8px 8px', background: '#d9a273' }} />
+      <div style={{ position: 'absolute', right: '14%', bottom: -6, width: 34, height: 30, borderRadius: '50% 50% 8px 8px', background: '#d9a273' }} />
+      <div style={{ position: 'absolute', right: 8, top: 8, background: 'rgba(0,0,0,.65)', color: '#fff', fontSize: 9, fontWeight: 800, borderRadius: 4, padding: '2px 5px' }}>WHAT DOES 3 MEAN?</div>
+    </div>
+  );
+  if (props.id === 'story') return (
+    <div aria-hidden="true" style={Object.assign({}, box, { background: 'linear-gradient(160deg,#2c3e50,#4a6380)' })}>
+      <div style={{ position: 'absolute', left: 10, top: 10, width: 46, height: 56, background: '#f4ecdc', transform: 'rotate(-6deg)', boxShadow: '0 2px 6px rgba(0,0,0,.4)' }}>
+        <div style={{ position: 'absolute', left: 13, top: 8, width: 20, height: 20, borderRadius: '50%', background: '#7f8c8d' }} />
+        <div style={{ position: 'absolute', left: 8, top: 30, width: 30, height: 18, borderRadius: '14px 14px 0 0', background: '#7f8c8d' }} />
+      </div>
+      <div style={{ position: 'absolute', right: 8, top: 12, width: '44%', color: '#fff', fontSize: 10, fontWeight: 800, lineHeight: 1.2, textAlign: 'right' }}>He won in a language he didn’t speak</div>
+    </div>
+  );
+  if (props.id === 'unseen') return (
+    <div aria-hidden="true" style={Object.assign({}, box, { background: 'radial-gradient(circle at 70% 30%,#3b2a6b,#0b0b1f 70%)' })}>
+      {[[12, 10], [30, 50], [80, 20], [120, 60], [150, 14], [60, 30]].map(function(p, i) { return <div key={i} style={{ position: 'absolute', left: p[0], top: p[1], width: 2, height: 2, borderRadius: 1, background: '#fff', opacity: .8 }} />; })}
+      <div style={{ position: 'absolute', right: 18, bottom: -18, width: 64, height: 64, borderRadius: '50%', background: 'radial-gradient(circle at 35% 35%,#5dade2,#1b4f72)' }} />
+      <div style={{ position: 'absolute', left: 30, top: 14, width: 14, height: 14, borderRadius: '50%', background: '#e67e22', boxShadow: '-14px -8px 14px 2px rgba(230,126,34,.45)' }} />
+    </div>
+  );
+  return (
+    <div aria-hidden="true" style={Object.assign({}, box, { background: 'var(--bg)', border: '1px dashed var(--dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26 })}>🎲</div>
+  );
+}
+
 var SHOT_LABEL = { film: '🎥 You film', photo: '🖼 Photo', ai: '✨ AI picture', text: '🔤 Text' };
 var DAYS = [
   ['Pick your title', 'Choose one of your 10 titles. Search it on YouTube to see what is already there and find your own angle.'],
@@ -86,7 +119,7 @@ function MakeVideo(props) {
   return (
     <div style={ui.card} data-testid="vm-make">
       <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text)' }}>🌙 Make the video</div>
-      <p style={Object.assign({}, ui.note, { margin: '4px 0 8px' })}>Makes a rough cut in the background: the voice, AI pictures for ✨ shots, and captions. Shots you film or bring show as labelled cards to swap in your editor. You can close this page, pause any time, change the script and resume.</p>
+      <p style={Object.assign({}, ui.note, { margin: '4px 0 8px' })}>Makes a rough cut in the background: the voice, AI pictures for ✨ shots, and captions. Shots you film or bring show as labelled cards unless you swap in your own footage above. You can close this page, pause any time, change the script and resume.</p>
       {st && (
         <div>
           <div style={ui.label}>Voice</div>
@@ -170,6 +203,106 @@ function LaunchPlan(props) {
   );
 }
 
+// A strip of every shot in order. Tap one to swap in your own photo or clip;
+// the video uses it instead of the card or AI picture. Server: lib/videoRender.js media.
+function ShotStrip(props) {
+  var lines = props.lines;
+  var [thumbs, setThumbs] = useState({});
+  var [busy, setBusy] = useState(-1);
+  var input = React.useRef(null), target = React.useRef(-1);
+  useEffect(function() {
+    lines.forEach(function(l) {
+      if (!l.media || thumbs[l.media]) return;
+      fetch('/api/remix/video/media/' + encodeURIComponent(l.media) + '?thumb=1', { headers: auth() }).then(function(r) { if (!r.ok) throw new Error(); return r.blob(); })
+        .then(function(b) { setThumbs(function(t) { var n = Object.assign({}, t); n[l.media] = URL.createObjectURL(b); return n; }); }, function() {});
+    });
+  }, [lines]);
+  useEffect(function() { return function() { Object.keys(thumbs).forEach(function(k) { URL.revokeObjectURL(thumbs[k]); }); }; }, []);
+  var pick = function(i) { target.current = i; if (input.current) { input.current.value = ''; input.current.click(); } };
+  var upload = function(file) {
+    var i = target.current; if (!file || i < 0) return;
+    setBusy(i);
+    fetch('/api/remix/video/plans/' + encodeURIComponent(props.planId) + '/media', { method: 'POST', headers: auth({ 'Content-Type': file.type || 'application/octet-stream' }), body: file })
+      .then(function(r) { return r.json().catch(function() { return {}; }).then(function(d) { if (!r.ok) throw new Error(d.error || 'Upload failed. Try again.'); return d; }); })
+      .then(function(m) { setBusy(-1); props.onSwap(i, m.id); }, function(e) { setBusy(-1); props.toast && props.toast(e.message, 'error'); });
+  };
+  var unswap = function(i) {
+    var mid = lines[i].media;
+    props.onSwap(i, null);
+    if (mid && !lines.some(function(l, j) { return j !== i && l.media === mid; })) api('/video/media/' + encodeURIComponent(mid), 'DELETE').catch(function() {});
+  };
+  var swapped = lines.filter(function(l) { return l.media; }).length;
+  return (
+    <div style={ui.card} data-testid="vm-strip">
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--text)', flex: 1 }}>🎞 Shots</div>
+        <div style={{ fontSize: 12, color: 'var(--muted)' }}>{swapped} of {lines.length} with your own footage</div>
+      </div>
+      <p style={Object.assign({}, ui.note, { margin: '4px 0 8px' })}>Tap a shot to swap in your own photo or clip (clips up to 48 MB). The video uses it instead of the card or AI picture.</p>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" style={{ display: 'none' }} data-testid="vm-strip-file" onChange={function(e) { upload(e.target.files && e.target.files[0]); }} />
+      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 6, scrollSnapType: 'x mandatory' }}>
+        {lines.map(function(l, i) {
+          var t = l.media && thumbs[l.media];
+          return (
+            <div key={i} data-testid="vm-shot" style={{ flex: '0 0 104px', scrollSnapAlign: 'start' }}>
+              <button type="button" aria-label={(l.media ? 'Change your footage for shot ' : 'Swap in your own photo or clip for shot ') + (i + 1)} disabled={busy >= 0} onClick={function() { pick(i); }}
+                style={{ position: 'relative', width: 104, height: 104, borderRadius: 10, overflow: 'hidden', cursor: 'pointer', padding: 0, border: '2px solid ' + (l.media ? 'var(--gold)' : 'var(--dim)'),
+                  background: t ? 'center/cover no-repeat url(' + t + ')' : l.shot === 'ai' ? 'linear-gradient(160deg,#2a2550,#15151f)' : '#15151f', color: '#fff' }}>
+                <span style={{ position: 'absolute', left: 5, top: 4, fontSize: 11, fontWeight: 800, background: 'rgba(0,0,0,.6)', borderRadius: 4, padding: '1px 5px' }}>{i + 1}</span>
+                {!t && <span style={{ position: 'absolute', left: 6, right: 6, top: 26, fontSize: 10, lineHeight: 1.25, textAlign: 'center', color: '#F3D27A' }}>{SHOT_LABEL[l.shot]}<br /><span style={{ color: '#ddd' }}>{(l.what || l.text).slice(0, 40)}</span></span>}
+                <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, fontSize: 10, fontWeight: 700, background: 'rgba(0,0,0,.65)', padding: '3px 0' }}>{busy === i ? 'Uploading…' : l.media ? '✓ Yours · change' : '⇄ Swap'}</span>
+              </button>
+              {l.media && <button type="button" data-testid="vm-unswap" aria-label={'Remove your footage from shot ' + (i + 1)} onClick={function() { unswap(i); }} style={Object.assign({}, ui.ghost, { width: '100%', minHeight: 28, marginTop: 4, fontSize: 11, padding: 0 })}>Remove</button>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// Before you post: everything YouTube will ask, in order, with copy buttons.
+function PublishChecklist(props) {
+  var p = props.plan, d = p.disclosure || {};
+  var key = 'sw_video_publish_' + p.id;
+  var [done, setDone] = useState(function() { try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { return {}; } });
+  var flip = function(k) { var n = Object.assign({}, done); n[k] = !n[k]; setDone(n); try { localStorage.setItem(key, JSON.stringify(n)); } catch (e) {} };
+  var desc = (p.description || '') + (d.needed && !/\bAI\b/.test(p.description || '') ? '\n\nSome pictures in this video were made with AI.' : '');
+  var copy = function(text, what, k) { if (navigator.clipboard) navigator.clipboard.writeText(text).then(function() { props.toast && props.toast(what + ' copied', 'success'); if (k && !done[k]) flip(k); }); };
+  var words = p.title.split(/\s+/).filter(function(w) { return w.length > 2; });
+  var items = [
+    ['video', '⬇ Download your video', 'From “Make the video” above, or your own edit.'],
+    ['title', '🔤 Title', p.title, <button key="c" type="button" style={ui.ghost} onClick={function() { copy(p.title, 'Title', 'title'); }}>Copy</button>],
+    ['desc', '📝 Description', d.needed ? 'Includes a line saying AI pictures were used.' : 'Ready to paste.', <button key="c" type="button" style={ui.ghost} onClick={function() { copy(desc, 'Description', 'desc'); }}>Copy</button>],
+    ['thumb', '🖼 Thumbnail', 'One clear idea, big text that reads on a phone. Try: “' + words.slice(0, 4).join(' ').toUpperCase() + '”.'],
+    ['ai', '🏷 Altered or synthetic content', d.needed ? 'Answer “Yes”: an AI picture looks real.' : 'Answer “No”, unless a picture ends up looking real.'],
+    ['kids', '👶 Made for kids?', 'Answer honestly. “Yes” turns off comments and some features.'],
+    ['original', '✨ It’s your own', 'Not a near-copy of your last video with small text changes: those can lose monetization.'],
+  ];
+  var count = items.filter(function(it) { return done[it[0]]; }).length;
+  return (
+    <div style={ui.card} data-testid="vm-publish">
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text)', flex: 1 }}>🚀 Before you post</div>
+        <div data-testid="vm-publish-count" style={{ fontSize: 13, color: 'var(--muted)' }}>{count} of {items.length}</div>
+      </div>
+      <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {items.map(function(it) {
+          return (
+            <li key={it[0]} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+              <input type="checkbox" data-testid={'vm-pub-' + it[0]} aria-label={it[1]} checked={!!done[it[0]]} onChange={function() { flip(it[0]); }} style={{ width: 20, height: 20, flex: '0 0 20px', marginTop: 2 }} />
+              <div style={{ flex: 1, fontSize: 14, color: 'var(--text)', lineHeight: 1.4, opacity: done[it[0]] ? .6 : 1 }}><b>{it[1]}</b><div style={{ fontSize: 13, color: 'var(--muted)' }}>{it[2]}</div></div>
+              {it[3] || null}
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" data-testid="vm-yt-upload" style={Object.assign({}, ui.btn, { width: '100%', marginTop: 12 }, count < items.length ? { opacity: .75 } : {})}
+        onClick={function() { window.open('https://www.youtube.com/upload', '_blank', 'noopener'); }}>{count < items.length ? 'Open YouTube upload (' + (items.length - count) + ' left)' : '▶ Open YouTube upload'}</button>
+    </div>
+  );
+}
+
 function ScriptEditor(props) {
   var p = props.plan;
   var [lines, setLines] = useState(p.lines);
@@ -179,10 +312,15 @@ function ScriptEditor(props) {
   useEffect(function() { setLines(p.lines); setDesc(p.description || ''); setDirty(false); }, [p.id]);
   var change = function(i, k, v) { setLines(function(ls) { return ls.map(function(l, j) { if (j !== i) return l; var o = Object.assign({}, l); o[k] = v; if (k === 'shot' && v !== 'ai') o.realistic = false; return o; }); }); setDirty(true); };
   var removeLine = function(i) { setLines(function(ls) { return ls.filter(function(_, j) { return j !== i; }); }); setDirty(true); };
-  var save = function() {
+  var save = function(withLines, msg) {
     setSaving(true);
-    api('/video/plans/' + encodeURIComponent(p.id), 'PUT', { lines: lines, description: desc }).then(function(np) { setSaving(false); setDirty(false); props.onSaved(np); props.toast && props.toast('Script saved', 'success'); },
+    api('/video/plans/' + encodeURIComponent(p.id), 'PUT', { lines: withLines || lines, description: desc }).then(function(np) { setSaving(false); setDirty(false); setLines(np.lines); props.onSaved(np); props.toast && props.toast(msg || 'Script saved', 'success'); },
       function(e) { setSaving(false); props.toast && props.toast(e.message, 'error'); });
+  };
+  // Swapping footage saves straight away (with any other edits), so it's never lost.
+  var swap = function(i, mid) {
+    var next = lines.map(function(l, j) { if (j !== i) return l; var o = Object.assign({}, l); if (mid) o.media = mid; else delete o.media; return o; });
+    setLines(next); save(next, mid ? 'Your footage is in shot ' + (i + 1) : 'Shot ' + (i + 1) + ' is back to the card');
   };
   var words = lines.reduce(function(n, l) { return n + l.text.split(/\s+/).filter(Boolean).length; }, 0);
   var copy = function(text, what) { if (navigator.clipboard) navigator.clipboard.writeText(text).then(function() { props.toast && props.toast(what + ' copied', 'success'); }); };
@@ -209,6 +347,7 @@ function ScriptEditor(props) {
         <button type="button" style={ui.ghost} onClick={function() { copy(lines.map(function(l) { return l.text; }).join('\n'), 'Script'); }}>Copy script</button>
       </div>
       <p style={ui.note}>Change anything you don’t like before you make the video: reword a line, switch its shot, or remove it.</p>
+      <ShotStrip planId={p.id} lines={lines} onSwap={swap} toast={props.toast} />
       <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {lines.map(function(l, i) {
           return (
@@ -236,10 +375,11 @@ function ScriptEditor(props) {
       <div style={ui.label}>Description</div>
       <textarea rows={3} value={desc} maxLength={600} onChange={function(e) { setDesc(e.target.value); setDirty(true); }} style={ui.input} />
       <div style={{ display: 'flex', gap: 8, margin: '10px 0 14px' }}>
-        <button type="button" data-testid="vm-save" style={Object.assign({}, ui.btn, { flex: 1 }, dirty ? {} : { opacity: .55 })} disabled={!dirty || saving} onClick={save}>{saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}</button>
+        <button type="button" data-testid="vm-save" style={Object.assign({}, ui.btn, { flex: 1 }, dirty ? {} : { opacity: .55 })} disabled={!dirty || saving} onClick={function() { save(); }}>{saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}</button>
         <button type="button" style={ui.ghost} onClick={function() { copy(desc, 'Description'); }}>Copy description</button>
       </div>
       <MakeVideo planId={p.id} dirty={dirty} toast={props.toast} />
+      <PublishChecklist plan={p} toast={props.toast} />
       <LaunchPlan planId={p.id} />
     </div>
   );
@@ -291,8 +431,17 @@ export default function VideoMakerTab(props) {
         <div style={Object.assign({}, ui.label, { marginTop: 0 })}>What’s it about?</div>
         <input data-testid="vm-topic" value={topic} maxLength={300} onChange={function(e) { setTopic(e.target.value); }} style={ui.input} placeholder="e.g. car care myths, strange world records, how everyday things work" />
         <div style={ui.label}>Format</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {FORMATS.map(function(f) { return <button key={f.id || 'any'} type="button" data-testid={'vm-format-' + (f.id || 'any')} style={ui.pill(format === f.id)} onClick={function() { setFormat(f.id); }}>{f.label}</button>; })}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(128px,1fr))', gap: 8 }}>
+          {FORMATS.map(function(f) {
+            var on = format === f.id;
+            return (
+              <button key={f.id || 'any'} type="button" aria-pressed={on} data-testid={'vm-format-' + (f.id || 'any')} onClick={function() { setFormat(f.id); }}
+                style={{ textAlign: 'left', padding: 8, borderRadius: 12, cursor: 'pointer', background: on ? 'rgba(var(--gold-rgb),.12)' : 'transparent', border: '2px solid ' + (on ? 'var(--gold)' : 'var(--dim)'), color: 'var(--text)' }}>
+                <FormatThumb id={f.id} />
+                <div style={{ fontSize: 13, fontWeight: 700 }}>{f.id ? f.label : '🎲 Any format'}</div>
+              </button>
+            );
+          })}
         </div>
         {format && <p style={Object.assign({}, ui.note, { margin: '8px 0 0' })}>{FORMATS.filter(function(f) { return f.id === format; })[0].hint}</p>}
         <div style={ui.label}>Length</div>

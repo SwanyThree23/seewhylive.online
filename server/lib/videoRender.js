@@ -25,6 +25,11 @@ var MAX_PICTURES = 12;        // AI pictures per video
 var VIDEOS_PER_DAY = 5;       // finished-or-started renders per creator per day
 var VOICES = ['alloy', 'ash', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer'];
 var SIZES = { vertical: [1080, 1920], wide: [1920, 1080] };
+var MEDIA_PER_PLAN = 40;      // swapped-in photos and clips per video plan
+var MAX_IMAGE = 15 * 1024 * 1024;
+var MAX_CLIP = 48 * 1024 * 1024;   // under nginx's 50M client_max_body_size
+var MEDIA_TYPES = { 'image/jpeg': ['image', 'jpg'], 'image/png': ['image', 'png'], 'image/webp': ['image', 'webp'],
+  'video/mp4': ['video', 'mp4'], 'video/quicktime': ['video', 'mov'], 'video/webm': ['video', 'webm'] };
 var STYLE = 'a clean, cinematic illustration with soft light and rich colour, no text or lettering';
 
 function err(status, msg) { var e = new Error(msg); e.status = status; return e; }
@@ -49,7 +54,10 @@ function create(deps) {
     'CREATE INDEX IF NOT EXISTS idx_video_renders_user ON video_renders(user_id, created_at);' +
     // Every start, kept even when the video is deleted, so the daily cap can't be dodged.
     'CREATE TABLE IF NOT EXISTS video_render_starts (user_id TEXT NOT NULL, at INTEGER NOT NULL);' +
-    'CREATE INDEX IF NOT EXISTS idx_video_render_starts ON video_render_starts(user_id, at);');
+    'CREATE INDEX IF NOT EXISTS idx_video_render_starts ON video_render_starts(user_id, at);' +
+    // Photos and clips the creator swaps in for a line ("YOUR SHOT" cards become their own footage).
+    'CREATE TABLE IF NOT EXISTS video_media (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, plan_id TEXT NOT NULL, kind TEXT NOT NULL, file TEXT NOT NULL, seconds REAL, created_at INTEGER NOT NULL);' +
+    'CREATE INDEX IF NOT EXISTS idx_video_media_plan ON video_media(user_id, plan_id);');
   // A restart mid-job: pause it so the creator can resume, instead of losing it.
   db.prepare("UPDATE video_renders SET status = 'paused', note = 'The server restarted. Tap Resume to carry on.' WHERE status IN ('running','queued')").run();
 
@@ -155,6 +163,78 @@ function create(deps) {
     return path.join(jobDir(id), r.file);
   }
 
+  // ── Swapped-in media ────────────────────────────────────────────────────
+  function mediaDir(userId) { return path.join(dir, 'media', hash('u|' + userId)); }
+  function mediaView(m) { return { id: m.id, planId: m.plan_id, kind: m.kind, seconds: m.seconds || null, createdAt: m.created_at }; }
+  function ownMedia(userId, mid) {
+    var m = db.prepare('SELECT * FROM video_media WHERE id = ?').get(String(mid));
+    if (!m || m.user_id !== String(userId)) throw err(404, 'Not found.');
+    return m;
+  }
+  // Checks before an upload is read: owner of the plan, type, size, room left.
+  function mediaCheck(userId, planId, type, bytes) {
+    plans.own(userId, planId);
+    var t = MEDIA_TYPES[String(type || '').split(';')[0].trim().toLowerCase()];
+    if (!t) throw err(415, 'Use a JPG, PNG or WebP photo, or an MP4, MOV or WebM clip.');
+    var max = t[0] === 'image' ? MAX_IMAGE : MAX_CLIP;
+    if (bytes && bytes > max) throw err(413, t[0] === 'image' ? 'Photos can be up to 15 MB.' : 'Clips can be up to 48 MB. Trim it first.');
+    var n = db.prepare('SELECT COUNT(*) AS n FROM video_media WHERE user_id = ? AND plan_id = ?').get(String(userId), String(planId)).n;
+    if (n >= MEDIA_PER_PLAN) throw err(429, 'This video has ' + MEDIA_PER_PLAN + ' photos and clips already. Remove some first.');
+    return { kind: t[0], ext: t[1], max: max };
+  }
+  // tmpFile: the upload, already on disk and within `max`. Checks it really is
+  // a picture or clip (magic bytes, then ffprobe) and makes a small preview.
+  async function mediaAdd(userId, planId, info, tmpFile) {
+    var head = Buffer.alloc(16); var fd = fs.openSync(tmpFile, 'r'); fs.readSync(fd, head, 0, 16, 0); fs.closeSync(fd);
+    var ok = info.kind === 'image'
+      ? (head[0] === 0xFF && head[1] === 0xD8) || head.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) || (head.slice(0, 4).toString() === 'RIFF' && head.slice(8, 12).toString() === 'WEBP')
+      : head.slice(4, 8).toString() === 'ftyp' || head.slice(0, 4).equals(Buffer.from([0x1A, 0x45, 0xDF, 0xA3]));
+    if (!ok) { fs.rm(tmpFile, { force: true }, function() {}); throw err(415, 'That file isn’t a photo or clip we can use.'); }
+    var id = crypto.randomUUID(), md = mediaDir(userId);
+    fs.mkdirSync(md, { recursive: true });
+    var file = path.join(md, id + '.' + info.ext);
+    fs.renameSync(tmpFile, file);
+    var secs = null;
+    try {
+      if (info.kind === 'video') {
+        secs = await seconds(file);
+        if (!secs) throw new Error('no duration');
+        await ffmpeg(['-ss', String(Math.min(1, secs / 2)), '-i', file, '-frames:v', '1', '-vf', 'scale=320:-2', path.join(md, id + '.thumb.jpg')], 30000);
+      } else {
+        await ffmpeg(['-i', file, '-frames:v', '1', '-vf', 'scale=320:-2', path.join(md, id + '.thumb.jpg')], 30000);
+      }
+    } catch (e) {
+      fs.rm(file, { force: true }, function() {}); fs.rm(path.join(md, id + '.thumb.jpg'), { force: true }, function() {});
+      throw err(415, 'We couldn’t read that ' + (info.kind === 'image' ? 'photo' : 'clip') + '. Try another file.');
+    }
+    db.prepare('INSERT INTO video_media (id, user_id, plan_id, kind, file, seconds, created_at) VALUES (?,?,?,?,?,?,?)')
+      .run(id, String(userId), String(planId), info.kind, path.basename(file), secs, now());
+    return mediaView(ownMedia(userId, id));
+  }
+  function mediaList(userId, planId) {
+    return db.prepare('SELECT * FROM video_media WHERE user_id = ? AND plan_id = ? ORDER BY created_at').all(String(userId), String(planId)).map(mediaView);
+  }
+  function mediaPath(userId, mid, thumb) {
+    var m = ownMedia(userId, mid);
+    return { file: path.join(mediaDir(userId), thumb ? m.id + '.thumb.jpg' : m.file), kind: thumb ? 'image' : m.kind, ext: thumb ? 'jpg' : path.extname(m.file).slice(1) };
+  }
+  function mediaRemove(userId, mid) {
+    var m = ownMedia(userId, mid);
+    [m.file, m.id + '.thumb.jpg'].forEach(function(f) { fs.rm(path.join(mediaDir(userId), f), { force: true }, function() {}); });
+    db.prepare('DELETE FROM video_media WHERE id = ?').run(m.id);
+  }
+  function purgePlan(userId, planId) {
+    db.prepare('SELECT id FROM video_media WHERE user_id = ? AND plan_id = ?').all(String(userId), String(planId)).forEach(function(m) { mediaRemove(userId, m.id); });
+  }
+  // The file for a line, only if it's this creator's and from this plan.
+  function lineMedia(userId, planId, mid) {
+    if (!mid) return null;
+    var m = db.prepare('SELECT * FROM video_media WHERE id = ? AND user_id = ? AND plan_id = ?').get(String(mid), String(userId), String(planId));
+    if (!m) return null;
+    var f = path.join(mediaDir(userId), m.file);
+    return fs.existsSync(f) ? { kind: m.kind, file: f } : null;
+  }
+
   function kick() {
     if (running || !queue.length) return;
     var id = queue.shift();
@@ -226,11 +306,16 @@ function create(deps) {
       var seg = path.join(d, 's-' + n + '.mp4');
       var cap = path.join(d, 'c-' + n + '.txt'), tag = path.join(d, 't-' + n + '.txt');
       fs.writeFileSync(cap, plain(wrap(L.text, size[0] > size[1] ? 52 : 26)));
-      var label = L.shot === 'film' ? 'YOUR SHOT: ' + L.what : L.shot === 'photo' ? 'YOUR PHOTO: ' + L.what : (!pics[n] && L.shot === 'ai') ? 'PICTURE: ' + L.what : '';
+      var mine = lineMedia(r.user_id, r.plan_id, L.media);
+      var label = mine ? '' : L.shot === 'film' ? 'YOUR SHOT: ' + L.what : L.shot === 'photo' ? 'YOUR PHOTO: ' + L.what : (!pics[n] && L.shot === 'ai') ? 'PICTURE: ' + L.what : '';
       fs.writeFileSync(tag, plain(wrap(label, size[0] > size[1] ? 60 : 32)));
-      var inputs = pics[n] ? ['-loop', '1', '-t', dur.toFixed(2), '-i', pics[n]] : ['-f', 'lavfi', '-t', dur.toFixed(2), '-i', 'color=c=0x15151f:s=' + size[0] + 'x' + size[1] + ':r=30'];
+      // The creator's own photo or clip wins over an AI picture or a card. A clip
+      // loops if it's shorter than the line; its own sound is left out (the voice plays).
+      var still = mine && mine.kind === 'image' ? mine.file : !mine ? pics[n] : null;
+      var inputs = mine && mine.kind === 'video' ? ['-stream_loop', '-1', '-t', dur.toFixed(2), '-i', mine.file]
+        : still ? ['-loop', '1', '-t', dur.toFixed(2), '-i', still] : ['-f', 'lavfi', '-t', dur.toFixed(2), '-i', 'color=c=0x15151f:s=' + size[0] + 'x' + size[1] + ':r=30'];
       inputs = inputs.concat(audio[n] ? ['-i', audio[n]] : ['-f', 'lavfi', '-t', dur.toFixed(2), '-i', 'anullsrc=r=44100:cl=stereo']);
-      var base = pics[n] ? 'scale=' + size[0] + ':' + size[1] + ':force_original_aspect_ratio=increase,crop=' + size[0] + ':' + size[1] + ',fps=30' : 'fps=30';
+      var base = (mine || pics[n]) ? 'scale=' + size[0] + ':' + size[1] + ':force_original_aspect_ratio=increase,crop=' + size[0] + ':' + size[1] + ',fps=30,setsar=1' : 'fps=30,setsar=1';
       var font = 'font=DejaVu Sans:fontcolor=white:borderw=3:bordercolor=black@0.7:x=(w-text_w)/2';
       var text = base + ',drawtext=textfile=' + cap + ':' + font + ':fontsize=' + Math.round(size[0] / 17) + ':line_spacing=12:y=h*0.70' +
         (label ? ',drawtext=textfile=' + tag + ':' + font + ':fontsize=' + Math.round(size[0] / 30) + ':fontcolor=0xF3D27A:y=h*0.12' : '');
@@ -263,10 +348,13 @@ function create(deps) {
     db.prepare('SELECT id FROM video_renders WHERE user_id = ?').all(String(userId)).forEach(function(r) { fs.rm(jobDir(r.id), { recursive: true, force: true }, function() {}); });
     db.prepare('DELETE FROM video_renders WHERE user_id = ?').run(String(userId));
     db.prepare('DELETE FROM video_render_starts WHERE user_id = ?').run(String(userId));
+    db.prepare('DELETE FROM video_media WHERE user_id = ?').run(String(userId));
+    fs.rm(mediaDir(userId), { recursive: true, force: true }, function() {});
   }
 
-  return { status: status, start: start, pause: pause, resume: resume, remove: remove, list: list, videoPath: videoPath, purgeUser: purgeUser,
+  return { mediaCheck: mediaCheck, mediaAdd: mediaAdd, mediaList: mediaList, mediaPath: mediaPath, mediaRemove: mediaRemove, purgePlan: purgePlan,
+    status: status, start: start, pause: pause, resume: resume, remove: remove, list: list, videoPath: videoPath, purgeUser: purgeUser,
     idle: function() { return new Promise(function(res) { (function w() { if (!running && !queue.length) return res(); setTimeout(w, 50); })(); }); } };
 }
 
-module.exports = { create: create, wrap: wrap, plain: plain, VOICES: VOICES, MAX_PICTURES: MAX_PICTURES, VIDEOS_PER_DAY: VIDEOS_PER_DAY };
+module.exports = { MEDIA_TYPES: MEDIA_TYPES, create: create, wrap: wrap, plain: plain, VOICES: VOICES, MAX_PICTURES: MAX_PICTURES, VIDEOS_PER_DAY: VIDEOS_PER_DAY };

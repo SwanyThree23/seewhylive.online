@@ -38,7 +38,10 @@ function tidyIdeas(raw) {
 function tidyLines(list) {
   return (Array.isArray(list) ? list : []).slice(0, 40).map(function(l) {
     var kind = SHOTS.indexOf(l && l.shot) >= 0 ? l.shot : 'text';
-    return { text: noLinks(clip(l && l.text, 300)), shot: kind, what: noLinks(clip(l && l.what, 200)), realistic: kind === 'ai' && !!(l && l.realistic) };
+    var o = { text: noLinks(clip(l && l.text, 300)), shot: kind, what: noLinks(clip(l && l.what, 200)), realistic: kind === 'ai' && !!(l && l.realistic) };
+    // A photo or clip the creator swapped in (lib/videoRender.js media); checked against its owner when the video is made.
+    if (l && typeof l.media === 'string' && /^[0-9a-f-]{36}$/.test(l.media)) o.media = l.media;
+    return o;
   }).filter(function(l) { return l.text; });
 }
 
@@ -54,8 +57,9 @@ function tidyScript(raw) {
 // unrealistic or animated pictures, and AI help with the script or voice
 // alone, don't need it. Always say why.
 function disclosure(lines) {
-  var real = lines.filter(function(l) { return l.shot === 'ai' && l.realistic; }).length;
-  var ai = lines.filter(function(l) { return l.shot === 'ai'; }).length;
+  // A line with the creator's own photo or clip swapped in isn't AI any more.
+  var real = lines.filter(function(l) { return l.shot === 'ai' && l.realistic && !l.media; }).length;
+  var ai = lines.filter(function(l) { return l.shot === 'ai' && !l.media; }).length;
   if (real) return { needed: true, why: real + ' AI picture' + (real === 1 ? ' looks' : 's look') + ' real. When you upload, answer “Yes” to “altered or synthetic content”, and say so in the description too.' };
   if (ai) return { needed: false, why: 'Your AI pictures are clearly not real, so the label usually isn’t needed. If any turn out looking real, answer “Yes” when you upload.' };
   return { needed: false, why: 'No AI pictures, so the label isn’t needed. AI help with the script or voice alone doesn’t need it.' };
