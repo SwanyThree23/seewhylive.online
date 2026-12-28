@@ -551,7 +551,7 @@ function create(deps) {
     getAuto: getAuto, setAuto: setAuto, idle: function() { return Promise.all(autoRuns.slice()); },
     // For lib/showNotebook.js: the same AI, ownership check and daily limit.
     ask: ask, ownShow: own, ownRemix: ownRemix, aiReady: aiReady, addUse: function(f) { extraUse.push(f); }, tts: deps.tts || null, now: now, uuid: uuid, audioDir: audioDir,
-    SYSTEM: SYSTEM, DAILY_LIMIT: DAILY_LIMIT };
+    SYSTEM: SYSTEM, DAILY_LIMIT: DAILY_LIMIT, db: db };
 }
 
 module.exports = { create: create, KINDS: KINDS, podcastTurns: podcastTurns, podcastOpts: podcastOpts, podcastPrompt: podcastPrompt, podcastChars: podcastChars, PODCAST: PODCAST, dramaTurns: dramaTurns, dramaTitle: dramaTitle, songParts: songParts, songPrompt: songPrompt, asText: asText, forAI: forAI, MIN_WORDS: MIN_WORDS, DAILY_LIMIT: DAILY_LIMIT };
