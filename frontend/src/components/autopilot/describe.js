@@ -6,7 +6,7 @@ export var WHEN = [
 export var DO = [
   ['chat', 'Post a chat message'], ['ai_chat', '✨ AI writes a chat message'], ['spotlight', 'Show a product'],
   ['offer', 'Start a live-only offer'], ['pin_link', 'Pin a link'], ['telegram', 'Post to my Telegram'],
-  ['open_page', 'Open a web page or video for everyone'], ['shuffle_tables', 'Mix the lounge tables'], ['speak', '🔊 Say it out loud'],
+  ['open_page', 'Open a web page or video for everyone'], ['shuffle_tables', 'Mix the lounge tables'], ['speak', '🔊 Say it out loud'], ['send_to_room', '➡️ Send everyone to another live room'],
 ];
 export var LANGS = [['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['pt', 'Português'], ['de', 'Deutsch'], ['ar', 'العربية'], ['ru', 'Русский'], ['hi', 'हिन्दी'], ['zh', '中文'], ['ja', '日本語'], ['ko', '한국어'], ['it', 'Italiano']];
 export function whenText(t) {
@@ -24,6 +24,7 @@ export function doText(a, products) {
   if (a.type === 'chat') return 'post “' + a.text + '”' + (a.langs && a.langs.length ? ' 🌍 + ' + a.langs.join(', ').toUpperCase() : '');
   if (a.type === 'open_page') return 'open ' + (a.title || a.url) + ' for everyone';
   if (a.type === 'shuffle_tables') return 'mix the lounge tables';
+  if (a.type === 'send_to_room') return 'send everyone to ' + a.to;
   if (a.type === 'speak') return 'say out loud “' + a.text + '”' + (a.langs && a.langs.length ? ' 🌍 + ' + a.langs.join(', ').toUpperCase() : '');
   if (a.type === 'ai_chat') return '✨ AI writes: ' + a.prompt;
   if (a.type === 'spotlight') { var p = (products || []).filter(function (x) { return x.id === a.linkId; })[0]; return 'show ' + (p ? p.title : 'a product') + ' (chat word ' + a.keyword + ')'; }

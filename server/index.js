@@ -6424,6 +6424,10 @@ function _autopilotSay(roomId, text) {
   var ts = Math.floor(Date.now() / 1000);
   io.to(roomId).emit('chat-message', { id: uuidv4(), username: '🤖 Autopilot', message: text, translated: text, lang: 'EN', hasExternalLinks: false, isSystem: true, isAI: true, ts: ts });
 }
+var roomSend = require('./lib/roomSend').create({
+  liveRooms: function() { return liveRoomList(); },
+  emit: function(fromRoom, msg) { io.to(fromRoom).emit('room:send', msg); },
+});
 var autopilot = _autopilotLib.create({
   db: db, logger: logger,
   canUse: _autopilotOk,
@@ -6465,6 +6469,12 @@ var autopilot = _autopilotLib.create({
         a.langs.forEach(function(l) { if (tr[l]) lines.push({ lang: l, text: tr[l] }); });
         return send();
       }, function() { return send(); });
+    }
+    if (a.type === 'send_to_room') {
+      var sent = roomSend.send(roomId, a.to, '🤖 Autopilot');
+      if (!sent.ok) throw new Error(sent.error);
+      _autopilotSay(roomId, '➡️ Heading over to ' + (sent.hostName ? sent.hostName + '\u2019s show' : 'another live show') + (sent.title ? ': ' + sent.title : '') + '. You can stay if you like.');
+      return { said: 'Sent everyone to ' + (sent.hostName || sent.to) };
     }
     if (a.type === 'shuffle_tables') {
       var mix = _loungeShuffle(roomId);
@@ -9087,6 +9097,15 @@ io.on('connection', function(socket) {
     var cb = typeof ack === 'function' ? ack : function() {};
     if (!_canModChat(socket) || !socket.data.roomId) return cb({ ok: false });
     cb({ ok: true, state: autopilot.showState(socket.data.roomId) });
+  });
+  // ➡️ The host sends the audience on to another live room (lib/roomSend.js).
+  socket.on('room:send', function(data, ack) {
+    var cb = typeof ack === 'function' ? ack : function() {};
+    var r = socket.data.role, roomId = socket.data.roomId;
+    if (!(r === 'host' || r === 'cohost' || r === 'owner') || !roomId) return cb({ ok: false, error: 'Only the host can send everyone' });
+    var out = data && data.check ? roomSend.check(roomId, data.to) : roomSend.send(roomId, data && data.to, socket.data.username);
+    if (out.ok && !(data && data.check)) _auditTeamMod(socket, 'room.sent');
+    cb(out);
   });
   socket.on('autopilot:pause', function(data, ack) {
     var cb = typeof ack === 'function' ? ack : function() {};
@@ -13218,6 +13237,7 @@ io.on('connection', function(socket) {
     if (liveShop.view(roomId).now) _shopRecord(roomId, '');
     liveShop.forget(roomId);
     autopilot.forget(roomId);
+    roomSend.forget(roomId);
     slowModeUserTs.forEach(function(_, k) { if (k.startsWith(roomId + ':')) slowModeUserTs.delete(k); });
     pinnedMessages.delete(roomId);
     streamGoals.delete(roomId);

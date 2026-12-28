@@ -49,6 +49,7 @@ var ACTIONS = {
   open_page: { label: 'Open a web page for everyone' },
   shuffle_tables: { label: 'Mix the lounge tables' },
   speak: { label: 'Say it out loud' },
+  send_to_room: { label: 'Send everyone to another live room' },
 };
 // Languages a chat message can also be posted in (the AI translates).
 var LANGS = { en: 'English', es: 'Spanish', fr: 'French', pt: 'Portuguese', de: 'German', ar: 'Arabic', ru: 'Russian', hi: 'Hindi', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', it: 'Italian' };
@@ -94,6 +95,10 @@ function cleanRule(r) {
     var sl = Array.isArray(a.langs) ? a.langs.map(String).filter(function(l, i, all) { return LANGS[l] && l !== act.lang && all.indexOf(l) === i; }) : [];
     if (sl.length > 4) return { error: 'Up to 4 extra languages' };
     if (sl.length) act.langs = sl;
+  }
+  if (act.type === 'send_to_room') {
+    act.to = text(a.to, 300);
+    if (!require('./roomSend').parseTarget(act.to)) return { error: 'Paste the other room\u2019s link or code' };
   }
   if (act.type === 'open_page') {
     act.url = text(a.url, 500); act.title = text(a.title, 60);

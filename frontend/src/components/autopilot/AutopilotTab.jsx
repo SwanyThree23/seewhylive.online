@@ -168,6 +168,8 @@ export default function AutopilotTab(props) {
               <label><span style={ui.label}>Title (optional)</span>{input('action', 'title', { maxLength: 60 })}</label>
               <label><span style={ui.label}>Page or YouTube link (https://…)</span>{input('action', 'url', { maxLength: 500, inputMode: 'url', 'data-testid': 'ap-page-url' })}</label>
               <span style={ui.note}>Everyone in the room sees it, like when you show a page yourself. YouTube links play in sync.</span></div>}
+            {form.action.type === 'send_to_room' && <label><span style={ui.label}>The other room’s link or code</span>{input('action', 'to', { maxLength: 300, 'data-testid': 'ap-send-to' })}
+              <span style={ui.note}>Works with “I end the show” to send your fans to a friend’s show. Viewers get a 10-second card and can stay. It only goes if that room is live and public.</span></label>}
             {form.action.type === 'shuffle_tables' && <p style={ui.note}>Moves people to new lounge tables so they meet someone new. Needs at least 2 open tables.</p>}
             {form.action.type === 'telegram' && !d.telegram && <p style={ui.note}>Connect a Telegram channel or group in Settings → Telegram & WhatsApp first.</p>}
             <div style={{ display: 'flex', gap: 8 }}>
