@@ -32,16 +32,14 @@ var ANIM = [
 // ─── Genre / mood constants ─────────────────────────────────────────────────
 var STYLE_TAGS = ['Trap','R&B','Hip-Hop','Soul','Gospel','Lo-Fi','Drill','Afrobeats','Jazz','Electronic','Classical','Reggae','Pop','Country','Rock'];
 var MOOD_TAGS  = ['Hype','Chill','Emotional','Aggressive','Uplifting','Dark','Romantic','Triumphant','Nostalgic'];
-var DURATIONS  = [{ id: '30s', label: '0:30' }, { id: '1min', label: '1:00' }, { id: '2min', label: '~2:00' }, { id: 'full', label: 'Full' }];
+var DURATIONS  = [{ id: '30s', label: '0:30' }, { id: '1min', label: '1:00' }, { id: '2min', label: '2:00' }, { id: 'full', label: '3:00' }];
 
+// Shown while a real song is being made (it can take a couple of minutes).
 var GEN_STEPS = [
-  'Analyzing prompt…',
-  'Composing melody…',
-  'Building arrangement…',
-  'Mixing tracks…',
-  'Adding vocals…',
-  'Mastering audio…',
-  'Finalizing…',
+  'Sending your idea to the song maker…',
+  'Making your song: this takes a minute or two…',
+  'Still making it: songs take a little while…',
+  'Almost there…',
 ];
 
 var COVER_GRADIENTS = [
@@ -318,6 +316,49 @@ export default function MusicStudioTab(props) {
     return [];
   });
   var [playingId,    setPlayingId]   = useState(null);
+  var [songInfo,     setSongInfo]    = useState(null); // { music, left } from the server
+  var audioRef = useRef(null);
+  var blobUrls = useRef({});
+
+  // Songs made on the server (real audio): merge them into My Tracks.
+  useEffect(function() {
+    if (!localStorage.getItem('sw_token')) return;
+    fetch('/api/remix/studio/songs', { headers: _authHeaders() }).then(function(r) { return r.ok ? r.json() : null; }).then(function(d) {
+      if (!d) return;
+      setSongInfo({ music: d.music, left: d.left });
+      setMyTracks(function(mt) {
+        var have = {}; mt.forEach(function(t) { if (t.serverId) have[t.serverId] = true; });
+        var add = (d.songs || []).filter(function(x) { return !have[x.id]; }).map(function(x, i) {
+          return { id: 'srv-' + x.id, serverId: x.id, title: x.title, style: x.style, mood: '', emoji: COVER_EMOJIS[i % COVER_EMOJIS.length], grad: COVER_GRADIENTS[i % COVER_GRADIENTS.length], dur: '1:30', ts: x.createdAt, instrumental: x.instrumental };
+        });
+        return add.length ? add.concat(mt).slice(0, 50) : mt;
+      });
+    }).catch(function() {});
+  }, []);
+
+  // Play a track: real audio for songs made on the server; older tracks made
+  // before songs were real have no audio, so say so instead of pretending.
+  useEffect(function() {
+    var a = audioRef.current;
+    if (a) { a.pause(); }
+    if (!playingId) return;
+    var t = myTracks.find(function(x) { return x.id === playingId; });
+    if (!t) return;
+    if (!t.serverId) { if (addToast) addToast('This track has no audio. Make a new one to hear it.', 'info'); setPlayingId(null); return; }
+    var go = function(url) {
+      if (!audioRef.current) audioRef.current = new Audio();
+      var el = audioRef.current;
+      el.onended = function() { setPlayingId(null); };
+      el.src = url;
+      el.play().catch(function() { setPlayingId(null); });
+    };
+    if (blobUrls.current[t.serverId]) return go(blobUrls.current[t.serverId]);
+    fetch('/api/remix/make/' + encodeURIComponent(t.serverId) + '/audio', { headers: _authHeaders() })
+      .then(function(r) { if (!r.ok) throw new Error(); return r.blob(); })
+      .then(function(b) { var u = URL.createObjectURL(b); blobUrls.current[t.serverId] = u; go(u); })
+      .catch(function() { if (addToast) addToast('Couldn’t load this song. Try again.', 'error'); setPlayingId(null); });
+  }, [playingId]);
+  useEffect(function() { return function() { if (audioRef.current) audioRef.current.pause(); Object.keys(blobUrls.current).forEach(function(k) { URL.revokeObjectURL(blobUrls.current[k]); }); }; }, []);
 
   // ── Beat Maker ──
   var [grid,           setGrid]           = useState(makeInitGrid);
@@ -449,38 +490,51 @@ export default function MusicStudioTab(props) {
   // ── Generate ─────────────────────────────────────────────────────────────
   var generateSong = function() {
     var p = customMode ? lyricsInput : prompt;
-    if (!p.trim() && selStyles.length === 0) { if (addToast) addToast('Add a prompt or select a style first', 'error'); return; }
-    setGenerating(true); setGenPct(0); setGenStep(0);
-    var steps = GEN_STEPS.length;
-    var i = 0;
-    var tick = function() {
-      i++;
-      setGenPct(Math.floor((i / steps) * 100));
-      setGenStep(i < steps ? i : steps - 1);
-      if (i >= steps) {
-        var gradIdx  = Math.floor(Math.random() * COVER_GRADIENTS.length);
-        var emojiIdx = Math.floor(Math.random() * COVER_EMOJIS.length);
-        var durMap   = { '30s': '0:30', '1min': '1:00', '2min': '2:' + String(10 + Math.floor(Math.random() * 50)), 'full': (3 + Math.floor(Math.random() * 2)) + ':' + String(10 + Math.floor(Math.random() * 50)) };
+    if (!p.trim() && selStyles.length === 0 && !styleInput.trim()) { if (addToast) addToast('Add a prompt or select a style first', 'error'); return; }
+    if (!localStorage.getItem('sw_token')) { if (addToast) addToast('Sign in to make songs', 'error'); return; }
+    setGenerating(true); setGenPct(5); setGenStep(0);
+    // The wait is real: move the bar slowly and never past 90% until the song is back.
+    var started = Date.now();
+    var timer = setInterval(function() {
+      var sec = (Date.now() - started) / 1000;
+      setGenPct(Math.min(90, Math.round(5 + sec * 0.8)));
+      setGenStep(sec < 6 ? 0 : sec < 60 ? 1 : sec < 120 ? 2 : 3);
+    }, 1000);
+    var style = [selStyles.join(', '), styleInput.trim()].filter(Boolean).join(', ');
+    var body = {
+      title: titleInput.trim() || ((selStyles[0] || 'Custom') + ' Track'),
+      style: customMode ? style : [style, p.trim() ? 'about: ' + p.trim() : ''].filter(Boolean).join('. '),
+      mood: selMoods.join(', '),
+      lyrics: customMode && !instrumental ? lyricsInput : '',
+      instrumental: instrumental || !customMode,
+      lengthMs: { '30s': 30000, '1min': 60000, '2min': 120000, 'full': 180000 }[duration] || 90000,
+    };
+    fetch('/api/remix/studio/songs', { method: 'POST', headers: _authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) })
+      .then(function(r) { return r.json().catch(function() { return {}; }).then(function(d) { return { ok: r.ok, status: r.status, d: d }; }); })
+      .then(function(x) {
+        clearInterval(timer);
+        setGenerating(false); setGenPct(0); setGenStep(0);
+        if (!x.ok) {
+          if (addToast) addToast(x.d.error || (x.status === 402 ? 'Song making comes with the Creator plan and up.' : 'Couldn’t make the song. Try again.'), 'error');
+          return;
+        }
+        var song = x.d;
         var newTrack = {
-          id: 'gen-' + Date.now(),
-          title: titleInput.trim() || ((selStyles[0] || 'Custom') + ' Track'),
-          style: selStyles.join(', ') || styleInput || 'Custom',
-          mood:  selMoods.join(', ') || '',
-          emoji: COVER_EMOJIS[emojiIdx],
-          grad:  COVER_GRADIENTS[gradIdx],
-          dur:   durMap[duration] || '2:30',
-          ts:    Date.now(),
-          instrumental: instrumental,
+          id: 'srv-' + song.id, serverId: song.id,
+          title: song.title || body.title, style: song.style || body.style, mood: body.mood,
+          emoji: COVER_EMOJIS[Math.floor(Math.random() * COVER_EMOJIS.length)],
+          grad: COVER_GRADIENTS[Math.floor(Math.random() * COVER_GRADIENTS.length)],
+          dur: ({ '30s': '0:30', '1min': '1:00', '2min': '2:00', 'full': '3:00' })[duration] || '1:30', ts: Date.now(), instrumental: !!song.instrumental,
         };
         setMyTracks(function(mt) { return [newTrack].concat(mt).slice(0, 50); });
-        setGenerating(false); setGenPct(0); setGenStep(0);
+        setSongInfo(function(si) { return si ? Object.assign({}, si, { left: Math.max(0, (si.left || 1) - 1) }) : si; });
         setTab('library'); setLibTab('mine');
-        if (addToast) addToast('✨ "' + newTrack.title + '" generated!', 'success');
-        return;
-      }
-      setTimeout(tick, 850);
-    }
-    setTimeout(tick, 850);
+        if (addToast) addToast('✨ "' + newTrack.title + '" is ready. Tap ▶ to play it.', 'success');
+      }, function() {
+        clearInterval(timer);
+        setGenerating(false); setGenPct(0); setGenStep(0);
+        if (addToast) addToast('Couldn’t reach the song maker. Try again.', 'error');
+      });
   }
 
   // ── Lyrics (real AI) ─────────────────────────────────────────────────────
@@ -924,6 +978,13 @@ export default function MusicStudioTab(props) {
                 <span>✨</span> GENERATE
               </button>
             )}
+            {!generating && (
+              <div data-testid="studio-song-note" style={{ fontSize: 12, color: MUTED, lineHeight: 1.5, textAlign: 'center' }}>
+                {songInfo && songInfo.music === false
+                  ? 'Song making isn’t switched on for this server yet.'
+                  : 'Makes a real song' + (customMode ? ' from your lyrics' : ' (instrumental; use Custom to add lyrics)') + '. ' + (songInfo ? songInfo.left + ' of 5 songs left today.' : 'Up to 5 songs a day.')}
+              </div>
+            )}
           </div>
         )}
 
@@ -1194,6 +1255,7 @@ export default function MusicStudioTab(props) {
                           dropActive={quickDropId === t.id}
                           onPlay={function() { setPlayingId(function(prev) { return prev === t.id ? null : t.id; }); }}
                           onDel={function() {
+                            if (t.serverId) fetch('/api/remix/studio/songs/' + encodeURIComponent(t.serverId), { method: 'DELETE', headers: _authHeaders() }).catch(function() {});
                             setMyTracks(function(mt) { return mt.filter(function(x) { return x.id !== t.id; }); });
                             setPlayingId(null);
                             if (quickDropId === t.id) { setQuickDropId(null); setQuickDropContent(null); }

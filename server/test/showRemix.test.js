@@ -207,3 +207,26 @@ test('drama audio is made from the script and the episode can be sold', async ()
   const notes = await r.remix(HOST, id, 'notes');
   assert.throws(() => r.songFile(HOST, notes.id), /Only songs and mini dramas/);
 });
+
+test('Music Studio songs: made without a show, daily limit shared, owner-only, removable', async () => {
+  const Database = require('better-sqlite3'); const fs = require('fs'); const os = require('os'); const path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-'));
+  const calls = [];
+  const r = require('../lib/showRemix').create({ db: new Database(':memory:'), dataDir: dir, logger: { info() {}, warn() {} },
+    music: async (p, ms) => { calls.push([p, ms]); return Buffer.from('mp3'); } });
+  await assert.rejects(r.studioSong('u1', {}), /style or add lyrics/);
+  const a = await r.studioSong('u1', { title: 'Night Drive', style: 'synthwave', mood: 'dreamy', lyrics: '[Verse]\nlights', lengthMs: 60000 });
+  assert.strictEqual(a.title, 'Night Drive'); assert.ok(a.hasAudio);
+  assert.match(calls[0][0], /Sing these lyrics/); assert.strictEqual(calls[0][1], 60000);
+  const b = await r.studioSong('u1', { title: 'Loop', style: 'lofi', instrumental: true, lyrics: 'ignored', lengthMs: 999 });
+  assert.match(calls[1][0], /instrumental.*No vocals/); assert.strictEqual(calls[1][1], 90000); assert.ok(b.instrumental);
+  assert.deepStrictEqual(r.studioSongs('u1').map((x) => x.title).sort(), ['Loop', 'Night Drive']);
+  assert.strictEqual(r.studioSongs('u2').length, 0);
+  assert.ok(fs.existsSync(r.audioPath('u1', a.id))); assert.throws(() => r.audioPath('u2', a.id), /Not found/);
+  assert.strictEqual(r.songsLeft('u1'), 3);
+  for (let i = 0; i < 3; i++) await r.studioSong('u1', { style: 'pop' });
+  await assert.rejects(r.studioSong('u1', { style: 'pop' }), /5 songs a day/);
+  r.removeStudioSong('u1', a.id); assert.strictEqual(r.studioSongs('u1').length, 4);
+  const noMusic = require('../lib/showRemix').create({ db: new Database(':memory:'), dataDir: dir, logger: { info() {}, warn() {} } });
+  await assert.rejects(noMusic.studioSong('u1', { style: 'pop' }), /not switched on/);
+});

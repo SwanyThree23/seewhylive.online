@@ -55,6 +55,11 @@ module.exports = function(remix, opts) {
     router.delete('/notebook-outputs/:oid', wrap(function(req, res) { nb.removeOutput(uid(req), req.params.oid); res.json({ ok: true }); }));
   }
 
+  // Music Studio songs (no show needed). Listed before '/:id' so 'studio' isn't read as a show id.
+  router.get('/studio/songs', wrap(function(req, res) { res.json({ songs: remix.studioSongs(uid(req)), music: !!remix.status(uid(req)).music, left: remix.songsLeft(uid(req)) }); }));
+  router.post('/studio/songs', planGate, aiLimit, wrap(async function(req, res) { res.json(await remix.studioSong(uid(req), req.body || {})); }));
+  router.delete('/studio/songs/:id', wrap(function(req, res) { remix.removeStudioSong(uid(req), req.params.id); res.json({ ok: true }); }));
+
   router.get('/', wrap(function(req, res) { res.json(Object.assign({ shows: remix.list(uid(req)), usedToday: remix.usedToday(uid(req)) }, remix.status(uid(req)))); }));
   router.get('/:id', wrap(function(req, res) { res.json(remix.get(uid(req), req.params.id)); }));
   router.delete('/:id', wrap(function(req, res) { remix.remove(uid(req), req.params.id); res.json({ ok: true }); }));
