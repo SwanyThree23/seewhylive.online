@@ -894,6 +894,7 @@ app.delete('/api/users/me', requireAuth, function(req, res, next) {
     try { stageTxPref.purgeUser(uid); } catch (e) { logger.warn('[account-delete] stage transcript: ' + e.message); }
     try { telegram.purgeUser(uid); } catch (e) { logger.warn('[account-delete] telegram: ' + e.message); }
     try { roomCard.purgeUser(uid); } catch (e) { logger.warn('[account-delete] link picture: ' + e.message); }
+    try { chatPhotos.purgeUser(uid); } catch (e) { logger.warn('[account-delete] chat photos: ' + e.message); }
     try { songShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] song shop: ' + e.message); }
     try { replayShop.purgeUser(uid); } catch (e) { logger.warn('[account-delete] replay shop: ' + e.message); }
     try { channelLend.purgeUser(uid); aiKeys.purgeUser(uid); } catch (e) { logger.warn('[account-delete] channel loans: ' + e.message); }
@@ -5629,6 +5630,63 @@ function liveRoomList() {
   result.sort(function(a, b) { return b.hereNow - a.hereNow; });
   return result;
 }
+// ─── 📷 Photos in live-room chat, host approves each (lib/chatPhotos.js) ───
+var chatPhotos = require('./lib/chatPhotos').create({ db: db });
+setInterval(function() { try { chatPhotos.sweep(); } catch (e) { logger.warn('[chat-photos] sweep: ' + e.message); } }, 3600 * 1000).unref();
+function _roomSockets(roomId) {
+  var out = [], ids = io.sockets.adapter.rooms.get(roomId);
+  if (ids) ids.forEach(function(sid) { var so = io.sockets.sockets.get(sid); if (so && so.data.roomId === roomId) out.push(so); });
+  return out;
+}
+// The room's hosts, co-hosts and workspace moderators who are in it now.
+function _chatPhotoReviewers(roomId) { return _roomSockets(roomId).filter(function(so) { return _canModChat(so); }); }
+function _chatPhotoCanReview(roomId, uid) { return !!uid && _chatPhotoReviewers(roomId).some(function(so) { return String(so.data.userId) === String(uid); }); }
+function _chatPhotoQueueOut(roomId) {
+  var q = chatPhotos.queue(roomId);
+  _chatPhotoReviewers(roomId).forEach(function(so) { so.emit('chat-photo:queue', { queue: q }); });
+}
+function _chatPhotoShow(roomId, p) {
+  var ts = Math.floor(Date.now() / 1000), msgId = uuidv4();
+  try {
+    db.prepare('INSERT INTO chat_history (id, room_id, user_id, username, message, translated, lang, ts, reply_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(msgId, roomId, p.userId, p.username, '📷 Photo', '📷 Photo', 'EN', ts, null);
+  } catch (e) { logger.warn('[chat-photos] history: ' + e.message); }
+  io.to(roomId).emit('chat-message', { id: msgId, username: p.username, role: 'viewer', type: 'photo', photoUrl: '/api/chat-photos/' + p.id,
+    message: '📷 Photo', translated: '📷 Photo', lang: 'EN', hasExternalLinks: false, ts: ts });
+}
+var _chatPhotoLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, validate: { xForwardedForHeader: false },
+  keyGenerator: function(req) { return 'cp:' + (_jwtUserId(req) || req.ip); }, message: { error: 'That’s a lot of photos. Try again in an hour.' } });
+app.post('/api/rooms/:roomId/chat-photos', _chatPhotoLimit, express.raw({ type: ['image/jpeg', 'image/png'], limit: '2.5mb' }), function(req, res) {
+  var uid = _jwtUserId(req);
+  if (!uid || String(uid).startsWith('anon')) return res.status(401).json({ error: 'Sign in to send photos' });
+  var roomId = String(req.params.roomId || '');
+  if (!ROOM_ID_RE.test(roomId)) return res.status(400).json({ error: 'invalid room' });
+  // Only from someone who is in the room right now.
+  var mine = _roomSockets(roomId).filter(function(so) { return String(so.data.userId) === String(uid); })[0];
+  if (!mine) return res.status(403).json({ error: 'Join the room to send a photo' });
+  var live = rooms.get(roomId);
+  if (moderation && live && live.hostUserId && moderation.isUserBanned(live.hostUserId, uid)) return res.status(403).json({ error: 'You can’t send photos in this room' });
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Pick a JPEG or PNG photo' });
+  var reviewer = _canModChat(mine);
+  if (!reviewer && !_chatPhotoReviewers(roomId).length) return res.status(409).json({ error: 'The host isn’t here to approve photos right now' });
+  var r = chatPhotos.submit(roomId, uid, mine.data.username || 'Guest', req.body);
+  if (!r.ok) return res.status(400).json({ error: r.error });
+  if (reviewer) {   // a host's own photo needs no approval
+    var d = chatPhotos.decide(roomId, r.photo.id, true, uid);
+    if (d.ok) _chatPhotoShow(roomId, d.photo);
+    return res.json({ ok: true, id: r.photo.id, shown: true });
+  }
+  _chatPhotoQueueOut(roomId);
+  res.json({ ok: true, id: r.photo.id, shown: false });
+});
+app.get('/api/chat-photos/:id', function(req, res) {
+  var uid = _jwtUserId(req);
+  var p = chatPhotos.read(req.params.id, uid, function(roomId) { return _chatPhotoCanReview(roomId, uid); });
+  if (!p) return res.status(404).json({ error: 'Not found' });
+  res.set({ 'Cache-Control': p.status === 'approved' ? 'public, max-age=86400' : 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' });
+  res.type(p.mime).send(p.bytes);
+});
+
 // ─── 🖼 Room link with picture (lib/roomCard.js) ───────────────────────────
 // /api/r/<room>: a share link that shows a card with a picture in WhatsApp,
 // iMessage, X, Telegram… and opens the room. nginx already forwards /api, so
@@ -9724,6 +9782,27 @@ io.on('connection', function(socket) {
     safety.audit(socket.data.userId, 'flag_minor:host', target, roomId, null);
     _safetyRemove(roomId, target, 'age_check');
     if (ack) ack({ ok: true });
+  });
+
+  // 📷 Chat photos: the host's queue, and Show / Don't show.
+  socket.on('chat-photo:list', function(d, ack) {
+    if (typeof ack !== 'function') return;
+    if (!socket.data.roomId || !_canModChat(socket)) return ack({ error: 'forbidden' });
+    ack({ queue: chatPhotos.queue(socket.data.roomId) });
+  });
+  socket.on('chat-photo:decide', function(d, ack) {
+    var done = typeof ack === 'function' ? ack : function() {};
+    var roomId = socket.data.roomId;
+    if (!roomId || !_canModChat(socket)) return done({ error: 'forbidden' });
+    var r = chatPhotos.decide(roomId, d && d.id, !!(d && d.approve), socket.data.userId);
+    if (!r.ok) return done({ error: r.error });
+    if (r.photo.status === 'approved') _chatPhotoShow(roomId, r.photo);
+    _roomSockets(roomId).forEach(function(so) {
+      if (String(so.data.userId) === r.photo.userId) so.emit('chat-photo:decided', { id: r.photo.id, approved: r.photo.status === 'approved' });
+    });
+    _auditTeamMod(socket, r.photo.status === 'approved' ? 'chat.photo.approve' : 'chat.photo.decline', { photoId: r.photo.id });
+    _chatPhotoQueueOut(roomId);
+    done({ ok: true });
   });
 
   socket.on('chat-message', function(data) {
