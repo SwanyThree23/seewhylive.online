@@ -62,6 +62,13 @@ module.exports = function(remix, opts) {
   router.get('/studio/shorts', wrap(function(req, res) { res.json({ plans: shorts.list(uid(req), req.query.track ? String(req.query.track) : '') }); }));
   router.post('/studio/shorts', planGate, aiLimit, wrap(async function(req, res) { res.json(await shorts.make(uid(req), req.body || {})); }));
   router.delete('/studio/shorts/:id', wrap(function(req, res) { shorts.remove(uid(req), req.params.id); res.json({ ok: true }); }));
+  // 🌙 Video maker (lib/videoPlan.js): titles and an editable script, one shot per sentence.
+  var video = require('../lib/videoPlan').create({ db: remix.db, remix: remix });
+  router.get('/video/plans', wrap(function(req, res) { res.json({ plans: video.list(uid(req)), formats: require('../lib/videoPlan').FORMATS }); }));
+  router.post('/video/ideas', planGate, aiLimit, wrap(async function(req, res) { res.json(await video.ideas(uid(req), req.body || {})); }));
+  router.post('/video/plans', planGate, aiLimit, wrap(async function(req, res) { res.json(await video.script(uid(req), req.body || {})); }));
+  router.put('/video/plans/:id', wrap(function(req, res) { res.json(video.save(uid(req), req.params.id, req.body || {})); }));
+  router.delete('/video/plans/:id', wrap(function(req, res) { video.remove(uid(req), req.params.id); res.json({ ok: true }); }));
   router.delete('/studio/songs/:id', wrap(function(req, res) { remix.removeStudioSong(uid(req), req.params.id); res.json({ ok: true }); }));
 
   router.get('/', wrap(function(req, res) { res.json(Object.assign({ shows: remix.list(uid(req)), usedToday: remix.usedToday(uid(req)) }, remix.status(uid(req)))); }));
