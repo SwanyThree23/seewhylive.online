@@ -1866,9 +1866,9 @@ function getJoinStateForRoom(roomId) {
   var state = { chatHistory: [], activePoll: null, activeVsPoll: null, judges: [], sessionRevenueCents: 0, giftLeaderboard: [], pinnedMessage: null, slowMode: 0 };
   try {
     var rows = db.prepare(
-      'SELECT id, username, message, translated, lang, ts, reply_to FROM chat_history WHERE room_id = ? ORDER BY ts DESC LIMIT 50'
+      'SELECT id, username, message, translated, lang, ts, reply_to, photo_id FROM chat_history WHERE room_id = ? ORDER BY ts DESC LIMIT 50'
     ).all(roomId);
-    state.chatHistory = chatReply.attach(db, roomId, rows.reverse());
+    state.chatHistory = chatReply.attach(db, roomId, rows.reverse()).map(function(m) { return _chatPhotoHistoryRow(m, roomId); });
   } catch(e) { logger.warn('[getJoinState] chat: ' + e.message); }
   // Late joiners see the "transcribed for the host" notice too.
   var _tjRoom = rooms.get(roomId);
@@ -5645,11 +5645,21 @@ function _chatPhotoQueueOut(roomId) {
   var q = chatPhotos.queue(roomId);
   _chatPhotoReviewers(roomId).forEach(function(so) { so.emit('chat-photo:queue', { queue: q }); });
 }
+// Chat history on join: a shown photo comes back as a photo while it's kept;
+// after that (7 days, or its sender deleted their account) it stays "📷 Photo".
+function _chatPhotoHistoryRow(m, roomId) {
+  var pid = m.photo_id;
+  delete m.photo_id;
+  if (!pid) return m;
+  var p = chatPhotos.get(pid);
+  if (!p || p.status !== 'approved' || p.room_id !== String(roomId)) return m;
+  return Object.assign(m, { type: 'photo', photoUrl: '/api/chat-photos/' + pid });
+}
 function _chatPhotoShow(roomId, p) {
   var ts = Math.floor(Date.now() / 1000), msgId = uuidv4();
   try {
-    db.prepare('INSERT INTO chat_history (id, room_id, user_id, username, message, translated, lang, ts, reply_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(msgId, roomId, p.userId, p.username, '📷 Photo', '📷 Photo', 'EN', ts, null);
+    db.prepare('INSERT INTO chat_history (id, room_id, user_id, username, message, translated, lang, ts, reply_to, photo_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(msgId, roomId, p.userId, p.username, '📷 Photo', '📷 Photo', 'EN', ts, null, p.id);
   } catch (e) { logger.warn('[chat-photos] history: ' + e.message); }
   io.to(roomId).emit('chat-message', { id: msgId, username: p.username, role: 'viewer', type: 'photo', photoUrl: '/api/chat-photos/' + p.id,
     message: '📷 Photo', translated: '📷 Photo', lang: 'EN', hasExternalLinks: false, ts: ts });
@@ -7119,6 +7129,7 @@ db.exec('CREATE TABLE IF NOT EXISTS feed_revocations (room_id TEXT NOT NULL, pur
 db.exec('CREATE TABLE IF NOT EXISTS chat_bridge_config (room_id TEXT PRIMARY KEY, cfg TEXT NOT NULL, updated_at INTEGER NOT NULL)');
 try { db.exec('ALTER TABLE chat_history ADD COLUMN source TEXT'); } catch (_e) { /* already there */ }
 try { db.exec('ALTER TABLE chat_history ADD COLUMN reply_to TEXT'); } catch (_e) { /* already there */ }
+try { db.exec('ALTER TABLE chat_history ADD COLUMN photo_id TEXT'); } catch (_e) { /* already there */ }
 
 function _feedNotBefore(roomId, purpose) {
   var row = db.prepare('SELECT not_before FROM feed_revocations WHERE room_id = ? AND purpose = ?').get(roomId, purpose);
