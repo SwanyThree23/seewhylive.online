@@ -88,4 +88,34 @@ function view(roomId, now) {
 }
 function forget(roomId) { rooms.delete(roomId); }
 
-module.exports = { spotlight: spotlight, clearSpotlight: clearSpotlight, setOffer: setOffer, clearOffer: clearOffer, ask: ask, view: view, forget: forget, cleanKeyword: cleanKeyword };
+// ── Shoppable replay: remember when each product was shown ──
+// One row per change: a product id when it went up, '' when it came down.
+// Times are unix seconds, like chat_history, so the replay player lines them
+// up the same way as its chapters.
+function ensureSchema(db) {
+  db.exec('CREATE TABLE IF NOT EXISTS live_shop_moments (room_id TEXT NOT NULL, ts INTEGER NOT NULL, link_id TEXT NOT NULL);' +
+    'CREATE INDEX IF NOT EXISTS idx_live_shop_moments ON live_shop_moments(room_id, ts);');
+}
+function record(db, roomId, linkId, tsSec) {
+  db.prepare('INSERT INTO live_shop_moments (room_id, ts, link_id) VALUES (?, ?, ?)').run(String(roomId), Math.floor(tsSec), String(linkId || ''));
+}
+// Segments of the replay window [from, to]: [{ offset, end, product }], with
+// offset/end in seconds from the start. cardFor(linkId) returns the product's
+// card while the link is still on sale, else null (so a removed product
+// never shows in old replays).
+function replayItems(db, roomId, from, to, cardFor) {
+  var rows = db.prepare('SELECT ts, link_id FROM live_shop_moments WHERE room_id = ? AND ts BETWEEN ? AND ? ORDER BY ts ASC, rowid ASC LIMIT 500').all(String(roomId), from, to);
+  var out = [], cur = null, cache = {};
+  function close(ts) { if (cur) { cur.end = Math.max(cur.offset + 1, ts - from); out.push(cur); cur = null; } }
+  rows.forEach(function(r) {
+    close(r.ts);
+    if (!r.link_id) return;
+    if (!(r.link_id in cache)) cache[r.link_id] = cardFor(r.link_id);
+    if (cache[r.link_id]) cur = { offset: r.ts - from, end: null, product: cache[r.link_id] };
+  });
+  close(to);
+  return out;
+}
+
+module.exports = { ensureSchema: ensureSchema, record: record, replayItems: replayItems, card: card,
+   spotlight: spotlight, clearSpotlight: clearSpotlight, setOffer: setOffer, clearOffer: clearOffer, ask: ask, view: view, forget: forget, cleanKeyword: cleanKeyword };

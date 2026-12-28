@@ -50,3 +50,21 @@ test('live-only offer with a countdown that ends by itself', () => {
   shop.clearOffer('r3');
   assert.strictEqual(shop.view('r3', 1).offer, null);
 });
+
+test('shoppable replay: products line up with the replay, removed products drop out', () => {
+  const Database = require('better-sqlite3');
+  const db = new Database(':memory:');
+  shop.ensureSchema(db);
+  const from = 1000000;
+  shop.record(db, 'r9', 'l1', from + 30);   // hoodie up at 0:30
+  shop.record(db, 'r9', 'l2', from + 90);   // cap replaces it at 1:30
+  shop.record(db, 'r9', '', from + 150);    // down at 2:30
+  shop.record(db, 'r9', 'gone', from + 200); // a product since removed from sale
+  shop.record(db, 'r9', 'l1', from + 400);  // hoodie again, until the end
+  shop.record(db, 'other', 'l1', from + 10); // another room
+  const cards = { l1: shop.card(hoodie), l2: shop.card(cap) };
+  const items = shop.replayItems(db, 'r9', from, from + 600, (id) => cards[id] || null);
+  assert.deepStrictEqual(items.map((i) => [i.product.id, i.offset, i.end]), [['l1', 30, 90], ['l2', 90, 150], ['l1', 400, 600]]);
+  assert.ok(!JSON.stringify(items).includes('secret-affiliate'), 'cards only, never the raw link');
+  assert.deepStrictEqual(shop.replayItems(db, 'r9', from + 700, from + 800, (id) => cards[id]), [], 'outside the window');
+});
