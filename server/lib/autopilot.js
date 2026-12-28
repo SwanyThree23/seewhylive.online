@@ -31,6 +31,7 @@ var GREET_MAX = 5;
 
 var TRIGGERS = {
   live_start: { label: 'I go live' },
+  after: { label: 'Some minutes into the show' },
   every: { label: 'Every few minutes while live' },
   viewer_join: { label: 'Someone joins' },
   keyword: { label: 'Chat says a word' },
@@ -45,7 +46,11 @@ var ACTIONS = {
   offer: { label: 'Start a live-only offer' },
   pin_link: { label: 'Pin a link' },
   telegram: { label: 'Post to my Telegram' },
+  open_page: { label: 'Open a web page for everyone' },
+  shuffle_tables: { label: 'Mix the lounge tables' },
 };
+// Languages a chat message can also be posted in (the AI translates).
+var LANGS = { en: 'English', es: 'Spanish', fr: 'French', pt: 'Portuguese', de: 'German', ar: 'Arabic', ru: 'Russian', hi: 'Hindi', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', it: 'Italian' };
 
 function text(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max); }
 function int(v, lo, hi) { var n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; }
@@ -56,13 +61,19 @@ function cleanRule(r) {
   var t = r.trigger || {}, a = r.action || {};
   var trig = { type: String(t.type || '') };
   if (!TRIGGERS[trig.type]) return { error: 'Pick when it should happen' };
+  if (trig.type === 'after') { trig.minutes = int(t.minutes, 1, 240); if (trig.minutes == null) return { error: '"Into the show" is 1 to 240 minutes' }; }
   if (trig.type === 'every') { trig.minutes = int(t.minutes, 5, 120); if (trig.minutes == null) return { error: '"Every" is 5 to 120 minutes' }; }
   if (trig.type === 'keyword') { trig.word = text(t.word, 30).toLowerCase().replace(/^#/, ''); if (!/^[\p{L}\p{N}][\p{L}\p{N} '-]{0,29}$/u.test(trig.word)) return { error: 'The chat word is 1-30 letters or numbers' }; }
   if (trig.type === 'gift') trig.minCents = int(t.minCents == null ? 0 : t.minCents, 0, 10000000) || 0;
   if (trig.type === 'viewers_reach') { trig.count = int(t.count, 2, 1000000); if (trig.count == null) return { error: 'Pick a number of viewers (2 or more)' }; }
   var act = { type: String(a.type || '') };
   if (!ACTIONS[act.type]) return { error: 'Pick what it should do' };
-  if (act.type === 'chat') { act.text = text(a.text, 280); if (!act.text) return { error: 'Write the message' }; }
+  if (act.type === 'chat') {
+    act.text = text(a.text, 280); if (!act.text) return { error: 'Write the message' };
+    var langs = Array.isArray(a.langs) ? a.langs.map(String).filter(function(l, i, all) { return LANGS[l] && all.indexOf(l) === i; }) : [];
+    if (langs.length > 4) return { error: 'Up to 4 extra languages' };
+    if (langs.length) act.langs = langs;
+  }
   if (act.type === 'ai_chat') { act.prompt = text(a.prompt, 200); if (!act.prompt) return { error: 'Tell the AI what to write' }; }
   if (act.type === 'spotlight') { act.linkId = text(a.linkId, 64); act.keyword = text(a.keyword, 20).toUpperCase().replace(/[^A-Z0-9]/g, '') || 'LINK'; if (!act.linkId) return { error: 'Pick a product' }; }
   if (act.type === 'offer') {
@@ -76,7 +87,11 @@ function cleanRule(r) {
     if (!/^https:\/\/[^\s/@]+\.[^\s/@]+/i.test(act.url)) return { error: 'The link must start with https://' };
   }
   if (act.type === 'telegram') { act.text = text(a.text, 500); if (!act.text) return { error: 'Write the Telegram post' }; }
-  if (trig.type === 'live_end' && ['spotlight', 'offer', 'pin_link', 'ai_chat'].indexOf(act.type) >= 0) return { error: 'After the show ends, only a chat message or a Telegram post makes sense' };
+  if (act.type === 'open_page') {
+    act.url = text(a.url, 500); act.title = text(a.title, 60);
+    if (!/^https:\/\/[^\s/@]+\.[^\s/@]+/i.test(act.url)) return { error: 'The page must start with https://' };
+  }
+  if (trig.type === 'live_end' && ['spotlight', 'offer', 'pin_link', 'ai_chat', 'open_page', 'shuffle_tables'].indexOf(act.type) >= 0) return { error: 'After the show ends, only a chat message or a Telegram post makes sense' };
   return { trigger: trig, action: act, name: text(r.name, 60) };
 }
 
@@ -200,6 +215,9 @@ function create(deps) {
   function tick() {
     var t = now();
     shows.forEach(function(s, roomId) {
+      live(roomId).filter(function(r) { return r.trigger.type === 'after' && !s.reached.has(r.id) && t - s.started >= r.trigger.minutes * 60000; }).forEach(function(r) {
+        s.reached.add(r.id); fire(roomId, r, {});
+      });
       live(roomId).filter(function(r) { return r.trigger.type === 'every'; }).forEach(function(r) {
         var since = s.last.get(r.id) || s.started;
         if (t - since >= r.trigger.minutes * 60000) fire(roomId, r, {});
@@ -229,9 +247,14 @@ var TEMPLATES = [
   { id: 'telegram', label: '✈️ Tell my Telegram', rules: [
     { name: 'Live post', trigger: { type: 'live_start' }, action: { type: 'telegram', text: '🔴 I\u2019m live now: {title}' } },
     { name: 'Thank-you post', trigger: { type: 'live_end' }, action: { type: 'telegram', text: 'Thanks for watching {title}! The replay is up soon.' } } ] },
+  { id: 'languages', label: '🌍 Welcome in more languages', rules: [
+    { name: 'Welcome in 4 languages', trigger: { type: 'viewer_join' }, action: { type: 'chat', text: 'Welcome {name}! 👋 Glad you\u2019re here.', langs: ['es', 'fr', 'ar', 'ru'] } } ] },
+  { id: 'networking', label: '🔀 Networking rounds', rules: [
+    { name: 'Mix the tables', trigger: { type: 'every', minutes: 10 }, action: { type: 'shuffle_tables' } },
+    { name: 'Round heads-up', trigger: { type: 'every', minutes: 10 }, action: { type: 'chat', text: 'New round! You\u2019ve been moved to a new table. Say hi 👋' } } ] },
   { id: 'ai_hype', label: '✨ AI keeps the chat going', rules: [
     { name: 'AI conversation starter', trigger: { type: 'every', minutes: 25 }, action: { type: 'ai_chat', prompt: 'Ask the viewers one fun, short question about the show.' } },
     { name: 'AI hello on "hi"', trigger: { type: 'keyword', word: 'hi' }, action: { type: 'ai_chat', prompt: 'Say a short, warm hello back to {name}.' } } ] },
 ];
 
-module.exports = { create: create, cleanRule: cleanRule, fill: fill, names: names, TRIGGERS: TRIGGERS, ACTIONS: ACTIONS, TEMPLATES: TEMPLATES, MAX_RULES: MAX_RULES, HOURLY_CAP: HOURLY_CAP };
+module.exports = { create: create, cleanRule: cleanRule, fill: fill, names: names, TRIGGERS: TRIGGERS, ACTIONS: ACTIONS, TEMPLATES: TEMPLATES, LANGS: LANGS, MAX_RULES: MAX_RULES, HOURLY_CAP: HOURLY_CAP };

@@ -137,3 +137,33 @@ test('AI: drafts are cleaned rules, paid models only, messages have no links', a
     assert.deepStrictEqual(lent, [['L1', true]], 'lent-key use is counted');
   } finally { if (prev === undefined) delete process.env.OPENROUTER_API_KEY; else process.env.OPENROUTER_API_KEY = prev; }
 });
+
+test('round 2: "into the show" fires once, languages and new actions are checked', async () => {
+  const c = ap.cleanRule;
+  assert.match(c({ trigger: { type: 'after', minutes: 0 }, action: { type: 'chat', text: 'x' } }).error, /1 to 240/);
+  assert.deepStrictEqual(c({ trigger: { type: 'live_start' }, action: { type: 'chat', text: 'Hi', langs: ['es', 'xx', 'es', 'fr'] } }).action, { type: 'chat', text: 'Hi', langs: ['es', 'fr'] });
+  assert.match(c({ trigger: { type: 'live_start' }, action: { type: 'chat', text: 'Hi', langs: ['es', 'fr', 'ar', 'ru', 'de'] } }).error, /Up to 4/);
+  assert.match(c({ trigger: { type: 'live_start' }, action: { type: 'open_page', url: 'http://plain.example' } }).error, /https/);
+  assert.ok(!c({ trigger: { type: 'every', minutes: 10 }, action: { type: 'shuffle_tables' } }).error);
+  assert.match(c({ trigger: { type: 'live_end' }, action: { type: 'open_page', url: 'https://a.example' } }).error, /After the show ends/);
+  const { eng, ran, tick, flush } = rig();
+  eng.add('h1', { trigger: { type: 'after', minutes: 30 }, action: { type: 'chat', text: 'Half an hour in!' } });
+  eng.onLive('r', { creatorId: 'h1' });
+  tick(29 * 60000); eng.tick(); await flush();
+  assert.deepStrictEqual(ran, []);
+  tick(61000); eng.tick(); await flush();
+  tick(60 * 60000); eng.tick(); await flush();
+  assert.deepStrictEqual(ran, [['chat', 'Half an hour in!']], 'once per show');
+});
+
+test('AI translate: only asked languages, tidied, paid models', async () => {
+  const calls = [];
+  const llm = { messages: { create: (p) => { calls.push(p); return Promise.resolve({ content: [{ text: '{"es":"¡Bienvenida Ana! 👋","fr":"Bienvenue Ana ! https://x.example","de":"not asked"}' }] }); } } };
+  const prev = process.env.OPENROUTER_API_KEY; process.env.OPENROUTER_API_KEY = 'set-for-test';
+  try {
+    const out = await apAi.create({ llm, keyFor: () => null }).translate('r', 'Welcome Ana! 👋', ['es', 'fr']);
+    assert.deepStrictEqual(out, { es: '¡Bienvenida Ana! 👋', fr: 'Bienvenue Ana !' });
+    assert.strictEqual(calls[0].allowFree, false);
+    assert.match(calls[0].messages[0].content, /es = Spanish, fr = French/);
+  } finally { if (prev === undefined) delete process.env.OPENROUTER_API_KEY; else process.env.OPENROUTER_API_KEY = prev; }
+});

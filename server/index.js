@@ -6428,7 +6428,34 @@ var autopilot = _autopilotLib.create({
   db: db, logger: logger,
   canUse: _autopilotOk,
   run: function(roomId, creatorId, a, ctx) {
-    if (a.type === 'chat') { var t = _autopilotLib.fill(a.text, ctx); _autopilotSay(roomId, t); return { said: t }; }
+    if (a.type === 'chat') {
+      var t = _autopilotLib.fill(a.text, ctx); _autopilotSay(roomId, t);
+      if (!a.langs || !a.langs.length) return { said: t };
+      // 🌍 The same message in the host's chosen languages (the AI translates; the original is already posted).
+      return autopilotAi.translate(roomId, t, a.langs).then(function(tr) {
+        var got = a.langs.filter(function(l) { return tr[l]; });
+        got.forEach(function(l) { _autopilotSay(roomId, '[' + l.toUpperCase() + '] ' + tr[l]); });
+        return { said: t + (got.length ? ' (+ ' + got.join(', ').toUpperCase() + ')' : '') };
+      }, function(e) { return { said: t + ' (translations didn\u2019t work: ' + String(e && e.message || e).slice(0, 60) + ')' }; });
+    }
+    if (a.type === 'open_page') {
+      // Like the host's own "show a page": a YouTube link plays together, anything else opens as a page.
+      var u; try { u = new URL(a.url); } catch (e) { throw new Error('That link doesn\u2019t work'); }
+      if (u.protocol !== 'https:') throw new Error('The page must start with https://');
+      var host = u.hostname.replace(/^www\./, '');
+      var vid = host === 'youtu.be' ? u.pathname.slice(1) : /(^|\.)youtube\.com$/.test(host) ? (u.searchParams.get('v') || '') : '';
+      vid = /^[A-Za-z0-9_-]{11}$/.test(vid) ? vid : null;
+      var rm = getRoom(roomId);
+      if (!rm.watchParty) rm.watchParty = { playing: false, position: 0, ts: Date.now() };
+      rm.watchParty.videoId = vid; rm.watchParty.url = vid ? '' : a.url.slice(0, 500); rm.watchParty.type = vid ? 'youtube' : 'direct'; rm.watchParty.urlDomain = host;
+      io.to(roomId).emit('watch-party-url', { videoId: rm.watchParty.videoId, url: rm.watchParty.url, type: rm.watchParty.type, urlDomain: host });
+      return { said: 'Opened ' + (a.title || host) + ' for everyone' };
+    }
+    if (a.type === 'shuffle_tables') {
+      var mix = _loungeShuffle(roomId);
+      if (!mix.ok) throw new Error(mix.error || 'No lounge tables to mix');
+      return { said: 'Mixed the lounge tables (' + mix.moves.length + ' moved)' };
+    }
     if (a.type === 'ai_chat') return autopilotAi.write(roomId, a.prompt, ctx).then(function(t) { _autopilotSay(roomId, t); return { said: '✨ ' + t }; });
     if (a.type === 'spotlight') {
       var link = affiliates.linksFor(creatorId, roomId, false).filter(function(l) { return l.id === a.linkId; })[0];

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, ui } from '../growth/api.js';
-import { WHEN, DO, whenText, doText } from './describe.js';
+import { WHEN, DO, LANGS, whenText, doText } from './describe.js';
 
 // 🤖 Autopilot (server: lib/autopilot.js). The host's rules run by themselves
 // in every room they host. Their AI can write rules from a plain description.
@@ -57,10 +57,10 @@ export default function AutopilotTab(props) {
   var set = function (part, key, val) { setForm(function (f) { var n = Object.assign({}, f); n[part] = Object.assign({}, f[part]); n[part][key] = val; return n; }); };
   var setType = function (part, type) {
     var base = part === 'trigger'
-      ? { type: type, minutes: type === 'every' ? 20 : undefined, word: type === 'keyword' ? 'link' : undefined, count: type === 'viewers_reach' ? 25 : undefined, minCents: type === 'gift' ? 0 : undefined }
+      ? { type: type, minutes: type === 'every' ? 20 : type === 'after' ? 30 : undefined, word: type === 'keyword' ? 'link' : undefined, count: type === 'viewers_reach' ? 25 : undefined, minCents: type === 'gift' ? 0 : undefined }
       : { type: type, text: type === 'chat' ? 'Thanks for being here, {name}!' : type === 'telegram' ? '🔴 I’m live: {title}' : type === 'offer' ? '10% off while we’re live' : undefined,
           prompt: type === 'ai_chat' ? 'Ask the viewers one fun question about the show.' : undefined, minutes: type === 'offer' ? 30 : undefined, code: type === 'offer' ? 'LIVE10' : undefined,
-          linkId: type === 'spotlight' ? ((d.products[0] || {}).id || '') : undefined, keyword: type === 'spotlight' ? 'LINK' : undefined, url: type === 'pin_link' ? 'https://' : undefined, title: type === 'pin_link' ? '' : undefined };
+          linkId: type === 'spotlight' ? ((d.products[0] || {}).id || '') : undefined, keyword: type === 'spotlight' ? 'LINK' : undefined, url: type === 'pin_link' || type === 'open_page' ? 'https://' : undefined, title: type === 'pin_link' || type === 'open_page' ? '' : undefined };
     setForm(function (f) { var n = Object.assign({}, f); n[part] = base; return n; });
   };
   var input = function (part, key, props2) {
@@ -133,12 +133,21 @@ export default function AutopilotTab(props) {
             <label><span style={ui.label}>When</span>
               <select data-testid="ap-when" style={ui.input} value={form.trigger.type} onChange={function (e) { setType('trigger', e.target.value); }}>{WHEN.map(function (w) { return <option key={w[0]} value={w[0]}>{w[1]}</option>; })}</select></label>
             {form.trigger.type === 'every' && <label><span style={ui.label}>Minutes (5–120)</span>{input('trigger', 'minutes', { type: 'number', min: 5, max: 120 })}</label>}
+            {form.trigger.type === 'after' && <label><span style={ui.label}>Minutes after I go live (1–240)</span>{input('trigger', 'minutes', { type: 'number', min: 1, max: 240, 'data-testid': 'ap-after' })}</label>}
             {form.trigger.type === 'keyword' && <label><span style={ui.label}>Chat word</span>{input('trigger', 'word', { maxLength: 30, 'data-testid': 'ap-word' })}</label>}
             {form.trigger.type === 'viewers_reach' && <label><span style={ui.label}>Number of viewers</span>{input('trigger', 'count', { type: 'number', min: 2 })}</label>}
             <label><span style={ui.label}>Do</span>
               <select data-testid="ap-do" style={ui.input} value={form.action.type} onChange={function (e) { setType('action', e.target.value); }}>{DO.map(function (w) { return <option key={w[0]} value={w[0]}>{w[1]}</option>; })}</select></label>
             {(form.action.type === 'chat' || form.action.type === 'telegram') && <label><span style={ui.label}>Message</span>{input('action', 'text', { maxLength: form.action.type === 'chat' ? 280 : 500, 'data-testid': 'ap-text' })}
               <span style={ui.note}>You can use {'{name}'} (the viewer), {'{title}'} (your show), {'{viewers}'} and {'{host}'}.</span></label>}
+            {form.action.type === 'chat' && <fieldset data-testid="ap-langs" style={{ border: 'none', padding: 0, margin: 0 }}>
+              <span style={ui.label}>🌍 Also post it in (up to 4, the AI translates)</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{LANGS.map(function (l) {
+                var on = (form.action.langs || []).indexOf(l[0]) >= 0;
+                var full = !on && (form.action.langs || []).length >= 4;
+                return <button key={l[0]} type="button" aria-pressed={on} data-testid={'ap-lang-' + l[0]} disabled={full} style={ui.pill(on)}
+                  onClick={function () { var cur = form.action.langs || []; set('action', 'langs', on ? cur.filter(function (x) { return x !== l[0]; }) : cur.concat([l[0]])); }}>{l[1]}</button>;
+              })}</div></fieldset>}
             {form.action.type === 'ai_chat' && <label><span style={ui.label}>What should the AI write?</span>{input('action', 'prompt', { maxLength: 200 })}
               <span style={ui.note}>The AI gets your show title and this line, never the chat. Its message is marked 🤖 Autopilot.</span></label>}
             {form.action.type === 'spotlight' && (d.products.length
@@ -151,6 +160,11 @@ export default function AutopilotTab(props) {
             {form.action.type === 'pin_link' && <div style={ui.grid(180)}>
               <label><span style={ui.label}>Title</span>{input('action', 'title', { maxLength: 60 })}</label>
               <label><span style={ui.label}>Link (https://…)</span>{input('action', 'url', { maxLength: 500, inputMode: 'url' })}</label></div>}
+            {form.action.type === 'open_page' && <div style={ui.grid(180)}>
+              <label><span style={ui.label}>Title (optional)</span>{input('action', 'title', { maxLength: 60 })}</label>
+              <label><span style={ui.label}>Page or YouTube link (https://…)</span>{input('action', 'url', { maxLength: 500, inputMode: 'url', 'data-testid': 'ap-page-url' })}</label>
+              <span style={ui.note}>Everyone in the room sees it, like when you show a page yourself. YouTube links play in sync.</span></div>}
+            {form.action.type === 'shuffle_tables' && <p style={ui.note}>Moves people to new lounge tables so they meet someone new. Needs at least 2 open tables.</p>}
             {form.action.type === 'telegram' && !d.telegram && <p style={ui.note}>Connect a Telegram channel or group in Settings → Telegram & WhatsApp first.</p>}
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="submit" data-testid="ap-save" style={ui.btn} disabled={busy === 'add'}>Save rule</button>
