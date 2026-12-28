@@ -9681,6 +9681,7 @@ export default function LiveRoomPage({
           isHost={role === 'host' || role === 'cohost'}
           roomId={roomId}
           inviteUrl={privateMode ? inviteLink(roomInviteKey) : ''}
+          privateRoom={!!privateMode}
           onClose={function() { setShowShareSheet(false); }}
         />
       )}
