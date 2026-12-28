@@ -61,7 +61,9 @@ export default function AutopilotTab(props) {
       : { type: type, lang: type === 'speak' ? 'en' : undefined, text: type === 'speak' ? 'Welcome to {title}!' : type === 'chat' ? 'Thanks for being here, {name}!' : type === 'telegram' ? '🔴 I’m live: {title}' : type === 'offer' ? '10% off while we’re live' : undefined,
           prompt: type === 'ai_chat' ? 'Ask the viewers one fun question about the show.' : undefined, minutes: type === 'offer' ? 30 : undefined, code: type === 'offer' ? 'LIVE10' : undefined,
           linkId: type === 'spotlight' ? ((d.products[0] || {}).id || '') : undefined, keyword: type === 'spotlight' ? 'LINK' : undefined, url: type === 'pin_link' || type === 'open_page' ? 'https://' : undefined, title: type === 'pin_link' || type === 'open_page' ? '' : undefined };
-    setForm(function (f) { var n = Object.assign({}, f); n[part] = base; return n; });
+    setForm(function (f) { var n = Object.assign({}, f); n[part] = base;
+      if (part === 'trigger' && type === 'before_show') { n.trigger.minutes = 60; n.action = { type: 'telegram', text: '⏰ {title} starts {when}. See you there!' }; }
+      return n; });
   };
   var input = function (part, key, props2) {
     return <input {...props2} style={Object.assign({}, ui.input, props2 && props2.style)} value={form[part][key] == null ? '' : form[part][key]}
@@ -133,11 +135,15 @@ export default function AutopilotTab(props) {
             <label><span style={ui.label}>When</span>
               <select data-testid="ap-when" style={ui.input} value={form.trigger.type} onChange={function (e) { setType('trigger', e.target.value); }}>{WHEN.map(function (w) { return <option key={w[0]} value={w[0]}>{w[1]}</option>; })}</select></label>
             {form.trigger.type === 'every' && <label><span style={ui.label}>Minutes (5–120)</span>{input('trigger', 'minutes', { type: 'number', min: 5, max: 120 })}</label>}
+            {form.trigger.type === 'before_show' && <label><span style={ui.label}>How long before</span>
+              <select data-testid="ap-before" style={ui.input} value={form.trigger.minutes} onChange={function (e) { set('trigger', 'minutes', Number(e.target.value)); }}>
+                {[[15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [180, '3 hours'], [1440, '1 day']].map(function (o) { return <option key={o[0]} value={o[0]}>{o[1]}</option>; })}</select>
+              <span style={ui.note}>Runs for every show on your schedule, even when you’re not live. Use {'{when}'} for “in 15 min”. Up to 6 posts a day.</span></label>}
             {form.trigger.type === 'after' && <label><span style={ui.label}>Minutes after I go live (1–240)</span>{input('trigger', 'minutes', { type: 'number', min: 1, max: 240, 'data-testid': 'ap-after' })}</label>}
             {form.trigger.type === 'keyword' && <label><span style={ui.label}>Chat word</span>{input('trigger', 'word', { maxLength: 30, 'data-testid': 'ap-word' })}</label>}
             {form.trigger.type === 'viewers_reach' && <label><span style={ui.label}>Number of viewers</span>{input('trigger', 'count', { type: 'number', min: 2 })}</label>}
             <label><span style={ui.label}>Do</span>
-              <select data-testid="ap-do" style={ui.input} value={form.action.type} onChange={function (e) { setType('action', e.target.value); }}>{DO.map(function (w) { return <option key={w[0]} value={w[0]}>{w[1]}</option>; })}</select></label>
+              <select data-testid="ap-do" style={ui.input} value={form.action.type} onChange={function (e) { setType('action', e.target.value); }}>{DO.filter(function (w) { return form.trigger.type !== 'before_show' || w[0] === 'telegram'; }).map(function (w) { return <option key={w[0]} value={w[0]}>{w[1]}</option>; })}</select></label>
             {(form.action.type === 'chat' || form.action.type === 'telegram') && <label><span style={ui.label}>Message</span>{input('action', 'text', { maxLength: form.action.type === 'chat' ? 280 : 500, 'data-testid': 'ap-text' })}
               <span style={ui.note}>You can use {'{name}'} (the viewer), {'{title}'} (your show), {'{viewers}'} and {'{host}'}.</span></label>}
             {form.action.type === 'speak' && <>

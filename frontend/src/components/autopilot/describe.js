@@ -1,7 +1,7 @@
 // Plain sentences for an Autopilot rule ("When I go live → post …").
 export var WHEN = [
   ['live_start', 'I go live'], ['after', 'Some minutes into the show'], ['every', 'Every few minutes'], ['viewer_join', 'Someone joins'], ['keyword', 'Chat says a word'],
-  ['gift', 'A gift arrives'], ['viewers_reach', 'Viewers reach a number'], ['live_end', 'I end the show'],
+  ['gift', 'A gift arrives'], ['viewers_reach', 'Viewers reach a number'], ['live_end', 'I end the show'], ['before_show', '📅 Before a scheduled show (Telegram)'],
 ];
 export var DO = [
   ['chat', 'Post a chat message'], ['ai_chat', '✨ AI writes a chat message'], ['spotlight', 'Show a product'],
@@ -11,6 +11,7 @@ export var DO = [
 export var LANGS = [['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['pt', 'Português'], ['de', 'Deutsch'], ['ar', 'العربية'], ['ru', 'Русский'], ['hi', 'हिन्दी'], ['zh', '中文'], ['ja', '日本語'], ['ko', '한국어'], ['it', 'Italiano']];
 export function whenText(t) {
   if (!t) return '';
+  if (t.type === 'before_show') return (t.minutes >= 1440 && t.minutes % 1440 === 0 ? (t.minutes / 1440 === 1 ? 'A day' : t.minutes / 1440 + ' days') : t.minutes >= 60 && t.minutes % 60 === 0 ? (t.minutes / 60 === 1 ? 'An hour' : t.minutes / 60 + ' hours') : t.minutes + ' minutes') + ' before a scheduled show';
   if (t.type === 'after') return t.minutes + (t.minutes === 1 ? ' minute' : ' minutes') + ' into the show';
   if (t.type === 'every') return 'Every ' + t.minutes + ' minutes while live';
   if (t.type === 'keyword') return 'When chat says “' + t.word + '”';

@@ -4049,7 +4049,7 @@ app.post('/api/schedule', requireAuth, function(req, res) {
     var id  = uuidv4();
     var now = Math.floor(Date.now() / 1000);
     var _schedAt = Math.floor(Number(body.scheduled_at));
-    if (!Number.isFinite(_schedAt) || _schedAt <= 0) return res.status(400).json({ error: 'scheduled_at must be a positive integer (Unix ms)' });
+    if (!Number.isFinite(_schedAt) || _schedAt <= 0) return res.status(400).json({ error: 'scheduled_at must be a positive whole number of seconds (Unix time)' });
     var _conflict = db.prepare('SELECT id FROM schedules WHERE creator_id = ? AND ABS(scheduled_at - ?) < 3600 LIMIT 1').get(req.user.id, _schedAt);
     if (_conflict) return res.status(409).json({ error: 'You already have a scheduled stream within 1 hour of this time' });
     db.prepare('INSERT INTO schedules (id,title,category,desc,scheduled_at,created_at,recurring,creator_id) VALUES (?,?,?,?,?,?,?,?)')
@@ -6430,6 +6430,12 @@ var roomSend = require('./lib/roomSend').create({
 });
 var autopilot = _autopilotLib.create({
   db: db, logger: logger,
+  // Outside live rooms: the host's scheduled shows ("Before a scheduled show").
+  upcoming: function(fromSec, toSec) {
+    try { return db.prepare('SELECT id, title, scheduled_at, creator_id FROM schedules WHERE creator_id IS NOT NULL AND scheduled_at BETWEEN ? AND ? LIMIT 500').all(fromSec, toSec)
+      .map(function(r) { return { id: r.id, title: r.title, at: r.scheduled_at, creatorId: r.creator_id }; }); } catch (e) { return []; }
+  },
+  hostName: function(uid) { return _profileField(uid, 'username') || ''; },
   canUse: _autopilotOk,
   run: function(roomId, creatorId, a, ctx) {
     if (a.type === 'chat') {
@@ -6503,13 +6509,14 @@ var autopilot = _autopilotLib.create({
     if (a.type === 'telegram') {
       if (!telegram.ready()) throw new Error('Telegram isn’t set up on this server');
       var text = _autopilotLib.fill(a.text, ctx);
-      return telegram.announce(String(creatorId), { hostName: ctx.host, title: ctx.title, url: _appUrl + '/?room=' + encodeURIComponent(roomId) }, { force: true, chatsOnly: true, text: text })
+      return telegram.announce(String(creatorId), { hostName: ctx.host, title: ctx.title, url: roomId ? _appUrl + '/?room=' + encodeURIComponent(roomId) : _appUrl }, { force: true, chatsOnly: true, text: text })
         .then(function(res) { if (!res || !res.sent) throw new Error('No Telegram channel or group is connected'); return { said: 'Telegram: ' + text }; });
     }
     throw new Error('Unknown action');
   },
 });
 setInterval(function() { try { autopilot.tick(); } catch (e) { logger.warn('[autopilot] tick: ' + e.message); } }, 15000).unref();
+setInterval(function() { autopilot.platformTick().catch(function(e) { logger.warn('[autopilot] platform: ' + e.message); }); }, 60000).unref();
 
 var _autopilotDraftLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 12, standardHeaders: true, legacyHeaders: false, validate: { xForwardedForHeader: false },
   keyGenerator: function(req) { return 'ap:' + (_jwtUserId(req) || req.ip); }, message: { error: 'That’s a lot of drafts. Try again in an hour.' } });

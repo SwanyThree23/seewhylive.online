@@ -176,3 +176,42 @@ test('speak: checked, the main language is never repeated, not after the show', 
   assert.match(c({ trigger: { type: 'live_start' }, action: { type: 'speak', text: '' } }).error, /say/);
   assert.match(c({ trigger: { type: 'live_end' }, action: { type: 'speak', text: 'Bye' } }).error, /After the show ends/);
 });
+
+test('before a scheduled show: Telegram only, once per show date, daily cap, survives restarts, plan checked', async () => {
+  const c = ap.cleanRule;
+  assert.match(c({ trigger: { type: 'before_show', minutes: 60 }, action: { type: 'chat', text: 'x' } }).error, /Telegram/);
+  assert.match(c({ trigger: { type: 'before_show', minutes: 2 }, action: { type: 'telegram', text: 'x' } }).error, /5 minutes/);
+  const Database = require('better-sqlite3'); const db = new Database(':memory:');
+  let t = 1000 * 1000000; const posts = []; const plan = { ok: true };
+  const shows = [{ id: 's1', title: 'Friday jam', at: t / 1000 + 3600, creatorId: 'h1' }, { id: 'other', title: 'Not mine', at: t / 1000 + 600, creatorId: 'h2' }];
+  const mk = () => ap.create({ db, now: () => t, canUse: () => plan.ok, logger: { warn() {} }, upcoming: (a, b) => shows.filter((s) => s.at >= a && s.at <= b), hostName: () => 'Hana',
+    run: (roomId, cid, a, ctx) => { posts.push([roomId, cid, ap.fill(a.text, ctx)]); return { said: 'Telegram' }; } });
+  let eng = mk();
+  eng.add('h1', { trigger: { type: 'before_show', minutes: 15 }, action: { type: 'telegram', text: '⏰ {title} starts {when} with {host}' } });
+  await eng.platformTick();
+  assert.deepStrictEqual(posts, [], 'an hour before: too early');
+  t += 46 * 60000; await eng.platformTick();
+  assert.deepStrictEqual(posts, [[null, 'h1', '⏰ Friday jam starts in 14 min with Hana']]);
+  eng = mk(); t += 60000; await eng.platformTick();
+  assert.strictEqual(posts.length, 1, 'not again after a restart');
+  shows[0].at += 7 * 86400; t += 7 * 86400000; await eng.platformTick();
+  assert.strictEqual(posts.length, 2, 'the next week’s show is a new date');
+  plan.ok = false; shows.push({ id: 's2', title: 'Late', at: t / 1000 + 300, creatorId: 'h1' }); await eng.platformTick();
+  assert.strictEqual(posts.length, 2, 'plan lapsed');
+  plan.ok = true;
+  for (let i = 0; i < 8; i++) shows.push({ id: 'm' + i, title: 'Show ' + i, at: t / 1000 + 600, creatorId: 'h1' });
+  await eng.platformTick();
+  assert.ok(posts.length <= 2 + 6, 'six a day at most: ' + posts.length);
+  assert.ok(eng.recent('h1').some((x) => /6 posts today/.test(x.said)));
+});
+
+test('before a scheduled show: a rule whose moment has passed is skipped, not sent late', async () => {
+  const Database = require('better-sqlite3'); const db = new Database(':memory:');
+  const t = 5e12; const posts = [];
+  const eng = ap.create({ db, now: () => t, canUse: () => true, logger: { warn() {} }, upcoming: () => [{ id: 's', title: 'Soon', at: t / 1000 + 600, creatorId: 'h1' }],
+    run: (r, c, a, ctx) => { posts.push(ap.fill(a.text, ctx)); return {}; } });
+  eng.add('h1', { trigger: { type: 'before_show', minutes: 1440 }, action: { type: 'telegram', text: 'Tomorrow: {title}' } });
+  eng.add('h1', { trigger: { type: 'before_show', minutes: 15 }, action: { type: 'telegram', text: '{title} {when}' } });
+  await eng.platformTick(); await eng.platformTick();
+  assert.deepStrictEqual(posts, ['Soon in 10 min']);
+});
